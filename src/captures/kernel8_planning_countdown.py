@@ -50,6 +50,8 @@ STAGES = [
         ( 151, "lupin's implementer, then Rick (a deploy)", "rows 149 and 150 in lupin: the settings reader repaired, `kernel lupin root` out, two context windows lines out and four in, one splainer line reworded; deployed; the settings check at 0 faults on the test VM (Settings-4, Settings-6)" ),
         ( 153, "Rick", "confirm the details the row 149 amendment set without a click (when the engine's reported model name is read; Pressure-4 runs with Kernel-1)" ),
         ( 154, "Rick", "confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)" ),
+        ( 155, "Rick", "confirm the details the row 153 amendment set without a click (the record of a changed model; what `session.spawned`'s `model` holds; Pressure-4 runs with Kernel-1)" ),
+        ( 156, "a session, then Rick", "how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),
