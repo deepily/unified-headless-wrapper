@@ -1,5 +1,28 @@
 # Capture runbook
 
+## Row 146: the kernel's settings into lupin's two files, zero tokens (ruled 2026-11-28; owed: the writing, on the development server, then a deploy)
+
+**On the development server, by lupin's implementer** (it writes two fragments into a scratch folder and never writes lupin itself):
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --emit /tmp/kernel-settings
+# merge /tmp/kernel-settings/lupin-app.kernel-fragment.ini into src/conf/lupin-app.ini, block by block (five blocks)
+# append /tmp/kernel-settings/lupin-app-splainer.kernel-fragment.ini's 104 lines under [default] of src/conf/lupin-app-splainer.ini
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --check
+```
+`--check` must print `0 faults` before lupin is committed. Then one lupin commit, and a deploy to the test VM.
+
+**On the test VM, after the deploy:**
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --check
+```
+`0 faults in /mnt/lupin-data/lupin under [Lupin: Testing]` closes row 146. Before the writing it prints 209 faults (97 settings missing, 104 lines missing, 8 lines the host blocks do not state).
+
+**The message for the persona on the development server that owns lupin's settings** (for Rick to paste):
+
+> The Lupin kernel's settings are ready to be written into lupin, by Rick's ruling of 2026-11-28 (UHW row 146). In the unified-headless-wrapper checkout, after a pull, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. It writes two fragments and does not touch lupin. Merge `lupin-app.kernel-fragment.ini` into `src/conf/lupin-app.ini` block by block: 95 lines into `[Lupin: Baseline]`, `kernel host class` into each of `[Lupin: Production]`, `[Lupin: Development]`, `[Lupin: Testing]` and `[Lupin: Testing-GCS]`, and three more lines (`kernel lupin url`, `kernel lupin key file`, `kernel lupin root`) into `[Lupin: Testing]`. Append the 104 lines of `lupin-app-splainer.kernel-fragment.ini` under `[default]` of `src/conf/lupin-app-splainer.ini`. Change no wording and no name. Then run the same script with `--check` in place of `--emit`: it must print `0 faults`. Commit lupin once and tell Rick it is ready to deploy to the test VM. If a lupin test or hook refuses the change (a new block-agreement rule, a key the splainer check does not know), report what it said and do not work around it. Nothing in lupin reads these settings yet.
+
 ## Rows 129, 9 and 16: the kernel's account on port 8000 and the two inventories, zero tokens (done on the test VM 2026-11-23). Owed: row 134, on the other hosts
 
 **Owed, on the development server (all three) and on the cloud workstation (the last two), as the account the engines run under** (row 134; gated on the Move clock, not on Kernel-2):

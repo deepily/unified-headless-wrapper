@@ -44,7 +44,9 @@ STAGES = [
         ( 138, "a session, then Rick", "write the splainer line of every kernel setting ruled before 2026-11-24 that has none (Splainer-2)" ),
         ( 142, "a session, then Rick", "whether the 55 older settings no ruling covers are required and bounded; their splainer lines are amended with it" ),
         ( 145, "Rick", "confirm the details the row 142 amendment set without a click (Settings-1 to Settings-3 run with Kernel-1)" ),
-        ( 146, "not established, then Rick", "the kernel's settings written into the test VM's lupin files: the baseline values, a class in every host block, the splainer lines (Settings-4)" ),
+        ( 146, "lupin's implementer, then Rick (a deploy)", "the kernel's settings written into lupin's two files from the generated fragments, deployed to the test VM, and the check there at 0 faults (Settings-4); ruled 2026-11-28" ),
+        ( 149, "a session, then Rick", "the context windows table's model names against the names the engines report (Pressure-6)" ),
+        ( 150, "Rick", "confirm the details the row 146 amendment set without a click (what the settings check takes for required, and what it does not bound)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),

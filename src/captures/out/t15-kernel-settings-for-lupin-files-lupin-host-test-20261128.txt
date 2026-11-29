@@ -1,0 +1,132 @@
+lupin checkout                              : /mnt/lupin-data/lupin at 2513249e94
+kernel settings the record names whole      : 104
+  with a splainer line in the record        : 104
+  value last written under [Lupin: Baseline]: 49
+  value last written under a host block     : 1  (kernel host class)
+  value written only in a block with no header: 51
+    of which the grants (row 7, not read)   : 5
+  no value anywhere in the record           : 3
+
+src/conf/lupin-app.ini: 0 of 104 settings present; 0 `kernel` names the record does not name
+src/conf/lupin-app-splainer.ini: 0 of 104 lines present; 0 `kernel` names the record does not name
+
+== blocks of src/conf/lupin-app.ini, as it stands
+   [default]                inherits: -                    states kernel host class: no
+   [Lupin: Production]      inherits: Lupin: Baseline      states kernel host class: no
+   [Lupin: Development]     inherits: Lupin: Baseline      states kernel host class: no
+   [Lupin: Testing]         inherits: Lupin: Development   states kernel host class: no
+   [Lupin: Testing-GCS]     inherits: Lupin: Development   states kernel host class: no
+   [Lupin: Baseline]        inherits: -                    states kernel host class: no
+
+== running Lupin servers on this host, and the block each names
+   lupin-rest-test            [Lupin: Testing]
+   lupin-rest-cloud-gpu       [Lupin: Testing-GCS]
+
+== value written only in a block with no header (name, value, place) (51)
+   kernel context pressure class boundary tokens                  = 500000                                   t23:66 (2026-11-09)
+   kernel context pressure compaction drop fraction               = 0.50                                     t23:67 (2026-11-09)
+   kernel context pressure notice ratio 1m class                  = 0.40                                     t23:62 (2026-11-09)
+   kernel context pressure notice ratio 200k class                = 0.60                                     t23:64 (2026-11-09)
+   kernel context pressure respin ratio 1m class                  = 0.50                                     t23:63 (2026-11-09)
+   kernel context pressure respin ratio 200k class                = 0.75                                     t23:65 (2026-11-09)
+   kernel context windows agy fable-5.1-high ceiling tokens       = 256000                                   t23:46 (2026-11-09)
+   kernel context windows agy fable-5.1-high window tokens        = 1000000                                  t23:45 (2026-11-09)
+   kernel context windows agy gemini-3.8-flash-high ceiling tokens = 256000                                   t23:50 (2026-11-09)
+   kernel context windows agy gemini-3.8-flash-high window tokens = 1048576                                  t23:49 (2026-11-09)
+   kernel context windows agy opus-5.5-high ceiling tokens        = 256000                                   t23:48 (2026-11-09)
+   kernel context windows agy opus-5.5-high window tokens         = 1000000                                  t23:47 (2026-11-09)
+   kernel context windows claude claude-fable-5-1 ceiling tokens  = 987000                                   t23:56 (2026-11-09)
+   kernel context windows claude claude-fable-5-1 window tokens   = 1000000                                  t23:55 (2026-11-09)
+   kernel context windows claude claude-opus-5-5 ceiling tokens   = 987000                                   t23:58 (2026-11-09)
+   kernel context windows claude claude-opus-5-5 window tokens    = 1000000                                  t23:57 (2026-11-09)
+   kernel context windows jetski fable-5.1-high ceiling tokens    = 256000                                   t23:52 (2026-11-09)
+   kernel context windows jetski fable-5.1-high window tokens     = 1000000                                  t23:51 (2026-11-09)
+   kernel context windows jetski opus-5.5-high ceiling tokens     = 256000                                   t23:54 (2026-11-09)
+   kernel context windows jetski opus-5.5-high window tokens      = 1000000                                  t23:53 (2026-11-09)
+   kernel engine login remind hours                               = 6                                        t22:2138 (2026-11-24)
+   kernel engine meter max age seconds                            = 900                                      t22:2137 (2026-11-24)
+   kernel engine meter seconds                                    = 300                                      t22:2136 (2026-11-24)
+   kernel engine overage                                          = never                                    t22:2140 (2026-11-24)
+   kernel engine pool name third party models                     = Claude                                   t22:2141 (2026-11-24)
+   kernel engine quota reopen card min minutes                    = 15                                       t22:2139 (2026-11-24)
+   kernel engine quota reserve                                    = 0.25                                     t22:1291 (2026-11-23)
+   kernel engine quota reserve mode                               = observe                                  t22:1292 (2026-11-23)
+   kernel engine quota reserve roles                              = chief_of_staff, manager                  t22:1293 (2026-11-23)
+   kernel engine quota spawn floor                                = 0.15                                     t22:1290 (2026-11-23)
+   kernel fleet batch cap                                         = 8                                        t16:284 (2026-11-09)
+   kernel fleet size cap                                          = 14                                       t16:282 (2026-11-09)
+   kernel fleet size cap maximum                                  = 18                                       t16:283 (2026-11-09)
+   kernel fleet skeleton crew                                     = false                                    t16:285 (2026-11-09)
+   kernel grant call seconds                                      = 900                                      t36:91 (2026-11-15)
+   kernel grant clock skew seconds                                = 5                                        t36:93 (2026-11-15)
+   kernel grant per call limit                                    = 256                                      t36:92 (2026-11-15)
+   kernel grant required                                          = no                                       t36:89 (2026-11-15)
+   kernel grant seconds                                           = 30                                       t36:90 (2026-11-15)
+   kernel host reserve floor bytes                                = 4294967296                               t25:72 (2026-11-10)
+   kernel host reserve ratio                                      = 0.25                                     t25:71 (2026-11-10)
+   kernel memory agy cap bytes                                    = 8589934592                               t25:81 (2026-11-10)
+   kernel memory agy reserve bytes                                = 2147483648                               t25:80 (2026-11-10)
+   kernel memory claude cap bytes                                 = 8589934592                               t25:87 (2026-11-10)
+   kernel memory claude reserve bytes                             = 2147483648                               t25:86 (2026-11-10)
+   kernel memory jetski cap bytes                                 = 8589934592                               t25:84 (2026-11-10)
+   kernel memory jetski heap mebibytes                            = 6144                                     t25:85 (2026-11-10)
+   kernel memory jetski reserve bytes                             = 2147483648                               t25:83 (2026-11-10)
+   kernel memory notice ratio                                     = 0.60                                     t25:89 (2026-11-10)
+   kernel memory respin ratio                                     = 0.80                                     t25:90 (2026-11-10)
+   kernel memory respin window hours                              = 6                                        t25:91 (2026-11-10)
+
+== no value anywhere in the record (3)
+   kernel lupin key file
+   kernel lupin root
+   kernel lupin url
+
+== value last written under [Lupin: Baseline] (49)
+   kernel accept seconds                                          = 2                                        t15:3255 (2026-11-24)
+   kernel archive retention days                                  = 30                                       t15:3238 (2026-11-24)
+   kernel client retry seconds                                    = 30                                       t15:3256 (2026-11-24)
+   kernel crash loop count                                        = 3                                        t15:3234 (2026-11-24)
+   kernel crash loop minutes                                      = 10                                       t15:3235 (2026-11-24)
+   kernel engine update policy                                    = trust                                    t15:3212 (2026-11-24)
+   kernel fleet gate claim seconds                                = 30                                       t15:3223 (2026-11-24)
+   kernel fleet idle advise hours                                 = 24                                       t15:3225 (2026-11-24)
+   kernel fleet idle hibernate minutes                            = 30                                       t15:3224 (2026-11-24)
+   kernel fleet kept tree sweep hours                             = 6                                        t15:3226 (2026-11-24)
+   kernel fleet worktree root                                     = ~/.lupin/kernel/worktrees                t15:3222 (2026-11-24)
+   kernel gate retry seconds                                      = 30                                       t15:3236 (2026-11-24)
+   kernel host idle hibernate minutes under pressure              = 5                                        t15:3231 (2026-11-24)
+   kernel host memory log minutes                                 = 10                                       t15:3230 (2026-11-24)
+   kernel host memory sample seconds                              = 15                                       t15:3229 (2026-11-24)
+   kernel host pressure ratio                                     = 0.80                                     t15:3227 (2026-11-24)
+   kernel host pressure rearm                                     = 0.70                                     t15:3228 (2026-11-24)
+   kernel idempotency minutes                                     = 10                                       t15:3257 (2026-11-24)
+   kernel inbox admitted payload kinds                            = dm_grade                                 t15:3253 (2026-11-24)
+   kernel inbox broadcast result priority                         = low                                      t15:3254 (2026-11-24)
+   kernel inbox grade dms                                         = true                                     t15:3861 (2026-11-28)
+   kernel interrupt exit seconds                                  = 30                                       t15:3214 (2026-11-24)
+   kernel interrupt hold seconds                                  = 900                                      t15:3258 (2026-11-24)
+   kernel job archive sweep enabled                               = true                                     t15:3857 (2026-11-28)
+   kernel job memento verify enabled                              = true                                     t15:3856 (2026-11-28)
+   kernel log frame max kilobytes                                 = 1024                                     t15:3220 (2026-11-24)
+   kernel log persona max megabytes                               = 1024                                     t15:3219 (2026-11-24)
+   kernel log retain minutes                                      = 20160                                    t15:3218 (2026-11-24)
+   kernel log segment max megabytes                               = 64                                       t15:3217 (2026-11-24)
+   kernel log stderr lines per minute                             = 600                                      t15:3221 (2026-11-24)
+   kernel memento verify max age hours                            = 24                                       t15:3237 (2026-11-24)
+   kernel message limit bytes                                     = 1048576                                  t15:3260 (2026-11-24)
+   kernel stop drain seconds                                      = 180                                      t15:3232 (2026-11-24)
+   kernel stop grace seconds                                      = 10                                       t15:3233 (2026-11-24)
+   kernel turn end goal line                                      = true                                     t15:3860 (2026-11-28)
+   kernel turn end goal line default                              = Your goal: finish your owed work to veri t15:3251 (2026-11-24)
+   kernel turn end goal line manager                              = Your goal: drive your board + your worke t15:3249 (2026-11-24)
+   kernel turn end goal line worker                               = Your goal: finish your assigned tasks, m t15:3250 (2026-11-24)
+   kernel turn end hold max seconds                               = 14400                                    t15:3246 (2026-11-24)
+   kernel turn end idle card                                      = true                                     t15:3859 (2026-11-28)
+   kernel turn end poke cap                                       = 1                                        t15:3242 (2026-11-24)
+   kernel turn end pokes                                          = true                                     t15:3858 (2026-11-28)
+   kernel turn end recheck seconds                                = 600                                      t15:3243 (2026-11-24)
+   kernel turn end stalled after pokes                            = 3                                        t15:3244 (2026-11-24)
+   kernel turn end verify after seconds                           = 600                                      t15:3245 (2026-11-24)
+   kernel upgrade respin spacing seconds                          = 120                                      t15:3259 (2026-11-24)
+   kernel voice out abstract spill characters                     = 2000                                     t15:3216 (2026-11-24)
+   kernel voice out documents                                     = auto                                     t15:3215 (2026-11-24)
+   kernel watch held turn seconds                                 = 600                                      t15:3213 (2026-11-24)
