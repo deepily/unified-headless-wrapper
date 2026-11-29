@@ -1,5 +1,37 @@
 # Capture runbook
 
+## Row 149: the context windows table's model names, zero tokens (ruled 2026-11-29). Owed: lupin's six lines (row 151), and the Jetski host's run (row 152)
+
+**On a host where Jetski is installed (the cloud workstation or the work laptop), as the account the engines run under** (row 152):
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t23_context_window_model_names.py
+git add src/captures/out/t23-context-window-model-names-*.txt && git commit -m "Row 152: the context windows table's names on the Jetski host" && git push
+```
+It asks `jetski models` and `agy models`, reads the names both engines wrote into their own transcripts, and makes no model call. What is wanted: the three Jetski rows (`fable-5.1-high`, `fable-5.2-high`, `opus-5.5-high`) each reading `listed`. A row reading `NOT LISTED` is a ruling for a session. On a host with no lupin checkout it says so and goes on.
+
+**On the development server, by lupin's implementer** (row 151; the same pass as row 146, six lines in each file):
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --emit /tmp/kernel-settings
+# in src/conf/lupin-app.ini, [Lupin: Baseline]: remove the two `kernel context windows agy gemini-3.8-flash-high …` lines; add the four `… fable-5.2-high …` lines from the fragment
+# in src/conf/lupin-app-splainer.ini, [default]: the same two removed, the same four added
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --check
+```
+`--check` must print `0 faults` before lupin is committed. Then one lupin commit, and a deploy to the test VM.
+
+**On the test VM, after the deploy:**
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --check
+python3 src/captures/t23_context_window_model_names.py --check
+```
+`0 faults` from both closes row 151. **Before the deploy, 2026-11-29 (lupin at `07a75d4ac7`): the first prints 12 faults (four settings missing, four lines missing, and two settings and two lines the record no longer names); the second prints 0 faults and says lupin's table differs from the spec's.**
+
+**The message for the persona on the development server that owns lupin's settings** (for Rick to paste):
+
+> Two of the Lupin kernel's settings are withdrawn and four are added, by Rick's ruling of 2026-11-29 (UHW row 149). Antigravity no longer offers the model `gemini-3.8-flash-high`, and Fable 5.2 (High) gains rows on agy and jetski. In the unified-headless-wrapper checkout, after a pull, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. In `src/conf/lupin-app.ini`, block `[Lupin: Baseline]`, and in `src/conf/lupin-app-splainer.ini`, block `[default]`: remove the two lines whose names begin `kernel context windows agy gemini-3.8-flash-high`, and add the four lines whose names begin `kernel context windows agy fable-5.2-high` and `kernel context windows jetski fable-5.2-high`, copied from the two fragments. Then run the same script with `--check` in place of `--emit`; it must print `0 faults` before you commit. One commit; Rick deploys to the test VM.
+
 ## Row 146: the kernel's settings into lupin's two files, zero tokens (ruled, written, deployed and checked 2026-11-28; nothing owed)
 
 **On the development server, by lupin's implementer** (it writes two fragments into a scratch folder and never writes lupin itself):

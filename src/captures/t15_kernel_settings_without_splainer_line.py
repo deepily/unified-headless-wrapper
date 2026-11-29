@@ -43,6 +43,8 @@ WITHDRAWN = {
     "kernel job tree sweep every seconds"       : "the same ruling",
     "kernel log sweep interval minutes"         : "log schema and rotation spec, amendment of 2026-11-24 (row 138), ruling 1",
     "kernel inbox dm grades"                    : "broadcasts spec, amendment of 2026-11-24 (row 142), ruling 8a: renamed `kernel inbox grade dms`",
+    "kernel context windows agy gemini-3.8-flash-high window tokens"  : "context exhaustion spec, amendment of 2026-11-29 (row 149), ruling 1: AGY no longer lists the model",
+    "kernel context windows agy gemini-3.8-flash-high ceiling tokens" : "the same ruling",
 }
 NOT_SETTINGS = {
     "kernel fleet"                               : "a prefix (engine-neutral naming spec, ruling 2)",

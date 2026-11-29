@@ -1,0 +1,71 @@
+# The context windows table's model names against the engines, lupin-host-test, 2026-11-29 13:45 US Eastern
+
+## The table
+spec, as last amended: 8 rows, 16 settings
+lupin (/mnt/lupin-data/lupin/src/conf/lupin-app.ini): 7 rows, 14 settings, DIFFERS from the spec
+
+## The engines
+agy: version 1.5.20
+jetski: version not on this host
+claude: version 2.1.332 (Claude Code)
+`agy models`: 24 names
+`jetski models`: not on this host
+
+## Each row
+agy     fable-5.1-high         window  1000000  ceiling  256000  listed; in no transcript here
+agy     fable-5.2-high         window  1000000  ceiling  256000  listed; in no transcript here
+agy     opus-5.5-high          window  1000000  ceiling  256000  listed; in no transcript here
+claude  claude-fable-5-1       window  1000000  ceiling  987000  no list command; seen; written into 2 transcripts here, newest 2026-11-12
+claude  claude-opus-5-5        window  1000000  ceiling  987000  no list command; seen; written into 9 transcripts here, newest 2026-11-28
+jetski  fable-5.1-high         window  1000000  ceiling  256000  not checked (not on this host); in no transcript here
+jetski  fable-5.2-high         window  1000000  ceiling  256000  not checked (not on this host); in no transcript here
+jetski  opus-5.5-high          window  1000000  ceiling  256000  not checked (not on this host); in no transcript here
+
+## Names the engines give that have no row
+agy: 21 of 24 listed names have no row
+    auto                       Gemini Pro Next
+    gemini-flash-next          Gemini Flash Next
+    gemini-pro-coordinator     Gemini Pro Orchestrator
+    gemini-4-neon-xhigh        Gemini 4 Neon (XHigh)
+    gemini-4-neon-high         Gemini 4 Neon (High)
+    gemini-4-neon-medium       Gemini 4 Neon (Medium)
+    gemini-4-neon-low          Gemini 4 Neon (Low)
+    hydrogen-l-tf-xhigh        Gemini 4 Hydrogen (XHigh)
+    hydrogen-l-tf-high         Gemini 4 Hydrogen (High)
+    hydrogen-l-tf-medium       Gemini 4 Hydrogen (Medium)
+    gemini-3.5-flash-lite      Gemini 3.5 Flash Lite
+    fable-5.2-max              Claude Fable 5.2 (Max)
+    fable-5.2-xhigh            Claude Fable 5.2 (XHigh)
+    fable-5.2-medium           Claude Fable 5.2 (Medium)   <- written into 49 transcripts here, newest 2026-11-29
+    fable-5.2-low              Claude Fable 5.2 (Low)
+    fable-5.1-max              Claude Fable 5.1 (Max)
+    fable-5.1-medium           Claude Fable 5.1 (Medium)
+    fable-5.1-low              Claude Fable 5.1 (Low)
+    opus-5.5-max               Claude Opus 5.5 (Max)
+    opus-5.5-medium            Claude Opus 5.5 (Medium)
+    opus-5.5-low               Claude Opus 5.5 (Low)
+jetski: not on this host
+agy: `gemini-3.8-flash-high` has no row and is in no list; written into 21 transcripts here, newest 2026-11-16
+claude: `claude-fable-5-2` has no row and is in no list; written into 2 transcripts here, newest 2026-11-12
+
+## The forms of a name `agy --model` takes (asked with `/usage`, which makes no model call)
+the listed name                  'fable-5.2-high'             taken
+its display name                 'Claude Fable 5.2 (High)'    taken
+in capitals                      'FABLE-5.2-HIGH'             taken
+
+## What Claude Code is told and what it writes
+settings `model`: 'opus'
+settings env ANTHROPIC_DEFAULT_OPUS_MODEL = claude-opus-5-5[1m]
+settings env ANTHROPIC_DEFAULT_SONNET_MODEL = claude-sonnet-5-5
+transcripts write `claude-fable-5-1`: 2 files, newest 2026-11-12
+transcripts write `claude-fable-5-2`: 2 files, newest 2026-11-12
+transcripts write `claude-opus-5-5`: 9 files, newest 2026-11-28
+
+## Where else the record writes the table's names (outside the table's own settings lines)
+claude-fable-5-1: 2026.11.09-t23-context-exhaustion-spec.md (2), 2026.11.10-t15-turn-end-policy-spec.md (2)
+claude-opus-5-5: 2026.11.09-t23-context-exhaustion-spec.md (5), 2026.11.10-t15-turn-end-policy-spec.md (6)
+fable-5.1-high: 01-framework.md (1), 2026.10.18-uhw-role-table.md (1), 2026.10.24-phase1-kernel-and-jetski-family-adapter-spec.md (1), 2026.11.05-t26-tool-approvals-spec.md (1), 2026.11.09-t20-console-spec.md (1), 2026.11.09-t23-context-exhaustion-spec.md (9), 2026.11.10-t15-turn-end-policy-spec.md (7), 2026.11.11-t22-engine-sign-in-and-quota-spec.md (5)
+fable-5.2-high: 2026.11.09-t23-context-exhaustion-spec.md (6), 2026.11.11-t22-engine-sign-in-and-quota-spec.md (1)
+opus-5.5-high: 01-framework.md (1), 2026.10.18-uhw-role-table.md (1), 2026.11.03-t11-launch-per-persona-spec.md (1), 2026.11.09-t23-context-exhaustion-spec.md (4), 2026.11.10-t15-turn-end-policy-spec.md (12), 2026.11.11-t22-engine-sign-in-and-quota-spec.md (26)
+
+0 faults: every row's name is one its engine gives, where the engine is on this host
