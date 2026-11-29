@@ -1,0 +1,17 @@
+# The opening frame's model name · agy 1.5.20 · lupin-host-test · 2026-11-29 18:41 US East Coast
+# nothing is written to the engine's input: zero tokens. Listed name 'fable-5.1-high'; its display name 'Claude Fable 5.1 (High)'
+
+launched with the listed name, --model 'fable-5.1-high'; still running after 8 s: True
+     0.80 s  init  model='fable-5.1-high'  conversation id: yes
+
+launched with the display name, --model 'Claude Fable 5.1 (High)'; still running after 8 s: True
+     0.87 s  init  model='Claude Fable 5.1 (High)'  conversation id: yes
+
+launched with the listed name in capitals, --model 'FABLE-5.1-HIGH'; still running after 8 s: True
+     0.82 s  init  model='FABLE-5.1-HIGH'  conversation id: yes
+
+launched with no model, --model None; still running after 8 s: True
+     0.80 s  init  model=None  conversation id: yes
+
+VERDICT: of the two launches spelled another way, the opening frame echoed the launch's spelling in 2 and gave the listed name in 0.
+An echo is the asked-for name, not the engine's report: the opening frame is never passed to the model-name reader (row 155, ruling 7).

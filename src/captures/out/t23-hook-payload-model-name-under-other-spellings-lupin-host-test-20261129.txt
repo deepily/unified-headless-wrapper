@@ -1,0 +1,7 @@
+# The hook payload's model name under other spellings · agy 1.5.20 · lupin-host-test · 2026-11-29 18:30 US East Coast
+# two turns, one tool call each, on Gemini 3.5 Flash Lite, launched as the kernel launches AGY, with a hook before and after each tool call (row 155)
+
+launched as 'Gemini 3.5 Flash Lite' -> init frame: 'Gemini 3.5 Flash Lite' · hook payloads:       2 "modelName": "gemini-3.5-flash-lite"  · "status": "SUCCESS"
+launched as 'GEMINI-3.5-FLASH-LITE' -> init frame: 'GEMINI-3.5-FLASH-LITE' · hook payloads:       2 "modelName": "gemini-3.5-flash-lite"  · "status": "SUCCESS"
+
+VERDICT: the hook payload gives the engine's listed name however the launch spelled the model; the opening frame echoes the launch's spelling.

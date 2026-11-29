@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 155: the opening frame's model name, zero tokens (ruled 2026-11-29). Owed: the Jetski host's run (row 152, widened)
+
+**On a host where Jetski is installed (the cloud workstation or the work laptop), as the account the engines run under**, with the row 149 block's run below (row 152):
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t23_opening_frame_model_name.py jetski
+git add src/captures/out/t23-opening-frame-model-name-*.txt && git commit -m "Row 152: the opening frame's model name on the Jetski host" && git push
+```
+It launches the engine four times with nothing written to its input (no model is called) and prints, for each spelling of one model, the name the opening frame gives. On AGY 1.5.20 (test VM, 2026-11-29, `out/t23-opening-frame-model-name-agy-lupin-host-test-20261129.txt`) the frame echoes the launch's spelling both times, so it is never read as the engine's name (row 155, ruling 7). A verdict on Jetski that reads "gave the listed name in 2" changes nothing in the kernel and is noted in the context exhaustion spec's results.
+
+**Already run on the test VM; nothing owed:** `python3 src/captures/t23_opening_frame_model_name.py agy`, and two one-tool-call turns on Gemini 3.5 Flash Lite showing the hook payload gives the listed name however the launch spelled it (`out/t23-hook-payload-model-name-under-other-spellings-lupin-host-test-20261129.txt`).
+
 ## Row 150: lupin's settings reader repaired, lupin's root withdrawn as a setting, zero tokens (ruled 2026-11-29). Owed: lupin's change and a deploy (row 151, widened)
 
 This block replaces the development server's part of the block below (row 149): one pass, one lupin commit, one deploy.
