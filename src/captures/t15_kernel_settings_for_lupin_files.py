@@ -28,6 +28,12 @@ bounds (the fifty settings of `kernel_settings.py`, run as the spec holds it), a
 block that does not state its ruled class, a splainer line that is missing or differs, or a `kernel` name the record
 does not name. It never fails on a value that differs from the record's starting value.
 
+Ruled 2026-11-29 (row 150): `--check` also fails on a setting whose splainer line in the record says neither
+"Required" nor "Optional", or both (the grants excepted until row 7 rules them); on an optional setting left blank,
+which the kernel refuses; and while lupin's settings reader still reads no splainer line. Its closing note says
+whether the bounds were looked at: they are not while a required setting is missing. `kernel lupin root` is withdrawn
+(the root is the variable LUPIN_ROOT), so `[Lupin: Testing]` states the host's class and two facts, not three.
+
 It writes nothing without `--emit`, and never writes lupin. The list of settings and the ledgers of withdrawn names
 are those of `t15_kernel_settings_without_splainer_line.py`, imported, so the two scripts cannot count differently.
 """
@@ -62,13 +68,19 @@ RULED_CLASSES = {
     "Lupin: Testing"     : "test",
     "Lupin: Testing-GCS" : "test",
 }
-# The three facts about one host, written by the block the kernel runs under and never by the baseline block (row
-# 146, ruling 5). The test VM's values: rows 129 and 137 of "Outstanding actions"; the root is the tree port 8000 serves.
+# The two facts about one host, written by the block the kernel runs under and never by the baseline block (row
+# 146, ruling 5). The test VM's values: rows 129 and 137 of "Outstanding actions". Lupin's root was a third until
+# row 150, ruling 7, withdrew the setting: the root is the variable LUPIN_ROOT and is in neither file.
 HOST_FACTS = {
     "kernel lupin url"      : "http://localhost:8000",
     "kernel lupin key file" : "~/.lupin/notification-api.key",
-    "kernel lupin root"     : "/mnt/lupin-data/lupin",
 }
+# Row 150 (2026-11-29). The two words a splainer line carries, one of them and never both (ruling 1); lupin's
+# settings reader, and the line of it that reads no splainer while it stands (ruling 6).
+REQUIRED_WORD   = "Required"
+OPTIONAL_WORD   = "Optional"
+READER_FILE     = "src/cosa/config/configuration_manager.py"
+DOUBLED_ROOT    = "splainer.read( du.get_project_root() + self.splainer_path )"
 
 AMENDMENT_DATE  = re.compile( r"^## Amendment \((\d{4}-\d{2}-\d{2})" )
 FILE_DATE       = re.compile( r"^(\d{4})\.(\d{2})\.(\d{2})-" )
@@ -225,12 +237,22 @@ def find_faults( lupin, block, settings, lines ):
     faults, notes = [], []
     blocks   = read_blocks( lupin / SETTINGS_FILE )
     resolved = resolve_block( blocks, block )
-    required = [ name for name in settings if "Required" in get_latest( lines[ name ] )[ 3 ] ]
+    required, optional = [], []
+    for name in settings:
+        text = get_latest( lines[ name ] )[ 3 ]
+        says_required, says_optional = REQUIRED_WORD in text, OPTIONAL_WORD in text
+        if name.startswith( GRANT_PREFIX ): continue                # their lines say neither until row 7 rules them
+        if says_required and says_optional: faults.append( f"the record's splainer line says both \"{REQUIRED_WORD}\" and \"{OPTIONAL_WORD}\": {name}" )
+        elif says_required:                 required.append( name )
+        elif says_optional:                 optional.append( name )
+        else:                               faults.append( f"the record's splainer line says neither \"{REQUIRED_WORD}\" nor \"{OPTIONAL_WORD}\": {name}" )
     if block not in blocks:
-        return [ f"no block [{block}] in {SETTINGS_FILE}" ], notes
+        return faults + [ f"no block [{block}] in {SETTINGS_FILE}" ], notes
 
     for name in required:
         if resolved.get( name, "" ).strip() == "": faults.append( f"missing or blank under [{block}]: {name}" )
+    for name in optional:
+        if name in resolved and resolved[ name ].strip() == "": faults.append( f"optional and left blank under [{block}], which the kernel refuses: {name}" )
     for name in [ HOST_CLASS ] + list( HOST_FACTS ):
         if name in blocks.get( BASELINE_BLOCK, {} ): faults.append( f"stated by the baseline block, which states no fact about a host: {name}" )
         if name not in blocks[ block ]:               faults.append( f"not stated by [{block}] itself: {name}" )
@@ -243,7 +265,8 @@ def find_faults( lupin, block, settings, lines ):
             notes.append( f"[{name}] inherits another block and no ruling names its class" )
 
     module, error_class = load_settings_module()
-    if not any( fault.startswith( "missing or blank" ) for fault in faults ):
+    bounds_read = not any( fault.startswith( "missing or blank" ) for fault in faults )
+    if bounds_read:
         try:
             module.read_kernel_settings( resolved )
         except error_class as error:
@@ -261,7 +284,13 @@ def find_faults( lupin, block, settings, lines ):
             faults.append( f"splainer line differs from the record's: {name}" )
     for name in splainer:
         if name.startswith( "kernel " ) and name not in known: faults.append( f"the splainer holds a `kernel` name the record does not name: {name}" )
-    notes.append( f"{len( required )} required settings checked under [{block}]; the bounds of {len( module.SETTINGS )} checked; {len( settings )} splainer lines compared; no value compared with the record's" )
+    reader = lupin / READER_FILE
+    if not reader.is_file():
+        notes.append( f"no {READER_FILE} in {lupin}: lupin's settings reader was not looked at" )
+    elif DOUBLED_ROOT in reader.read_text( encoding="utf-8" ):
+        faults.append( f"lupin's settings reader reads no splainer line: it puts the project root in front of the splainer's path a second time ({READER_FILE})" )
+    bounds = f"the bounds of {len( module.SETTINGS )} checked" if bounds_read else "no bound looked at, because a required setting is missing"
+    notes.append( f"{len( required )} required settings checked under [{block}]; {bounds}; {len( settings )} splainer lines compared; no value compared with the record's" )
     return faults, notes
 
 def print_report( lupin, settings, values, lines, sorted_settings ):

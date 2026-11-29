@@ -47,8 +47,9 @@ STAGES = [
         ( 146, "lupin's implementer, then Rick (a deploy)", "the kernel's settings written into lupin's two files from the generated fragments, deployed to the test VM, and the check there at 0 faults (Settings-4); ruled 2026-11-28" ),
         ( 149, "a session, then Rick", "the context windows table's model names against the names the engines report (Pressure-6)" ),
         ( 150, "Rick", "confirm the details the row 146 amendment set without a click (what the settings check takes for required, and what it does not bound)" ),
-        ( 151, "lupin's implementer, then Rick (a deploy)", "row 149's change in lupin's two files: two context windows lines out, four in, deployed, and the settings check at 0 faults on the test VM (Settings-4)" ),
+        ( 151, "lupin's implementer, then Rick (a deploy)", "rows 149 and 150 in lupin: the settings reader repaired, `kernel lupin root` out, two context windows lines out and four in, one splainer line reworded; deployed; the settings check at 0 faults on the test VM (Settings-4, Settings-6)" ),
         ( 153, "Rick", "confirm the details the row 149 amendment set without a click (when the engine's reported model name is read; Pressure-4 runs with Kernel-1)" ),
+        ( 154, "Rick", "confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),

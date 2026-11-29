@@ -1,5 +1,35 @@
 # Capture runbook
 
+## Row 150: lupin's settings reader repaired, lupin's root withdrawn as a setting, zero tokens (ruled 2026-11-29). Owed: lupin's change and a deploy (row 151, widened)
+
+This block replaces the development server's part of the block below (row 149): one pass, one lupin commit, one deploy.
+
+**On the development server, by lupin's implementer** (row 151):
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --emit /tmp/kernel-settings
+# 1. src/cosa/config/configuration_manager.py, in _load_splainer_definitions: read self.splainer_path, without du.get_project_root() in front of it
+# 2. src/conf/lupin-app.ini, [Lupin: Testing]: remove the line `kernel lupin root`
+# 3. src/conf/lupin-app.ini, [Lupin: Baseline]: remove the two `kernel context windows agy gemini-3.8-flash-high …` lines; add the four `… fable-5.2-high …` lines from the fragment
+# 4. src/conf/lupin-app-splainer.ini, [default]: remove `kernel lupin root` and the same two; add the same four; replace the line of `kernel voice out documents` with the fragment's
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --check
+```
+`--check` must print `0 faults` before lupin is committed. Then one lupin commit, and a deploy to the test VM.
+
+**On the test VM, after the deploy:**
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --check
+python3 src/captures/t23_context_window_model_names.py --check
+```
+`0 faults` from both closes row 151. **Before the deploy, 2026-11-29 (lupin at `07a75d4ac7`): the first prints 16 faults** (row 149's twelve; `kernel lupin root` in each file; the reworded line; lupin's reader), and its note says no bound was looked at because a required setting is missing.
+
+**The message for the persona on the development server that owns lupin's settings** (for Rick to paste):
+
+> Two rulings of 2026-11-29 change lupin (UHW rows 149 and 150); please make them in one commit. In the unified-headless-wrapper checkout, after a pull, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. It writes two fragments and does not touch lupin. (1) A defect in `src/cosa/config/configuration_manager.py`: `_load_splainer_definitions` reads `du.get_project_root() + self.splainer_path`, but `self.splainer_path` already holds the whole path (the root is put in front of it in `__init__` when the launch variable is used, and it is given whole otherwise), so the read names a file that does not exist, `ConfigParser.read` skips it in silence, and the reader holds no splainer line at all, on every host. Please make it read `self.splainer_path`. The kernel will carry a verbatim copy of this file and quotes splainer lines from it. (2) In `src/conf/lupin-app.ini`: remove `kernel lupin root` from `[Lupin: Testing]` (the kernel takes lupin's root from `LUPIN_ROOT`, as lupin does); in `[Lupin: Baseline]` remove the two `kernel context windows agy gemini-3.8-flash-high …` lines and add the four `kernel context windows … fable-5.2-high …` lines from the fragment. (3) In `src/conf/lupin-app-splainer.ini`, under `[default]`: remove `kernel lupin root` and the same two lines, add the same four, and replace the line of `kernel voice out documents` with the fragment's. Then `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --check` must print `0 faults`. If any test of lupin's depends on the splainer being empty, or already reads a splainer line through the reader, please say so in your reply.
+
+**The probe behind the rulings** (already run; nothing owed): `/mnt/lupin-data/lupin/.venv/bin/python .scratch/row150/probe.py` on the test VM. It builds lupin's reader both ways and reports how many splainer lines it holds.
+
 ## Row 149: the context windows table's model names, zero tokens (ruled 2026-11-29). Owed: lupin's six lines (row 151), and the Jetski host's run (row 152)
 
 **On a host where Jetski is installed (the cloud workstation or the work laptop), as the account the engines run under** (row 152):

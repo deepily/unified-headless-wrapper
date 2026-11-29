@@ -41,6 +41,7 @@ WITHDRAWN = {
     "kernel job archive sweep at"               : "the same ruling",
     "kernel job log sweep every seconds"        : "the same ruling",
     "kernel job tree sweep every seconds"       : "the same ruling",
+    "kernel lupin root"                         : "turn-end policy spec, amendment of 2026-11-29 (row 150), ruling 7: the root is the variable LUPIN_ROOT",
     "kernel log sweep interval minutes"         : "log schema and rotation spec, amendment of 2026-11-24 (row 138), ruling 1",
     "kernel inbox dm grades"                    : "broadcasts spec, amendment of 2026-11-24 (row 142), ruling 8a: renamed `kernel inbox grade dms`",
     "kernel context windows agy gemini-3.8-flash-high window tokens"  : "context exhaustion spec, amendment of 2026-11-29 (row 149), ruling 1: AGY no longer lists the model",
