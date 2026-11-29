@@ -1,6 +1,6 @@
 # Capture runbook
 
-## Row 146: the kernel's settings into lupin's two files, zero tokens (ruled 2026-11-28; owed: the writing, on the development server, then a deploy)
+## Row 146: the kernel's settings into lupin's two files, zero tokens (ruled, written, deployed and checked 2026-11-28; nothing owed)
 
 **On the development server, by lupin's implementer** (it writes two fragments into a scratch folder and never writes lupin itself):
 ```bash
@@ -17,7 +17,7 @@ python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin c
 cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
 python3 src/captures/t15_kernel_settings_for_lupin_files.py --check
 ```
-`0 faults in /mnt/lupin-data/lupin under [Lupin: Testing]` closes row 146. Before the writing it prints 209 faults (97 settings missing, 104 lines missing, 8 lines the host blocks do not state).
+`0 faults in /mnt/lupin-data/lupin under [Lupin: Testing]` closes row 146. **Result, 2026-11-28, 22:57 US Eastern (lupin at `07a75d4ac7`): 0 faults.** Before the writing it prints 209 faults (97 settings missing, 104 lines missing, 8 lines the host blocks do not state).
 
 **The message for the persona on the development server that owns lupin's settings** (for Rick to paste):
 
