@@ -52,6 +52,7 @@ STAGES = [
         ( 154, "Rick", "confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)" ),
         ( 155, "Rick", "confirm the details the row 153 amendment set without a click (the record of a changed model; what `session.spawned`'s `model` holds; Pressure-4 runs with Kernel-1)" ),
         ( 156, "a session, then Rick", "how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager" ),
+        ( 157, "Rick", "confirm the details the row 154 amendment set without a click (the refusal's two unit lines; an empty launch word; the template's third placeholder; Settings-5 runs with Kernel-1)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),
