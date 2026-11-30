@@ -1,5 +1,14 @@
 # Capture runbook
 
+## Row 158: Claude Code's opening frame before any input, zero tokens (ruled 2026-11-29). Nothing owed
+
+**Already run on the test VM (Claude Code 2.1.332); on any other host where Claude Code is signed in, if wanted:**
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t23_opening_frame_before_input_claude.py
+```
+It launches Claude Code six times with nothing written to its input (no model is called) and prints every frame of the first eight seconds. On the test VM, 2026-11-29: 0 of 6 launches wrote an `init` frame, and none named a model. What the `init` frame holds once a turn begins costs a model call and is left to the Claude adapter (context exhaustion spec, the amendment of 2026-11-29 for row 158).
+
 ## Row 155: the opening frame's model name, zero tokens (ruled 2026-11-29). Owed: the Jetski host's run (row 152, widened)
 
 **On a host where Jetski is installed (the cloud workstation or the work laptop), as the account the engines run under**, with the row 149 block's run below (row 152):

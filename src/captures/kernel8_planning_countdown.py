@@ -66,6 +66,7 @@ STAGES = [
         ( 158, "Rick", "confirm the details the row 155 amendment set without a click (the names around the first report; `session.spawned`'s key `model_requested`; `reported_model` a stable field; Pressure-4 runs with Kernel-1)" ),
         ( 160, "Rick", "confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)" ),
         ( 161, "a session, then Rick", "what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file" ),
+        ( 162, "Rick", "confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),

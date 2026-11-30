@@ -1,0 +1,33 @@
+# Claude Code's opening frame before any input · claude 2.1.332 (Claude Code) · lupin-host-test · 2026-11-29 19:26 US East Coast
+# nothing is written to the engine's input: zero tokens
+
+launched with --model None, input held open; still running after 8 s: True; exit code 0
+     1.95 s  type=system  subtype=hook_started  model=None
+     2.95 s  type=system  subtype=hook_progress  model=None
+     3.27 s  type=system  subtype=hook_response  model=None
+
+launched with --model None, input closed at once; still running after 8 s: False; exit code 0
+     0.44 s  type=system  subtype=hook_started  model=None
+     1.14 s  type=system  subtype=hook_response  model=None
+
+launched with --model 'opus', input held open; still running after 8 s: True; exit code 0
+     0.43 s  type=system  subtype=hook_started  model=None
+     1.12 s  type=system  subtype=hook_response  model=None
+
+launched with --model 'opus', input closed at once; still running after 8 s: False; exit code 0
+     0.44 s  type=system  subtype=hook_started  model=None
+     1.45 s  type=system  subtype=hook_progress  model=None
+     1.80 s  type=system  subtype=hook_response  model=None
+
+launched with --model 'OPUS', input held open; still running after 8 s: True; exit code 0
+     0.43 s  type=system  subtype=hook_started  model=None
+     1.43 s  type=system  subtype=hook_progress  model=None
+     1.85 s  type=system  subtype=hook_response  model=None
+
+launched with --model 'OPUS', input closed at once; still running after 8 s: False; exit code 0
+     0.43 s  type=system  subtype=hook_started  model=None
+     1.44 s  type=system  subtype=hook_progress  model=None
+     1.81 s  type=system  subtype=hook_response  model=None
+
+VERDICT: of 6 launches given no input, 0 wrote an init frame and 0 wrote a frame naming a model.
+Before its first turn Claude Code gives nothing that could be taken for a report of its model (row 158, ruling 5).
