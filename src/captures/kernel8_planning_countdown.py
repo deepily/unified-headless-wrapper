@@ -3,17 +3,27 @@
 
 A view, not a record: every row lives in "Outstanding actions" of 00-status.md.
 This script reads that table and ticks a row once the status page strikes it.
-It prints the checklist and writes nothing. Run at every session's opening and close.
-Delete this script and the status page's countdown section when the count reaches
-zero (row 110 of "Outstanding actions"). Zero tokens.
+It prints the checklist. Run at every session's opening and close. Zero tokens.
 
-    python3 src/captures/kernel8_planning_countdown.py
+    python3 src/captures/kernel8_planning_countdown.py            # print the checklist; writes nothing
+    python3 src/captures/kernel8_planning_countdown.py --readme   # refresh the countdown in the root README.md
+    python3 src/captures/kernel8_planning_countdown.py --check    # fail when the README's countdown is out of date
+
+The README holds the same checklist between two marker lines, so Rick sees where things stand
+at a glance (Rick, 2026-11-29, after row 155). It is refreshed at every closing, after the
+status page is written (ruling protocol, Section 7). When the count reaches zero the script is
+not deleted: from the start of the build of Kernel-1 to Kernel-5 it tracks what remains of the
+build in the same format (rows 110 and 159 of "Outstanding actions").
 """
 import pathlib
 import re
+import sys
 
 REPOSITORY = pathlib.Path( __file__ ).resolve().parents[ 2 ]
 STATUS_PAGE = REPOSITORY / "src/rnd/v0.0.1/00-status.md"
+README = REPOSITORY / "README.md"
+README_BEGIN = "<!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->"
+README_END = "<!-- countdown:end -->"
 
 # ( stage, [ ( row, who, what ) ] ), in the order recommended on 2026-11-20
 STAGES = [
@@ -54,6 +64,8 @@ STAGES = [
         ( 156, "a session, then Rick", "how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager" ),
         ( 157, "Rick", "confirm the details the row 154 amendment set without a click (the refusal's two unit lines; an empty launch word; the template's third placeholder; Settings-5 runs with Kernel-1)" ),
         ( 158, "Rick", "confirm the details the row 155 amendment set without a click (the names around the first report; `session.spawned`'s key `model_requested`; `reported_model` a stable field; Pressure-4 runs with Kernel-1)" ),
+        ( 160, "Rick", "confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)" ),
+        ( 161, "a session, then Rick", "what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),
@@ -96,7 +108,7 @@ def build_checklist():
         "",
         f"**{remaining} of {total} rows left.** Ephemeral: a view of \"Outstanding actions\" in",
         "`src/rnd/v0.0.1/00-status.md`, which stays the one list. A row ticks when the status page",
-        "strikes it. At zero, delete this script and the status page's countdown section (row 110).",
+        "strikes it. At zero the script turns to the build of Kernel-1 to Kernel-5 (rows 110 and 159).",
         "",
         "Not counted: the builder's own rows (27, 34, 35, 55, 109), which need no planning, and the",
         "relocation's rows (86, 88, 89, 100, 102), which follow Kernel-8. A row a later session adds with a",
@@ -105,6 +117,44 @@ def build_checklist():
     return "\n".join( head + body ), remaining, total
 
 
+def build_readme_block():
+    """Return the countdown as the README shows it: the count, then each stage in bold with its rows."""
+    every, struck = read_struck_rows()
+    stand = re.search( r"^## Where things stand \((.+?)\)", STATUS_PAGE.read_text(), re.M )
+    total = sum( len( rows ) for _, rows in STAGES )
+    remaining = sum( 1 for _, rows in STAGES for row, _, _ in rows if row not in struck )
+    lines = [ README_BEGIN, "",
+              f"**{remaining} of {total} rows left** before planning is done for Kernel-1 to Kernel-8"
+              + ( f" (as of {stand.group( 1 )})." if stand else "." ),
+              "A row is a row of \"Outstanding actions\" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list;"
+              " it is ticked here when that page strikes it." ]
+    for stage, rows in STAGES:
+        left = sum( 1 for row, _, _ in rows if row not in struck )
+        lines += [ "", f"**{stage} ({left} of {len( rows )} left)**", "" ]
+        for row, who, what in rows:
+            assert row in every, f"row {row} is not in the status page's table"
+            lines.append( f"- [{'x' if row in struck else ' '}] **Row {row}** · {who} · {what}" )
+    return "\n".join( lines + [ "", README_END ] )
+
+
+def split_readme():
+    """Return ( text before the block, the block, text after it ); fails when the two marker lines are not there once each."""
+    text = README.read_text()
+    assert text.count( README_BEGIN ) == 1 and text.count( README_END ) == 1, "README.md: the countdown's two marker lines must each occur once"
+    start, end = text.index( README_BEGIN ), text.index( README_END ) + len( README_END )
+    return text[ :start ], text[ start:end ], text[ end: ]
+
+
 if __name__ == "__main__":
-    checklist, remaining, total = build_checklist()
-    print( checklist )
+    if "--readme" in sys.argv[ 1: ]:
+        before, _, after = split_readme()
+        README.write_text( before + build_readme_block() + after )
+        print( f"README.md: the countdown refreshed ({README})" )
+    elif "--check" in sys.argv[ 1: ]:
+        _, block, _ = split_readme()
+        if block != build_readme_block():
+            sys.exit( "README.md: the countdown is out of date; run src/captures/kernel8_planning_countdown.py --readme" )
+        print( "README.md: the countdown is current" )
+    else:
+        checklist, remaining, total = build_checklist()
+        print( checklist )
