@@ -72,6 +72,7 @@ STAGES = [
         ( 169, "Rick", "confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)" ),
         ( 165, "a session, then Rick", "AGY answers every launch \"--mode auto is not available for this account\": which mode a persona then runs in, and whether the launch line stands" ),
         ( 170, "Rick", "confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)" ),
+        ( 173, "Rick", "confirm the details the row 161 amendment set without a click (the names of `settings_digest.py`; what `names` holds; the status field is a comparison, not a latch; Settings-8 runs with Kernel-2)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),
