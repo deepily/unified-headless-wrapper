@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**12 of 50 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 165).
+**11 of 50 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 170).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before the builder's first turn (1 of 7 left)**
@@ -51,7 +51,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
 - [ ] **Row 117** · Rick · last of all, run PiP's cascaded review on the plan; its handoff writes the plan stub manifest; import it and approve the rows
 
-**Before Kernel-2 (3 of 35 left)**
+**Before Kernel-2 (2 of 35 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -87,7 +87,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 164** · lupin's implementer, then Rick (a deploy) · `kernel launch opening seconds` written into lupin's two files and deployed; the settings check at 0 faults on the test VM
 - [x] **Row 169** · Rick · confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)
 - [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
-- [ ] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
+- [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
 
 **Before Kernel-5 (8 of 8 left)**
 
