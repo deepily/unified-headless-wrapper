@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**11 of 43 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after row 160).
+**10 of 43 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after rows 160 and 151).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before the builder's first turn (1 of 7 left)**
@@ -51,7 +51,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
 - [ ] **Row 117** · Rick · last of all, run PiP's cascaded review on the plan; its handoff writes the plan stub manifest; import it and approve the rows
 
-**Before Kernel-2 (4 of 30 left)**
+**Before Kernel-2 (3 of 30 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -73,7 +73,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 146** · lupin's implementer, then Rick (a deploy) · the kernel's settings written into lupin's two files from the generated fragments, deployed to the test VM, and the check there at 0 faults (Settings-4); ruled 2026-11-28
 - [x] **Row 149** · a session, then Rick · the context windows table's model names against the names the engines report (Pressure-6)
 - [x] **Row 150** · Rick · confirm the details the row 146 amendment set without a click (what the settings check takes for required, and what it does not bound)
-- [ ] **Row 151** · lupin's implementer, then Rick (a deploy) · rows 149 and 150 in lupin: the settings reader repaired, `kernel lupin root` out, two context windows lines out and four in, one splainer line reworded; deployed; the settings check at 0 faults on the test VM (Settings-4, Settings-6)
+- [x] **Row 151** · lupin's implementer, then Rick (a deploy) · rows 149 and 150 in lupin: the settings reader repaired, `kernel lupin root` out, two context windows lines out and four in, one splainer line reworded; deployed; the settings check at 0 faults on the test VM (Settings-4, Settings-6)
 - [x] **Row 153** · Rick · confirm the details the row 149 amendment set without a click (when the engine's reported model name is read; Pressure-4 runs with Kernel-1)
 - [x] **Row 154** · Rick · confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)
 - [x] **Row 155** · Rick · confirm the details the row 153 amendment set without a click (the record of a changed model; what `session.spawned`'s `model` holds; Pressure-4 runs with Kernel-1)
