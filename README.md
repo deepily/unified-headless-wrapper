@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**10 of 43 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after rows 160 and 151).
+**9 of 43 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after row 162).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before the builder's first turn (1 of 7 left)**
@@ -51,7 +51,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
 - [ ] **Row 117** · Rick · last of all, run PiP's cascaded review on the plan; its handoff writes the plan stub manifest; import it and approve the rows
 
-**Before Kernel-2 (3 of 30 left)**
+**Before Kernel-2 (2 of 30 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -82,7 +82,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 158** · Rick · confirm the details the row 155 amendment set without a click (the names around the first report; `session.spawned`'s key `model_requested`; `reported_model` a stable field; Pressure-4 runs with Kernel-1)
 - [x] **Row 160** · Rick · confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)
 - [ ] **Row 161** · a session, then Rick · what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file
-- [ ] **Row 162** · Rick · confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)
+- [x] **Row 162** · Rick · confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)
 
 **Before Kernel-5 (6 of 6 left)**
 

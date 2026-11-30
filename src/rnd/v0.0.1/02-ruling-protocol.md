@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138 and by Rick after row 155) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155 and by Rick during row 162) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -44,6 +44,7 @@ Lupin is read, never written, from any UHW planning session. The Phase 1 builder
 
 ```markdown
 # <Item named in words> (Tnn)
+## Why this matters                what depends on these questions, and what a wrong answer costs
 ## In brief
 ## Where the record stands        what code, docs and research show today, with sources
 ## Problems and options
@@ -53,6 +54,8 @@ Lupin is read, never written, from any UHW planning session. The Phase 1 builder
 | # | Decision | Recommendation | Ruling (YYYY-MM-DD) |
 ## Glossary                        names to register keys, when keys appear at all
 ```
+
+**The narrative opens with why it matters** (Rick, 2026-11-29, during row 162): one paragraph, before "In brief", saying what in the running system depends on this series of questions, who would ever see the difference, what an answer buys and what a wrong one costs. It states the stakes at their true size; when they are small it says so in its first sentence. "In brief" then says what was found and what is recommended, and does not repeat it.
 
 Plain language, few acronyms, decisions named in words. A register key appears only in the glossary, or with its name on first use. On the laptop the narrative is also drafted as a Claude doc and linked; on the test VM the markdown file is the only copy, so give Rick its path.
 
