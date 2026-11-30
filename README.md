@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**9 of 43 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after row 162).
+**13 of 48 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-29, after row 156).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before the builder's first turn (1 of 7 left)**
@@ -51,7 +51,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
 - [ ] **Row 117** · Rick · last of all, run PiP's cascaded review on the plan; its handoff writes the plan stub manifest; import it and approve the rows
 
-**Before Kernel-2 (2 of 30 left)**
+**Before Kernel-2 (4 of 33 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -77,14 +77,17 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 153** · Rick · confirm the details the row 149 amendment set without a click (when the engine's reported model name is read; Pressure-4 runs with Kernel-1)
 - [x] **Row 154** · Rick · confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)
 - [x] **Row 155** · Rick · confirm the details the row 153 amendment set without a click (the record of a changed model; what `session.spawned`'s `model` holds; Pressure-4 runs with Kernel-1)
-- [ ] **Row 156** · a session, then Rick · how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager
+- [x] **Row 156** · a session, then Rick · how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager
 - [x] **Row 157** · Rick · confirm the details the row 154 amendment set without a click (the refusal's two unit lines; an empty launch word; the template's third placeholder; Settings-5 runs with Kernel-1)
 - [x] **Row 158** · Rick · confirm the details the row 155 amendment set without a click (the names around the first report; `session.spawned`'s key `model_requested`; `reported_model` a stable field; Pressure-4 runs with Kernel-1)
 - [x] **Row 160** · Rick · confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)
 - [ ] **Row 161** · a session, then Rick · what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file
 - [x] **Row 162** · Rick · confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)
+- [ ] **Row 163** · Rick · confirm the details the row 156 amendment set without a click (where the engine's sentence is read and how it is cut; the reasons `engine_refused` and `engine_silent`; the setting's bound; Launch-1 runs with Kernel-1)
+- [ ] **Row 164** · lupin's implementer, then Rick (a deploy) · `kernel launch opening seconds` written into lupin's two files and deployed; the settings check at 0 faults on the test VM
+- [ ] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
 
-**Before Kernel-5 (6 of 6 left)**
+**Before Kernel-5 (8 of 8 left)**
 
 - [ ] **Row 111** · Rick, then lupin's implementer · Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)
 - [ ] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
@@ -92,6 +95,8 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
 - [ ] **Row 14** · Rick (host run) · C18, tool approval, after row 13
 - [ ] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
+- [ ] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
+- [ ] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 
 <!-- countdown:end -->
 

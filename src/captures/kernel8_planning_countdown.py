@@ -67,6 +67,9 @@ STAGES = [
         ( 160, "Rick", "confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)" ),
         ( 161, "a session, then Rick", "what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file" ),
         ( 162, "Rick", "confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)" ),
+        ( 163, "Rick", "confirm the details the row 156 amendment set without a click (where the engine's sentence is read and how it is cut; the reasons `engine_refused` and `engine_silent`; the setting's bound; Launch-1 runs with Kernel-1)" ),
+        ( 164, "lupin's implementer, then Rick (a deploy)", "`kernel launch opening seconds` written into lupin's two files and deployed; the settings check at 0 faults on the test VM" ),
+        ( 165, "a session, then Rick", "AGY answers every launch \"--mode auto is not available for this account\": which mode a persona then runs in, and whether the launch line stands" ),
     ] ),
     ( "Before Kernel-5", [
         ( 111, "Rick, then lupin's implementer", "Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)" ),
@@ -75,6 +78,8 @@ STAGES = [
         ( 13, "Rick (host run)", "C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)" ),
         ( 14, "Rick (host run)", "C18, tool approval, after row 13" ),
         ( 121, "a session, then Rick", "the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with \"token buffet\"" ),
+        ( 166, "a session, then Rick", "the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)" ),
+        ( 167, "a session, then Rick", "the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)" ),
     ] ),
 ]
 

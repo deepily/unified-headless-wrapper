@@ -1,0 +1,48 @@
+# A launch the engine refuses · agy 1.5.20 · lupin-host-test · 2026-11-29 21:04 US East Coast
+# zero tokens: the only text written to an engine is `/usage`. Waited 12 s for each launch
+
+a listed model, --model 'gemini-3.5-flash-lite'; nothing written to its input
+    ended by itself: no, still running after the wait
+     0.89 s  standard output  init  {}  ''
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: stream input cancelled: context canceled
+
+a listed model, --model 'gemini-3.5-flash-lite'; one user frame written, '/usage'
+    ended by itself: yes, at 0.99 s, exit code 2
+     0.89 s  standard output  init  {}  ''
+     0.89 s  standard output  result  {}  '{"conversation_id": "861e880c-ee3e-409e-aedd-9ff14291ad66", "status": "ERROR", "response": "", "error": "/usage is answered by the CLI itself and is unavailable'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: /usage is answered by the CLI itself and is unavailable with --input-format stream-json; run it as its own --print /usage invocation
+
+the retired model, --model 'gemini-3.8-flash-high'; nothing written to its input
+    ended by itself: yes, at 0.85 s, exit code 1
+     0.76 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"gemini-3.8-flash-high\\" --effort \\"\\"): model gemini-3.8'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: invalid model selection (--model "gemini-3.8-flash-high" --effort ""): model gemini-3.8-flash-high is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+
+the retired model, --model 'gemini-3.8-flash-high'; one user frame written, '/usage'
+    ended by itself: yes, at 0.85 s, exit code 1
+     0.77 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"gemini-3.8-flash-high\\" --effort \\"\\"): model gemini-3.8'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: invalid model selection (--model "gemini-3.8-flash-high" --effort ""): model gemini-3.8-flash-high is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+
+a name no engine has had, --model 'no-such-model-row-156'; nothing written to its input
+    ended by itself: yes, at 0.95 s, exit code 1
+     0.86 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"no-such-model-row-156\\" --effort \\"\\"): model no-such-mo'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: invalid model selection (--model "no-such-model-row-156" --effort ""): model no-such-model-row-156 is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+
+a name no engine has had, --model 'no-such-model-row-156'; one user frame written, '/usage'
+    ended by itself: yes, at 0.92 s, exit code 1
+     0.83 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"no-such-model-row-156\\" --effort \\"\\"): model no-such-mo'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   error: invalid model selection (--model "no-such-model-row-156" --effort ""): model no-such-model-row-156 is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+

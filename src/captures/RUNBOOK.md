@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 156: how an engine refuses a launch, zero tokens (ruled 2026-11-29). Owed: the Jetski host's run (row 152)
+
+**On a host where Jetski is installed** (the cloud workstation or the work laptop), with the row 149 and row 158 blocks' runs below (row 152):
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t08_refused_launch_probe.py jetski
+git add src/captures/out/t08-refused-launch-*.txt && git commit -m "Row 152: how Jetski refuses a launch" && git push
+```
+It launches the engine six times as the kernel launches it: under a listed model, the retired `gemini-3.8-flash-high` and a name no engine has had, each once with nothing written to its input and once with the one message `/usage`, which calls no model. For each it prints the frames, whether the process ended by itself, when, and with which exit code, and the first lines of standard error. A listed name for Jetski is given as the second argument when `gemini-3.5-flash-lite` is not one.
+
+**Already run on the test VM; nothing owed:** `python3 src/captures/t08_refused_launch_probe.py agy` (AGY 1.5.20, `out/t08-refused-launch-agy-lupin-host-test-20261129.txt`): an unlisted model writes no opening frame, one `result` frame with `status: ERROR`, and ends at 0.85 to 0.95 s with exit code 1, four launches of four. The same output holds two things for rows 165 and 166: every launch warns that `--mode auto` is not available for this account, and the engine ended with exit code 2 after one error result.
+
 ## Row 158: Claude Code's opening frame before any input, zero tokens (ruled 2026-11-29). Nothing owed
 
 **Already run on the test VM (Claude Code 2.1.332); on any other host where Claude Code is signed in, if wanted:**
