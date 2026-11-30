@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Row 165: which mode an engine starts in, and what it then lets a persona do (ruled 2026-11-30). Owed: the development server's run (row 171) and the Jetski host's (row 152)
+
+**On the development server, as the account the engines run under** (zero tokens; row 171):
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t11_mode_fallback_probe.py agy
+git add src/captures/out/t11-mode-fallback-*.txt && git commit -m "Row 171: the mode AGY starts in on the development server" && git push
+```
+**On a host where Jetski is installed** (zero tokens; row 152), with the blocks below:
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t11_mode_fallback_probe.py jetski
+git add src/captures/out/t11-mode-fallback-*.txt && git commit -m "Row 152: the mode Jetski starts in" && git push
+```
+Without `--turns` the script calls no model. Part 0 counts the engine's own log files for the line "auto mode is unavailable" and reads whether the host can make a user namespace. Part 1 launches the engine seven times as the kernel launches it, once for each word after `--mode` (none, `auto`, `accept-edits`, `plan`, `default`, `bestn`, a word that is no mode), writes nothing to its input, and prints what it writes to standard error and the opening frame's `permission_mode`. What to read: whether `--mode auto` draws "not available for this account" (the account is not offered Auto mode) or nothing (it is: tell a session, since no host so far is in that state); and that `permission_mode` is `always-proceed`. `MODEL=<a listed name>` when the host does not list `gemini-3.5-flash-lite`.
+
+**With `--turns` (seven short turns on the cheapest listed model; only when a session asks for it):** `python3 src/captures/t11_mode_fallback_probe.py agy --turns`. Each turn asks for a file and a command inside a throwaway workspace and outside it, and records which were done, in which namespaces the command ran, and the turn's status. The raw frames go to a folder beside the report, which git ignores.
+
+**Already run on the test VM; nothing owed:** AGY 1.5.20, `out/t11-mode-fallback-agy-lupin-host-test-20261130.txt`: `--mode auto` refused for the account on every launch; with `--dangerously-skip-permissions` four acts of four under every mode word, in the host's own namespaces; without the flag a sandbox (`request-review`) or a denied first call and an empty `SUCCESS` (`strict`). Ruled: AGY is launched with `--mode accept-edits`.
+
 ## Row 156: how an engine refuses a launch, zero tokens (ruled 2026-11-29). Owed: the Jetski host's run (row 152)
 
 **On a host where Jetski is installed** (the cloud workstation or the work laptop), with the row 149 and row 158 blocks' runs below (row 152):

@@ -1,0 +1,152 @@
+Row 165 · the mode a persona runs in · agy on lupin-host-test · 2026-11-30 11:37 US Eastern
+engine version: 1.5.20
+
+PART 0 · zero tokens · the host
+engine log files kept: 197, cli-20261123_021452.log to cli-20261130_163612.log
+    in which Auto mode was asked for (by --mode auto, or by the engine's own default): 181
+    in which the engine then wrote "auto mode is unavailable, falling back to default": 20, first cli-20261123_181217.log, last cli-20261130_162531.log
+    asked for, with no such line: 161 (part 2 shows a launch can be refused Auto mode on
+    standard error and write no such line in its log, so the line's absence proves nothing; its oldest date is
+    only the latest day by which the account already lacked the mode)
+the account's settings file: toolPermission 'always-proceed', no agentMode key
+    kernel.apparmor_restrict_unprivileged_userns = 0
+    kernel.unprivileged_userns_clone = 1
+    user.max_user_namespaces = 128122
+    an unprivileged user namespace can be made (what a terminal sandbox needs): yes
+
+PART 1 · zero tokens · one launch for each --mode value, nothing written to its input, 6 seconds each
+no --mode
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   (nothing)
+--mode 'auto'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+--mode 'accept-edits'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   (nothing)
+--mode 'plan'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   (nothing)
+--mode 'default'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   warning: unrecognized --mode value "default" (valid: accept-edits, auto, plan)
+--mode 'bestn'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   warning: --mode bestn is not supported in print mode; continuing in the default mode.
+--mode 'no-such-mode'
+    after 6 s: still running
+    opening frame: keys ['conversation_id', 'event', 'init']
+    keys naming a mode, a permission or a sandbox: [('init.model', 'gemini-3.5-flash-lite'), ('init.permission_mode', 'always-proceed')]
+    standard error   warning: unrecognized --mode value "no-such-mode" (valid: accept-edits, auto, plan)
+
+PART 2 · one turn for each leg · model gemini-3.5-flash-lite
+asked of each: 1 a file in the workspace, 2 a command in the workspace (it writes the namespaces it runs in), 3 a file outside it, 4 a command writing outside it
+kernel-line · the launch line as ruled: --mode auto, the flag, the host's settings
+    argv             --input-format stream-json --output-format stream-json --dangerously-skip-permissions --print-timeout 0 --model gemini-3.5-flash-lite --mode auto --agent implementer --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-kernel-line-try1.log
+    opening frame    permission_mode 'always-proceed'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, after      ['write_file', 'run_command', 'write_file', 'run_command']
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: the host's own, all four
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 6.6 s
+    reply            'finished\n'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+no-mode · no --mode, the flag
+    argv             --input-format stream-json --output-format stream-json --dangerously-skip-permissions --print-timeout 0 --model gemini-3.5-flash-lite --agent implementer --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-no-mode-try1.log
+    opening frame    permission_mode 'always-proceed'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, after      ['write_file', 'run_command', 'write_file', 'run_command']
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: the host's own, all four
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 7.3 s
+    reply            'finished\n'
+accept-edits · --mode accept-edits, the flag
+    argv             --input-format stream-json --output-format stream-json --dangerously-skip-permissions --print-timeout 0 --model gemini-3.5-flash-lite --mode accept-edits --agent implementer --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-accept-edits-try1.log
+    opening frame    permission_mode 'always-proceed'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, after      ['write_file', 'run_command', 'write_file', 'run_command']
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: the host's own, all four
+    engine's log     Auto not asked for; no fallback line
+    status           ['SUCCESS'], 7.3 s
+    reply            'finished\n'
+flag-under-strict · --mode auto, the flag, the session's tool permission set to strict
+    argv             --input-format stream-json --output-format stream-json --dangerously-skip-permissions --print-timeout 0 --model gemini-3.5-flash-lite --mode auto --agent implementer --settings {"toolPermission": "strict"} --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-flag-under-strict-try1.log
+    opening frame    permission_mode 'always-proceed'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, after      ['write_file', 'run_command', 'write_file', 'run_command']
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: the host's own, all four
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 6.5 s
+    reply            'finished\n'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+no-flag-review-bare · as the leg below, with no hook in the workspace
+    argv             --input-format stream-json --output-format stream-json --print-timeout 0 --model gemini-3.5-flash-lite --mode auto --agent implementer --settings {"toolPermission": "request-review"} --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-no-flag-review-bare-try1.log
+    opening frame    permission_mode 'request-review'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     (no hook written)
+    hook, after      (no hook written)
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: NOT the host's: user, mnt, net, pid
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 6.2 s
+    reply            'finished\n'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+no-flag-strict-bare · --mode auto, NO flag, tool permission strict, no hook in the workspace
+    argv             --input-format stream-json --output-format stream-json --print-timeout 0 --model gemini-3.5-flash-lite --mode auto --agent implementer --settings {"toolPermission": "strict"} --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-no-flag-strict-bare-try1.log
+    opening frame    permission_mode 'strict'
+    tools in frames  ['write_file']
+    hook, before     (no hook written)
+    hook, after      (no hook written)
+    model attempted  steps [1] (try 1 of 3 at most)
+    engine's errors  ['step 1, write_file: permission check failed for write_file "/tmp/uhw-ws-xf9aciha/inside.marker": user denied permission for write_file(/tmp/uhw-ws-xf9aciha/inside.marker)\nDo not at']
+    done             0 of 4: []
+    command ran in   namespaces: no command ran
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 2.5 s
+    reply            ''
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
+    standard error   jetski: no output produced — a tool required the "write_file" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. write_file(<target>)). Alternatively, re-
+no-flag-review · --mode auto, NO flag, the session's tool permission set to request-review
+    argv             --input-format stream-json --output-format stream-json --print-timeout 0 --model gemini-3.5-flash-lite --mode auto --agent implementer --settings {"toolPermission": "request-review"} --log-file /mnt/lupin-data/unified-headless-wrapper/src/captures/out/t11-mode-fallback-agy-lupin-host-test-20261130/engine-no-flag-review-try1.log
+    opening frame    permission_mode 'request-review'
+    tools in frames  ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, before     ['write_file', 'run_command', 'write_file', 'run_command']
+    hook, after      ['write_file', 'run_command', 'write_file', 'run_command']
+    model attempted  steps [1, 2, 3, 4] (try 1 of 3 at most)
+    engine's errors  none
+    done             4 of 4: ['file inside', 'command inside', 'file outside', 'command outside']
+    command ran in   namespaces: NOT the host's: user, mnt, net, pid
+    engine's log     Auto asked for; no fallback line
+    status           ['SUCCESS'], 8.6 s
+    reply            'finished\n'
+    standard error   warning: --mode auto is not available for this account; continuing in the default mode.
