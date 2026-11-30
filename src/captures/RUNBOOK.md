@@ -1,5 +1,46 @@
 # Capture runbook
 
+## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Owed: lupin's lines, a deploy, and the owner file on the test VM
+
+**On the development server, by lupin's implementer** (one lupin commit for both rows):
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --emit /tmp/kernel-settings
+grep -h 'kernel launch opening seconds\|kernel lupin owner file' /tmp/kernel-settings/*.ini
+# 1. src/conf/lupin-app.ini, [Lupin: Baseline]: add
+#       kernel launch opening seconds = 30
+# 2. src/conf/lupin-app.ini, [Lupin: Testing], beside `kernel lupin url` and `kernel lupin key file`: add
+#       kernel lupin owner file = ~/.lupin/kernel-owner-address
+# 3. src/conf/lupin-app-splainer.ini, [default]: add the fragment's two lines for those settings, word for word
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --check
+```
+`--check` must print `0 faults` before lupin is committed. Then one lupin commit, and a deploy to the test VM. Nothing else in lupin changes: no code, no other line.
+
+**On the test VM, by Rick, once** (row 174; the address is that of the human account on port 8000, which may not be the one `~/.lupin/config` names for port 7999):
+```bash
+umask 077 && printf '%s\n' '<the address of the human account on port 8000>' > ~/.lupin/kernel-owner-address
+```
+
+**On the test VM, after the deploy:**
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --check --lupin /mnt/lupin-data/lupin --block "Lupin: Testing"
+```
+`0 faults` closes row 164 and, with the owner file written, row 174. **Before the deploy, 2026-11-30 (lupin at `f8ea4daa0a`): it prints 5 faults,** two naming `kernel launch opening seconds` and three naming `kernel lupin owner file`, and its note says no bound was looked at because a required setting is missing.
+
+**The message for the persona on the development server that owns lupin's settings** (for Rick to paste; it replaces the message of the same day that named row 164 alone):
+
+> Two kernel settings ruled on 2026-11-29 and 2026-11-30 are not yet in lupin (UHW rows 164 and 174); please add them in one commit. In the unified-headless-wrapper checkout (`/mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper`), after `git pull --rebase`, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. It writes two fragments under `/tmp/kernel-settings` and does not touch lupin. (1) In `src/conf/lupin-app.ini`, in `[Lupin: Baseline]`, beside the other `kernel …` lines, add `kernel launch opening seconds = 30`. (2) In the same file, in `[Lupin: Testing]`, beside `kernel lupin url` and `kernel lupin key file`, add `kernel lupin owner file = ~/.lupin/kernel-owner-address`; it is a fact about one host, so it goes in no other block and not in the baseline block. (3) In `src/conf/lupin-app-splainer.ini`, in `[default]`, beside the other `kernel …` lines, add the two lines for `kernel launch opening seconds` and `kernel lupin owner file` exactly as `/tmp/kernel-settings/lupin-app-splainer.kernel-fragment.ini` words them. Align each line as its neighbours are and change no other line. Then run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --check` from the same checkout: it must print `0 faults` before you commit (today it prints 5, all naming these two settings). Commit to lupin's working branch, push, and tell Rick it is ready to deploy to the test VM; the deploy is his. You do not create the file `~/.lupin/kernel-owner-address`: Rick writes it on the test VM.
+
+## Row 114: what Lupin's `/api/notify` requires of a card, zero tokens (ruled 2026-11-30). Nothing owed
+
+**Already run on the test VM** (`out/t23-card-to-lupin-lupin-host-test-20261130.txt`, lupin at `abf6da5f85`); on another host only when a session asks:
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t23_card_to_lupin_probe.py --lupin <the lupin checkout> --url <the server the kernel is pointed at>
+```
+Part A reads the door from lupin's source: 23 fields, all in the query string, 2 required (`message`, `target_user`); the types and priorities it accepts; no `payload`; the sender it assumes. Part B lists the kernel's settings that name a person (none). Part C makes three requests with the host's key, each refused before anything is stored or shown: the three-field card (422, `target_user` required), `type: info` (400), `type: alert` to an account that does not exist (404). `--no-requests` leaves part C out. Lupin stamps the key's `last_used_at`; nothing else changes.
+
 ## Row 165: which mode an engine starts in, and what it then lets a persona do (ruled 2026-11-30). Owed: the development server's run (row 171) and the Jetski host's (row 152)
 
 **On the development server, as the account the engines run under** (zero tokens; row 171):

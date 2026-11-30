@@ -74,6 +74,7 @@ RULED_CLASSES = {
 HOST_FACTS = {
     "kernel lupin url"      : "http://localhost:8000",
     "kernel lupin key file" : "~/.lupin/notification-api.key",
+    "kernel lupin owner file" : "~/.lupin/kernel-owner-address",    # row 114, 2026-11-30
 }
 # Row 150 (2026-11-29). The two words a splainer line carries, one of them and never both (ruling 1); lupin's
 # settings reader, and the line of it that reads no splainer while it stands (ruling 6).

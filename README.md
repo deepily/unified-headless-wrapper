@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**10 of 51 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 173).
+**13 of 55 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 114).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before the builder's first turn (1 of 7 left)**
@@ -51,7 +51,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
 - [ ] **Row 117** · Rick · last of all, run PiP's cascaded review on the plan; its handoff writes the plan stub manifest; import it and approve the rows
 
-**Before Kernel-2 (1 of 36 left)**
+**Before Kernel-2 (4 of 39 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -89,11 +89,15 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
 - [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
 - [x] **Row 173** · Rick · confirm the details the row 161 amendment set without a click (the names of `settings_digest.py`; what `names` holds; the status field is a comparison, not a latch; Settings-8 runs with Kernel-2)
+- [ ] **Row 174** · lupin's implementer, then Rick (a deploy and one file) · `kernel lupin owner file` written into lupin's two files and deployed; the owner file written on the test VM; the settings check at 0 faults
+- [ ] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
+- [ ] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
-**Before Kernel-5 (8 of 8 left)**
+**Before Kernel-5 (8 of 9 left)**
 
 - [ ] **Row 111** · Rick, then lupin's implementer · Lupin gains the notification type `info`; the kernel sends it with no fallback (Kernel-3)
-- [ ] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
+- [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
+- [ ] **Row 176** · a session, then Rick · a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)
 - [ ] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
 - [ ] **Row 14** · Rick (host run) · C18, tool approval, after row 13

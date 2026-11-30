@@ -1,0 +1,34 @@
+lupin at abf6da5f85 (/mnt/lupin-data/lupin); the server asked: http://localhost:8000
+
+== A. the route, as lupin's source states it
+parameters a caller gives, all in the query string: 23; required: 2 (message, target_user)
+   message              required
+   type                 default 'custom'
+   direction            default 'ai_to_human'
+   priority             default 'medium'
+   target_user          required
+   response_requested   default False
+   title                default None
+   sender_id            default None
+   abstract             default None
+   job_id               default None
+   suppress_ding        default False
+   session_name         default None
+   idempotency_key      default None
+   persist              default True
+a parameter named `payload`: no; a request body read by the route: no
+types accepted (14): task, progress, alert, custom, user_initiated_message, session_topic, voice_persona_assigned, voice_persona_released, speakerphone_changed, commons_broadcast_ack, commons_answer_received, commons_activity, commons_question_received, session_reaped
+   `info` among them: no; `alert`: yes
+priorities accepted: low, medium, high, urgent
+the sender assumed when none is given and the message opens with no [PREFIX]: claude.code@unknown.deepily.ai
+files under lupin's src that hold the text `kernel_event`: 0
+the limit on posts from one sender: 60 in 10 seconds (enabled: True); over it, a 429
+
+== B. the kernel's settings in lupin's file
+kernel settings written: 100 names; of them naming a person, an address or a sender: 0 []
+kernel settings that begin `kernel lupin`: ['kernel lupin key file', 'kernel lupin url']
+
+== C. three requests the server refuses
+   1. the three fields alone                          HTTP 422: [{"type": "missing", "loc": ["query", "target_user"], "msg": "Field required", "input": null}]
+   2. type info, to an account that does not exist    HTTP 400: "Invalid notification type: info. Valid types: task, progress, alert, custom, user_initiated_message, session_topic, voice_persona_assigned, voice_persona_released, speakerphone_changed, commons_broadcast_ack, commons_answer_received, commons_activity, commons
+   3. type alert, to an account that does not exist   HTTP 404: "User not found: nobody@example.invalid"
