@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 176: a persona's spoken reply against Lupin's door, zero tokens (ruled 2026-12-01). Run on the test VM 2026-12-01; run again once lupin's merge `50cb49c7c` is deployed there (row 183)
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t13_spoken_reply_to_lupin_probe.py | tee src/captures/out/t13-spoken-reply-to-lupin-$(hostname -s)-$(date +%Y%m%d).txt
+```
+It reads lupin's source and sends four requests to port 8000, each to an account that does not exist; nothing is stored or shown. `--no-requests` reads the source only. **Row 183 is done when section B prints "`notification_id` in every one of them: yes".** On 2026-12-01 it printed `no`, lupin at `f5948f1e5d`.
+
 ## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Lupin's lines written, deployed and checked at 0 faults 2026-11-30 (lupin at `9dd74a35ae`; row 164 done). The owner file written on the test VM the same evening (row 174 done). Nothing owed
 
 **Nothing in this block is still to run on the test VM;** it is kept as the record of what was done, and as the model for another host.

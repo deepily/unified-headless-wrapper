@@ -82,6 +82,8 @@ STAGES = [
         ( 111, "lupin's implementer, then Rick (a deploy)", 'Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)' ),
         ( 114, 'a session, then Rick', 'what the card posted to Lupin carries beyond its three fields (Kernel-3)' ),
         ( 176, 'a session, then Rick', "a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)" ),
+        ( 182, 'Rick', "confirm the details the row 176 amendments set without a click (an empty abstract; the null words of `voice.posted`; the names of `reply_post.py` and `socket_frames.py`; titled actions passed over; Voice-6 runs with Kernel-3)" ),
+        ( 183, "lupin's implementer, then Rick (a deploy)", "lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)" ),
     ] ),
     ( "Before Kernel-4", [
     ] ),
