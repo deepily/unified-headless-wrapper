@@ -237,6 +237,8 @@ def test_a_cursor_never_moves_back():
     assert ledger.advance_cursor( None, at( "2026-12-01 10:00:00" ) ) == "2026-12-01T10:00:00+00:00"
     assert ledger.advance_cursor( "2026-12-01T10:00:00+00:00", at( "2026-12-01 09:00:00" ) ) == "2026-12-01T10:00:00+00:00"
     assert ledger.advance_cursor( "2026-12-01T10:00:00+00:00", at( "2026-12-01 11:00:00" ) ) == "2026-12-01T11:00:00+00:00"
+    # equal to the new time, written another way: the held cursor stands as it is
+    assert ledger.advance_cursor( "2026-12-01T05:00:00-05:00", at( "2026-12-01 10:00:00" ) ) == "2026-12-01T05:00:00-05:00"
 
 
 def test_a_readable_ledger_is_loaded_and_not_rebuilt( tmp_path ):

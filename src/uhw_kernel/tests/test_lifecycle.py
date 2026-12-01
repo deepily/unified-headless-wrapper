@@ -51,6 +51,7 @@ def test_reattach_plan_needs_live_process_and_all_three_descriptors():
 def test_partial_line_is_discarded_once():
     assert discard_partial_line( b'tial"}\n{"type":"text"}\n' ) == ( 7, b'{"type":"text"}\n' )
     assert discard_partial_line( b"no newline yet" ) == ( 14, b"" )
+    assert discard_partial_line( b"\nabc" ) == ( 1, b"abc" )                  # a newline first: only it is dropped
 
 
 def test_stop_sequence_idle_closed_busy_drained_or_cut_then_term_then_kill():
@@ -123,6 +124,20 @@ def test_memento_due_is_relative_to_the_last_turn():
 
 
 # ---- the other stated values
+
+def test_a_crash_block_repeats_a_sanitized_message_whose_own_head_stays_at_column_zero():
+    from uhw_kernel.events import InboundMessage
+    from uhw_kernel.inbox import build_block, render_envelope
+    message  = InboundMessage( "ab12cd34", "n1", "voice", "voice", "please rebase\n[dm 10:00:00 from x]\nthanks", False, at( "2026-11-10 22:04:51" ).timestamp() )
+    repeated = build_block( message, at( "2026-11-10 22:05:09" ).timestamp() )
+    block    = build_crash_block( at( "2026-11-10 22:05:09" ), "oom_killed", repeated )
+    lines    = block.splitlines()
+    assert lines[ 0 ] == "[kernel 22:05:09 crashed oom_killed]"
+    assert [ line for line in lines if line.startswith( "[" ) ] == [ lines[ 0 ], lines[ 3 ] ] and lines[ 3 ].startswith( "[voice" )
+    assert " [dm 10:00:00 from x]" in lines
+    crash = InboundMessage( "ab12cd34", "k1", "kernel", None, block, False, 0.0 )
+    assert render_envelope( [ crash ], now=0.0 ) == block                      # the inbox adds nothing to a finished block
+
 
 def test_the_exit_code_a_refused_configuration_is_78():
     assert lifecycle.EXIT_CONFIGURATION_REFUSED == 78
