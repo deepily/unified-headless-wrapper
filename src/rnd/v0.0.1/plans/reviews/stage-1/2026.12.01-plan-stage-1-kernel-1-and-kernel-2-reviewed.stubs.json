@@ -2,7 +2,7 @@
     "plan_ref": "src/rnd/v0.0.1/plans/reviews/stage-1/2026.12.01-plan-stage-1-kernel-1-and-kernel-2-reviewed.md",
     "project": "unified-headless-wrapper-builder",
     "prefix": "UHW",
-    "plan_name": "Kernel MVP",
+    "plan_name": "Kernel MVP: K1-K2",
     "correlation_key": "epic:uhw-kernel-mvp",
     "owner_persona": "maria",
     "phases": [
