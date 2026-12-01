@@ -4,7 +4,9 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 ## 2026-12-01 18:20 · Phase 1 built: Kernel-1 green for phase 1's tests; the stop waits on planning's amendment
 
-**Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at merge `41dc673`: **267 passed** (also 267 with this host's `PYTHONPATH` left on). Every phase 1 module is merged, and each passed the test reviewer before its merge.
+**Commit references.** The push's `git pull --rebase --autostash` replayed this phase's commits on top of planning's `058aa05` and flattened the merge commits. The pushed line runs from `e6ff667` (skeleton) to `8f9d486` (last code) and `9d293b8` (this entry); `src/uhw_kernel/` at `8f9d486` is identical to the local merge `41dc673` that was tested. Task-row receipts name the pre-push hashes, which remain on the local worker branches `wip-kernel-impl-1` and `wip-kernel-impl-2`.
+
+**Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at `8f9d486` (tested at the local merge `41dc673`, and again after the push): **267 passed** (also 267 with this host's `PYTHONPATH` left on). Every phase 1 module is merged, and each passed the test reviewer before its merge.
 
 **What still blocks the stop.** Planning's Phase 1 spec amendment (task row `2d61b618`), which records Rick's rulings of 2026-12-01. Steps A8 and A9 were built on those rulings before it landed, by Rick's word of 2026-12-01. `src/captures/t19_mvp_phase_modules_check.py --check` passes today against the current spec. It is run again once the amendment adds the layout lines for `redaction.py`, the config copy, its stand-in and `lupin_client.py`.
 
