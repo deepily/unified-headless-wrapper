@@ -4,10 +4,17 @@ venv/
 env/
 ENV/
 
-# Claude Code settings (exclude user-local settings but keep repo-level commands and skills)
-.claude/*
-!.claude/commands/
-!.claude/skills/
+# Claude Code settings, commands and skills: all machine-local (Rick, 2026-12-01: PiP install fully gitignored)
+.claude/
+
+# Planning-is-prompting workflow files, machine-local in this clone (Rick, 2026-12-01)
+/history.md
+/history/
+/TODO.md
+/bug-fix-queue.md
+/todo-archive/
+src/scripts/backup.sh
+src/scripts/conf/rsync-exclude*.txt
 
 # Private project configuration
 CLAUDE.local.md
