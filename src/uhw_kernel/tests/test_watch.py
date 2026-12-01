@@ -7,6 +7,7 @@ import io
 import json
 import socketserver
 import threading
+import itertools
 
 from uhw_kernel import watch
 
@@ -89,6 +90,35 @@ def test_a_partial_last_line_is_left_for_the_writer( tmp_path ):
     line = make_record( "12:00:01", "session.spawned", { "workspace": "w" } )
     ( tmp_path / "segment-000001.jsonl" ).write_text( line + line[ :20 ] )
     assert len( list( watch.read_records( tmp_path, follow=False ) ) ) == 1
+
+
+def take_following( directory, count ):
+    """
+    Requires:
+        - the directory holds at least count complete records
+
+    Ensures:
+        - returns the first count records of read_records with follow True, or fewer if the reader stalls for 5 seconds
+    """
+    taken = []
+    reader = threading.Thread( target=lambda: taken.extend( itertools.islice( watch.read_records( directory, poll_seconds=0.01, follow=True ), count ) ), daemon=True )
+    reader.start(); reader.join( timeout=5 )
+    return taken
+
+
+def test_following_hops_to_a_newer_segment_already_on_disk( tmp_path ):
+    ( tmp_path / "segment-000001.jsonl" ).write_text( make_record( "12:00:01", "session.spawned", { "workspace": "one" } ) )
+    ( tmp_path / "segment-000002.jsonl" ).write_text( make_record( "12:00:02", "session.spawned", { "workspace": "two" } ) )
+    taken = take_following( tmp_path, 2 )
+    assert [ record[ "data" ][ "workspace" ] for record in taken ] == [ "one", "two" ]
+
+
+def test_following_drops_a_partial_last_line_when_a_newer_segment_exists( tmp_path ):
+    line = make_record( "12:00:01", "session.spawned", { "workspace": "one" } )
+    ( tmp_path / "segment-000001.jsonl" ).write_text( line + line[ :20 ] )
+    ( tmp_path / "segment-000002.jsonl" ).write_text( make_record( "12:00:02", "session.spawned", { "workspace": "two" } ) )
+    taken = take_following( tmp_path, 2 )
+    assert [ record[ "data" ][ "workspace" ] for record in taken ] == [ "one", "two" ]
 
 
 def test_an_empty_directory_ends_when_not_following( tmp_path ):
