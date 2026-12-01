@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**11 of 56 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 175).
+**11 of 57 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 177).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before Kernel-1 (0 of 21 left)**
@@ -65,7 +65,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
 - [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
 
-**Before Kernel-2 (1 of 24 left)**
+**Before Kernel-2 (0 of 24 left)**
 
 - [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
 - [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
@@ -90,7 +90,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 173** · Rick · confirm the details the row 161 amendment set without a click (the names of `settings_digest.py`; what `names` holds; the status field is a comparison, not a latch; Settings-8 runs with Kernel-2)
 - [x] **Row 174** · Rick (one file) · the owner file `~/.lupin/kernel-owner-address` written on the test VM; `kernel lupin owner file` is in lupin's two files, deployed and checked at 0 faults (2026-11-30)
 - [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
-- [ ] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
+- [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
 **Before Kernel-3 (2 of 3 left)**
 
@@ -100,13 +100,14 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 **Before Kernel-4 (nothing owed)**
 
-**Before Kernel-5 (5 of 5 left)**
+**Before Kernel-5 (6 of 6 left)**
 
 - [ ] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
 - [ ] **Row 14** · Rick (host run) · C18, tool approval, after row 13
 - [ ] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
 - [ ] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
+- [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds
 
 **Before Kernel-6 (nothing owed)**
 

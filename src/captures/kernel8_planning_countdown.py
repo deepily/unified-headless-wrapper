@@ -91,6 +91,7 @@ STAGES = [
         ( 14, 'Rick (host run)', 'C18, tool approval, after row 13' ),
         ( 121, 'a session, then Rick', 'the sign-in and quota spec\'s older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"' ),
         ( 166, 'a session, then Rick', 'the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)' ),
+        ( 179, 'a session, then Rick', 'the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds' ),
     ] ),
     ( "Before Kernel-6", [
     ] ),

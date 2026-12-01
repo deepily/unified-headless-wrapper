@@ -1,0 +1,25 @@
+the kernel's settings in force under [Lupin: Testing]: 102
+
+== A. D50's three configuration names, among the kernel's settings
+   owner_user_id      a setting `kernel owner user id`: no
+   credential_paths   a setting `kernel credential paths`: no
+   lupin_instances    a setting `kernel lupin instances`: no
+   settings whose name holds `owner`, `credential` or `instance`: ['kernel lupin owner file']
+   settings that begin `kernel lupin`: ['kernel lupin key file', 'kernel lupin owner file', 'kernel lupin url']
+   `owner_user_id` in the specs: 14 times; `kernel owner user id`: 0
+   `credential_paths` in the specs: 4 times; `kernel credential paths`: 0
+   `lupin_instances` in the specs: 2 times; `kernel lupin instances`: 0
+
+== B. the four checks of Section 4.4, by hand
+   1. an [owner] section in ~/.lupin/config: no: passes
+   2. `owner_user_id` in the kernel's configuration: no setting holds it: as written, the kernel refuses
+   3. service logins on the approver map of http://localhost:8000: 15 service logins, 2 approver accounts, 0 in both: passes
+   4. file modes (the spec's loop refuses a path any other account can reach: mode & 007):
+      ~/.lupin                                                 750  closed to other accounts     (Lupin's credential folder)
+      ~/.lupin/config                                          640  closed to other accounts     (the service logins)
+      ~/.lupin/notification-api.key                            640  closed to other accounts     (the fleet key)
+      ~/.lupin/kernel-owner-address                            664  other accounts can reach it  (the owner file (an address, no credential))
+      ~/.ssh                                                   not there   (SSH keys)
+      ~/.config/gcloud/application_default_credentials.json    not there   (gcloud's default credentials)
+      ~/.gemini/antigravity-cli                                755  other accounts can reach it  (the engine's folder)
+      ~/.gemini/antigravity-cli/antigravity-oauth-token        600  closed to other accounts     (the engine's sign-in)
