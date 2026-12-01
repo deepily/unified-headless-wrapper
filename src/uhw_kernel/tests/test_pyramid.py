@@ -187,9 +187,24 @@ def test_the_card_carries_no_secret_and_the_threshold_counts_after_redaction( lu
     assert FLEET_KEY not in parsed.abstract and parsed.abstract_spilled is False     # 72 characters become a short marker
 
 
-def test_documents_off_leaves_the_document_block_on_the_card_and_writes_no_file( lupin_root ):
-    parsed = finalize_pyramid( parse_pyramid( "Hi.\n<<<abstract\nA\n<<<document transient\nD" ), "a1b2c3d4", lupin_root, False, 1, TODAY )
-    assert parsed.abstract == "A\n\n---\n\nD" and parsed.document is None and parsed.document_path is None and not parsed.abstract_spilled
+def test_documents_off_leaves_the_document_block_on_the_card_redacted_and_writes_no_file( lupin_root ):
+    parsed = finalize_pyramid( parse_pyramid( f"Hi.\n<<<abstract\nA\n<<<document transient\nD {FLEET_KEY}" ), "a1b2c3d4", lupin_root, False, 1, TODAY )
+    assert parsed.abstract.startswith( "A\n\n---\n\nD <redacted:fleet_key:" ) and FLEET_KEY not in parsed.abstract
+    assert parsed.document is None and parsed.document_path is None and not parsed.abstract_spilled
     assert list( ( lupin_root / "io" ).rglob( "*.md" ) ) == []
-    only = finalize_pyramid( parse_pyramid( "Hi.\n<<<document transient\nD" ), "a1b2c3d4", lupin_root, False, 1, TODAY )
-    assert only.abstract == "D"
+    only = finalize_pyramid( parse_pyramid( f"Hi.\n<<<document transient\nD {FLEET_KEY}" ), "a1b2c3d4", lupin_root, False, 1, TODAY )
+    assert only.abstract.startswith( "D <redacted:fleet_key:" ) and FLEET_KEY not in only.abstract
+
+
+def test_an_abstract_of_exactly_the_threshold_does_not_spill_and_one_more_does( lupin_root ):
+    exact = finalize_pyramid( parse_pyramid( "Hi.\n<<<abstract\n" + "x" * 50 ), "a1b2c3d4", lupin_root, True, 50, TODAY )
+    assert exact.abstract_spilled is False and exact.document_path is None and exact.abstract == "x" * 50
+    over  = finalize_pyramid( parse_pyramid( "Hi.\n<<<abstract\n" + "x" * 51 ), "a1b2c3d4", lupin_root, True, 50, TODAY )
+    assert over.abstract_spilled is True and over.document_path is not None
+
+
+def test_a_spoken_line_made_only_of_syntax_is_dropped_and_spoken_missing_runs_when_none_is_left():
+    assert parse_pyramid( "``\nreal line" ).spoken == [ "real line" ]
+    parsed = parse_pyramid( "``\n<<<abstract\nIt is on the card. More." )
+    assert parsed.spoken == [ "It is on the card." ] and "spoken_missing" in parsed.repair_reasons
+    assert parse_pyramid( "``" ).spoken == [ "The reply is on the card." ]

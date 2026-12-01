@@ -91,7 +91,7 @@ def parse_pyramid( text ):
         - the honored markers are the first abstract marker and the first document marker after it (the first document
           marker when there is no abstract marker); every other `<<<` line is body text, and a line beginning ` <<<`
           (one space) is body text with the space removed
-        - spoken holds the non-empty lines before the first honored marker, syntax stripped, and after repair at most three
+        - spoken holds the lines before the first honored marker that are not empty once their syntax is stripped, and after repair at most three
         - abstract and document are the stripped bodies, None when absent or empty
         - repair_reasons lists, in the order of REASON_CODES, every code that fired; needs_repair is true when any did
     """
@@ -122,7 +122,7 @@ def parse_pyramid( text ):
         rest     = "\n".join( heard[ SPOKEN_LINE_LIMIT: ] )
         abstract = rest if abstract is None else f"{rest}\n\n{RULE_LINE}\n\n{abstract}"
         heard    = heard[ :SPOKEN_LINE_LIMIT ]
-    spoken = [ strip_spoken_syntax( line ) for line in heard ]
+    spoken = [ line for line in ( strip_spoken_syntax( line ) for line in heard ) if line != "" ]
     if not spoken:
         reasons.append( "spoken_missing" )
         sentence = find_first_sentence( abstract )
@@ -209,7 +209,7 @@ def finalize_pyramid( pyramid, persona_id, lupin_root, documents_enabled, spill_
         - spill_threshold_characters is a positive integer
     Ensures:
         - the abstract passes through `redact()`
-        - documents off: a document block stays on the card after the abstract under a `---` rule; no file, no spill
+        - documents off: the document block, after `redact()`, stays on the card after the abstract under a `---` rule; no file, no spill
         - an abstract over the threshold (counted after redact(), before the link line) is written whole, with the
           document block after a `---` rule if there is one, as a document whose mode is the model's (`persistent` wins
           over `transient`; `transient` when the model gave none); the card keeps the head (cut_abstract_head), a blank
@@ -221,7 +221,8 @@ def finalize_pyramid( pyramid, persona_id, lupin_root, documents_enabled, spill_
     abstract = redact( pyramid.abstract ) if pyramid.abstract is not None else None
     if not documents_enabled:
         if pyramid.document is not None:
-            pyramid.abstract = pyramid.document if abstract is None else f"{abstract}\n\n{RULE_LINE}\n\n{pyramid.document}"
+            document = redact( pyramid.document )
+            pyramid.abstract = document if abstract is None else f"{abstract}\n\n{RULE_LINE}\n\n{document}"
             pyramid.document = None
             pyramid.document_mode = None
         else:
