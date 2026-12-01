@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155 and by Rick during row 162) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 and by Rick during row 182) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -57,7 +57,7 @@ Lupin is read, never written, from any UHW planning session. The Phase 1 builder
 
 **The narrative opens with why it matters** (Rick, 2026-11-29, during row 162): one paragraph, before "In brief", saying what in the running system depends on this series of questions, who would ever see the difference, what an answer buys and what a wrong one costs. It states the stakes at their true size; when they are small it says so in its first sentence. "In brief" then says what was found and what is recommended, and does not repeat it.
 
-Plain language, few acronyms, decisions named in words. A register key appears only in the glossary, or with its name on first use. On the laptop the narrative is also drafted as a Claude doc and linked; on the test VM the markdown file is the only copy, so give Rick its path.
+Plain language, few acronyms, decisions named in words. A register key appears only in the glossary; everywhere else the ruling or the item is named in words (Section 10; Rick, 2026-12-01, during row 182). On the laptop the narrative is also drafted as a Claude doc and linked; on the test VM the markdown file is the only copy, so give Rick its path.
 
 ## 5. The walk-through
 
@@ -118,7 +118,8 @@ When a session must stop before recording, write a handoff for Rick to paste as 
 - A function or method name carries a verb and reads like English (`get_timestamp`, `announce`, `do_something`); classes and modules are nouns; a field is a noun (`engines`) or an adjective describing state (`ready`) (Rick, 2026-11-18, row 71; fields corrected 2026-11-20, row 104).
 - Never "the kit": the repository of workflows, global mandates and scripts is named in full with its short form on first use in a session or a document, "planning-is-prompting (PiP)", and "PiP" after that. Names already ruled keep their words ("the convention-kit port", step 8 of the Phase 1 order of work) (Rick, 2026-11-22, during row 116).
 - "Normalize", never "fold", for converting a value into its canonical form (Rick, T35); "merged into" or "runs with" where the record once said a test or a scope was "folded into" another.
-- A register key (D, T, C) carries its name on first use in a section; no bare mile-marker sets; tests and gates carry a word prefix saying what they prove (`Kernel-1`, `Convention-9`). C-numbers stay, because the script files carry them.
+- **Never a bare register key in anything Rick reads** (Rick, 2026-12-01, during row 182: "a letter by itself is simply indirection bordering on obfuscation"). In a message, a question, a narrative and a ping, a ruling or an item is named every time by a short identifier in words that says what it is ("the broadcasts ruling", never "D61"), not only on first use. The key is written once, in a narrative's glossary, beside the name, so the register can be searched. The same holds for any other abbreviation that carries no meaning to a human reader.
+- In the register's own files (the framework, the specs, the status page, the chronicle), a register key (D, T, C) carries its name on first use in a section; no bare mile-marker sets; tests and gates carry a word prefix saying what they prove (`Kernel-1`, `Convention-9`). C-numbers stay, because the script files carry them.
 - Clocks and schedules in `app timezone` (US East Coast), never UTC.
 - Kernel configuration lives in lupin's `src/conf/lupin-app.ini` and `lupin-app-splainer.ini` through the ConfigurationManager, inheriting blocks such as `[Lupin: Baseline]`, as lowercase space-separated keys (`kernel engine overage = never`). Never invent `[section] key` INI sections.
 - Runbooks put the current invocation first.
