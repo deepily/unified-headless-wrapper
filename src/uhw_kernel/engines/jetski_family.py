@@ -17,6 +17,15 @@ from uhw_kernel.events import EngineEvent
 BINARIES               = ( "agy", "jetski" )
 INTERRUPT_SIGNAL       = signal.SIGINT        # sent to the process group; the process exits after its result frame
 SUPPORTS_CONTROL_FRAME = False                # control_request: "not supported yet" (AGY, 2026-10-12)
+ACCEPTS_INPUT_MID_TURN = False                # inbox envelope spec, Section 7: the Jetski family queues, Claude writes at once
+
+# Where the display text sits in the frame (log spec, Section 4.3 `text_at`), by the kind of event the frame carried.
+TEXT_PATHS = {
+    "text"      : [ "step_update", "text_delta" ],
+    "tool"      : [ "step_update", "tool_name" ],
+    "tool_done" : [ "step_update", "tool_info", "output" ],
+    "result"    : [ "result", "response" ],
+}
 
 # Each common shape: ( name on AGY 1.4 and Jetski, alias on AGY 1.3 ) and the argument keys, one tuple per spelling.
 # A common key maps to the first engine key the call carries.
@@ -89,6 +98,18 @@ def is_snap_binary( binary ):
 def refuse_snap_binary( binary ):
     """Raises: RuntimeError when the binary is a snap install (D34), so the spawn is refused."""
     if is_snap_binary( binary ): raise RuntimeError( f"refusing to spawn {binary!r}: it resolves to a snap install ({shutil.which( binary )})" )
+
+
+def find_text_path( event_kind ):
+    """Ensures: the list of keys that reaches the display text in a frame of that event kind, or None for a kind with none."""
+    return TEXT_PATHS.get( event_kind )
+
+
+def get_call_id( frame ):
+    """Ensures: the id of the tool call a `step_update` frame belongs to (its step index, as text), or None for a frame without one."""
+    update = frame.get( "step_update" )
+    index  = update.get( "step_index" ) if isinstance( update, dict ) else None
+    return None if index is None else str( index )
 
 
 def parse_frame( frame ):

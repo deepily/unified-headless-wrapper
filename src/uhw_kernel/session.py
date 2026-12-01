@@ -1,0 +1,696 @@
+"""Session: one engine process of one persona, its frame pump, its queue and its state table (Phase 1 spec, Section 6).
+
+One `Session` owns one persona's process. It spawns the engine, decides the launch once (started, refused, silent or
+waiting), pumps the frames and the standard error through the session log, queues what arrives while a turn runs and
+writes it as one envelope at the result, interrupts by signal and respawns on the same conversation, watches for a held
+or quiet turn, and measures context pressure from the usage of each model call.
+
+What is not built here: the result frame's pyramid and its notification (phase 4), and the idle row's turn-end decision
+(a later stage). Settings arrive in `SessionSettings`; every collaborator (the log, the writers, the envelope builder) is
+handed in through `SessionCollaborators`, so this module imports nothing from lupin and reads no file of settings.
+Standard library only.
+"""
+import asyncio
+import json
+import os
+import signal
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+
+from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, reported_model
+from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
+from uhw_kernel.engines import jetski_family as adapter
+from uhw_kernel.events import InboundMessage, SessionState
+
+LINE_LIMIT          = 2 ** 24      # tool-output frames blow past asyncio's 64 KiB default line limit; spec: 16 MiB
+STOP_TERM_SECONDS   = 10           # `persona stop`: close stdin, SIGTERM after this long, SIGKILL after STOP_KILL_SECONDS more
+STOP_KILL_SECONDS   = 5
+TICK_SECONDS        = 0.5          # how often the watch looks at a busy turn
+STDERR_KEPT_LINES   = 200
+MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
+
+DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
+DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
+DISPOSITION_DEFERRED = "deferred"     # the launch is refused or silent: the message is kept until `allow_launch()`
+
+
+@dataclass
+class SessionIdentity:
+    """Who this session is for. `persona_id` and `manager_id` are what `manager_advice.advise_manager` reads."""
+    persona_id         : str
+    name               : str
+    manager_id         : str | None          # None for a persona with no manager
+    engine             : str                 # agy | jetski
+    model_requested    : str                 # the manifest's `model:` line as spelled
+    workspace          : str | None  = None
+    is_new             : bool        = False # a new persona whose first launch this is (a refusal then closes it)
+    on_resume_mismatch : str         = "close"       # close | continue (the manifest's word)
+    conversation_id    : str | None  = None  # the conversation to resume, None for a fresh one
+    environment        : dict | None = None  # added to the engine's environment
+    engine_version     : str | None  = None
+    kit_commit         : str | None  = None
+    mandates_sha256    : str | None  = None
+
+
+@dataclass( frozen=True )
+class PressureSettings:
+    """Context exhaustion spec, Sections 4 and 5. Every value comes from the kernel's settings and the persona's manifest."""
+    context_windows         : dict          # context_window_lookup.build_table()
+    class_boundary_tokens   : int           # `kernel context pressure class boundary tokens`
+    notice_ratio            : dict          # { "1m": float, "200k": float }
+    respin_ratio            : dict          # { "1m": float, "200k": float }
+    compaction_drop_fraction: float         # `kernel context pressure compaction drop fraction`
+    action                  : str           # the manifest's `pressure.action`: respin | advise
+    respin_ratio_override   : float | None  # the manifest's `pressure.respin_ratio`, or None
+    compaction_action       : str           # the manifest's `pressure.compaction_action`: none | interrupt
+
+
+@dataclass( frozen=True )
+class SessionSettings:
+    """What the session reads from the kernel's settings and the manifest; no value has a default here."""
+    held_turn_seconds       : int           # `kernel watch held turn seconds`
+    held_turn_action        : str           # the manifest's `watch.held_turn_action`: advise | interrupt
+    interrupt_exit_seconds  : int           # `kernel interrupt exit seconds`
+    launch_opening_seconds  : int           # `kernel launch opening seconds`
+    stderr_lines_per_minute : int           # `kernel log stderr lines per minute`
+    pressure                : PressureSettings
+
+
+@dataclass
+class SessionCollaborators:
+    """
+    What the session is handed.
+
+    log:                object with `append( kind, data, turn_id=None, durable=False )` returning an awaitable (a SessionLog)
+    clock:              object with `time()` and `monotonic()`
+    build_envelope:     `( messages, interrupted_tool=None ) -> str`, the inbox's merge of queued messages into one turn
+    build_launch_line:  `( conversation_id ) -> list`, the engine's launch line for a fresh or a resumed conversation
+    write_block:        `( manager_id, block, wakes )`, queues a block that is not urgent in a manager's inbox
+    post_card:          `( card )`, posts one card to the human
+    write_record:       `( name, fields )`, writes one record to the kernel's log (`advice.undelivered`)
+    write_row:          `( fields )`, updates the persona's registry row
+    post_alert:         `( text )`, posts an alert naming the persona (a resume mismatch, a crash)
+    acknowledge:        optional awaitable `( messages )`, the ledger append and receipt that follow a stdin write
+    request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
+    format_clock_time:  optional `( seconds ) -> "HH:MM:SS"` in `app timezone`
+    """
+    log                : object
+    clock              : object
+    build_envelope     : object
+    build_launch_line  : object
+    write_block        : object
+    post_card          : object
+    write_record       : object
+    write_row          : object
+    post_alert         : object
+    acknowledge        : object = None
+    request_respin     : object = None
+    format_clock_time  : object = None
+
+
+def compute_occupancy( usage ):
+    """
+    Requires: usage is the `usage` dictionary of an `agent_response` DONE step (Jetski family)
+    Ensures: the prompt size of that model call, `input_tokens + cache_read_tokens`, never a cumulative figure; a missing
+             `cache_read_tokens` is zero cached tokens
+    """
+    return usage[ "input_tokens" ] + usage.get( "cache_read_tokens", 0 )
+
+
+def select_pressure_lines( ceiling_tokens, settings ):
+    """Ensures: ( notice ratio, respin ratio ) for a window of that ceiling: the class by the boundary, the manifest's respin ratio first."""
+    size_class = "1m" if ceiling_tokens >= settings.class_boundary_tokens else "200k"
+    respin     = settings.respin_ratio_override if settings.respin_ratio_override else settings.respin_ratio[ size_class ]
+    return settings.notice_ratio[ size_class ], respin
+
+
+class Session:
+    """One persona's engine process; see the module's docstring."""
+
+    def __init__( self, identity, settings, collaborators, turn_count=0, tick_seconds=TICK_SECONDS,
+                  stop_term_seconds=STOP_TERM_SECONDS, stop_kill_seconds=STOP_KILL_SECONDS ):
+        """
+        Requires: identity is a SessionIdentity, settings a SessionSettings, collaborators a SessionCollaborators;
+                  turn_count is the persona's turn counter as the registry row holds it; tick_seconds, stop_term_seconds and
+                  stop_kill_seconds are the spec's fixed numbers (0.5, 10, 5), given here so a test can shorten them
+        """
+        self.identity          = identity
+        self.settings          = settings
+        self.collab            = collaborators
+        self.tick_seconds      = tick_seconds
+        self.stop_term_seconds = stop_term_seconds
+        self.stop_kill_seconds = stop_kill_seconds
+        self.state             = SessionState.idle
+        self.turn_id           = turn_count
+        self.queue             = []
+        self.process           = None
+        self.conversation_id   = identity.conversation_id
+        self.launch_blocked    = None              # None, or the outcome (REFUSED | SILENT) whose deferral `allow_launch()` lifts
+        self.stopping          = False
+        self.respawn_attempts  = 0
+        self.launched_at       = None
+        self.signal_at         = None
+        self.interrupted_tool  = None
+        self.tasks             = []
+        self.monitor_task      = None
+        self.interrupt_task    = None
+        self.reading           = reported_model.begin_launch()
+        self.unmeasured_noted  = False
+        self.reset_launch_state()
+
+    # ------------------------------------------------------------------ small helpers
+
+    def reset_launch_state( self ):
+        """Ensures: everything that belongs to one launch is cleared."""
+        self.saw_opening_frame   = False
+        self.launch_outcome      = launch_outcome.WAITING
+        self.permission_sentence = None
+        self.exited              = False
+        self.exit_code           = None
+        self.exit_event          = asyncio.Event()
+        self.launch_signal       = asyncio.Event()
+        self.standard_error      = []
+        self.result_error        = None
+        self.open_calls          = {}
+        self.last_frame_at       = None
+        self.turn_started_at     = None
+        self.quiet_advised       = False
+        self.held_advised        = set()
+        self.usage_arrived       = False
+        self.last_result_frame   = False
+        self.crossed             = set()
+        self.last_occupancy      = None
+        self.respawned_recently  = True
+        self.window_noted        = False
+        self.mismatch_close      = False
+        self.stderr_window_start = None
+        self.stderr_in_window    = 0
+        self.stderr_dropped      = 0
+        self.reading             = reported_model.begin_launch()
+        self.pumps               = []
+
+    async def record( self, kind, data, durable=False ):
+        """Ensures: one record is handed to the session log and awaited."""
+        await self.collab.log.append( kind, data, turn_id=self.turn_id if self.turn_id else None, durable=durable )
+
+    async def set_state( self, new_state, reason ):
+        """Ensures: `session.state { from, to, reason }` is written and the state changed."""
+        if new_state == self.state: return
+        old, self.state = self.state, new_state
+        await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
+
+    def get_clock_words( self ):
+        """Ensures: the `HH:MM:SS` of a manager's block head."""
+        now = self.collab.clock.time()
+        if self.collab.format_clock_time is not None: return self.collab.format_clock_time( now )
+        return datetime.fromtimestamp( now ).strftime( "%H:%M:%S" )
+
+    def advise( self, advice ):
+        """Ensures: the manager gets a block (not urgent) and the human a card, through the writers the session was handed."""
+        return manager_advice.advise_manager( self.identity, advice.level, advice.word, advice.body, hhmmss=self.get_clock_words(),
+                                              write_block=self.collab.write_block, post_card=self.collab.post_card,
+                                              write_record=self.collab.write_record )
+
+    def build_kernel_message( self, text ):
+        """Ensures: a `kernel` inbound message for this persona, not urgent."""
+        return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
+
+    def has_open_call( self ):
+        """Ensures: True while a tool call is open."""
+        return len( self.open_calls ) > 0
+
+    # ------------------------------------------------------------------ launch
+
+    async def start( self ):
+        """
+        Ensures: the engine is launched and the launch decided; the watch is running.
+        Returns: the launch outcome (STARTED, REFUSED or SILENT)
+        Raises: RuntimeError for a snap binary (D34)
+        """
+        self.monitor_task = asyncio.create_task( self.watch_turn() )
+        return await self.launch( "start" )
+
+    async def launch( self, reason ):
+        """
+        Requires: no process is running and the launch is not blocked
+        Ensures:
+            - the process is spawned in its own process group and `session.spawned` is written
+            - the launch is decided once, by `launch_outcome.decide_launch_outcome` (the first answer that is not waiting
+              stands): started leaves the state idle (then busy if a message waits); refused or silent ends the process,
+              writes `session.launch_refused` or `session.launch_silent` (never both), tells the manager and blocks the launch
+        Returns: the outcome
+        """
+        command = self.collab.build_launch_line( self.conversation_id )
+        adapter.refuse_snap_binary( command[ 0 ] )
+        self.reset_launch_state()
+        environment = { **os.environ, "NO_COLOR": "1", **( self.identity.environment or {} ) }
+        self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
+                                                             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                                                             start_new_session=True, limit=LINE_LIMIT, env=environment )
+        self.launched_at = self.collab.clock.monotonic()
+        await self.record( "session.spawned", { "argv": command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
+                                                 "conversation_id_requested": self.conversation_id, "kit_commit": self.identity.kit_commit,
+                                                 "mandates_sha256": self.identity.mandates_sha256, "engine_version": self.identity.engine_version,
+                                                 "model_requested": self.identity.model_requested }, durable=True )
+        self.pumps = [ asyncio.create_task( self.pump_standard_output( self.process ) ),
+                       asyncio.create_task( self.pump_standard_error( self.process ) ) ]
+        self.tasks.append( asyncio.create_task( self.watch_process( self.process, self.pumps ) ) )
+        outcome = await self.await_launch_outcome()
+        self.launch_outcome = outcome
+        if outcome == launch_outcome.STARTED:
+            await self.set_state( SessionState.idle, "launch started" )
+            if self.mismatch_close:
+                await self.end_process_group( signal.SIGKILL )
+                await self.set_state( SessionState.closed, "resume mismatch" )
+                return outcome
+            await self.write_row( { "spawn": { "status": "spawned" } } )
+            return outcome
+        await self.decide_failed_launch( outcome )
+        return outcome
+
+    async def await_launch_outcome( self ):
+        """Ensures: the first outcome that is not WAITING: started, refused (the process ended without an opening frame, or the
+        frame's permission word is refused) or silent (the launch clock ran out)."""
+        limit = self.settings.launch_opening_seconds
+        while True:
+            elapsed = self.collab.clock.monotonic() - self.launched_at
+            outcome = launch_outcome.decide_launch_outcome( self.saw_opening_frame, self.exited, elapsed, limit )
+            if self.permission_sentence is not None and not self.saw_opening_frame: outcome = launch_outcome.REFUSED
+            if launch_outcome.is_decided( outcome ): return outcome
+            try:    await asyncio.wait_for( self.launch_signal.wait(), timeout=max( 0.0, limit - elapsed ) )
+            except asyncio.TimeoutError: pass
+            self.launch_signal.clear()
+
+    async def decide_failed_launch( self, outcome ):
+        """Ensures: one record, one line to the manager, the process ended, no crash counted, the launch blocked until `allow_launch()`."""
+        name   = self.identity.name
+        reason = launch_outcome.get_reason( outcome )
+        if outcome == launch_outcome.REFUSED:
+            exit_code = None if self.permission_sentence is not None else self.exit_code
+            sentence  = self.permission_sentence if self.permission_sentence is not None else launch_outcome.read_engine_sentence( self.result_error, self.standard_error )
+            await self.end_process_group( signal.SIGKILL )
+            await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": exit_code, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
+            new_advice      = manager_advice.build_refused_launch_advice( name, sentence )
+            deferral_advice = deferred_wake.build_deferral_advice( name, reason, engine_sentence=sentence )
+        else:
+            await self.end_process_group( signal.SIGKILL )
+            seconds = self.settings.launch_opening_seconds
+            await self.record( launch_outcome.LAUNCH_SILENT, { "waited_seconds": seconds, "model_requested": self.identity.model_requested }, durable=True )
+            new_advice      = manager_advice.build_silent_launch_advice( name, seconds )
+            deferral_advice = deferred_wake.build_deferral_advice( name, reason, opening_seconds=seconds )
+        if self.identity.is_new:
+            self.process = None
+            self.advise( new_advice )
+            await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
+            await self.set_state( SessionState.closed, f"launch {outcome}" )
+            return
+        self.process        = None
+        self.launch_blocked = outcome
+        await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
+        self.advise( deferral_advice )
+        await self.set_state( SessionState.idle, f"launch {outcome}" )
+
+    async def write_row( self, fields ):
+        """Ensures: the registry row is updated through the writer the session was handed."""
+        result = self.collab.write_row( fields )
+        if asyncio.iscoroutine( result ): await result
+
+    async def allow_launch( self ):
+        """
+        Ensures: a session whose launch was refused or silent no longer holds that fact, and the next pass starts its engine for the
+                 kept message; called on a session that holds no such deferral it starts no engine and writes no record
+        Returns: True when a deferral was lifted
+        """
+        if self.launch_blocked is None: return False
+        self.launch_blocked = None
+        if self.queue and self.process is None:
+            await self.start_for_queue()
+        return True
+
+    async def start_for_queue( self ):
+        """Ensures: the engine is launched for the messages that wait and, once started, they are written as one turn."""
+        outcome = await self.launch( "message" )
+        if outcome == launch_outcome.STARTED and self.state == SessionState.idle and self.queue:
+            await self.write_next_turn()
+
+    # ------------------------------------------------------------------ inbound messages
+
+    async def deliver( self, message ):
+        """
+        Requires: message is an InboundMessage
+        Ensures (the state table, Phase 1 spec Section 6):
+            - idle: write a turn and go busy (the engine is launched first when none runs)
+            - busy or awaiting_human, not urgent: queue (this family takes no input mid-turn)
+            - busy, urgent: SIGINT to the process group, go interrupting, the message first in the queue
+            - interrupting, respawning: queue (an urgent one first)
+            - closed: nothing is written; the message is queued
+            - a refused or silent launch not yet allowed: the message is kept at the head of the queue
+        Returns: DISPOSITION_WRITTEN, DISPOSITION_QUEUED or DISPOSITION_DEFERRED
+        """
+        if self.state == SessionState.closed:
+            self.queue.append( message )
+            return DISPOSITION_QUEUED
+        if self.launch_blocked is not None:
+            self.queue.append( message )
+            return DISPOSITION_DEFERRED
+        if self.state == SessionState.idle:
+            self.queue.append( message )
+            if self.process is None:
+                await self.start_for_queue()
+                if self.launch_blocked is not None: return DISPOSITION_DEFERRED
+                return DISPOSITION_WRITTEN if self.state == SessionState.busy else DISPOSITION_QUEUED
+            await self.write_next_turn()
+            return DISPOSITION_WRITTEN
+        if message.urgent and self.state == SessionState.busy:
+            self.queue.insert( 0, message )
+            await self.interrupt( "urgent" )
+            return DISPOSITION_QUEUED
+        if message.urgent: self.queue.insert( 0, message )
+        else:              self.queue.append( message )
+        return DISPOSITION_QUEUED
+
+    async def write_next_turn( self, interrupted_tool=None ):
+        """Ensures: everything queued is written to the engine as one envelope (one turn), the state is busy, and the ledger step
+        that follows a stdin write is run."""
+        messages, self.queue = self.queue, []
+        text = self.collab.build_envelope( messages, interrupted_tool=interrupted_tool )
+        self.turn_id += 1
+        frame = adapter.build_user_frame( text )
+        line  = ( json.dumps( frame ) + "\n" ).encode()
+        await self.record( "engine.stdin", { "raw": frame, "bytes": len( line ), "text_at": [ "message", "content" ] } )
+        try:
+            self.process.stdin.write( line )
+            await self.process.stdin.drain()
+        except ( BrokenPipeError, ConnectionResetError ):
+            pass                                                      # surfaces as the process's exit
+        now = self.collab.clock.monotonic()
+        self.turn_started_at = self.last_frame_at = now
+        self.quiet_advised   = False
+        self.usage_arrived   = False
+        self.last_result_frame = False
+        await self.set_state( SessionState.busy, "turn written" )
+        if self.collab.acknowledge is not None: await self.collab.acknowledge( messages )
+
+    # ------------------------------------------------------------------ the pumps
+
+    async def pump_standard_output( self, process ):
+        """Reads the engine's stdout, one frame to a line, until the stream ends."""
+        while True:
+            try:    line = await process.stdout.readline()
+            except ValueError: continue                               # a line past LINE_LIMIT is dropped
+            if not line: return
+            try:    frame = json.loads( line )
+            except json.JSONDecodeError: continue
+            if isinstance( frame, dict ): await self.handle_frame( frame, len( line ) )
+
+    async def pump_standard_error( self, process ):
+        """Reads the engine's stderr line by line into `engine.stderr` records, capped per minute (log spec, Section 5.4)."""
+        while True:
+            try:    raw = await process.stderr.readline()
+            except ValueError: continue
+            if not raw: break
+            line = raw.decode( errors="replace" ).rstrip( "\n" )
+            self.standard_error.append( line )
+            del self.standard_error[ :-STDERR_KEPT_LINES ]
+            now = self.collab.clock.monotonic()
+            if self.stderr_window_start is None or now - self.stderr_window_start >= 60:
+                await self.flush_stderr_window()
+                self.stderr_window_start, self.stderr_in_window = now, 0
+            self.stderr_in_window += 1
+            if self.stderr_in_window <= self.settings.stderr_lines_per_minute: await self.record( "engine.stderr", { "line": line } )
+            else:                                                              self.stderr_dropped += 1
+        await self.flush_stderr_window()
+
+    async def flush_stderr_window( self ):
+        """Ensures: one `log.truncated` for the dropped lines of the window that just ended, if any."""
+        if self.stderr_dropped:
+            await self.record( "log.truncated", { "stream": "stderr", "dropped": self.stderr_dropped, "window_started_at": self.stderr_window_start } )
+            self.stderr_dropped = 0
+
+    async def watch_process( self, process, pumps ):
+        """Waits for the process and both pumps; then marks the launch's exit and handles an exit nobody asked for."""
+        await process.wait()
+        await asyncio.gather( *pumps, return_exceptions=True )
+        if process is not self.process: return
+        self.exited, self.exit_code = True, process.returncode
+        self.exit_event.set()
+        self.launch_signal.set()
+        if not launch_outcome.is_decided( self.launch_outcome ) and not self.saw_opening_frame: return      # the launch's own question
+        if self.launch_outcome in ( launch_outcome.REFUSED, launch_outcome.SILENT ): return        # the failed launch's own process
+        if self.state == SessionState.interrupting or self.stopping: return
+        await self.handle_exit()
+
+    async def handle_exit( self ):
+        """A process that ended on its own after its launch started: `session.exited`, and a crash when a turn was open."""
+        expected   = False
+        in_turn    = self.state in ( SessionState.busy, SessionState.awaiting_human )
+        crashed    = in_turn and not self.last_result_frame
+        await self.record( "session.exited", { "code": self.exit_code if self.exit_code is not None and self.exit_code >= 0 else None,
+                                               "signal": -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None,
+                                               "expected": expected }, durable=True )
+        if crashed:
+            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": False, "in_turn": True,
+                                                     "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
+            self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+        self.process = None
+        self.open_calls.clear()
+        await self.set_state( SessionState.idle, "process exit" )
+
+    # ------------------------------------------------------------------ one frame
+
+    async def handle_frame( self, frame, byte_count ):
+        """Ensures: the frame is logged as `engine.frame`, then each event it carries is acted on."""
+        self.last_frame_at = self.collab.clock.monotonic()
+        events = list( adapter.parse_frame( frame ) )
+        kind   = events[ 0 ].kind if events else None
+        data   = { "event_kind": kind, "raw": frame, "bytes": byte_count }
+        if kind in ( "tool", "tool_done" ):
+            data[ "call_id" ] = adapter.get_call_id( frame )
+            data[ "tool" ]    = events[ 0 ].text
+        if adapter.find_text_path( kind ) is not None: data[ "text_at" ] = adapter.find_text_path( kind )
+        await self.record( "engine.frame", data )
+        for event in events: await self.handle_event( event, frame )
+
+    async def handle_event( self, event, frame ):
+        """Ensures: the session's state and records follow the event."""
+        if event.kind == "init":
+            await self.handle_opening_frame( event, frame )
+        elif event.kind == "tool":
+            self.open_calls[ adapter.get_call_id( frame ) or event.text ] = ( event.text, self.collab.clock.monotonic() )
+        elif event.kind == "tool_done":
+            self.open_calls.pop( adapter.get_call_id( frame ) or event.text, None )
+        elif event.kind == "usage":
+            self.usage_arrived = True
+            await self.assess_pressure( event.raw )
+        elif event.kind == "compacted":
+            await self.handle_compaction( self.last_occupancy, None, True, event.raw.get( "duration_seconds" ) )
+        elif event.kind == "result":
+            await self.handle_result( event )
+
+    async def handle_opening_frame( self, event, frame ):
+        """The `init` frame: a refused permission word is no opening frame; a resumed conversation is checked; else the persona is ready."""
+        if launch_outcome.is_decided( self.launch_outcome ) or self.saw_opening_frame: return
+        if launch_mode.is_refused_for_permission( frame ):
+            self.permission_sentence = launch_mode.build_permission_sentence( frame )
+            self.launch_signal.set()
+            return
+        requested = self.conversation_id
+        if requested and event.conversation_id != requested:
+            action = "continue" if self.identity.on_resume_mismatch == "continue" else "close"
+            await self.record( "session.resume_mismatch", { "requested": requested, "got": event.conversation_id, "action": action }, durable=True )
+            self.collab.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
+            if action == "close": self.mismatch_close = True
+        if not self.mismatch_close and event.conversation_id: self.conversation_id = event.conversation_id
+        self.saw_opening_frame = True
+        self.launch_signal.set()
+
+    async def handle_result( self, event ):
+        """The result frame: log nothing more (the pyramid and the post are phase 4), go idle, and write the queue as the next turn."""
+        self.last_result_frame = True
+        self.open_calls.clear()
+        if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
+        if event.status != "success": self.result_error = event.text
+        if launch_outcome.is_unmeasured( True, self.usage_arrived, self.reading.model, self.unmeasured_noted ):
+            self.unmeasured_noted = True
+            await self.record( launch_outcome.PRESSURE_UNMEASURED, { "turn_id": self.turn_id } )
+        if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
+        if self.state == SessionState.interrupting: return                        # the process is about to exit
+        await self.set_state( SessionState.idle, "result" )
+        if self.queue: await self.write_next_turn()
+
+    # ------------------------------------------------------------------ the model's name and pressure
+
+    async def report_model( self, name, source ):
+        """
+        Requires: name is a model name read from `source`, one of reported_model.SOURCES (a hook payload's `modelName`, say)
+        Ensures: only the engine's own report counts (`is_report`); the first one is held for the launch and written as
+                 `session.model_reported`, a later other name as `session.model_changed`; a first name with no row writes
+                 `pressure.window_unknown` once
+        Raises: ValueError for an engine or a source outside reported_model's tables (a fault in the caller's code)
+        """
+        if not reported_model.is_report( self.identity.engine, source ): return
+        self.reading, found = reported_model.read_report( self.reading, name )
+        if found is None: return
+        kind, data = found
+        await self.record( kind, data, durable=True )
+        if kind == reported_model.MODEL_REPORTED:
+            await self.write_row( { "reported_model": data[ "model" ] } )
+            if should_narrate_unknown_window( self.settings.pressure.context_windows, self.identity.engine, self.reading.model ) and not self.window_noted:
+                self.window_noted = True
+                await self.record( "pressure.window_unknown", { "engine": self.identity.engine, "model": self.reading.model } )
+
+    async def assess_pressure( self, usage ):
+        """
+        Requires: usage is the `usage` of an `agent_response` DONE step
+        Ensures (context exhaustion spec, Section 5):
+            - the persona's `pressure` row is { ratio, status, measured_at }; `unknown` with a null ratio before the engine has
+              reported its model and for a model with no row
+            - one `watch.pressure` per upward crossing of each line; at the respin line the manager gets its line and, under
+              action `respin`, `respin.requested { trigger: pressure }` is written and the door is told
+            - a drop of more than the configured fraction with no respawn between two model calls is an implicit compaction
+        """
+        settings = self.settings.pressure
+        row      = find_context_window( settings.context_windows, self.identity.engine, self.reading.model )
+        if row is None:
+            await self.write_row( { "pressure": { "ratio": None, "status": "unknown", "measured_at": self.collab.clock.time() } } )
+            return
+        occupancy = compute_occupancy( usage )
+        ratio     = occupancy / row.ceiling_tokens
+        notice, respin = select_pressure_lines( row.ceiling_tokens, settings )
+        status = "over_budget" if ratio >= respin else "notice" if ratio >= notice else "ok"
+        await self.write_row( { "pressure": { "ratio": ratio, "status": status, "measured_at": self.collab.clock.time() } } )
+        previous = self.last_occupancy
+        if previous and not self.respawned_recently and occupancy < previous * ( 1 - settings.compaction_drop_fraction ):
+            await self.handle_compaction( previous, occupancy, False, None )
+        self.last_occupancy, self.respawned_recently = occupancy, False
+        for line, threshold in ( ( "notice", notice ), ( "respin", respin ) ):
+            if ratio < threshold or line in self.crossed: continue
+            self.crossed.add( line )
+            action = settings.action if line == "respin" else "none"
+            await self.record( "watch.pressure", { "occupancy_tokens": occupancy, "window_tokens": row.window_tokens, "ceiling_tokens": row.ceiling_tokens,
+                                                    "ratio": round( ratio, 4 ), "line": line, "action": action, "model": self.reading.model,
+                                                    "source": "step_update" } )
+            if line != "respin": continue
+            if action == "respin":
+                await self.record( "respin.requested", { "request_id": uuid.uuid4().hex[ :8 ], "attempt": 1, "trigger": "pressure" }, durable=True )
+                if self.collab.request_respin is not None: self.collab.request_respin( self.identity.persona_id, "pressure" )
+            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, action ) )
+
+    async def handle_compaction( self, before, after, explicit, stall_seconds ):
+        """Ensures: `watch.compacted`, the lines re-armed, a `kernel` memento request queued for the next envelope, the manager told,
+        and an interrupt only where the manifest says `compaction_action: interrupt`."""
+        await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
+        self.crossed.clear()
+        self.queue.append( self.build_kernel_message( MEMENTO_REQUEST ) )
+        self.advise( manager_advice.build_compaction_advice( self.identity.name ) )
+        if self.settings.pressure.compaction_action == "interrupt" and self.state == SessionState.busy:
+            await self.interrupt( "pressure_compaction" )
+
+    # ------------------------------------------------------------------ the watch of a held or quiet turn
+
+    async def watch_turn( self ):
+        """Looks at a busy turn every tick: a call open with nothing from the engine for the threshold, or a quiet turn with no call."""
+        while not self.stopping and self.state != SessionState.closed:
+            await asyncio.sleep( self.tick_seconds )
+            if self.state != SessionState.busy or self.last_frame_at is None: continue
+            now   = self.collab.clock.monotonic()
+            quiet = now - self.last_frame_at
+            threshold, action = self.settings.held_turn_seconds, self.settings.held_turn_action
+            if self.has_open_call() and quiet >= threshold:
+                for call_id, ( tool, opened ) in list( self.open_calls.items() ):
+                    if call_id in self.held_advised: continue
+                    self.held_advised.add( call_id )
+                    age = int( now - opened )
+                    await self.record( "watch.held_turn", { "call_id": call_id, "tool": tool, "age_seconds": age, "action": action } )
+                    self.advise( manager_advice.build_held_call_advice( self.identity.name, tool, age, action ) )
+                    if action == manager_advice.INTERRUPT: await self.interrupt( "held_turn" )
+            elif launch_outcome.is_quiet_turn( self.state == SessionState.busy, self.has_open_call(), quiet, threshold, self.quiet_advised ):
+                self.quiet_advised = True
+                await self.record( "watch.held_turn", { "call_id": None, "tool": None, "age_seconds": int( quiet ), "action": action } )
+                self.advise( manager_advice.build_quiet_turn_advice( self.identity.name, quiet, action ) )
+                if action == manager_advice.INTERRUPT: await self.interrupt( "held_turn" )
+
+    # ------------------------------------------------------------------ interrupt, then respawn
+
+    def end_process_group_now( self, signal_number ):
+        """Ensures: the signal goes to the engine's process group; a group that is gone is not an error."""
+        if self.process is None: return
+        try:    os.killpg( self.process.pid, signal_number )          # start_new_session=True: the group id is the process id
+        except ( ProcessLookupError, PermissionError ): pass
+
+    async def end_process_group( self, signal_number ):
+        """Ensures: the process group is signalled and the process is gone."""
+        self.end_process_group_now( signal_number )
+        if self.process is not None:
+            try:    await asyncio.wait_for( self.process.wait(), timeout=self.stop_kill_seconds )
+            except asyncio.TimeoutError: pass
+
+    async def interrupt( self, cause ):
+        """
+        Requires: the state is busy
+        Ensures: `session.interrupt { cause, open_call_id }` is written, SIGINT goes to the process group, the state is interrupting,
+                 and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`) until the engine has exited or
+                 been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn on the same conversation
+        """
+        if self.state != SessionState.busy or self.process is None: return
+        open_call = next( iter( self.open_calls ), None )
+        self.interrupted_tool = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
+        await self.record( "session.interrupt", { "cause": cause, "open_call_id": open_call }, durable=True )
+        await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
+        self.signal_at = self.collab.clock.monotonic()
+        self.end_process_group_now( adapter.INTERRUPT_SIGNAL )
+        self.interrupt_task = asyncio.create_task( self.finish_interrupt( open_call ) )
+
+    async def finish_interrupt( self, open_call_id ):
+        """Waits for the exit, kills at the limit, writes `session.interrupt_exit`, and respawns."""
+        limit = self.settings.interrupt_exit_seconds
+        while True:
+            try:    await asyncio.wait_for( self.exit_event.wait(), timeout=self.tick_seconds )
+            except asyncio.TimeoutError: pass
+            step = interrupt_exit.decide_interrupting_step( self.collab.clock.monotonic() - self.signal_at, self.exited, limit )
+            if step == interrupt_exit.WAIT: continue
+            forced = step == interrupt_exit.KILL_THEN_RESPAWN
+            exit_at = self.collab.clock.monotonic()
+            if forced:
+                self.end_process_group_now( signal.SIGKILL )
+                await self.exit_event.wait()
+                exit_at = self.collab.clock.monotonic()
+            await self.record( "session.interrupt_exit", interrupt_exit.build_interrupt_exit_record( self.signal_at, exit_at, forced, open_call_id ), durable=True )
+            await self.respawn()
+            return
+
+    async def respawn( self ):
+        """Ensures: the engine is launched again with `--conversation <id>`, the resume checked, and the queue written as one turn whose
+        envelope names the tool call that was cut."""
+        self.respawn_attempts += 1
+        await self.set_state( SessionState.respawning, "process exit" )
+        await self.record( "session.respawn", { "conversation_id": self.conversation_id, "attempt": self.respawn_attempts }, durable=True )
+        self.process = None
+        interrupted_tool = self.interrupted_tool
+        outcome = await self.launch( "respawn" )
+        self.respawned_recently = True
+        if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
+        if self.queue: await self.write_next_turn( interrupted_tool=interrupted_tool )
+
+    # ------------------------------------------------------------------ stop
+
+    async def stop( self, by="cli" ):
+        """Ensures: stdin is closed, SIGTERM follows after STOP_TERM_SECONDS and SIGKILL after STOP_KILL_SECONDS more; the watch ends;
+        `session.stopped { by, grace_seconds_used }` is written and the state is closed."""
+        self.stopping = True
+        started = self.collab.clock.monotonic()
+        if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
+        if self.process is not None and not self.exited:
+            try:    self.process.stdin.close()
+            except Exception: pass
+            for number, wait in ( ( signal.SIGTERM, self.stop_term_seconds ), ( signal.SIGKILL, self.stop_kill_seconds ) ):
+                try:
+                    await asyncio.wait_for( self.exit_event.wait(), timeout=wait )
+                    break
+                except asyncio.TimeoutError:
+                    self.end_process_group_now( number )
+            await self.exit_event.wait()
+        await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collab.clock.monotonic() - started, 2 ) }, durable=True )
+        await self.set_state( SessionState.closed, "persona stop" )
+        if self.monitor_task is not None: self.monitor_task.cancel()
