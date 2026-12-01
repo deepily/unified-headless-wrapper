@@ -73,6 +73,14 @@ class TheTablesLoad( unittest.TestCase ):
             get_engine_memory( load_memory( pairs, ENGINES ), "jetski" )
         self.assertEqual( caught.exception.key, "kernel memory jetski reserve bytes" )
 
+class TheEdgesOfTheOrderingsAreAccepted( unittest.TestCase ):
+
+    def test_a_ceiling_equal_to_its_window_and_a_reserve_equal_to_its_cap_are_accepted( self ):
+        window = build_context_key( "agy", "opus-5.5-high", "ceiling tokens" )
+        pairs  = read_pairs( build_base_lines(), [ window + " = 1000000", "kernel memory agy reserve bytes = 8589934592" ] )
+        self.assertEqual( load_context_windows( pairs, ENGINES )[ ( "agy", "opus-5.5-high" ) ], ContextWindow( 1000000, 1000000 ) )
+        self.assertEqual( load_memory( pairs, ENGINES )[ "agy" ], EngineMemory( 8589934592, 8589934592, 6144 ) )
+
 class TheModelNameIsNormalized( unittest.TestCase ):
 
     def test_normalize( self ):

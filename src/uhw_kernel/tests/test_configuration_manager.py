@@ -9,7 +9,9 @@ nothing under that folder (decision 7 forbids writing, not reading), and it fail
 import contextlib
 import io
 import os
+import subprocess
 import sys
+import types
 
 import pytest
 
@@ -54,6 +56,7 @@ def test_the_stand_in_answers_the_four_calls( tmp_path, monkeypatch ):
     assert utility_stand_in.get_project_root() == "/some/root"
     assert utility_stand_in.get_name_value_pairs( [ "script", "a=1", "b=x=y", "plain" ] ) == { "a": "1", "b": "x=y" }
     assert utility_stand_in.get_name_value_pairs( [ "only" ] ) == {}
+    assert utility_stand_in.get_name_value_pairs( [ "a=1" ] ) == {}                # lupin's rule: the first element is the script's name
     present = tmp_path / "f.ini"; present.write_text( "" )
     utility_stand_in.sanity_check_file_path( str( present ), silent=True )
     with pytest.raises( AssertionError, match="That file doesn't exist" ):
@@ -99,3 +102,37 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
     load_context_pressure( pairs )
     lines = dict( manager.splainer.items( "default" ) )
     assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS ] ) == []
+
+
+def test_register_stand_in_twice_changes_nothing():
+    before = ( sys.modules[ "cosa.utils.util" ], dict( sys.modules ).keys() )
+    utility_stand_in.register_stand_in()
+    assert ( sys.modules[ "cosa.utils.util" ], dict( sys.modules ).keys() ) == before
+
+
+def test_register_stand_in_refuses_to_replace_lupins_own_utility_module( monkeypatch ):
+    lupins_own          = types.ModuleType( "cosa.utils.util" )
+    lupins_own.__file__ = "/lupin/src/cosa/utils/util.py"
+    monkeypatch.setitem( sys.modules, "cosa.utils.util", lupins_own )
+    with pytest.raises( RuntimeError, match="already loaded from /lupin/src/cosa/utils/util.py" ):
+        utility_stand_in.register_stand_in()
+    assert sys.modules[ "cosa.utils.util" ] is lupins_own
+
+
+CLEAN_INTERPRETER_PROGRAM = (
+    "import sys; sys.path.insert( 0, sys.argv[ 1 ] )\n"
+    "import uhw_kernel.config.configuration_manager as copy\n"
+    "from uhw_kernel.config import utility_stand_in\n"
+    "assert copy.du is utility_stand_in\n"
+    "assert '__file__' not in vars( sys.modules[ 'cosa' ] ), 'a real cosa package is loaded'\n"
+)
+
+
+def test_the_copy_imports_in_an_interpreter_with_no_lupin_on_its_path():
+    """Mr Radio's probe: python -I, PYTHONPATH removed, so no real cosa exists and the stand-in alone answers."""
+    import uhw_kernel
+    source_root = os.path.dirname( os.path.dirname( os.path.abspath( uhw_kernel.__file__ ) ) )
+    environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
+    result      = subprocess.run( [ sys.executable, "-I", "-c", CLEAN_INTERPRETER_PROGRAM, source_root ],
+                                  env=environment, capture_output=True, text=True )
+    assert result.returncode == 0, result.stderr
