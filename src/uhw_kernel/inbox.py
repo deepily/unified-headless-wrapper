@@ -86,6 +86,8 @@ def build_block( message, now, expand_skill=None ):
     Ensures:
         - a `kernel` message is a complete block already (its own head, as `build_manager_block` and `build_crash_block`
           write it): it is returned as it stands, neither headed again nor sanitized, because the kernel wrote it
+          Its text must therefore be assembled from sanitized parts: any text that did not come from the kernel
+          (a repeated message) goes through `build_block` first
         - any other message is its header, a newline and its sanitized body; an answer's body is `Question: …` and `Answer: …`
     """
     if message.kind == "kernel": return message.text
