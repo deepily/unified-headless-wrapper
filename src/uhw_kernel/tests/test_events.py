@@ -21,8 +21,11 @@ def test_inbound_message_requires_the_first_seven_fields():
     assert message.answered_by is None and message.raw == {}
 
 
-def test_response_pyramid_document_is_optional():
-    assert ResponsePyramid( "a", "b" ).document is None
+def test_response_pyramid_defaults():
+    pyramid = ResponsePyramid( [ "a" ] )
+    assert ( pyramid.abstract, pyramid.document, pyramid.document_mode, pyramid.document_path ) == ( None, None, None, None )
+    assert ( pyramid.needs_repair, pyramid.abstract_spilled, pyramid.repair_reasons ) == ( False, False, [] )
+    assert ResponsePyramid( [ "b" ] ).repair_reasons is not pyramid.repair_reasons
 
 
 def test_session_state_is_the_closed_set_of_six():

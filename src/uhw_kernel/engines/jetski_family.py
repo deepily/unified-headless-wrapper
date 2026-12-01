@@ -75,7 +75,8 @@ def build_user_frame( text ):
 
 
 def build_interrupt_frame( request_number ):
-    """Ensures: None. This family has no interrupt frame; the session sends INTERRUPT_SIGNAL to the process group."""
+    """Ensures: None. This family has no interrupt frame; the session sends INTERRUPT_SIGNAL to the process group.
+    request_number is not read: it keeps the interface the engines share (a control frame carries a request number)."""
     return None
 
 

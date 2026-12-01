@@ -54,15 +54,26 @@ class InboundMessage:
 @dataclass
 class ResponsePyramid:
     """
-    A reply split in three layers (voice out spec; Phase 1 spec, Section 9).
+    A reply split in three layers (framework Section 4; voice out spec, Sections 3 to 6 and 8).
 
-    spoken:   the lines said aloud
-    abstract: the card's text
-    document: the long form, written to a file when it is spilled; None when there is none
+    spoken:          the spoken lines, in order (the parser's lines; "a line is one sentence that makes a claim")
+    abstract:        the card's text; None when the reply has none
+    document:        the long form; None when there is none
+    document_mode:   None | transient | persistent (the model's, or transient when spilled with no document)
+    After parsing (D53):
+    needs_repair:    True when any repair code fired
+    repair_reasons:  the codes that fired, in the voice out spec's Section 6.2 order
+    abstract_spilled: True when the abstract was spilled to a document (Section 5)
+    document_path:   relative to the Lupin root; None until a document is written
     """
-    spoken   : str
-    abstract : str
-    document : str | None = None
+    spoken           : list[ str ]
+    abstract         : str | None       = None
+    document         : str | None       = None
+    document_mode    : str | None       = None
+    needs_repair     : bool             = False
+    repair_reasons   : list[ str ]      = field( default_factory=list )
+    abstract_spilled : bool             = False
+    document_path    : str | None       = None
 
 
 class SessionState( str, Enum ):
