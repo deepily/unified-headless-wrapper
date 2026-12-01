@@ -1,0 +1,28 @@
+lupin at 9dd74a35ae (/mnt/lupin-data/lupin); the ticket was written against 27e646d0ed
+
+== A. the ticket's places, then and now
+   the door's type check          cosa/rest/routers/notifications.py: ticket line 958; now line 1119
+   the models' enum               lupin_cli/notifications/notification_models.py: ticket line 121; now line 121
+   the sync sender's choices      lupin_cli/notifications/notify_user_sync.py: ticket line 810; now line 823
+   the async sender's choices     lupin_cli/notifications/notify_user_async.py: ticket line 395; now line 395
+   the web client, first place    lupin_app/static/js/notifications.js: ticket line 5127; now line 9913
+   the web client, second place   lupin_app/static/js/notifications.js: ticket line 7136 to 7184; now line 24459
+   the multiplexer's types        lupin_app/static/js/multiplexer/shared/types.ts: ticket line none given; now line no list of the types in this file
+
+== B. what the door accepts today
+   14 types: task, progress, alert, custom, user_initiated_message, session_topic, voice_persona_assigned, voice_persona_released, speakerphone_changed, commons_broadcast_ack, commons_answer_received, commons_activity, commons_question_received, session_reaped
+   `info` among them: no
+
+== C. the enums
+   lupin_cli/notifications/notification_models.py:121: 6 values: task, progress, alert, custom, user_initiated_message, session_topic
+   lupin_cli/notifications/notification_types.py:14: 5 values: task, progress, alert, custom, user_initiated_message
+
+== D. every other file under src that lists the types (not rnd, not built files)
+   cosa/rest/fifo_queue.py:572: notification_type: Type of notification ('task', 'progress', 'alert', 'custom')
+   lupin_cli/notifications/notification_types.py:31: PROGRESS = "progress"                               # Progress updates during long operations
+   lupin_mcp/cosa_voice_mcp.py:1787: notification_type: "task", "progress", "alert", "custom", or "session_topic"
+   lupin_mcp/cosa_voice_mcp.py:1918: notification_type: "task", "progress", "alert", "custom", or "session_topic"
+   tests/lupin_smoke/test_notifications.py:99: types = [ "task", "progress", "alert", "custom" ]
+   tests/unit/test_notification_types.py:92: expected_types = {"task", "progress", "alert", "custom", "user_initiated_message"}
+   tests/unit/test_notification_types.py:116: expected_values = ["task", "progress", "alert", "custom", "user_initiated_message"]
+   7 lines in files the ticket does not name

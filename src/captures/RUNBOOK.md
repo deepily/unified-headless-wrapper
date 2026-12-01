@@ -1,6 +1,8 @@
 # Capture runbook
 
-## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Owed: lupin's lines, a deploy, and the owner file on the test VM
+## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Lupin's lines written, deployed and checked at 0 faults 2026-11-30 (lupin at `9dd74a35ae`; row 164 done). Owed: the owner file on the test VM (row 174)
+
+**What is still to run is the one line "On the test VM, by Rick, once" below;** the rest of this block is kept as the record of what was done.
 
 **On the development server, by lupin's implementer** (one lupin commit for both rows):
 ```bash
@@ -31,6 +33,15 @@ python3 src/captures/t15_kernel_settings_for_lupin_files.py --check --lupin /mnt
 **The message for the persona on the development server that owns lupin's settings** (for Rick to paste; it replaces the message of the same day that named row 164 alone):
 
 > Two kernel settings ruled on 2026-11-29 and 2026-11-30 are not yet in lupin (UHW rows 164 and 174); please add them in one commit. In the unified-headless-wrapper checkout (`/mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper`), after `git pull --rebase`, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. It writes two fragments under `/tmp/kernel-settings` and does not touch lupin. (1) In `src/conf/lupin-app.ini`, in `[Lupin: Baseline]`, beside the other `kernel …` lines, add `kernel launch opening seconds = 30`. (2) In the same file, in `[Lupin: Testing]`, beside `kernel lupin url` and `kernel lupin key file`, add `kernel lupin owner file = ~/.lupin/kernel-owner-address`; it is a fact about one host, so it goes in no other block and not in the baseline block. (3) In `src/conf/lupin-app-splainer.ini`, in `[default]`, beside the other `kernel …` lines, add the two lines for `kernel launch opening seconds` and `kernel lupin owner file` exactly as `/tmp/kernel-settings/lupin-app-splainer.kernel-fragment.ini` words them. Align each line as its neighbours are and change no other line. Then run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --check` from the same checkout: it must print `0 faults` before you commit (today it prints 5, all naming these two settings). Commit to lupin's working branch, push, and tell Rick it is ready to deploy to the test VM; the deploy is his. You do not create the file `~/.lupin/kernel-owner-address`: Rick writes it on the test VM.
+
+## Row 111: Lupin gains the type `info`, zero tokens (ruled 2026-11-21; the ticket corrected and filed at P0 on 2026-11-30). Owed: lupin's change and a deploy
+
+**On the development server, by lupin's implementer, before the commit; and on the test VM after the deploy:**
+```bash
+cd <this checkout> && git pull --rebase
+python3 src/captures/t23_info_type_places.py --lupin <the lupin checkout>
+```
+It prints where each place that lists the notification types stands, what the door accepts, both enums' values, and every other line under `src` that lists the types. **"`info` among them: yes" on the test VM closes row 111.** On 2026-11-30 (lupin at `9dd74a35ae`, `out/t23-info-type-places-lupin-host-test-20261130.txt`): no; 14 types accepted; two enums of six and five values; seven lines the first ticket did not name. The ticket as filed is in the context exhaustion spec, the amendment of 2026-11-30 (row 111).
 
 ## Row 114: what Lupin's `/api/notify` requires of a card, zero tokens (ruled 2026-11-30). Nothing owed
 
