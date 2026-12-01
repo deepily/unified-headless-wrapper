@@ -103,6 +103,7 @@ STAGES = [
     ( "The cascaded review of the plan, a stage at a time", [
         ( 178, 'a session, then Rick', "write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it" ),
         ( 117, 'Rick', "run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows" ),
+        ( 181, 'a session, then Rick', "write the next stage's draft plan (phases 4 to 7, Kernel-3 onward) in the shape of the first, with the seven tests the first stage left to later phases" ),
     ] ),
 ]
 

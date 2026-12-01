@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**11 of 57 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 177).
+**11 of 58 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-11-30, after row 178).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Before Kernel-1 (0 of 21 left)**
@@ -117,10 +117,11 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 **Before Kernel-8 (nothing owed)**
 
-**The cascaded review of the plan, a stage at a time (2 of 2 left)**
+**The cascaded review of the plan, a stage at a time (2 of 3 left)**
 
-- [ ] **Row 178** · a session, then Rick · write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it
+- [x] **Row 178** · a session, then Rick · write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it
 - [ ] **Row 117** · Rick · run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows
+- [ ] **Row 181** · a session, then Rick · write the next stage's draft plan (phases 4 to 7, Kernel-3 onward) in the shape of the first, with the seven tests the first stage left to later phases
 
 <!-- countdown:end -->
 
