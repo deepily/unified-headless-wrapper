@@ -1,8 +1,8 @@
 # Capture runbook
 
-## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Lupin's lines written, deployed and checked at 0 faults 2026-11-30 (lupin at `9dd74a35ae`; row 164 done). Owed: the owner file on the test VM (row 174)
+## Rows 164 and 174: `kernel launch opening seconds` and `kernel lupin owner file` into lupin's two files, zero tokens (ruled 2026-11-29, row 156, and 2026-11-30, row 114). Lupin's lines written, deployed and checked at 0 faults 2026-11-30 (lupin at `9dd74a35ae`; row 164 done). The owner file written on the test VM the same evening (row 174 done). Nothing owed
 
-**What is still to run is the one line "On the test VM, by Rick, once" below;** the rest of this block is kept as the record of what was done.
+**Nothing in this block is still to run on the test VM;** it is kept as the record of what was done, and as the model for another host.
 
 **On the development server, by lupin's implementer** (one lupin commit for both rows):
 ```bash
