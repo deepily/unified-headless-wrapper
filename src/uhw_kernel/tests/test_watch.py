@@ -8,6 +8,7 @@ import json
 import socketserver
 import threading
 import itertools
+import time
 
 from uhw_kernel import watch
 
@@ -119,6 +120,18 @@ def test_following_drops_a_partial_last_line_when_a_newer_segment_exists( tmp_pa
     ( tmp_path / "segment-000002.jsonl" ).write_text( make_record( "12:00:02", "session.spawned", { "workspace": "two" } ) )
     taken = take_following( tmp_path, 2 )
     assert [ record[ "data" ][ "workspace" ] for record in taken ] == [ "one", "two" ]
+
+
+def test_following_waits_for_a_writer_to_finish_a_partial_line( tmp_path ):
+    line = make_record( "12:00:01", "session.spawned", { "workspace": "one" } )
+    path = tmp_path / "segment-000001.jsonl"
+    path.write_text( line[ :20 ] )
+    taken  = []
+    reader = threading.Thread( target=lambda: taken.extend( itertools.islice( watch.read_records( tmp_path, poll_seconds=0.01, follow=True ), 1 ) ), daemon=True )
+    reader.start(); time.sleep( 0.1 )
+    with path.open( "a" ) as handle: handle.write( line[ 20: ] )
+    reader.join( timeout=3 )
+    assert [ record[ "data" ][ "workspace" ] for record in taken ] == [ "one" ]
 
 
 def test_an_empty_directory_ends_when_not_following( tmp_path ):
