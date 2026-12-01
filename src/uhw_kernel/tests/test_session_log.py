@@ -33,7 +33,9 @@ def read_records( directory ):
     records = []
     for path in sorted( directory.glob( "*.jsonl" ) ):
         for line in path.read_text( encoding="utf-8" ).split( "\n" )[ :-1 ]:
-            records.append( json.loads( line ) )
+            record = json.loads( line )
+            assert record[ "kind" ] in CATALOGUE, record[ "kind" ]          # Log-1: every kind written is in Section 4
+            records.append( record )
     return records
 
 
@@ -260,3 +262,62 @@ def test_log_4_kernel_records_are_not_capped_and_small_engine_records_are_unchan
 
 def test_the_catalogue_names_only_well_formed_kinds():
     assert all( session_log.KIND_SHAPE.match( kind ) for kind in CATALOGUE )
+
+
+def test_log_1_a_line_cut_short_that_is_still_valid_json_is_not_counted( tmp_path ):
+    async def first_run():
+        log = open_log( tmp_path )
+        await log.start()
+        await log.close()
+    run( first_run() )
+    with open( sorted( tmp_path.glob( "*.jsonl" ) )[ -1 ], "ab" ) as damaged: damaged.write( b'{"sequence":99}' )   # no newline
+    async def second_run():
+        log = open_log( tmp_path, FakeClock( "2026-12-01T12:05:00" ) )
+        await log.start()
+        await log.close()
+    run( second_run() )
+    second = [ record for record in read_records_tolerant( tmp_path ) if record.get( "kind" ) == "log.segment" ][ -1 ]
+    assert second[ "sequence" ] == 2 and second[ "data" ][ "first_sequence" ] == 2
+
+
+def read_records_tolerant( directory ):
+    records = []
+    for path in sorted( directory.glob( "*.jsonl" ) ):
+        for line in path.read_bytes().split( b"\n" ):
+            if line.strip(): records.append( json.loads( line ) )
+    return records
+
+
+def test_log_1_a_new_segment_sorts_after_the_newest_even_when_the_clock_steps_back( tmp_path ):
+    async def go( clock ):
+        log = open_log( tmp_path, clock )
+        await log.start()
+        await log.close()
+    run( go( FakeClock( "2026-12-01T12:00:00" ) ) )
+    run( go( FakeClock( "2026-12-01T11:00:00" ) ) )                    # an hour earlier
+    names = [ path.name for path in sorted( tmp_path.glob( "*.jsonl" ) ) ]
+    assert len( names ) == 2 and names[ 1 ] > names[ 0 ] and names[ 1 ] != "2026.12.01-110000.jsonl"
+    assert [ record[ "data" ][ "previous_segment" ] for record in read_records( tmp_path ) ] == [ None, names[ 0 ] ]
+
+
+def test_log_1_the_catalogue_holds_every_kind_the_console_mapper_levels_and_the_spec_names():
+    from uhw_kernel.log.mapper import LEVELS
+    assert set( LEVELS ) <= CATALOGUE, sorted( set( LEVELS ) - CATALOGUE )
+    spec_kinds = ( "log.segment", "log.truncated", "log.swept", "session.spawned", "session.state", "session.exited", "session.crashed",
+                   "kernel.started", "kernel.stopping", "kernel.stopped", "job.started", "job.finished", "job.skipped",
+                   "engine.stdin", "engine.frame", "engine.stderr", "inbox.received", "inbox.written", "voice.result", "voice.posted",
+                   "gate.allow", "gate.deny", "gate.ask", "ask.opened", "memento.none", "respin.requested", "watch.held_turn",
+                   "watch.compacted", "pressure.window_unknown", "vetting.capability", "registry.written", "advice.undelivered",
+                   "turn_end.verdict", "turn_end.idle_card" )
+    assert [ kind for kind in spec_kinds if kind not in CATALOGUE ] == []
+
+
+def test_log_4_a_secret_used_as_a_dictionary_key_is_redacted_by_the_line_pass( tmp_path ):
+    async def go():
+        log = open_log( tmp_path )
+        await log.start()
+        await log.append( "engine.frame", { "raw": { FLEET_KEY: "value" } } )
+        await log.close()
+    run( go() )
+    raw = b"".join( path.read_bytes() for path in tmp_path.glob( "*.jsonl" ) ).decode()
+    assert FLEET_KEY not in raw and FLEET_KEY[ :20 ] not in raw and "<redacted:fleet_key:" in raw

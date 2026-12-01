@@ -47,3 +47,8 @@ def test_two_sightings_of_one_token_share_a_fingerprint_and_two_tokens_do_not():
 def test_a_secret_inside_json_text_is_replaced_without_breaking_the_quotes():
     line = '{"line":"key=' + GOOGLE_KEY + '"}'
     assert redact( line ) == '{"line":"key=<redacted:google_key:' + fingerprint( GOOGLE_KEY ) + '>"}'
+
+
+def test_a_fleet_key_is_redacted_from_sixty_four_characters_and_not_below():
+    assert redact( "ck_live_" + "a" * 63 ) == "ck_live_" + "a" * 63
+    assert redact( "ck_live_" + "a" * 64 ) == f"<redacted:fleet_key:{fingerprint( 'ck_live_' + 'a' * 64 )}>"
