@@ -1,0 +1,101 @@
+"""
+Configuration-copy-1 and TurnEnd-8: the verbatim copy of lupin's ConfigurationManager, with the stand-in registered as
+`cosa.utils.util`, reads a block with inheritance; and reads lupin's own settings file, through to the kernel's readers.
+
+TurnEnd-8 sets LUPIN_ROOT to lupin's checkout for its own test only and reads lupin's two settings files; it writes
+nothing under that folder (decision 7 forbids writing, not reading), and it fails, never skips, when the files are absent.
+"""
+
+import contextlib
+import io
+import os
+import sys
+
+import pytest
+
+from uhw_kernel.config import utility_stand_in
+from uhw_kernel.config.configuration_manager import ConfigurationManager
+from uhw_kernel.config.configuration_splainer import find_unexplained_settings
+from uhw_kernel.config.configuration_tables import ( load_context_pressure, load_context_windows, load_memory,
+                                                     load_memory_settings )
+from uhw_kernel.config.kernel_settings import SETTINGS, read_kernel_settings
+
+LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
+ENGINES        = ( "agy", "jetski", "claude" )
+
+
+def build_manager( config_path, splainer_path, block ):
+    """
+    Requires:
+        - the two paths are files, block names a block of the first
+
+    Ensures:
+        - returns a fresh ConfigurationManager (the singleton reset), its console output swallowed
+    """
+    with contextlib.redirect_stdout( io.StringIO() ):
+        return ConfigurationManager( config_path=config_path, splainer_path=splainer_path, config_block_id=block,
+                                     silent=True, _reset_singleton=True )
+
+
+def read_pairs( manager ):
+    """Ensures: returns every key in force with its value, as the kernel's readers are handed them."""
+    with contextlib.redirect_stdout( io.StringIO() ):
+        return { key: manager.get( key, silent=True ) for key in manager.get_keys() }
+
+
+def test_the_stand_in_is_registered_as_the_copys_utility_module():
+    assert sys.modules[ "cosa.utils.util" ] is utility_stand_in
+    import uhw_kernel.config.configuration_manager as copy
+    assert copy.du is utility_stand_in
+
+
+def test_the_stand_in_answers_the_four_calls( tmp_path, monkeypatch ):
+    monkeypatch.setenv( "LUPIN_ROOT", "/some/root" )
+    assert utility_stand_in.get_project_root() == "/some/root"
+    assert utility_stand_in.get_name_value_pairs( [ "script", "a=1", "b=x=y", "plain" ] ) == { "a": "1", "b": "x=y" }
+    assert utility_stand_in.get_name_value_pairs( [ "only" ] ) == {}
+    present = tmp_path / "f.ini"; present.write_text( "" )
+    utility_stand_in.sanity_check_file_path( str( present ), silent=True )
+    with pytest.raises( AssertionError, match="That file doesn't exist" ):
+        utility_stand_in.sanity_check_file_path( str( tmp_path / "missing" ), silent=True )
+    with contextlib.redirect_stdout( io.StringIO() ) as captured:
+        utility_stand_in.print_banner( "hello" )
+    assert "- hello" in captured.getvalue()
+
+
+def test_configuration_copy_1_the_verbatim_copy_reads_a_block_with_the_stand_in_registered( tmp_path ):
+    settings = tmp_path / "app.ini"
+    settings.write_text( "[default]\n\n[Parent]\nkernel one = 1\nkernel two = 2\n\n[Child]\ninherits = Parent\nkernel two = 22\n" )
+    splainer = tmp_path / "splainer.ini"
+    splainer.write_text( "[default]\nkernel one = the first\n" )
+    manager = build_manager( str( settings ), str( splainer ), "Child" )
+    pairs = read_pairs( manager )
+    assert { key: value for key, value in pairs.items() if key.startswith( "kernel " ) } == { "kernel one": "1", "kernel two": "22" }
+    assert dict( manager.splainer.items( "default" ) ) == { "kernel one": "the first" }
+
+
+def test_no_cosa_folder_exists_in_the_package():
+    package_root = os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) )
+    found        = [ directory for directory, _, _ in os.walk( package_root ) if os.path.basename( directory ) == "cosa" ]
+    assert found == []
+
+
+def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_the_copied_reader( monkeypatch ):
+    config_path   = f"{LUPIN_CHECKOUT}/src/conf/lupin-app.ini"
+    splainer_path = f"{LUPIN_CHECKOUT}/src/conf/lupin-app-splainer.ini"
+    assert os.path.isfile( config_path ),   f"lupin's settings file is absent: {config_path}"
+    assert os.path.isfile( splainer_path ), f"lupin's splainer file is absent: {splainer_path}"
+    monkeypatch.setenv( "LUPIN_ROOT", LUPIN_CHECKOUT )
+    manager = build_manager( config_path, splainer_path, "Lupin: Testing" )
+    pairs   = read_pairs( manager )
+
+    assert pairs[ "kernel host class" ] == "test"                                  # the block's own, over the baseline's none
+    assert "kernel host class" not in read_pairs( build_manager( config_path, splainer_path, "Lupin: Baseline" ) )   # inheritance: the child states it
+    values = read_kernel_settings( pairs )
+    assert len( values ) == len( SETTINGS ) == 51
+    assert len( load_context_windows( pairs, ENGINES ) ) > 0
+    assert set( load_memory( pairs, ENGINES ) ) == set( ENGINES )
+    load_memory_settings( pairs )
+    load_context_pressure( pairs )
+    lines = dict( manager.splainer.items( "default" ) )
+    assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS ] ) == []
