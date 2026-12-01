@@ -1,0 +1,36 @@
+lupin at 8cb8986fa4 (/mnt/lupin-data/lupin); the server asked: http://localhost:8000
+
+== A. the names the reply uses, against the route's parameters
+parameters a caller gives, all in the query string: 23
+   message              a parameter of the door
+   abstract             a parameter of the door
+   job_id               a parameter of the door
+   priority             a parameter of the door
+   type                 a parameter of the door
+   notification_type    not a parameter of the door
+   payload              not a parameter of the door
+   sender_id            a parameter of the door
+   target_user          a parameter of the door
+a request body read by the route: no
+types accepted: 15; `task` among them: yes; `info`: yes
+
+== B. what the door answers a post that asks no question, as its source builds each reply
+replies built with a `delivered` field: 3
+   line  1447  status 'delivered_via_listener'     delivered True   delivery_path 'cc-listener'  notification_id yes
+   line  1474  status 'user_not_available'         delivered False  delivery_path None           notification_id yes
+   line  1553  status 'queued'                     delivered True   delivery_path 'queue'        notification_id yes
+`notification_id` in every one of them: yes
+places in the route's file that send to the human and to the session named `cc-listener-<job_id>`: 5 (lines 1412, 1855, 2002, 2167, 2319)
+the queue's push sends there too: yes (src/cosa/rest/notification_fifo_queue.py, lines 549, 569)
+the helper names the session: yes (src/cosa/rest/websocket_manager.py)
+
+== C. who else reads the sender, and what AH4L's listener does with a frame that is not a human's message
+files under lupin's src that hold `require_kernel_grant`: 0
+AH4L's listener passes over every type but `user_initiated_message`: yes (src/lupin_cli/claude_code/hooks/lib/cc_notification_listener.py, line 567)
+the listener's test on the frame's `job_id`: line 574
+
+== D. four requests, each to an account that does not exist
+   1. `type` set to a word the door does not know                 HTTP 400: "Invalid notification type: no-such-type. Valid types: task, progress, alert, custom, info, user_initiated_message, sess
+   2. `notification_type` set to that word, no `type`             HTTP 404: "User not found: nobody@example.invalid"
+   3. as Section 9 words it: `notification_type`, a JSON body     HTTP 404: "User not found: nobody@example.invalid"
+   4. the door's own names: `type=task`, an engine-named sender   HTTP 404: "User not found: nobody@example.invalid"

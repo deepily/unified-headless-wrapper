@@ -51,6 +51,8 @@ STAGES = [
         ( 169, 'Rick', "confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)" ),
         ( 165, 'a session, then Rick', 'AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands' ),
         ( 170, 'Rick', "confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)" ),
+        ( 188, 'a session', "write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it" ),
+        ( 189, 'a session, then Rick', "answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each" ),
     ] ),
     ( "Before Kernel-2", [
         ( 17, 'Rick', 'say whether the destructive-test server on port 8000 is done' ),

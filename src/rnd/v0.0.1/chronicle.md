@@ -1214,3 +1214,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; `socket_frames.py` again, thirteen tests, inlined into the inbox spec and extracted back; amendments to the broadcasts, Phase 1 and voice-out specs; two rows of the framework's Section 1 and four of Section 21; the ruling protocol; the status page (row 182 struck, row 187 added, rows 117, 183 and 186 added to).
 
 **Process.** Three corrections, all Rick's. The session answered the review question twice, differently, and he asked which it was: the first answer was given before it knew where the seats ran, and had treated the builder's loader as fixed when either route needed the same ruling. The narrative and the report then named a ruling by its register key, which he had already said renders the text opaque: "a letter by itself is simply indirection bordering on obfuscation". The narrative was rewritten and the protocol amended, so that the rule is loaded by every session and no longer depends on one remembering it. The third decision could not be answered as first put: "who is the speaker, who is the persona?" It was put again as the path of one reply, from the persona through the kernel to Lupin, to the browser and back down the persona's own socket, and was ruled in one click. A dropped chat cost nothing but the reading of its transcript, because nothing had been written in it; the loader's paragraph for the review's seats is still owed (row 187).
+
+## 2026-12-01 · Rows 183 and 117 closed; the build has begun
+
+**Asked.** After the row 182 commit Rick asked for the countdown as the script prints it, then for row 183, for row 117 to be marked done, and for a new row each time another stage's draft is released. His plan: release the draft for Kernel-3, to keep the implementers busy.
+
+**Read.** The RUNBOOK's top block; lupin's deployed tree and the servers' start times; the builder's `BUILD.md`, which the pull brought for the first time, and its note to planning.
+
+**Found.** Lupin's merge was deployed at 17:17 and port 8000 restarted two minutes later; the probe prints `yes` for all three answers, so nothing is owed before Kernel-3. And the build is no longer ahead of us: the first stage's plan was reviewed, its 40 task rows approved, and phase 1 of nine built the same afternoon by a small team under Maria, 267 tests green. Its stop waits on planning: an amendment of the Phase 1 spec for the review's eleven rulings, and eight questions in which the builder followed the spec as written and asks whether it should have.
+
+**Ruled.** Nothing was put. Rick's word closed row 117 for the first stage.
+
+**Written.** The status page (rows 183 and 117 struck; rows 188 and 189 added; rows 181 and 187 added to; the phase line no longer says no kernel code is written), the countdown, the RUNBOOK's heading, the probe's output.
+
+**Process.** The status page learned that the build had started from a `git pull`, some hours after it had: the builder never edits the page, and the two sessions before this one did not pull between their opening and their commit. The first report of the countdown was a table of this session's own design; Rick asked for the standard form, which is the script's output unedited.

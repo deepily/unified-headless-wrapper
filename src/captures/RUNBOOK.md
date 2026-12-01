@@ -1,6 +1,6 @@
 # Capture runbook
 
-## Row 176: a persona's spoken reply against Lupin's door, zero tokens (ruled 2026-12-01). Run on the test VM 2026-12-01; run again once lupin's merge `50cb49c7c` is deployed there (row 183)
+## Row 176: a persona's spoken reply against Lupin's door, zero tokens (ruled 2026-12-01). Run on the test VM 2026-12-01, and again that evening after lupin's merge `50cb49c7c` was deployed there: section B prints `yes` (row 183 done). Nothing owed
 
 ```bash
 cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
