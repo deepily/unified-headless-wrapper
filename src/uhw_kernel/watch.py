@@ -1,0 +1,142 @@
+"""
+lupin persona watch <id>: read-only tail of a persona's log through the mapper
+(console spec, Section 6). No credential, no terminal library.
+"""
+
+import http.client
+import json
+import os
+import socket
+import sys
+import time
+from pathlib import Path
+
+from uhw_kernel.log.mapper import map_record, is_visible
+
+COLOUR = { "info": "\033[2m", "notice": "\033[33m", "alert": "\033[1;31m" }
+
+
+class UnixConnection( http.client.HTTPConnection ):
+    """An HTTP connection over a Unix socket."""
+
+    def __init__( self, path ):
+        """
+        Requires:
+            - path is the filesystem path of a Unix socket
+        """
+        super().__init__( "kernel" )
+        self.path = path
+
+    def connect( self ):
+        """
+        Raises:
+            - OSError if the socket cannot be reached
+        """
+        self.sock = socket.socket( socket.AF_UNIX )
+        self.sock.connect( self.path )
+
+
+def get_log_directory( persona_id, socket_path ):
+    """
+    Requires:
+        - persona_id is a non-empty string
+        - socket_path is the kernel's Unix socket
+
+    Ensures:
+        - returns the Path named by "log_dir" in GET /personas/{persona_id}
+
+    Raises:
+        - OSError if the socket cannot be reached
+        - KeyError if the answer has no "log_dir"
+    """
+    connection = UnixConnection( socket_path )
+    try:
+        connection.request( "GET", f"/personas/{persona_id}" )
+        return Path( json.load( connection.getresponse() )[ "log_dir" ] )
+    finally:
+        connection.close()
+
+
+def read_records( directory, poll_seconds=0.25, follow=True ):
+    """
+    Yield every record, oldest segment first; hop when a newer segment appears.
+
+    Requires:
+        - directory is a Path holding *.jsonl segments
+
+    Ensures:
+        - yields each complete line once, in lexical order of segment names
+        - a partial last line is left for the writer to finish
+        - with follow False, returns when the segments are read; with follow True, waits for more
+    """
+    done = set()
+    while True:
+        segments = sorted( path for path in directory.glob( "*.jsonl" ) if path not in done )
+        if not segments:
+            if not follow: return
+            time.sleep( poll_seconds ); continue
+        current = segments[ 0 ]
+        with current.open() as handle:
+            while True:
+                line = handle.readline()
+                if line.endswith( "\n" ): yield json.loads( line ); continue
+                newer = any( path > current for path in directory.glob( "*.jsonl" ) )
+                if newer or not follow: break
+                handle.seek( handle.tell() - len( line ) ); time.sleep( poll_seconds )
+        done.add( current )
+
+
+def render( block, colour ):
+    """
+    Requires:
+        - block is a block built by map_record; a kernel block has a "level"
+
+    Ensures:
+        - returns one display row; coloured by level when colour is True
+    """
+    clock = block[ "ts" ][ 11:19 ]
+    if block[ "kind" ] == "kernel":
+        row = f"{clock} │ {block[ 'name' ]:<18} {block[ 'text' ]}"
+        return f"{COLOUR[ block[ 'level' ] ]}{row}\033[0m" if colour else row
+    mark = { "tool_call": "▸", "tool_result": "◂" }.get( block[ "kind" ], "you:" if block[ "role" ] == "user" else "said:" )
+    return f"{clock} {mark} {block.get( 'name' ) or ''} {block[ 'text' ]}".replace( "  ", " " )
+
+
+def watch( directory, view="work", follow=True, out=sys.stdout ):
+    """
+    Print the log of one persona through the mapper and the view.
+
+    Requires:
+        - directory is a Path of segments
+        - view is "conversation", "work" or "everything"
+
+    Ensures:
+        - one row for each visible block; consecutive engine.stderr blocks fold into one
+          "stderr × N" row, shown in the everything view only
+    """
+    call_names, stderr_count, colour = {}, 0, out.isatty()
+
+    def flush():
+        nonlocal stderr_count
+        if stderr_count and view == "everything": print( f"         │ stderr × {stderr_count}", file=out )
+        stderr_count = 0
+
+    for record in read_records( directory, follow=follow ):
+        block = map_record( record, call_names )
+        if block is None or not is_visible( block, view ): continue
+        if block.get( "name" ) == "engine.stderr": stderr_count += 1; continue
+        flush(); print( render( block, colour ), file=out, flush=True )
+    flush()
+
+
+def main( arguments ):
+    """
+    Requires:
+        - arguments is [ persona_id ] or [ persona_id, view ]
+    """
+    socket_path = os.environ.get( "LUPIN_KERNEL_SOCKET", os.path.expanduser( "~/.lupin/kernel/kernel.sock" ) )
+    watch( get_log_directory( arguments[ 0 ], socket_path ), view=arguments[ 1 ] if len( arguments ) > 1 else "work" )
+
+
+if __name__ == "__main__":
+    main( sys.argv[ 1: ] )

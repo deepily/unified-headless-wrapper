@@ -1,0 +1,121 @@
+"""
+Console-3: the console spec's Section 6.2 fixture in each view (3, 6 and 7 rows), plus the reader's
+segment hop, partial line and socket lookup.
+"""
+
+import io
+import json
+import socketserver
+import threading
+
+from uhw_kernel import watch
+
+STDERR_LINES = 14
+
+EXPECTED_EVERYTHING = [
+    "12:04:01 you: [voice 12:04] push it",
+    "12:04:02 ▸ shell git push origin main",
+    "12:04:03 │ gate.deny          rule=branch_lock tool=shell call_id=c1",
+    "12:04:04 ◂ shell denied",
+    "         │ stderr × 14",
+    "12:04:06 │ watch.pressure     line=notice ratio=0.61",
+    "12:04:08 said: Nothing is pushed yet.",
+]
+
+
+def make_record( clock, kind, data ):
+    """Ensures: returns a log envelope line."""
+    return json.dumps( { "timestamp": f"2026-12-01T{clock}.000000Z", "kind": kind, "data": data } ) + "\n"
+
+
+def write_fixture( directory ):
+    """Ensures: writes the two segments of the console spec's Section 6.2 fixture, raw objects of different shapes."""
+    first  = [
+        make_record( "12:04:00", "log.segment", { "reason": "start" } ),
+        make_record( "12:04:01", "engine.stdin", { "raw": { "message": { "content": "[voice 12:04] push it" } }, "text_at": [ "message", "content" ] } ),
+        make_record( "12:04:02", "engine.frame", { "event_kind": "tool", "call_id": "c1", "tool": "shell",
+                                                   "raw": { "step_update": { "tool_info": { "command": "git push origin main" } } },
+                                                   "text_at": [ "step_update", "tool_info", "command" ] } ),
+        make_record( "12:04:03", "gate.deny", { "rule": "branch_lock", "tool": "shell", "call_id": "c1" } ),
+    ]
+    second = [
+        make_record( "12:04:04", "engine.frame", { "event_kind": "tool_done", "call_id": "c1", "raw": { "output": "denied" }, "text_at": [ "output" ] } ),
+    ]
+    second += [ make_record( "12:04:05", "engine.stderr", { "line": f"warning {number}" } ) for number in range( STDERR_LINES ) ]
+    second += [
+        make_record( "12:04:06", "watch.pressure", { "line": "notice", "ratio": 0.61 } ),
+        make_record( "12:04:08", "engine.frame", { "event_kind": "result", "raw": [ { "text": "Nothing is pushed yet." } ], "text_at": [ 0, "text" ] } ),
+    ]
+    ( directory / "segment-000001.jsonl" ).write_text( "".join( first ) )
+    ( directory / "segment-000002.jsonl" ).write_text( "".join( second ) )
+
+
+def run_view( directory, view ):
+    """Ensures: returns the printed rows of one view."""
+    out = io.StringIO()
+    watch.watch( directory, view=view, follow=False, out=out )
+    return out.getvalue().splitlines()
+
+
+def test_the_three_views_of_one_fixture_print_3_6_and_7_rows( tmp_path ):
+    write_fixture( tmp_path )
+    conversation = run_view( tmp_path, "conversation" )
+    work         = run_view( tmp_path, "work" )
+    everything   = run_view( tmp_path, "everything" )
+    assert ( len( conversation ), len( work ), len( everything ) ) == ( 3, 6, 7 )
+    assert everything == EXPECTED_EVERYTHING
+
+
+def test_the_alert_is_in_all_three_views( tmp_path ):
+    write_fixture( tmp_path )
+    for view in ( "conversation", "work", "everything" ):
+        assert any( "gate.deny" in row for row in run_view( tmp_path, view ) ), view
+
+
+def test_fourteen_stderr_lines_are_one_row_in_everything_only( tmp_path ):
+    write_fixture( tmp_path )
+    assert sum( "stderr ×" in row for row in run_view( tmp_path, "everything" ) ) == 1
+    assert not any( "stderr" in row for row in run_view( tmp_path, "work" ) )
+
+
+def test_nothing_is_lost_or_repeated_across_the_segment_boundary( tmp_path ):
+    write_fixture( tmp_path )
+    rows = run_view( tmp_path, "everything" )
+    assert len( rows ) == len( set( rows ) )
+    assert rows.index( EXPECTED_EVERYTHING[ 2 ] ) + 1 == rows.index( EXPECTED_EVERYTHING[ 3 ] )
+
+
+def test_a_partial_last_line_is_left_for_the_writer( tmp_path ):
+    line = make_record( "12:00:01", "session.spawned", { "workspace": "w" } )
+    ( tmp_path / "segment-000001.jsonl" ).write_text( line + line[ :20 ] )
+    assert len( list( watch.read_records( tmp_path, follow=False ) ) ) == 1
+
+
+def test_an_empty_directory_ends_when_not_following( tmp_path ):
+    assert list( watch.read_records( tmp_path, follow=False ) ) == []
+
+
+def test_colour_marks_a_kernel_row_by_level():
+    block = { "ts": "2026-12-01T12:04:03.000000Z", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
+    assert watch.render( block, True ).startswith( "\033[1;31m" )
+    assert "\033" not in watch.render( block, False )
+
+
+def test_the_log_directory_comes_from_the_kernel_socket( tmp_path ):
+    log_directory = tmp_path / "log"
+    socket_path   = str( tmp_path / "k.sock" )
+
+    class Handler( socketserver.StreamRequestHandler ):
+        def handle( self ):
+            request_line = self.rfile.readline().decode()
+            while self.rfile.readline() not in ( b"\r\n", b"" ): pass
+            body = json.dumps( { "log_dir": str( log_directory ), "path": request_line.split()[ 1 ] } ).encode()
+            self.wfile.write( b"HTTP/1.0 200 OK\r\nContent-Length: " + str( len( body ) ).encode() + b"\r\n\r\n" + body )
+
+    server = socketserver.UnixStreamServer( socket_path, Handler )
+    thread = threading.Thread( target=server.serve_forever, daemon=True )
+    thread.start()
+    try:
+        assert watch.get_log_directory( "a1b2c3d4", socket_path ) == log_directory
+    finally:
+        server.shutdown(); server.server_close()
