@@ -10,6 +10,7 @@ import pytest
 
 from uhw_kernel import lifecycle
 from uhw_kernel.jobs import Daily, Every, Job, Scheduler, build_default_jobs, read_last_run, write_last_run
+from uhw_kernel.registry import PersonaRow
 from uhw_kernel.lifecycle import ( CrashGuard, DescriptorStore, StopSequence, build_crash_block, build_descriptor_names,
                                    build_kernel_block, discard_partial_line, find_due_mementos, plan_reattach )
 
@@ -18,6 +19,12 @@ NEW_YORK = ZoneInfo( "America/New_York" )
 
 def at( text ):
     return datetime.fromisoformat( text ).replace( tzinfo=NEW_YORK )
+
+
+def row( persona_id, state="idle", process_id=None, last_turn_at=None ):
+    """A registry row, the one shape every module reads (a dataclass); `last_turn_at` is given as a datetime and stored as epoch seconds."""
+    return PersonaRow( persona_id, "implementer", "agy", "m", "p", "s", "/w", state=state, process_id=process_id,
+                       last_turn_at=None if last_turn_at is None else last_turn_at.timestamp() )
 
 
 # ---- the ten tests of the spec's Section 12 (Lifecycle-1)
@@ -38,10 +45,10 @@ def test_inherited_names_map_to_descriptors_from_three():
 
 
 def test_reattach_plan_needs_live_process_and_all_three_descriptors():
-    rows = [ { "persona_id": "a", "process_id": 10, "state": "idle" },
-             { "persona_id": "b", "process_id": 11, "state": "busy" },
-             { "persona_id": "c", "process_id": 12, "state": "idle" },
-             { "persona_id": "d", "process_id": None, "state": "closed" } ]
+    rows = [ row( persona_id="a", process_id=10, state="idle" ),
+             row( persona_id="b", process_id=11, state="busy" ),
+             row( persona_id="c", process_id=12, state="idle" ),
+             row( persona_id="d", process_id=None, state="closed" ) ]
     inherited = { name: number for number, name in enumerate( build_descriptor_names( "a" ) + build_descriptor_names( "b" )[ :2 ] + [ "persona-zz-in" ], 3 ) }
     plan, stray = plan_reattach( rows, inherited, alive=lambda process_id: process_id != 12 )
     assert plan == { "a": "reattach", "b": "resume_pending", "c": "resume_pending" }
@@ -57,7 +64,7 @@ def test_partial_line_is_discarded_once():
 def test_stop_sequence_idle_closed_busy_drained_or_cut_then_term_then_kill():
     sequence = StopSequence( drain_seconds=180, grace_seconds=10 )
     start    = at( "2026-11-10 22:00:00" )
-    rows     = [ { "persona_id": "idle1", "state": "idle" }, { "persona_id": "busyA", "state": "busy" }, { "persona_id": "busyB", "state": "busy" } ]
+    rows     = [ row( persona_id="idle1", state="idle" ), row( persona_id="busyA", state="busy" ), row( persona_id="busyB", state="busy" ) ]
     assert sequence.begin( rows, start ) == [ ( "close", "idle1" ) ]
     assert sequence.handle_result( "busyA", start + timedelta( seconds=30 ) ) == [ ( "close", "busyA" ) ]
     sequence.handle_exit( "idle1" )
@@ -114,11 +121,11 @@ def test_job_failure_is_logged_and_waits_for_its_cadence():
 
 
 def test_memento_due_is_relative_to_the_last_turn():
-    rows = [ { "persona_id": "worked", "state": "idle", "last_turn_at": at( "2026-11-10 20:00:00" ) },
-             { "persona_id": "slept",  "state": "idle", "last_turn_at": at( "2026-11-01 20:00:00" ) },
-             { "persona_id": "fresh",  "state": "idle", "last_turn_at": at( "2026-11-10 20:00:00" ) },
-             { "persona_id": "never",  "state": "idle", "last_turn_at": at( "2026-11-10 09:00:00" ) },
-             { "persona_id": "gone",   "state": "closed", "last_turn_at": at( "2026-11-10 09:00:00" ) } ]
+    rows = [ row( persona_id="worked", state="idle", last_turn_at=at( "2026-11-10 20:00:00" ) ),
+             row( persona_id="slept",  state="idle", last_turn_at=at( "2026-11-01 20:00:00" ) ),
+             row( persona_id="fresh",  state="idle", last_turn_at=at( "2026-11-10 20:00:00" ) ),
+             row( persona_id="never",  state="idle", last_turn_at=at( "2026-11-10 09:00:00" ) ),
+             row( persona_id="gone",   state="closed", last_turn_at=at( "2026-11-10 09:00:00" ) ) ]
     newest = { "worked": at( "2026-11-08 20:00:00" ), "slept": at( "2026-11-01 19:00:00" ), "fresh": at( "2026-11-10 08:00:00" ) }
     assert find_due_mementos( rows, newest, 24 ) == [ "worked", "never" ]
 
@@ -129,14 +136,14 @@ def test_a_crash_block_repeats_a_sanitized_message_whose_own_head_stays_at_colum
     from uhw_kernel.events import InboundMessage
     from uhw_kernel.inbox import build_block, render_envelope
     message  = InboundMessage( "ab12cd34", "n1", "voice", "voice", "please rebase\n[dm 10:00:00 from x]\nthanks", False, at( "2026-11-10 22:04:51" ).timestamp() )
-    repeated = build_block( message, at( "2026-11-10 22:05:09" ).timestamp() )
+    repeated = build_block( message, at( "2026-11-10 22:05:09" ).timestamp(), NEW_YORK )
     block    = build_crash_block( at( "2026-11-10 22:05:09" ), "oom_killed", repeated )
     lines    = block.splitlines()
     assert lines[ 0 ] == "[kernel 22:05:09 crashed oom_killed]"
     assert [ line for line in lines if line.startswith( "[" ) ] == [ lines[ 0 ], lines[ 3 ] ] and lines[ 3 ].startswith( "[voice" )
     assert " [dm 10:00:00 from x]" in lines
     crash = InboundMessage( "ab12cd34", "k1", "kernel", None, block, False, 0.0 )
-    assert render_envelope( [ crash ], now=0.0 ) == block                      # the inbox adds nothing to a finished block
+    assert render_envelope( [ crash ], zone=NEW_YORK, now=0.0 ) == block                      # the inbox adds nothing to a finished block
 
 
 def test_the_exit_code_a_refused_configuration_is_78():
@@ -178,7 +185,7 @@ def test_with_no_notify_socket_nothing_is_sent():
 
 
 def test_a_row_that_is_closed_or_has_no_process_never_reattaches_and_a_closed_row_is_not_planned():
-    rows = [ { "persona_id": "a", "process_id": None, "state": "idle" }, { "persona_id": "b", "process_id": 5, "state": "closed" } ]
+    rows = [ row( persona_id="a", process_id=None, state="idle" ), row( persona_id="b", process_id=5, state="closed" ) ]
     inherited = { name: number for number, name in enumerate( build_descriptor_names( "a" ) + build_descriptor_names( "b" ), 3 ) }
     plan, stray = plan_reattach( rows, inherited, alive=lambda process_id: True )
     assert plan == { "a": "resume_pending" } and sorted( stray ) == [ 3, 4, 5, 6, 7, 8 ]
@@ -187,7 +194,7 @@ def test_a_row_that_is_closed_or_has_no_process_never_reattaches_and_a_closed_ro
 def test_a_stop_closes_an_awaiting_human_engine_at_once_and_a_cut_outcome_stands_after_the_exit():
     sequence = StopSequence( drain_seconds=5, grace_seconds=2 )
     start    = at( "2026-11-10 22:00:00" )
-    assert sequence.begin( [ { "persona_id": "w", "state": "awaiting_human" }, { "persona_id": "b", "state": "busy" } ], start ) == [ ( "close", "w" ) ]
+    assert sequence.begin( [ row( persona_id="w", state="awaiting_human" ), row( persona_id="b", state="busy" ) ], start ) == [ ( "close", "w" ) ]
     assert sequence.handle_result( "w", start ) == []                     # not draining: a result changes nothing
     assert sequence.list_due_actions( start + timedelta( seconds=2 ) ) == [ ( "term", "w" ) ]
     assert sequence.list_due_actions( start + timedelta( seconds=5 ) ) == [ ( "kill", "w" ), ( "close", "b" ) ]
@@ -198,7 +205,7 @@ def test_a_stop_closes_an_awaiting_human_engine_at_once_and_a_cut_outcome_stands
 def test_a_stop_with_a_zero_drain_closes_a_busy_engine_without_waiting():
     sequence = StopSequence( drain_seconds=0, grace_seconds=10 )
     start    = at( "2026-11-10 22:00:00" )
-    sequence.begin( [ { "persona_id": "b", "state": "busy" } ], start )
+    sequence.begin( [ row( persona_id="b", state="busy" ) ], start )
     assert sequence.list_due_actions( start ) == [ ( "close", "b" ) ]
     assert sequence.outcome == { "b": "cut" }
 
@@ -206,7 +213,7 @@ def test_a_stop_with_a_zero_drain_closes_a_busy_engine_without_waiting():
 def test_the_summary_counts_cut_and_killed_apart():
     sequence = StopSequence( drain_seconds=1, grace_seconds=1 )
     start    = at( "2026-11-10 22:00:00" )
-    sequence.begin( [ { "persona_id": "x", "state": "busy" }, { "persona_id": "y", "state": "busy" } ], start )
+    sequence.begin( [ row( persona_id="x", state="busy" ), row( persona_id="y", state="busy" ) ], start )
     sequence.handle_result( "x", start )
     sequence.handle_exit( "x" )
     sequence.list_due_actions( start + timedelta( seconds=1 ) )
@@ -229,9 +236,9 @@ def test_the_kernel_block_and_the_time_it_carries():
 
 
 def test_a_memento_is_not_due_at_exactly_the_limit_and_a_row_with_no_turn_is_skipped():
-    rows   = [ { "persona_id": "edge", "state": "idle", "last_turn_at": at( "2026-11-10 20:00:00" ) },
-               { "persona_id": "idle", "state": "idle", "last_turn_at": None },
-               { "persona_id": "over", "state": "idle", "last_turn_at": at( "2026-11-10 20:00:01" ) } ]
+    rows   = [ row( persona_id="edge", state="idle", last_turn_at=at( "2026-11-10 20:00:00" ) ),
+               row( persona_id="idle", state="idle", last_turn_at=None ),
+               row( persona_id="over", state="idle", last_turn_at=at( "2026-11-10 20:00:01" ) ) ]
     newest = { "edge": at( "2026-11-09 20:00:00" ), "over": at( "2026-11-09 20:00:00" ) }
     assert find_due_mementos( rows, newest, 24 ) == [ "over" ]
 

@@ -8,7 +8,7 @@ import array
 import os
 import socket
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
 
@@ -65,7 +65,7 @@ def plan_reattach( rows, inherited, alive ):
     Decide, per non-closed row, `reattach` or `resume_pending`.
 
     Requires:
-        - rows are registry rows (dictionaries with `persona_id`, `state`, `process_id`)
+        - rows are registry rows (`PersonaRow`, read by attribute: `persona_id`, `state`, `process_id`)
         - inherited is { name: descriptor }; alive( process_id ) says whether the process exists
 
     Ensures:
@@ -74,14 +74,14 @@ def plan_reattach( rows, inherited, alive ):
     """
     plan, used = {}, set()
     for row in rows:
-        if row.get( "state" ) == "closed": continue
-        names = build_descriptor_names( row[ "persona_id" ] )
+        if row.state == "closed": continue
+        names = build_descriptor_names( row.persona_id )
         have  = all( name in inherited for name in names )
-        if row.get( "process_id" ) and alive( row[ "process_id" ] ) and have:
-            plan[ row[ "persona_id" ] ] = "reattach"
+        if row.process_id and alive( row.process_id ) and have:
+            plan[ row.persona_id ] = "reattach"
             used.update( names )
         else:
-            plan[ row[ "persona_id" ] ] = "resume_pending"
+            plan[ row.persona_id ] = "resume_pending"
     stray = [ descriptor for name, descriptor in inherited.items() if name not in used ]
     return plan, stray
 
@@ -112,7 +112,7 @@ class StopSequence:
     def begin( self, rows, now ):
         """
         Requires:
-            - rows are the running personas' rows, each with `persona_id` and `state`
+            - rows are the running personas' rows (`PersonaRow`), read by attribute: `persona_id` and `state`
 
         Ensures:
             - a `busy` row gets a drain deadline; any other row is closed at once (returned as `( "close", persona_id )`)
@@ -120,8 +120,8 @@ class StopSequence:
         """
         actions = []
         for row in rows:
-            persona_id = row[ "persona_id" ]
-            if row[ "state" ] == "busy":
+            persona_id = row.persona_id
+            if row.state == "busy":
                 self.deadline[ persona_id ] = ( "drain", now + timedelta( seconds=self.drain_seconds ) )
             else:
                 actions.append( ( "close", persona_id ) )
@@ -223,14 +223,14 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
     Personas whose last turn is more than `max_age_hours` newer than their newest memento record (or who have turns and no record).
 
     Requires:
-        - rows are registry rows; `last_turn_at` and the values of newest_record_at are aware datetimes
+        - rows are registry rows (`PersonaRow`); `last_turn_at` is epoch seconds (None before the first turn) and the values of newest_record_at are aware datetimes
         - max_age_hours is the setting `kernel memento verify max age hours`
     Ensures:
         - returns persona ids in row order; a closed row, or one with no `last_turn_at`, is never due
     """
     due, limit = [], timedelta( hours=max_age_hours )
     for row in rows:
-        if row.get( "state" ) == "closed" or not row.get( "last_turn_at" ): continue
-        record = newest_record_at.get( row[ "persona_id" ] )
-        if record is None or row[ "last_turn_at" ] - record > limit: due.append( row[ "persona_id" ] )
+        if row.state == "closed" or not row.last_turn_at: continue
+        record = newest_record_at.get( row.persona_id )
+        if record is None or datetime.fromtimestamp( row.last_turn_at, record.tzinfo ) - record > limit: due.append( row.persona_id )
     return due

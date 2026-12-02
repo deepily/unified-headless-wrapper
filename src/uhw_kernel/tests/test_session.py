@@ -588,10 +588,11 @@ def test_a_urgent_message_to_an_idle_session_is_a_plain_turn( tmp_path ):
 
 def test_pressure_the_memento_block_keeps_its_head_through_the_real_inbox_envelope( tmp_path ):
     from uhw_kernel.inbox import render_envelope
+    from zoneinfo import ZoneInfo
     async def go():
         harness = Harness( tmp_path )
         plain = harness.build_envelope
-        harness.build_envelope = lambda messages, interrupted_tool=None: ( render_envelope( messages, interrupted_tool=interrupted_tool, now=1764590400.0 )
+        harness.build_envelope = lambda messages, interrupted_tool=None: ( render_envelope( messages, interrupted_tool=interrupted_tool, zone=ZoneInfo( "America/New_York" ), now=1764590400.0 )
                                                                           if any( message.kind == "kernel" for message in messages ) else plain( messages, interrupted_tool ) )
         harness.session.collab.build_envelope = harness.build_envelope
         await start_with_model( harness )

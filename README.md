@@ -38,10 +38,18 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**10 of 62 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-01, after rows 182 and 183).
+**12 of 65 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-01, after row 188).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Before Kernel-1 (2 of 23 left)**
+**Owed to the builder now (4 of 5 left)**
+
+- [x] **Row 188** · a session · write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it
+- [ ] **Row 189** · a session, then Rick · answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each
+- [ ] **Row 190** · lupin's implementer, then Rick · add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; phase 3's start refuses without it
+- [ ] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
+- [ ] **Row 194** · Rick, then the builder · paste the note that tells the builder what row 188's findings change in the reviewed plan, before `lupin_client.py` is written
+
+**Before Kernel-1 (0 of 21 left)**
 
 - [x] **Row 107** · a session, then Rick · how the four other `type: info` lines to a manager travel, and how loudly (Kernel-1, Pressure-2)
 - [x] **Row 108** · Rick · confirm the details the row 104 amendment set without a click (Kernel-1)
@@ -64,8 +72,6 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 169** · Rick · confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)
 - [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
 - [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
-- [ ] **Row 188** · a session · write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it
-- [ ] **Row 189** · a session, then Rick · answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each
 
 **Before Kernel-2 (0 of 24 left)**
 
