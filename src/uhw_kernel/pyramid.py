@@ -143,6 +143,7 @@ def parse_pyramid( text ):
         if mode is None:
             mode = "transient"
             reasons.append( "document_mode_missing" )
+    reasons = [ code for code in REASON_CODES if code in reasons ]          # always in the order of REASON_CODES, whichever step fired
     return ResponsePyramid( spoken, abstract, document, mode, needs_repair=bool( reasons ), repair_reasons=reasons )
 
 

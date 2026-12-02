@@ -120,6 +120,15 @@ def test_the_slug_is_folded_cut_and_never_empty():
     assert build_document_slug( "The quarterly numbers for the northeast, restated" ) == "the-quarterly-numbers-for-the-northeast"   # no hyphen left by the cut
 
 
+def test_row_189_repair_reasons_stay_in_the_order_of_the_reason_codes():
+    from uhw_kernel.pyramid import REASON_CODES
+    for text, expected in [ ( "a\nb\nc\nd\n <<<abstract", [ "spoken_over_three", "spoken_markup" ] ),
+                            ( " <<<abstract\n", [ "spoken_missing", "spoken_markup" ] ) ]:
+        reasons = parse_pyramid( text ).repair_reasons
+        assert reasons == [ code for code in REASON_CODES if code in reasons ], ( text, reasons )
+        assert set( reasons ) == set( expected ), ( text, reasons )
+
+
 def test_row_189_a_marker_line_is_never_spoken_whatever_its_kind():
     assert parse_pyramid( "Done.\n<<<summary\nMore." ).spoken == [ "Done.", "More." ]
     assert parse_pyramid( "Done.\n  <<<anything\nMore." ).spoken == [ "Done.", "More." ]
