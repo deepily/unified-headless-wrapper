@@ -116,6 +116,16 @@ Kept as written: the block field `ts`, which is lupin's wire shape for transcrip
 
 - `context_window_lookup.py` and its 9 unit tests move from phase 2 to phase 1: `reported_model.py` (phase 1) imports it in its 19 unit tests. The file has no dependencies, so the move changes no design.
 
+### Planning's amendment received (row 188, `f86b382`)
+
+Read 2026-12-01 at about 20:52. It closes the planning gate (`2d61b618`), and the phase-modules check passes. It changes the reviewed plan in four places, all now going into implementer 2's phase 3 branch:
+- **Exit codes:** an unreachable Lupin, or one that doesn't answer in time, ends the start with **exit code 1** (the unit retries it); any answer but 200 is exit code 78 (`RestartPreventExitStatus=78`).
+- **`Lupin-request-1`:** exits 0, 78, 1 and 1.
+- **New setting:** `kernel lupin start request timeout seconds`, from 1 to 60, starting at 10. Lupin's two files lack it until planning's row 190 is deployed.
+- **Wording:** the start's three sentences are taken letter for letter from the amendment's table.
+
+Questions still open: phase 1's are planning's row 189, and phase 2's row 191.
+
 ### Test-VM runs outside the gate
 
 - 2026-12-01 about 20:43 Eastern: during review the test reviewer ran the two `testvm` tests of implementer 3's branch (`d3779dc`) without being asked. Real AGY was launched twice; no message was sent and no tool ran. Launch-2 (refused inside the launch clock, `session.launch_refused` once) and Mode-2 (`--mode accept-edits` once, opening frame `always-proceed`) both passed, in 3.6 s. This doesn't count toward the gate: Maria re-runs every test-VM test at the phase 3 stop.
@@ -143,6 +153,9 @@ Kept as written: the block field `ts`, which is lupin's wire shape for transcrip
 - `spawn.reason` is a closed set of six. Three are spelled in the specs (`engine_refused`, `engine_silent`, `voice_persona_unavailable`). Three are the builder's spelling of the fleet spec's prose (line 55): `worktree_refused`, `voice_chain_exhausted`, `engine_vetting_failed`. Please confirm or correct the spellings.
 - The plan's C4 row says `persona_name.py` is copied whole from lupin; Name-1 and the canonical persona name spec's Section 7 say the kernel holds no `unicodedata` import and "no copy of lupin's module". The build keeps the kernel's part only (`KEY_FORM`, `NameRefused`, `is_key_form`, `kernel_accepts`, `build_error_body`). Please correct the plan's row.
 - The canonical persona name spec's `KEY_FORM` accepts `maria\n`, because `$` matches before a trailing newline. The build uses `fullmatch` with the same pattern text, with a test. Lupin's SQL check may share the flaw, depending on its engine's `$`.
+- The row 188 amendment's table (Phase 1 spec, line 756) has no row for a broken answer from Lupin: a truncated body (`IncompleteRead`) or something that isn't HTTP (`BadStatusLine`). The build treats it as a connection that cannot be made: exit code 1, retried, with the sentence `Lupin at <url> is unreachable: <the error's name>`. Please confirm.
+- Credential exposure spec, and the exit-criteria spec where it quotes the sketch: the approver map is shown flat, but Lupin's `GET /api/tasks/approval-settings` answers `{ "approver_accounts": { "value": { … }, "source": … } }` (lupin `cosa/rest/task_approval_settings.py` line 1609). The build reads `[ "value" ]`. Please correct the sketch.
+- `kernel lupin start request timeout seconds` is held by `lupin_connection.py`, beside `kernel lupin url` and `kernel lupin key file`, not by `kernel_settings.py`. In `kernel_settings.py`, TurnEnd-8, which reads lupin's real settings file, would fail until planning's row 190 is deployed.
 - Registry schema number policy: adding row fields did not move `schema_version` (still 1). After a first run, a rollback to a kernel without the new fields meets the unknown-field refusal with no `.v<old>` copy kept, since only a migration keeps one. Please choose: bump the number on any row change with a no-op migration that keeps the copy, or read unknown fields.
 - Which manifest field names the rider's version (`inbox.rider.rider_version`)? The build reads the rider dictionary's `rider_version` key, or `None`.
 
