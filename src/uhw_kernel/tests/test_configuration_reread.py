@@ -62,6 +62,7 @@ class Fixture( unittest.TestCase ):
     def setUp( self ):
         self.folder = tempfile.TemporaryDirectory()
         self.path   = os.path.join( self.folder.name, "app.ini" )
+        self.stamp  = 1_000_000_000
         self.write( BASE )
 
     def tearDown( self ): self.folder.cleanup()
@@ -76,6 +77,8 @@ class Fixture( unittest.TestCase ):
         else:
             with open( self.path + ".new", "w" ) as handle: handle.write( text )
             os.replace( self.path + ".new", self.path )
+            self.stamp += 10                       # a clock tick of its own: a reused inode of the same size is no longer the same identity
+            os.utime( self.path, ( self.stamp, self.stamp ) )
 
     def reader( self, overrides=None ):
         self.manager = StandInManager( self.path, overrides )
