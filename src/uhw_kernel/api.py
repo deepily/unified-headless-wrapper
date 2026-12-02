@@ -122,9 +122,16 @@ def build_actor( caller ):
     return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
 
 
-def describe_row( row ):
-    """Ensures: the row of record as a dictionary (the contract's Section 10.3 and its amendments)."""
-    return asdict( row )
+def describe_row( row, session=None ):
+    """Ensures: the row of record as a dictionary (the contract's Section 10.3 and its amendments), with `open_call` read from `session` (the row never holds one)."""
+    description = asdict( row )
+    description[ "open_call" ] = session.describe_open_call() if session is not None else None
+    return description
+
+
+def describe_row_of( services, row ):
+    """Ensures: `describe_row` for the persona's live session, if it has one."""
+    return describe_row( row, services.sessions.get( row.persona_id ) )
 
 
 def fail_invalid( field_name, value, message ):
@@ -247,7 +254,7 @@ def build_application( services ):
 
     @application.get( "/personas" )
     async def list_personas( manager_id: Optional[str] = None, subtree: bool = False ):
-        return { "rows": [ describe_row( row ) for row in services.registry.list_rows( manager_id, subtree ) ] }
+        return { "rows": [ describe_row_of( services, row ) for row in services.registry.list_rows( manager_id, subtree ) ] }
 
     @application.get( "/personas/{persona_id}", response_model=PersonaRow )
     async def read_persona( persona_id: str, wait_for: Optional[str] = None, timeout: float = 30.0 ):
@@ -256,7 +263,7 @@ def build_application( services ):
             if not 0 <= timeout <= WAIT_LIMIT_SECONDS: fail_invalid( "timeout", timeout, f"The timeout is 0 to {WAIT_LIMIT_SECONDS} seconds." )
             deadline = services.clock.time() + timeout
             while row.state != wait_for and services.clock.time() < deadline: await asyncio.sleep( 0.02 )
-        return describe_row( row )
+        return describe_row_of( services, row )
 
     # ------------------------------------------------------------------ spawn, dismiss, respin
 
@@ -275,7 +282,7 @@ def build_application( services ):
         except AdmissionRefusal as refusal:
             raise KernelError( "admission_refused", refusal.message, **refusal.detail )
         for row, one in zip( rows, requests ): start_after_reply( services, services.provision( row, one ) )
-        reply = { "rows": [ describe_row( row ) for row in rows ] }
+        reply = { "rows": [ describe_row_of( services, row ) for row in rows ] }
         keep_idempotent_reply( services, request.headers.get( "idempotency-key" ), "POST /personas", body.model_dump(), 202, reply )
         return reply
 
@@ -289,7 +296,7 @@ def build_application( services ):
             if reports: raise KernelError( "persona_has_reports", f"Persona {persona_id} has live reports: {', '.join( reports )}.", reports=reports )
             services.registry.update_row( persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )
         start_after_reply( services, services.begin_dismissal( row ) )
-        return describe_row( row )
+        return describe_row_of( services, row )
 
     @application.post( "/personas/{persona_id}/respin", status_code=202 )
     async def respin_persona( persona_id: str, body: RespinBody, request: Request ):
@@ -302,7 +309,7 @@ def build_application( services ):
                 raise KernelError( "respawn_blocked", f"Persona {persona_id} is {row.state} and cannot be re-spun now.", state=row.state )
             services.registry.update_row( persona_id, { "state": "respinning" } )
         start_after_reply( services, services.begin_respin( row, body.trigger ) )
-        return describe_row( row )
+        return describe_row_of( services, row )
 
     # ------------------------------------------------------------------ settings, send, interrupt
 
@@ -320,13 +327,17 @@ def build_application( services ):
         async with services.registry.lock:
             for key, value in changes:
                 if key == "manager_id":
-                    if value is not None:
+                    if value is None:
+                        if row.role != "chief_of_staff": fail_invalid( "manager_id", value, "Only the chief of staff has no manager." )
+                    else:
                         try:
                             manager = services.registry.get_row( value )
                         except KeyError:
                             manager = None
                         if manager is None or manager.state == "closed" or value == persona_id:
                             fail_invalid( "manager_id", value, "A manager is another live persona's id." )
+                        if value in [ member.persona_id for member in services.registry.list_rows( persona_id, True ) ]:
+                            fail_invalid( "manager_id", value, "A manager cannot be one of the persona's own reports, direct or indirect." )
                     services.write_kernel_record( "fleet.reassigned", { "persona_id": persona_id, "from": row.manager_id, "to": value, "actor": actor } )
                     services.registry.update_row( persona_id, { "manager_id": value } )
                     continue
@@ -340,7 +351,7 @@ def build_application( services ):
                     else:             settings[ name ] = value
                     services.registry.update_row( persona_id, { "settings": settings } )
                 services.write_persona_record( persona_id, "persona.setting", { "key": key, "from": before, "to": value, "actor": actor } )
-        return describe_row( row )
+        return describe_row_of( services, row )
 
     @application.post( "/personas/{persona_id}/messages" )
     async def send_message( persona_id: str, body: MessageBody, request: Request ):
@@ -365,9 +376,9 @@ def build_application( services ):
         hold_seconds = services.interrupt_hold_seconds if body.hold_seconds is None else body.hold_seconds
         if hold_seconds < 0: fail_invalid( "hold_seconds", hold_seconds, "A hold is 0 seconds or more." )
         row = find_row( services, persona_id )
-        busy, reply, hold = decide_interrupt( row, hold_seconds, services.clock.time() )
+        session = services.sessions.get( persona_id )
+        busy, reply, hold = decide_interrupt( row, hold_seconds, services.clock.time(), session.describe_open_call() if session is not None else None )
         if busy:
-            session = services.sessions.get( persona_id )
             if session is not None: await session.interrupt( "operator", actor=build_actor( caller ), hold_seconds=hold_seconds, reason=body.reason )
             if hold is not None: services.registry.update_row( persona_id, { "hold": hold } )
             deadline = services.clock.time() + wait

@@ -15,7 +15,7 @@ import pytest
 from uhw_kernel import api as api_module
 from uhw_kernel.api import KernelServices, build_application, collect_contract_items, find_removed_contract_items
 from uhw_kernel.config.configuration_reread import AdmissionSettings
-from uhw_kernel.control_api import API_MINIMUM, API_VERSION, CATALOGUE, KernelError
+from uhw_kernel.control_api import API_MINIMUM, API_VERSION, CATALOGUE, KernelError, PeerAddress
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session import Session
@@ -97,8 +97,8 @@ class Harness:
         self.registry.flush()
         return row
 
-    def client( self, headers=None ):
-        return httpx.AsyncClient( transport=httpx.ASGITransport( app=self.application, raise_app_exceptions=False ), base_url="http://kernel", headers=headers or OPERATOR )
+    def client( self, headers=None, peer=None ):
+        return httpx.AsyncClient( transport=httpx.ASGITransport( app=self.application, raise_app_exceptions=False, client=peer ), base_url="http://kernel", headers=headers or OPERATOR )
 
     async def finish( self ):
         if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
@@ -116,8 +116,8 @@ def test_contract_1_every_route_driven_into_each_refusal_it_can_make_has_one_bod
         harness.add_row( "bbbbbbbb", manager_id="aaaaaaaa" )
         harness.add_row( "cccccccc", state="closed", closed_at=5.0 )
         harness.add_row( "dddddddd", state="dismissing" )
-        async def expect( code, status, method, path, headers=None, on=None, **kwargs ):
-            async with ( on or harness ).client( headers ) as client:
+        async def expect( code, status, method, path, headers=None, on=None, peer=None, **kwargs ):
+            async with ( on or harness ).client( headers, peer ) as client:
                 response = await client.request( method, path, **kwargs )
             assert response.status_code == status, ( code, response.status_code, response.text )
             body = response.json()
@@ -130,6 +130,7 @@ def test_contract_1_every_route_driven_into_each_refusal_it_can_make_has_one_bod
         await expect( "claim_refused", 403, "POST", "/personas", headers=PERSONA( "aaaaaaaa" ), json={ "role": "implementer" } )
         await expect( "operator_only", 403, "DELETE", "/personas/bbbbbbbb", headers=PERSONA( "bbbbbbbb" ) )
         await expect( "not_your_persona", 403, "PATCH", "/personas/aaaaaaaa", headers=PERSONA( "bbbbbbbb" ), json={ "topic": "x" } )
+        await expect( "caller_unidentified", 403, "GET", "/personas", peer=PeerAddress( "1001", 7, None ) )
         await expect( "persona_not_found", 404, "GET", "/personas/ffffffff" )
         full = await expect( "admission_refused", 409, "POST", "/personas", json={ "role": "implementer", "count": 3 } )
         assert full[ "detail" ][ "check" ] in ( "batch_cap", "fleet_cap" ) and "fleet cap 2" in full[ "message" ]
@@ -159,7 +160,7 @@ def test_contract_1_every_route_driven_into_each_refusal_it_can_make_has_one_bod
     assert seen[ "kernel_starting" ][ "retryable" ] is True and seen[ "kernel_stopping" ][ "retryable" ] is True
     assert seen[ "api_version_unsupported" ][ "detail" ] == { "client_api": 7, "api_version": API_VERSION, "api_minimum": API_MINIMUM }
     refusals = [ data for kind, data in harness.kernel_records if kind == "api.refused" ]
-    assert refusals and all( set( data ) == { "route", "code", "actor" } and data[ "actor" ][ "kind" ] in ( "operator", "persona" ) for data in refusals )
+    assert refusals and all( set( data ) == { "route", "code", "actor" } and ( data[ "actor" ] is None or data[ "actor" ][ "kind" ] in ( "operator", "persona" ) ) for data in refusals )
     assert [ kind for kind, _ in harness.kernel_records if kind == "api.version_refused" ] == [ "api.version_refused" ]
 
 
@@ -496,7 +497,7 @@ def test_contract_6_an_interrupt_with_the_default_hold_on_a_busy_engine( tmp_pat
         await session.stop()
         return reply, hold, lifted, second, interrupted, opened, row_hold
     reply, hold, lifted, second, interrupted, opened, row_hold = run( go() )
-    assert reply.status_code == 200 and reply.json() == { "interrupted": True, "open_call": None, "state": "interrupting" }
+    assert reply.status_code == 200 and reply.json()[ "interrupted" ] is True and reply.json()[ "state" ] == "interrupting"
     assert hold[ "reason" ] == "interrupted by the operator" and hold[ "by" ] == "operator" and hold[ "covers" ] == "all" and 800 < hold[ "until" ] - time.time() <= 900
     assert interrupted == [ { "cause": "operator", "open_call_id": "4", "actor": { "kind": "operator", "name": "cli", "identity": "declared" }, "hold_seconds": 900 } ]
     assert row_hold is None and lifted.json()[ "disposition" ] == "running"                  # a human's block lifts the hold
@@ -590,3 +591,44 @@ def test_the_idempotency_store_keeps_only_what_the_setting_says( tmp_path ):
     assert api_module.find_idempotent_reply( harness.services, "k", "POST /personas", { "a": 1 } ) == ( 202, { "rows": [] } )
     assert api_module.find_idempotent_reply( harness.services, None, "POST /personas", {} ) is None
     with pytest.raises( KernelError ): api_module.find_idempotent_reply( harness.services, "k", "POST /personas", { "a": 2 } )
+
+
+def test_a_manager_cannot_be_the_persona_or_in_its_subtree_and_only_the_chief_of_staff_has_none( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        harness.add_row( "aaaaaaaa", role="chief_of_staff" )
+        harness.add_row( "bbbbbbbb", role="manager", manager_id="aaaaaaaa" )
+        harness.add_row( "cccccccc", manager_id="bbbbbbbb" )
+        async with harness.client() as client:
+            direct   = await client.patch( "/personas/bbbbbbbb", json={ "manager_id": "cccccccc" } )
+            deep     = await client.patch( "/personas/aaaaaaaa", json={ "manager_id": "cccccccc" } )
+            nobody   = await client.patch( "/personas/cccccccc", json={ "manager_id": None } )
+            chief    = await client.patch( "/personas/aaaaaaaa", json={ "manager_id": None } )
+        return harness, direct, deep, nobody, chief
+    harness, direct, deep, nobody, chief = run( go() )
+    for refused in ( direct, deep, nobody ): assert refused.status_code == 422 and refused.json()[ "error" ][ "detail" ][ "field" ] == "manager_id", refused.text
+    assert chief.status_code == 200
+    assert harness.registry.get_row( "bbbbbbbb" ).manager_id == "aaaaaaaa" and harness.registry.get_row( "cccccccc" ).manager_id == "bbbbbbbb"
+
+
+def test_an_open_call_shows_on_the_row_with_its_age_and_in_the_interrupt_reply( tmp_path ):
+    async def go():
+        engine  = SessionHarness( tmp_path )
+        session = engine.session
+        harness = Harness( tmp_path )
+        harness.add_row( "a1b2c3d4", state="idle", process_id=10 )
+        session.collab.write_row = harness.registry.build_row_writer( "a1b2c3d4" )
+        harness.sessions[ "a1b2c3d4" ] = session
+        await session.start()
+        await session.deliver( engine.message( "hold-tool" ) )
+        await wait_until( lambda: session.has_open_call() and harness.registry.get_row( "a1b2c3d4" ).state == "busy" )
+        async with harness.client() as client:
+            shown = await client.get( "/personas/a1b2c3d4" )
+            listed = await client.get( "/personas" )
+            reply = await client.post( "/personas/a1b2c3d4/interrupt", json={} )
+        await session.stop()
+        return shown, listed, reply
+    shown, listed, reply = run( go() )
+    call = shown.json()[ "open_call" ]
+    assert call[ "call_id" ] == "4" and call[ "tool" ] == "run_command" and isinstance( call[ "age_seconds" ], int ) and call[ "age_seconds" ] >= 0
+    assert listed.json()[ "rows" ][ 0 ][ "open_call" ][ "call_id" ] == "4" and reply.json()[ "open_call" ][ "call_id" ] == "4"

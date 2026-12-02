@@ -226,6 +226,12 @@ class Session:
         Ensures: a `kernel` inbound message for this persona, not urgent."""
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
 
+    def describe_open_call( self ):
+        """Ensures: the oldest open tool call as `{ call_id, tool, age_seconds }`, or None when no call is open (computed at read time; the registry is not written per tool event)."""
+        if not self.open_calls: return None
+        call_id, ( tool, opened ) = next( iter( self.open_calls.items() ) )
+        return { "call_id": call_id, "tool": tool, "age_seconds": int( self.collab.clock.monotonic() - opened ) }
+
     def has_open_call( self ):
         """Ensures: True while a tool call is open."""
         return len( self.open_calls ) > 0

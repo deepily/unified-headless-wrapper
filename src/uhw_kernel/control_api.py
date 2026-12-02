@@ -15,6 +15,7 @@ API_VERSION, API_MINIMUM = 1, 1          # the kernel answers every contract in 
 CATALOGUE = {   # code: ( http status, retryable )
     "malformed_request"       : ( 400, False ), "claim_refused"       : ( 403, False ),
     "operator_only"           : ( 403, False ), "not_your_persona"    : ( 403, False ),
+    "caller_unidentified"     : ( 403, False ),
     "persona_not_found"       : ( 404, False ), "admission_refused"   : ( 409, False ),
     "persona_closed"          : ( 409, False ), "persona_has_reports" : ( 409, False ),
     "respawn_blocked"         : ( 409, False ), "state_conflict"      : ( 409, False ),
@@ -77,13 +78,24 @@ def build_upgrade_plan( rows, version=API_VERSION, minimum=API_MINIMUM ):
 
 # ---------------------------------------------------------------- 5. who is calling
 
+UNREAD = object()   # the cgroup was not read at connection time (an in-process caller with no socket)
+
+class PeerAddress( tuple ):
+    """( user id, process id ) plus `cgroup_text`: the caller's /proc/<pid>/cgroup read when the connection was accepted, while the
+    process was certain to be alive; None when it could not be read."""
+    def __new__( cls, user_id, process_id, cgroup_text ):
+        address = super().__new__( cls, ( user_id, process_id ) )
+        address.cgroup_text = cgroup_text
+        return address
+
 class PeerProtocol( H11Protocol ):
-    """Puts the calling process into scope[ "client" ] as ( user id, process id ), read from the socket (SO_PEERCRED)."""
+    """Puts the calling process into scope[ "client" ] as a PeerAddress, read from the socket (SO_PEERCRED); its cgroup is read here, once,
+    not per request, because a caller that sends and exits would otherwise be read as a process with no scope."""
     def connection_made( self, transport ):
         super().connection_made( transport )
         raw = transport.get_extra_info( "socket" ).getsockopt( socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize( "3i" ) )
         process_id, user_id, _ = struct.unpack( "3i", raw )
-        self.client = ( str( user_id ), process_id )
+        self.client = PeerAddress( str( user_id ), process_id, read_cgroup( process_id ) )
 
 def find_persona_of_cgroup( text ):
     """The persona whose scope a /proc/<pid>/cgroup line names, or None."""
@@ -103,9 +115,18 @@ class Caller:
     identity   : str                 # witnessed | asserted | declared
     client_api : int | None = None
 
-def identify_caller( process_id, client_header, asserted_persona_id=None, host_can_scope=True, read=read_cgroup ):
+def identify_caller( process_id, client_header, asserted_persona_id=None, host_can_scope=True, read=read_cgroup, cgroup_text=UNREAD ):
+    """
+    Requires: process_id is the peer's process id, or None for a caller with no socket (in-process); `cgroup_text` is the cgroup read at
+              connection time when there is one, else `read( process_id )` is called
+    Raises: KernelError `caller_unidentified` when a process id is given and its cgroup cannot be read: an unknown caller is never the operator
+    """
     name, _, api = parse_client( client_header )
-    witnessed = find_persona_of_cgroup( read( process_id ) ) if process_id else None
+    witnessed = None
+    if process_id:
+        text = read( process_id ) if cgroup_text is UNREAD else cgroup_text
+        if text is None: raise KernelError( "caller_unidentified", "The kernel could not tell which process is calling; connect again and keep the process running.", process_id=process_id )
+        witnessed = find_persona_of_cgroup( text )
     if witnessed:                                   return Caller( "persona", witnessed, "witnessed", api )
     if asserted_persona_id and not host_can_scope:  return Caller( "persona", asserted_persona_id, "asserted", api )
     return Caller( "operator", name, "declared", api )
@@ -120,13 +141,13 @@ def require_self_or_operator( caller, persona_id ):
 
 # ---------------------------------------------------------------- 6. interrupt
 
-def decide_interrupt( row, hold_seconds, now ):
-    """Returns ( signal, reply, hold ). A persona that is not busy is not an error."""
+def decide_interrupt( row, hold_seconds, now, open_call=None ):
+    """Returns ( signal, reply, hold ). A persona that is not busy is not an error. `open_call` is the session's live open call (the row holds none)."""
     if row.state == "closed":
         raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
     hold = { "reason": "interrupted by the operator", "until": now + hold_seconds, "by": "operator", "covers": "all" } if hold_seconds > 0 else None
     busy = row.state in ( "busy", "awaiting_human" )
-    return busy, { "interrupted": busy, "open_call": row.open_call if busy else None, "state": "interrupting" if busy else row.state }, hold
+    return busy, { "interrupted": busy, "open_call": open_call if busy else None, "state": "interrupting" if busy else row.state }, hold
 
 # ---------------------------------------------------------------- 9. settings
 
@@ -180,9 +201,16 @@ def create_application( kernel, on_refusal=None ):
 
     @application.middleware( "http" )
     async def shared_checks( request: Request, call_next ):
-        _, process_id = request.scope.get( "client" ) or ( "", None )
-        caller = identify_caller( process_id if isinstance( process_id, int ) else None, request.headers.get( "lupin-client" ),
-                            request.headers.get( "lupin-persona-id" ), kernel.host_can_scope )
+        client = request.scope.get( "client" )
+        peer   = isinstance( client, PeerAddress )          # only the socket's own reading names a process; any other client is in-process
+        try:
+            caller = identify_caller( client[ 1 ] if peer else None, request.headers.get( "lupin-client" ), request.headers.get( "lupin-persona-id" ),
+                                      kernel.host_can_scope, cgroup_text=client.cgroup_text if peer else UNREAD )
+        except KernelError as refusal:
+            if request.url.path != "/health":          # /health tells nothing a stranger may not know
+                if on_refusal is not None: on_refusal( request, refusal, None )
+                return build_error_response( refusal )
+            caller = Caller( "operator", "unknown", "declared", None )
         refusal = find_state_refusal( kernel.state, request.method, request.url.path ) or find_version_refusal( caller.client_api )
         if refusal:
             if on_refusal is not None: on_refusal( request, refusal, caller )

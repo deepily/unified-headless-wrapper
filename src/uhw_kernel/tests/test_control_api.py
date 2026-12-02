@@ -56,7 +56,7 @@ def test_contract_5_caller_is_read_not_asserted():
 
 def test_contract_6_interrupt_holds():
     busy = Row( state="busy", open_call={ "tool": "bash", "age_seconds": 41 } )
-    signal, reply, hold = decide_interrupt( busy, 900, now=1000 )
+    signal, reply, hold = decide_interrupt( busy, 900, now=1000, open_call=busy.open_call )
     assert signal and reply == { "interrupted": True, "open_call": { "tool": "bash", "age_seconds": 41 }, "state": "interrupting" }
     assert hold == { "reason": "interrupted by the operator", "until": 1900, "by": "operator", "covers": "all" }
     signal, reply, _ = decide_interrupt( Row(), 900, now=1000 )
@@ -97,3 +97,23 @@ def test_contract_live_socket_reports_the_calling_process():
     refused = client.get( "/whoami" )
     assert refused.status_code == 503 and refused.json()[ "error" ][ "retryable" ] is True and client.get( "/health" ).status_code == 200
     server.should_exit = True
+
+def test_contract_5_a_caller_whose_process_cannot_be_read_is_refused_never_the_operator():
+    scope = "0::/user.slice/lupin-persona-a1b2c3d4.scope\n"
+    assert identify_caller( 7, None, read=lambda _: scope ).kind == "persona"
+    with pytest.raises( KernelError ) as refused: identify_caller( 7, None, read=lambda _: None )                 # the process has exited
+    assert refused.value.code == "caller_unidentified"
+    with pytest.raises( KernelError ): identify_caller( 7, None, cgroup_text=None )                                # unreadable at connection time
+    assert identify_caller( 7, None, cgroup_text=scope, read=lambda _: None ).kind == "persona"                    # the connection-time reading wins
+    assert identify_caller( None, "cli/1 api=1" ).kind == "operator"                                               # no socket: an in-process caller
+
+def test_contract_5_the_cgroup_read_at_connection_time_decides_even_after_the_caller_has_gone():
+    import asyncio
+    kernel = Kernel()
+    async def ask( address, path ):
+        transport = httpx.ASGITransport( app=create_application( kernel ), client=address )
+        async with httpx.AsyncClient( transport=transport, base_url="http://kernel" ) as client: return await client.get( path )
+    scope = "0::/user.slice/lupin-persona-a1b2c3d4.scope\n"
+    persona, gone = asyncio.run( ask( PeerAddress( "1001", 7, scope ), "/whoami" ) ), asyncio.run( ask( PeerAddress( "1001", 7, None ), "/whoami" ) )
+    health = asyncio.run( ask( PeerAddress( "1001", 7, None ), "/health" ) )
+    assert persona.json()[ "kind" ] == "persona" and gone.status_code == 403 and gone.json()[ "error" ][ "code" ] == "caller_unidentified" and health.status_code == 200
