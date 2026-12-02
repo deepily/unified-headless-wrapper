@@ -7,17 +7,18 @@ Mode-2's last clause (a turn that writes a file and runs a command ends with bot
 shim, which phase 5 builds, and no tool call is made before it (plan, row C3). Reported to the manager as a question for planning.
 """
 import asyncio
-import datetime
 import os
 import shutil
 import time
 from pathlib import Path
 
 import pytest
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import launch
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.context_window_lookup import build_table
+from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.manifest import fill_template, parse_manifest
 from uhw_kernel.session import PressureSettings, Session, SessionCollaborators, SessionIdentity, SessionSettings
 from uhw_kernel.session_log import CATALOGUE
@@ -74,11 +75,13 @@ def build_session( tmp_path, model ):
                                  stderr_lines_per_minute=600, pressure=pressure )
     identity  = SessionIdentity( persona_id=PERSONA, name="Implementer", manager_id=None, engine="agy", model_requested=model, workspace=str( workspace ),
                                  is_new=True, environment=launched.environment )
-    collaborators = SessionCollaborators( log=log, clock=time, build_envelope=lambda messages, interrupted_tool=None: "\n".join( message.text for message in messages ),
-                                          build_launch_line=lambda conversation_id: launched.command, write_block=lambda manager_id, block, wakes: None,
-                                          post_card=lambda card: None, write_record=lambda name, fields: log.records.append( ( name, fields ) ),
-                                          write_row=lambda fields: None, post_alert=lambda text: None,
-                                          get_now=lambda: datetime.datetime.now() )
+    zone      = ZoneInfo( "America/New_York" )
+    ledger    = Ledger( str( tmp_path / "personas" / PERSONA / "inbox.json" ), zone )
+    inbox     = Inbox( PERSONA, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone )
+    collaborators = SessionCollaborators( log=log, clock=time, inbox=inbox, build_launch=lambda conversation_id: launched, zone=zone,
+                                          write_block=lambda manager_id, block, wakes: None, post_card=lambda card: None,
+                                          write_record=lambda name, fields: log.records.append( ( name, fields ) ),
+                                          write_row=lambda fields: None, post_alert=lambda text: None )
     return Session( identity, settings, collaborators, tick_seconds=0.25, stop_term_seconds=5, stop_kill_seconds=5 ), log
 
 
