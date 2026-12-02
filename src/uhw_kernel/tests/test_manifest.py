@@ -139,6 +139,11 @@ def test_role_and_engine_are_checked_and_claude_has_its_own_sentence():
     assert "engine: 'claude': Claude Code's adapter is outside the first MVP" in refusal( make_manifest( engine="claude" ) )
 
 
+def test_an_unknown_engine_is_the_only_fault_when_nothing_else_is_wrong_and_a_mode_that_is_no_text_is_named():
+    assert refusal( make_manifest( engine="gemini" ) ) == "engine: 'gemini' is not one of agy, jetski"
+    assert "mode: must be a string" in refusal( make_manifest( engine="gemini", mode=7 ) )
+
+
 def test_the_shapes_of_the_text_fields():
     for field_name in ( "model", "workspace", "instructions" ):
         assert f"{field_name}: must be a non-blank string" in refusal( make_manifest( **{ field_name: "  " } ) )

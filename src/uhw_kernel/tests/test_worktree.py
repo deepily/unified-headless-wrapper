@@ -140,3 +140,12 @@ def test_empty_folders_are_removed_up_to_the_stop_and_no_further( tmp_path ):
 
 def test_the_persona_id_pattern_is_eight_lowercase_hex_digits():
     assert worktree.PERSONA_ID_PATTERN.pattern == r"^[0-9a-f]{8}$"
+
+
+def test_empty_folders_are_never_removed_when_the_stop_is_not_above_them( tmp_path ):
+    ( tmp_path / "one" / "two" ).mkdir( parents=True )
+    ( tmp_path / "elsewhere" ).mkdir()
+    remove_empty_folders( tmp_path / "one" / "two", tmp_path / "elsewhere" )
+    assert ( tmp_path / "one" / "two" ).exists()
+    remove_empty_folders( tmp_path / "one" / "two", tmp_path / "one" / "two" )
+    assert ( tmp_path / "one" / "two" ).exists()
