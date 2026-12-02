@@ -1,0 +1,7 @@
+# Third-party packages the kernel needs beyond the standard library (Phase 1 spec, Section 3: FastAPI for HTTP; manifests are YAML).
+# Installed into the builder clone's .venv; versions as installed on 2026-12-01.
+fastapi==0.162.5
+uvicorn==0.54.0
+httpx==0.29.0
+pyyaml==6.0.4
+pytest==9.2.0
