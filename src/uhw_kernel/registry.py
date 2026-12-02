@@ -23,7 +23,7 @@ from uhw_kernel.config.configuration_tables import ConfigurationError
 SCHEMA_VERSION  = 1
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
-SPAWN_REASONS   = ( "engine_refused", "engine_silent" )
+KNOWN_SPAWN_REASONS = ( "engine_refused", "engine_silent", "voice_persona_unavailable" )     # others (a vetting failure, a refused worktree, an exhausted voice chain) are named by planning; any non-empty word is taken until then
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"
@@ -186,7 +186,10 @@ class Registry:
         """Ensures: a PersonaRow from a stored dictionary; a key the kernel does not know is refused (a downgrade is not read quietly)."""
         unknown = sorted( set( stored ) - set( ROW_FIELDS ) )
         if unknown: raise RegistryError( f"a row holds fields this kernel does not know: {', '.join( unknown )}" )
-        return PersonaRow( **stored )
+        try:
+            return PersonaRow( **stored )
+        except TypeError as error:
+            raise RegistryError( f"a row cannot be read: {error}" )
 
     def flush( self ):
         """Ensures: the whole registry is written to a temporary file in the same folder and renamed over the file."""
@@ -227,8 +230,10 @@ class Registry:
     def update_row( self, persona_id, changes ):
         """
         Requires: changes maps field names of a row to values
-        Ensures: the fields are set, `updated_at` moves, `state` stays in STATES, and the registry is flushed
-        Raises: KeyError for an unknown persona; ValueError for a field no row has, a state outside STATES, a spawn status or reason outside theirs
+        Ensures: the fields are set, `updated_at` moves, `state` stays in STATES, and the registry is flushed; a flush that fails puts every
+                 field back as it was before the error is raised
+        Raises: KeyError for an unknown persona; ValueError for a field no row has, a state outside STATES, a spawn status outside SPAWN_STATUSES
+                or a spawn reason that is not a word
         """
         row     = self.rows[ persona_id ]
         unknown = sorted( set( changes ) - set( ROW_FIELDS ) )
@@ -237,10 +242,16 @@ class Registry:
         spawn = changes.get( "spawn" )
         if spawn is not None:
             if spawn.get( "status" ) not in SPAWN_STATUSES: raise ValueError( f"spawn.status is one of {', '.join( SPAWN_STATUSES )}" )
-            if "reason" in spawn and spawn[ "reason" ] not in SPAWN_REASONS: raise ValueError( f"spawn.reason on a failed launch is one of {', '.join( SPAWN_REASONS )}" )
+            if "reason" in spawn and ( not isinstance( spawn[ "reason" ], str ) or not spawn[ "reason" ].strip() ):
+                raise ValueError( f"spawn.reason on a failed spawn is a word, as {', '.join( KNOWN_SPAWN_REASONS )}" )
+        before = { name: getattr( row, name ) for name in list( changes ) + [ "updated_at" ] }
         for name, value in changes.items(): setattr( row, name, value )
         row.updated_at = self.clock.time()
-        self.flush()
+        try:
+            self.flush()
+        except BaseException:
+            for name, value in before.items(): setattr( row, name, value )              # the file and the memory must agree
+            raise
         return row
 
     def build_row_writer( self, persona_id ):
@@ -294,6 +305,10 @@ class Registry:
                 row = PersonaRow( persona_id=self.mint_persona_id(), created_at=now, updated_at=now, **request )
                 self.rows[ row.persona_id ] = row
                 created.append( row )
-            self.flush()
+            try:
+                self.flush()
+            except BaseException:
+                for row in created: del self.rows[ row.persona_id ]                   # no phantom rows: the next census must not count them
+                raise
             write_record( FLEET_ADMITTED, census )
             return created

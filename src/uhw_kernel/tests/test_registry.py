@@ -139,7 +139,11 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "engine_refused" }, "state": "closed" } )
     assert registry.get_row( row.persona_id ).spawn == { "status": "failed", "reason": "engine_refused" }
     registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "engine_silent" } } )
-    with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "crashed" } } )
+    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "voice_persona_unavailable" } } )
+    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "vetting_failed" } } )                  # any word, until planning names the rest
+    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "worktree_refused" } } )
+    for reason in ( "", "  ", None, 7 ):
+        with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )
 
 
@@ -231,3 +235,38 @@ def test_a_newer_schema_a_missing_migration_and_a_foreign_file_refuse_the_start(
 def asdict_row( persona_id ):
     from dataclasses import asdict
     return asdict( PersonaRow( persona_id, "implementer", "agy", "m", "p", "s", "/w" ) )
+
+
+def test_a_failed_flush_leaves_no_phantom_row_and_the_next_census_is_right( tmp_path, monkeypatch ):
+    registry, records, write_record = make( tmp_path )
+    def refuse_to_write(): raise OSError( "disk full" )
+    monkeypatch.setattr( registry, "flush", refuse_to_write )
+    with pytest.raises( OSError ): run( registry.admit_spawn( [ request(), request() ], FakeReader(), "operator", write_record ) )
+    assert registry.rows == {} and records == [] and registry.count_census() == ( 0, 0 )
+    monkeypatch.undo()
+    run( registry.admit_spawn( [ request() ], FakeReader( size_cap=1 ), "operator", write_record ) )               # the room the failed batch would have taken is free
+    assert registry.count_census() == ( 1, 0 ) and records[ -1 ][ 0 ] == "fleet.admitted" and records[ -1 ][ 1 ][ "live" ] == 0
+
+
+def test_a_failed_flush_in_update_row_puts_every_field_back( tmp_path, monkeypatch ):
+    registry, records, write_record = make( tmp_path )
+    row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
+    updated = row.updated_at
+    def refuse_to_write(): raise OSError( "disk full" )
+    monkeypatch.setattr( registry, "flush", refuse_to_write )
+    with pytest.raises( OSError ): registry.update_row( row.persona_id, { "state": "idle", "topic": "plans" } )
+    assert ( row.state, row.topic, row.updated_at ) == ( "provisioning", None, updated )
+
+
+def test_a_row_a_migration_left_without_a_required_field_is_a_registry_error( tmp_path ):
+    path = tmp_path / "registry.json"
+    path.write_text( json.dumps( { "schema_version": 1, "rows": [ { "persona_id": "a1b2c3d4" } ] } ) )
+    with pytest.raises( RegistryError, match="cannot be read" ): Registry( path ).load()
+
+
+def test_the_lapsed_sign_in_refusal_has_its_own_sentence_and_the_quota_one_names_its_pool():
+    census = { "requested": 1, "live": 0, "managers": 0, "size_cap": 14, "batch_cap": 5, "skeleton_crew": False }
+    message, detail = classify_refusal( { "check": "engine_login", "reason": "login_lapsed", "retry_after_seconds": None }, census )
+    assert message == "The engine's sign-in has lapsed, so nothing is admitted until a person signs in again." and detail[ "check" ] == "engine_login"
+    message, _ = classify_refusal( { "check": "engine_quota", "pool": "third_party", "reason": "low" }, census )
+    assert message == "The third_party allowance is low, so the spawn is refused."
