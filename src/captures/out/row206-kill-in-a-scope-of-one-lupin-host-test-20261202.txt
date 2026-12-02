@@ -1,0 +1,16 @@
+row206 kill in a scope of one · lupin-host-test · 2026-12-02 13:12 US East Coast
+systemd 249 (249.11-0ubuntu3.23) · Linux 6.8.0-1074-gcp
+cap 64 MiB, swap bound 0, allocation 256 MiB, one process in the scope; a wait status of -9 is SIGKILL
+members is read at 1.5 seconds, when the scope holds the shell and its sleep; from 3 seconds it holds the allocator alone
+
+collect  trial members  wait status watcher           after, by path              systemd load/active/result        parent slice
+yes      1     2        -9          count 1           1                           not-found/inactive/success        0 -> 1
+yes      2     2        -9          count 1           1                           not-found/inactive/success        1 -> 2
+yes      3     2        -9          count 1           1                           not-found/inactive/success        2 -> 3
+yes      4     2        -9          count 1           1                           not-found/inactive/success        3 -> 4
+yes      5     2        -9          count 1           1                           not-found/inactive/success        4 -> 5
+no       1     2        -9          count 1           1                           not-found/inactive/success        5 -> 6
+no       2     2        -9          count 1           1                           not-found/inactive/success        6 -> 7
+no       3     2        -9          count 1           1                           not-found/inactive/success        7 -> 8
+no       4     2        -9          count 1           1                           not-found/inactive/success        8 -> 9
+no       5     2        -9          count 1           1                           not-found/inactive/success        9 -> 10

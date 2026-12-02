@@ -1,5 +1,29 @@
 # Capture runbook
 
+## Row 207: a note to the builder on the memory kill, Pressure-6 and the tests of phase 3's stop, zero tokens (ruled 2026-12-02, row 206). Owed
+
+Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
+
+> Planning has ruled the three questions of yours that stood before phase 3's stop (`BUILD.md`, 2026-12-02 11:56, items 1 and 2, and 12:53, item 1). Pull and read the last section of each of three specs, all dated 2026-12-02, row 206: the host capacity spec (`specs/2026.11.10-t25-host-capacity-spec.md`), the context exhaustion spec (`specs/2026.11.09-t23-context-exhaustion-spec.md`) and the Phase 1 spec.
+>
+> **1. The memory kill (Capacity-6): your option (a), ruled.** The kernel watches each running persona's `memory.events`: it holds the file open, is woken when it changes (`poll`, `POLLPRI`), reads the count at once and tells a rise through `report_oom_kill`. The session reads the file once more, by path, at the instant its engine ends. The sampler still reads it at each pass. The three share one count for each launch, so one kill is told once. No kill is ever inferred from a signal 9. The host capacity spec gives `memory_kill_watch.py` with sixteen tests; place it beside `capacity.py`, under a task row you add. Planning measured this on the test VM with one process alone in a capped scope: both readings caught the count twenty times of twenty, and systemd remembered nothing half a second later (`src/captures/row206_kill_in_a_scope_of_one.py`). **Capacity-6 now requires:** the allocator exits 137; `session.oom_killed` with `killer: cgroup` is written for the persona within two sampler passes; the row survives. The test no longer reads the scope's count. `memory_kill_test_shape.py` is given again whole: `is_kill_proved` takes the exit code and the persona's kill records. Capacity-3 gains four clauses on the fakes. If Capacity-6 still fails with the watch built, stop and report it: the question returns to planning.
+>
+> **2. Pressure-6: in two phases.** In phase 3, on the real engine: after the spawn the row's `pressure` is `{ ratio: null, status: unknown }` and `reported_model` is null; after one turn that calls no tool, a `usage` record is in the log, both fields are as they were, and the log holds exactly one `pressure.unmeasured` with that turn's id. Your test keeps its spawn and its turn and changes what it asserts. In phase 5, with the shim: the equality you wrote, on a turn that calls at least one tool. AGY names its model only in the hook around a tool call, so your one-word turn would have failed in phase 5 as well. Your options (b) and (c) are not taken; no ruling of 2026-11-29 changes.
+>
+> **3. The stop is checked by name, not by a count.** It is Kernel-2's own line and the twenty-one names of the reviewed plan's table (line 427), each green, none skipped, every clause proved where its own wording requires: on the test VM for a clause that names the test VM, a real scope, a real installed unit, the real engine or lupin's real files; where it runs for a clause on a copy. Put one table in `BUILD.md`: name, the test functions that prove it, where each runs, result; list any clause with no proof as owed before the stop. Of the seven names with unit tests only, planning reads: Quota-7, Quota-13 and Quota-15 need nothing more; Card-1 owes "with the owner file as it stands the kernel starts" on the test VM; Settings-7 owes the kernel started under the installed unit; Splainer-2's first part reads lupin's real files wherever the checkout is; **Contract-5 owes a test on the test VM with a real scope**, and its three unit tests stay. For the other fourteen, say clause by clause what your test covers (Fleet-2's other half, for one). Mode-2 and Pressure-6 count at this stop on their phase 3 clauses.
+>
+> Your four questions of 13:00 on the memory lines are planning's row 209 and are not answered yet. None of them blocks the stop.
+
+## Row 206: the tests of phase 3's stop by name, and a kill in a scope of one, zero tokens (2026-12-02). Both run on the test VM that day. Nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+python3 src/captures/row206_stop_tests_by_name.py              # the plan's names against the builder's test functions
+python3 src/captures/row206_stop_tests_by_name.py --check      # exits 1 while a named test has no test function
+python3 src/captures/row206_kill_in_a_scope_of_one.py          # ten trials, about a minute; no engine is started
+```
+The first reads this checkout only. The second starts one process alone in a scope capped at 64 MiB, in a slice of its own, lets it allocate 256 MiB, and says what five witnesses saw of the kill. Output: `src/captures/out/row206-kill-in-a-scope-of-one-<host>-<date>.txt`. **Read 2026-12-02:** 21 names, 15 test functions on the test VM (14 of the 21 and Kernel-2's own line), 7 names with unit tests only, none without a test; the kill's count read 20 times of 20 by a watcher and at the parent's wait, `not-found` from systemd every time, the slice above counting each kill.
+
 ## Row 204: a note to the builder on Capacity-6 and Mode-2's last clause, zero tokens (ruled 2026-12-02, row 198). Owed
 
 Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):

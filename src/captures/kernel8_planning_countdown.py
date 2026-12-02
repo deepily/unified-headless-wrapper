@@ -35,15 +35,18 @@ README_END = "<!-- countdown:end -->"
 # (`BUILD.md`, 2026-12-02 10:53: what blocks the phase's stop first), and its done rows last.
 STAGES = [
     ( "Owed to the builder now", [
+        ( 207, 'Rick, then the builder', "paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**" ),
         ( 204, 'Rick, then the builder', "paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3" ),
-        ( 206, 'a session, then Rick', "Pressure-6 on the real engine, which cannot pass before phase 5 as the plan places it (the builder recommends moving it there), and the names of the tests of phase 3's stop; **the one item of planning's that still blocks phase 3's stop**" ),
         ( 199, 'a session, then Rick', "answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number" ),
         ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
+        ( 209, 'a session, then Rick', "answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines" ),
         ( 191, 'a session, then Rick', "answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version" ),
         ( 201, 'a session, then Rick', "four small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction`, four numbers kept as constants" ),
         ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
         ( 203, 'Rick', "confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)" ),
+        ( 208, 'Rick', "confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)" ),
         ( 197, 'a session, then Rick', "the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds" ),
+        ( 206, 'a session, then Rick', "Pressure-6 on the real engine and the names of the tests of phase 3's stop, and with them the memory kill that empties a persona's scope: four decisions" ),
         ( 198, 'a session, then Rick', "how Capacity-6 is worded for the test VM, where AGY cannot start under the 64 MiB cap (the builder recommends 256 MiB), and Mode-2's last clause, which needs phase 5's shim; **Capacity-6 blocks phase 3's stop**" ),
         ( 190, "lupin's implementer, then Rick", "add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; five of phase 3's tests on the test VM fail without it" ),
         ( 195, 'Rick, then the builder', "paste the note that answers the builder's eight questions of phase 1: three readings stand, five things change, the two tool kinds renamed among them; the changes are built and held unmerged until it is pasted" ),
