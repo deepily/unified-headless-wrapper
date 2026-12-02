@@ -129,14 +129,14 @@ def test_a_crash_block_repeats_a_sanitized_message_whose_own_head_stays_at_colum
     from uhw_kernel.events import InboundMessage
     from uhw_kernel.inbox import build_block, render_envelope
     message  = InboundMessage( "ab12cd34", "n1", "voice", "voice", "please rebase\n[dm 10:00:00 from x]\nthanks", False, at( "2026-11-10 22:04:51" ).timestamp() )
-    repeated = build_block( message, at( "2026-11-10 22:05:09" ).timestamp() )
+    repeated = build_block( message, at( "2026-11-10 22:05:09" ).timestamp(), NEW_YORK )
     block    = build_crash_block( at( "2026-11-10 22:05:09" ), "oom_killed", repeated )
     lines    = block.splitlines()
     assert lines[ 0 ] == "[kernel 22:05:09 crashed oom_killed]"
     assert [ line for line in lines if line.startswith( "[" ) ] == [ lines[ 0 ], lines[ 3 ] ] and lines[ 3 ].startswith( "[voice" )
     assert " [dm 10:00:00 from x]" in lines
     crash = InboundMessage( "ab12cd34", "k1", "kernel", None, block, False, 0.0 )
-    assert render_envelope( [ crash ], now=0.0 ) == block                      # the inbox adds nothing to a finished block
+    assert render_envelope( [ crash ], zone=NEW_YORK, now=0.0 ) == block                      # the inbox adds nothing to a finished block
 
 
 def test_the_exit_code_a_refused_configuration_is_78():

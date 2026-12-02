@@ -162,3 +162,43 @@ def test_the_log_directory_comes_from_the_kernel_socket( tmp_path ):
         assert watch.get_log_directory( "a1b2c3d4", socket_path ) == log_directory
     finally:
         server.shutdown(); server.server_close()
+
+
+def write_segment( directory, name, records ):
+    """Ensures: the segment file holds one complete line for each ( clock, kind, data )."""
+    ( directory / name ).write_text( "".join( make_record( clock, kind, data ) for clock, kind, data in records ) )
+
+
+def test_the_newest_first_reader_gives_the_newest_segment_first_and_each_segment_last_line_first( tmp_path ):
+    write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.one", {} ), ( "01:00:01", "a.two", {} ) ] )
+    write_segment( tmp_path, "2026.12.01-120000.jsonl", [ ( "12:00:00", "b.one", {} ), ( "12:00:01", "b.two", {} ) ] )
+    assert [ record[ "kind" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "b.two", "b.one", "a.two", "a.one" ]
+
+
+def test_the_newest_first_reader_leaves_a_partial_last_line_and_a_missing_folder_is_empty( tmp_path ):
+    line = make_record( "12:00:01", "session.spawned", {} )
+    ( tmp_path / "2026.12.01-120000.jsonl" ).write_text( line + line[ :20 ] )
+    assert len( list( watch.read_records_newest_first( tmp_path ) ) ) == 1
+    assert list( watch.read_records_newest_first( tmp_path / "nowhere" ) ) == []
+
+
+def test_the_newest_first_reader_reads_a_segment_only_when_the_one_after_it_is_used_up( tmp_path ):
+    write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.one", {} ) ] )
+    write_segment( tmp_path, "2026.12.01-120000.jsonl", [ ( "12:00:00", "b.one", {} ) ] )
+    reader = watch.read_records_newest_first( tmp_path )
+    assert next( reader )[ "kind" ] == "b.one"
+    write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.changed", {} ) ] )     # rewritten after the first record was taken
+    assert next( reader )[ "kind" ] == "a.changed"                                                 # so it was not read before it was needed
+
+
+def test_a_ledger_rebuilt_from_a_real_directory_takes_the_newest_ids_and_cursors( tmp_path ):
+    from uhw_kernel.inbox import Ledger
+    from zoneinfo import ZoneInfo
+    write_segment( tmp_path, "2026.12.01-000000.jsonl", [
+        ( "01:00:00", "inbox.received", { "kind": "dm" } ), ( "01:00:01", "inbox.written", { "notification_id": "old" } ) ] )
+    write_segment( tmp_path, "2026.12.01-120000.jsonl", [
+        ( "12:00:00", "inbox.received", { "kind": "dm" } ), ( "12:00:01", "inbox.written", { "notification_id": "new" } ) ] )
+    ledger = Ledger( str( tmp_path / "inbox.json" ), ZoneInfo( "America/New_York" ) )
+    assert ledger.load( lambda: watch.read_records_newest_first( tmp_path ) ) == { "from_log_lines": 4, "ids_found": 2 }
+    assert ledger.acknowledged == [ "old", "new" ]
+    assert ledger.dm_cursor == "2026-12-01T12:00:00.000000Z"
