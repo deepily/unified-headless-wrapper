@@ -37,8 +37,8 @@ ZONE    = ZoneInfo( "America/New_York" )
 
 
 class FakeReader:
-    def __init__( self ):
-        memory = types.SimpleNamespace( reserve_bytes=1, cap_bytes=0, heap_mebibytes=None )
+    def __init__( self, memory=None ):
+        memory = memory if memory is not None else types.SimpleNamespace( reserve_bytes=1, cap_bytes=0, heap_mebibytes=None )
         self.configuration = types.SimpleNamespace( settings=AdmissionSettings( 14, 30, 5, False, 0.1, 1 ), memory={ "agy": memory }, quota=None, overage="never" )
     def get_current( self ): return self.configuration
 
@@ -54,7 +54,7 @@ def build_session_settings():
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None ):
         self.tmp_path      = tmp_path
         self.records       = []
         self.cards         = []
@@ -69,13 +69,13 @@ class Kit:
         state              = types.SimpleNamespace(
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel interrupt hold seconds": 900,
                                                     "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
-            connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader(), settings_sha256="0" * 64, account_privileged=False,
+            connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12 ), stop_drain_seconds=1 ) )
         ( tmp_path / "manifests" ).mkdir()
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
-                                          use_scope=False, session_settings=build_session_settings(), kernel_version="0.0.1", tick_seconds=0.05,
-                                          stop_term_seconds=0.3, stop_kill_seconds=0.3 )
+                                          use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1",
+                                          **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
