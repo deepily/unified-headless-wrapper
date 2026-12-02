@@ -1,5 +1,34 @@
 # Capture runbook
 
+## Rows 190 and 194: `kernel lupin start request timeout seconds` into lupin's two files, and a note to the builder, zero tokens (ruled 2026-12-01, row 188). Owed
+
+**On the development server, by lupin's implementer** (row 190; one lupin commit):
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --emit /tmp/kernel-settings
+grep -h 'kernel lupin start request timeout seconds' /tmp/kernel-settings/*.ini
+# 1. src/conf/lupin-app.ini, [Lupin: Baseline], beside the other `kernel …` lines: add
+#       kernel lupin start request timeout seconds = 10
+# 2. src/conf/lupin-app-splainer.ini, [default]: add the fragment's line for that setting, word for word
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <the lupin checkout> --check
+```
+`--check` must print `0 faults` before lupin is committed. Then one lupin commit, and a deploy to the test VM. Nothing else in lupin changes: no code, no other line.
+
+**On the test VM, after the deploy:**
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && git pull --rebase
+python3 src/captures/t15_kernel_settings_for_lupin_files.py --check --lupin /mnt/lupin-data/lupin --block "Lupin: Testing"
+```
+`0 faults` closes row 190. **Before the deploy, 2026-12-01 (lupin at `6663b02c4f`): it prints 2 faults,** both naming this setting.
+
+**The message for the persona on the development server that owns lupin's settings** (row 190; for Rick to paste):
+
+> One kernel setting ruled on 2026-12-01 is not yet in lupin (UHW row 190); please add it in one commit. In the unified-headless-wrapper checkout (`/mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper`), after `git pull --rebase`, run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --emit /tmp/kernel-settings`. It writes two fragments under `/tmp/kernel-settings` and does not touch lupin. (1) In `src/conf/lupin-app.ini`, in `[Lupin: Baseline]`, beside the other `kernel …` lines, add `kernel lupin start request timeout seconds = 10`. It goes in the baseline block and in no host block. (2) In `src/conf/lupin-app-splainer.ini`, in `[default]`, beside the other `kernel …` lines, add the line for `kernel lupin start request timeout seconds` exactly as `/tmp/kernel-settings/lupin-app-splainer.kernel-fragment.ini` words it. Align each line as its neighbours are and change no other line. Then run `python3 src/captures/t15_kernel_settings_for_lupin_files.py --lupin <your lupin checkout> --check` from the same checkout: it must print `0 faults` before you commit. Commit to lupin's working branch, push, and tell Rick it is ready to deploy to the test VM.
+
+**The note for the builder** (row 194; for Rick to paste into Maria's session):
+
+> Planning's amendment of the Phase 1 spec for the stage 1 review is committed (`specs/2026.10.24-phase1-kernel-and-jetski-family-adapter-spec.md`, the last section, dated 2026-12-01, row 188); pull and read it before `lupin_client.py`. It closes your task row `2d61b618`. Four things in it differ from the reviewed plan, by Rick's rulings of the same evening, and the spec stands where they differ. (1) "Systemd restarts the service" was wrong for exit code 78: the unit carries `RestartPreventExitStatus=78`. So a Lupin that refuses the connection, or does not answer in time, ends the start with **exit code 1**, which the unit retries; any answer other than 200 stays exit code 78. (2) Your own test `Lupin-request-1` therefore exits 0, 78, 1 and 1 (200, 401, a closed port, no answer in time), not 0 once and 78 three times. (3) The wait is a new required setting, `kernel lupin start request timeout seconds`, a whole number from 1 to 60, starting at 10 in the baseline block; you choose which reader holds it and list it in `BUILD.md`, with the name of your constant for exit code 1. Lupin's two files do not carry the setting yet (planning's row 190), so a start on the test VM that reads it refuses until lupin is deployed. (4) The three sentences the start writes are worded in the amendment's table; use them letter for letter. The amendment also records your move of `context_window_lookup.py` to phase 1 and the file name `config/utility_stand_in.py`. Your phase 2 questions are planning's row 191, and your phase 1 questions row 189; neither is answered yet.
+
 ## Row 176: a persona's spoken reply against Lupin's door, zero tokens (ruled 2026-12-01). Run on the test VM 2026-12-01, and again that evening after lupin's merge `50cb49c7c` was deployed there: section B prints `yes` (row 183 done). Nothing owed
 
 ```bash
