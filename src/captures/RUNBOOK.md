@@ -1,12 +1,12 @@
 # Capture runbook
 
-## Row 195: a note to the builder on its eight questions of phase 1, zero tokens (ruled 2026-12-01, row 189). Owed
+## Row 195: a note to the builder on its eight questions of phase 1, zero tokens (ruled 2026-12-01, row 189). Pasted by Rick 2026-12-02 (row 195 done). Nothing owed
 
 Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
 
 > Planning has answered your eight questions of phase 1 (`BUILD.md`, 2026-12-01 18:20, "Owed to planning", lines two to nine). Pull and read the last section of the Phase 1 spec (`specs/2026.10.24-phase1-kernel-and-jetski-family-adapter-spec.md`, dated 2026-12-01, row 189); its table has one row for each question, "What the builder changes" lists the code, and it holds a reference module with twenty tests. Three of your readings stand and need no change: the log redacts each string value first and then the line; the cap keeps a quarter of the cap from each end; `search_web` maps to `other`. Five change the build. (1) Rick ruled the framework's names: the event kinds `tool` and `tool_done` become `tool_start` and `tool_end` everywhere they are named as kinds, the keys of `TEXT_PATHS` and the log's `event_kind` values included; the field `tool`, a tool's name, keeps its name. List the renames old beside new. (2) `pyramid.py`: among the spoken lines, any line that begins `<<<` is dropped and never spoken (a misplaced document marker, an unknown marker, and an escaped line once its space is removed), before the lines are counted; an escaped line dropped this way is recorded under `spoken_markup`. (3) `pyramid.py`: the slug drops a hyphen left at the end by the cut at 40. (4) `configuration_tables.py`: the refusal reads `not one of the following values [window tokens, ceiling tokens]: 'ceilng tokens'`, the offending text being the key's last two words. (5) `log/mapper.py`: `LEVELS` gains `session.launch_refused` and `session.launch_silent` as alerts and `pressure.unmeasured` as info. Your four questions of phase 2 are a separate row and are not answered yet.
 
-## Rows 190 and 194: `kernel lupin start request timeout seconds` into lupin's two files, and a note to the builder, zero tokens (ruled 2026-12-01, row 188). Owed: lupin's lines and the deploy (row 190; 2 faults on 2026-12-02). The note is no longer owed: the builder read the amendment itself (row 194, done 2026-12-02)
+## Rows 190 and 194: `kernel lupin start request timeout seconds` into lupin's two files, and a note to the builder, zero tokens (ruled 2026-12-01, row 188). Lupin's lines written, deployed and checked at 0 faults 2026-12-02 (lupin at `c074c8a95a0`; row 190 done). The note was not needed: the builder read the amendment itself (row 194, done 2026-12-02). Nothing owed
 
 **On the development server, by lupin's implementer** (row 190; one lupin commit):
 ```bash
