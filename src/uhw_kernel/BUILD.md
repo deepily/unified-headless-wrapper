@@ -2,6 +2,21 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 14:33 · Phase 3 closed on Rick's word; two phase 3 defects found by the stage 2 plan review (no gate named)
+
+**Phase 3 is closed.** Rick, by voice card at 14:13: "May I close phase three's stop and open phase four?", answered "yes". The stop gate row `5ea91ff3` and the phase row `e36ea4c2` are done (receipt `c0337ff`). Phase 4 is built from the stage 2 plan's reviewed copy, under cascaded review now (ledger `epic:cascade-uhw-k3-k4`; the review folder is `plans/reviews/stage-2/`).
+
+**Two defects in the builder's phase 3 code, found by the stage 2 review.** Neither shows in phase 3's tests, because phase 3 posts nothing to Lupin. Each breaks phase 4's first post:
+
+1. **The persona host's alert cards break `card_post`'s contract.** `persona_host.post_alert_of` (`persona_host.py:415` to `417`) builds `{ message, priority, type, persona_id }`. `card_post.build_card_query` refuses any card whose fields are not exactly the first three, with a `ValueError` (`card_post.py:50` on). The session's crash alert and conversation-mismatch alert (`session.py:498`, `:582`) would raise at the post. Found by the Stage 1 reviewer of Section D, finding 7. The review's fix: the alert's builder drops `persona_id`, with one unit test for each card source.
+2. **Registry rows carry a sender with no persona suffix.** `persona_host.py:322` writes `sender_id=f"{manifest.engine}.cli@{project}.deepily.ai"`. The reply's post (`reply_post.build_reply_query`, voice-out spec line 235 and lines 256 to 259) refuses a sender without `#<persona_id>`, and the Phase 1 spec, lines 175 and 181, makes the persona id the sender's suffix. Every reply would raise. Found by the Stage 2 reviewer of Section D, finding 1. The review's fix: rows carry the suffix and are rewritten at adoption, with a unit test that a row's sender passes the reply's check.
+
+Both are fixed in phase 4, under the reviewed plan's D1 and D4. No code is changed before that plan is ratified.
+
+### Owed to planning
+
+1. **The sender's engine segment** (the review's open decision 16): the rows write `agy.cli`, while the reference's example (voice-out spec, line 298) writes `agy`. Which does `identity.sender_id( engine, project, persona_id )` give?
+
 ## 2026-12-02 13:49 · Phase 3 stop reached: Kernel-1 green on the fakes, Kernel-2 green by name on the test VM (stop for Rick's word)
 
 **Result.** Unit tier at `0d5df06`, from a clean archive: **1053 passed, 19 `testvm` deselected**. Test VM at `0d5df06` (real `agy` 1.5.22, port 8000, lupin carrying row 190): **all 19 `testvm` functions pass**, and none was skipped. They passed across three runs, not one. Both Lupin servers restarted every few minutes this afternoon (port 7999 boots #164 to #173; `lupin-rest-test` up 3 minutes at 13:45), and the first full run met a restart: 9 passed, 6 failed, 4 errors, every failure a refused or reset connection to port 8000. The reruns: `test_testvm.py` alone 8 passed (13:44); the kernel, stop, fleet and launch files 10 passed and Card-1 errored on another reset (13:47); Card-1 alone passed once port 8000 was healthy again (13:48).
