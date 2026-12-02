@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 13:00 · Phase 3: the sampler evaluates the memory lines (no gate named; stop not reached)
+
+**Result.** Unit tier at `acdfec5`, from a clean archive: **1030 passed, 15 `testvm` deselected**. No test VM run: nothing a VM test drives has changed since the 12:53 entry (13 of 15).
+
+**Built** (`acdfec5`, by an implementer seat in a detached tree with no branch, merged by hash; the tree is removed): Section 4 of the host capacity spec, the lines, in `PersonaHost.evaluate_memory_lines`, called on every sample. It writes one `watch.memory { current_bytes, cap_bytes, ratio, line, action }` per upward crossing, through the existing `capacity.MemoryLines` (notice at 0.60, re-spin at 0.80, re-armed below 0.60). Under action `respin` it calls `begin_respin( row, "memory" )` from a task of its own. The third re-spin inside `kernel memory respin window hours` becomes `advise` and carries `level: alert`. A respawn re-arms both lines and keeps the re-spin times, so the window still counts. Five unit tests; six planted mutations, each failing at least one test.
+
+### Owed to planning
+
+1. **The manager's line for a memory crossing is not sent:** its words are spelled nowhere. Section 4 says "manager told", but no spec gives the head word, the level or the sentence (`manager_advice.py` has `killed` for the kill alone; row 107's table has no row for a memory crossing). Needed: the word, the level (notice, re-spin, advise after two), the body and whether a card goes with it.
+2. **How `level: alert` is carried on `watch.memory`.** The record table says "`level: alert` on the advise-after-two case", while `log/mapper.py` gives each kind its level and `watch.memory` has no row in it (the open item at the Phase 1 spec's line 1083). The build writes `level: "alert"` as a field of the record, on the third crossing only. Confirm that, or give the mapper's rule.
+3. **The manifest key.** The spec says `memory.action`; the host reads the manifest's flat `rules` keys, as it reads `pressure_action`, so the build reads `rules[ "memory_action" ]` (default `respin`). The operator's per-persona override, `settings.memory.action` (control API), is not read by the sampler. Confirm both.
+4. **A first sample above both lines.** With `MemoryLines` as built in phase 2, a first sample at or above 0.80 writes the `respin` line, and the next sample writes `notice` as well, since notice was never seen. Section 4 reads that way literally. Should a jump past both lines write the notice at once, after, or not at all?
+5. The 12:53 entry's item 1 (Capacity-6's scope is gone before it can be read) and row 206 stand.
+
 ## 2026-12-02 12:53 · Phase 3: row 198 built (the sampler, Capacity-6 at 384 MiB); test VM 13 of 15; Capacity-6 stops at a gap in the ruling (stop not reached)
 
 **Result.** Unit tier at `9c8256d`: **1025 passed, 15 `testvm` deselected**. Test VM at `9c8256d` (real `agy` 1.5.22, port 8000, Linux 6.8.0-1074-gcp, no swap): **13 passed, 2 failed**: Capacity-6 (item 1 below) and Pressure-6 (planning's row 206).
