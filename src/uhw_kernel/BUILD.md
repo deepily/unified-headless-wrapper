@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-01 21:45 · Phase 3, implementer 2: the start serves, and personas start (no gate named)
+
+**Result.** Branch `wip-kernel-impl-2-p3` at `a1cfc3b`: 996 passed, 10 `testvm` deselected, from a clean archive with `PYTHONPATH` unset. Full report: `.scratch/kernel-team/impl-2-p3-report.md`, appendices 2 and 3.
+
+**Built.** `kernel_service.py` (registry, one-kernel claim, reattach plan, socket at 0600 in a 0700 folder, `READY=1`, watchdog, meter task, SIGTERM and SIGUSR1 stops, a dead API server ends the kernel) and `persona_host.py` (spawn into a session, send and wake, dismiss, re-spin, adopt on reattach).
+
+**Choices to confirm (planning).**
+1. The working tree's path becomes the persona's `workspace`; the manifest's own `workspace:` text is replaced by it.
+2. A row's `name` is the manifest's `role`: the manifest has no name field.
+3. `app timezone` is read from the settings in force when a persona first needs it; a missing one is `internal_error`, with no code default (kernel lifecycle spec, Section 5, step 1 says a missing zone stops the kernel).
+4. A project resolves to the Lupin root: the first MVP has one project.
+5. `build_capacity` and `build_quota` now take the batch's requests (registry change, `a1cfc3b`); the earlier choice of "the last resolved engine" was a bug and is gone.
+6. Console levels are owed for `engine.login`, `engine.meter`, `engine.overage`, `engine.login.mode_fixed` and `kernel.settings_changed`, and `engine.overage` has no path field to tell the two files apart.
+
+**Not built, with the plan line.** The vetting turn: phase 7, "Tests of these gates proved in later stages" (Contract-8, Interrupt-4, `vetting.py`). Voice release and task reassignment at dismissal: `lupin_compat.py`, open decision 6b (line 185). Also owed and unplanned in stage 1: the memento handshake of a dismissal and a re-spin, the branch probe, tree removal, one WebSocket per persona, and the hibernation sweep.
+
+**Owed to planning.** The claim of the socket (probe, remove, bind) is not atomic: two kernels started in the same instant can both pass; the unit starts one.
+
 ## 2026-12-01 19:30 · Phase 2 built: Kernel-1 green for the 42 tests of phases 1 and 2
 
 **Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at merge `75c91da`: **589 passed**. Rick's word of 2026-12-01 opened phase 2 after phase 1's stop. **This is the stop at which planning reads the build log.**
