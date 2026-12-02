@@ -104,11 +104,7 @@ def test_the_chief_of_staff_fixture_is_a_valid_template_with_the_ruled_model():
     manifest = load_manifest( FIXTURE )
     validate_manifest( manifest )
     assert ( manifest.role, manifest.engine, manifest.model, manifest.mode ) == ( "chief_of_staff", "agy", "fable-5.2-high", "auto" )
-    assert PERSONA_ID_PLACEHOLDER_IN( manifest.workspace ) and manifest.persona_id is None and manifest.on_resume_mismatch == "stop"
-
-
-def PERSONA_ID_PLACEHOLDER_IN( text ):
-    return manifest_module.PERSONA_ID_PLACEHOLDER in text
+    assert manifest_module.PERSONA_ID_PLACEHOLDER in manifest.workspace and manifest.persona_id is None and manifest.on_resume_mismatch == "stop"
 
 
 def test_a_template_loads_with_the_defaults_of_its_optional_keys():
