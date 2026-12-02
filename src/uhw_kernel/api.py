@@ -122,10 +122,20 @@ def build_actor( caller ):
     return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
 
 
+UNMEASURED_PRESSURE = { "ratio": None, "status": "unknown", "measured_at": None }
+
+
 def describe_row( row, session=None ):
-    """Ensures: the row of record as a dictionary (the contract's Section 10.3 and its amendments), with `open_call` read from `session` (the row never holds one)."""
+    """
+    Ensures:
+        - the row of record as a dictionary (the contract's Section 10.3 and its amendments), with `open_call` read from `session`
+          (the row never holds one)
+        - a row never measured, or reset at a re-spin, has `pressure` `{ ratio: null, status: unknown, measured_at: null }`, never null
+          (Pressure-6's phase 3 clause: "after the spawn the row's `pressure` is `{ ratio: null, status: unknown }`")
+    """
     description = asdict( row )
     description[ "open_call" ] = session.describe_open_call() if session is not None else None
+    if description[ "pressure" ] is None: description[ "pressure" ] = dict( UNMEASURED_PRESSURE )
     return description
 
 

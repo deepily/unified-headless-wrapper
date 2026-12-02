@@ -291,6 +291,20 @@ def test_the_list_filters_by_manager_and_subtree_and_a_row_waits_for_a_state( tm
     assert bad.status_code == 422 and bad.json()[ "error" ][ "detail" ][ "field" ] == "timeout"
 
 
+def test_pressure_6_a_row_never_measured_reads_unknown_with_a_null_ratio_and_a_measured_row_reads_as_written( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        harness.add_row( "aaaaaaaa", state="idle" )
+        harness.add_row( "bbbbbbbb", state="idle", pressure={ "ratio": 0.5, "status": "ok", "measured_at": 1.0 } )
+        async with harness.client( {} ) as client:
+            listed = ( await client.get( "/personas" ) ).json()[ "rows" ]
+            one    = ( await client.get( "/personas/aaaaaaaa" ) ).json()
+        return listed, one
+    listed, one = run( go() )
+    assert listed[ 0 ][ "pressure" ] == one[ "pressure" ] == { "ratio": None, "status": "unknown", "measured_at": None }
+    assert listed[ 1 ][ "pressure" ] == { "ratio": 0.5, "status": "ok", "measured_at": 1.0 }
+
+
 def test_dismiss_answers_202_with_a_dismissing_row_and_the_work_runs_after_it( tmp_path ):
     async def go():
         harness = Harness( tmp_path )
