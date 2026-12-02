@@ -291,20 +291,22 @@ def build_oom_killed_record( last_current_bytes, peak_bytes, cap_bytes, slice_bo
              "slice_bound": slice_bound, "killer": killer }
 
 
-def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, write_record ):
+def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record ):
     """
     One kill, told once: the durable `session.oom_killed` record, then the manager's alert block and Rick's card (host
     capacity spec, amendment of 2026-11-21, row 107). Phase 3's sampler calls this.
 
     Requires:
         - persona has `persona_id` and `manager_id`; record_fields is `build_oom_killed_record`'s answer
-        - the three writers are those `manager_advice.advise_manager` takes
+        - write_persona_record( persona_id, kind, data ) writes to the persona's own log, where `session.oom_killed` belongs;
+          write_kernel_record( kind, data ) writes to the kernel's log, where `advice.undelivered` belongs (seam A4)
+        - write_block and post_card are those `manager_advice.advise_manager` takes
 
     Ensures:
         - one record, then one block to the manager when there is one (asking for its wake: it is an alert) and one card
         - returns whether a manager was told
     """
-    write_record( "session.oom_killed", record_fields )
+    write_persona_record( persona.persona_id, "session.oom_killed", record_fields )
     advice = build_kill_advice( persona.name )
     return advise_manager( persona, advice.level, advice.word, advice.body, hhmmss=hhmmss,
-                           write_block=write_block, post_card=post_card, write_record=write_record )
+                           write_block=write_block, post_card=post_card, write_record=write_kernel_record )

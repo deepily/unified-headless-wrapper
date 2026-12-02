@@ -82,7 +82,7 @@ def build_resume_deferred_record( reason, **fields ):
     return { "reason": reason, **fields }
 
 
-def defer_wake( persona, reason, record_fields, personas, find_cause, *, hhmmss, write_block, post_card, write_record, **advice_details ):
+def defer_wake( persona, reason, record_fields, personas, find_cause, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record, **advice_details ):
     """
     A wake that admission refused: one `session.resume_deferred` record, then the manager's block and Rick's card. Where
     the line is an alert it asks for the hibernated manager's wake, and that wake is deferred in turn when `find_cause`
@@ -95,7 +95,10 @@ def defer_wake( persona, reason, record_fields, personas, find_cause, *, hhmmss,
         - persona and each of `personas` (persona_id -> row) have `persona_id`, `name`, `manager_id` and `state`
         - find_cause( persona ) answers ( reason, record_fields, advice_details ) for a persona whose wake is deferred
           for the same reason, or None
-        - the three writers are those `manager_advice.advise_manager` takes
+        - write_persona_record( persona_id, kind, data ) writes to that persona's own log (the deferral's record is the
+          persona's, durable, and the walk up the chain writes the manager's record to the manager's log); write_kernel_record(
+          kind, data ) writes to the kernel's log, where `advice.undelivered` belongs (integration review, seam A4)
+        - write_block and post_card are those `manager_advice.advise_manager` takes
 
     Ensures:
         - one record and one advice for each persona whose wake is deferred; none for a manager an info line leaves asleep
@@ -109,10 +112,10 @@ def defer_wake( persona, reason, record_fields, personas, find_cause, *, hhmmss,
     reason_now, fields, details = reason, record_fields, advice_details
     while persona is not None and persona.persona_id not in deferred:
         advice = build_deferral_advice( persona.name, reason_now, **details )
-        write_record( "session.resume_deferred", build_resume_deferred_record( reason_now, **fields ) )
+        write_persona_record( persona.persona_id, "session.resume_deferred", build_resume_deferred_record( reason_now, **fields ) )
         deferred.append( persona.persona_id )
         advise_manager( persona, advice.level, advice.word, advice.body, hhmmss=hhmmss,
-                        write_block=write_block, post_card=post_card, write_record=write_record )
+                        write_block=write_block, post_card=post_card, write_record=write_kernel_record )
         manager = personas.get( persona.manager_id ) if persona.manager_id is not None else None
         if advice.level != ALERT or manager is None or manager.state != "hibernated": break
         cause = find_cause( manager )

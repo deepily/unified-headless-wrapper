@@ -1,0 +1,376 @@
+"""
+The kernel's start (kernel lifecycle spec, Section 5, steps 1 and 2 and the record of step 8; Phase 1 spec, amendments of
+2026-11-23 to 2026-11-30).
+
+`run_start_checks` is every refusal the start can make, in order, and nothing on disk changes when one is made:
+
+    1  both variables read (`LUPIN_ROOT`, `LUPIN_CONFIG_MGR_CLI_ARGS`); lupin's settings reader built from them
+    2  every kernel setting read, each required and bounded; the key read from its file
+    3  one request to Lupin through `lupin_client.py` (the effective approver map)
+    4  the credential checks, the owner file, the account's privilege, the settings' digest
+
+A refusal ends the start with exit code 78, one sentence on standard error (a refused setting is followed by its splainer
+line), and is not retried: systemd restarts the service and the unit never retries a 78. `map_runtime_settings` turns the
+settings into what each module is handed. The later steps of Section 5 (the registry, the socket, the descriptor store, the
+sockets to Lupin) are other rows; `serve` is the seam where they plug in, and `main` stops there until they do.
+
+Nothing from lupin is imported. The standard library and this package only.
+"""
+
+import asyncio
+import configparser
+import grp
+import os
+import socket
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from uhw_kernel.capacity import HostConfig, build_slice_command
+from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
+from uhw_kernel.config.configuration_manager import ConfigurationManager
+from uhw_kernel.config.configuration_reread import AdmissionConfigurationReader
+from uhw_kernel.config.configuration_splainer import build_refusal_text
+from uhw_kernel.config.configuration_tables import ( ConfigurationError, get_required_value, load_context_pressure,
+                                                     load_context_windows )
+from uhw_kernel.config.engine_account_settings import load_account_settings
+from uhw_kernel.config.kernel_settings import read_kernel_settings, requires_every_safeguard
+from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants
+from uhw_kernel.engine_account import EngineAccount
+from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
+from uhw_kernel.lupin_client import REQUEST_TIMEOUT_SECONDS, LupinRefused, read_approver_accounts
+from uhw_kernel.lupin_connection import load_lupin_connection, read_lupin_key
+from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_refusal_text, get_settings_block, read_launch_words,
+                                    read_lupin_root )
+from uhw_kernel.session import PressureSettings, SessionSettings
+from uhw_kernel.session_log import LogSettings, SessionLog
+from uhw_kernel.settings_digest import compute_settings_digest
+
+KERNEL_VERSION = "0.0.1"
+KNOWN_ENGINES  = ( "agy", "jetski", "claude" )
+KNOWN_ROLES    = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )     # Phase 1 spec, Section 8
+INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "credential.modes" )
+
+
+class StartRefused( Exception ):
+    """The start ends with exit code 78; the text is what the operator reads on standard error."""
+
+
+@dataclass
+class RuntimeSettings:
+    """
+    What each module is handed, from the 51 kernel settings and the tables (integration review, section C). No value here has
+    a default: every one is a setting that passed its bounds.
+    """
+    log_settings               : LogSettings
+    host_config                : HostConfig
+    stop_drain_seconds         : int
+    stop_grace_seconds         : int
+    crash_loop_count           : int
+    crash_loop_minutes         : int
+    memento_verify_max_age_hours : int
+    held_turn_seconds          : int
+    interrupt_exit_seconds     : int
+    launch_opening_seconds     : int
+    stderr_lines_per_minute    : int
+    context_windows            : dict
+    context_pressure           : object
+
+    def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
+        """
+        Requires:
+            - the four arguments are the persona's manifest values: `watch.held_turn_action`, `pressure.action`,
+              `pressure.respin_ratio` (or None) and `pressure.compaction_action`
+
+        Ensures:
+            - returns the SessionSettings of one persona: the kernel's four numbers and context pressure, the manifest's four words
+        """
+        pressure = PressureSettings( self.context_windows, self.context_pressure.class_boundary_tokens,
+                                     self.context_pressure.notice_ratio, self.context_pressure.respin_ratio,
+                                     self.context_pressure.compaction_drop_fraction, pressure_action, respin_ratio_override,
+                                     compaction_action )
+        return SessionSettings( self.held_turn_seconds, held_turn_action, self.interrupt_exit_seconds, self.launch_opening_seconds,
+                                self.stderr_lines_per_minute, pressure )
+
+    def build_stop_sequence( self ):
+        """Ensures: a StopSequence on `kernel stop drain seconds` and `kernel stop grace seconds`."""
+        return StopSequence( self.stop_drain_seconds, self.stop_grace_seconds )
+
+    def build_crash_guard( self ):
+        """Ensures: a CrashGuard on `kernel crash loop count` and `kernel crash loop minutes`."""
+        return CrashGuard( self.crash_loop_count, self.crash_loop_minutes )
+
+
+@dataclass
+class StartState:
+    """What the start knows when every refusal has been passed. The key is held for the notification client and is never printed."""
+    root                : str
+    settings_block      : str
+    manager             : object
+    pairs               : dict
+    values              : object
+    admission_reader    : object
+    account_settings    : object
+    connection          : object
+    owner_address       : str
+    approver_accounts   : dict
+    settings_sha256     : str
+    runtime             : RuntimeSettings
+    splainer_lines      : dict
+    account_privileged  : bool
+    key                 : str = field( repr=False, default="" )
+    monitor             : object = None
+    pending_cards       : list = field( default_factory=list )
+
+    def build_started_fields( self, home ):
+        """
+        Ensures:
+            - returns the fields of `kernel.started` this part of the start knows: version, host, settings_sha256,
+              settings_block, persona_account_privileged and the invariants checked; the later steps add their own
+              (`slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, `schema_migrated_from`)
+        """
+        return { "version": KERNEL_VERSION, "host": socket.gethostname(), "settings_sha256": self.settings_sha256,
+                 "settings_block": self.settings_block, "persona_account_privileged": self.account_privileged,
+                 "invariants": list( INVARIANTS ) }
+
+
+def read_launch_overrides( environment ):
+    """
+    Requires:
+        - environment holds a launch variable `read_launch_words` has already passed
+
+    Ensures:
+        - returns lupin's overrides, the words of the variable beyond its three, as a dict; None when there are none
+    """
+    held      = dict( word.split( "=", 1 ) for word in environment[ LAUNCH_VARIABLE ].split( " " ) if "=" in word )
+    overrides = { name: value for name, value in held.items() if name not in LAUNCH_WORDS }
+    return overrides or None
+
+
+def read_total_memory_bytes( path="/proc/meminfo" ):
+    """
+    Ensures:
+        - returns the host's MemTotal in bytes
+
+    Raises:
+        - StartRefused when the file cannot be read or holds no MemTotal line
+    """
+    try:
+        with open( path ) as handle:
+            for line in handle:
+                if line.startswith( "MemTotal:" ): return int( line.split()[ 1 ] ) * 1024
+    except OSError as error:
+        raise StartRefused( f"cannot read the host's memory total from {path}: {type( error ).__name__}" ) from None
+    raise StartRefused( f"{path} holds no MemTotal line" )
+
+
+def detect_privileged_account( run=subprocess.run, group_names=None ):
+    """
+    Requires:
+        - run is subprocess.run or a stand-in; group_names is the account's group names, or None for the process's own
+
+    Ensures:
+        - returns True when the account has passwordless `sudo` or is in the `docker` group (credential exposure spec, D50)
+    """
+    if group_names is None:
+        group_names = [ grp.getgrgid( identifier ).gr_name for identifier in os.getgroups() ]
+    if "docker" in group_names: return True
+    try:
+        return run( [ "sudo", "-n", "true" ], capture_output=True, stdin=subprocess.DEVNULL, timeout=10 ).returncode == 0
+    except ( OSError, subprocess.TimeoutExpired ):
+        return False
+
+
+def map_runtime_settings( values, admission, context_windows, context_pressure, total_memory_bytes ):
+    """
+    Requires:
+        - values is what `read_kernel_settings` returned; admission an AdmissionConfiguration (reserve ratio and floor,
+          the three memory settings); context_windows and context_pressure what the tables' loaders returned
+        - total_memory_bytes is the host's, from `read_total_memory_bytes`
+
+    Ensures:
+        - returns the RuntimeSettings; `HostConfig` takes four sources: the admission's reserve ratio and floor, the memory
+          settings' notice, respin and window, `kernel host class`, the two pressure settings and the idle clocks
+    """
+    host = HostConfig( total_memory_bytes, values[ "kernel host class" ], admission.settings.host_reserve_ratio,
+                       admission.settings.host_reserve_floor_bytes, values[ "kernel host pressure ratio" ],
+                       values[ "kernel host pressure rearm" ], admission.memory_settings.notice_ratio,
+                       admission.memory_settings.respin_ratio, admission.memory_settings.respin_window_hours,
+                       values[ "kernel fleet idle hibernate minutes" ], values[ "kernel host idle hibernate minutes under pressure" ] )
+    return RuntimeSettings( LogSettings( values[ "kernel log segment max megabytes" ], values[ "kernel log frame max kilobytes" ] ), host,
+                            values[ "kernel stop drain seconds" ], values[ "kernel stop grace seconds" ],
+                            values[ "kernel crash loop count" ], values[ "kernel crash loop minutes" ],
+                            values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
+                            values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
+                            values[ "kernel log stderr lines per minute" ], context_windows, context_pressure )
+
+
+def build_settings_reader( environment, root, words, reset_singleton=False ):
+    """
+    Requires:
+        - root and words are what `read_lupin_root` and `read_launch_words` returned
+
+    Ensures:
+        - returns lupin's ConfigurationManager (the copied reader) built from the launch variable's three words; its
+          output is swallowed, and the overrides beyond the three are handed to it
+
+    Raises:
+        - StartRefused, in lupin's own sentence, when no settings file or no such block exists
+    """
+    arguments = { "config_path": root + words[ "config_path" ], "splainer_path": root + words[ "splainer_path" ],
+                  "config_block_id": get_settings_block( words ), "silent": True, "cli_args": read_launch_overrides( environment ) }
+    if reset_singleton: arguments[ "_reset_singleton" ] = True
+    try:
+        return ConfigurationManager( **arguments )
+    except ( AssertionError, OSError, ValueError, KeyError, configparser.Error ) as error:
+        raise StartRefused( f"the settings reader cannot be built: {error}" ) from None
+
+
+def run_start_checks( environment, home, open_url=None, run=subprocess.run, group_names=None, memory_path="/proc/meminfo",
+                      reset_singleton=False, lupin_timeout_seconds=REQUEST_TIMEOUT_SECONDS ):
+    """
+    Every refusal of the start, in order. Nothing on disk changes.
+
+    Requires:
+        - environment maps variable names to values; home is the kernel's account's home folder
+        - open_url, run, group_names, memory_path, reset_singleton and lupin_timeout_seconds are for tests
+
+    Ensures:
+        - returns a StartState when no check refuses
+
+    Raises:
+        - StartRefused with the sentence to print: the variables' sentence for the root and the launch variable; lupin's for
+          a reader that cannot be built; the kernel's sentence and the setting's splainer line for a refused setting;
+          the client's for a Lupin that does not answer; the credential check's; the account's
+    """
+    try:
+        root  = read_lupin_root( environment )
+        words = read_launch_words( environment )
+    except ConfigurationError as error:
+        raise StartRefused( build_launch_refusal_text( error ) ) from None
+    manager = build_settings_reader( environment, root, words, reset_singleton )
+    try:
+        lines = dict( manager.splainer.items( "default" ) )
+    except configparser.Error:
+        raise StartRefused( "the settings reader holds no splainer lines: lupin-app-splainer.ini has no [default] section" ) from None
+    pairs = { key: manager.get( key, silent=True ) for key in manager.get_keys() }
+    try:
+        values            = read_kernel_settings( pairs )
+        context_windows   = load_context_windows( pairs, KNOWN_ENGINES )
+        context_pressure  = load_context_pressure( pairs )
+        reader            = AdmissionConfigurationReader( manager, KNOWN_ENGINES, KNOWN_ROLES, read_launch_overrides( environment ) )
+        account_settings  = load_account_settings( pairs )
+        connection        = load_lupin_connection( pairs )
+        key               = read_lupin_key( connection )
+        owner_path        = get_required_value( pairs, LUPIN_OWNER_FILE )
+        try:
+            owner_address = read_owner_address( owner_path )
+        except ValueError as problem:
+            raise ConfigurationError( LUPIN_OWNER_FILE, str( problem ).split( ": ", 1 )[ 1 ] ) from None
+    except ConfigurationError as error:
+        raise StartRefused( build_refusal_text( error, lines ) ) from None
+    try:
+        kwargs = { "timeout_seconds": lupin_timeout_seconds, **( {} if open_url is None else { "open_url": open_url } ) }
+        approver_accounts = read_approver_accounts( connection.url, key, **kwargs )
+        check_credential_invariants( home, connection.key_file, approver_accounts )
+    except ( LupinRefused, KernelRefused ) as refusal:
+        raise StartRefused( str( refusal ) ) from None
+    privileged = detect_privileged_account( run, group_names )
+    if privileged and requires_every_safeguard( values[ "kernel host class" ] ):
+        raise StartRefused( "the kernel's account has passwordless sudo or is in the docker group, and a production host starts "
+                            "only on an unprivileged account" )
+    runtime = map_runtime_settings( values, reader.configuration, context_windows, context_pressure, read_total_memory_bytes( memory_path ) )
+    return StartState( root, get_settings_block( words ), manager, pairs, values, reader, account_settings, connection, owner_address,
+                       approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, key )
+
+
+def bind_slice( budget_bytes, run=subprocess.run ):
+    """
+    Ensures:
+        - runs the command that bounds `lupin-personas.slice` at the budget (host capacity spec, Section 3)
+        - returns True when it succeeded: `kernel.started`'s `slice_bound`
+    """
+    try:
+        return run( build_slice_command( budget_bytes ), capture_output=True, stdin=subprocess.DEVNULL, timeout=30 ).returncode == 0
+    except ( OSError, subprocess.TimeoutExpired ):
+        return False
+
+
+def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep=time.sleep ):
+    """
+    The engine account at the start (sign-in and quota spec, Sections 3, 5 and 9): the token file's mode tightened, the
+    credit switches written to match `kernel engine overage`, and the first meter read, which is also the sign-in check.
+    A lapsed sign-in is a condition the kernel manages and never a refusal of the start.
+
+    Requires:
+        - state is what `run_start_checks` returned; run, clock and sleep are the meter's process, clock and sleep
+
+    Ensures:
+        - sets `state.monitor` (the AccountMonitor the meter task polls) and fills `state.pending_cards` with the cards the
+          monitor wanted posted (the notification client of phase 4 posts them)
+        - returns the records to write, in order, to the kernel's log
+    """
+    records = []
+    write   = lambda kind, data: records.append( ( kind, data ) )
+    timings = state.account_settings.timings
+    state.monitor = AccountMonitor( EngineAccount(), timings.meter_seconds, timings.login_remind_hours, socket.gethostname(), os.path.basename( home.rstrip( "/" ) ) or "kernel",
+                                    write, state.pending_cards.append, run=run, clock=clock, sleep=sleep )
+    fix_token_modes( home, write )
+    apply_overage_setting( home, state.admission_reader.configuration.overage, write )
+    state.monitor.poll()
+    return records
+
+
+async def write_started( state, home, later_fields, preceding_records=() ):
+    """
+    Requires:
+        - state is what `run_start_checks` returned; later_fields are the fields of the later steps
+
+    Ensures:
+        - opens the kernel's log under `<home>/.lupin/kernel/log/`, writes the preceding records (the engine account's), then
+          `kernel.started` (durable), and closes it
+        - returns the fields written
+    """
+    log    = SessionLog( Path( home ) / ".lupin" / "kernel" / "log", None, state.runtime.log_settings )
+    fields = { **state.build_started_fields( home ), **later_fields }
+    await log.start()
+    for kind, data in preceding_records: log.append( kind, data )
+    await log.append( "kernel.started", fields, durable=True )
+    await log.close()
+    return fields
+
+
+def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice, account_run=run_process, account_sleep=time.sleep,
+          **checks ):
+    """
+    The kernel's start.
+
+    Requires:
+        - environment and home default to the process's own; bind( budget_bytes ) -> bool binds the slice (a test passes a
+          stand-in, since the default runs `systemctl`); account_run and account_sleep are the meter's process and sleep
+          (a test passes a fake `agy`, since the default runs the real one); serve( state, fields ) is the seam for the later steps and,
+          when given, is called with the state and the fields written; `checks` go to `run_start_checks` (tests)
+
+    Ensures:
+        - returns 78 after one sentence on standard error for any refusal; nothing on disk has changed
+        - otherwise writes `kernel.started`, calls `serve` when given, and returns 0
+    """
+    environment = os.environ if environment is None else environment
+    home        = os.path.expanduser( "~" ) if home is None else home
+    stderr      = sys.stderr if stderr is None else stderr
+    try:
+        state = run_start_checks( environment, home, **checks )
+    except StartRefused as refusal:
+        print( str( refusal ), file=stderr )
+        return EXIT_CONFIGURATION_REFUSED
+    records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
+    fields  = asyncio.run( write_started( state, home, { "slice_bound": bind( state.runtime.host_config.budget_bytes ) }, records ) )
+    if serve is not None: serve( state, fields )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit( main() )

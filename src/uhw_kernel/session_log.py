@@ -39,6 +39,7 @@ CATALOGUE = frozenset( {
     "kernel.started", "kernel.stopping", "kernel.stopped", "kernel.upgraded", "kernel.settings_changed",
     "job.started", "job.finished", "job.skipped",
     "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
+    "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
     "voice.result", "voice.posted",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable", "gate.unknown_tool",

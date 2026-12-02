@@ -121,7 +121,7 @@ class TestReread6( Fixture ):
                     return ( "configuration", { "key": error.key }, { "key": error.key } )
 
                 deferred = defer_wake( first, "configuration", { "key": error.key }, personas, find_cause,
-                                       hhmmss="12:04:05", key=error.key, **sink.writers() )
+                                       hhmmss="12:04:05", key=error.key, **sink.split_writers() )
                 assert fields == { "reason": "configuration", "key": error.key }
         return deferred, spoken
 
@@ -134,7 +134,7 @@ class TestReread6( Fixture ):
         deferred, spoken = self.run_passes( reader, { manager.persona_id: manager }, persona, sink )
         body = "Cass's wake is deferred: the kernel's settings file has a bad key, kernel fleet batch cap. Its message is kept, and it wakes when the file is corrected."
         assert deferred == [ "a1b2c3d4" ]
-        assert sink.records == [ ( "session.resume_deferred", { "reason": "configuration", "key": self.KEY } ) ]
+        assert sink.persona_records == [ ( "a1b2c3d4", "session.resume_deferred", { "reason": "configuration", "key": self.KEY } ) ]
         assert sink.blocks  == [ ( "e5f6a7b8", f"[kernel 12:04:05 alert deferred a1b2c3d4]\n{body}", True ) ]
         assert sink.cards   == [ { "message": body, "priority": "high", "type": "alert" } ]
         assert spoken == [ "The kernel's settings file has a bad key, kernel fleet batch cap. Nothing is admitted until it is corrected." ]
@@ -151,7 +151,8 @@ class TestReread6( Fixture ):
         self.write( { **BASE, self.KEY: "0" } )
         deferred, spoken = self.run_passes( reader, { manager.persona_id: manager, chief.persona_id: chief }, persona, sink )
         assert deferred == [ "a1b2c3d4", "e5f6a7b8" ]
-        assert [ fields for _, fields in sink.records ] == [ { "reason": "configuration", "key": self.KEY } ] * 2
+        assert [ ( persona_id, fields ) for persona_id, _, fields in sink.persona_records ] == [
+            ( "a1b2c3d4", { "reason": "configuration", "key": self.KEY } ), ( "e5f6a7b8", { "reason": "configuration", "key": self.KEY } ) ]   # each in its own persona's log
         assert [ ( manager_id, block.splitlines()[ 0 ] ) for manager_id, block, _ in sink.blocks ] == [
             ( "e5f6a7b8", "[kernel 12:04:05 alert deferred a1b2c3d4]" ), ( "99999999", "[kernel 12:04:05 alert deferred e5f6a7b8]" ) ]
         assert [ ( card[ "priority" ], card[ "type" ] ) for card in sink.cards ] == [ ( "high", "alert" ) ] * 2
