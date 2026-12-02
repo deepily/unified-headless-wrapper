@@ -2,6 +2,74 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 13:49 · Phase 3 stop reached: Kernel-1 green on the fakes, Kernel-2 green by name on the test VM (stop for Rick's word)
+
+**Result.** Unit tier at `0d5df06`, from a clean archive: **1053 passed, 19 `testvm` deselected**. Test VM at `0d5df06` (real `agy` 1.5.22, port 8000, lupin carrying row 190): **all 19 `testvm` functions pass**, and none was skipped. They passed across three runs, not one. Both Lupin servers restarted every few minutes this afternoon (port 7999 boots #164 to #173; `lupin-rest-test` up 3 minutes at 13:45), and the first full run met a restart: 9 passed, 6 failed, 4 errors, every failure a refused or reset connection to port 8000. The reruns: `test_testvm.py` alone 8 passed (13:44); the kernel, stop, fleet and launch files 10 passed and Card-1 errored on another reset (13:47); Card-1 alone passed once port 8000 was healthy again (13:48).
+
+**Built on row 206** (read from the amendments of 2026-12-02 after planning's push `21775b0`; two implementer seats in detached trees with no branch, each merged by hash after a clean-archive run; trees removed, seats released, no branch made; task rows `5442db20`, `c31e048a` and `dd19ad40` closed):
+- **The memory kill watch** (`2c46c3c`, merging `a85edde` and `0889254`). `memory_kill_watch.py` and its 16 tests sit beside `capacity.py`, copied with only the imports changed. The shape module and its 9 tests are replaced. Each launch has one `KillCount`, shared by three readers:
+  - the watch, a thread polling `memory.events` with `POLLPRI` every 500 ms that hands each rise to the event loop;
+  - the session, which reads the file once at its engine's end, before the pumps drain;
+  - the sampler, which now reads the raw count.
+
+  Each kill is told once, through `report_oom_kill`. `session.crashed.oom_killed` is true when a kill of that launch was told. Capacity-3's four new clauses pass on the fakes, and five planted mutations each fail a test. **Capacity-6 passes on the test VM**: the allocator exits 137; two `session.oom_killed` records come, both `killer: cgroup`, the first 0.34 s after the allocator began (the allocator, then the engine); the row survives. The negative control is not applicable on this host, whose `SwapTotal` is 0.
+- **Fixed: the memory lines and the peak were reset on every delivered message** (`0889254`). `record_process` runs after each delivery, not only after a new engine. Only a new engine process re-arms them now; a test and a mutation prove it. The bug was in the builder's own sampler code of `9c8256d`.
+- **The stop's proofs on the test VM** (`0d5df06`, merging `5e3ac09`):
+  - Pressure-6's phase 3 clause;
+  - Contract-5 from a real scope: `GET /status` answers 403 `operator_only`, witnessed in `api.refused`;
+  - Settings-7 under a real installed `lupin-kernel.service`, installed, started, read, then removed; the host was left as it was;
+  - Card-1's clause, with the owner file as it stands;
+  - Splainer-2 part 1, on lupin's real files: 103 settings.
+
+  One kernel fix came with them: `describe_row` in `api.py` describes a row never measured, or reset at a re-spin, with `pressure` `{ ratio: null, status: unknown, measured_at: null }`, never null.
+
+### Phase 3's stop, by name (the Phase 1 spec's amendment of 2026-12-02, row 206, decision 2)
+
+| Test | Proved by | Where | Result |
+|---|---|---|---|
+| Kernel-2's own line | `test_kernel_testvm.py::test_kernel_2_lupin_persona_spawn_of_the_chief_of_staff_…` | test VM | pass |
+| Capacity-6 | `test_fleet_testvm.py::test_capacity_6_…`; Capacity-3's watch clauses in `test_persona_host.py` | test VM; fakes | pass |
+| Capacity-7 | `test_fleet_testvm.py::test_capacity_7_…` | test VM | pass |
+| Card-1 | `test_stop_testvm.py::test_card_1_with_the_owner_file_as_it_stands_the_kernel_starts`; the two refusals in `test_start.py`; `card_post.py`'s 21 | test VM; copy | pass |
+| Connection-1 | `test_testvm.py::test_connection_1_…`; `test_start.py` | test VM; copy | pass |
+| Contract-5 | `test_stop_testvm.py::test_contract_5_…` (real scope); 3 in `test_control_api.py` (Kernel-1's proof) | test VM; stand-in | pass |
+| Credential-2 | `test_testvm.py::test_credential_2_…`; `test_start.py` | test VM; copy | pass |
+| Fleet-2 | `test_fleet_testvm.py::test_fleet_2_…` (the spawn); 3 in `test_worktree.py` (the tree's failing setup and occupied path, on scratch repositories) | test VM; scratch repository | pass |
+| Launch-2 | `test_launch_testvm.py::test_launch_2_…` | test VM | pass |
+| Lifecycle-7 | `test_testvm.py::test_lifecycle_7_…` | test VM | pass |
+| Mode-2 | `test_launch_testvm.py::test_mode_2_…`: three clauses. **The fourth clause (a turn that writes a file and runs a command) is not run in this stage; it is phase 5's**, with the shim | test VM | pass on three clauses |
+| Pressure-6 | `test_kernel_testvm.py::test_pressure_6_in_phase_3_…`; `test_api.py::test_pressure_6_…`. **The equality clause is phase 5's** (a turn that calls a tool); the fake-engine clause is proved with Pressure-1 on the fakes | test VM; fakes | pass on the phase 3 clause |
+| Quota-2 | `test_testvm.py::test_quota_2_…`; 4 in `test_engine_account_host.py` | test VM; stand-in | pass |
+| Quota-3 | `test_testvm.py::test_quota_3_…`; `test_engine_account_host.py` | test VM; stand-in | pass |
+| Quota-7 | 4 in `test_engine_account_host.py` | copy (all clauses, by ruling) | pass |
+| Quota-13 | `test_start.py::test_quota_13_…` | copy (all clauses, by ruling) | pass |
+| Quota-15 | `test_start.py::test_quota_15_…` | copy (all clauses, by ruling) | pass |
+| Settings-4 | `test_testvm.py::test_settings_4_…` | test VM | pass |
+| Settings-6 | `test_testvm.py::test_settings_6_…` | test VM | pass |
+| Settings-7 | `test_stop_testvm.py::test_settings_7_…` (a real installed unit); the installer's refusals in `test_install_lupin_kernel.py` | test VM; copy | pass |
+| Settings-8 | `test_testvm.py::test_settings_8_…`; `test_start.py` | test VM; copy | pass |
+| Splainer-2 | `test_stop_testvm.py::test_splainer_2_part_1_…` (lupin's real files); `test_start.py` (part 2 on a copy) | test VM; copy | pass |
+
+**No clause is owed before the stop.** Left to later stages as the amendment of 2026-11-30 (row 178) placed them: Interrupt-5 and Tools-2 (phase 7) and Bootstrap-1 (phase 8). `row206_stop_tests_by_name.py` also lists Timeout-1 among the later stages; see "Owed to planning", item 4.
+
+**Gates: Kernel-1 is green for phases 1 to 3 on the fakes, and Kernel-2 is green for its own line and the 21 names, each on the clauses phase 3 can prove. This is the stop after phase 3. The builder stops here for Rick's word.**
+
+### Renamed, old beside new
+
+| Where | Old | New |
+|---|---|---|
+| `capacity.CgroupReader` | `oom_kills_seen` | removed (the count lives in the launch's `KillCount`) |
+| `CgroupReader.sample()`, fourth value | `new_oom_kills` | `oom_kill_count` (the raw count) |
+
+### Owed to planning
+
+1. **Adoption and the kill count.** The watch begins "when the row gains its `cgroup_path`" (row 206, point 1). An engine adopted after a kernel restart already holds its `cgroup_path`, so no watch starts for it. Its first `KillCount` starts from zero, so a kill from before the restart that is still counted in `memory.events` would be told a second time. Should adoption start a watch, with a count seeded from the file?
+2. **Pressure-6's "`pressure` … as they were" after the turn.** The kernel refreshes `measured_at` at each usage event (context exhaustion spec, Section 5), so the test compares `ratio` and `status` only. Confirm.
+3. **Where the unknown pressure is made:** in `describe_row`, on the way out, as built; or written into the row by the session or the registry at launch and at a re-spin.
+4. **Timeout-1.** Row 206's amendment names three tests left to later stages; `row206_stop_tests_by_name.py` lists four, adding Timeout-1. Which is right?
+5. **The reviewed plan's corrections** (line 364's count; its table at line 427 gains Kernel-2's own line). Row 206 says they are the builder's, but the builder's loader forbids writing `src/rnd/`. Who writes them?
+6. The 13:00 entry's four memory-line questions stand.
+
 ## 2026-12-02 13:29 · Advice for the stage 2 plan (Kernel-3 and Kernel-4), asked by Rick (no gate named)
 
 Rick asked what the builder learned from building the first stage's plan (Kernel-1 and Kernel-2) that the next plan should carry. Each point below cost the build a stop, a question or a late fix.
