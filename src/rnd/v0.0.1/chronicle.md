@@ -1256,3 +1256,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The Phase 1 spec's amendment, with a table of the eight answers, the list of what the builder changes, and a reference module with twenty tests inlined by script and run again from the spec's text. Pointers in five specs. Three lines of the framework. The RUNBOOK's note to the builder. Rows 189 and 147 struck; rows 195 (the note), 196 (four details set without a click) and 197 (the kinds without a level) added.
 
 **Process.** The recommendation on the first decision counted files and lost to a name: the framework had recorded the intent, and Rick held to it. Two of the eight were not questions for him at all, and saying so in the narrative kept the walk-through to six. The eighth is a pattern worth watching: "gains the rows when it is next touched" is an owed action written where no table of owed actions reads it, and row 197 is its bill. After the first, every ping of the walk-through found no connection open, and each failure was reported beside its question.
+
+## 2026-12-02 · The builder's log carried in → rows 198 to 202; the countdown in the builder's order
+
+**Asked.** Rick asked for the builder's comments to planning to be picked up, parsed out, prioritized and put into the countdown in its default format.
+
+**Read.** `src/uhw_kernel/BUILD.md` whole, and its difference from the state the fourth session of 2026-12-01 read; rows 186 to 197 of "Outstanding actions"; the countdown script. One check was run: lupin's settings on the test VM, 2 faults, so row 190 is not deployed.
+
+**Found.** Phase 3 is built on the fakes (1002 tests) and its stop is not reached: on the test VM 7 of 13 tests pass, five fail on row 190's missing setting, and Capacity-6 fails because a real AGY cannot start under the 64 MiB cap its spec names. The builder's entry of 2026-12-02 puts that in order: the Capacity-6 ruling, the deploy, the note of row 195, then everything else. Everything else was some thirty items across three entries, eleven of them added to an entry the last session had already read. The builder did not wait for either note: it built row 188's four changes and row 189's five from the amendments themselves, and holds the second unmerged for the paste.
+
+**Ruled.** Nothing was put.
+
+**Written.** The status page: rows 198 (Capacity-6 and Mode-2's last clause), 199 (the control API contract and the registry's row), 200 (the start and the persona host), 201 (four small corrections) and 202 (a task row for Rick to approve); notes on rows 181, 186, 190, 195 and 197; row 194 struck on the log's evidence; the next three changed to rows 198, 199 and 200. The countdown script's first section in the builder's order, done rows last, 18 of 73 left; the README's copy; the RUNBOOK's heading.
+
+**Process.** "No entry newer than the last session" was true and missed eleven questions: the builder appends to an old entry's list as well as writing new entries, so the opening's step 8 has to compare the file with the commit last read, not look at its headings. Thirty items became five rows by asking which session would answer them together, one subject to a row; the alternative, a row for each line, would have buried the one ruling that blocks the stop. Row 194 was struck without Rick's word, and the report says so.

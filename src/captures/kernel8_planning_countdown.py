@@ -31,15 +31,23 @@ README_END = "<!-- countdown:end -->"
 # From 2026-12-01 (Rick) the list opens with what the builder waits on today: rows carried in from `src/uhw_kernel/BUILD.md`,
 # and rows a session raises that the builder's next phase waits on, whatever gate they fall under, so that they are not lost
 # at the foot of a gate already ticked.
+# From 2026-12-02 (Rick) the open rows of that first section stand in the order of priority the builder's log gives
+# (`BUILD.md`, 2026-12-02 10:53: what blocks the phase's stop first), and its done rows last.
 STAGES = [
     ( "Owed to the builder now", [
+        ( 198, 'a session, then Rick', "how Capacity-6 is worded for the test VM, where AGY cannot start under the 64 MiB cap (the builder recommends 256 MiB), and Mode-2's last clause, which needs phase 5's shim; **Capacity-6 blocks phase 3's stop**" ),
+        ( 190, "lupin's implementer, then Rick", "add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; five of phase 3's tests on the test VM fail without it" ),
+        ( 195, 'Rick, then the builder', "paste the note that answers the builder's eight questions of phase 1: three readings stand, five things change, the two tool kinds renamed among them; the changes are built and held unmerged until it is pasted" ),
+        ( 202, 'Rick', "approve the builder's task row `fffa3d81`, the engine wiring found missing at `7972efb`" ),
+        ( 199, 'a session, then Rick', "answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number" ),
+        ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
+        ( 191, 'a session, then Rick', "answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version" ),
+        ( 201, 'a session, then Rick', "four small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction`, four numbers kept as constants" ),
+        ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
+        ( 197, 'a session, then Rick', "the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds" ),
         ( 188, 'a session', "write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it" ),
         ( 189, 'a session, then Rick', "answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each" ),
-        ( 190, "lupin's implementer, then Rick", "add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; phase 3's start refuses without it" ),
-        ( 191, 'a session, then Rick', "answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version" ),
         ( 194, 'Rick, then the builder', "paste the note that tells the builder what row 188's findings change in the reviewed plan, before `lupin_client.py` is written" ),
-        ( 195, 'Rick, then the builder', "paste the note that answers the builder's eight questions of phase 1: three readings stand, five things change, the two tool kinds renamed among them" ),
-        ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
     ] ),
     ( "Before Kernel-1", [
         ( 107, 'a session, then Rick', 'how the four other `type: info` lines to a manager travel, and how loudly (Kernel-1, Pressure-2)' ),
