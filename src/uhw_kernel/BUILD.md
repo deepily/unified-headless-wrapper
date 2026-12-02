@@ -2,6 +2,48 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-01 22:10 · Phase 3 built on the fakes; on the test VM 5 of 10 pass, the other 5 wait on lupin's row 190 (stop not reached)
+
+**Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at merge `139c0e8`, from a clean archive: **1001 passed, 10 `testvm` deselected**. `-m testvm` on the test VM (port 8000, real `agy`): **5 passed, 5 failed**; every one of the 5 fails at the same assertion, that lupin's `lupin-app.ini` does not yet carry `kernel lupin start request timeout seconds` (planning's row 190, a lupin deploy). Phase 3's stop ("21 of 24 Kernel-2 tests pass on the test VM") is therefore **not reached**; nothing is pushed past `edc5d8b`.
+
+| Test (`-m testvm`) | Result |
+|---|---|
+| Quota-2, Quota-3, Lifecycle-7 | passed (`139c0e8`'s parent `5ea6331`) |
+| Launch-2, Mode-2 | passed (`8e1045e`; at `5ea6331` the test file was stale against the integrated `SessionCollaborators`, a test defect, not a kernel one) |
+| Connection-1, Settings-4, Settings-6, Settings-8, Credential-2 | failed: lupin row 190 not deployed |
+
+**Merges of phase 3 (main line).** `74e4f9b` C1 registry · `eb98c3b` C2 manifest, C3 launch, C6 worktree, C11 fixture · `4fa11d2` C4 control API, C5 command line, integration seams · `2f32f30` C7 start, C8 installer, C9 engine account, C10 `lupin_client.py` · `f1b70d3` `kernel_service.py` (`serve()`) · `5ea6331` `persona_host.py` (spawn into a session, send and wake, dismiss, re-spin, adopt) · `6b57048`, `139c0e8` fixes. `6766354` merges planning's `a5cad2d` (row 189).
+
+**Review.** Every branch was reviewed before its merge and every fix re-checked. Blocking findings fixed before merge: a caller whose process could not be read was taken for the operator (now `caller_unidentified`); a dead API server left the kernel "ready"; the socket's folder was 0755; a plain stop closed every row; two messages to a sleeping persona launched two engines; an unexpected fault left a child `provisioning`; capacity and quota were checked against the last resolved engine, not the batch's. On each fix the builder planted one mutation of its own and the matching test failed.
+
+**Task rows finished:** C1 to C6, C8 to C11. C7 (the start) is blocked on lupin's row 190 (Connection-1). Row `fffa3d81` (the engine wiring found missing at `7972efb`) waits on Rick's approval of the row.
+
+**Held, not merged.** Row 189's five code changes (`tool_start` and `tool_end`, the `<<<` lines, the slug, the refusal wording, three levels): built at `0c5fa9b`, 1005 passed, in review; held because RUNBOOK row 195, the note that hands the ruling to the builder, is not yet pasted.
+
+### Renamed, old beside new
+
+| Where | Old | New |
+|---|---|---|
+| control API (reference) | `error_response`, `state_refusal`, `version_refusal`, `upgrade_plan` | `build_error_response`, `find_state_refusal`, `find_version_refusal`, `build_upgrade_plan` |
+| control API (reference) | `persona_of_cgroup`, `caller_of`, `interrupt_decision`, `send_disposition`, `error_body` | `find_persona_of_cgroup`, `identify_caller`, `decide_interrupt`, `decide_send_disposition`, `build_error_body` |
+| `builtin_tools.py` | `expected_tools`, `known_to_gate`, `canonical_name`, `gate_shapes`, `unknown_of`, `unknown_tool_record`, `names_in_reply`, `_NAME` | `list_expected_tools`, `is_known_to_gate`, `get_canonical_name`, `build_gate_shapes`, `find_unknown`, `build_unknown_tool_record`, `find_names_in_reply`, `NAME_PATTERN` |
+| `worktree.py` | `_git` | `run_git` |
+| `launch.py` | `Launch.argv`, `.env`, `.files`, `system_prompt`, `mandates`, `spawn_env`, `jetski_family_launch` | `engine_argv`, `environment`, `files`, `build_system_prompt`, `build_mandates`, `build_spawn_environment`, `build_launch` (`validate` moved to `manifest.validate_manifest`) |
+
+### Owed to planning
+
+1. The control API contract, Section 5, needs the new code `caller_unidentified` (403): a caller whose `/proc/<pid>/cgroup` cannot be read at connection time is refused, never taken for the operator.
+2. `persona_name.py` is not copied whole: the plan's C4 row says whole, Name-1 and Section 7 forbid `unicodedata` and a copy of lupin's module. The kernel's part only is built.
+3. The spec's `KEY_FORM` accepts `maria\n` (`$` matches before a final newline); the kernel uses `fullmatch`.
+4. The `spawn.reason` words for a refused worktree, an exhausted voice chain and a failed vetting are not spelled in any spec: `worktree_refused`, `voice_chain_exhausted`, `engine_vetting_failed` are used.
+5. The row gains `name` and `last_turn_at`, neither in the contract table.
+6. Which route sets `voice_persona`; whether `open_call` carries a live age; and the ruled body of `POST /personas` for a whole manifest (`{ manifest }` beside `role`, or `{ path }` as the Phase 1 spec's Section 11 says).
+7. Mode-2's last clause (a turn that writes a file and runs a command) needs the shim of phase 5: drop it from phase 3 or allow a stand-in hook?
+8. Fleet-2's spawn half, Capacity-6 and Capacity-7 need a running kernel and were not written in phase 3's first pass; they are being written now (not yet counted).
+9. Whether `fallback_model` is checked against `model`'s pool at validation or at admission.
+10. The six choices of implementer 2's entry below (workspace path, row name, `app timezone`, project root, console levels, `engine.overage`'s missing path field) and the non-atomic socket claim.
+11. Named and not built, each placed by the plan in a later phase: vetting (phase 7); the memento handshake, the branch probe, tree removal, voice release and task reassignment at dismissal and re-spin (`lupin_compat.py`, open decision 6b); one WebSocket per persona; the hibernation sweep.
+
 ## 2026-12-01 21:45 · Phase 3, implementer 2: the start serves, and personas start (no gate named)
 
 **Result.** Branch `wip-kernel-impl-2-p3` at `a1cfc3b`: 996 passed, 10 `testvm` deselected, from a clean archive with `PYTHONPATH` unset. Full report: `.scratch/kernel-team/impl-2-p3-report.md`, appendices 2 and 3.
