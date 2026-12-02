@@ -1,4 +1,4 @@
-"""Kernel-2's own line and Pressure-6 on the test VM: the real kernel, started by `lupin kernel run`, driven only through the command line.
+"""Kernel-2's own line and Pressure-6's phase 3 clause on the test VM: the real kernel, started by `lupin kernel run`, driven only through the command line.
 
 Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the manager's word, with `agy` signed in and port 8000 serving.
 Both tests start the kernel on lupin's real settings, so both fail, never skip, until planning's row 190 is deployed (the same check as
@@ -20,11 +20,7 @@ import yaml
 
 from uhw_kernel import cli
 from uhw_kernel.engines import jetski_family as adapter
-from uhw_kernel.config.configuration_tables import load_context_windows
-from uhw_kernel.context_window_lookup import find_context_window
-from uhw_kernel.session import compute_occupancy
 from uhw_kernel.tests.test_testvm import REAL_ENVIRONMENT, start_on_the_real_files
-from uhw_kernel.__main__ import KNOWN_ENGINES
 
 pytestmark = pytest.mark.testvm
 
@@ -51,16 +47,6 @@ def read_records( log_directory ):
             envelope = json.loads( line )
             records.append( ( envelope[ "kind" ], envelope[ "data" ] ) )
     return records
-
-
-def find_last_usage( records ):
-    """Ensures: the `usage` dictionary of the newest `engine.frame` that carries a usage event, or None."""
-    last = None
-    for kind, data in records:
-        if kind != "engine.frame": continue
-        for event in adapter.parse_frame( data[ "raw" ] ):
-            if event.kind == "usage": last = event.raw
-    return last
 
 
 @pytest.fixture
@@ -126,26 +112,61 @@ def test_kernel_2_lupin_persona_spawn_of_the_chief_of_staff_leaves_an_idle_row_w
         stop_persona( persona_id )
 
 
-def test_pressure_6_after_a_turn_the_rows_pressure_is_the_last_usage_record( kernel ):
+def read_envelopes( log_directory ):
+    """Ensures: every record of the log folder as its whole envelope ( `kind`, `turn_id`, `data`, ... ), oldest first."""
+    envelopes = []
+    for segment in sorted( Path( log_directory ).glob( "*.jsonl" ) ):
+        for line in segment.read_text( encoding="utf-8" ).splitlines():
+            if line.strip(): envelopes.append( json.loads( line ) )
+    return envelopes
+
+
+def find_usage_turn_ids( envelopes ):
+    """Ensures: the turn id of each `engine.frame` that carries a usage event, oldest first."""
+    turn_ids = []
+    for envelope in envelopes:
+        if envelope[ "kind" ] != "engine.frame": continue
+        if any( event.kind == "usage" for event in adapter.parse_frame( envelope[ "data" ][ "raw" ] ) ): turn_ids.append( envelope[ "turn_id" ] )
+    return turn_ids
+
+
+def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unknown_and_writes_one_pressure_unmeasured( kernel ):
+    """
+    The phase 3 clause of Pressure-6 (context exhaustion spec, amendment of 2026-12-02, row 206): AGY names its model only around a
+    tool call, so before phase 5's shim the row stays unmeasured. The turn asks for one word and calls no tool.
+
+    Ensures:
+        - after the spawn the row's `pressure` is `{ ratio: null, status: unknown }` and `reported_model` is null
+        - after the turn a `usage` record is in the persona's log, `pressure` and `reported_model` are as they were, and the log
+          holds exactly one `pressure.unmeasured`, carrying the id of the turn whose frame carried the usage
+    """
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]
     try:
         assert row[ "state" ] == "idle", row
+        assert row[ "pressure" ][ "ratio" ] is None and row[ "pressure" ][ "status" ] == "unknown", row[ "pressure" ]
+        assert row[ "reported_model" ] is None, row[ "reported_model" ]
         code, _, err = run_command( "persona", "send", persona_id, "Reply with the single word ready, and do nothing else.", "--json" )
         assert code == 0, err
-        deadline = time.monotonic() + TURN_SECONDS
-        usage    = None
+        log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log"
+        deadline      = time.monotonic() + TURN_SECONDS
+        envelopes     = []
         while time.monotonic() < deadline:
             code, out, _ = run_command( "persona", "list", "--json" )
             current      = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ][ 0 ]
-            usage        = find_last_usage( read_records( current[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log" ) )
-            if usage is not None and current[ "state" ] == "idle" and current[ "last_turn_at" ]: break
+            envelopes    = read_envelopes( log_directory )
+            unmeasured   = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
+            if find_usage_turn_ids( envelopes ) and unmeasured and current[ "state" ] == "idle" and current[ "last_turn_at" ]: break
             time.sleep( 1 )
-        assert usage is not None, "no usage record arrived within the turn"
-        state   = start_on_the_real_files()
-        window  = find_context_window( load_context_windows( state.pairs, KNOWN_ENGINES ), current[ "engine" ], current[ "reported_model" ] )
-        assert window is not None, f"no context window for {current[ 'engine' ]} {current[ 'reported_model' ]}"
-        assert current[ "pressure" ][ "ratio" ] == pytest.approx( compute_occupancy( usage ) / window.ceiling_tokens )
-        assert current[ "pressure" ][ "status" ] in ( "ok", "notice", "over_budget" )
+        usage_turns = find_usage_turn_ids( envelopes )
+        assert usage_turns, "no usage record arrived within the turn"
+        assert ( current[ "pressure" ][ "ratio" ], current[ "pressure" ][ "status" ] ) == ( None, "unknown" ), current[ "pressure" ]   # `measured_at` is refreshed per usage event (spec, Section 5)
+        assert current[ "reported_model" ] == row[ "reported_model" ], current[ "reported_model" ]
+        tool_calls = [ envelope for envelope in envelopes if envelope[ "kind" ] == "engine.frame"
+                       and any( event.kind == "tool_start" for event in adapter.parse_frame( envelope[ "data" ][ "raw" ] ) ) ]
+        assert tool_calls == [], "the turn called a tool: the phase 3 clause needs a turn that calls none"
+        unmeasured = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
+        assert len( unmeasured ) == 1, unmeasured
+        assert unmeasured[ 0 ][ "data" ][ "turn_id" ] == usage_turns[ -1 ], ( unmeasured[ 0 ], usage_turns )
     finally:
         stop_persona( persona_id )
