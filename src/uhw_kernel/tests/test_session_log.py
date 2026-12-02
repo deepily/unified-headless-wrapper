@@ -210,7 +210,7 @@ def test_log_4_a_fleet_key_on_stderr_and_in_a_tool_result_reaches_disk_only_reda
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.stderr", { "line": f"token {FLEET_KEY} leaked" } )
-        await log.append( "engine.frame", { "event_kind": "tool_done", "raw": { "step_update": { "text_delta": f"out: {FLEET_KEY}" } } } )
+        await log.append( "engine.frame", { "event_kind": "tool_end", "raw": { "step_update": { "text_delta": f"out: {FLEET_KEY}" } } } )
         await log.close()
     run( go() )
     raw = b"".join( path.read_bytes() for path in tmp_path.glob( "*.jsonl" ) ).decode()
@@ -235,7 +235,7 @@ def test_log_4_a_three_mebibyte_tool_result_is_head_tail_original_bytes_and_sha2
     async def go():
         log = open_log( tmp_path )
         await log.start()
-        await log.append( "engine.frame", { "event_kind": "tool_done", "raw": { "step_update": { "text_delta": big } }, "bytes": len( big ) } )
+        await log.append( "engine.frame", { "event_kind": "tool_end", "raw": { "step_update": { "text_delta": big } }, "bytes": len( big ) } )
         await log.close()
     run( go() )
     record = [ record for record in read_records( tmp_path ) if record[ "kind" ] == "engine.frame" ][ 0 ]

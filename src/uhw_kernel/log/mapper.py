@@ -58,6 +58,9 @@ LEVELS = {
     "respin.without_memento"  : ALERT,
     "ask.escalated"           : ALERT,
     "ask.expired"             : ALERT,
+    "session.launch_refused"  : ALERT,
+    "session.launch_silent"   : ALERT,
+    "pressure.unmeasured"     : INFO,
     "watch.pressure"          : _level_of_pressure,
     "session.exited"          : _level_of_exit,
     "watch.compacted"         : NOTICE,
@@ -144,10 +147,10 @@ def map_record( record, call_names, show_deltas=False ):
         return _build_block( record, "user", "text", *get_text( data ) )
     if kind == "engine.frame":
         event = data.get( "event_kind" )
-        if event == "tool":
+        if event == "tool_start":
             call_names[ data.get( "call_id" ) ] = data.get( "tool" )
             return _build_block( record, "assistant", "tool_call", *get_text( data ), name=data.get( "tool" ) )
-        if event == "tool_done":
+        if event == "tool_end":
             return _build_block( record, "assistant", "tool_result", *get_text( data ), name=call_names.get( data.get( "call_id" ) ) )
         if event == "result":
             return _build_block( record, "assistant", "text", *get_text( data ) )

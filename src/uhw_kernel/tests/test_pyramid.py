@@ -70,7 +70,7 @@ def test_voice_1_marker_out_of_order_makes_an_early_document_marker_body_text():
     parsed = parse_pyramid( "Hi.\n<<<document persistent\nD\n<<<abstract\nA" )
     assert parsed.repair_reasons == [ "marker_out_of_order" ]
     assert parsed.document is None and parsed.abstract == "A"
-    assert parsed.spoken[ :1 ] == [ "Hi." ] and "<<<document persistent" in parsed.spoken
+    assert parsed.spoken == [ "Hi.", "D" ]                       # the misplaced marker is dropped, never spoken
 
 
 def test_voice_1_marker_unknown_is_body_text():
@@ -88,7 +88,8 @@ def test_voice_1_a_line_with_one_leading_space_before_the_marker_is_body_text_wi
     parsed = parse_pyramid( "Hi.\n<<<abstract\nKeep:\n <<<document persistent\nnot a marker" )
     assert parsed.needs_repair is False and parsed.document is None
     assert parsed.abstract == "Keep:\n<<<document persistent\nnot a marker"
-    assert parse_pyramid( " <<<abstract\nHi." ).spoken == [ "<<<abstract", "Hi." ]
+    escaped = parse_pyramid( " <<<abstract\nHi." )
+    assert escaped.spoken == [ "Hi." ] and escaped.repair_reasons == [ "spoken_markup" ]      # an escaped line, once its space is removed, is dropped and recorded
 
 
 def test_voice_1_reason_codes_come_in_the_order_of_the_table():
@@ -116,6 +117,15 @@ def test_the_slug_is_folded_cut_and_never_empty():
     assert build_document_slug( "Hello, World! It's 5 o'clock." ) == "hello-world-it-s-5-o-clock"
     assert build_document_slug( "---" ) == "reply" and build_document_slug( "" ) == "reply"
     assert len( build_document_slug( "word " * 30 ) ) <= 40
+    assert build_document_slug( "The quarterly numbers for the northeast, restated" ) == "the-quarterly-numbers-for-the-northeast"   # no hyphen left by the cut
+
+
+def test_row_189_a_marker_line_is_never_spoken_whatever_its_kind():
+    assert parse_pyramid( "Done.\n<<<summary\nMore." ).spoken == [ "Done.", "More." ]
+    assert parse_pyramid( "Done.\n  <<<anything\nMore." ).spoken == [ "Done.", "More." ]
+    assert parse_pyramid( "One << two.\na <<<b" ).spoken == [ "One << two.", "a <<<b" ]
+    only = parse_pyramid( "<<<document\nBody" )
+    assert "<<<document" not in only.spoken
     assert build_document_name( TODAY, "a1b2c3d4", "plan" ) == "2026.12.01-a1b2c3d4-plan.md"
     assert build_link_line( "transient", "x.md" ) == "[Open: x.md](/app/docs?path=lupin/io/tmp/x.md)"
     assert build_link_line( "persistent", "x.md" ) == "[Open: x.md](/app/docs?path=lupin/io/write-ups/x.md)"

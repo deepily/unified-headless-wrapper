@@ -21,10 +21,10 @@ ACCEPTS_INPUT_MID_TURN = False                # inbox envelope spec, Section 7: 
 
 # Where the display text sits in the frame (log spec, Section 4.3 `text_at`), by the kind of event the frame carried.
 TEXT_PATHS = {
-    "text"      : [ "step_update", "text_delta" ],
-    "tool"      : [ "step_update", "tool_name" ],
-    "tool_done" : [ "step_update", "tool_info", "output" ],
-    "result"    : [ "result", "response" ],
+    "text"       : [ "step_update", "text_delta" ],
+    "tool_start" : [ "step_update", "tool_name" ],
+    "tool_end"   : [ "step_update", "tool_info", "output" ],
+    "result"     : [ "result", "response" ],
 }
 
 # Each common shape: ( name on AGY 1.4 and Jetski, alias on AGY 1.3 ) and the argument keys, one tuple per spelling.
@@ -119,7 +119,7 @@ def parse_frame( frame ):
         - yields zero or more EngineEvent
         - init: the conversation id only; the frame's `model` is never read (it echoes the launch's spelling)
         - text: a text_delta, including the tail on a DONE frame
-        - tool on ACTIVE, tool_done on any other state of a tool step
+        - tool_start on ACTIVE, tool_end on any other state of a tool step
         - usage: one per agent_response DONE step that carries usage; result.usage is cumulative and is never used
         - compacted: one per checkpoint step
         - result: status success | error | interrupted; conversation_id None when the frame carries an empty one
@@ -133,7 +133,7 @@ def parse_frame( frame ):
             yield EngineEvent( "text", update[ "text_delta" ], raw=frame )
         step_type = update.get( "step_type" )
         if step_type == "tool":                                        # ACTIVE = before the call, DONE = after
-            yield EngineEvent( "tool" if update.get( "state" ) == "ACTIVE" else "tool_done", update.get( "tool_name", "" ), raw=update )
+            yield EngineEvent( "tool_start" if update.get( "state" ) == "ACTIVE" else "tool_end", update.get( "tool_name", "" ), raw=update )
         if step_type == "checkpoint":
             yield EngineEvent( "compacted", raw=update )
         if step_type == "agent_response" and update.get( "state" ) == "DONE" and "usage" in update:

@@ -16,6 +16,7 @@ CATALOGUE = (
     "session.exited", "session.stopped", "session.reattached", "session.resumed", "session.crashed",
     "session.crash_looping", "session.oom_killed", "session.resume_deferred",
     "session.model_changed", "session.model_reported", "session.interrupt_exit",
+    "session.launch_refused", "session.launch_silent", "pressure.unmeasured",
     "kernel.stopping", "kernel.stopped", "kernel.started", "kernel.upgraded",
     "job.started", "job.finished", "job.skipped",
     "engine.stdin", "engine.frame", "engine.stderr",
@@ -76,9 +77,9 @@ def test_the_two_model_kinds_of_the_amendment_of_2026_11_29():
 
 def test_engine_frames_follow_text_at_and_index_the_call():
     names = {}
-    tool  = make_record( "engine.frame", { "event_kind": "tool", "call_id": "c1", "tool": "shell",
+    tool  = make_record( "engine.frame", { "event_kind": "tool_start", "call_id": "c1", "tool": "shell",
                                            "raw": { "a": { "b": [ "ls" ] } }, "text_at": [ "a", "b", 0 ] } )
-    done  = make_record( "engine.frame", { "event_kind": "tool_done", "call_id": "c1", "raw": { "out": 7 }, "text_at": [ "out" ] } )
+    done  = make_record( "engine.frame", { "event_kind": "tool_end", "call_id": "c1", "raw": { "out": 7 }, "text_at": [ "out" ] } )
     block = mapper.map_record( tool, names )
     assert ( block[ "kind" ], block[ "name" ], block[ "text" ] ) == ( "tool_call", "shell", "ls" )
     assert names == { "c1": "shell" }

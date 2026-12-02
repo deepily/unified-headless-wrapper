@@ -73,6 +73,14 @@ class TheTablesLoad( unittest.TestCase ):
             get_engine_memory( load_memory( pairs, ENGINES ), "jetski" )
         self.assertEqual( caught.exception.key, "kernel memory jetski reserve bytes" )
 
+class TheRefusalOfAMisspeltQuantityHasOneForm( unittest.TestCase ):
+
+    def test_the_offending_text_is_the_keys_last_two_words( self ):
+        pairs = read_pairs( build_base_lines(), [ "kernel context windows agy opus-5.5-high ceilng tokens = 1000" ] )
+        with self.assertRaises( ConfigurationError ) as caught:
+            load_context_windows( pairs, ENGINES )
+        self.assertEqual( caught.exception.reason, "not one of the following values [window tokens, ceiling tokens]: 'ceilng tokens'" )
+
 class TheEdgesOfTheOrderingsAreAccepted( unittest.TestCase ):
 
     def test_a_ceiling_equal_to_its_window_and_a_reserve_equal_to_its_cap_are_accepted( self ):

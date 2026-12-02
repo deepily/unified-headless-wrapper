@@ -48,11 +48,11 @@ def test_init_reads_the_conversation_id_and_never_the_model():
     assert [ ( e.kind, e.conversation_id, e.text ) for e in events ] == [ ( "init", "c1", "" ) ]
 
 
-def test_text_tool_and_tool_done():
+def test_text_tool_start_and_tool_end():
     assert parse_all( { "event": "step_update", "step_update": { "text_delta": "hi" } } )[ 0 ].text == "hi"
     active = parse_all( { "event": "step_update", "step_update": { "step_type": "tool", "state": "ACTIVE", "tool_name": "run_command" } } )
     done   = parse_all( { "event": "step_update", "step_update": { "step_type": "tool", "state": "DONE", "tool_name": "run_command" } } )
-    assert [ ( e.kind, e.text ) for e in active + done ] == [ ( "tool", "run_command" ), ( "tool_done", "run_command" ) ]
+    assert [ ( e.kind, e.text ) for e in active + done ] == [ ( "tool_start", "run_command" ), ( "tool_end", "run_command" ) ]
 
 
 def test_usage_comes_only_from_the_agent_response_done_step():
@@ -61,7 +61,7 @@ def test_usage_comes_only_from_the_agent_response_done_step():
     assert parse_all( done ) == [ EngineEvent( "usage", raw=usage ) ]
     active = { "event": "step_update", "step_update": { "step_type": "agent_response", "state": "ACTIVE", "usage": usage } }
     other  = { "event": "step_update", "step_update": { "step_type": "tool", "state": "DONE", "usage": usage, "tool_name": "x" } }
-    assert parse_all( active ) == [] and [ e.kind for e in parse_all( other ) ] == [ "tool_done" ]
+    assert parse_all( active ) == [] and [ e.kind for e in parse_all( other ) ] == [ "tool_end" ]
 
 
 def test_result_frame_never_yields_cumulative_usage():

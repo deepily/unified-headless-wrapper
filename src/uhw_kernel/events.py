@@ -15,7 +15,7 @@ class EngineEvent:
     """
     One normalized event of an engine's output stream.
 
-    kind: init | text | tool | tool_done | usage | compacted | result
+    kind: init | text | tool_start | tool_end | usage | compacted | result
         usage:     one per model call, from the agent_response DONE step, never the cumulative result.usage;
                    occupancy = input_tokens + cache_read_tokens (D57)
         compacted: lifted from a `checkpoint` step (Jetski family) or `compact_boundary` (Claude) (D57)

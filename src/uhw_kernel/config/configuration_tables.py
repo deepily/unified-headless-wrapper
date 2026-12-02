@@ -115,7 +115,7 @@ def _split_row( key, words, engines, quantities ):
     """Requires: words is the key after its prefix and before nothing. Ensures: ( row words, quantity ), or a refusal."""
     quantity = " ".join( words[ -2: ] )
     if len( words ) < 3 or quantity not in quantities:
-        raise ConfigurationError( key, f"not one of the quantities {list( quantities )}" )
+        raise ConfigurationError( key, f"not one of the following values [{', '.join( quantities )}]: {quantity!r}" )
     if words[ 0 ] not in engines:
         raise ConfigurationError( key, f"unknown engine {words[ 0 ]!r}" )
     return words[ :-2 ], quantity

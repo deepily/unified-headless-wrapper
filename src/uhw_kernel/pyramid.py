@@ -16,6 +16,7 @@ from pathlib import Path
 from uhw_kernel.events import ResponsePyramid
 from uhw_kernel.redaction import redact
 
+MARKER_START          = "<<<"
 MARKER_PATTERN        = re.compile( r"^<<<(abstract|document(?: (?:transient|persistent))?)\s*$" )
 SPOKEN_LINE_LIMIT     = 3
 DOCUMENT_MODES        = ( "transient", "persistent" )
@@ -111,6 +112,9 @@ def parse_pyramid( text ):
         sections[ section ].append( line[ 1: ] if line.startswith( " <<<" ) else line )
 
     heard    = [ line.strip() for line in sections[ "spoken" ] if line.strip() ]
+    heard_before_drop = len( heard )
+    heard    = [ line for line in heard if not line.startswith( MARKER_START ) ]       # a `<<<` line is never spoken (row 189, answer 4)
+    dropped  = heard_before_drop - len( heard )
     abstract = "\n".join( sections[ "abstract" ] ).strip() or None
     document = "\n".join( sections[ "document" ] ).strip() or None
     mode     = None
@@ -132,6 +136,8 @@ def parse_pyramid( text ):
     if honored_abstract is not None and any( marker[ 0 ] < honored_abstract[ 0 ] for marker in documents ):
         reasons.append( "marker_out_of_order" )
     if unknown_count > 0: reasons.append( "marker_unknown" )
+    if dropped > 0 and not { "marker_repeated", "marker_out_of_order", "marker_unknown" } & set( reasons ) and "spoken_markup" not in reasons:
+        reasons.append( "spoken_markup" )                     # the escaped line fires none of the marker codes: no reply loses a line unrecorded
     if honored_document is not None:
         mode = honored_document[ 2 ]
         if mode is None:
@@ -143,9 +149,9 @@ def parse_pyramid( text ):
 def build_document_slug( first_spoken_line ):
     """
     Ensures: the line lower-cased, each run of non-alphanumerics folded to one hyphen, leading and trailing hyphens
-             dropped, then cut at SLUG_LENGTH characters; `reply` when nothing is left
+             dropped, then cut at SLUG_LENGTH characters and a hyphen left at the end dropped; `reply` when nothing is left
     """
-    slug = re.sub( r"[^a-z0-9]+", "-", first_spoken_line.lower() ).strip( "-" )[ :SLUG_LENGTH ]
+    slug = re.sub( r"[^a-z0-9]+", "-", first_spoken_line.lower() ).strip( "-" )[ :SLUG_LENGTH ].rstrip( "-" )
     return slug if slug else "reply"
 
 

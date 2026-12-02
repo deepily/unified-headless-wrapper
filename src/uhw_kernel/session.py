@@ -537,7 +537,7 @@ class Session:
         events = list( adapter.parse_frame( frame ) )
         kind   = events[ 0 ].kind if events else None
         data   = { "event_kind": kind, "raw": frame, "bytes": byte_count }
-        if kind in ( "tool", "tool_done" ):
+        if kind in ( "tool_start", "tool_end" ):
             data[ "call_id" ] = adapter.get_call_id( frame )
             data[ "tool" ]    = events[ 0 ].text
         if adapter.find_text_path( kind ) is not None: data[ "text_at" ] = adapter.find_text_path( kind )
@@ -548,9 +548,9 @@ class Session:
         """Ensures: the session's state and records follow the event."""
         if event.kind == "init":
             await self.handle_opening_frame( event, frame )
-        elif event.kind == "tool":
+        elif event.kind == "tool_start":
             self.open_calls[ adapter.get_call_id( frame ) or event.text ] = ( event.text, self.collab.clock.monotonic() )
-        elif event.kind == "tool_done":
+        elif event.kind == "tool_end":
             self.open_calls.pop( adapter.get_call_id( frame ) or event.text, None )
         elif event.kind == "usage":
             self.usage_arrived = True

@@ -35,13 +35,13 @@ def write_fixture( directory ):
     first  = [
         make_record( "12:04:00", "log.segment", { "reason": "start" } ),
         make_record( "12:04:01", "engine.stdin", { "raw": { "message": { "content": "[voice 12:04] push it" } }, "text_at": [ "message", "content" ] } ),
-        make_record( "12:04:02", "engine.frame", { "event_kind": "tool", "call_id": "c1", "tool": "shell",
+        make_record( "12:04:02", "engine.frame", { "event_kind": "tool_start", "call_id": "c1", "tool": "shell",
                                                    "raw": { "step_update": { "tool_info": { "command": "git push origin main" } } },
                                                    "text_at": [ "step_update", "tool_info", "command" ] } ),
         make_record( "12:04:03", "gate.deny", { "rule": "branch_lock", "tool": "shell", "call_id": "c1" } ),
     ]
     second = [
-        make_record( "12:04:04", "engine.frame", { "event_kind": "tool_done", "call_id": "c1", "raw": { "output": "denied" }, "text_at": [ "output" ] } ),
+        make_record( "12:04:04", "engine.frame", { "event_kind": "tool_end", "call_id": "c1", "raw": { "output": "denied" }, "text_at": [ "output" ] } ),
     ]
     second += [ make_record( "12:04:05", "engine.stderr", { "line": f"warning {number}" } ) for number in range( STDERR_LINES ) ]
     second += [
