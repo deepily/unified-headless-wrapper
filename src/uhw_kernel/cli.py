@@ -221,9 +221,9 @@ def watch_persona( arguments, out, err ):
 
 
 def run_kernel():
-    """Ensures: the kernel runs in this process (`uhw_kernel.__main__.main`) and its exit code is returned."""
+    """Ensures: the kernel starts and serves in this process (`uhw_kernel.__main__.run_service`), and its exit code is returned."""
     from uhw_kernel import __main__ as start
-    return start.main()
+    return start.run_service()
 
 
 PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "watch": watch_persona }

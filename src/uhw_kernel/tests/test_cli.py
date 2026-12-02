@@ -192,6 +192,28 @@ def test_kernel_run_hands_over_to_the_kernels_start_and_returns_its_exit_code():
     assert cli.main( [ "kernel", "run" ], kernel_runner=lambda: 78 ) == 78
 
 
+def test_kernel_run_starts_the_kernel_with_its_service_wired_not_the_bare_start( monkeypatch ):
+    from uhw_kernel import __main__ as start
+    calls = []
+    monkeypatch.setattr( start, "run_service", lambda: calls.append( "run_service" ) or 0 )
+    monkeypatch.setattr( start, "main", lambda **kwargs: calls.append( "bare main" ) or 0 )
+    assert cli.main( [ "kernel", "run" ] ) == 0 and calls == [ "run_service" ]
+
+
+def test_run_service_hands_main_the_home_and_both_entry_points():
+    from uhw_kernel import __main__ as start
+    seen  = {}
+    homes = []
+    def entry_points( home ):
+        homes.append( home )
+        return "prepare", "serve"
+    def fake_main( **kwargs ):
+        seen.update( kwargs )
+        return 7
+    assert start.run_service( start=fake_main, entry_points=entry_points ) == 7
+    assert seen == { "home": os.path.expanduser( "~" ), "prepare": "prepare", "serve": "serve" } and homes == [ os.path.expanduser( "~" ) ]
+
+
 def test_a_file_that_is_no_manifest_is_a_usage_mistake( tmp_path, monkeypatch ):
     monkeypatch.setenv( "LUPIN_KERNEL_SOCKET", str( tmp_path / "nothing.sock" ) )
     broken = tmp_path / "broken.yaml"

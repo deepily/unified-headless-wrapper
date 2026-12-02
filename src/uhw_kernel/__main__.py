@@ -398,7 +398,22 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     return 0
 
 
+def run_service( start=None, entry_points=None ):
+    """
+    Requires:
+        - start and entry_points are None (the real `main` and `kernel_service.build_entry_points`) or injected (testing)
+
+    Ensures:
+        - the kernel starts in the account's own home and, once `kernel.started` is written, serves until it is stopped:
+          `main` with the registry, socket and reattach step and the service loop wired, never the bare start
+        - returns `main`'s exit code
+    """
+    start        = main if start is None else start
+    entry_points = build_entry_points if entry_points is None else entry_points
+    home         = os.path.expanduser( "~" )
+    prepare, serve = entry_points( home )
+    return start( home=home, prepare=prepare, serve=serve )
+
+
 if __name__ == "__main__":
-    _home = os.path.expanduser( "~" )
-    _prepare, _serve = build_entry_points( _home )
-    sys.exit( main( home=_home, prepare=_prepare, serve=_serve ) )
+    sys.exit( run_service() )

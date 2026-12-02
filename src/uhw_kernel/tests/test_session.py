@@ -61,7 +61,7 @@ class Harness:
         identity = SessionIdentity( persona_id="a1b2c3d4", name="Alpha", manager_id="m0000001", engine="agy", model_requested=MODEL, is_new=is_new,
                                     conversation_id=conversation_id, on_resume_mismatch=on_resume_mismatch, environment=self.environment )
         self.ledger = Ledger( str( tmp_path / "inbox.json" ), ZONE )
-        self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ), ZONE )
+        self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ), ZONE, clock=FixedClock() )
         collaborators = SessionCollaborators( log=self.log, clock=FixedClock(), inbox=self.inbox, build_launch=self.build_launch, zone=ZONE,
                                               write_block=lambda manager_id, block, wakes: self.blocks.append( ( manager_id, block, wakes ) ),
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
@@ -81,7 +81,7 @@ class Harness:
         self.cards.append( card )
 
     def message( self, text, urgent=False, kind="voice" ):
-        return InboundMessage( "a1b2c3d4", f"n-{text}-{len( self.log.records )}", kind, "web" if kind == "voice" else None, text, urgent, time.time() )
+        return InboundMessage( "a1b2c3d4", f"n-{text}-{len( self.log.records )}", kind, "web" if kind == "voice" else None, text, urgent, FixedClock().time() )
 
 
 def last_pressure( harness ):
