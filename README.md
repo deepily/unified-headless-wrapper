@@ -38,12 +38,13 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**16 of 75 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after row 198).
+**17 of 76 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after row 198 and the builder's entry of 11:56).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (8 of 15 left)**
+**Owed to the builder now (9 of 16 left)**
 
 - [ ] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
+- [ ] **Row 206** · a session, then Rick · Pressure-6 on the real engine, which cannot pass before phase 5 as the plan places it (the builder recommends moving it there), and the names of the tests of phase 3's stop; **the one item of planning's that still blocks phase 3's stop**
 - [ ] **Row 199** · a session, then Rick · answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
