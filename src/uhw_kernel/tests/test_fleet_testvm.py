@@ -4,8 +4,10 @@ Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the mana
 Nothing here writes under lupin's checkout: the project is a scratch repository and the trees live under the test's own folder. No GPU is touched.
 The host is the unit tests' `Kit` with the two real parts swapped in: `worktree.create_worktree` and `launch.build_launch`.
 
-Capacity-6 is the row 198 restatement (host capacity spec, amendment of 2026-12-02): a cap of 384 MiB, the test's own allocator joined to
-the persona's scope through `systemd-run --user --scope`, the host's sampler running. The negative control runs only on a host with swap.
+Capacity-6 is the row 198 restatement (host capacity spec, amendment of 2026-12-02), its proof restated by row 206 the same day: a cap of
+384 MiB, the test's own allocator joined to the persona's scope through `systemd-run --user --scope`, the host's sampler and kill watch
+running; the proof is the kernel's own `session.oom_killed`, and the test never reads the scope's `memory.events`. The negative control
+runs only on a host with swap.
 """
 import asyncio
 import json
@@ -21,7 +23,7 @@ from uhw_kernel import launch
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.tests import memory_kill_test_shape as shape
 from uhw_kernel.tests.test_persona_host import Kit, run
-from uhw_kernel.persona_host import read_engine_version
+from uhw_kernel.persona_host import REAL_KILL_COUNTER_CALLS, read_engine_version
 from uhw_kernel.worktree import create_worktree
 
 pytestmark = pytest.mark.testvm
@@ -43,7 +45,8 @@ class RealKit( Kit ):
         subprocess.run( [ "git", "-C", str( main ), "add", "project.yaml" ], check=True )
         subprocess.run( [ "git", "-C", str( main ), "commit", "-q", "-m", "project file" ], check=True )
         super().__init__( tmp_path, timing=PRODUCTION_STOP, **kwargs )
-        self.host.read_cgroup_file = None                                  # the real files under /proc and /sys/fs/cgroup
+        self.host.read_cgroup_file   = None                                # the real files under /proc and /sys/fs/cgroup
+        self.host.kill_counter_calls = REAL_KILL_COUNTER_CALLS             # and the kill watch on the real `memory.events`
 
     def session_records( self, persona_id ):
         """Ensures: ( kind, data ) of every record in the persona's own log so far, oldest first."""
@@ -117,7 +120,8 @@ def run_allocator( command ):
 
 
 def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_told_and_the_row_survives( tmp_path ):
-    """Row 198 (host capacity spec, amendment of 2026-12-02): the cap is the test's, the allocation the test's own process, the sampler the host's."""
+    """Rows 198 and 206 (host capacity spec, amendments of 2026-12-02): the cap is the test's, the allocation the test's own process, the sampler
+    and the watch the host's; the kernel's `session.oom_killed` with `killer: cgroup`, written after the allocator began, is the proof."""
     assert shape.find_cap_fault( shape.CAP_BYTES ) is None
     async def go():
         kit = RealKit( tmp_path, use_scope=True, memory=EngineMemory( 2 * 1024 ** 3, shape.CAP_BYTES ) )
@@ -133,21 +137,22 @@ def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_tol
             shown = subprocess.run( [ "systemctl", "--user", "show", f"lupin-persona-{persona_id}.scope", "-p", "MemoryMax", "-p", "MemorySwapMax" ],
                                     capture_output=True, text=True ).stdout
             assert f"MemoryMax={shape.CAP_BYTES}" in shown and "MemorySwapMax=0" in shown
-            kills_before = shape.read_oom_kill_count( Path( row.cgroup_path, "memory.events" ).read_text() )
             stop    = asyncio.Event()
             sampler = asyncio.create_task( kit.host.run_memory_sampler( stop ) )
             await asyncio.sleep( 1 )                                              # the first pass has read the scope before the allocation
-            events_path = Path( row.cgroup_path, "memory.events" )
-            exit_code   = await asyncio.to_thread( run_allocator, shape.build_allocator_command( f"capacity-6-allocator-{persona_id}", row.cgroup_path ) )
-            kills_after = shape.read_oom_kill_count( events_path.read_text() ) if events_path.exists() else None
-            seconds     = kit.host.state.values[ "kernel host memory sample seconds" ]
-            deadline    = time.monotonic() + shape.RECORD_WAIT_PASSES * seconds + 2
-            while time.monotonic() < deadline and not any( kind == "session.oom_killed" for kind, _ in records ): await asyncio.sleep( 0.5 )
+            began     = len( records )                                            # the records written after the allocator began
+            started   = time.monotonic()
+            exit_code = await asyncio.to_thread( run_allocator, shape.build_allocator_command( f"capacity-6-allocator-{persona_id}", row.cgroup_path ) )
+            seconds   = kit.host.state.values[ "kernel host memory sample seconds" ]
+            deadline  = started + shape.RECORD_WAIT_PASSES * seconds
+            def find_kill_records(): return [ data for kind, data in records[ began: ] if kind == "session.oom_killed" ]
+            while time.monotonic() < deadline and not find_kill_records(): await asyncio.sleep( 0.1 )
+            told_after = time.monotonic() - started
             stop.set()
             await sampler
-            assert kills_after is not None, "the scope was gone before its memory.events could be read"
-            assert shape.is_kill_proved( exit_code, kills_before, kills_after ), ( exit_code, kills_before, kills_after )
-            assert any( kind == "session.oom_killed" for kind, _ in records ), f"no session.oom_killed within {shape.RECORD_WAIT_PASSES} sampler passes"
+            kill_records = find_kill_records()
+            print( f"allocator exit {exit_code}; session.oom_killed records {kill_records}; first within {told_after:.2f} s of the allocator's start" )
+            assert shape.is_kill_proved( exit_code, kill_records ), ( exit_code, kill_records, f"none within {shape.RECORD_WAIT_PASSES} sampler passes" )
             assert kit.registry.get_row( persona_id ) is not None
             swap = read_swap_total_bytes()
             if shape.is_control_applicable( swap ):

@@ -15,6 +15,7 @@ from uhw_kernel.capacity import ( GIBIBYTE, CgroupReader, HostConfig, HostPressu
                                   report_oom_kill, sum_committed_bytes )
 from uhw_kernel.config.configuration_tables import ConfigurationError, EngineMemory
 from uhw_kernel.launch_environment import build_launch_environment
+from uhw_kernel.memory_kill_watch import KillCount
 
 Row     = collections.namedtuple( "Row", "engine state" )
 Persona = collections.namedtuple( "Persona", "persona_id name manager_id state" )
@@ -117,13 +118,15 @@ def test_the_pressure_stall_reading_alone_can_cross_the_line():
     assert pressure.evaluate( 0, 10, host ) is False and not pressure.under_pressure
 
 
-def test_the_cgroup_reader_keeps_the_peak_and_counts_new_kills_and_skips_a_vanished_scope():
+def test_the_cgroup_reader_keeps_the_peak_reads_the_kill_count_and_skips_a_vanished_scope():
     files  = { "/s/memory.current": "1000", "/s/memory.stat": "anon 900\nfile 100\n", "/s/memory.events": "oom_kill 0\n" }
     reader = CgroupReader( "/s", read=lambda path: files.get( path ) )
     assert reader.sample() == ( 1000, 900, 1000, 0 )
     files[ "/s/memory.current" ] = "700"; files[ "/s/memory.events" ] = "oom_kill 1\n"
-    assert reader.sample() == ( 700, 900, 1000, 1 )                                        # peak kept here; one new kill
-    assert reader.sample() == ( 700, 900, 1000, 0 )
+    assert reader.sample() == ( 700, 900, 1000, 1 )                                        # peak kept here; the count as read
+    assert reader.sample() == ( 700, 900, 1000, 1 )                                        # the launch's KillCount, not the reader, knows it was told
+    files[ "/s/memory.events" ] = None
+    assert reader.sample() == ( 700, 900, 1000, None )                                     # a count that could not be read is None, never zero
     files[ "/s/memory.current" ] = None
     assert reader.sample() is None                                                         # scope gone: never reported at 0
 
@@ -159,8 +162,8 @@ def test_the_host_holds_no_default_for_any_setting():
 
 def test_capacity_3_a_kill_is_one_record_one_alert_block_and_one_card():
     reader  = CgroupReader( "/s", read={ "/s/memory.current": "8000", "/s/memory.events": "oom_kill 1\n", "/s/memory.stat": "anon 7000\n" }.get )
-    current, _, peak, new_kills = reader.sample()
-    assert new_kills == 1
+    current, _, peak, count = reader.sample()
+    assert KillCount().find_new_kills( count ) == 1
     sink    = Sink()
     persona = Persona( "a1b2c3d4", "Cass", "e5f6a7b8", "idle" )
     fields  = build_oom_killed_record( current, peak, 8 * GIBIBYTE, slice_bound=False )

@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 from pathlib import Path
@@ -26,7 +27,8 @@ from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
 from uhw_kernel.lifecycle import DescriptorStore
 from uhw_kernel.manifest import write_rendered_manifest
-from uhw_kernel.persona_host import PersonaHost
+from uhw_kernel.memory_kill_watch import read_oom_kill_count
+from uhw_kernel.persona_host import KillCounterCalls, PersonaHost
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session import PressureSettings, SessionSettings
 from uhw_kernel.session_log import CATALOGUE, LogSettings
@@ -52,6 +54,34 @@ def build_session_settings():
                             stderr_lines_per_minute=600, pressure=pressure )
 
 
+class FakeKillCounter:
+    """The kill watch's file calls on the Kit's stand-in files: a descriptor is the scope's path, and a change is signalled by the test."""
+
+    def __init__( self, files ):
+        self.files   = files
+        self.changed = threading.Event()
+        self.opened  = []
+        self.closed  = []
+        self.calls   = KillCounterCalls( self.open_counter, self.wait_for_change, self.read_count, self.closed.append )
+
+    def open_counter( self, scope_path ):
+        if f"{scope_path}/memory.events" not in self.files: return None
+        self.opened.append( scope_path )
+        return scope_path
+
+    def wait_for_change( self, descriptor, timeout_milliseconds ):
+        if not self.changed.wait( timeout_milliseconds / 1000 ): return False
+        self.changed.clear()
+        return True
+
+    def read_count( self, descriptor ):
+        text = self.files.get( f"{descriptor}/memory.events" )
+        return None if text is None else read_oom_kill_count( text )
+
+    def signal_change( self ):
+        self.changed.set()
+
+
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
@@ -60,6 +90,7 @@ class Kit:
         self.records       = []
         self.versions_read = []
         self.cgroup_files  = {}
+        self.kill_counter  = FakeKillCounter( self.cgroup_files )
         self.cards         = []
         self.sent          = []
         self.trees         = []
@@ -78,7 +109,7 @@ class Kit:
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
-                                          read_cgroup_file=self.cgroup_files.get,
+                                          read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True }
@@ -217,6 +248,108 @@ def test_capacity_6_the_sampler_reads_each_running_scope_logs_a_sample_and_tells
             assert killed == { "last_current_bytes": 100 * MEBIBYTE, "peak_bytes": 150 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "slice_bound": False, "killer": "cgroup" }
             assert len( [ kind for kind, data in records if kind == "memory.sample" ] ) == 1          # one per `kernel host memory log minutes`
             assert len( kit.cards ) == 1 and kit.registry.get_row( persona_id ).state != "closed"
+            await kit.stop_all()
+    run( go() )
+
+
+async def build_kill_rig( kit, client ):
+    """Ensures: a spawned persona whose row has gained its scope (the watch begun) and a spy on the persona's records; returns ( persona_id, scope, records )."""
+    persona_id = await kit.spawn( client )
+    await kit.finish()
+    scope = put_scope( kit, persona_id, 100 * MEBIBYTE, 0, peak=150 * MEBIBYTE )
+    records, write = [], kit.host.write_persona_record
+    kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
+    log, append = kit.host.logs[ persona_id ], kit.host.logs[ persona_id ].append
+    log.append = lambda kind, data, turn_id=None, durable=False: ( kind == "session.exited" and records.append( ( kind, data ) ), append( kind, data, turn_id, durable ) )[ 1 ]
+    await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+    return persona_id, scope, records
+
+
+def kills_told( records ): return [ data for kind, data in records if kind == "session.oom_killed" ]
+
+
+async def end_engine( kit, persona_id, records ):
+    """Ensures: the persona's engine is killed by SIGKILL from outside the kernel, as the cap kills it, and its end is recorded."""
+    kit.host.sessions[ persona_id ].process.kill()
+    await wait_until( lambda: any( kind == "session.exited" for kind, data in records ) )
+
+
+def test_capacity_3_a_rise_the_watch_reads_is_told_once_and_neither_the_engines_end_nor_the_sampler_tells_it_again( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records = await build_kill_rig( kit, client )
+            assert kit.kill_counter.opened == [ scope ]
+            assert await kit.host.sample_memory() == [ persona_id ]                  # the last sample before the kill
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "oom 1\noom_kill 1\n"
+            kit.kill_counter.signal_change()
+            await wait_until( lambda: len( kills_told( records ) ) == 1 )
+            assert kills_told( records ) == [ { "last_current_bytes": 100 * MEBIBYTE, "peak_bytes": 150 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE,
+                                                "slice_bound": False, "killer": "cgroup" } ]
+            await end_engine( kit, persona_id, records )
+            await kit.host.sample_memory()
+            assert len( kills_told( records ) ) == 1 and len( kit.cards ) == 1 and kit.registry.get_row( persona_id ).state != "closed"
+            await kit.stop_all()
+            await wait_until( lambda: kit.kill_counter.closed == [ scope ] )      # a stopped persona's watch ends and lets the file go
+    run( go() )
+
+
+def test_capacity_3_a_rise_first_read_at_the_engines_end_is_told( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records = await build_kill_rig( kit, client )
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "oom 1\noom_kill 1\n"   # no change signalled: the watch never reads it
+            await end_engine( kit, persona_id, records )
+            assert kills_told( records ) == [ { "last_current_bytes": None, "peak_bytes": None, "cap_bytes": 400 * MEBIBYTE,
+                                                "slice_bound": False, "killer": "cgroup" } ]         # no sample came before the kill
+            await kit.host.sample_memory()
+            assert len( kills_told( records ) ) == 1 and len( kit.cards ) == 1
+            await kit.stop_all()
+    run( go() )
+
+
+def test_capacity_3_a_scope_gone_before_any_reading_tells_no_kill_and_the_engines_end_is_an_exit_by_its_signal( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            scope = put_scope( kit, persona_id, 100 * MEBIBYTE, 0 )
+            for name in ( "memory.current", "memory.stat", "memory.events" ): del kit.cgroup_files[ f"{scope}/{name}" ]
+            records, write = [], kit.host.write_persona_record
+            kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
+            log, append = kit.host.logs[ persona_id ], kit.host.logs[ persona_id ].append
+            log.append = lambda kind, data, turn_id=None, durable=False: ( records.append( ( kind, data ) ), append( kind, data, turn_id, durable ) )[ 1 ]
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+            assert kit.registry.get_row( persona_id ).cgroup_path == scope and kit.kill_counter.opened == []   # a file it cannot open: no watch, no fault
+            await end_engine( kit, persona_id, records )
+            assert await kit.host.sample_memory() == []
+            assert kills_told( records ) == [] and kit.cards == []
+            assert [ data for kind, data in records if kind == "session.exited" ] == [ { "code": None, "signal": 9, "expected": False } ]
+            assert not any( kind == "session.oom_killed" for kind, data in kit.records )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_capacity_3_a_second_launch_of_the_same_persona_counts_its_kills_from_zero( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records = await build_kill_rig( kit, client )
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "oom_kill 1\n"
+            kit.kill_counter.signal_change()
+            await wait_until( lambda: len( kills_told( records ) ) == 1 )
+            first = kit.host.sessions[ persona_id ].process
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "test" )               # a new engine in a new scope of the same name
+            assert kit.host.sessions[ persona_id ].process is not first
+            put_scope( kit, persona_id, 100 * MEBIBYTE, 0 )
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+            await wait_until( lambda: kit.kill_counter.opened == [ scope, scope ] )
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "oom_kill 1\n"                      # the new scope's first kill: 1, as the first scope's was
+            kit.kill_counter.signal_change()
+            await wait_until( lambda: len( kills_told( records ) ) == 2 )
+            assert len( kit.cards ) == 2
             await kit.stop_all()
     run( go() )
 

@@ -1,7 +1,7 @@
 import unittest
 
 from uhw_kernel.tests.memory_kill_test_shape import ( ALLOCATION_BYTES, CAP_BYTES, MEBIBYTE, build_allocator_command, describe_control_not_applicable,
-                                     find_cap_fault, is_control_applicable, is_kill_proved, read_oom_kill_count )
+                                                     find_cap_fault, is_control_applicable, is_kill_proved )
 
 SCOPE = "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/lupin.slice/lupin-personas.slice/lupin-persona-p1.scope"
 
@@ -35,15 +35,16 @@ class TheAllocator( unittest.TestCase ):
 
 class TheKill( unittest.TestCase ):
 
-    def test_the_count_is_read_from_memory_events( self ):
-        self.assertEqual( read_oom_kill_count( "low 0\nhigh 0\nmax 41\noom 2\noom_kill 2\noom_group_kill 0\n" ), 2 )
-        self.assertEqual( read_oom_kill_count( "low 0\n" ), 0 )
+    RECORD = { "last_current_bytes": 398000000, "peak_bytes": 402653184, "cap_bytes": 402653184, "slice_bound": False, "killer": "cgroup" }
 
-    def test_one_kill_or_two_proves_it_and_a_surviving_allocator_does_not( self ):
-        self.assertTrue( is_kill_proved( 137, 0, 1 ) )
-        self.assertTrue( is_kill_proved( 137, 0, 2 ) )      # the engine died with the allocator: measured under 384 MiB
-        self.assertFalse( is_kill_proved( 0, 0, 0 ) )
-        self.assertFalse( is_kill_proved( 137, 1, 1 ) )     # a kill, but not one the scope counted after the allocator began
+    def test_the_kernels_record_of_a_kill_by_the_cap_proves_it( self ):
+        self.assertTrue( is_kill_proved( 137, [ self.RECORD ] ) )
+        self.assertTrue( is_kill_proved( 137, [ self.RECORD, self.RECORD ] ) )      # the engine died with the allocator: measured under 384 MiB
+
+    def test_no_record_a_surviving_allocator_or_another_killer_does_not( self ):
+        self.assertFalse( is_kill_proved( 137, [] ) )                               # killed, and the kernel never said so: the failure of 12:53
+        self.assertFalse( is_kill_proved( 0, [ self.RECORD ] ) )
+        self.assertFalse( is_kill_proved( 137, [ dict( self.RECORD, killer="oomd" ) ] ) )
 
 
 class TheControl( unittest.TestCase ):

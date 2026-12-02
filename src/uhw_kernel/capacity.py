@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 
 from uhw_kernel.config.kernel_settings import requires_every_safeguard
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
+from uhw_kernel.memory_kill_watch import read_oom_kill_count
 
 GIBIBYTE = 1024 ** 3
 PRESSURE_STALL_LIMIT = 25      # `some avg60` of the pressure-stall file, in percent: the spec's fixed number, not a setting
@@ -202,10 +203,9 @@ class CgroupReader:
         Requires:
             - scope_path is the persona's scope folder; read is None or a function path -> text or None
         """
-        self.path           = scope_path
-        self.read           = read or self._read_file
-        self.peak           = 0
-        self.oom_kills_seen = 0
+        self.path = scope_path
+        self.read = read or self._read_file
+        self.peak = 0
 
     @staticmethod
     def _read_file( path ):
@@ -225,10 +225,12 @@ class CgroupReader:
 
     def sample( self ):
         """
-        One sample: ( current, anon, peak, new_oom_kills ); the peak is kept here where the kernel lacks memory.peak.
+        One sample: ( current, anon, peak, oom_kill_count ); the peak is kept here where the kernel lacks memory.peak.
 
         Ensures:
             - returns None when the scope has vanished mid-pass: skipped, never reported at zero
+            - the kill count is the scope's `oom_kill` as read, or None when `memory.events` could not be read; the kills already
+              told are counted by the launch's `memory_kill_watch.KillCount`, not here (row 206)
         """
         current_text = self.read( f"{self.path}/memory.current" )
         if current_text is None: return None
@@ -236,9 +238,9 @@ class CgroupReader:
         anon      = self._find_stat_value( self.read( f"{self.path}/memory.stat" ), "anon" )
         peak_text = self.read( f"{self.path}/memory.peak" )
         self.peak = int( peak_text ) if peak_text is not None else max( self.peak, current )
-        kills     = self._find_stat_value( self.read( f"{self.path}/memory.events" ), "oom_kill" ) or 0
-        new_kills, self.oom_kills_seen = max( 0, kills - self.oom_kills_seen ), kills
-        return current, anon, self.peak, new_kills
+        events    = self.read( f"{self.path}/memory.events" )
+        kills     = None if events is None else read_oom_kill_count( events )
+        return current, anon, self.peak, kills
 
 
 # ---------------------------------------------------------------- launch composition
@@ -277,8 +279,8 @@ def decide_uncapped_disposition( host_class, reason ):
 
 def build_oom_killed_record( last_current_bytes, peak_bytes, cap_bytes, slice_bound, killer="cgroup" ):
     """
-    The fields of `session.oom_killed` (log spec catalogue; host capacity spec, Section 8). Phase 3's sampler calls this
-    when `CgroupReader.sample` reports a new kill.
+    The fields of `session.oom_killed` (log spec catalogue; host capacity spec, Section 8). The persona host calls this
+    when any of the three readers of row 206 (the watch, the engine's end, the sampler) is the first to read a rise.
 
     Requires:
         - the three byte counts are those of the persona's last sample; slice_bound is True when the slice, not the

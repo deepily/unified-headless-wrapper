@@ -99,20 +99,25 @@ class SessionCollaborators:
     get_rider:          optional `() -> dict | None`, the rider (`prepend`, `append`, `rider_version`) of the next envelope
     send_receipt:       optional `( messages )` (may be a coroutine), the receipt that follows the ledger and the log's sync
     request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
+    read_kills_at_engine_end: optional `( process )`, called the instant that engine process has ended: reads its scope's
+                        `memory.events` once, by path, and tells a rise no other reader told (host capacity spec, row 206)
+    is_kill_told:       optional `( process ) -> bool`, whether a memory kill of that process's launch has been told
     """
-    log                : object
-    clock              : object
-    inbox              : object
-    build_launch       : object
-    zone               : object
-    write_block        : object
-    post_card          : object
-    write_record       : object
-    write_row          : object
-    post_alert         : object
-    get_rider          : object = None
-    send_receipt       : object = None
-    request_respin     : object = None
+    log                      : object
+    clock                    : object
+    inbox                    : object
+    build_launch             : object
+    zone                     : object
+    write_block              : object
+    post_card                : object
+    write_record             : object
+    write_row                : object
+    post_alert               : object
+    get_rider                : object = None
+    send_receipt             : object = None
+    request_respin           : object = None
+    read_kills_at_engine_end : object = None
+    is_kill_told             : object = None
 
 
 def compute_occupancy( usage ):
@@ -459,8 +464,10 @@ class Session:
             self.stderr_dropped = 0
 
     async def watch_process( self, process, pumps ):
-        """Waits for the process and both pumps; then marks the launch's exit and handles an exit nobody asked for."""
+        """Waits for the process and both pumps; then marks the launch's exit and handles an exit nobody asked for. The scope's
+        kill count is read the instant the process has ended, before the pumps drain: the scope may be gone a second later."""
         await process.wait()
+        if self.collab.read_kills_at_engine_end is not None: self.collab.read_kills_at_engine_end( process )
         await asyncio.gather( *pumps, return_exceptions=True )
         if process is not self.process: return
         self.exited, self.exit_code = True, process.returncode
@@ -485,7 +492,8 @@ class Session:
         crashed = in_turn and not self.last_result_frame
         await self.record_exit( False )
         if crashed:
-            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": False, "in_turn": True,
+            oom_killed = self.collab.is_kill_told is not None and self.collab.is_kill_told( self.process )     # told by the time the crash is recorded
+            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
             now         = self.collab.clock.time()
