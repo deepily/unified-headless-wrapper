@@ -41,8 +41,8 @@ from uhw_kernel.credential_invariants import KernelRefused, check_credential_inv
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
-from uhw_kernel.lupin_client import REQUEST_TIMEOUT_SECONDS, LupinRefused, read_approver_accounts
-from uhw_kernel.lupin_connection import load_lupin_connection, read_lupin_key
+from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreachable, read_approver_accounts
+from uhw_kernel.lupin_connection import LUPIN_KEY_FILE, load_lupin_connection, read_lupin_key, read_start_request_timeout
 from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_refusal_text, get_settings_block, read_launch_words,
                                     read_lupin_root )
 from uhw_kernel.session import PressureSettings, SessionSettings
@@ -55,8 +55,19 @@ KNOWN_ROLES    = ( "chief_of_staff", "manager", "steward", "author", "implemente
 INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "credential.modes" )
 
 
-class StartRefused( Exception ):
-    """The start ends with exit code 78; the text is what the operator reads on standard error."""
+class StartEnded( Exception ):
+    """The start ends here; `exit_code` is the code and the text is what the operator reads on standard error."""
+    exit_code = EXIT_CONFIGURATION_REFUSED
+
+
+class StartRefused( StartEnded ):
+    """A refusal: exit code 78, which the unit never retries."""
+    exit_code = EXIT_CONFIGURATION_REFUSED
+
+
+class StartFailed( StartEnded ):
+    """No usable answer from Lupin: exit code 1, which the unit retries (five starts, five seconds apart)."""
+    exit_code = EXIT_START_FAILED
 
 
 @dataclass
@@ -230,19 +241,20 @@ def build_settings_reader( environment, root, words, reset_singleton=False ):
 
 
 def run_start_checks( environment, home, open_url=None, run=subprocess.run, group_names=None, memory_path="/proc/meminfo",
-                      reset_singleton=False, lupin_timeout_seconds=REQUEST_TIMEOUT_SECONDS ):
+                      reset_singleton=False ):
     """
     Every refusal of the start, in order. Nothing on disk changes.
 
     Requires:
         - environment maps variable names to values; home is the kernel's account's home folder
-        - open_url, run, group_names, memory_path, reset_singleton and lupin_timeout_seconds are for tests
+        - open_url, run, group_names, memory_path and reset_singleton are for tests
 
     Ensures:
         - returns a StartState when no check refuses
 
     Raises:
-        - StartRefused with the sentence to print: the variables' sentence for the root and the launch variable; lupin's for
+        - StartFailed (exit code 1) with the client's sentence when Lupin is unreachable or does not answer in time
+        - StartRefused (exit code 78) with the sentence to print: the variables' sentence for the root and the launch variable; lupin's for
           a reader that cannot be built; the kernel's sentence and the setting's splainer line for a refused setting;
           the client's for a Lupin that does not answer; the credential check's; the account's
     """
@@ -265,6 +277,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
         account_settings  = load_account_settings( pairs )
         connection        = load_lupin_connection( pairs )
         key               = read_lupin_key( connection )
+        start_timeout     = read_start_request_timeout( pairs )
         owner_path        = get_required_value( pairs, LUPIN_OWNER_FILE )
         try:
             owner_address = read_owner_address( owner_path )
@@ -273,10 +286,15 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     except ConfigurationError as error:
         raise StartRefused( build_refusal_text( error, lines ) ) from None
     try:
-        kwargs = { "timeout_seconds": lupin_timeout_seconds, **( {} if open_url is None else { "open_url": open_url } ) }
-        approver_accounts = read_approver_accounts( connection.url, key, **kwargs )
+        kwargs = {} if open_url is None else { "open_url": open_url }
+        approver_accounts = read_approver_accounts( connection.url, key, pairs[ LUPIN_KEY_FILE ].strip(), start_timeout, **kwargs )
+    except LupinUnreachable as failure:
+        raise StartFailed( str( failure ) ) from None
+    except LupinRefused as refusal:
+        raise StartRefused( str( refusal ) ) from None
+    try:
         check_credential_invariants( home, connection.key_file, approver_accounts )
-    except ( LupinRefused, KernelRefused ) as refusal:
+    except KernelRefused as refusal:
         raise StartRefused( str( refusal ) ) from None
     privileged = detect_privileged_account( run, group_names )
     if privileged and requires_every_safeguard( values[ "kernel host class" ] ):
@@ -355,7 +373,8 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
           when given, is called with the state and the fields written; `checks` go to `run_start_checks` (tests)
 
     Ensures:
-        - returns 78 after one sentence on standard error for any refusal; nothing on disk has changed
+        - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
+          on disk has changed
         - otherwise writes `kernel.started`, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
@@ -363,9 +382,9 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     stderr      = sys.stderr if stderr is None else stderr
     try:
         state = run_start_checks( environment, home, **checks )
-    except StartRefused as refusal:
-        print( str( refusal ), file=stderr )
-        return EXIT_CONFIGURATION_REFUSED
+    except StartEnded as ended:
+        print( str( ended ), file=stderr )
+        return ended.exit_code
     records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
     fields  = asyncio.run( write_started( state, home, { "slice_bound": bind( state.runtime.host_config.budget_bytes ) }, records ) )
     if serve is not None: serve( state, fields )

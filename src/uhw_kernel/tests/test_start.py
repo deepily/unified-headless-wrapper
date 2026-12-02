@@ -161,43 +161,69 @@ def test_credential_1_each_credential_fault_stops_the_start_with_its_sentence( t
 
 # ---- Lupin-request-1 ------------------------------------------------------------------------------------------------
 
-def test_lupin_request_1_a_fake_lupin_answers_200_then_401_then_a_closed_port_then_a_timeout( tmp_path ):
-    sentences = []
+def test_lupin_request_1_a_fake_lupin_answers_200_then_401_then_a_closed_port_then_no_answer_in_time_and_the_start_exits_0_78_1_1( tmp_path ):
+    codes, errors = [], []
+
+    def start_on( work, url, edits=None ):
+        root   = build_start_root( work, url, edits=edits )
+        output = []
+        codes.append( main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=output.append, flush=lambda: None ),
+                            bind=lambda budget: False, **build_account_arguments(), **build_check_arguments() ) )
+        errors.append( "".join( output ).strip() )
+        return root
+
     with FakeLupin( "ok" ) as lupin:
-        root = build_start_root( tmp_path / "a", lupin.url )
-        assert main( root[ "environment" ], root[ "home" ], bind=lambda budget: False, **build_account_arguments(), **build_check_arguments() ) == 0
+        start_on( tmp_path / "a", lupin.url )
     with FakeLupin( "unauthorized" ) as lupin:
-        root = build_start_root( tmp_path / "b", lupin.url )
-        sentences.append( refusal_of( root ) )
+        root = start_on( tmp_path / "b", lupin.url )
+        url  = lupin.url
     with FakeLupin( "ok" ) as lupin:
         closed = lupin.url
-    root = build_start_root( tmp_path / "c", closed )                                          # the port is closed once the server is gone
-    sentences.append( refusal_of( root ) )
-    with FakeLupin( "slow", slow_seconds=1.0 ) as lupin:
-        root = build_start_root( tmp_path / "d", lupin.url )
-        sentences.append( refusal_of( root, lupin_timeout_seconds=0.2 ) )
-    assert sentences[ 0 ].endswith( "answered 401 to GET /api/tasks/approval-settings" )
-    assert sentences[ 1 ].endswith( "is unreachable: ConnectionRefusedError" )
-    assert sentences[ 2 ].endswith( "did not answer within 0.2 seconds" )
-    assert all( sentence.startswith( "Lupin at http://127.0.0.1:" ) for sentence in sentences )
-    assert "k" * 72 not in "".join( sentences )
+    start_on( tmp_path / "c", closed )                                                      # the port is closed once the server is gone
+    with FakeLupin( "slow", slow_seconds=2.5 ) as lupin:
+        start_on( tmp_path / "d", lupin.url, edits={ "kernel lupin start request timeout seconds": "1" } )
+        slow = lupin.url
+    assert codes == [ 0, 78, 1, 1 ]
+    assert errors[ 0 ] == ""
+    assert errors[ 1 ] == f"Lupin at {url} answered 401 to GET /api/tasks/approval-settings: the key in {root[ 'key_file' ]} is not admitted"
+    assert errors[ 2 ] == f"Lupin at {closed} is unreachable: ConnectionRefusedError"
+    assert errors[ 3 ] == f"Lupin at {slow} did not answer within 1 seconds"
+    assert "k" * 72 not in "".join( errors )
 
 
-def test_lupin_request_1_the_exit_code_is_78_each_time_and_the_start_is_not_retried( tmp_path ):
+def test_lupin_request_1_nothing_is_written_when_the_start_fails_and_the_request_is_not_repeated( tmp_path ):
     with FakeLupin( "unauthorized" ) as lupin:
-        root   = build_start_root( tmp_path, lupin.url )
-        errors = []
-        code   = main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=errors.append, flush=lambda: None ),
-                       bind=lambda budget: False, **build_account_arguments(), **build_check_arguments() )
-        assert code == 78 and "answered 401" in "".join( errors )
-        assert len( lupin.requests ) == 1                                                       # one request, no retry
+        root = build_start_root( tmp_path, lupin.url )
+        main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=lambda text: None, flush=lambda: None ), bind=lambda budget: False,
+              **build_account_arguments(), **build_check_arguments() )
+        assert len( lupin.requests ) == 1
         assert not ( Path( root[ "home" ] ) / ".lupin/kernel" ).exists()
 
 
-@pytest.mark.parametrize( "mode", [ "error", "empty" ] )
-def test_a_500_and_a_200_with_no_approver_map_are_refusals_too( tmp_path, mode ):
+@pytest.mark.parametrize( "mode, code", [ ( "forbidden", 78 ), ( "error", 78 ), ( "empty", 78 ), ( "flat", 78 ), ( "cut", 1 ), ( "garbage", 1 ) ] )
+def test_a_403_a_500_and_a_200_with_no_map_are_refusals_and_a_cut_or_broken_answer_is_a_failure_that_is_retried( tmp_path, mode, code ):
     with FakeLupin( mode ) as lupin:
-        assert refusal_of( build_start_root( tmp_path, lupin.url ) ).startswith( "Lupin at " )
+        root   = build_start_root( tmp_path, lupin.url )
+        output = []
+        assert main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=output.append, flush=lambda: None ), bind=lambda budget: False,
+                     **build_account_arguments(), **build_check_arguments() ) == code
+        assert "".join( output ).startswith( "Lupin at " )
+
+
+def test_a_service_login_on_lupins_real_shaped_approver_map_refuses_the_start_with_the_credential_sentence( tmp_path ):
+    with FakeLupin( approver_accounts={ "service@example.org": "chief_of_staff", "owner@example.org": "owner" } ) as lupin:
+        assert refusal_of( build_start_root( tmp_path, lupin.url ) ) == "service login on the approver map: ['service@example.org']"
+
+
+def test_the_timeout_setting_is_required_and_bounded_and_a_refusal_names_it_with_its_splainer_line( tmp_path ):
+    with FakeLupin() as lupin:
+        for edits, reason in ( ( { "kernel lupin start request timeout seconds": None }, "missing: the key is required" ),
+                               ( { "kernel lupin start request timeout seconds": "0" }, "below 1: '0'" ),
+                               ( { "kernel lupin start request timeout seconds": "61" }, "above 60: '61'" ),
+                               ( { "kernel lupin start request timeout seconds": "ten" }, "not a whole number: 'ten'" ) ):
+            sentence = refusal_of( build_start_root( tmp_path / reason[ :4 ], lupin.url, edits=edits ) )
+            assert sentence.startswith( f"kernel lupin start request timeout seconds: {reason}\n'Splainer says: [kernel lupin start request timeout seconds] = " )
+        assert lupin.requests == []
 
 
 # ---- the account's privilege ------------------------------------------------------------------------------------------

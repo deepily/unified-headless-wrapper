@@ -13,6 +13,10 @@ LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
 BLOCK_WORD     = "Lupin:+Testing"
 LAUNCH_VALUE   = f"config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id={BLOCK_WORD}"
 OWNER_ADDRESS  = "owner@example.org"
+TIMEOUT_NAME   = "kernel lupin start request timeout seconds"
+TIMEOUT_LINE   = ( f"{TIMEOUT_NAME} = How long, in seconds, the kernel waits at its start for Lupin's answer to its first request, GET /api/tasks/approval-settings. "
+                   "With no answer in that time the start fails with exit code 1 and the service manager starts the kernel again. Required. "
+                   "A whole number from 1 to 60. Read at the kernel's start." )
 
 
 def replace_setting( text, name, value ):
@@ -26,6 +30,23 @@ def replace_setting( text, name, value ):
     pattern = re.compile( rf"^{re.escape( name )}[ \t]*=.*\n?", re.MULTILINE )
     if value is None: return pattern.sub( "", text )
     return pattern.sub( lambda match: f"{name} = {value}\n", text )
+
+
+def add_missing_timeout_setting( ini, splainer ):
+    """
+    Requires:
+        - ini and splainer are the texts of lupin's two settings files
+
+    Ensures:
+        - returns both texts; where lupin's files do not yet carry `kernel lupin start request timeout seconds` (planning's row 190:
+          lupin's implementer adds it, then a deploy), the copy gets it with its starting value, 10, in the baseline block, and
+          the splainer its line of the amendment; texts that carry it are returned as they are
+    """
+    if not re.search( rf"^{re.escape( TIMEOUT_NAME )}[ \t]*=", ini, re.MULTILINE ):
+        ini = re.sub( r"^(\[Lupin: Baseline\]\n)", lambda match: match.group( 1 ) + f"{TIMEOUT_NAME} = 10\n", ini, count=1, flags=re.MULTILINE )
+    if not re.search( rf"^{re.escape( TIMEOUT_NAME )}[ \t]*=", splainer, re.MULTILINE ):
+        splainer = splainer.replace( "[default]\n", "[default]\n" + TIMEOUT_LINE + "\n", 1 )
+    return ini, splainer
 
 
 def read_real_settings():
@@ -54,7 +75,7 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
     owner_file.write_text( owner_text + "\n" )
     ( home / ".lupin/config" ).write_text( "[lupin]\nemail = service@example.org\n" )
     os.chmod( home / ".lupin", 0o750 ); os.chmod( home / ".lupin/config", 0o640 ); os.chmod( key_file, key_mode )
-    ini, splainer = read_real_settings()
+    ini, splainer = add_missing_timeout_setting( *read_real_settings() )
     settings      = { "kernel lupin url": url, "kernel lupin key file": str( key_file ), "kernel lupin owner file": str( owner_file ), **edits }
     for name, value in settings.items():
         ini = replace_setting( ini, name, value )

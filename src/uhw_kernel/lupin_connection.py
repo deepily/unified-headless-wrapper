@@ -83,3 +83,32 @@ def read_lupin_key( connection ):
     if not all( character.isprintable() and not character.isspace() for character in key ):
         raise ConfigurationError( LUPIN_KEY_FILE, f"{connection.key_file} holds white space or a control character inside the key" )
     return key
+
+
+# ---- added by the Phase 1 spec's amendment of 2026-12-01 (row 188): the third setting of this module's family ----
+
+START_REQUEST_TIMEOUT = "kernel lupin start request timeout seconds"
+START_REQUEST_LEAST   = 1
+START_REQUEST_MOST    = 60
+
+
+def read_start_request_timeout( pairs ):
+    """
+    Requires:
+        - pairs maps every kernel setting to its text
+
+    Ensures:
+        - returns `kernel lupin start request timeout seconds` as a whole number from 1 to 60
+
+    Raises:
+        - ConfigurationError, naming the setting, when it is absent, blank, not a whole number, or outside 1 to 60
+    """
+    value = get_required_value( pairs, START_REQUEST_TIMEOUT ).strip()
+    if value == "":
+        raise ConfigurationError( START_REQUEST_TIMEOUT, "blank: the key is required" )
+    if not value.isascii() or not value.isdigit():
+        raise ConfigurationError( START_REQUEST_TIMEOUT, f"not a whole number: {value!r}" )
+    number = int( value )
+    if number < START_REQUEST_LEAST: raise ConfigurationError( START_REQUEST_TIMEOUT, f"below {START_REQUEST_LEAST}: {value!r}" )
+    if number > START_REQUEST_MOST:  raise ConfigurationError( START_REQUEST_TIMEOUT, f"above {START_REQUEST_MOST}: {value!r}" )
+    return number

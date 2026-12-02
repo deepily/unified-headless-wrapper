@@ -127,5 +127,25 @@ class ReadLupinKeyTest( unittest.TestCase ):
         self.assertNotIn( "secret", str( refusal ) )
 
 
+class TestStartRequestTimeout( unittest.TestCase ):
+    """The third setting of this module's family (the Phase 1 spec's amendment of 2026-12-01, row 188)."""
+
+    def test_the_setting_is_a_whole_number_from_1_to_60_and_is_returned_as_one( self ):
+        from uhw_kernel.lupin_connection import START_REQUEST_TIMEOUT, read_start_request_timeout
+        for text, expected in ( ( "1", 1 ), ( "10", 10 ), ( " 60 ", 60 ), ( "007", 7 ) ):
+            self.assertEqual( read_start_request_timeout( { START_REQUEST_TIMEOUT: text } ), expected )
+
+    def test_an_absent_blank_non_numeric_or_out_of_range_value_is_refused_by_the_settings_name( self ):
+        from uhw_kernel.lupin_connection import START_REQUEST_TIMEOUT, read_start_request_timeout
+        cases = ( ( None, "missing: the key is required" ), ( "", "blank: the key is required" ), ( "  ", "blank: the key is required" ),
+                  ( "0", "below 1: '0'" ), ( "61", "above 60: '61'" ), ( "-5", "not a whole number: '-5'" ), ( "1.5", "not a whole number: '1.5'" ),
+                  ( "ten", "not a whole number: 'ten'" ), ( "١٠", "not a whole number: '١٠'" ) )
+        for text, reason in cases:
+            pairs = {} if text is None else { START_REQUEST_TIMEOUT: text }
+            with self.assertRaises( ConfigurationError ) as caught: read_start_request_timeout( pairs )
+            self.assertEqual( ( caught.exception.key, caught.exception.reason ), ( START_REQUEST_TIMEOUT, reason ) )
+
+
 if __name__ == "__main__":
     unittest.main()
+

@@ -25,17 +25,30 @@ REAL_ENVIRONMENT = { "LUPIN_ROOT": LUPIN_CHECKOUT, "LUPIN_CONFIG_MGR_CLI_ARGS": 
 CAPTURES         = Path( __file__ ).resolve().parents[ 3 ] / "src" / "captures"
 
 
+def require_lupin_row_190_deployed():
+    """
+    Ensures:
+        - fails, never skips, with the reason when lupin's deployed settings do not carry `kernel lupin start request timeout
+          seconds` yet: until planning's row 190 is deployed a start on the real files refuses for that setting
+    """
+    settings = ( Path( LUPIN_CHECKOUT ) / "src/conf/lupin-app.ini" ).read_text( encoding="utf-8" )
+    assert "kernel lupin start request timeout seconds" in settings, "refuses until lupin row 190 is deployed: the setting is not in lupin's settings file yet"
+
+
 def start_on_the_real_files():
     """Ensures: the StartState of a start on lupin's real settings, the real key and port 8000; no disk change."""
+    require_lupin_row_190_deployed()
     return run_start_checks( REAL_ENVIRONMENT, os.path.expanduser( "~" ), reset_singleton=True )
 
 
 def test_connection_1_the_first_request_to_port_8000_is_admitted():
     state = start_on_the_real_files()
     assert state.connection.url == "http://localhost:8000" and isinstance( state.approver_accounts, dict )
+    assert all( "@" in login for login in state.approver_accounts )                         # the keys are logins, as Lupin's real answer has them
 
 
 def test_settings_4_the_kernel_starts_on_lupins_real_settings_under_the_testing_block():
+    """Refuses until lupin row 190 is deployed: the start reads `kernel lupin start request timeout seconds`."""
     state = start_on_the_real_files()
     assert state.settings_block == "Lupin: Testing" and state.values[ "kernel host class" ] == "test"
     check = CAPTURES / "t15_kernel_settings_for_lupin_files.py"
