@@ -368,7 +368,7 @@
           "item_class": "gate",
           "priority": "P2",
           "owner_role": "planning",
-          "acceptance": "Open decisions 1, 2, 3, 4, 6, 7, 8, 11, 12, 13 and 16 ruled in the specs; probes 1, 2, 6, 9 and probe 8's post half in; Lupin's side rows 1 to 5 met with their check commands; the console levels of voice.posted and advice.undelivered spelled (open decision 5 or row 197)",
+          "acceptance": "Open decisions 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 16 and 17 ruled in the specs; probes 1, 2, 6, 9 and probe 8's post half in; Lupin's side rows 1 to 5 met with their check commands; the console levels of voice.posted and advice.undelivered spelled (open decision 5 or row 197)",
           "depends_on": [
             "ph4-probe8-word"
           ]
