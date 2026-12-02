@@ -2,6 +2,37 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 11:56 · Phase 3: row 190 deployed, row 189 merged; on the test VM 13 of 15 pass (stop not reached)
+
+**Result.** Unit tier: `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q -m "not testvm"` from `src/uhw_kernel/` at `2cc6f84`: **1012 passed, 15 `testvm` deselected**. Test VM: `-m testvm` at `2cc6f84` (real `agy` 1.5.22, port 8000, lupin carrying row 190: `t15_kernel_settings_for_lupin_files.py --check` prints 0 faults): **13 passed, 2 failed**. Phase 3's stop (21 of 24 Kernel-2 tests on the test VM) is not reached.
+
+| Test (`-m testvm`) | Result |
+|---|---|
+| Connection-1, Settings-4, Settings-6, Settings-8, Credential-2 | passed (row 190 deployed; they failed at 22:25 yesterday) |
+| **Kernel-2's own line** (new, `test_kernel_testvm.py`): `lupin kernel run`, then `lupin persona spawn` of the chief of staff's manifest; the row is idle with an eight-hex id, `manifest.yaml` and `.agents/hooks.json` exist, and the engine version and the asked-for model are in the row and in `session.spawned` | passed |
+| Quota-2, Quota-3, Lifecycle-7, Launch-2, Mode-2, Fleet-2 (spawn half), Capacity-7 | passed |
+| Capacity-6 | failed: AGY cannot boot under 64 MiB (planning's row 198) |
+| **Pressure-6** (new) | failed: cannot pass before phase 5; see "Owed to planning", item 1 |
+
+**What changed.**
+- **Row 189 merged** (`1abbe6e`, merging `0c5fa9b` and `76eff03`) on row 195's note, checked against its five changes: `tool`/`tool_done` are now `tool_start`/`tool_end` as kinds (events, the adapter and `TEXT_PATHS`, the session and the log's `event_kind`), while the field `tool`, a tool's name, keeps its name; a `<<<` line is never spoken, and an escaped one is recorded under `spoken_markup`; the slug drops a trailing hyphen; the refusal reads `not one of the following values [window tokens, ceiling tokens]: '…'`; `LEVELS` gains `session.launch_refused` and `session.launch_silent` (alert) and `pressure.unmeasured` (info). `76eff03` also puts `repair_reasons` in the order of `REASON_CODES`.
+- **Bug: `lupin kernel run` never served** (`0cdc63c`). The command line called the bare start, which wrote `kernel.started` and exited 0; only `python -m uhw_kernel` wired the registry, socket and serve steps. Both now go through `__main__.run_service()`. A unit test fails on the old code. The new Kernel-2 test found it, rehearsed on a copy of lupin's settings before row 190 landed.
+- **Built: the engine's `--version` at every spawn** (`2cc6f84`, the adapter's rule 2, never built until now). `persona_host.read_engine_version` runs `<engine> --version` with a 10-second limit, kills the process group if it hangs, and writes the first line to the row's `engine_version` and to the session's identity, so it reaches `session.spawned` and `log.segment`. A failed read leaves the version empty and the spawn goes on. A mutation of the write fails its test.
+- **Test defect fixed** (`0cdc63c`): `test_session.py`'s harness ran its inbox on the real clock and its session on a clock fixed at 2026-12-01 12:00, so after midnight a block's header carried a date. The inbox now runs on the fixed clock too.
+
+**Task rows finished:** `fffa3d81` (engine wiring), `7b872167` (spawn bug, fixed at `e2e4b02`), `294e98e7` (row 189), `dc325540` (C7, the start).
+
+### Renamed, old beside new
+
+| Where | Old | New |
+|---|---|---|
+| event kinds (row 189) | `tool`, `tool_done` | `tool_start`, `tool_end` |
+
+### Owed to planning
+
+1. **Pressure-6 cannot pass in phase 3 as the plan places it.** On the real engine the turn's usage arrives (`input_tokens` 16334 on a one-word turn), but the row's `pressure` stays `unknown`: the context window is looked up by the *reported* model, and for AGY `reported_model.REPORT_SOURCES` takes that name only from a hook payload (`modelName`). The opening frame's `model` is never read, by ruling, because it echoes the launch's spelling. The hook shim is phase 5. Choose one: (a) move Pressure-6 to phase 5, beside the shim; (b) let the window lookup fall back to the asked-for model until the engine reports one; or (c) let AGY's opening frame count as a report. The builder recommends (a), because it changes no ruling. With (a), the count needed for phase 3's stop becomes 20 of 23.
+2. The count itself: the plan's stop says 21 of 24 Kernel-2 tests on the test VM, and 15 `testvm` tests exist today. Please name the 21, so that the stop can be checked test by test.
+
 ## 2026-12-02 10:53 · Phase 3 stop: what planning must settle before phase 3 can close (no gate named)
 
 **Why this entry.** Phase 3 is built (1002 tests pass) but its stop is not reached: on the test VM 7 of 13 `testvm` tests pass. Nothing was built or run since the entry of 2026-12-01 22:25. This entry only puts in order what blocks the stop, so that planning can answer it before Maria staffs the rest of phase 3. By Rick's word of 2026-12-02.
