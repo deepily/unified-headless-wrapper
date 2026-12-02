@@ -110,3 +110,10 @@ def test_report_rule_is_closed_and_refuses_the_opening_frame():
     assert not adapter.is_model_report( "agy", "opening_frame" )
     assert adapter.is_model_report( "jetski", "hook_payload" )
     with pytest.raises( ValueError ): adapter.is_model_report( "fake", "hook_payload" )
+
+
+def test_the_family_queues_mid_turn_input_and_names_where_display_text_sits():
+    assert adapter.ACCEPTS_INPUT_MID_TURN is False
+    assert adapter.find_text_path( "text" ) == [ "step_update", "text_delta" ] and adapter.find_text_path( "usage" ) is None
+    assert adapter.get_call_id( { "event": "step_update", "step_update": { "step_index": 7 } } ) == "7"
+    assert adapter.get_call_id( { "event": "init" } ) is None

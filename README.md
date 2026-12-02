@@ -38,10 +38,10 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**10 of 60 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-01, after row 182).
+**10 of 62 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-01, after rows 182 and 183).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Before Kernel-1 (0 of 21 left)**
+**Before Kernel-1 (2 of 23 left)**
 
 - [x] **Row 107** · a session, then Rick · how the four other `type: info` lines to a manager travel, and how loudly (Kernel-1, Pressure-2)
 - [x] **Row 108** · Rick · confirm the details the row 104 amendment set without a click (Kernel-1)
@@ -64,6 +64,8 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 169** · Rick · confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)
 - [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
 - [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
+- [ ] **Row 188** · a session · write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it
+- [ ] **Row 189** · a session, then Rick · answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each
 
 **Before Kernel-2 (0 of 24 left)**
 
@@ -92,13 +94,13 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
 - [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
-**Before Kernel-3 (1 of 5 left)**
+**Before Kernel-3 (0 of 5 left)**
 
 - [x] **Row 111** · lupin's implementer, then Rick (a deploy) · Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)
 - [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
 - [x] **Row 176** · a session, then Rick · a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)
 - [x] **Row 182** · Rick · confirm the details the row 176 amendments set without a click (an empty abstract; the null words of `voice.posted`; the names of `reply_post.py` and `socket_frames.py`; titled actions passed over; Voice-6 runs with Kernel-3)
-- [ ] **Row 183** · lupin's implementer, then Rick (a deploy) · lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)
+- [x] **Row 183** · lupin's implementer, then Rick (a deploy) · lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)
 
 **Before Kernel-4 (nothing owed)**
 
@@ -119,10 +121,10 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 **Before Kernel-8 (nothing owed)**
 
-**The cascaded review of the plan, a stage at a time (2 of 3 left)**
+**The cascaded review of the plan, a stage at a time (1 of 3 left)**
 
 - [x] **Row 178** · a session, then Rick · write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it
-- [ ] **Row 117** · Rick · run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows
+- [x] **Row 117** · Rick · run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows
 - [ ] **Row 181** · a session, then Rick · write the next stage's draft plan (phases 4 to 7, Kernel-3 onward) in the shape of the first, with the seven tests the first stage left to later phases
 
 <!-- countdown:end -->
