@@ -7,13 +7,15 @@ Environment:
     SCRIPT_MODE         normal | refuse | silent | strict (permission word) | no_frames_then_exit
     SCRIPT_INIT_ID      the conversation id the opening frame carries (default: the --conversation value, else a new id)
     SCRIPT_IGNORE_SIGINT  1: the engine ignores SIGINT
+    SCRIPT_IGNORE_TERM  1: the engine ignores SIGTERM too
     SCRIPT_EXIT_DELAY   seconds the engine takes to exit after SIGINT (default 0)
     SCRIPT_PERMISSION   the opening frame's permission word in normal mode (default always-proceed)
+    SCRIPT_CRASH_MARKER a file path: `crash` crashes only while the file does not exist, and creates it
     SCRIPT_STDERR_LINES how many warning lines the engine writes to standard error at the start (default 1)
 
 A user message is answered by its first word: `hold-tool` opens a tool call and stays; `quiet` says nothing and stays; `sleep:N` answers after N seconds;
 `usage:N[:C]` writes one model call's usage (N input tokens, C cached) and a result; `checkpoint` writes a checkpoint step
-and a result; `Your` or `[kernel` (a kernel memento block) is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
+and a result; a message with the memento request in it is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
 """
 import json, os, signal, sys, time, uuid
 
@@ -22,6 +24,16 @@ args     = sys.argv[ 1: ]
 requested = args[ args.index( "--conversation" ) + 1 ] if "--conversation" in args else None
 conversation = os.environ.get( "SCRIPT_INIT_ID" ) or requested or uuid.uuid4().hex[ :8 ]
 state    = { "in_turn": False }
+
+
+DIRECTIVES = ( "hold-tool", "quiet", "checkpoint", "crash" )
+
+
+def find_directive( text ):
+    """The first word of the message that names a scenario, wherever the inbox's header and count line put it."""
+    for token in text.split():
+        if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:" ) ): return token
+    return "memento" if "memento_io.py" in text else ""
 
 
 def out( frame ):
@@ -42,6 +54,7 @@ def on_sigint( number, frame ):
 
 
 signal.signal( signal.SIGINT, on_sigint )
+if os.environ.get( "SCRIPT_IGNORE_TERM" ) == "1": signal.signal( signal.SIGTERM, signal.SIG_IGN )
 for number in range( int( os.environ.get( "SCRIPT_STDERR_LINES", "1" ) ) ):
     sys.stderr.write( f"warning: this is a scripted engine {number}\n" ); sys.stderr.flush()
 
@@ -59,10 +72,13 @@ if mode == "strict":
 for line in sys.stdin:
     message = json.loads( line )
     text    = message[ "message" ][ "content" ]
-    word    = text.split()[ 0 ] if text.split() else ""
+    word    = find_directive( text )
     state[ "in_turn" ] = True
     if word == "crash":
-        os._exit( 3 )
+        marker = os.environ.get( "SCRIPT_CRASH_MARKER" )                  # crash once: the crash block repeats the message that crashed it
+        if marker is None or not os.path.exists( marker ):
+            if marker: open( marker, "w" ).close()
+            os._exit( 3 )
     if word == "hold-tool":
         out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": "run_command" } } )
         while True: time.sleep( 0.05 )
@@ -81,7 +97,7 @@ for line in sys.stdin:
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )
-    elif word in ( "Your", "[kernel" ):                                # a kernel block (the memento request): answered with no usage
+    elif word == "memento":                              # a kernel block (the memento request): answered with no usage
         out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": "noted " } } )
         result( "SUCCESS", "noted" )
     else:

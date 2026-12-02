@@ -51,6 +51,10 @@ CATALOGUE = frozenset( {
     "vetting.capability", "vetting.tools", "registry.written", "advice.undelivered",
     "turn_end.verdict", "turn_end.poke", "turn_end.cap_reached", "turn_end.poke_suppressed", "turn_end.hold",
     "turn_end.release", "turn_end.looked_in", "turn_end.stalled", "turn_end.idle_card",
+    # added by the integration review (B1): kinds the built modules write that Section 4 and its amendments name elsewhere
+    "fleet.admitted", "fleet.refused", "engine.quota_exhausted", "engine.pool_reopened", "engine.login", "engine.overage",
+    "session.turn_deferred", "session.hibernated", "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked",
+    "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree",
 } )
 
 

@@ -285,14 +285,17 @@ class Inbox:
             - the ledger holds their ids and the file is written
             - `inbox.written { notification_id, turn_id }` is written for each, in order, with the turn id
             - when a rider touched the envelope, `inbox.rider { persona_id, turn_id, prepend_chars, append_chars, rider_version }` is written
+            - returns what `write_record` returned for each `inbox.written` (a log's futures), so the caller can wait for the log's sync
+              before it sends the receipt (the order of Section 5: stdin write, ledger, log sync, receipt)
         """
         self.ledger.acknowledge( messages )
-        for message in messages: self.write_record( "inbox.written", { "notification_id": message.notification_id, "turn_id": turn_id }, turn_id )
+        written = [ self.write_record( "inbox.written", { "notification_id": message.notification_id, "turn_id": turn_id }, turn_id ) for message in messages ]
         if rider and ( rider.get( "prepend" ) or rider.get( "append" ) ):
             self.write_record( "inbox.rider", { "persona_id": self.persona_id, "turn_id": turn_id,
                                                 "prepend_chars": len( rider.get( "prepend" ) or "" ),
                                                 "append_chars": len( rider.get( "append" ) or "" ),
                                                 "rider_version": rider.get( "rider_version" ) }, turn_id )
+        return written
 
     def catch_up( self, fetch_answers, fetch_direct_messages ):
         """

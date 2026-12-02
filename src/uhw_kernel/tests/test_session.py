@@ -17,6 +17,7 @@ from uhw_kernel import session as session_module
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
+from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.session import ( DISPOSITION_DEFERRED, DISPOSITION_QUEUED, DISPOSITION_WRITTEN, PressureSettings, Session,
                                  SessionCollaborators, SessionIdentity, SessionSettings, compute_occupancy, select_pressure_lines )
 from uhw_kernel.session_log import CATALOGUE
@@ -49,7 +50,9 @@ class Harness:
         settings.update( overrides )
         identity = SessionIdentity( persona_id="a1b2c3d4", name="Alpha", manager_id="m0000001", engine="agy", model_requested=MODEL, is_new=is_new,
                                     conversation_id=conversation_id, on_resume_mismatch=on_resume_mismatch, environment=self.environment )
-        collaborators = SessionCollaborators( log=self.log, clock=time, build_envelope=self.build_envelope, build_launch_line=self.build_launch_line,
+        self.ledger = Ledger( str( tmp_path / "inbox.json" ) )
+        self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ) )
+        collaborators = SessionCollaborators( log=self.log, clock=time, inbox=self.inbox, build_launch_line=self.build_launch_line,
                                               write_block=lambda manager_id, block, wakes: self.blocks.append( ( manager_id, block, wakes ) ),
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
                                               write_row=lambda fields: self.rows.append( fields ), post_alert=self.alerts.append,
@@ -59,16 +62,17 @@ class Harness:
     def build_launch_line( self, conversation_id ):
         return [ sys.executable, ENGINE, "--input-format", "stream-json" ] + ( [ "--conversation", conversation_id ] if conversation_id else [] )
 
-    def build_envelope( self, messages, interrupted_tool=None ):
-        text = "\n".join( message.text for message in messages )
-        return text + ( f"\n[interrupted:{interrupted_tool}]" if interrupted_tool else "" )
-
     def post_card( self, card ):
         if self.fail_card: raise RuntimeError( "400: type info refused" )
         self.cards.append( card )
 
     def message( self, text, urgent=False, kind="voice" ):
         return InboundMessage( "a1b2c3d4", f"n-{text}-{len( self.log.records )}", kind, "web" if kind == "voice" else None, text, urgent, time.time() )
+
+
+def sent( harness, index ):
+    """The text of the index-th envelope written to the engine's stdin."""
+    return harness.log.of( "engine.stdin" )[ index ][ "raw" ][ "message" ][ "content" ]
 
 
 def run( coroutine ):
@@ -114,7 +118,7 @@ def test_state_table_idle_message_starts_a_turn_and_the_result_returns_to_idle( 
         assert await session.deliver( harness.message( "hello" ) ) == DISPOSITION_WRITTEN
         assert session.state == SessionState.busy and session.turn_id == 1
         await wait_until( lambda: session.state == SessionState.idle )
-        assert len( harness.log.of( "engine.stdin" ) ) == 1 and harness.log.of( "engine.stdin" )[ 0 ][ "raw" ][ "message" ][ "content" ] == "hello"
+        assert len( harness.log.of( "engine.stdin" ) ) == 1 and re.fullmatch( r"\[voice \d\d:\d\d:\d\d\]\nhello", sent( harness, 0 ) )
         assert [ data[ "to" ] for data in harness.log.of( "session.state" ) ] == [ "busy", "idle" ]
         assert harness.rows[ 0 ] == { "spawn": { "status": "spawned" } }
         await finish( harness )
@@ -130,9 +134,10 @@ def test_state_table_messages_during_a_turn_queue_and_merge_into_one_envelope_at
         await session.deliver( harness.message( "sleep:0.6" ) )
         assert await session.deliver( harness.message( "second" ) ) == DISPOSITION_QUEUED
         assert await session.deliver( harness.message( "third" ) ) == DISPOSITION_QUEUED
-        assert len( session.queue ) == 2 and session.state == SessionState.busy             # a message that is not urgent never interrupts
+        assert len( harness.inbox.queue ) == 2 and session.state == SessionState.busy             # a message that is not urgent never interrupts
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 )
-        assert harness.log.of( "engine.stdin" )[ 1 ][ "raw" ][ "message" ][ "content" ] == "second\nthird" and session.turn_id == 2
+        merged = sent( harness, 1 )
+        assert merged.startswith( "[inbox: 2 messages" ) and merged.index( "\nsecond" ) < merged.index( "\nthird" ) and session.turn_id == 2
         await wait_until( lambda: session.state == SessionState.idle )
         assert "session.interrupt" not in harness.log.kinds() and "interrupting" not in [ data[ "to" ] for data in harness.log.of( "session.state" ) ]
         await finish( harness )
@@ -165,7 +170,7 @@ def test_state_table_a_closed_session_writes_nothing( tmp_path ):
 
 def test_state_table_the_engine_is_launched_for_the_first_message_when_none_runs_and_a_crash_leaves_the_row_idle( tmp_path ):
     async def go():
-        harness = Harness( tmp_path )
+        harness = Harness( tmp_path, environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / "crashed" ) } )
         session = harness.session
         await session.start()
         await session.deliver( harness.message( "crash" ) )
@@ -269,12 +274,12 @@ def test_launch_1_a_refused_wake_is_deferred_the_next_message_does_not_launch_an
         assert harness.blocks[ 0 ][ 1 ].startswith( "[kernel 12:00:00 alert deferred a1b2c3d4]\nAlpha's wake is deferred: its engine refused the launch." )
         assert "session.crashed" not in harness.log.kinds() and session.state == SessionState.idle and session.launch_blocked == "refused"
         assert await session.deliver( harness.message( "kept" ) ) == DISPOSITION_DEFERRED
-        assert len( harness.log.of( "session.spawned" ) ) == 1 and len( session.queue ) == 1       # not launched again
+        assert len( harness.log.of( "session.spawned" ) ) == 1 and len( harness.inbox.queue ) == 1       # not launched again
         harness.environment[ "SCRIPT_MODE" ] = "normal"
         assert await session.allow_launch() is True
         assert len( harness.log.of( "session.spawned" ) ) == 2
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 1 and session.state == SessionState.idle )
-        assert harness.log.of( "engine.stdin" )[ 0 ][ "raw" ][ "message" ][ "content" ] == "kept" and session.launch_blocked is None
+        assert sent( harness, 0 ).endswith( "\nkept" ) and session.launch_blocked is None
         await finish( harness )
     run( go() )
 
@@ -460,7 +465,7 @@ def test_pressure_3_an_explicit_compaction_and_an_implicit_one_each_ask_for_a_me
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ].startswith( "[kernel 12:00:00 info compacted a1b2c3d4]" )
         assert harness.blocks[ 0 ][ 1 ].endswith( "It has been asked to write its memento." )
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 3 and harness.session.state == SessionState.idle )   # the memento turn follows the result
-        memento = harness.log.of( "engine.stdin" )[ 2 ][ "raw" ][ "message" ][ "content" ]
+        memento = sent( harness, 2 )
         assert memento == "[kernel 12:00:00 memento]\nYour engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
         await send_and_wait( harness, "checkpoint" )
         explicit = harness.log.of( "watch.compacted" )
@@ -534,7 +539,7 @@ def test_interrupt_1_an_engine_that_exits_after_the_signal_is_waited_for_and_the
         await session.deliver( harness.message( "hold-tool" ) )
         await wait_until( lambda: session.has_open_call() )
         assert await session.deliver( harness.message( "stop-it", urgent=True ) ) == DISPOSITION_QUEUED
-        assert session.state == SessionState.interrupting and [ message.text for message in session.queue ] == [ "stop-it" ]
+        assert session.state == SessionState.interrupting and [ message.text for message in harness.inbox.queue ] == [ "stop-it" ]
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 and session.state == SessionState.idle )
         exit_record = harness.log.of( "session.interrupt_exit" )
         assert len( exit_record ) == 1 and exit_record[ 0 ][ "forced" ] is False and 0.3 <= exit_record[ 0 ][ "seconds" ] < 5 and exit_record[ 0 ][ "open_call_id" ] == "4"
@@ -542,7 +547,8 @@ def test_interrupt_1_an_engine_that_exits_after_the_signal_is_waited_for_and_the
         assert harness.log.of( "session.respawn" ) == [ { "conversation_id": conversation, "attempt": 1 } ]
         second = harness.log.of( "session.spawned" )[ 1 ][ "argv" ]
         assert second[ second.index( "--conversation" ) + 1 ] == conversation and session.conversation_id == conversation
-        assert harness.log.of( "engine.stdin" )[ 1 ][ "raw" ][ "message" ][ "content" ] == "stop-it\n[interrupted:run_command]"
+        cut = sent( harness, 1 )
+        assert cut.startswith( "[inbox: 2 messages" ) and "interrupted during the tool call `run_command` by the urgent message below." in cut and cut.endswith( "\nstop-it" )
         assert "session.crashed" not in harness.log.kinds() and "session.resume_mismatch" not in harness.log.kinds()
         await finish( harness )
     run( go() )
@@ -587,18 +593,13 @@ def test_a_urgent_message_to_an_idle_session_is_a_plain_turn( tmp_path ):
 
 
 def test_pressure_the_memento_block_keeps_its_head_through_the_real_inbox_envelope( tmp_path ):
-    from uhw_kernel.inbox import render_envelope
     async def go():
         harness = Harness( tmp_path )
-        plain = harness.build_envelope
-        harness.build_envelope = lambda messages, interrupted_tool=None: ( render_envelope( messages, interrupted_tool=interrupted_tool, now=1764590400.0 )
-                                                                          if any( message.kind == "kernel" for message in messages ) else plain( messages, interrupted_tool ) )
-        harness.session.collab.build_envelope = harness.build_envelope
         await start_with_model( harness )
         await send_and_wait( harness, "usage:240000" )
         await send_and_wait( harness, "usage:45000" )
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 3 and harness.session.state == SessionState.idle )
-        envelope = harness.log.of( "engine.stdin" )[ 2 ][ "raw" ][ "message" ][ "content" ]
+        envelope = sent( harness, 2 )
         assert re.match( r"\[kernel \d\d:\d\d:\d\d memento\]\nYour engine compacted its context\.", envelope )
         await finish( harness )
     run( go() )
@@ -623,7 +624,7 @@ def test_pressure_a_ratio_exactly_on_a_line_crosses_it_and_a_drop_exactly_at_the
 def test_session_exited_carries_the_code_or_the_signal( tmp_path ):
     import os, signal as signal_module
     async def go():
-        harness = Harness( tmp_path )
+        harness = Harness( tmp_path, environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / "crashed" ) } )
         await harness.session.start()
         await harness.session.deliver( harness.message( "crash" ) )
         await wait_until( lambda: len( harness.log.of( "session.exited" ) ) == 1 )
@@ -636,4 +637,164 @@ def test_session_exited_carries_the_code_or_the_signal( tmp_path ):
         assert harness.log.of( "session.exited" )[ 1 ] == { "code": None, "signal": 9, "expected": False }
         assert len( harness.log.of( "session.crashed" ) ) == 1                                          # an idle process's death is no crash of a turn
         await finish( harness )
+    run( go() )
+
+
+# ---------------------------------------------------------------- the one queue, the receipt's order, the turn in flight, adoption, the stop
+
+def test_the_inbox_is_the_one_queue_a_repeated_notification_is_dropped_and_an_urgent_one_goes_behind_earlier_urgent_ones( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        session = harness.session
+        await session.start()
+        await session.deliver( harness.message( "sleep:1.5" ) )
+        plain = harness.message( "plain" )
+        assert await session.deliver( plain ) == DISPOSITION_QUEUED
+        assert await session.deliver( plain ) == "duplicate" and len( harness.log.of( "inbox.duplicate" ) ) == 1
+        await session.deliver( harness.message( "first-urgent", urgent=True ) )              # interrupts; the inbox orders the queue
+        await session.deliver( harness.message( "second-urgent", urgent=True ) )
+        assert [ message.text for message in harness.inbox.queue ] == [ "first-urgent", "second-urgent", "plain" ]
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 and session.state != SessionState.respawning, 10 )
+        assert session.turn_id == 2 and not hasattr( session, "queue" )
+        await finish( harness )
+    run( go() )
+
+
+def test_a_turn_already_written_is_not_written_again_and_a_seen_id_stays_seen_across_a_new_inbox( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        message = harness.message( "hello" )
+        await harness.session.deliver( message )
+        await wait_until( lambda: harness.session.state == SessionState.idle )
+        assert harness.ledger.has_seen( message.notification_id )
+        assert await harness.session.deliver( message, via="pull" ) == "duplicate" and len( harness.log.of( "engine.stdin" ) ) == 1
+        await finish( harness )
+    run( go() )
+
+
+def test_the_receipt_waits_for_the_log_to_sync_every_inbox_written_record( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        events = []
+        original = harness.log.append
+        def slow_append( kind, data, turn_id=None, durable=False ):
+            future = original( kind, data, turn_id, durable )
+            if kind != "inbox.written": return future
+            late = asyncio.get_running_loop().create_future()
+            def finish_sync(): events.append( "synced" ); late.set_result( None )
+            asyncio.get_running_loop().call_later( 0.3, finish_sync )
+            return late
+        harness.log.append = slow_append
+        harness.session.collab.send_receipt = lambda messages: events.append( "receipt" )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "hello" ) )
+        await wait_until( lambda: "receipt" in events )
+        assert events == [ "synced", "receipt" ]
+        await finish( harness )
+    run( go() )
+
+
+class BrokenPipe:
+    def write( self, data ): raise BrokenPipeError
+    async def drain( self ): pass
+    def close( self ): pass
+
+
+def test_a_failed_stdin_write_requeues_and_acknowledges_nothing( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        session = harness.session
+        await session.start()
+        real_stdin, session.process.stdin = session.process.stdin, BrokenPipe()
+        message = harness.message( "hello" )
+        assert await session.deliver( message ) == DISPOSITION_QUEUED
+        assert harness.inbox.queue == [ message ] and not harness.ledger.has_seen( message.notification_id )
+        assert harness.log.of( "inbox.written" ) == [] and session.state == SessionState.idle and session.turn_id == 0 and session.in_flight == []
+        session.process.stdin = real_stdin
+        await finish( harness )
+    run( go() )
+
+
+def test_a_crash_keeps_the_turns_messages_in_flight_and_opens_the_next_turn_with_the_crash_block_that_repeats_them( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path, environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / "crashed" ) } )
+        session = harness.session
+        await session.start()
+        await session.deliver( harness.message( "crash" ) )
+        assert [ message.text for message in session.in_flight ] == [ "crash" ]
+        await wait_until( lambda: session.process is None and session.state == SessionState.idle )
+        assert session.in_flight == [] and len( harness.inbox.queue ) == 1
+        block = harness.inbox.queue[ 0 ].text
+        assert re.match( r"\[kernel \d\d:\d\d:\d\d crashed exit 3\]\nYour previous turn ended without a result at \d\d:\d\d\. The message it was answering is repeated below", block )
+        assert block.endswith( "\n\n[voice " + re.search( r"\[voice (\d\d:\d\d:\d\d)\]", block ).group( 1 ) + "]\ncrash" )
+        change = [ fields for fields in harness.rows if "crashed_at" in fields ][ 0 ]
+        assert change[ "resume_reason" ] == "crash" and change[ "process_id" ] is None and change[ "interrupted_block" ][ "text" ].endswith( "\ncrash" )
+        assert await session.deliver( harness.message( "hello" ) ) == DISPOSITION_WRITTEN
+        opened = sent( harness, 1 )
+        assert opened.startswith( "[inbox: 2 messages" ) and "crashed exit 3]" in opened and opened.endswith( "\nhello" )
+        await wait_until( lambda: session.state == SessionState.idle )
+        await finish( harness )
+    run( go() )
+
+
+def test_a_message_that_is_in_flight_is_cleared_by_the_result( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        session = harness.session
+        await session.start()
+        await session.deliver( harness.message( "sleep:0.5" ) )
+        assert [ message.text for message in session.in_flight ] == [ "sleep:0.5" ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        assert session.in_flight == []
+        await finish( harness )
+    run( go() )
+
+
+def test_adopt_takes_over_a_running_engine_after_cutting_the_buffer_through_its_first_newline( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        session = harness.session
+        process = await asyncio.create_subprocess_exec( *harness.build_launch_line( None ), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.PIPE, start_new_session=True, limit=2 ** 24 )
+        init = await process.stdout.readline()                                                    # the opening frame was read before the restart
+        buffered = b"tail of a cut line\n" + b'{"event":"step_update","step_update":{"text_delta":"hi "}}\n' + b'{"event":"ste'
+        await session.adopt( process, "idle", buffered )
+        reattached = harness.log.of( "session.reattached" )
+        assert reattached == [ { "discarded_bytes": len( b"tail of a cut line\n" ), "state": "idle" } ]
+        assert [ frame[ "event_kind" ] for frame in harness.log.of( "engine.frame" ) ] == [ "text" ] and session.state == SessionState.idle
+        assert "session.spawned" not in harness.log.kinds()
+        assert await session.deliver( harness.message( "hello" ) ) == DISPOSITION_WRITTEN
+        await wait_until( lambda: session.state == SessionState.idle and len( harness.log.of( "engine.frame" ) ) >= 3 )
+        assert await session.stop() == "drained"
+    run( go() )
+
+
+def test_a_stop_writes_session_exited_as_expected_and_reports_drained_for_an_engine_that_ends_on_its_own( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        assert await harness.session.stop( by="cli" ) == "drained"
+        assert harness.log.of( "session.exited" ) == [ { "code": 0, "signal": None, "expected": True } ]
+        assert harness.log.kinds().index( "session.exited" ) < harness.log.kinds().index( "session.stopped" )
+    run( go() )
+
+
+def test_a_stop_reports_cut_for_a_busy_engine_that_does_not_finish_and_killed_when_it_ignores_the_signal( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path, environment={ "SCRIPT_IGNORE_TERM": "1" } )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "quiet" ) )
+        started = time.monotonic()
+        assert await harness.session.stop( drain_seconds=0.4 ) == "killed"                       # cut first, then SIGTERM ignored: killed
+        assert time.monotonic() - started >= 0.4 and harness.log.of( "session.exited" )[ 0 ][ "expected" ] is True
+        assert harness.log.of( "session.exited" )[ 0 ][ "signal" ] == 9
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "sleep:0.3" ) )
+        assert await harness.session.stop( drain_seconds=5 ) == "drained"                       # the result arrived inside the drain
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "quiet" ) )
+        assert await harness.session.stop( drain_seconds=0.3 ) == "cut"                         # closing stdin ends this engine's loop only when it reads: SIGTERM does
     run( go() )

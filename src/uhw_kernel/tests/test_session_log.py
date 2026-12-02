@@ -321,3 +321,9 @@ def test_log_4_a_secret_used_as_a_dictionary_key_is_redacted_by_the_line_pass( t
     run( go() )
     raw = b"".join( path.read_bytes() for path in tmp_path.glob( "*.jsonl" ) ).decode()
     assert FLEET_KEY not in raw and FLEET_KEY[ :20 ] not in raw and "<redacted:fleet_key:" in raw
+
+
+def test_the_kinds_the_integration_review_found_missing_are_in_the_catalogue():
+    for kind in ( "fleet.admitted", "fleet.refused", "engine.quota_exhausted", "engine.pool_reopened", "session.turn_deferred", "session.hibernated",
+                  "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked", "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree" ):
+        assert kind in CATALOGUE, kind
