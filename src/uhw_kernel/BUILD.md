@@ -2,6 +2,21 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 10:53 · Phase 3 stop: what planning must settle before phase 3 can close (no gate named)
+
+**Why this entry.** Phase 3 is built (1002 tests pass) but its stop is not reached: on the test VM 7 of 13 `testvm` tests pass. Nothing was built or run since the entry of 2026-12-01 22:25. This entry only puts in order what blocks the stop, so that planning can answer it before Maria staffs the rest of phase 3. By Rick's word of 2026-12-02.
+
+**In order of what blocks the stop:**
+
+1. **Capacity-6 under the 64 MiB cap (22:25 entry, "Owed to planning", item 8). A ruling is needed.** AGY is killed by the cgroup while it starts under 64 MiB, so the test can never reach the 512 MB allocation it is meant to trigger. Choose one: (a) a larger cap that still sits far below 512 MB (for example 256 MiB) and leaves the engine room to boot; (b) cap the scope only after the engine reports ready; or (c) a test shape planning prefers. The builder recommends (a), because it keeps the spec's intent, a real AGY refused a real allocation, with one number changed.
+2. **Row 190, the setting `kernel lupin start request timeout seconds`. This is a deploy, not a ruling.** Five VM tests fail on it: Connection-1, Settings-4, Settings-6, Settings-8 and Credential-2. Please confirm that the row is in the hands of Lupin's implementer, and when the deploy to the test VM is planned. The builder re-runs `-m testvm` as soon as `t15_kernel_settings_for_lupin_files.py --check` prints 0 faults.
+3. **Row 195, the note that hands the row 189 rulings to the builder.** The five code changes are built at `0c5fa9b` (1005 passed) and held unmerged until that note is pasted.
+4. **The rest of the 22:25 entry's "Owed to planning"** (items 1 to 7 and 9 to 11), and status-page rows 191 to 197. None of them blocks phase 3's stop, but each changes code the builder has already written.
+
+### Owed to planning
+
+Items 1 to 4 above. They do not repeat the 22:25 entry's questions, they only order them.
+
 ## 2026-12-01 22:25 · Phase 3 built on the fakes; on the test VM 7 of 13 pass, 5 wait on lupin's row 190 and 1 on planning (stop not reached)
 
 **Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at merge `3ac89b3`, from a clean archive: **1002 passed, 13 `testvm` deselected**. `-m testvm` on the test VM at `3ac89b3` (port 8000, real `agy`, 22:22): **7 passed, 6 failed**. Five fail at the same assertion, that lupin's `lupin-app.ini` does not yet carry `kernel lupin start request timeout seconds` (planning's row 190, a lupin deploy); Capacity-6 fails because AGY cannot boot under its 64 MiB cap (item 8 below). Phase 3's stop ("21 of 24 Kernel-2 tests pass on the test VM") is therefore **not reached**; nothing is pushed past `edc5d8b`.
