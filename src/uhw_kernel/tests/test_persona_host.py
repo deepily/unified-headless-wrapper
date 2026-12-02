@@ -57,6 +57,7 @@ class Kit:
     def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None ):
         self.tmp_path      = tmp_path
         self.records       = []
+        self.versions_read = []
         self.cards         = []
         self.sent          = []
         self.trees         = []
@@ -74,12 +75,16 @@ class Kit:
         ( tmp_path / "manifests" ).mkdir()
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
-                                          use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1",
+                                          use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
+
+    async def read_version( self, engine ):
+        self.versions_read.append( engine )
+        return "1.5.22-fake"
 
     def write_record( self, kind, data ):
         assert kind in CATALOGUE, kind
@@ -128,6 +133,36 @@ def test_spawning_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_onc
             assert ( Path( kit.host.get_persona_directory( persona_id ) ) / "manifest.yaml" ).is_file()
             assert [ data[ "status" ] for kind, data in kit.records if kind == "provision.worktree" ] == [ "created" ] and persona_id in kit.host.sessions and kit.host.sessions[ persona_id ].process.pid == row.process_id
             await kit.stop_all()
+    run( go() )
+
+
+def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_the_session_log( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            row     = kit.registry.get_row( persona_id )
+            assert row.engine_version == "1.5.22-fake" and kit.versions_read == [ "agy" ]
+            assert kit.host.sessions[ persona_id ].identity.engine_version == "1.5.22-fake"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_engine_version_is_read_from_the_binary_and_a_missing_or_failing_binary_reads_none( tmp_path ):
+    from uhw_kernel.persona_host import read_engine_version
+    good = tmp_path / "good-engine"
+    good.write_text( "#!/bin/sh\necho '1.5.22'\necho 'more'\n" )
+    bad  = tmp_path / "bad-engine"
+    bad.write_text( "#!/bin/sh\necho 'oops'\nexit 3\n" )
+    slow = tmp_path / "slow-engine"
+    slow.write_text( "#!/bin/sh\nsleep 5\n" )
+    for path in ( good, bad, slow ): path.chmod( 0o755 )
+    async def go():
+        assert await read_engine_version( str( good ) ) == "1.5.22"
+        assert await read_engine_version( str( bad ) ) is None
+        assert await read_engine_version( str( tmp_path / "absent" ) ) is None
+        assert await read_engine_version( str( slow ), seconds=0.2 ) is None
     run( go() )
 
 

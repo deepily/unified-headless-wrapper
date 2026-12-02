@@ -25,6 +25,7 @@ import contextlib
 import os
 import select
 import shutil
+import signal
 import sys
 import time
 from dataclasses import fields, replace
@@ -51,6 +52,7 @@ from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
+VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
 
 
 class AdoptedProcess:
@@ -114,12 +116,37 @@ async def build_adopted_process( pid, descriptors, poll_seconds=POLL_SECONDS ):
     return AdoptedProcess( pid, asyncio.StreamWriter( transport, protocol, None, loop ), stdout, stderr, poll_seconds ), buffered
 
 
+async def read_engine_version( engine, seconds=VERSION_SECONDS ):
+    """
+    Requires:
+        - engine is the binary's name on the path (`agy`, `jetski`)
+
+    Ensures:
+        - returns the first line `<engine> --version` prints, stripped, when it exits 0 within `seconds`
+        - returns None when the binary is missing, fails, prints nothing or does not answer in time; never raises
+    """
+    try:
+        process = await asyncio.create_subprocess_exec( engine, "--version", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                                                        start_new_session=True )
+    except OSError:
+        return None
+    try:
+        output, _ = await asyncio.wait_for( process.communicate(), seconds )
+    except asyncio.TimeoutError:
+        with contextlib.suppress( ProcessLookupError ): os.killpg( process.pid, signal.SIGKILL )   # the binary and any child it left
+        await process.communicate()                                     # drains and closes the pipes, so no transport outlives the call
+        return None
+    lines = output.decode( "utf-8", "replace" ).strip().splitlines()
+    return lines[ 0 ].strip() if process.returncode == 0 and lines else None
+
+
 class PersonaHost:
     """The personas of one kernel. `sessions` is the dictionary the control API reads; `registry` the kernel's."""
 
     def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
-                  session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5 ):
+                  session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
+                  read_version=None ):
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
@@ -128,6 +155,7 @@ class PersonaHost:
             - create_tree, build_persona_launch are `worktree.create_worktree` and `launch.build_launch` (a test passes stand-ins)
             - find_main_checkout( project ) -> Path; the default is the Lupin root, the one project of the first MVP
             - manifest_directory is where `<role>.yaml` templates live (`~/.lupin/manifests`)
+            - read_version( engine ) -> awaitable text or None; None means `read_engine_version` (a test passes a stand-in)
         """
         self.state               = state
         self.context             = context
@@ -152,6 +180,7 @@ class PersonaHost:
         self.tasks               = set()
         self.wake_locks          = {}
         self.kernel_version      = kernel_version
+        self.read_version        = read_engine_version if read_version is None else read_version
 
     # ------------------------------------------------------------------ small helpers
 
@@ -261,6 +290,10 @@ class PersonaHost:
             - the persona's log is open, its ledger loaded, and a Session (not yet started) is in `sessions` for it
         """
         directory = self.get_persona_directory( row.persona_id )
+        version   = await self.read_version( row.engine )                  # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
+        if version and version != row.engine_version:
+            self.registry.update_row( row.persona_id, { "engine_version": version } )
+            row = replace( row, engine_version=version )
         identity  = { "kernel_version": self.kernel_version, "engine": row.engine,
                       "engine_version": row.engine_version or "", "model": row.model }
         log       = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity )

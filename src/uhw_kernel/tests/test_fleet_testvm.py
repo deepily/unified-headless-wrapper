@@ -24,6 +24,7 @@ import pytest
 from uhw_kernel import launch
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.tests.test_persona_host import Kit, run
+from uhw_kernel.persona_host import read_engine_version
 from uhw_kernel.worktree import create_worktree
 
 pytestmark = pytest.mark.testvm
@@ -55,6 +56,9 @@ class RealKit( Kit ):
                 envelope = json.loads( line )
                 records.append( ( envelope[ "kind" ], envelope[ "data" ] ) )
         return records
+
+    async def read_version( self, engine ):
+        return await read_engine_version( engine )
 
     def create_tree( self, main, root, persona_id ):
         self.trees.append( persona_id )

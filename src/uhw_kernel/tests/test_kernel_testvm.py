@@ -119,7 +119,7 @@ def test_kernel_2_lupin_persona_spawn_of_the_chief_of_staff_leaves_an_idle_row_w
         assert ( Path( row[ "workspace" ] ) / ".agents" / "hooks.json" ).is_file()
         spawned = [ data for kind, data in read_records( row[ "log_dir" ] or persona_directory / "log" ) if kind == "session.spawned" ]
         assert spawned and spawned[ -1 ][ "engine_version" ] and spawned[ -1 ][ "model_requested" ] == "fable-5.2-high"
-        assert row[ "engine_version" ] and row[ "reported_model" ], row
+        assert row[ "engine_version" ] == spawned[ -1 ][ "engine_version" ] and row[ "model" ] == "fable-5.2-high", row   # the asked-for name at the launch (spec, rule 2 as amended); AGY's own name arrives by hook payload, phase 5
         code, out, _ = run_command( "persona", "list", "--json" )
         assert code == 0 and persona_id in [ listed[ "persona_id" ] for listed in json.loads( out )[ "rows" ] ]
     finally:
