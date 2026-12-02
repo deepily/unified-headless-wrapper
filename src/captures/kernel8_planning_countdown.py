@@ -38,6 +38,8 @@ STAGES = [
         ( 190, "lupin's implementer, then Rick", "add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; phase 3's start refuses without it" ),
         ( 191, 'a session, then Rick', "answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version" ),
         ( 194, 'Rick, then the builder', "paste the note that tells the builder what row 188's findings change in the reviewed plan, before `lupin_client.py` is written" ),
+        ( 195, 'Rick, then the builder', "paste the note that answers the builder's eight questions of phase 1: three readings stand, five things change, the two tool kinds renamed among them" ),
+        ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
     ] ),
     ( "Before Kernel-1", [
         ( 107, 'a session, then Rick', 'how the four other `type: info` lines to a manager travel, and how loudly (Kernel-1, Pressure-2)' ),
