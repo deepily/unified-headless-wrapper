@@ -1316,3 +1316,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The draft plan; the probe and its output; the status page (rows 210 to 213); the countdown; the transcript.
 
 **Process.** Two of the builder's lessons were planning's own faults stated plainly: tests placed without a probe, and a sentence in two of the day's amendments that hands the builder a file its loader forbids. The probe stopped where a credential that is not the checkout's would have been needed, and where a shared server would have had to be restarted; both are left to Rick.
+
+## 2026-12-02 · Row 181 resumed, the draft plan for phase 4 → corrected from its second probe run; Lupin's test server is away one second in six
+
+**Asked.** A new chat opened by the path of the handoff the fourth session left: read the second probe run, correct the draft from it and from the builder's entry of 13:49, carry that entry into the status page, close, and full sync on Rick's word.
+
+**Read.** The handoff; the probe's output; the draft's tables of probes and of Lupin's side, and its lines on phase 3's stop; the builder's entry of 13:49. This repository at `e87c1e6`; lupin's deployed tree at `9aaa876e5`.
+
+**Found.** Lupin's server on port 8000 restarted twice by itself in the eight minutes it was watched, about five minutes apart, and was away 50 and 28 seconds. A request in a gap fails at once; a reply posted then is held nowhere, and the voice-out ruling does not send it again, so on that afternoon about one reply in six would have been lost. The reconnect schedule already ruled, 1 second up to 30, outlasts both gaps. A card with nobody connected is answered as a reply is; an account the server does not hold is refused 404. The second catch-up route answers the kernel's key once it is given a `persona` parameter. The notification type `info` is deployed. The viewer's address answers 200 with no sign-in whatever file it is given, so it proves nothing of rendering. What an open socket sees at a restart is still unmeasured, because the kernel still has nothing to sign in with.
+
+**Ruled.** Nothing. The draft carries eleven open decisions; the eleventh asks how a stop's run on the test VM treats a restart of port 8000 in the middle, proposed as the builder's own practice made a rule: wait for the server's health, rerun a function that failed on a refused or reset connection, and name every rerun.
+
+**Written.** The draft, corrected in eleven places; the status page (phase 3's stop reached; rows 214 and 215; notes on five rows); the countdown; the transcript.
+
+**Process.** The handoff said to run the probe again if its output lacked the new sections. It lacked them because the run was four minutes into nine, not because it had died; the process list was read before anything was started, and the run was waited for. A handoff written while a process is still running should give the time before which its test of failure does not hold.

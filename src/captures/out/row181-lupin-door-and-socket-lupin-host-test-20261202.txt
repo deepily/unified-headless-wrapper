@@ -1,8 +1,23 @@
-row181 Lupin's door and a persona's socket · lupin-host-test · 2026-12-02 13:55 US East Coast · http://localhost:8000
+row181 Lupin's door and a persona's socket · lupin-host-test · 2026-12-02 13:59 US East Coast · http://localhost:8000
    the kernel's key file: read; the owner file: read
 A  `/auth/login` with this checkout's own account: HTTP 401; a token was not given
 C  a reply posted with no socket held: HTTP 200; {'status': 'user_not_available', 'delivered': False, 'delivery_path': None}; notification_id present
 B  the kernel's key as the token: handshake `HTTP/1.1 101 Switching Protocols`; the auth message answered `auth_error`, with the fields ['message']
 E  GET /api/notifications/answers-owed with the kernel's key: HTTP 422; ['detail']
+E  GET /api/notifications/answers-owed ['persona'] with the kernel's key: HTTP 200; ['answers', 'owed_count', 'status', 'timestamp']
 E  GET /api/dm/list with the kernel's key: HTTP 200; ['count', 'messages', 'recipient_session_hash8', 'scope', 'since', 'thread_id']
 E  GET /api/dm/list ['recipient_session_hash8'] with the kernel's key: HTTP 200; ['count', 'messages', 'recipient_session_hash8', 'scope', 'since', 'thread_id']
+F  a card to the owner, nobody connected: HTTP 200; {'status': 'user_not_available', 'delivered': False, 'delivery_path': None}
+F  a card to an account the server does not hold: HTTP 404; {'detail': 'User not found: nobody@example.invalid'}
+G  type `info` to an account that does not exist: HTTP 404; User not found: nobody@example.invalid
+G  type `no-such-type` to an account that does not exist: HTTP 400; Invalid notification type: no-such-type. Valid types: task, progress, alert, custom, info, user_initiated_mess
+H  GET /app/docs?path=lupin/io/tmp/no-such-file.md with no sign-in: HTTP 200; a page of 120 characters shown
+H  GET /api/docs/render?path=lupin/io/tmp/no-such-file.md with no sign-in: HTTP 404; ['detail']
+I  watching port 8000 for 480 seconds, one request a second
+I  second 36: `/health` gave None: [Errno 104] Connection reset by peer (after 0.0 s)
+I  a reply posted in that second: HTTP None: [Errno 104] Connection reset by peer (after 0.0 s)
+I  second 86: `/health` answers again, 50.1 seconds after it first failed
+I  second 338: `/health` gave None: <urlopen error [Errno 111] Connection refused> (after 0.0 s)
+I  a reply posted in that second: HTTP None: <urlopen error [Errno 111] Connection refused> (after 0.0 s)
+I  second 366: `/health` answers again, 28.0 seconds after it first failed
+I  restarts seen: 2
