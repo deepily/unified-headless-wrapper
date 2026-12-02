@@ -27,8 +27,9 @@ import select
 import shutil
 import signal
 import sys
+import threading
 import time
-from dataclasses import fields, replace
+from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -46,6 +47,8 @@ from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
+from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
+                                           watch_kill_count )
 from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
@@ -56,6 +59,48 @@ POLL_SECONDS        = 0.2
 VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
 CGROUP_ROOT         = "/sys/fs/cgroup"
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
+WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
+
+
+@dataclass( frozen=True )
+class KillCounterCalls:
+    """The four file calls of the kill watch; the tests hand in stand-ins, the kernel the real ones of `memory_kill_watch`."""
+    open_counter    : object        # ( scope_path ) -> descriptor, or None when the file cannot be opened
+    wait_for_change : object        # ( descriptor, timeout_milliseconds ) -> True on a change, False at the timeout
+    read_count      : object        # ( descriptor ) -> the `oom_kill` count, or None once the scope is gone
+    close_counter   : object        # ( descriptor ) -> None
+
+
+REAL_KILL_COUNTER_CALLS = KillCounterCalls( open_kill_counter, wait_for_counter_change, read_counter, os.close )
+
+
+class LaunchKills:
+    """
+    The memory kills of one launch of one persona (host capacity spec, amendment of 2026-12-02, row 206): the one `KillCount`
+    the three readers share (the watch, the engine's end, the sampler), the launch's last sample, and the stop of its watch.
+    The watch runs on a thread of its own, so the count is taken under a lock: one rise is told once, whichever thread reads it.
+    """
+
+    def __init__( self, process ):
+        """Requires: process is the engine process of this launch (its identity is the launch's)."""
+        self.process     = process
+        self.kill_count  = KillCount()
+        self.lock        = threading.Lock()
+        self.stopped     = threading.Event()
+        self.watched     = False         # a watch has begun for this launch: one at most
+        self.last_sample = None          # ( current_bytes, peak_bytes ) of the launch's last sample, None before the first
+
+    def find_new_kills( self, count ):
+        """Ensures: `KillCount.find_new_kills` under the launch's lock."""
+        with self.lock: return self.kill_count.find_new_kills( count )
+
+    def is_kill_told( self ):
+        """Ensures: whether any kill of this launch has been told."""
+        with self.lock: return self.kill_count.told > 0
+
+    def stop( self ):
+        """Ensures: the watch, if one runs, ends at its next timeout."""
+        self.stopped.set()
 
 
 class AdoptedProcess:
@@ -167,7 +212,7 @@ class PersonaHost:
     def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
-                  read_version=None, read_cgroup_file=None ):
+                  read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS ):
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
@@ -178,6 +223,7 @@ class PersonaHost:
             - manifest_directory is where `<role>.yaml` templates live (`~/.lupin/manifests`)
             - read_version( engine ) -> awaitable text or None; None means `read_engine_version` (a test passes a stand-in)
             - read_cgroup_file( path ) -> text or None; None means the real files under /proc and /sys/fs/cgroup
+            - kill_counter_calls is a KillCounterCalls: the kill watch's file calls (a test passes stand-ins)
         """
         self.state               = state
         self.context             = context
@@ -205,6 +251,10 @@ class PersonaHost:
         self.read_version        = read_engine_version if read_version is None else read_version
         self.read_cgroup_file    = read_cgroup_file
         self.readers             = {}          # persona_id -> CgroupReader of its current scope
+        self.launch_kills        = {}          # persona_id -> LaunchKills of its current launch
+        self.recorded_processes  = {}          # persona_id -> the engine process `record_process` last saw (a new one re-arms the memory lines)
+        self.kill_counter_calls  = kill_counter_calls
+        self.watch_wait_milliseconds = watch_wait_milliseconds
         self.memory_lines        = {}          # persona_id -> MemoryLines (the Section 4 lines of the host capacity spec)
         self.sample_logged_at    = {}          # persona_id -> epoch seconds of its last `memory.sample`
 
@@ -338,7 +388,9 @@ class PersonaHost:
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
-            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ) )
+            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ),
+            read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
+            is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, name=row.name or row.role, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
@@ -381,18 +433,109 @@ class PersonaHost:
         task.add_done_callback( self.tasks.discard )
 
     async def record_process( self, persona_id, session ):
-        """Ensures: the row holds the engine's process and conversation, and its three pipe ends are parked with systemd (best effort: a stop in between leaves nothing parked)."""
+        """
+        Ensures:
+            - the row holds the engine's process and conversation, and its three pipe ends are parked with systemd (best effort:
+              a stop in between leaves nothing parked)
+            - when the row gains its `cgroup_path`, the launch's kill watch begins: one for each launch (row 206, point 1)
+            - only a new engine process re-arms the memory lines and starts the sampler's reader (its peak) afresh; it is called
+              after every delivery too, and a delivery to the same process keeps both
+        """
         process = session.process
         if process is None or session.state.value == "closed": return
         changes = { "process_id": process.pid, "conversation_id": session.conversation_id }
+        scope   = None
+        is_new  = self.recorded_processes.get( persona_id ) is not process
+        self.recorded_processes[ persona_id ] = process
         if self.use_scope:                                      # found once at start and stored on the row (host capacity spec, Section 3)
             scope = find_scope_path( persona_id, process.pid, self.read_cgroup_file )
             changes.update( cgroup_path=scope, capped=scope is not None )
-            self.readers.pop( persona_id, None )                # a new engine is a new scope: its kill count starts afresh
-            lines = self.memory_lines.get( persona_id )
-            if lines is not None: lines.rearm()                 # a respawn re-arms both lines; the re-spin times stay for the window
+            if is_new:
+                self.readers.pop( persona_id, None )            # a new engine is a new scope: its peak starts afresh
+                lines = self.memory_lines.get( persona_id )
+                if lines is not None: lines.rearm()             # a respawn re-arms both lines; the re-spin times stay for the window
         self.registry.update_row( persona_id, changes )
+        launch = self.get_launch_kills( persona_id, process )
+        if scope is not None and not launch.watched: self.begin_kill_watch( persona_id, launch, scope )
         self.park_descriptors( persona_id, process )
+
+    # ------------------------------------------------------------------ the memory kill (row 206): three readers, one count for each launch
+
+    def get_launch_kills( self, persona_id, process ):
+        """Ensures: the LaunchKills of that process, a new one (counting from zero) when the persona's last launch was another process, whose watch is then stopped."""
+        launch = self.launch_kills.get( persona_id )
+        if launch is not None and launch.process is process: return launch
+        if launch is not None: launch.stop()
+        launch = self.launch_kills[ persona_id ] = LaunchKills( process )
+        return launch
+
+    def begin_kill_watch( self, persona_id, launch, scope_path ):
+        """
+        Requires:
+            - called on the event loop; scope_path is the row's `cgroup_path`
+
+        Ensures:
+            - the scope's `memory.events` is held open and watched on a thread of its own, so the loop is never held; a rise it reads
+              is told on the loop through `tell_kill`
+            - a file that cannot be opened is no fault and writes no record: the engine's end and the sampler still read (row 206, point 3)
+        """
+        launch.watched = True
+        descriptor     = self.kill_counter_calls.open_counter( scope_path )
+        if descriptor is None: return
+        loop   = asyncio.get_running_loop()
+        thread = threading.Thread( target=self.run_kill_watch, args=( persona_id, launch, descriptor, loop ), name=f"kill-watch-{persona_id}", daemon=True )
+        thread.start()
+
+    def run_kill_watch( self, persona_id, launch, descriptor, loop ):
+        """
+        The watch's thread.
+
+        Ensures:
+            - `watch_kill_count` runs until the file can no longer be read or the launch is stopped; the descriptor is then closed
+            - each rise is handed to the loop, where it is told; a loop already closed ends the watch quietly
+        """
+        calls = self.kill_counter_calls
+        def tell_kills( new_kills ): loop.call_soon_threadsafe( self.tell_kill, persona_id, launch )
+        try:
+            watch_kill_count( launch, lambda: calls.wait_for_change( descriptor, self.watch_wait_milliseconds ), lambda: calls.read_count( descriptor ),
+                              tell_kills, launch.stopped.is_set )
+        except RuntimeError:                                            # the loop closed under the watch: the kernel is going
+            pass
+        finally:
+            with contextlib.suppress( OSError ): calls.close_counter( descriptor )
+
+    def tell_kill( self, persona_id, launch ):
+        """
+        Ensures (row 206, point 4):
+            - one kill told through `report_oom_kill` (the record, the manager's block, Rick's card), `killer: cgroup`, with
+              `last_current_bytes` and `peak_bytes` of the launch's last sample, both None when no sample came before the kill
+        """
+        row = self.registry.get_row( persona_id )
+        if row is None: return
+        cap = self.state.admission_reader.configuration.memory[ row.engine ].cap_bytes
+        current, peak = launch.last_sample if launch.last_sample is not None else ( None, None )
+        report_oom_kill( row, build_oom_killed_record( current, peak, cap, slice_bound=False ),
+                         hhmmss=datetime.fromtimestamp( self.clock.time(), self.get_zone() ).strftime( "%H:%M:%S" ),
+                         write_block=self.write_block, post_card=self.post_card,
+                         write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record )
+
+    def read_kills_at_engine_end( self, persona_id, process ):
+        """
+        The session's collaborator, called the instant its engine process has ended.
+
+        Ensures:
+            - the scope's `memory.events` is read once, by path, and a rise no other reader told is told now
+            - a scope already gone tells nothing: the engine's end is recorded as the exit it was, and no kill is inferred
+        """
+        launch = self.launch_kills.get( persona_id )
+        row    = self.registry.get_row( persona_id )
+        if launch is None or launch.process is not process or row is None or row.cgroup_path is None: return
+        if find_kills_at_engine_end( launch, self.read_cgroup_file or CgroupReader._read_file, row.cgroup_path ): self.tell_kill( persona_id, launch )
+
+    def is_kill_told( self, persona_id, process ):
+        """Ensures: whether a kill of that process's launch has been told (`session.crashed.oom_killed`, row 206, point 5)."""
+        launch = self.launch_kills.get( persona_id )
+        return launch is not None and launch.process is process and launch.is_kill_told()
 
     # ------------------------------------------------------------------ the memory sampler
 
@@ -421,7 +564,8 @@ class PersonaHost:
             - a scope that vanished mid-pass is skipped, never reported at zero
             - one `memory.sample` per persona per `kernel host memory log minutes`
             - the persona's memory lines are evaluated (`evaluate_memory_lines`)
-            - a new `oom_kill` in the scope is told once through `report_oom_kill` (the record, the manager's block, Rick's card)
+            - the scope's `oom_kill` count is brought to the launch's KillCount: a rise no other reader told is told once,
+              through `tell_kill`, with this pass's reading as the last sample (row 206)
             - returns the persona ids read in this pass
         """
         host, read_ids = self.state.runtime.host_config, []
@@ -434,7 +578,7 @@ class PersonaHost:
                 reader = self.readers[ persona_id ] = CgroupReader( row.cgroup_path, self.read_cgroup_file )
             sampled = reader.sample()
             if sampled is None: continue
-            current, anon, peak, new_kills = sampled
+            current, anon, peak, kill_count = sampled
             cap    = self.state.admission_reader.configuration.memory[ row.engine ].cap_bytes
             now    = self.clock.time()
             memory = { "current_bytes": current, "anon_bytes": anon, "peak_bytes": peak, "cap_bytes": cap, "ratio": round( current / cap, 4 ),
@@ -446,11 +590,11 @@ class PersonaHost:
                 self.sample_logged_at[ persona_id ] = now
                 self.write_persona_record( persona_id, "memory.sample", { key: memory[ key ] for key in ( "current_bytes", "anon_bytes", "peak_bytes", "cap_bytes", "ratio" ) }
                                            | { "capped": True, "source": "cgroup" } )
-            if new_kills > 0:
-                report_oom_kill( row, build_oom_killed_record( current, peak, cap, slice_bound=False ),
-                                 hhmmss=datetime.fromtimestamp( now, self.get_zone() ).strftime( "%H:%M:%S" ),
-                                 write_block=self.write_block, post_card=self.post_card,
-                                 write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record )
+            process = self.sessions[ persona_id ].process
+            launch  = self.launch_kills.get( persona_id ) if process is None else self.get_launch_kills( persona_id, process )
+            if launch is None: continue
+            launch.last_sample = ( current, peak )
+            if launch.find_new_kills( kill_count ): self.tell_kill( persona_id, launch )
         return read_ids
 
     def evaluate_memory_lines( self, row, current, cap, now ):
@@ -531,6 +675,8 @@ class PersonaHost:
         self.release_descriptors( row.persona_id )
         if session is None: return None
         outcome = await session.stop( by=by, drain_seconds=drain_seconds )
+        launch  = self.launch_kills.get( row.persona_id )               # kept, not dropped: the engine's end may still read it
+        if launch is not None: launch.stop()                            # the watch ends when the persona is stopped (row 206, point 1)
         if isinstance( session.process, AdoptedProcess ): session.process.close()
         self.sessions.pop( row.persona_id, None )
         log = self.logs.pop( row.persona_id, None )

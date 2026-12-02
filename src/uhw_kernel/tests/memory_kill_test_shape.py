@@ -1,7 +1,8 @@
-"""The memory-kill test on a real engine (Capacity-6), as restated on 2026-12-02 (row 198): the pure parts of its shape.
+"""The memory-kill test on a real engine (Capacity-6), as restated on 2026-12-02 (row 198) and again that day (row 206): the
+pure parts of its shape.
 
 No engine and no control group is touched here. The test on the test VM calls these to build the allocator's command,
-to read the scope's kill count, to decide whether the negative control applies on the host, and to check that a cap
+to read the kernel's record of the kill, to decide whether the negative control applies on the host, and to check that a cap
 leaves the engine room to start and the allocation no room to fit.
 """
 
@@ -35,17 +36,16 @@ def build_allocator_command( unit, scope_path, allocation_bytes=ALLOCATION_BYTES
              "python3", "-c", ALLOCATOR_SOURCE, scope_path, str( allocation_bytes ) ]
 
 
-def read_oom_kill_count( memory_events_text ):
-    """Ensures: returns the `oom_kill` count of a scope's `memory.events`, 0 when the line is absent."""
-    for line in memory_events_text.splitlines():
-        words = line.split()
-        if len( words ) == 2 and words[ 0 ] == "oom_kill": return int( words[ 1 ] )
-    return 0
-
-
-def is_kill_proved( allocator_exit_code, kills_before, kills_after ):
-    """Ensures: True when the allocator was killed (137) and the scope counted at least one kill more than before it ran."""
-    return allocator_exit_code == 137 and kills_after >= kills_before + 1
+def is_kill_proved( allocator_exit_code, kill_records ):
+    """
+    Requires:
+        - kill_records are the data of the `session.oom_killed` records the kernel wrote for the persona after the allocator began
+    Ensures:
+        - True when the allocator was killed (137) and the kernel recorded a kill whose killer is the scope's own cap
+        - the scope's count is not read by the test: the scope is gone with its last process, and the kernel writes that
+          record only when it has itself read the count rise
+    """
+    return allocator_exit_code == 137 and any( record.get( "killer" ) == "cgroup" for record in kill_records )
 
 
 def is_control_applicable( swap_total_bytes ):

@@ -187,6 +187,24 @@ def test_state_table_a_closed_session_writes_nothing( tmp_path ):
     run( go() )
 
 
+def test_capacity_3_the_engines_end_reads_the_kill_count_at_once_and_a_crash_after_a_told_kill_is_oom_killed( tmp_path ):
+    """Row 206: the collaborator is called with the ended process before the crash is recorded, and `oom_killed` asks whether that launch's kill was told."""
+    async def go():
+        for told in ( True, False ):
+            ( tmp_path / str( told ) ).mkdir()
+            harness = Harness( tmp_path / str( told ), environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / f"crashed-{told}" ) } )
+            session, ended, asked = harness.session, [], []
+            session.collab.read_kills_at_engine_end = lambda process: ended.append( ( process, "session.crashed" in harness.log.kinds() ) )
+            session.collab.is_kill_told             = lambda process: ( asked.append( process ), told )[ 1 ]
+            await session.start()
+            launched = session.process
+            await session.deliver( harness.message( "crash" ) )
+            await wait_until( lambda: session.process is None and session.state == SessionState.idle )
+            assert ended == [ ( launched, False ) ] and asked == [ launched ]          # read before the crash is recorded, for that launch
+            assert harness.log.of( "session.crashed" )[ 0 ][ "oom_killed" ] is told
+    run( go() )
+
+
 def test_state_table_the_engine_is_launched_for_the_first_message_when_none_runs_and_a_crash_leaves_the_row_idle( tmp_path ):
     async def go():
         harness = Harness( tmp_path, environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / "crashed" ) } )
