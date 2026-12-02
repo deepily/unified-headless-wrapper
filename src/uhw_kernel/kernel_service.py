@@ -255,7 +255,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         await host.adopt( context.registry.get_row( persona_id ), descriptors )
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
-    helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ) ]
+    helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ) ]
     if state.monitor is not None:
         helpers.append( asyncio.create_task( run_meter_loop( state.monitor, lambda: state.admission_reader.configuration.overage, home, write, stop ) ) )
     stopper = asyncio.create_task( stop.wait() )

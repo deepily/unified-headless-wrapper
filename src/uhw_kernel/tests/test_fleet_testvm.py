@@ -4,12 +4,8 @@ Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the mana
 Nothing here writes under lupin's checkout: the project is a scratch repository and the trees live under the test's own folder. No GPU is touched.
 The host is the unit tests' `Kit` with the two real parts swapped in: `worktree.create_worktree` and `launch.build_launch`.
 
-Not here, and why (reported to the manager):
-  - Fleet-2's failing setup step and occupied path are the tree half, proved on scratch repositories in `test_worktree.py`; the host passes no setup commands yet.
-  - Capacity-6's last clause (a 512 MB allocation in a tool call ends in `memory.events oom_kill 1`, `session.oom_killed`, the row surviving) needs two things this
-    phase lacks: a tool call (the gate's shim is phase 5; the plan says no tool call before it) and the memory sampler wired into the host
-    (`capacity.MemorySampler` and `report_oom_kill` exist, nothing calls them). What is proved here is the part that is ours: the engine runs inside a scope whose
-    cap is 64 MiB with swap bound to zero.
+Capacity-6 is the row 198 restatement (host capacity spec, amendment of 2026-12-02): a cap of 384 MiB, the test's own allocator joined to
+the persona's scope through `systemd-run --user --scope`, the host's sampler running. The negative control runs only on a host with swap.
 """
 import asyncio
 import json
@@ -23,13 +19,13 @@ import pytest
 
 from uhw_kernel import launch
 from uhw_kernel.config.configuration_tables import EngineMemory
+from uhw_kernel.tests import memory_kill_test_shape as shape
 from uhw_kernel.tests.test_persona_host import Kit, run
 from uhw_kernel.persona_host import read_engine_version
 from uhw_kernel.worktree import create_worktree
 
 pytestmark = pytest.mark.testvm
 
-CAP_BYTES       = 64 * 1024 ** 2
 PRODUCTION_STOP = dict( tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5 )
 ENGINE_WORDS    = ( "agy", "jetski", "antigravity", "gemini" )
 
@@ -47,6 +43,7 @@ class RealKit( Kit ):
         subprocess.run( [ "git", "-C", str( main ), "add", "project.yaml" ], check=True )
         subprocess.run( [ "git", "-C", str( main ), "commit", "-q", "-m", "project file" ], check=True )
         super().__init__( tmp_path, timing=PRODUCTION_STOP, **kwargs )
+        self.host.read_cgroup_file = None                                  # the real files under /proc and /sys/fs/cgroup
 
     def session_records( self, persona_id ):
         """Ensures: ( kind, data ) of every record in the persona's own log so far, oldest first."""
@@ -106,20 +103,59 @@ def test_fleet_2_a_spawn_makes_a_detached_locked_tree_leaves_the_main_checkout_a
     run( go() )
 
 
-def test_capacity_6_the_engine_runs_in_a_scope_capped_at_64_mib_with_swap_bound_to_zero( tmp_path ):
+def read_swap_total_bytes():
+    """Ensures: the host's SwapTotal from /proc/meminfo, in bytes."""
+    for line in Path( "/proc/meminfo" ).read_text().splitlines():
+        if line.startswith( "SwapTotal:" ): return int( line.split()[ 1 ] ) * 1024
+    return 0
+
+
+def run_allocator( command ):
+    """Ensures: the allocator's exit code in the shell's form: 128 plus the signal for a process ended by a signal (a kill is 137)."""
+    code = subprocess.run( command, capture_output=True, text=True ).returncode
+    return 128 - code if code < 0 else code
+
+
+def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_told_and_the_row_survives( tmp_path ):
+    """Row 198 (host capacity spec, amendment of 2026-12-02): the cap is the test's, the allocation the test's own process, the sampler the host's."""
+    assert shape.find_cap_fault( shape.CAP_BYTES ) is None
     async def go():
-        kit = RealKit( tmp_path, use_scope=True, memory=EngineMemory( 2 * 1024 ** 3, CAP_BYTES ) )
+        kit = RealKit( tmp_path, use_scope=True, memory=EngineMemory( 2 * 1024 ** 3, shape.CAP_BYTES ) )
+        records, write = [], kit.host.write_persona_record
+        kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
-            row = kit.registry.get_row( persona_id )
+            row     = kit.registry.get_row( persona_id )
             spawned = [ data for kind, data in kit.session_records( persona_id ) if kind == "session.spawned" ][ 0 ]
-            argv    = spawned[ "argv" ]
-            assert argv[ :3 ] == [ "systemd-run", "--user", "--scope" ] and f"MemoryMax={CAP_BYTES}" in argv and "MemorySwapMax=0" in argv
-            assert f"--unit=lupin-persona-{persona_id}" in argv and "--slice=lupin-personas.slice" in argv
+            assert row.state == "idle" and row.capped is True and row.cgroup_path.endswith( f"/lupin-persona-{persona_id}.scope" ), row
+            assert f"MemoryMax={shape.CAP_BYTES}" in spawned[ "argv" ] and "MemorySwapMax=0" in spawned[ "argv" ]
             shown = subprocess.run( [ "systemctl", "--user", "show", f"lupin-persona-{persona_id}.scope", "-p", "MemoryMax", "-p", "MemorySwapMax" ],
                                     capture_output=True, text=True ).stdout
-            assert f"MemoryMax={CAP_BYTES}" in shown and "MemorySwapMax=0" in shown
+            assert f"MemoryMax={shape.CAP_BYTES}" in shown and "MemorySwapMax=0" in shown
+            kills_before = shape.read_oom_kill_count( Path( row.cgroup_path, "memory.events" ).read_text() )
+            stop    = asyncio.Event()
+            sampler = asyncio.create_task( kit.host.run_memory_sampler( stop ) )
+            await asyncio.sleep( 1 )                                              # the first pass has read the scope before the allocation
+            events_path = Path( row.cgroup_path, "memory.events" )
+            exit_code   = await asyncio.to_thread( run_allocator, shape.build_allocator_command( f"capacity-6-allocator-{persona_id}", row.cgroup_path ) )
+            kills_after = shape.read_oom_kill_count( events_path.read_text() ) if events_path.exists() else None
+            seconds     = kit.host.state.values[ "kernel host memory sample seconds" ]
+            deadline    = time.monotonic() + shape.RECORD_WAIT_PASSES * seconds + 2
+            while time.monotonic() < deadline and not any( kind == "session.oom_killed" for kind, _ in records ): await asyncio.sleep( 0.5 )
+            stop.set()
+            await sampler
+            assert kills_after is not None, "the scope was gone before its memory.events could be read"
+            assert shape.is_kill_proved( exit_code, kills_before, kills_after ), ( exit_code, kills_before, kills_after )
+            assert any( kind == "session.oom_killed" for kind, _ in records ), f"no session.oom_killed within {shape.RECORD_WAIT_PASSES} sampler passes"
+            assert kit.registry.get_row( persona_id ) is not None
+            swap = read_swap_total_bytes()
+            if shape.is_control_applicable( swap ):
+                control = [ "systemd-run", "--user", "--scope", "--quiet", "--collect", "-p", f"MemoryMax={shape.CAP_BYTES}", "--", "python3", "-c",
+                            "import sys\nblock = bytearray( int( sys.argv[ 1 ] ) )\nfor offset in range( 0, len( block ), 4096 ): block[ offset ] = 1", str( shape.ALLOCATION_BYTES ) ]
+                assert run_allocator( control ) == 0, "the negative control: with no swap bound the allocation should survive on a host with swap"
+            else:
+                print( shape.describe_control_not_applicable( swap ) )
             await kit.stop_all()
     run( go() )
 

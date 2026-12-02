@@ -23,7 +23,8 @@ from uhw_kernel.tests.test_api import FakeReader
 
 def build_state():
     runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
-    return types.SimpleNamespace( runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10 },
+    return types.SimpleNamespace( runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
+                                                                                  "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10 },
                                   account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=[], pairs={}, root="/lupin" )
 
 
@@ -193,9 +194,14 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
         return "cut"
 
+    async def run_memory_sampler( stop ):
+        order.append( "sampler" )
+        await stop.wait()
+
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
-                                    begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused )
+                                    begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
+                                    run_memory_sampler=run_memory_sampler )
 
     async def scenario():
         task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=lambda: order.append( "ready" ), host=host ) )
@@ -204,6 +210,6 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         return await asyncio.wait_for( task, 10 )
 
     assert asyncio.run( scenario() ) == "stop"
-    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and order[ 2: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text

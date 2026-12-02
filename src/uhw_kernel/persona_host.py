@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from uhw_kernel.admission import CapacityContext, QuotaContext
+from uhw_kernel.capacity import CgroupReader, build_oom_killed_record, get_memory_status, report_oom_kill
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.events import InboundMessage
@@ -53,6 +54,8 @@ SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
 VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
+CGROUP_ROOT         = "/sys/fs/cgroup"
+SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 
 
 class AdoptedProcess:
@@ -140,13 +143,31 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
     return lines[ 0 ].strip() if process.returncode == 0 and lines else None
 
 
+def find_scope_path( persona_id, process_id, read=None ):
+    """
+    Requires:
+        - process_id is the engine's pid; under `systemd-run --scope` the engine keeps that pid inside the scope
+        - read( path ) -> text or None; None means the real file (any OSError is None)
+
+    Ensures:
+        - returns `/sys/fs/cgroup/<path>` from the process's `0::` line when that path ends in `lupin-persona-<persona_id>.scope`
+        - otherwise None: no such process, no unified line, or a process outside the persona's scope (an uncapped start)
+    """
+    read = read or CgroupReader._read_file
+    text = read( f"/proc/{process_id}/cgroup" )
+    for line in ( text or "" ).splitlines():
+        if line.startswith( "0::" ) and line.rstrip().endswith( f"/lupin-persona-{persona_id}.scope" ):
+            return CGROUP_ROOT + line[ 3: ].rstrip()
+    return None
+
+
 class PersonaHost:
     """The personas of one kernel. `sessions` is the dictionary the control API reads; `registry` the kernel's."""
 
     def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
-                  read_version=None ):
+                  read_version=None, read_cgroup_file=None ):
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
@@ -156,6 +177,7 @@ class PersonaHost:
             - find_main_checkout( project ) -> Path; the default is the Lupin root, the one project of the first MVP
             - manifest_directory is where `<role>.yaml` templates live (`~/.lupin/manifests`)
             - read_version( engine ) -> awaitable text or None; None means `read_engine_version` (a test passes a stand-in)
+            - read_cgroup_file( path ) -> text or None; None means the real files under /proc and /sys/fs/cgroup
         """
         self.state               = state
         self.context             = context
@@ -181,6 +203,9 @@ class PersonaHost:
         self.wake_locks          = {}
         self.kernel_version      = kernel_version
         self.read_version        = read_engine_version if read_version is None else read_version
+        self.read_cgroup_file    = read_cgroup_file
+        self.readers             = {}          # persona_id -> CgroupReader of its current scope
+        self.sample_logged_at    = {}          # persona_id -> epoch seconds of its last `memory.sample`
 
     # ------------------------------------------------------------------ small helpers
 
@@ -359,8 +384,69 @@ class PersonaHost:
         process = session.process
         if process is None or session.state.value == "closed": return
         changes = { "process_id": process.pid, "conversation_id": session.conversation_id }
+        if self.use_scope:                                      # found once at start and stored on the row (host capacity spec, Section 3)
+            scope = find_scope_path( persona_id, process.pid, self.read_cgroup_file )
+            changes.update( cgroup_path=scope, capped=scope is not None )
+            self.readers.pop( persona_id, None )                # a new engine is a new scope: its kill count starts afresh
         self.registry.update_row( persona_id, changes )
         self.park_descriptors( persona_id, process )
+
+    # ------------------------------------------------------------------ the memory sampler
+
+    async def run_memory_sampler( self, stop ):
+        """
+        Requires: stop is an asyncio.Event
+        Ensures: one pass over every running row each `kernel host memory sample seconds`, until stop is set; a failed
+                 pass goes to standard error with its class and text, and the next pass still runs
+        """
+        seconds = self.state.values[ "kernel host memory sample seconds" ]
+        while not stop.is_set():
+            try:
+                await self.sample_memory()
+            except Exception as error:                              # the task must outlive any one pass, as the meter's does
+                print( f"memory sampler pass failed: {type( error ).__name__}: {error}", file=sys.stderr )
+            with contextlib.suppress( asyncio.TimeoutError ):
+                await asyncio.wait_for( stop.wait(), timeout=seconds )
+
+    async def sample_memory( self ):
+        """
+        One pass of the sampler (host capacity spec, Section 3; row 198, ruling 3).
+
+        Ensures:
+            - each running row with a `cgroup_path` is read once: its `memory` field is refreshed with
+              { current_bytes, anon_bytes, peak_bytes, cap_bytes, ratio, status, measured_at }
+            - a scope that vanished mid-pass is skipped, never reported at zero
+            - one `memory.sample` per persona per `kernel host memory log minutes`
+            - a new `oom_kill` in the scope is told once through `report_oom_kill` (the record, the manager's block, Rick's card)
+            - returns the persona ids read in this pass
+        """
+        host, read_ids = self.state.runtime.host_config, []
+        log_seconds    = self.state.values[ "kernel host memory log minutes" ] * 60
+        for persona_id in list( self.sessions ):
+            row = self.registry.get_row( persona_id )
+            if row is None or row.cgroup_path is None or row.state not in SAMPLED_STATES: continue
+            reader = self.readers.get( persona_id )
+            if reader is None or reader.path != row.cgroup_path:
+                reader = self.readers[ persona_id ] = CgroupReader( row.cgroup_path, self.read_cgroup_file )
+            sampled = reader.sample()
+            if sampled is None: continue
+            current, anon, peak, new_kills = sampled
+            cap    = self.state.admission_reader.configuration.memory[ row.engine ].cap_bytes
+            now    = self.clock.time()
+            memory = { "current_bytes": current, "anon_bytes": anon, "peak_bytes": peak, "cap_bytes": cap, "ratio": round( current / cap, 4 ),
+                       "status": get_memory_status( current, cap, True, host ), "measured_at": now }
+            self.registry.update_row( persona_id, { "memory": memory } )
+            read_ids.append( persona_id )
+            if now - self.sample_logged_at.get( persona_id, float( "-inf" ) ) >= log_seconds:
+                self.sample_logged_at[ persona_id ] = now
+                self.write_persona_record( persona_id, "memory.sample", { key: memory[ key ] for key in ( "current_bytes", "anon_bytes", "peak_bytes", "cap_bytes", "ratio" ) }
+                                           | { "capped": True, "source": "cgroup" } )
+            if new_kills > 0:
+                report_oom_kill( row, build_oom_killed_record( current, peak, cap, slice_bound=False ),
+                                 hhmmss=datetime.fromtimestamp( now, self.get_zone() ).strftime( "%H:%M:%S" ),
+                                 write_block=self.write_block, post_card=self.post_card,
+                                 write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record )
+        return read_ids
 
     def park_descriptors( self, persona_id, process ):
         """Ensures: `FDSTORE=1` goes out for each of the persona's three names when the process has real pipes."""

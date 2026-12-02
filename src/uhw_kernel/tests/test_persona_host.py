@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 from uhw_kernel.api import build_application
 from uhw_kernel.config.configuration_reread import AdmissionSettings
+from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
@@ -58,6 +59,7 @@ class Kit:
         self.tmp_path      = tmp_path
         self.records       = []
         self.versions_read = []
+        self.cgroup_files  = {}
         self.cards         = []
         self.sent          = []
         self.trees         = []
@@ -68,14 +70,15 @@ class Kit:
         self.store         = DescriptorStore( {}, sender=lambda text, descriptors: self.sent.append( text ) )
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
-            root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel interrupt hold seconds": 900,
+            root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900,
                                                     "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
-            runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12 ), stop_drain_seconds=1 ) )
+            runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8 ), stop_drain_seconds=1 ) )
         ( tmp_path / "manifests" ).mkdir()
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
+                                          read_cgroup_file=self.cgroup_files.get,
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True }
@@ -163,6 +166,90 @@ def test_the_engine_version_is_read_from_the_binary_and_a_missing_or_failing_bin
         assert await read_engine_version( str( bad ) ) is None
         assert await read_engine_version( str( tmp_path / "absent" ) ) is None
         assert await read_engine_version( str( slow ), seconds=0.2 ) is None
+    run( go() )
+
+
+MEBIBYTE   = 1024 ** 2
+GIBIBYTE   = 1024 ** 3
+SCOPE_ROOT = "/user.slice/user-1000.slice/user@1000.service/lupin.slice/lupin-personas.slice"
+
+
+def test_the_scope_path_is_read_from_the_engines_cgroup_line_and_only_a_persona_scope_counts():
+    from uhw_kernel.persona_host import find_scope_path
+    files = { "/proc/41/cgroup": f"0::{SCOPE_ROOT}/lupin-persona-a1b2c3d4.scope\n", "/proc/42/cgroup": "0::/user.slice/session-3.scope\n" }
+    assert find_scope_path( "a1b2c3d4", 41, files.get ) == f"/sys/fs/cgroup{SCOPE_ROOT}/lupin-persona-a1b2c3d4.scope"
+    assert find_scope_path( "a1b2c3d4", 42, files.get ) is None                  # an uncapped start: the kernel's own cgroup
+    assert find_scope_path( "ffff0000", 41, files.get ) is None                  # another persona's scope is not this one's
+    assert find_scope_path( "a1b2c3d4", 43, files.get ) is None                  # no such process
+
+
+def put_scope( kit, persona_id, current, kills, peak=None ):
+    """Writes the stand-in files of the persona's scope and its engine's cgroup line."""
+    pid   = kit.registry.get_row( persona_id ).process_id
+    scope = f"/sys/fs/cgroup{SCOPE_ROOT}/lupin-persona-{persona_id}.scope"
+    kit.cgroup_files.update( { f"/proc/{pid}/cgroup": f"0::{SCOPE_ROOT}/lupin-persona-{persona_id}.scope\n", f"{scope}/memory.current": str( current ),
+                               f"{scope}/memory.stat": f"anon {current // 2}\nfile 0\n", f"{scope}/memory.events": f"low 0\noom 0\noom_kill {kills}\n" } )
+    if peak is not None: kit.cgroup_files[ f"{scope}/memory.peak" ] = str( peak )
+    return scope
+
+
+def test_capacity_6_the_sampler_reads_each_running_scope_logs_a_sample_and_tells_a_new_kill_once( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            scope = put_scope( kit, persona_id, 100 * MEBIBYTE, 0, peak=150 * MEBIBYTE )
+            records, write = [], kit.host.write_persona_record
+            kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+            row = kit.registry.get_row( persona_id )
+            assert row.cgroup_path == scope and row.capped is True
+            assert await kit.host.sample_memory() == [ persona_id ]
+            memory = kit.registry.get_row( persona_id ).memory
+            assert memory[ "current_bytes" ] == 100 * MEBIBYTE and memory[ "peak_bytes" ] == 150 * MEBIBYTE and memory[ "cap_bytes" ] == 400 * MEBIBYTE
+            assert memory[ "ratio" ] == 0.25 and memory[ "status" ] == "ok"
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "oom_kill 2\n"            # the engine died with the allocator: two kills
+            await kit.host.sample_memory()
+            await kit.host.sample_memory()                                           # the same count again is no new kill
+            assert [ kind for kind, data in records if kind == "session.oom_killed" ] == [ "session.oom_killed" ]
+            killed = [ data for kind, data in records if kind == "session.oom_killed" ][ 0 ]
+            assert killed == { "last_current_bytes": 100 * MEBIBYTE, "peak_bytes": 150 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "slice_bound": False, "killer": "cgroup" }
+            assert len( [ kind for kind, data in records if kind == "memory.sample" ] ) == 1          # one per `kernel host memory log minutes`
+            assert len( kit.cards ) == 1 and kit.registry.get_row( persona_id ).state != "closed"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_vanished_scope_is_skipped_never_read_as_zero_and_an_uncapped_row_is_not_sampled( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            scope = put_scope( kit, persona_id, 100 * MEBIBYTE, 0 )
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+            assert await kit.host.sample_memory() == [ persona_id ]
+            del kit.cgroup_files[ f"{scope}/memory.current" ]
+            assert await kit.host.sample_memory() == [] and kit.registry.get_row( persona_id ).memory[ "current_bytes" ] == 100 * MEBIBYTE
+            kit.registry.update_row( persona_id, { "cgroup_path": None } )
+            assert await kit.host.sample_memory() == []
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_sampler_task_runs_a_pass_at_once_and_ends_when_the_stop_is_set( tmp_path ):
+    async def go():
+        kit    = Kit( tmp_path )
+        passes = []
+        async def count_pass(): passes.append( 1 ); return []
+        kit.host.sample_memory = count_pass
+        stop = asyncio.Event()
+        task = asyncio.create_task( kit.host.run_memory_sampler( stop ) )
+        await asyncio.sleep( 0.05 )
+        stop.set()
+        await asyncio.wait_for( task, 2 )
+        assert passes == [ 1 ]
     run( go() )
 
 
