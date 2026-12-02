@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 13:29 · Advice for the stage 2 plan (Kernel-3 and Kernel-4), asked by Rick (no gate named)
+
+Rick asked what the builder learned from building the first stage's plan (Kernel-1 and Kernel-2) that the next plan should carry. Each point below cost the build a stop, a question or a late fix.
+
+1. **Probe the real engine on the test VM before placing a test in a phase.** Three stage 1 tests could not pass where the plan put them, for reasons a zero-token probe would have shown: AGY cannot boot under 64 MiB (Capacity-6); AGY names its model only in a hook payload (Pressure-6); a scope that holds only the engine vanishes with it (Capacity-6 again). The probes of rows 198 and 206 found each in minutes. **Probe the kernel's real process shape** (the engine alone in its scope, started as the kernel starts it), never a shell script with extra processes beside the engine.
+2. **Give every piece the phase where it is connected, not only the phase where it is built.** Built and never called: the memory sampler (no phase named), the engine wiring of the API (the row `fffa3d81` found at phase 3), the serve step of `lupin kernel run` (the command line started the kernel and exited), and the adapter's rule 2, the engine's `--version` (never built until 2026-12-02). For each module the plan should have a row saying who calls it, and a test that fails if nothing does.
+3. **State the stop by name, clause by clause, from the start** (row 206's form): every test of the stop, which clauses run on the test VM and which on a copy or stand-in, and the clauses that wait for a later phase. A count such as "21 of 24" sent the build back to planning twice.
+4. **Spell every new record fully in the spec:** its kind, its fields, its console level, and any line to the manager (head word, level, body, card). The memory lines (BUILD.md 13:00, items 1 and 2) and the twenty-odd kinds with no level (row 197) were all stops for want of a word.
+5. **Schedule lupin's side before the phase that needs it.** Row 190's setting held five VM tests for a day. List each lupin deploy a phase depends on, with its check command (as `t15_kernel_settings_for_lupin_files.py --check`), as a precondition of that phase.
+6. **Say who corrects the reviewed plan.** Row 206's amendment says the reviewed plan is the builder's to correct, but the builder's loader forbids writing `src/rnd/`. Either planning corrects it, or the loader names that one file as the builder's.
+7. **The channel works; keep it.** The builder's questions in BUILD.md, pushed, then planning's rulings in the specs, pushed: answered the same day with no paste by Rick. A short pointer line in each amendment's first paragraph to the BUILD.md entry it answers made the pull easy to check.
+8. **Phase 4 (notifications) will hit the server on port 7999, which restarted six times this afternoon** (boots #164 to #169). Its tests should expect a restart in the middle of a run and say what a lost post means, rather than count on a server that stays up.
+9. **Reference code that comes with its tests saved the most time.** Row 198's shape module and row 206's watch module were copied and green within minutes. Where a ruling decides behaviour, a reference module and its tests are worth more than prose.
+
 ## 2026-12-02 13:00 · Phase 3: the sampler evaluates the memory lines (no gate named; stop not reached)
 
 **Result.** Unit tier at `acdfec5`, from a clean archive: **1030 passed, 15 `testvm` deselected**. No test VM run: nothing a VM test drives has changed since the 12:53 entry (13 of 15).
