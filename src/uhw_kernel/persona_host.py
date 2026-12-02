@@ -74,6 +74,11 @@ class AdoptedProcess:
             return True
         return True
 
+    def close( self ):
+        """Ensures: the three pipe ends this process took over are closed, each once (a stop calls it; garbage collection must not close a descriptor number another file now holds)."""
+        for stream in ( self.stdout, self.stderr ): stream._transport.close()
+        self.stdin.close()
+
     async def wait( self ):
         """Ensures: returns when the process is gone; its code is `UNKNOWN_EXIT_CODE`, which nothing in the session reads as a signal or a clean exit."""
         while self.returncode is None:
@@ -143,7 +148,6 @@ class PersonaHost:
         self.session_settings    = session_settings
         self.timing              = dict( tick_seconds=tick_seconds, stop_term_seconds=stop_term_seconds, stop_kill_seconds=stop_kill_seconds )
         self.kernel_directory    = os.path.dirname( context.socket_path )
-        self.engine_for_capacity = None
         self.logs                = {}
         self.tasks               = set()
         self.kernel_version      = kernel_version
@@ -168,17 +172,17 @@ class PersonaHost:
         if log is not None and not log.closed: log.append( kind, data )
         else: self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
 
-    def build_capacity( self, configuration ):
-        """Ensures: the context of admission's check 4 for the engine of the batch being resolved (`resolve_requests` sets it just before)."""
-        return CapacityContext( self.engine_for_capacity, self.state.runtime.host_config, configuration.memory )
+    def build_capacity( self, configuration, requests ):
+        """Ensures: the context of admission's check 4 for the engine of the batch's requests (a batch asks for one engine)."""
+        return CapacityContext( requests[ 0 ][ "engine" ], self.state.runtime.host_config, configuration.memory )
 
-    def build_quota( self, configuration ):
-        """Ensures: the context of check 5 on the engine account the meter keeps, for the model of the batch being resolved."""
+    def build_quota( self, configuration, requests ):
+        """Ensures: the context of check 5 on the engine account the meter keeps, for the model of the batch's requests."""
         if self.state.monitor is None: return None
         settings = configuration.quota
         policy   = QuotaPolicy( spawn_floor=settings.spawn_floor, reserve=settings.reserve, reserved_roles=settings.reserved_roles,
                                 reserve_mode=settings.reserve_mode, sample_max_age=self.state.account_settings.timings.meter_max_age_seconds )
-        return QuotaContext( self.state.monitor.account, policy, self.model_for_quota, self.clock.time() )
+        return QuotaContext( self.state.monitor.account, policy, requests[ 0 ][ "model" ], self.clock.time() )
 
     # ------------------------------------------------------------------ spawn
 
@@ -206,7 +210,6 @@ class PersonaHost:
         except ManifestError as error:
             raise KernelError( "invalid_value", str( error ), field="manifest", value=body.role )
         project = manifest.project if manifest.project is not None else "default"
-        self.engine_for_capacity, self.model_for_quota = manifest.engine, manifest.model
         requests = []
         for index in range( body.count ):
             request = dict( role=manifest.role, engine=manifest.engine, model=manifest.model, project=project,
@@ -370,6 +373,7 @@ class PersonaHost:
         self.release_descriptors( row.persona_id )
         if session is None: return None
         outcome = await session.stop( by=by, drain_seconds=drain_seconds )
+        if isinstance( session.process, AdoptedProcess ): session.process.close()
         self.sessions.pop( row.persona_id, None )
         log = self.logs.pop( row.persona_id, None )
         if log is not None: await log.close()
@@ -407,15 +411,17 @@ class PersonaHost:
             - the engine is taken over by a new session (`session.reattached` follows) and True is returned; any fault leaves the row to resume lazily
               (`process_id: None`, `resume_reason: kernel_restart`) and returns False
         """
+        names = build_descriptor_names( row.persona_id )
         try:
-            names   = build_descriptor_names( row.persona_id )
+            if any( name not in descriptors for name in names ): raise KeyError( "a descriptor name is missing" )
+            session = await self.wake_session( row )                                  # before the descriptors are wrapped: a fault here must not close them
             process, buffered = await build_adopted_process( row.process_id, dict( zip( ( "in", "out", "err" ), ( descriptors[ name ] for name in names ) ) ) )
-            session = await self.wake_session( row )
             await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered )
             return True
         except ( KeyError, OSError, ValueError, ManifestError ) as error:
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "adopt_failed", "error": str( error ) } )
             self.registry.update_row( row.persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
+            self.sessions.pop( row.persona_id, None )
             return False
 
 

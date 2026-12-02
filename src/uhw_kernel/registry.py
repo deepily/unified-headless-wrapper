@@ -273,7 +273,8 @@ class Registry:
               model, project, sender_id, workspace, and optionally any other field of a row
             - reader has `get_current()` returning the admission configuration (raising ConfigurationError for a refused settings file)
             - actor names who asked; write_record( name, fields ) writes one record to the kernel's log
-            - build_capacity and build_quota are None, or functions of the configuration just read that return the contexts of checks 4 and 5
+            - build_capacity and build_quota are None, or functions of ( the configuration just read, requests ) that return the contexts of checks 4 and 5
+              (the engine and model asked for are in the requests; one batch asks for one of each)
               (the memory table and the quota policy are in that configuration, so they can only be built inside the lock)
         Ensures:
             - under the registry lock: the settings are read, the five checks run, and, when the batch is admitted, one row for each
@@ -294,8 +295,8 @@ class Registry:
                 raise AdmissionRefusal( build_refusal_message( error ), build_refusal_detail( error ) )
             census = { "requested": requested, "live": live, "managers": managers, "size_cap": config.settings.size_cap,
                        "batch_cap": config.settings.batch_cap, "skeleton_crew": config.settings.skeleton_crew, "actor": actor }
-            capacity = build_capacity( config ) if build_capacity is not None else None
-            quota    = build_quota( config ) if build_quota is not None else None
+            capacity = build_capacity( config, requests ) if build_capacity is not None else None
+            quota    = build_quota( config, requests ) if build_quota is not None else None
             refusal  = admit( requested, list( self.rows.values() ), config.settings, capacity, quota )
             if refusal is not None:
                 message, detail = classify_refusal( refusal, census )

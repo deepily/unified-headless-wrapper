@@ -285,8 +285,8 @@ def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_mess
         finally:
             engine.kill()
             engine.wait()
-            for monitor in list( kit.host.sessions.values() ):
-                for task in monitor.tasks + [ monitor.monitor_task ]: task.cancel() if task is not None else None
+            await kit.host.stop_session( kit.registry.get_row( persona_id ), "test" )
+            await asyncio.sleep( 0.1 )
     run( go() )
 
 
@@ -301,10 +301,27 @@ def test_an_adoption_that_cannot_find_its_manifest_leaves_the_row_to_resume( tmp
     run( go() )
 
 
-def test_the_capacity_check_is_built_for_the_engine_of_the_batch_being_resolved( tmp_path ):
-    kit  = Kit( tmp_path )
-    body = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=2, voice_persona=None )
+def test_each_batch_is_checked_against_its_own_engine_when_two_spawns_of_different_engines_run_at_once( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        memory = kit.host.state.admission_reader.configuration.memory
+        memory[ "jetski" ] = types.SimpleNamespace( reserve_bytes=10 ** 13, cap_bytes=0, heap_mebibytes=None )          # a Jetski never fits the budget; an AGY always does
+        agy    = yaml.safe_load( FIXTURE.read_text() )
+        jetski = { **agy, "engine": "jetski", "model": "gemini-3.5-flash", "mode": "auto" }
+        async with kit.client() as client:
+            first, second = await asyncio.gather( client.post( "/personas", json={ "role": "chief_of_staff", "manifest": agy } ),
+                                                  client.post( "/personas", json={ "role": "chief_of_staff", "manifest": jetski } ) )
+            await kit.finish()
+            await kit.stop_all()
+        assert first.status_code == 202 and second.status_code == 409 and second.json()[ "error" ][ "code" ] == "admission_refused"
+        assert [ row.engine for row in kit.registry.list_rows() ] == [ "agy" ]
+    run( go() )
+
+
+def test_the_capacity_context_names_the_engine_of_the_requests_it_is_given( tmp_path ):
+    kit      = Kit( tmp_path )
+    body     = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=2, voice_persona=None )
     requests = kit.host.resolve_requests( body )
     assert len( requests ) == 2 and requests[ 0 ] is not requests[ 1 ]
-    context = kit.host.build_capacity( kit.host.state.admission_reader.get_current() )
+    context = kit.host.build_capacity( kit.host.state.admission_reader.get_current(), requests )
     assert context.engine == "agy" and context.host.budget_bytes == 10 ** 12
