@@ -405,3 +405,19 @@ def test_a_fault_in_a_dismissal_or_a_respin_never_leaves_the_row_dismissing_or_r
             kit.host.stop_session = original
             await kit.stop_all()
     run( go() )
+
+
+def test_a_plain_stop_rewrites_only_a_busy_row_and_leaves_an_awaiting_human_row_as_it_was( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            kept = {}
+            for state in ( "busy", "awaiting_human", "idle" ):
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+                kit.registry.update_row( persona_id, { "state": state } )
+                await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+                kept[ state ] = kit.registry.get_row( persona_id ).state
+            assert kept == { "busy": "idle", "awaiting_human": "awaiting_human", "idle": "idle" }
+            await kit.stop_all()
+    run( go() )
