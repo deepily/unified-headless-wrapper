@@ -40,14 +40,19 @@ def sanitize( body ):
     return "\n".join( ( " " + line ) if HEADER_PATTERN.match( line ) else line for line in body.splitlines() )
 
 
-def is_same_day( first_seconds, second_seconds ):
-    """Ensures: True when both instants fall on the same date on the host's local clock."""
-    return time.localtime( first_seconds )[ :3 ] == time.localtime( second_seconds )[ :3 ]
+def is_same_day( first_seconds, second_seconds, zone ):
+    """Requires: zone is the application's ZoneInfo (`app timezone`). Ensures: True when both instants fall on the same date there."""
+    return datetime.fromtimestamp( first_seconds, zone ).date() == datetime.fromtimestamp( second_seconds, zone ).date()
 
 
-def format_cursor( seconds ):
-    """Ensures: the ledger's cursor form, local time with its offset, to the second (`2026-11-06T13:03:05-05:00`)."""
-    return datetime.fromtimestamp( seconds ).astimezone().isoformat( timespec="seconds" )
+def format_clock( seconds, zone, with_date ):
+    """Requires: zone is the application's ZoneInfo. Ensures: the wall clock there, `HH:MM:SS`, or with its date when with_date."""
+    return datetime.fromtimestamp( seconds, zone ).strftime( DATE_AND_TIME if with_date else TIME_ONLY )
+
+
+def format_cursor( seconds, zone ):
+    """Requires: zone is the application's ZoneInfo. Ensures: the ledger's cursor form, that zone's time with its offset, to the second (`2026-11-06T13:03:05-05:00`)."""
+    return datetime.fromtimestamp( seconds, zone ).isoformat( timespec="seconds" )
 
 
 def parse_cursor( text ):
@@ -55,19 +60,19 @@ def parse_cursor( text ):
     return datetime.fromisoformat( text.replace( "Z", "+00:00" ) ).timestamp()
 
 
-def build_header( message, now ):
+def build_header( message, now, zone ):
     """
     Requires:
         - message.kind is one of KINDS; its attribute for that kind is set (a dm has a sender, message id and thread id)
-        - `now` is seconds since the epoch
+        - `now` is seconds since the epoch; zone is the application's ZoneInfo (`app timezone`, never the host's clock)
 
     Ensures:
-        - returns the block's header line of Section 3.1, time in the host's local clock, with the date only when
-          the message did not arrive today
+        - returns the block's header line of Section 3.1, time on the application's clock, with the date only when
+          the message did not arrive today there
     Raises:
         - ValueError for a kind outside KINDS
     """
-    time_text = time.strftime( TIME_ONLY if is_same_day( message.received_at, now ) else DATE_AND_TIME, time.localtime( message.received_at ) )
+    time_text = format_clock( message.received_at, zone, not is_same_day( message.received_at, now, zone ) )
     if message.kind == "voice":     return f"[voice {time_text}{' urgent' if message.urgent else ''}]"
     if message.kind == "dm":        return f"[dm {time_text} from {message.sender_name} {message.sender_persona_id} message {message.message_id[ :8 ]} thread {message.thread_id[ :8 ]}]"
     if message.kind == "answer":    return f"[answer {time_text} ticket {message.ticket_id} by {message.answered_by}]"
@@ -78,7 +83,7 @@ def build_header( message, now ):
     raise ValueError( f"kind {message.kind!r} is not one of {KINDS}" )
 
 
-def build_block( message, now, expand_skill=None ):
+def build_block( message, now, zone, expand_skill=None ):
     """
     Requires:
         - message is an InboundMessage; `expand_skill`, when given, takes a body and returns it with a leading `/skill` expanded
@@ -93,14 +98,15 @@ def build_block( message, now, expand_skill=None ):
     if message.kind == "kernel": return message.text
     body = f"Question: {message.question}\nAnswer: {message.text}" if message.kind == "answer" else message.text
     if expand_skill is not None: body = expand_skill( body )
-    return build_header( message, now ) + "\n" + sanitize( body )
+    return build_header( message, now, zone ) + "\n" + sanitize( body )
 
 
-def render_envelope( messages, *, interrupted_tool=None, rider=None, now=None, expand_skill=None ):
+def render_envelope( messages, *, zone, interrupted_tool=None, rider=None, now=None, expand_skill=None ):
     """
     Requires:
         - messages is a non-empty list of InboundMessage in arrival order
         - rider is None or a dictionary with optional `prepend` and `append` texts
+        - zone is the application's ZoneInfo: every clock head is written on it (the rule is `app timezone`)
 
     Ensures:
         - one string: rider prepend, the count line when there are two or more blocks (the interrupt block counts),
@@ -110,8 +116,8 @@ def render_envelope( messages, *, interrupted_tool=None, rider=None, now=None, e
     now    = time.time() if now is None else now
     blocks = []
     if interrupted_tool:
-        blocks.append( f"[kernel {time.strftime( TIME_ONLY, time.localtime( now ) )}] " + INTERRUPT_BODY.format( tool=interrupted_tool ) )
-    for message in messages: blocks.append( build_block( message, now, expand_skill ) )
+        blocks.append( f"[kernel {format_clock( now, zone, False )}] " + INTERRUPT_BODY.format( tool=interrupted_tool ) )
+    for message in messages: blocks.append( build_block( message, now, zone, expand_skill ) )
     parts = []
     if rider and rider.get( "prepend" ): parts.append( rider[ "prepend" ] )
     if len( blocks ) >= 2: parts.append( COUNT_LINE.format( count=len( blocks ) ) )
@@ -123,13 +129,15 @@ def render_envelope( messages, *, interrupted_tool=None, rider=None, now=None, e
 class Ledger:
     """`inbox.json` of one persona (Section 4): the ids written to the engine, newest last, and the two pull cursors."""
 
-    def __init__( self, path, clock=time ):
+    def __init__( self, path, zone, clock=time ):
         """
         Requires:
             - path is the full path of the persona's `inbox.json`
+            - zone is the application's ZoneInfo, the zone the cursors are written in
             - clock has `time()`
         """
         self.path           = path
+        self.zone           = zone
         self.clock          = clock
         self.acknowledged   = []
         self.answers_cursor = None
@@ -159,11 +167,11 @@ class Ledger:
     def advance_cursor( self, cursor, seconds ):
         """Ensures: the later of the cursor and the instant, as a cursor string."""
         if cursor is not None and parse_cursor( cursor ) >= int( seconds ): return cursor
-        return format_cursor( seconds )
+        return format_cursor( seconds, self.zone )
 
     def seed_dm_cursor( self ):
         """Ensures: the dm cursor is now and the file is written (the dm first-run rule: seed the cursor, surface nothing)."""
-        self.dm_cursor = format_cursor( self.clock.time() )
+        self.dm_cursor = format_cursor( self.clock.time(), self.zone )
         self.save()
 
     def save( self ):
@@ -182,7 +190,8 @@ class Ledger:
         """
         Requires:
             - read_records() returns the persona's session-log records newest first, each a dictionary with `kind`,
-              `timestamp` and `data` (an iterator is read only as far as needed)
+              `timestamp` and `data` (an iterator is read only as far as needed); `watch.read_records_newest_first`
+              is the reader the kernel binds
 
         Ensures:
             - a readable file is loaded and None is returned
@@ -223,16 +232,18 @@ class Ledger:
 class Inbox:
     """One persona's inbox: the queue (memory only; Section 4), the ledger, and the records of Section 4."""
 
-    def __init__( self, persona_id, ledger, write_record, clock=time, expand_skill=None ):
+    def __init__( self, persona_id, ledger, write_record, zone, clock=time, expand_skill=None ):
         """
         Requires:
             - ledger is a loaded Ledger
+            - zone is the application's ZoneInfo (`app timezone`): the envelope's clock heads are written on it
             - write_record( kind, data, turn_id=None ) writes one record to the persona's session log
             - clock has `time()`; expand_skill is None or a function of a body (the installed skills, D41)
         """
         self.persona_id   = persona_id
         self.ledger       = ledger
         self.write_record = write_record
+        self.zone         = zone
         self.clock        = clock
         self.expand_skill = expand_skill
         self.queue        = []
@@ -270,7 +281,7 @@ class Inbox:
         """
         if not self.queue: return None
         messages, self.queue = self.queue, []
-        return render_envelope( messages, interrupted_tool=interrupted_tool, rider=rider, now=self.clock.time(), expand_skill=self.expand_skill ), messages
+        return render_envelope( messages, zone=self.zone, interrupted_tool=interrupted_tool, rider=rider, now=self.clock.time(), expand_skill=self.expand_skill ), messages
 
     def requeue( self, messages ):
         """Ensures: the messages are back at the head of the queue in their order, so a failed write loses nothing."""

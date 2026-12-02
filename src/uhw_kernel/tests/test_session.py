@@ -12,17 +12,27 @@ import time
 from pathlib import Path
 
 import pytest
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import session as session_module
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import Inbox, Ledger
+from uhw_kernel.launch import Launch
 from uhw_kernel.session import ( DISPOSITION_DEFERRED, DISPOSITION_QUEUED, DISPOSITION_WRITTEN, PressureSettings, Session,
                                  SessionCollaborators, SessionIdentity, SessionSettings, compute_occupancy, select_pressure_lines )
 from uhw_kernel.session_log import CATALOGUE
 
 ENGINE = str( Path( __file__ ).parent / "fakes" / "scripted_engine.py" )
+ZONE   = ZoneInfo( "America/New_York" )
+
+
+class FixedClock:
+    """The wall clock stands at 12:00:00 on 2026-12-01 in the application's zone; the monotonic clock is real."""
+    def time( self ): return datetime.datetime( 2026, 12, 1, 12, 0, 0, tzinfo=ZONE ).timestamp()
+    def monotonic( self ): return time.monotonic()
+
 MODEL  = "fable-5.1-high"
 
 
@@ -50,17 +60,21 @@ class Harness:
         settings.update( overrides )
         identity = SessionIdentity( persona_id="a1b2c3d4", name="Alpha", manager_id="m0000001", engine="agy", model_requested=MODEL, is_new=is_new,
                                     conversation_id=conversation_id, on_resume_mismatch=on_resume_mismatch, environment=self.environment )
-        self.ledger = Ledger( str( tmp_path / "inbox.json" ) )
-        self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ) )
-        collaborators = SessionCollaborators( log=self.log, clock=time, inbox=self.inbox, build_launch_line=self.build_launch_line,
+        self.ledger = Ledger( str( tmp_path / "inbox.json" ), ZONE )
+        self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ), ZONE )
+        collaborators = SessionCollaborators( log=self.log, clock=FixedClock(), inbox=self.inbox, build_launch=self.build_launch, zone=ZONE,
                                               write_block=lambda manager_id, block, wakes: self.blocks.append( ( manager_id, block, wakes ) ),
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
                                               write_row=lambda fields: self.rows.append( fields ), post_alert=self.alerts.append,
-                                              get_now=lambda: datetime.datetime( 2026, 12, 1, 12, 0, 0 ) )
+)
         self.session = Session( identity, SessionSettings( **settings ), collaborators, tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 )
 
     def build_launch_line( self, conversation_id ):
         return [ sys.executable, ENGINE, "--input-format", "stream-json" ] + ( [ "--conversation", conversation_id ] if conversation_id else [] )
+
+    def build_launch( self, conversation_id ):
+        line = self.build_launch_line( conversation_id )
+        return Launch( line, line, {} )
 
     def post_card( self, card ):
         if self.fail_card: raise RuntimeError( "400: type info refused" )
@@ -802,4 +816,33 @@ def test_a_stop_reports_cut_for_a_busy_engine_that_does_not_finish_and_killed_wh
         await harness.session.start()
         await harness.session.deliver( harness.message( "quiet" ) )
         assert await harness.session.stop( drain_seconds=0.3 ) == "cut"                         # closing stdin ends this engine's loop only when it reads: SIGTERM does
+    run( go() )
+
+
+def test_the_snap_check_reads_the_engine_binary_not_the_scope_wrapper( tmp_path, monkeypatch ):
+    async def go():
+        harness = Harness( tmp_path )
+        argv    = harness.build_launch_line( None )
+        wrapper = tmp_path / "wrapper"
+        wrapper.symlink_to( sys.executable )                                              # stands for `systemd-run`: the command's first word
+        wrapped = [ str( wrapper ) ] + argv[ 1: ]
+        monkeypatch.setattr( adapter.shutil, "which", lambda name: "/snap/bin/wrapper" if name == str( wrapper ) else "/usr/bin/python3" )
+        harness.session.collab.build_launch = lambda conversation_id: Launch( argv, wrapped, {} )
+        assert await harness.session.start() == "started"                                 # the wrapper resolves under /snap/ and is not asked about
+        await finish( harness )
+        other = Harness( tmp_path / "second" if ( tmp_path / "second" ).mkdir() is None else tmp_path )
+        monkeypatch.setattr( adapter.shutil, "which", lambda name: "/snap/bin/agy" if name == "agy" else "/usr/bin/python3" )
+        other.session.collab.build_launch = lambda conversation_id: Launch( [ "agy" ], wrapped, {} )
+        with pytest.raises( RuntimeError, match="agy" ): await other.session.start()
+        assert other.log.of( "session.spawned" ) == []
+        other.session.monitor_task.cancel()
+    run( go() )
+
+
+def test_every_clock_the_session_writes_is_on_the_application_zone( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        assert harness.session.get_now().tzinfo == ZONE and harness.session.get_now().strftime( "%H:%M:%S" ) == "12:00:00"
+        assert harness.session.get_clock_words() == "12:00:00"
+        harness.session.monitor_task = None
     run( go() )
