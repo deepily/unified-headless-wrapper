@@ -275,7 +275,7 @@ class PersonaHost:
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope )
         collaborators = SessionCollaborators(
             log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,
-            build_launch=lambda conversation: self.build_persona_launch( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
+            build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
@@ -288,6 +288,12 @@ class PersonaHost:
         session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
         self.sessions[ row.persona_id ] = session
         return session
+
+    def build_launch_with_files( self, manifest, row, launch_context ):
+        """Ensures: the launch of the persona, with its files (the agent definition, the layers, the prompt, the mandates, the hooks) written before the engine starts: AGY refuses an agent it cannot find."""
+        launched = self.build_persona_launch( manifest, row, launch_context )
+        write_launch_files( launched.files )
+        return launched
 
     def get_manifest_words( self, manifest ):
         """Ensures: the four words `RuntimeSettings.build_session_settings` takes, from the manifest's rules (`default` takes the baseline's)."""

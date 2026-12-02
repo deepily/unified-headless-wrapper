@@ -421,3 +421,27 @@ def test_a_plain_stop_rewrites_only_a_busy_row_and_leaves_an_awaiting_human_row_
             assert kept == { "busy": "idle", "awaiting_human": "awaiting_human", "idle": "idle" }
             await kit.stop_all()
     run( go() )
+
+
+def test_the_launch_files_are_written_before_the_engine_starts_on_a_spawn_and_on_a_wake( tmp_path ):
+    async def go():
+        kit    = Kit( tmp_path )
+        target = tmp_path / "agent-files" / "chief_of_staff.md"
+        original = kit.build_launch
+
+        def with_files( manifest, row, context ):
+            launched = original( manifest, row, context )
+            launched.files[ str( target ) ] = f"agent definition for {row.persona_id}"
+            return launched
+
+        kit.host.build_persona_launch = with_files
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            assert target.read_text() == f"agent definition for {persona_id}"
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+            target.unlink()
+            await client.post( f"/personas/{persona_id}/messages", json={ "text": "wake", "channel": "operator" } )
+            assert target.is_file()
+            await kit.stop_all()
+    run( go() )
