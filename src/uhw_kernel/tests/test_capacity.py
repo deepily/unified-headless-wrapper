@@ -206,3 +206,41 @@ def test_capacity_5_a_hibernated_manager_is_not_woken_by_an_info_line_and_gets_n
     assert deferred == [ "a1b2c3d4" ] and asked == []                                       # the manager's wake was never asked for
     assert sink.blocks[ 0 ][ 0 ] == "e5f6a7b8" and sink.blocks[ 0 ][ 2 ] is False          # waits in its inbox for its next wake
     assert [ name for name, _ in sink.records ] == [ "session.resume_deferred" ]            # none written for the manager
+
+
+@pytest.mark.parametrize( "ratio, line, status", [ ( 0.59, None, "ok" ), ( 0.60, "notice", "notice" ), ( 0.79, "notice", "notice" ),
+                                                    ( 0.80, "respin", "respin" ) ] )
+def test_a_ratio_exactly_on_a_line_crosses_it( ratio, line, status ):
+    host, cap = build_host( 64 * GIBIBYTE ), 100
+    assert MemoryLines().evaluate( int( ratio * cap ), cap, host, now=0 )[ 0 ] == line
+    assert get_memory_status( int( ratio * cap ), cap, True, host ) == status
+
+
+def test_the_third_respin_is_advise_only_inside_the_window_and_a_respin_exactly_a_window_old_does_not_count():
+    host, cap = build_host( 64 * GIBIBYTE ), 100
+    window    = host.respin_window_hours * 3600
+    lines     = MemoryLines( respins_at=[ 0, 10 ] )
+    assert lines.evaluate( 85, cap, host, now=window - 1 )[ 1 ] == "advise"             # both earlier re-spins are inside the window
+    lines     = MemoryLines( respins_at=[ 0, 10 ] )
+    assert lines.evaluate( 85, cap, host, now=window )[ 1 ] == "respin"                 # the first is exactly a window old: outside
+
+
+def build_whole_budget_host():
+    """Ensures: returns a host whose budget is exactly 100 bytes, so a slice of N bytes is the ratio N / 100 with no rounding."""
+    return build_host( 100, host_reserve_ratio=0.0, host_reserve_floor_bytes=0 )
+
+
+@pytest.mark.parametrize( "ratio, stall, crosses", [ ( 0.79, 24, False ), ( 0.80, 0, True ), ( 0.0, 25, True ) ] )
+def test_host_pressure_exactly_on_its_ratio_or_the_stall_limit_crosses( ratio, stall, crosses ):
+    host = build_whole_budget_host()
+    assert HostPressure().evaluate( round( ratio * 100 ), stall, host ) is crosses
+
+
+def test_the_rearm_needs_both_the_ratio_and_the_stall_below_their_lines():
+    host, pressure = build_whole_budget_host(), HostPressure( under_pressure=True )
+    pressure.evaluate( 60, 25, host )                                                    # the ratio is low, the stall is not
+    assert pressure.under_pressure
+    pressure.evaluate( 70, 0, host )                                                     # exactly the rearm ratio is not below it
+    assert pressure.under_pressure
+    pressure.evaluate( 69, 24, host )
+    assert not pressure.under_pressure

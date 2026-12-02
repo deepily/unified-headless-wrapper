@@ -322,3 +322,31 @@ class TheWordsAPersonReads( unittest.TestCase ):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+import pytest
+
+
+@pytest.mark.parametrize( "fraction, refused", [ ( 0.149, True ), ( 0.15, False ), ( 0.16, False ) ] )
+def test_a_clock_exactly_on_the_floor_admits_and_below_it_refuses( fraction, refused ):
+    result = check_admission( account( third_party_models=fraction ), build_policy(), "opus-5.5-high", now=1000.0 )
+    assert ( result is not None ) is refused
+
+
+@pytest.mark.parametrize( "now, admits", [ ( 1900.0, False ), ( 1900.5, True ) ] )
+def test_a_meter_exactly_as_old_as_the_limit_is_still_read_and_an_older_one_admits( now, admits ):
+    state = account( now=1000.0, third_party_models=0.10 )                       # sample_max_age is 900
+    assert ( check_admission( state, build_policy(), "opus-5.5-high", now=now ) is None ) is admits
+
+
+def test_a_block_that_ends_exactly_now_has_ended():
+    state = account( third_party_models=0.90 )
+    state.note_exhaustion( "third_party_models", 60, now=1000.0 )
+    assert state.get_pool_blocked_until( "third_party_models", 1059.9 ) == 1060.0
+    assert state.get_pool_blocked_until( "third_party_models", 1060.0 ) is None
+
+
+@pytest.mark.parametrize( "fraction, decision", [ ( 0.24, ( "defer", "reserve" ) ), ( 0.25, ( "start", None ) ) ] )
+def test_a_remaining_fraction_exactly_on_the_reserve_starts( fraction, decision ):
+    state = account( third_party_models=fraction )
+    assert gate_turn( state, build_policy( reserve_mode="enforce" ), "implementer", "opus-5.5-high", 1000.0 ) == decision

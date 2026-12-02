@@ -73,11 +73,15 @@ class Fixture( unittest.TestCase ):
         if in_place:
             before = os.stat( self.path )
             with open( self.path, "w" ) as handle: handle.write( text )
+            # Stands in for a new clock tick: the reader's identity is inode, size and mtime, so a same-size write inside one tick
+            # (with a reused inode) is missed by the reader itself; the fixture gives each write a tick of its own.
             os.utime( self.path, ns=( before.st_atime_ns, before.st_mtime_ns + 1_000_000 ) )
         else:
             with open( self.path + ".new", "w" ) as handle: handle.write( text )
             os.replace( self.path + ".new", self.path )
-            self.stamp += 10                       # a clock tick of its own: a reused inode of the same size is no longer the same identity
+            self.stamp += 10
+            # Stands in for a new clock tick: the reader's identity is inode, size and mtime, so a same-size write inside one tick
+            # (with a reused inode) is missed by the reader itself; the fixture gives each write a tick of its own.
             os.utime( self.path, ( self.stamp, self.stamp ) )
 
     def reader( self, overrides=None ):

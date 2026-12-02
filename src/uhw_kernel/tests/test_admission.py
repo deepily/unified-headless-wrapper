@@ -36,6 +36,11 @@ def test_fleet_1_three_refusals_with_their_numbers_and_one_admission():
     assert admit( 1, rows, build_settings() ) is None
 
 
+def test_fleet_1_the_edges_a_batch_exactly_at_the_cap_and_exactly_in_the_room_is_admitted():
+    assert admit( 8, [], build_settings() ) is None                                  # exactly the per-call cap of 8
+    assert admit( 2, build_rows( 2, 10 ), build_settings() ) is None                 # 12 live of 14: exactly 2 fit
+
+
 def test_the_checks_run_in_order_and_the_first_refusal_is_the_one_given():
     assert admit( 9, build_rows( 2, 12 ), build_settings( skeleton_crew=True ) ).startswith( "skeleton crew" )   # before the cap
     assert admit( 9, build_rows( 2, 12 ), build_settings() ).startswith( "9 requested" )                           # before the fleet's room
