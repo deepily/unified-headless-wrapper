@@ -36,7 +36,7 @@ class InboundMessage:
     """One message for a persona (D52; inbox envelope spec, Section 3.6). Replaces the earlier `source` field."""
     persona_id        : str
     notification_id   : str
-    kind              : str                    # voice | dm | answer | kernel
+    kind              : str                    # voice | dm | answer | kernel | broadcast (D61)
     channel           : str | None             # voice | web | console | cli (human messages); None otherwise
     text              : str
     urgent            : bool                   # "!" prefix or priority urgent; voice only
@@ -48,6 +48,9 @@ class InboundMessage:
     ticket_id         : str | None = None      # answer
     answered_by       : str | None = None      # human | <persona_id> | learner
     question          : str | None = None
+    broadcast_id      : str | None = None      # broadcast (D61): 8-hex head of the door's UUID
+    broadcast_from    : str | None = None      # human | lupin
+    broadcast_to      : tuple[ str, ... ] | None = None    # () means all
     raw               : dict       = field( default_factory=dict )    # the notification dict verbatim
 
 
