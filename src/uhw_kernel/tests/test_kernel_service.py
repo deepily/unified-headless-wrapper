@@ -22,9 +22,9 @@ from uhw_kernel.tests.test_api import FakeReader
 
 
 def build_state():
-    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ) )
-    return types.SimpleNamespace( runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test" }, account_privileged=False,
-                                  admission_reader=FakeReader(), monitor=None )
+    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
+    return types.SimpleNamespace( runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10 },
+                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=[], pairs={}, root="/lupin" )
 
 
 def build_fields():
@@ -75,26 +75,20 @@ def test_a_row_with_a_process_and_no_descriptors_resumes_and_loses_its_process( 
     registry = Registry( tmp_path / "registry.json" )
     registry.rows = { "aaaa0001": build_row( "aaaa0001", process_id=999 ), "aaaa0002": build_row( "aaaa0002" ), "aaaa0003": build_row( "aaaa0003", crash_looping=True ) }
     store, _ = build_store()
-    result = asyncio.run( apply_start_plan( registry, store, alive=lambda process_id: True ) )
-    assert result[ "reattached" ] == [] and sorted( result[ "resume_pending" ] ) == [ "aaaa0001", "aaaa0002", "aaaa0003" ] and result[ "crash_looping" ] == [ "aaaa0003" ]
+    result = apply_start_plan( registry, store, alive=lambda process_id: True )
+    assert result[ "reattach" ] == {} and sorted( result[ "resume_pending" ] ) == [ "aaaa0001", "aaaa0002", "aaaa0003" ] and result[ "crash_looping" ] == [ "aaaa0003" ]
     assert registry.get_row( "aaaa0001" ).process_id is None and registry.get_row( "aaaa0001" ).resume_reason == "kernel_restart"
     assert registry.get_row( "aaaa0002" ).resume_reason is None
 
 
-def test_a_row_with_a_live_process_and_its_three_descriptors_reattaches_through_adopt( tmp_path ):
+def test_a_row_with_a_live_process_and_its_three_descriptors_is_left_for_serving_to_adopt( tmp_path ):
     registry = Registry( tmp_path / "registry.json" )
     registry.rows = { "aaaa0001": build_row( "aaaa0001", process_id=999 ) }
     environment = { "LISTEN_PID": str( os.getpid() ), "LISTEN_FDS": "3", "LISTEN_FDNAMES": "persona-aaaa0001-in:persona-aaaa0001-out:persona-aaaa0001-err" }
     store, _ = build_store( environment )
-    adopted = []
-
-    async def adopt( row, descriptors ):
-        adopted.append( ( row.persona_id, sorted( descriptors ) ) )
-        return True
-
-    result = asyncio.run( apply_start_plan( registry, store, alive=lambda process_id: True, adopt=adopt ) )
-    assert result[ "reattached" ] == [ "aaaa0001" ] and result[ "resume_pending" ] == [] and registry.get_row( "aaaa0001" ).process_id == 999
-    assert adopted == [ ( "aaaa0001", [ "persona-aaaa0001-err", "persona-aaaa0001-in", "persona-aaaa0001-out" ] ) ]
+    result = apply_start_plan( registry, store, alive=lambda process_id: True )
+    assert result[ "resume_pending" ] == [] and registry.get_row( "aaaa0001" ).process_id == 999
+    assert result[ "reattach" ] == { "aaaa0001": { "persona-aaaa0001-in": 3, "persona-aaaa0001-out": 4, "persona-aaaa0001-err": 5 } }
 
 
 def test_a_registry_newer_than_the_kernel_is_a_refusal( tmp_path ):
@@ -181,3 +175,35 @@ def test_an_api_server_that_dies_ends_the_kernel_with_its_error_and_leaves_no_so
     assert not os.path.exists( context.socket_path )
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"kind":"kernel.stopping"' in log_text and '"reason":"crashed"' in log_text and '"kind":"kernel.stopped"' not in log_text
+
+
+def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_every_session_and_counts_the_outcomes():
+    home    = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+    context.registry.rows[ "aaaa0001" ] = build_row( "aaaa0001", process_id=999 )
+    context.plan[ "reattach" ] = { "aaaa0001": { "persona-aaaa0001-in": 3, "persona-aaaa0001-out": 4, "persona-aaaa0001-err": 5 } }
+    order, stopped = [], []
+
+    async def adopt( row, descriptors ):
+        order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
+        return True
+
+    async def stop_for_kernel( row, drain_seconds ):
+        stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
+        return "cut"
+
+    unused = lambda *arguments: None
+    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
+                                    begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused )
+
+    async def scenario():
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=lambda: order.append( "ready" ), host=host ) )
+        while "ready" not in order: await asyncio.sleep( 0.02 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
+    assert '"cut":1' in log_text and '"drained":0' in log_text

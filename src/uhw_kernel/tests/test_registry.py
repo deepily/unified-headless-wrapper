@@ -114,9 +114,11 @@ def test_two_concurrent_batches_cannot_both_fit_into_the_same_room( tmp_path ):
 def test_the_contexts_of_checks_4_and_5_are_built_from_the_configuration_inside_the_lock( tmp_path ):
     registry, records, write_record = make( tmp_path )
     seen = []
-    def build( config ): seen.append( ( config, registry.lock.locked() ) ); return None
+    seen_requests = []
+    def build( config, requests ): seen.append( ( config, registry.lock.locked() ) ); seen_requests.append( requests ); return None
     run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record, build_capacity=build, build_quota=build ) )
     assert len( seen ) == 2 and all( locked for _, locked in seen )
+    assert all( requests[ 0 ][ "engine" ] == request()[ "engine" ] for requests in seen_requests )
 
 
 # ---------------------------------------------------------------- the row

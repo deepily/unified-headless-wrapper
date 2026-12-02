@@ -6,9 +6,8 @@ The kernel's serving half (kernel lifecycle spec, Section 5, steps 3 and 5 to 9;
 file is removed), the descriptor store read, and the reattach plan applied. `serve_kernel` runs after it: the control API on the
 socket (mode 0600), `READY=1`, the watchdog task, the meter task, and the two stops (SIGTERM, and SIGUSR1 for a restart).
 
-Not here (later rows): starting an engine, adopting a surviving one into a `Session`, one WebSocket per persona to Lupin, the job
-table. A row the plan marks `reattach` is adopted only through the `adopt` the caller passes; with none, it is handled as
-`resume_pending`, which is exact for a kernel that has never started an engine.
+Engines are started, delivered to, dismissed, re-spun and adopted by `persona_host.PersonaHost`; serving adopts each row the plan marks
+`reattach` once the socket is up. Not here (later rows): one WebSocket per persona to Lupin, the job table.
 
 Nothing from lupin is imported. The standard library, uvicorn and this package only.
 """
@@ -29,7 +28,8 @@ import uvicorn
 from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
-from uhw_kernel.lifecycle import DescriptorStore, plan_reattach
+from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names, plan_reattach
+from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
 from uhw_kernel.session_log import SessionLog
 
@@ -129,38 +129,35 @@ def is_process_alive( process_id ):
     return True
 
 
-async def apply_start_plan( registry, store, alive=is_process_alive, adopt=None ):
+def apply_start_plan( registry, store, alive=is_process_alive ):
     """
     Section 5, step 6: the reattach plan applied.
 
     Requires:
-        - registry is loaded; store is a DescriptorStore; adopt, when given, is async `( row, descriptors ) -> bool` (True: the
-          session took the engine over)
+        - registry is loaded; store is a DescriptorStore
+
     Ensures:
-        - a row the plan marks `reattach` and `adopt` took keeps its process; every other non-closed row that had a process is
-          set `process_id: None`, `resume_reason: kernel_restart`; stray descriptors are closed
-        - returns { reattached: [ ids ], resume_pending: [ ids ], crash_looping: [ ids ] }
+        - every non-closed row the plan marks `resume_pending` that had a process is set `process_id: None`, `resume_reason: kernel_restart`;
+          stray descriptors are closed; a row marked `reattach` is left as it is for `serve_kernel` to adopt (a failed adoption makes it
+          `resume_pending` there)
+        - returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ] }
     """
     inherited       = store.read_inherited()
     plan, stray     = plan_reattach( registry.list_rows(), inherited, alive )
-    reattached, pending = [], []
+    reattach, pending = {}, []
     for persona_id, decision in plan.items():
-        row   = registry.get_row( persona_id )
-        taken = False
-        if decision == "reattach" and adopt is not None:
-            taken = await adopt( row, { name: inherited[ name ] for name in inherited if name.startswith( f"persona-{persona_id}-" ) } )
-        if taken:
-            reattached.append( persona_id )
+        if decision == "reattach":
+            reattach[ persona_id ] = { name: inherited[ name ] for name in build_descriptor_names( persona_id ) }
             continue
         pending.append( persona_id )
-        if row.process_id is not None: registry.update_row( persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
+        if registry.get_row( persona_id ).process_id is not None: registry.update_row( persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
     for descriptor in stray:
         with contextlib.suppress( OSError ): os.close( descriptor )
-    return { "reattached": reattached, "resume_pending": pending,
+    return { "reattach": reattach, "resume_pending": pending,
              "crash_looping": [ row.persona_id for row in registry.list_rows() if row.crash_looping ] }
 
 
-def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive, adopt=None ):
+def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive ):
     """
     Section 5, steps 3, 5 (the claim) and 6.
 
@@ -184,29 +181,19 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     except RegistryError as error:
         raise ServiceRefused( str( error ) )
     claim_socket( socket_path, probe )
-    plan = asyncio.run( apply_start_plan( registry, store, alive, adopt ) )
+    plan = apply_start_plan( registry, store, alive )
     registry.flush()
-    later = { "previous_run": read_previous_run( log_directory ), "reattached": len( plan[ "reattached" ] ),
+    later = { "previous_run": read_previous_run( log_directory ), "reattached": len( plan[ "reattach" ] ),
               "resume_pending": len( plan[ "resume_pending" ] ), "crash_looping": plan[ "crash_looping" ],
               "schema_migrated_from": registry.migrated_from }
     return ServiceContext( registry, socket_path, log_directory, store, later, plan, datetime.now().astimezone().isoformat( timespec="seconds" ) )
 
 
-def build_services( state, fields, context, write_kernel_record, state_name="starting" ):
+def build_services( state, fields, context, write_kernel_record, host, state_name="starting" ):
     """
     Ensures:
-        - returns the KernelServices the control API is built from. Starting, dismissing and re-spinning an engine, and handing a
-          message to a session, are later rows: until they exist a spawn is refused with `internal_error` naming that, and the
-          rest of the surface (reads, status, patches) works on the registry
+        - returns the KernelServices the control API is built from, its engine work done by `host` (a `PersonaHost`)
     """
-    def refuse_engine_work( *_ ):
-        raise KernelError( "internal_error", "Starting an engine is not built into this kernel yet." )
-
-    async def refuse_engine_work_after_reply( *_ ): refuse_engine_work()
-
-    async def deliver( row, message ):
-        raise KernelError( "internal_error", "Delivering to an engine is not built into this kernel yet." )
-
     figures = lambda: { "kernel": { "version": fields[ "version" ], "process_id": os.getpid(), "started_at": context.started_at,
                                     "settings_sha256": state.settings_sha256, "settings_changed_since_start": False,
                                     "invariants": fields[ "invariants" ], "previous_run": fields[ "previous_run" ] },
@@ -216,11 +203,12 @@ def build_services( state, fields, context, write_kernel_record, state_name="sta
                         "sockets": { "connected": 0, "total": 0 }, "jobs": [] }
     return KernelServices(
         state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=False,
-        registry=context.registry, sessions={}, reader=state.admission_reader,
-        write_kernel_record=write_kernel_record, write_persona_record=lambda persona_id, kind, data: write_kernel_record( kind, { "persona_id": persona_id, **data } ),
-        resolve_requests=refuse_engine_work, provision=refuse_engine_work_after_reply, begin_dismissal=refuse_engine_work_after_reply,
-        begin_respin=refuse_engine_work_after_reply, can_fit_wake=lambda row: False, deliver=deliver, describe_status=figures,
-        interrupt_hold_seconds=900, idempotency_minutes=10 )
+        registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
+        write_kernel_record=write_kernel_record, write_persona_record=host.write_persona_record,
+        resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
+        begin_respin=host.begin_respin, can_fit_wake=host.can_fit_wake, deliver=host.deliver, describe_status=figures,
+        interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
+        build_capacity=host.build_capacity, build_quota=host.build_quota )
 
 
 async def ping_watchdog( store, stop ):
@@ -232,12 +220,13 @@ async def ping_watchdog( store, stop ):
         with contextlib.suppress( asyncio.TimeoutError ): await asyncio.wait_for( stop.wait(), timeout=microseconds / 2_000_000 )
 
 
-async def serve_kernel( state, fields, context, home, notify_ready=None ):
+async def serve_kernel( state, fields, context, home, notify_ready=None, host=None ):
     """
     Section 5, steps 5, 9 and the stops of Section 4.
 
     Requires:
-        - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test)
+        - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test); `host` is
+          the PersonaHost, built here from the start's own figures when not given (a test passes one on fakes)
     Ensures:
         - the API is on the socket at mode 0600 and the state is `ready` before `READY=1` is sent
         - an API server that ends on its own writes `kernel.stopping { reason: crashed }`, flushes the registry, removes the socket and raises
@@ -248,7 +237,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None ):
     log = SessionLog( context.log_directory, None, state.runtime.log_settings )
     await log.start()
     write      = lambda kind, data: log.append( kind, data )
-    services   = build_services( state, fields, context, write )
+    host       = PersonaHost( state, context, home, write, state.pending_cards.append, kernel_version=fields[ "version" ] ) if host is None else host
+    services   = build_services( state, fields, context, write, host )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
     stop       = asyncio.Event()
@@ -261,6 +251,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None ):
     while not server.started and not task.done(): await asyncio.sleep( 0.02 )
     if task.done(): task.result()
     os.chmod( context.socket_path, 0o600 )
+    for persona_id, descriptors in context.plan[ "reattach" ].items():
+        await host.adopt( context.registry.get_row( persona_id ), descriptors )
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ) ]
@@ -285,7 +277,10 @@ async def serve_kernel( state, fields, context, home, notify_ready=None ):
     for helper in helpers: await helper
     context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
-    if reason == "stop": write( "kernel.stopped", { "drained": 0, "cut": 0, "killed": 0, "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
+    if reason == "stop":
+        outcomes = [ await host.stop_for_kernel( context.registry.get_row( persona_id ), state.runtime.stop_drain_seconds ) for persona_id in list( host.sessions ) ]
+        write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
+                                   "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
     await log.close()
     if crashed: raise failure if failure is not None else RuntimeError( "the control API server ended on its own" )
     return reason
