@@ -38,7 +38,7 @@ class Sink:
     """The three writers `advise_manager` takes, recording what each is given."""
 
     def __init__( self ):
-        self.blocks, self.cards, self.records = [], [], []
+        self.blocks, self.cards, self.records, self.persona_records = [], [], [], []
 
     def write_block( self, manager_id, block, wakes ):
         self.blocks.append( ( manager_id, block, wakes ) )
@@ -49,8 +49,17 @@ class Sink:
     def write_record( self, name, fields ):
         self.records.append( ( name, fields ) )
 
+    def write_persona_record( self, persona_id, name, fields ):
+        self.persona_records.append( ( persona_id, name, fields ) )
+
     def writers( self ):
+        """The writers `advise_manager` takes, for the helpers that write no record of their own."""
         return { "write_block": self.write_block, "post_card": self.post_card, "write_record": self.write_record }
+
+    def split_writers( self ):
+        """The writers of `defer_wake` and `report_oom_kill`: a persona's own log and the kernel's (seam A4)."""
+        return { "write_block": self.write_block, "post_card": self.post_card, "write_persona_record": self.write_persona_record,
+                 "write_kernel_record": self.write_record }
 
 
 def test_capacity_1_a_batch_over_the_budget_is_refused_whole_and_names_the_fit():
@@ -155,9 +164,10 @@ def test_capacity_3_a_kill_is_one_record_one_alert_block_and_one_card():
     sink    = Sink()
     persona = Persona( "a1b2c3d4", "Cass", "e5f6a7b8", "idle" )
     fields  = build_oom_killed_record( current, peak, 8 * GIBIBYTE, slice_bound=False )
-    assert report_oom_kill( persona, fields, hhmmss="12:04:05", **sink.writers() ) is True
-    assert sink.records == [ ( "session.oom_killed", { "last_current_bytes": 8000, "peak_bytes": 8000, "cap_bytes": 8 * GIBIBYTE,
-                                                        "slice_bound": False, "killer": "cgroup" } ) ]
+    assert report_oom_kill( persona, fields, hhmmss="12:04:05", **sink.split_writers() ) is True
+    assert sink.persona_records == [ ( "a1b2c3d4", "session.oom_killed", { "last_current_bytes": 8000, "peak_bytes": 8000, "cap_bytes": 8 * GIBIBYTE,
+                                                                            "slice_bound": False, "killer": "cgroup" } ) ]
+    assert sink.records == []                                                              # nothing owned by the kernel was written
     body = "Cass's process was killed for memory. Its row is kept, and it restarts at its next message."
     assert sink.blocks == [ ( "e5f6a7b8", f"[kernel 12:04:05 alert killed a1b2c3d4]\n{body}", True ) ]     # an alert asks for the manager's wake
     assert sink.cards  == [ { "message": body, "priority": "high", "type": "alert" } ]
@@ -165,8 +175,8 @@ def test_capacity_3_a_kill_is_one_record_one_alert_block_and_one_card():
 
 def test_capacity_3_a_persona_with_no_manager_gives_the_human_the_card_alone():
     sink = Sink()
-    assert report_oom_kill( Persona( "a1b2c3d4", "Cass", None, "idle" ), build_oom_killed_record( 1, 2, 3, True, "oomd" ), hhmmss="12:00:00", **sink.writers() ) is False
-    assert sink.blocks == [] and len( sink.cards ) == 1 and sink.records[ 0 ][ 1 ][ "killer" ] == "oomd"
+    assert report_oom_kill( Persona( "a1b2c3d4", "Cass", None, "idle" ), build_oom_killed_record( 1, 2, 3, True, "oomd" ), hhmmss="12:00:00", **sink.split_writers() ) is False
+    assert sink.blocks == [] and len( sink.cards ) == 1 and sink.persona_records[ 0 ][ 2 ][ "killer" ] == "oomd"
 
 
 def build_full_fleet():
@@ -184,10 +194,11 @@ def test_capacity_5_a_wake_with_no_room_is_deferred_with_one_record_one_info_blo
     persona    = Persona( "a1b2c3d4", "Cass", "e5f6a7b8", "hibernated" )
     manager    = Persona( "e5f6a7b8", "Mo", None, "idle" )
     deferred   = defer_wake( persona, "host_capacity", { "fit": fit }, { manager.persona_id: manager }, lambda other: None,
-                             hhmmss="12:04:05", **sink.writers() )
+                             hhmmss="12:04:05", **sink.split_writers() )
     body = "Cass's wake is deferred: the host has no room for it. Its message is kept, and it wakes when room is freed."
     assert deferred == [ "a1b2c3d4" ]
-    assert sink.records == [ ( "session.resume_deferred", { "reason": "host_capacity", "fit": 0 } ) ]
+    assert sink.persona_records == [ ( "a1b2c3d4", "session.resume_deferred", { "reason": "host_capacity", "fit": 0 } ) ]
+    assert sink.records == []
     assert sink.blocks  == [ ( "e5f6a7b8", f"[kernel 12:04:05 info deferred a1b2c3d4]\n{body}", False ) ]
     assert sink.cards   == [ { "message": body, "priority": "low", "type": "info" } ]
     assert "waiting for room" not in repr( sink.blocks ) + repr( sink.cards )
@@ -202,10 +213,10 @@ def test_capacity_5_a_hibernated_manager_is_not_woken_by_an_info_line_and_gets_n
     manager    = Persona( "e5f6a7b8", "Mo", "99999999", "hibernated" )
     asked      = []
     deferred   = defer_wake( persona, "host_capacity", { "fit": 0 }, { manager.persona_id: manager }, lambda other: asked.append( other ),
-                             hhmmss="12:04:05", **sink.writers() )
+                             hhmmss="12:04:05", **sink.split_writers() )
     assert deferred == [ "a1b2c3d4" ] and asked == []                                       # the manager's wake was never asked for
     assert sink.blocks[ 0 ][ 0 ] == "e5f6a7b8" and sink.blocks[ 0 ][ 2 ] is False          # waits in its inbox for its next wake
-    assert [ name for name, _ in sink.records ] == [ "session.resume_deferred" ]            # none written for the manager
+    assert [ ( persona_id, name ) for persona_id, name, _ in sink.persona_records ] == [ ( "a1b2c3d4", "session.resume_deferred" ) ]   # none for the manager
 
 
 @pytest.mark.parametrize( "ratio, line, status", [ ( 0.59, None, "ok" ), ( 0.60, "notice", "notice" ), ( 0.79, "notice", "notice" ),

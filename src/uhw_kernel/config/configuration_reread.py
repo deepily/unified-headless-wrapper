@@ -41,6 +41,7 @@ from uhw_kernel.config.configuration_tables import ConfigurationError, get_requi
 from uhw_kernel.config.engine_account_settings import parse_overage
 from uhw_kernel.config.quota_settings import load_quota_settings
 from uhw_kernel.launch_environment import check_heap_keys
+from uhw_kernel.settings_digest import build_settings_changed_record, has_changed_since_start
 
 SIZE_CAP            = "kernel fleet size cap"
 SIZE_CAP_MAXIMUM    = "kernel fleet size cap maximum"
@@ -164,10 +165,17 @@ class AdmissionConfigurationReader:
         self.refused_error    = None
         self.announced        = False
         self.identity         = get_file_identity( manager.config_path )
-        self.configuration    = self._load()
+        self.settings_changes = []
+        self.pairs            = self._read_pairs()
+        self.start_pairs      = self.pairs
+        self.configuration    = self._load( self.pairs )
 
-    def _load( self ):
-        pairs = { key: self.manager.get( key ) for key in self.manager.get_keys() }
+    def _read_pairs( self ):
+        """Ensures: every setting in force with its text, as lupin's reader holds it now."""
+        return { key: self.manager.get( key ) for key in self.manager.get_keys() }
+
+    def _load( self, pairs ):
+        """Ensures: the configuration built from the pairs. Raises ConfigurationError."""
         return load_admission_configuration( pairs, self.engines, self.roles )
 
     def get_current( self ):
@@ -180,14 +188,30 @@ class AdmissionConfigurationReader:
             raise ConfigurationError( self.refused_error.key, self.refused_error.reason )
         self.manager.init( silent=True, cli_args=self.launch_overrides )
         self.reads += 1
+        pairs = self._read_pairs()
         try:
-            configuration = self._load()
+            configuration = self._load( pairs )
         except ConfigurationError as error:
             self.refused_identity, self.refused_error, self.announced = identity, error, False
             raise
-        self.configuration, self.identity = configuration, identity
+        record = build_settings_changed_record( self.pairs, pairs )
+        if record is not None: self.settings_changes.append( record )
+        self.configuration, self.identity, self.pairs = configuration, identity, pairs
         self.refused_identity = self.refused_error = None
         return configuration
+
+    def take_settings_changes( self ):
+        """
+        Ensures:
+            - returns the `kernel.settings_changed` fields of each read that passed and moved the kernel's settings since
+              the last call, oldest first, and forgets them; the caller writes each to the kernel log at notice level
+        """
+        changes, self.settings_changes = self.settings_changes, []
+        return changes
+
+    def has_changed_since_start( self ):
+        """Ensures: True while the last good read's digest differs from the start's (`settings_changed_since_start`)."""
+        return has_changed_since_start( self.start_pairs, self.pairs )
 
     def announce( self ):
         """Call after `get_current()` has raised, from a spawn or a wake alike. Ensures: the line to speak, or None."""
