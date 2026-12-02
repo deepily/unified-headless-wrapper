@@ -150,6 +150,7 @@ class PersonaHost:
         self.kernel_directory    = os.path.dirname( context.socket_path )
         self.logs                = {}
         self.tasks               = set()
+        self.wake_locks          = {}
         self.kernel_version      = kernel_version
 
     # ------------------------------------------------------------------ small helpers
@@ -248,7 +249,8 @@ class PersonaHost:
             session = await self.build_session( row, manifest, is_new=True )
             if await session.start() == STARTED: self.registry.update_row( row.persona_id, { "state": session.state.value } )
             await self.record_process( row.persona_id, session )
-        except ( ManifestError, OSError, RuntimeError, ValueError ) as error:
+        except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
+            await self.stop_session( row, "spawn_failed" )
             await self.fail_provision( row, "engine_refused", f"{type( error ).__name__}: {error}" )
 
     # ------------------------------------------------------------------ sessions
@@ -352,11 +354,12 @@ class PersonaHost:
             - KernelError `persona_closed` for a closed persona
         """
         if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
-        session = self.sessions.get( row.persona_id )
-        if session is None: session = await self.wake_session( row )
-        await session.deliver( message )
-        await self.record_process( row.persona_id, session )
-        return len( session.collab.inbox.queue )
+        async with self.wake_locks.setdefault( row.persona_id, asyncio.Lock() ):          # one wake, one launch, for each persona at a time
+            session = self.sessions.get( row.persona_id )
+            if session is None: session = await self.wake_session( row )
+            await session.deliver( message )
+            await self.record_process( row.persona_id, session )
+            return len( session.collab.inbox.queue )
 
     def can_fit_wake( self, row ):
         """Ensures: True when the persona already has a process, or one more of its engine fits the memory budget (host capacity spec, check 4)."""
@@ -379,14 +382,29 @@ class PersonaHost:
         if log is not None: await log.close()
         return outcome
 
+    async def stop_for_kernel( self, row, drain_seconds ):
+        """
+        Ensures (kernel lifecycle spec, Section 4, step 4):
+            - the persona's engine is stopped and its row keeps its life: `state: idle` (a busy one is written back idle), `process_id: None`,
+              `stopped_at`, `stopped_in_turn` (true when the turn was cut or killed), the conversation kept, so the next start plans it `resume_pending`
+            - returns the stop's outcome (`drained`, `cut` or `killed`), or None when the persona had no session
+        """
+        persona_id = row.persona_id
+        outcome    = await self.stop_session( row, "kernel_stop", drain_seconds )
+        self.registry.update_row( persona_id, { "state": "idle", "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ) } )
+        return outcome
+
     async def begin_dismissal( self, row ):
         """
         Ensures (fleet spec, Section 9, steps 4 and 6 of the six; the others are named in the module's docstring):
             - the engine is stopped and the row is `closed` with `closed_at`, `closed_reason: dismissed`, no process and `dismiss.status: done`
         """
-        outcome = await self.stop_session( row, "dismissal" )
-        self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
-                                                    "dismiss": { "status": "done", "stop": outcome } } )
+        try:
+            outcome = await self.stop_session( row, "dismissal" )
+            self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
+                                                        "dismiss": { "status": "done", "stop": outcome } } )
+        except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
+            self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )
 
     async def begin_respin( self, row, trigger ):
         """
@@ -394,13 +412,18 @@ class PersonaHost:
             - `respin.requested { trigger }` is written, the engine stopped, the conversation cleared and a session started on the same id, tree and manifest; the row is `idle` again
         """
         self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
-        await self.stop_session( row, "respin" )
-        self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
-        row     = self.registry.get_row( row.persona_id )
-        session = await self.wake_session( row )
-        await session.start()
-        await self.record_process( row.persona_id, session )
-        self.registry.update_row( row.persona_id, { "state": session.state.value } )
+        try:
+            await self.stop_session( row, "respin" )
+            self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+            row     = self.registry.get_row( row.persona_id )
+            session = await self.wake_session( row )
+            await session.start()
+            await self.record_process( row.persona_id, session )
+            self.registry.update_row( row.persona_id, { "state": session.state.value } )
+        except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
+            self.sessions.pop( row.persona_id, None )
+            self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
+            self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
 
     async def adopt( self, row, descriptors ):
         """

@@ -278,7 +278,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
     if reason == "stop":
-        outcomes = [ await host.stop_session( context.registry.get_row( persona_id ), "kernel_stop", state.runtime.stop_drain_seconds ) for persona_id in list( host.sessions ) ]
+        outcomes = [ await host.stop_for_kernel( context.registry.get_row( persona_id ), state.runtime.stop_drain_seconds ) for persona_id in list( host.sessions ) ]
         write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
                                    "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
     await log.close()

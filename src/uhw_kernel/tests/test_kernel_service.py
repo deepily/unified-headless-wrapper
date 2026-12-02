@@ -189,12 +189,12 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
         return True
 
-    async def stop_session( row, by, drain_seconds=0 ):
-        stopped.append( ( row.persona_id, by, drain_seconds ) )
+    async def stop_for_kernel( row, drain_seconds ):
+        stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
         return "cut"
 
     unused = lambda *arguments: None
-    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, adopt=adopt, stop_session=stop_session, write_persona_record=unused, resolve_requests=unused, provision=unused,
+    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused )
 
     async def scenario():

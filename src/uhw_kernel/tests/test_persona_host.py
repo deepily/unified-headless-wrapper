@@ -54,13 +54,14 @@ def build_session_settings():
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE ):
         self.tmp_path      = tmp_path
         self.records       = []
         self.cards         = []
         self.sent          = []
         self.trees         = []
         self.tree_status   = tree_status
+        self.launches      = 0
         self.engine_environment = engine_environment or {}
         self.registry      = Registry( tmp_path / "kernel" / "registry.json" )
         self.store         = DescriptorStore( {}, sender=lambda text, descriptors: self.sent.append( text ) )
@@ -71,7 +72,7 @@ class Kit:
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader(), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12 ), stop_drain_seconds=1 ) )
         ( tmp_path / "manifests" ).mkdir()
-        self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=ZONE,
+        self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=False, session_settings=build_session_settings(), kernel_version="0.0.1", tick_seconds=0.05,
                                           stop_term_seconds=0.3, stop_kill_seconds=0.3 )
@@ -92,6 +93,7 @@ class Kit:
         return { "path": str( path ), "status": "created", "base_commit": "a" * 40, "setup": [] }
 
     def build_launch( self, manifest, row, context ):
+        self.launches += 1
         line = [ sys.executable, ENGINE, "--input-format", "stream-json" ] + ( [ "--conversation", row.conversation_id ] if row.conversation_id else [] )
         return Launch( line, line, dict( self.engine_environment ) )
 
@@ -325,3 +327,81 @@ def test_the_capacity_context_names_the_engine_of_the_requests_it_is_given( tmp_
     assert len( requests ) == 2 and requests[ 0 ] is not requests[ 1 ]
     context = kit.host.build_capacity( kit.host.state.admission_reader.get_current(), requests )
     assert context.engine == "agy" and context.host.budget_bytes == 10 ** 12
+
+
+def build_message( persona_id, text, number=1 ):
+    from uhw_kernel.events import InboundMessage
+    return InboundMessage( persona_id, f"n-{number}", "voice", "web", text, False, time.time() )
+
+
+def test_a_plain_stop_keeps_every_persona_alive_for_the_next_start_and_a_message_then_wakes_it( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            conversation = kit.registry.get_row( persona_id ).conversation_id
+            assert await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 ) == "drained"
+            stored = Registry( tmp_path / "kernel" / "registry.json" )
+            stored.load()
+            row = stored.get_row( persona_id )
+            assert row.state == "idle" and row.process_id is None and row.stopped_at is not None and row.stopped_in_turn is False and row.conversation_id == conversation
+            from uhw_kernel.kernel_service import apply_start_plan
+            assert apply_start_plan( stored, kit.store )[ "resume_pending" ] == [ persona_id ]
+            reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "back again", "channel": "operator" } )
+            assert reply.status_code == 200
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+            assert session.conversation_id == conversation
+            await kit.stop_all()
+    run( go() )
+
+
+def test_two_messages_at_once_to_a_persona_with_no_session_launch_one_engine( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+            before = kit.launches
+            row    = kit.registry.get_row( persona_id )
+            await asyncio.gather( kit.host.deliver( row, build_message( persona_id, "one", 1 ) ), kit.host.deliver( row, build_message( persona_id, "two", 2 ) ) )
+            assert kit.launches - before == 1
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_fault_of_any_kind_in_a_spawn_fails_that_child_and_never_leaves_it_provisioning( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, zone=None )                                  # no `app timezone` in force: a KernelError from inside the task
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "closed" and row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "engine_refused" and "KernelError" in row.spawn[ "detail" ]
+        assert persona_id not in kit.host.sessions
+    run( go() )
+
+
+def test_a_fault_in_a_dismissal_or_a_respin_never_leaves_the_row_dismissing_or_respinning( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            original = kit.host.stop_session
+
+            async def failing( row, by, drain_seconds=0 ): raise RuntimeError( "the stop failed" )
+            kit.host.stop_session = failing
+            assert ( await client.delete( f"/personas/{persona_id}" ) ).status_code == 202
+            await kit.finish()
+            row = kit.registry.get_row( persona_id )
+            assert row.state == "idle" and row.dismiss[ "status" ] == "failed" and "the stop failed" in row.dismiss[ "error" ]
+            assert ( await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } ) ).status_code == 202
+            await kit.finish()
+            assert kit.registry.get_row( persona_id ).state == "idle"
+            assert [ data[ "reason" ] for kind, data in kit.records if kind == "session.resume_deferred" ] == [ "respin_failed" ]
+            kit.host.stop_session = original
+            await kit.stop_all()
+    run( go() )
