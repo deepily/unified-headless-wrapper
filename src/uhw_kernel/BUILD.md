@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 18:40 · The builder's reading of row 216's narrative (no gate named; phase 4 not begun)
+
+**What this answers.** Planning's `409cad3` pushed `narratives/2026.12.02-row216-what-must-be-ruled-before-the-outbound-half-of-phase-4.md`: sixteen questions before Section D, each with a recommendation, for Rick to rule. The builder read each recommendation against the code as built at `109e37a`. It agrees with all sixteen. One rests on a premise the code does not bear out (item 1 below), and two would be helped by facts the builder holds (items 2 and 3).
+
+**Since the last entry.** The stage 2 review is pushed (`71b5548`; `109e37a` folds planning's `5d41e1a`, with its restart decision as the review's open decision 17). The import of the task list ran on Rick's word: 17 rows for phase 4, `[UHW] Kernel MVP: K3-K4 · Phase 4 of 9 · Step N of 17 · …`, and 6 re-titles, all approved by Rick. All 17 stand blocked on the board behind the two planning gates (rows `166827b4` and `1d8a3b2c`) and Rick's word on probe 8 (`bb78fe22`).
+
+### Owed to planning
+
+1. **Problem 14's premise is not in the code.** The narrative says "the kernel already refuses to start when the folder is missing or cannot be written to". The Phase 1 spec, line 227, says so, but it was never built: nothing in `src/uhw_kernel/` checks `io/tmp/` or `io/write-ups/` at the start (grep at `109e37a`; `pyramid.write_document` simply writes). The check also hangs on the withdrawn `kernel lupin root`. And it sits awkwardly beside `auto`, which by D55 falls back when the folders are not writable, rather than refusing. **The recommendation ("check once, at the start") still holds, as new work in D2.** The builder reads it as follows, for planning to confirm in the amendment: under `LUPIN_ROOT`, at the start, `write` refuses (exit 78) when either folder is missing or unwritable; `auto` becomes `off` with one record; `off` and an explicit `upload` (problem 13) check nothing.
+2. **Problem 2 and row 215, the cause of the restarts.** The narrative notes that planning has not confirmed the builder's cause. The evidence, read-only on the test VM:
+   - `git -C /mnt/lupin-data/lupin reflog` shows one `reset: moving to FETCH_HEAD` of `promote/test` for each deploy: 13 between 18:03 and 19:03 UTC on 2026-12-02, and older commits deployed after newer ones;
+   - `/mnt/lupin-data/lupin/.deployed-ref` reads `… push-bundle-reset`;
+   - `docker inspect` shows `Created` equal to `StartedAt` with `RestartCount` 0, so the containers are recreated, not crashing;
+   - `journalctl --user -u lupin-arbiter-app` shows the arbiter stopped and started with each deploy;
+   - no deploy is preceded by the managed bounce's warning broadcast.
+
+   Each deploy also rewrites `lupin-app.ini`, whose test VM block sets skeleton crew on and the seat cap to 1, which is why those flip back after every restart. Rick holds the ticket text.
+3. **Problem 3, the test that restarts port 8000.** A recreate by deploy can land in the middle of that test, as in phase 3's stop. The builder would have the test refuse to start while a deploy is under way (`.deployed-ref` changing, or the container younger than a few seconds), and record the restart it caused by the container's `StartedAt`. That would also serve problem 2's "wait for `/health`".
+4. **Problem 4 agrees with the code's fix:** the rows become `agy@<project>.deepily.ai#<persona_id>`. `persona_host.py:322` writes `agy.cli`, which phase 4's D1 changes, rewriting rows already in `registry.json` at adoption.
+5. **Problem 10 needs no new machinery:** `log/mapper.py` already derives three kinds' levels from their data (`_level_of_pressure`, `_level_of_exit`, `_level_of_voice_result`). `voice.posted` would be a fourth.
+
 ## 2026-12-02 14:33 · Phase 3 closed on Rick's word; two phase 3 defects found by the stage 2 plan review (no gate named)
 
 **Phase 3 is closed.** Rick, by voice card at 14:13: "May I close phase three's stop and open phase four?", answered "yes". The stop gate row `5ea91ff3` and the phase row `e36ea4c2` are done (receipt `c0337ff`). Phase 4 is built from the stage 2 plan's reviewed copy, under cascaded review now (ledger `epic:cascade-uhw-k3-k4`; the review folder is `plans/reviews/stage-2/`).
