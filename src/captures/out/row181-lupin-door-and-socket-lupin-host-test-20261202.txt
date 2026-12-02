@@ -1,0 +1,8 @@
+row181 Lupin's door and a persona's socket · lupin-host-test · 2026-12-02 13:55 US East Coast · http://localhost:8000
+   the kernel's key file: read; the owner file: read
+A  `/auth/login` with this checkout's own account: HTTP 401; a token was not given
+C  a reply posted with no socket held: HTTP 200; {'status': 'user_not_available', 'delivered': False, 'delivery_path': None}; notification_id present
+B  the kernel's key as the token: handshake `HTTP/1.1 101 Switching Protocols`; the auth message answered `auth_error`, with the fields ['message']
+E  GET /api/notifications/answers-owed with the kernel's key: HTTP 422; ['detail']
+E  GET /api/dm/list with the kernel's key: HTTP 200; ['count', 'messages', 'recipient_session_hash8', 'scope', 'since', 'thread_id']
+E  GET /api/dm/list ['recipient_session_hash8'] with the kernel's key: HTTP 200; ['count', 'messages', 'recipient_session_hash8', 'scope', 'since', 'thread_id']

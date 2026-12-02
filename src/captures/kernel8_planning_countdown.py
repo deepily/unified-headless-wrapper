@@ -112,6 +112,9 @@ STAGES = [
         ( 183, "lupin's implementer, then Rick (a deploy)", "lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)" ),
     ] ),
     ( "Before Kernel-4", [
+        ( 210, 'a session, then Rick', "what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**" ),
+        ( 211, 'a session, with Rick for two', "run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)" ),
+        ( 212, 'a session, then Rick', "spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
@@ -132,6 +135,7 @@ STAGES = [
         ( 178, 'a session, then Rick', "write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it" ),
         ( 117, 'Rick', "run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows" ),
         ( 181, 'a session, then Rick', "write the next stage's draft plan (phases 4 to 7, Kernel-3 onward) in the shape of the first, with the seven tests the first stage left to later phases" ),
+        ( 213, 'Rick, then a session', "say who corrects a reviewed plan (the builder's loader forbids it `src/rnd/`), and correct the first stage's: its count, its table, the sampler's connection" ),
     ] ),
 ]
 
