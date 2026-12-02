@@ -149,3 +149,35 @@ def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run()
     assert '"kind":"kernel.stopping"' in log_text and '"kind":"kernel.stopped"' in log_text
     again = prepare_service( build_state(), home, store=store )
     assert again.later_fields[ "previous_run" ][ "reason" ] == "stop"
+
+
+def test_the_kernel_directory_is_private_so_the_socket_is_unreachable_before_its_own_mode_is_set( tmp_path ):
+    directory = tmp_path / ".lupin" / "kernel"
+    directory.mkdir( parents=True, mode=0o755 )
+    os.chmod( directory, 0o755 )
+    store, _ = build_store()
+    prepare_service( build_state(), str( tmp_path ), store=store )
+    assert ( directory.stat().st_mode & 0o777 ) == 0o700
+    fresh = tmp_path / "other"
+    prepare_service( build_state(), str( fresh ), store=store )
+    assert ( ( fresh / ".lupin" / "kernel" ).stat().st_mode & 0o777 ) == 0o700
+
+
+def test_an_api_server_that_dies_ends_the_kernel_with_its_error_and_leaves_no_socket( monkeypatch ):
+    import uvicorn
+    home  = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+
+    async def dying_serve( self, sockets=None ):
+        Path( self.config.uds ).write_text( "" )
+        self.started = True
+        await asyncio.sleep( 0.3 )
+        raise RuntimeError( "the server died" )
+
+    monkeypatch.setattr( uvicorn.Server, "serve", dying_serve )
+    with pytest.raises( RuntimeError, match="the server died" ):
+        asyncio.run( asyncio.wait_for( serve_kernel( build_state(), build_fields(), context, home ), 10 ) )
+    assert not os.path.exists( context.socket_path )
+    log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
+    assert '"kind":"kernel.stopping"' in log_text and '"reason":"crashed"' in log_text and '"kind":"kernel.stopped"' not in log_text

@@ -176,6 +176,8 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     socket_path   = os.path.join( directory, SOCKET_NAME )
     log_directory = os.path.join( directory, "log" )
     store         = DescriptorStore() if store is None else store
+    os.makedirs( directory, mode=0o700, exist_ok=True )              # the socket is unreachable to others whatever mode its own file has while it is bound
+    os.chmod( directory, 0o700 )
     registry      = Registry( os.path.join( directory, REGISTRY_NAME ) )
     try:
         registry.load()
@@ -238,6 +240,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None ):
         - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test)
     Ensures:
         - the API is on the socket at mode 0600 and the state is `ready` before `READY=1` is sent
+        - an API server that ends on its own writes `kernel.stopping { reason: crashed }`, flushes the registry, removes the socket and raises
+          its error (or a RuntimeError), so the process exits 1 and the unit restarts it
         - SIGTERM writes `kernel.stopping { reason: stop }` and `kernel.stopped`, SIGUSR1 `kernel.stopping { reason: restart }`; both
           flush the registry, remove the socket file and return; the engines are not touched
     """
@@ -262,18 +266,28 @@ async def serve_kernel( state, fields, context, home, notify_ready=None ):
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ) ]
     if state.monitor is not None:
         helpers.append( asyncio.create_task( run_meter_loop( state.monitor, lambda: state.admission_reader.configuration.overage, home, write, stop ) ) )
-    await stop.wait()
+    stopper = asyncio.create_task( stop.wait() )
+    await asyncio.wait( { task, stopper }, return_when=asyncio.FIRST_COMPLETED )
+    crashed = task.done()                                       # the API ended on its own: a kernel with no socket must not look healthy
+    if crashed: reasons.append( "crashed" )
+    stopper.cancel()
+    stop.set()
     services.state = "stopping"
     reason         = reasons[ 0 ]
     live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
     write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
     server.should_exit = True
-    await task
+    failure = None
+    try:
+        await task
+    except Exception as error:
+        failure = error
     for helper in helpers: await helper
     context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
     if reason == "stop": write( "kernel.stopped", { "drained": 0, "cut": 0, "killed": 0, "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
     await log.close()
+    if crashed: raise failure if failure is not None else RuntimeError( "the control API server ended on its own" )
     return reason
 
 
