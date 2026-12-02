@@ -15,6 +15,7 @@ from uhw_kernel.__main__ import ( StartRefused, detect_privileged_account, main,
                                   run_start_checks )
 from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.kernel_settings import SETTINGS
+from uhw_kernel.kernel_service import ServiceRefused
 from uhw_kernel.settings_digest import compute_settings_digest
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.test_engine_account import usage_today
@@ -401,3 +402,20 @@ def test_quota_2_a_lapsed_sign_in_at_the_start_is_recorded_and_its_card_waits_to
         assert state.pending_cards[ 0 ][ "priority" ] == "urgent" and "has lapsed" in state.pending_cards[ 0 ][ "message" ]
         lines  = [ json.loads( line ) for path in sorted( ( Path( root[ "home" ] ) / ".lupin/kernel/log" ).glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
         assert [ line[ "data" ][ "state" ] for line in lines if line[ "kind" ] == "engine.login" ] == [ "lapsed" ]
+
+
+def test_the_prepare_step_adds_the_later_fields_and_a_refusal_of_it_exits_78_before_the_record( tmp_path ):
+    with FakeLupin() as lupin:
+        root = build_start_root( tmp_path, lupin.url )
+        assert main( root[ "environment" ], root[ "home" ], prepare=lambda state, home: { "reattached": 2 }, serve=lambda state, fields: None, bind=lambda budget: True,
+                     **build_account_arguments(), **build_check_arguments() ) == 0
+        log   = Path( root[ "home" ] ) / ".lupin/kernel/log"
+        lines = [ json.loads( line ) for path in sorted( log.glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
+        assert [ line for line in lines if line[ "kind" ] == "kernel.started" ][ 0 ][ "data" ][ "reattached" ] == 2
+
+        def refuse( state, home ): raise ServiceRefused( "another kernel is already serving the socket" )
+        errors = []
+        assert main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=errors.append, flush=lambda: None ), prepare=refuse, bind=lambda budget: True,
+                     **build_account_arguments(), **build_check_arguments() ) == 78
+        assert "another kernel" in "".join( errors )
+        assert len( [ line for path in sorted( log.glob( "*.jsonl" ) ) for line in path.read_text().splitlines() if '"kernel.started"' in line ] ) == 1
