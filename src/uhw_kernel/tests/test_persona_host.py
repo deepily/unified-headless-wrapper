@@ -412,9 +412,35 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
             assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice" ]
             await sample( "respin" )                                                       # a jump past both lines writes the re-spin line alone
             assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin" ]
-            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )  # a respawn
+            await PersonaHost.begin_respin( kit.host, kit.registry.get_row( persona_id ), "test" )   # a respawn: a new engine process
+            put_scope( kit, persona_id, MEMORY_STEPS[ "respin" ] * MEBIBYTE, 0 )
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
             await sample( "respin" )
             assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin", "respin" ]     # one jump past both lines is the re-spin line alone
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_delivery_to_the_same_engine_keeps_the_memory_lines_and_the_peak( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            await sample( "notice" )                                                       # the peak is 250 MiB, read by the reader (no memory.peak)
+            process = kit.host.sessions[ persona_id ].process
+            reply   = await client.post( f"/personas/{persona_id}/messages", json={ "text": "hello", "channel": "operator" } )
+            assert reply.status_code == 200
+            await wait_until( lambda: kit.host.sessions[ persona_id ].turn_id == 1 and kit.host.sessions[ persona_id ].state.value == "idle" )
+            assert kit.host.sessions[ persona_id ].process is process                     # the same engine: `record_process` ran after the delivery
+            await sample( "low" )
+            assert kit.registry.get_row( persona_id ).memory[ "peak_bytes" ] == 250 * MEBIBYTE   # the peak was kept
+            await sample( "notice" ); await sample( "notice" )                             # below the notice line re-arms it once, as before
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice" ]
+            kit.cgroup_files[ f"{scope}/memory.current" ] = str( MEMORY_STEPS[ "notice" ] * MEBIBYTE )
+            await client.post( f"/personas/{persona_id}/messages", json={ "text": "again", "channel": "operator" } )
+            await wait_until( lambda: kit.host.sessions[ persona_id ].turn_id == 2 and kit.host.sessions[ persona_id ].state.value == "idle" )
+            await sample( "notice" )                                                       # still above the line after a delivery: no second crossing
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice" ]
             await kit.stop_all()
     run( go() )
 

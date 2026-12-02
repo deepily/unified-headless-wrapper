@@ -252,6 +252,7 @@ class PersonaHost:
         self.read_cgroup_file    = read_cgroup_file
         self.readers             = {}          # persona_id -> CgroupReader of its current scope
         self.launch_kills        = {}          # persona_id -> LaunchKills of its current launch
+        self.recorded_processes  = {}          # persona_id -> the engine process `record_process` last saw (a new one re-arms the memory lines)
         self.kill_counter_calls  = kill_counter_calls
         self.watch_wait_milliseconds = watch_wait_milliseconds
         self.memory_lines        = {}          # persona_id -> MemoryLines (the Section 4 lines of the host capacity spec)
@@ -437,17 +438,22 @@ class PersonaHost:
             - the row holds the engine's process and conversation, and its three pipe ends are parked with systemd (best effort:
               a stop in between leaves nothing parked)
             - when the row gains its `cgroup_path`, the launch's kill watch begins: one for each launch (row 206, point 1)
+            - only a new engine process re-arms the memory lines and starts the sampler's reader (its peak) afresh; it is called
+              after every delivery too, and a delivery to the same process keeps both
         """
         process = session.process
         if process is None or session.state.value == "closed": return
         changes = { "process_id": process.pid, "conversation_id": session.conversation_id }
         scope   = None
+        is_new  = self.recorded_processes.get( persona_id ) is not process
+        self.recorded_processes[ persona_id ] = process
         if self.use_scope:                                      # found once at start and stored on the row (host capacity spec, Section 3)
             scope = find_scope_path( persona_id, process.pid, self.read_cgroup_file )
             changes.update( cgroup_path=scope, capped=scope is not None )
-            self.readers.pop( persona_id, None )                # a new engine is a new scope: its peak starts afresh
-            lines = self.memory_lines.get( persona_id )
-            if lines is not None: lines.rearm()                 # a respawn re-arms both lines; the re-spin times stay for the window
+            if is_new:
+                self.readers.pop( persona_id, None )            # a new engine is a new scope: its peak starts afresh
+                lines = self.memory_lines.get( persona_id )
+                if lines is not None: lines.rearm()             # a respawn re-arms both lines; the re-spin times stay for the window
         self.registry.update_row( persona_id, changes )
         launch = self.get_launch_kills( persona_id, process )
         if scope is not None and not launch.watched: self.begin_kill_watch( persona_id, launch, scope )
