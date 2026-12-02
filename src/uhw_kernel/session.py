@@ -204,6 +204,7 @@ class Session:
         if new_state == self.state: return
         old, self.state = self.state, new_state
         await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
+        await self.write_row( { "state": new_state.value } )
 
     def get_now( self ):
         """Ensures: the present time as a datetime, from the collaborator when it was handed one."""
@@ -691,17 +692,29 @@ class Session:
             try:    await asyncio.wait_for( self.process.wait(), timeout=self.stop_kill_seconds )
             except asyncio.TimeoutError: pass
 
-    async def interrupt( self, cause ):
+    async def interrupt( self, cause, actor=None, hold_seconds=None, reason="" ):
         """
         Requires: the state is busy
-        Ensures: `session.interrupt { cause, open_call_id }` is written, SIGINT goes to the process group, the state is interrupting,
-                 and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`) until the engine has exited or
-                 been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn on the same conversation
+        Ensures: `session.interrupt { cause, open_call_id }` is written (with `actor` and `hold_seconds` when the operator asked), SIGINT goes to
+                 the process group, the state is interrupting, and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`)
+                 until the engine has exited or been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn
+                 on the same conversation
+                 an operator's interrupt queues its own `kernel` block, which opens the next turn: `[kernel HH:MM:SS] Your previous turn was
+                 interrupted by the operator during the tool call <tool>.` and the reason when one was given
         """
         if self.state != SessionState.busy or self.process is None: return
         open_call = next( iter( self.open_calls ), None )
-        self.interrupted_tool = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
-        await self.record( "session.interrupt", { "cause": cause, "open_call_id": open_call }, durable=True )
+        tool      = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
+        self.interrupted_tool = tool
+        data = { "cause": cause, "open_call_id": open_call }
+        if actor is not None: data[ "actor" ] = actor
+        if hold_seconds is not None: data[ "hold_seconds" ] = hold_seconds
+        await self.record( "session.interrupt", data, durable=True )
+        if cause == "operator":
+            where = f" during the tool call `{tool}`" if tool else ""
+            text  = f"[kernel {self.get_clock_words()}] Your previous turn was interrupted by the operator{where}." + ( f" {reason}" if reason else "" )
+            self.collab.inbox.requeue( [ self.build_kernel_message( text ) ] )
+            self.interrupted_tool = None
         await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
         self.signal_at = self.collab.clock.monotonic()
         self.end_process_group_now( adapter.INTERRUPT_SIGNAL )
@@ -736,7 +749,7 @@ class Session:
         outcome = await self.launch( "respawn" )
         self.respawned_recently = True
         if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
-        if self.collab.inbox.queue: await self.write_next_turn( interrupted_tool=interrupted_tool )
+        if any( message.kind != "kernel" for message in self.collab.inbox.queue ): await self.write_next_turn( interrupted_tool=interrupted_tool )
 
     # ------------------------------------------------------------------ stop
 

@@ -1,0 +1,99 @@
+import os, threading, time, tempfile
+from dataclasses import dataclass
+import httpx, pytest, uvicorn
+from uhw_kernel.control_api import *
+
+@dataclass
+class Row:
+    persona_id    : str = "a1b2c3d4"
+    state         : str = "idle"
+    process_id    : int | None = 4242
+    crash_looping : bool = False
+    closed_at     : float | None = None
+    open_call     : dict | None = None
+    client_api    : int = 1
+
+@dataclass
+class Kernel:
+    state : str = "ready"; host_can_scope : bool = True; version : str = "0.0.1"; process_id : int = 1; started_at : float = 0.0
+
+OPERATOR, PERSONA = Caller( "operator", "cli", "declared", 1 ), Caller( "persona", "a1b2c3d4", "witnessed", 1 )
+
+def test_contract_1_every_refusal_has_one_shape():
+    for code, ( status, retryable ) in CATALOGUE.items():
+        response = build_error_response( KernelError( code, "A sentence." ) )
+        assert response.status_code == status and ( response.headers.get( "retry-after" ) == "1" ) == retryable
+    with pytest.raises( AssertionError ): KernelError( "made_up", "x" )
+
+def test_contract_2_states():
+    assert find_state_refusal( "starting", "GET", "/health" ) is None
+    assert find_state_refusal( "starting", "POST", "/gate" ).code == "kernel_starting"
+    assert find_state_refusal( "stopping", "POST", "/gate" ) is None                           # a draining turn still calls tools
+    assert find_state_refusal( "stopping", "GET", "/personas" ) is None
+    assert find_state_refusal( "stopping", "POST", "/personas/a1b2c3d4/hold" ) is None
+    assert find_state_refusal( "stopping", "POST", "/personas" ).code == "kernel_stopping"
+    assert find_state_refusal( "stopping", "POST", "/personas/a1b2c3d4/messages" ).code == "kernel_stopping"
+
+def test_contract_3_version_range():
+    assert parse_client( "tool-server/0.3.1 api=1" ) == ( "tool-server", "0.3.1", 1 )
+    assert parse_client( None ) == ( "unknown", "", None )
+    assert find_version_refusal( 2, version=2, minimum=1 ) is None and find_version_refusal( 1, version=2, minimum=1 ) is None
+    refusal = find_version_refusal( 1, version=3, minimum=2 )
+    assert refusal.code == "api_version_unsupported" and refusal.detail == { "client_api": 1, "api_version": 3, "api_minimum": 2 }
+
+def test_contract_4_upgrade_plan():
+    rows = [ Row( "aaaaaaaa", client_api=3 ), Row( "bbbbbbbb", client_api=2 ), Row( "cccccccc", client_api=1 ), Row( "dddddddd", state="closed", client_api=1 ) ]
+    assert build_upgrade_plan( rows, version=3, minimum=2 ) == { "current": [ "aaaaaaaa" ], "upgrade_pending": [ "bbbbbbbb" ], "respin_now": [ "cccccccc" ] }
+
+def test_contract_5_caller_is_read_not_asserted():
+    scope = "0::/user.slice/user-1001.slice/user@1001.service/lupin.slice/lupin-personas.slice/lupin-persona-a1b2c3d4.scope\n"
+    shell = "0::/user.slice/user-1001.slice/session-28.scope\n"
+    assert identify_caller( 7, "tool-server/1 api=1", read=lambda _: scope ) == Caller( "persona", "a1b2c3d4", "witnessed", 1 )
+    assert identify_caller( 7, "cli/1 api=1", asserted_persona_id="a1b2c3d4", read=lambda _: shell ) == Caller( "operator", "cli", "declared", 1 )   # omission or assertion changes nothing
+    assert identify_caller( 7, None, asserted_persona_id="a1b2c3d4", host_can_scope=False, read=lambda _: shell ).identity == "asserted"
+    with pytest.raises( KernelError ) as refused: require_operator( PERSONA )
+    assert refused.value.code == "operator_only"
+
+def test_contract_6_interrupt_holds():
+    busy = Row( state="busy", open_call={ "tool": "bash", "age_seconds": 41 } )
+    signal, reply, hold = decide_interrupt( busy, 900, now=1000 )
+    assert signal and reply == { "interrupted": True, "open_call": { "tool": "bash", "age_seconds": 41 }, "state": "interrupting" }
+    assert hold == { "reason": "interrupted by the operator", "until": 1900, "by": "operator", "covers": "all" }
+    signal, reply, _ = decide_interrupt( Row(), 900, now=1000 )
+    assert not signal and reply[ "interrupted" ] is False                                  # idempotent, not an error
+
+def test_contract_9_settings_patch():
+    assert validate_patch( { "settings": { "inbox.dm_grades": False, "pressure.action": None } }, OPERATOR, "a1b2c3d4" ) == [ ( "settings.inbox.dm_grades", False ), ( "settings.pressure.action", None ) ]
+    assert validate_patch( { "topic": "x" * 80 }, PERSONA, "a1b2c3d4" ) == [ ( "topic", "x" * 64 ) ]
+    for body, caller, persona_id, code in [ ( { "state": "idle" }, OPERATOR, "a1b2c3d4", "unknown_field" ),
+                                            ( { "settings": { "voice": 1 } }, OPERATOR, "a1b2c3d4", "unknown_field" ),
+                                            ( { "settings": { "memory.action": "kill" } }, OPERATOR, "a1b2c3d4", "invalid_value" ),
+                                            ( { "manager_id": "bbbbbbbb" }, PERSONA, "a1b2c3d4", "operator_only" ),
+                                            ( { "topic": "t" }, PERSONA, "bbbbbbbb", "not_your_persona" ) ]:
+        with pytest.raises( KernelError ) as refused: validate_patch( body, caller, persona_id )
+        assert refused.value.code == code
+
+def test_contract_10_send_dispositions():
+    assert decide_send_disposition( Row(), "hi", fits=True ) == "running"
+    assert decide_send_disposition( Row( state="busy" ), "hi", fits=True ) == "queued"
+    assert decide_send_disposition( Row( process_id=None, state="hibernated" ), "hi", fits=True ) == "waking"
+    assert decide_send_disposition( Row( process_id=None, state="hibernated" ), "hi", fits=False ) == "deferred_capacity"
+    assert decide_send_disposition( Row( process_id=None, crash_looping=True ), "hi", fits=True ) == "held_crash_looping"
+    for row, text, code in [ ( Row( state="closed" ), "hi", "persona_closed" ), ( Row(), "x" * ( MESSAGE_LIMIT_BYTES + 1 ), "message_too_large" ) ]:
+        with pytest.raises( KernelError ) as refused: decide_send_disposition( row, text, fits=True )
+        assert refused.value.code == code
+
+def test_contract_live_socket_reports_the_calling_process():
+    kernel, path = Kernel(), os.path.join( tempfile.mkdtemp(), "kernel.sock" )
+    server = uvicorn.Server( uvicorn.Config( create_application( kernel ), uds=path, http=PeerProtocol, log_level="error" ) )
+    threading.Thread( target=server.run, daemon=True ).start()
+    while not os.path.exists( path ): time.sleep( 0.05 )
+    client = httpx.Client( transport=httpx.HTTPTransport( uds=path ), base_url="http://kernel", headers={ "Lupin-Client": "cli/0.0.1 api=1" } )
+    assert client.get( "/whoami" ).json() == { "kind": "operator", "name": "cli", "identity": "declared" }
+    health = client.get( "/health" )
+    assert health.json()[ "state" ] == "ready" and health.headers[ "lupin-kernel-api" ] == "1-1"
+    assert client.get( "/whoami", headers={ "Lupin-Client": "console/9 api=7" } ).json()[ "error" ][ "code" ] == "api_version_unsupported"
+    kernel.state = "starting"
+    refused = client.get( "/whoami" )
+    assert refused.status_code == 503 and refused.json()[ "error" ][ "retryable" ] is True and client.get( "/health" ).status_code == 200
+    server.should_exit = True

@@ -70,6 +70,11 @@ class Harness:
         return InboundMessage( "a1b2c3d4", f"n-{text}-{len( self.log.records )}", kind, "web" if kind == "voice" else None, text, urgent, time.time() )
 
 
+def last_pressure( harness ):
+    """The newest `pressure` the session wrote to the row (state changes write the row too)."""
+    return [ fields[ "pressure" ] for fields in harness.rows if "pressure" in fields ][ -1 ]
+
+
 def sent( harness, index ):
     """The text of the index-th envelope written to the engine's stdin."""
     return harness.log.of( "engine.stdin" )[ index ][ "raw" ][ "message" ][ "content" ]
@@ -404,16 +409,16 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
         harness = Harness( tmp_path, action="respin" )
         await start_with_model( harness )
         await send_and_wait( harness, "usage:100000" )
-        assert harness.log.of( "watch.pressure" ) == [] and harness.rows[ -1 ][ "pressure" ][ "status" ] == "ok"
+        assert harness.log.of( "watch.pressure" ) == [] and last_pressure( harness )[ "status" ] == "ok"
         await send_and_wait( harness, "usage:160000:1000" )
         notice = harness.log.of( "watch.pressure" )
         assert len( notice ) == 1 and notice[ 0 ][ "line" ] == "notice" and notice[ 0 ][ "action" ] == "none" and notice[ 0 ][ "ceiling_tokens" ] == 256000
         assert notice[ 0 ][ "occupancy_tokens" ] == 161000 and notice[ 0 ][ "model" ] == MODEL and notice[ 0 ][ "source" ] == "step_update"
-        assert harness.rows[ -1 ][ "pressure" ][ "status" ] == "notice" and harness.blocks == []
+        assert last_pressure( harness )[ "status" ] == "notice" and harness.blocks == []
         await send_and_wait( harness, "usage:200000" )
         respin = harness.log.of( "watch.pressure" )[ 1 ]
         assert respin[ "line" ] == "respin" and respin[ "action" ] == "respin" and respin[ "ratio" ] == round( 200000 / 256000, 4 )
-        assert harness.rows[ -1 ][ "pressure" ][ "status" ] == "over_budget"
+        assert last_pressure( harness )[ "status" ] == "over_budget"
         request = harness.log.of( "respin.requested" )
         assert len( request ) == 1 and request[ 0 ][ "trigger" ] == "pressure"
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ] == ( "[kernel 12:00:00 info pressure a1b2c3d4]\n"
@@ -493,7 +498,7 @@ def test_pressure_a_model_with_no_row_is_unknown_and_nothing_follows_from_usage(
         await start_with_model( harness, model="auto" )
         assert harness.log.of( "pressure.window_unknown" ) == [ { "engine": "agy", "model": "auto" } ]
         await send_and_wait( harness, "usage:2000000" )
-        assert harness.rows[ -1 ][ "pressure" ] == { "ratio": None, "status": "unknown", "measured_at": harness.rows[ -1 ][ "pressure" ][ "measured_at" ] }
+        assert last_pressure( harness ) == { "ratio": None, "status": "unknown", "measured_at": last_pressure( harness )[ "measured_at" ] }
         assert harness.log.of( "watch.pressure" ) == [] and harness.blocks == []
         await harness.session.report_model( "auto", "hook_payload" )
         assert len( harness.log.of( "pressure.window_unknown" ) ) == 1
@@ -506,7 +511,7 @@ def test_pressure_before_the_first_report_nothing_is_read( tmp_path ):
         harness = Harness( tmp_path )
         await harness.session.start()
         await send_and_wait( harness, "usage:200000" )
-        assert harness.rows[ -1 ][ "pressure" ][ "status" ] == "unknown" and harness.log.of( "watch.pressure" ) == []
+        assert last_pressure( harness )[ "status" ] == "unknown" and harness.log.of( "watch.pressure" ) == []
         await finish( harness )
     run( go() )
 
