@@ -1,0 +1,23 @@
+row198_engine_start_under_a_cap.sh on lupin-host-test, 2026-12-02 11:52 US Eastern
+agy 1.5.22; MemTotal 31.3 GiB; SwapTotal 0.0 GiB
+each scope: MemoryMax=<cap>, MemorySwapMax=0; read 10 s after the start, then after a 512 MiB allocation inside the scope
+
+            after the start                      | after the allocation
+cap  engine  frames  peak      current   oom_kill | allocator oom_kill engine  peak
+MiB  alive   on out  MiB       MiB       count    | exit code count    alive   MiB
+64   no      0       64        1         1        | 137       2        no      64
+128  no      0       128       1         1        | 137       2        no      128
+192  yes     1       151       150       0        | 137       2        no      192
+256  yes     1       146       145       0        | 137       2        no      256
+384  yes     1       142       141       0        | 137       2        no      384
+512  yes     1       144       143       0        | 137       1        yes     512
+
+allocator exit code: 0 = it got its 512 MiB; 137 = killed (SIGKILL); none = it never ran
+
+a second process joining a 64 MiB scope it did not start, then allocating 512 MiB
+started from            joined                     exit code  oom_kill count
+login-session          no (Permission denied)     0          0
+user-manager-scope     yes                        137        1
+
+--- 512 MiB: the engine's standard error, first lines
+error: stream input cancelled: context canceled

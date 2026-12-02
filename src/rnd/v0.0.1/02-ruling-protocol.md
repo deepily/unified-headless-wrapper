@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 and by Rick during row 182) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182 and by Rick during row 198) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -129,6 +129,8 @@ When a session must stop before recording, write a handoff for Rick to paste as 
 ## 11. Names
 
 AH4L is the ad hoc harness for Lupin, which the kernel retires; UHW is this repo; the Lupin kernel is the host service it designs. In Rick's dictated messages, "Colonel" means the kernel and "Levine" means lupin.
+
+A **full sync** is Section 7's step 6 in one name: commit, then `git pull --rebase`, then push, in that order (Rick, 2026-12-02, during row 198).
 
 ## 12. Pinging Rick
 

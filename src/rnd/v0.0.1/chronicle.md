@@ -1272,3 +1272,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Process.** "No entry newer than the last session" was true and missed eleven questions: the builder appends to an old entry's list as well as writing new entries, so the opening's step 8 has to compare the file with the commit last read, not look at its headings. Thirty items became five rows by asking which session would answer them together, one subject to a row; the alternative, a row for each line, would have buried the one ruling that blocks the stop. Row 194 was struck without Rick's word, and the report says so.
 
 **After the commit.** Rick asked for his three rows as a walk-through with the texts to paste, and closed all three in eleven minutes: lupin's setting deployed (0 faults here), the note pasted, the task row approved. 15 of 73 left; of what blocks phase 3's stop, only the Capacity-6 ruling remains with planning.
+
+## 2026-12-02 · Row 198, the memory-kill test on a real engine → five rulings: a cap of 384 MiB, the test's own allocator, the sampler connected in phase 3
+
+**Asked.** With his three rows closed, Rick asked for the session on Capacity-6 to be prepared, so that planning would stop being what the builder waits on.
+
+**Read.** The host capacity spec's test and its sections on the scope and the sampler; the reviewed plan's phase 3; the builder's two test files for the test VM; lupin's own test of its memory cap, where the numbers 64 and 512 were born around a bare allocator with no engine inside.
+
+**Found.** The builder had reported that AGY cannot start under 64 MiB and suggested 256. A zero-token probe put a number on it, 137 to 151 MiB merely to start, and the builder's test file said what its log had not: the half of the test that matters, the oversized allocation and the kill, was never written. It needed a tool call, which the plan forbids before phase 5, and the kernel's memory sampler, which is built, tested on fixtures and called by nothing; no phase of the plan connects it. Two more things fell out. A test can put an allocator into a persona's scope itself, provided it starts through the user's service manager, so no tool call and no token is needed. And the test's negative control, a process surviving without the swap bound, cannot pass on a host with no swap, which the test VM is; the inventory had recorded that three weeks ago and nobody had drawn the consequence.
+
+**Ruled.** Five for five as recommended, in one message, after one incredulous question about the swap: 384 MiB; the test's own process; the sampler connected in phase 3; the control only where swap exists; the second test's tool-using clause moved to phase 5.
+
+**Written.** Amendments of the host capacity spec (with a nine-test helper), the launch-per-persona spec and the Phase 1 spec; the probe and its output; a note for the builder; rows 203, 204 and 205; the protocol's new name, "full sync".
+
+**Process.** The question as asked, which number, had a quick answer that would have closed the row and left the test still unable to pass; the test file, not the log, showed why. The spec's numbers had been carried from lupin's test to a different subject without a measurement, and the plan had placed a module without placing its connection: both are the same fault, a thing written down and never run where it would be used. The five decisions were taken together on Rick's word, against the letter of one question at a time; the narrative had put each with its options, and he had read it.
