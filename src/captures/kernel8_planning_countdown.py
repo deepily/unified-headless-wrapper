@@ -40,6 +40,7 @@ STAGES = [
         ( 199, 'a session, then Rick', "answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number" ),
         ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
         ( 209, 'a session, then Rick', "answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines" ),
+        ( 214, 'a session, then Rick', "answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made" ),
         ( 191, 'a session, then Rick', "answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version" ),
         ( 201, 'a session, then Rick', "four small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction`, four numbers kept as constants" ),
         ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
@@ -110,6 +111,7 @@ STAGES = [
         ( 176, 'a session, then Rick', "a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)" ),
         ( 182, 'Rick', "confirm the details the row 176 amendments set without a click (an empty abstract; the null words of `voice.posted`; the names of `reply_post.py` and `socket_frames.py`; titled actions passed over; Voice-6 runs with Kernel-3)" ),
         ( 183, "lupin's implementer, then Rick (a deploy)", "lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)" ),
+        ( 215, 'Rick (the host), then a session', "find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle" ),
     ] ),
     ( "Before Kernel-4", [
         ( 210, 'a session, then Rick', "what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**" ),

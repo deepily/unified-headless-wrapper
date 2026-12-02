@@ -38,16 +38,17 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**23 of 83 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after row 206, the builder's entries of 12:53, 13:00 and 13:29, and the draft plan for phase 4).
+**25 of 85 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after row 206, the builder's entries of 12:53, 13:00, 13:29 and 13:49, and the draft plan for phase 4 with its second probe run).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (11 of 19 left)**
+**Owed to the builder now (12 of 20 left)**
 
 - [ ] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [ ] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
 - [ ] **Row 199** · a session, then Rick · answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
+- [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
 - [ ] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
 - [ ] **Row 201** · a session, then Rick · four small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction`, four numbers kept as constants
 - [ ] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
@@ -114,13 +115,14 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
 - [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
-**Before Kernel-3 (0 of 5 left)**
+**Before Kernel-3 (1 of 6 left)**
 
 - [x] **Row 111** · lupin's implementer, then Rick (a deploy) · Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)
 - [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
 - [x] **Row 176** · a session, then Rick · a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)
 - [x] **Row 182** · Rick · confirm the details the row 176 amendments set without a click (an empty abstract; the null words of `voice.posted`; the names of `reply_post.py` and `socket_frames.py`; titled actions passed over; Voice-6 runs with Kernel-3)
 - [x] **Row 183** · lupin's implementer, then Rick (a deploy) · lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)
+- [ ] **Row 215** · Rick (the host), then a session · find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle
 
 **Before Kernel-4 (3 of 3 left)**
 

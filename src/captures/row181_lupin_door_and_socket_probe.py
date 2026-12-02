@@ -11,9 +11,16 @@ password or address. It never writes under lupin's checkout.
   C  a reply posted for that persona, as the ruled seven fields, with the kernel's key: before the socket is held, and
      while it is held; and what arrives on the socket
   D  the socket closed from this side and opened again at once
-  E  the two catch-up routes with the kernel's key
+  E  the two catch-up routes with the kernel's key, with and without the persona's parameter
+  F  a card as `card_post.py` builds it (five fields): to the owner with nobody connected, and to an account the server
+     does not hold
+  G  whether the door knows the notification type `info`: a post of that type to an account that does not exist, which
+     the door refuses for its type before it looks the account up
+  H  the document viewer's address, asked without a sign-in
+  I  with `--watch-restart <seconds>`: port 8000 asked once a second, and a reply posted in every second it does not
+     answer, so that a restart of the server, which this probe never causes, shows what a caller sees
 
-What it changes: C stores two low-priority notifications on port 8000 addressed to the kernel's owner (the address in
+What it changes: C and F store three low-priority notifications on port 8000 addressed to the kernel's owner (the address in
 `~/.lupin/kernel-owner-address`), each marked as a probe.
 
     python3 src/captures/row181_lupin_door_and_socket_probe.py [--url http://localhost:8000]
@@ -26,6 +33,7 @@ KEY_FILE   = pathlib.Path( "~/.lupin/notification-api.key" ).expanduser()
 OWNER_FILE = pathlib.Path( "~/.lupin/kernel-owner-address" ).expanduser()
 PERSONA_ID = "0b5e7ab1"
 SENDER     = f"agy@lupin.deepily.ai#{PERSONA_ID}"
+KERNEL_SENDER = "kernel@lupin.deepily.ai"
 EVENTS     = [ "notification_queue_update" ]          # lupin's listener, SUBSCRIBED_EVENTS
 lines      = []
 
@@ -157,10 +165,46 @@ def main():
         say( f"D  the second socket was answered in {time.monotonic() - started:.2f} seconds" )
         if again: again.close()
 
-    for path, query in ( ( "/api/notifications/answers-owed", None ), ( "/api/dm/list", None ), ( "/api/dm/list", { "recipient_session_hash8": PERSONA_ID } ) ):
+    for path, query in ( ( "/api/notifications/answers-owed", None ), ( "/api/notifications/answers-owed", { "persona": PERSONA_ID } ), ( "/api/dm/list", None ), ( "/api/dm/list", { "recipient_session_hash8": PERSONA_ID } ) ):
         status, reply = ask( "GET", path, query, { "X-API-Key": key } )
         shape = sorted( reply ) if isinstance( reply, dict ) else ( f"a list of {len( reply )}" if isinstance( reply, list ) else reply )
         say( f"E  GET {path}{' ' + str( sorted( query ) ) if query else ''} with the kernel's key: HTTP {status}; {shape}" )
+
+    if owner:
+        for label, target in ( ( "to the owner, nobody connected", owner ), ( "to an account the server does not hold", "nobody@example.invalid" ) ):
+            query = { "message": "Row 181 probe: a card. No answer is needed.", "priority": "low", "type": "alert", "target_user": target, "sender_id": KERNEL_SENDER }
+            status, reply = ask( "POST", "/api/notify", query, { "X-API-Key": key } )
+            shown = { name: reply.get( name ) for name in ( "status", "delivered", "delivery_path", "detail" ) if name in reply } if isinstance( reply, dict ) else reply
+            say( f"F  a card {label}: HTTP {status}; {shown}" )
+
+    for word in ( "info", "no-such-type" ):
+        status, reply = ask( "POST", "/api/notify", { "message": "Row 181 probe.", "priority": "low", "type": word, "target_user": "nobody@example.invalid", "sender_id": KERNEL_SENDER }, { "X-API-Key": key } )
+        say( f"G  type `{word}` to an account that does not exist: HTTP {status}; {str( reply.get( 'detail' ) if isinstance( reply, dict ) else reply )[ :110 ]}" )
+
+    for path in ( "/app/docs?path=lupin/io/tmp/no-such-file.md", "/api/docs/render?path=lupin/io/tmp/no-such-file.md" ):
+        status, reply = ask( "GET", path )
+        say( f"H  GET {path} with no sign-in: HTTP {status}; {'a page of ' + str( len( reply ) ) + ' characters shown' if isinstance( reply, str ) else sorted( reply ) if isinstance( reply, dict ) else reply}" )
+
+    if "--watch-restart" in sys.argv:
+        seconds, down_since, gaps = int( sys.argv[ sys.argv.index( "--watch-restart" ) + 1 ] ), None, 0
+        say( f"I  watching port 8000 for {seconds} seconds, one request a second" )
+        for tick in range( seconds ):
+            began = time.monotonic()
+            status, reply = ask( "GET", "/health" )
+            took = time.monotonic() - began
+            if status != 200 and down_since is None:
+                down_since, gaps = time.monotonic(), gaps + 1
+                say( f"I  second {tick}: `/health` gave {status}: {str( reply )[ :70 ]} (after {took:.1f} s)" )
+                if owner:
+                    began = time.monotonic()
+                    query = { "message": "Row 181 probe (during a restart): a spoken reply. No answer is needed.", "abstract": "Row 181 probe.", "job_id": PERSONA_ID, "priority": "low", "type": "task", "target_user": owner, "sender_id": SENDER }
+                    status, reply = ask( "POST", "/api/notify", query, { "X-API-Key": key } )
+                    say( f"I  a reply posted in that second: HTTP {status}: {str( reply )[ :70 ]} (after {time.monotonic() - began:.1f} s)" )
+            elif status == 200 and down_since is not None:
+                say( f"I  second {tick}: `/health` answers again, {time.monotonic() - down_since:.1f} seconds after it first failed" )
+                down_since = None
+            time.sleep( max( 0, 1 - took ) )
+        say( f"I  restarts seen: {gaps}" + ( "; still down at the end" if down_since is not None else "" ) )
 
     out = HERE / "out" / f"row181-lupin-door-and-socket-{socket.gethostname().split( '.' )[ 0 ]}-{now:%Y%m%d}.txt"
     out.write_text( "\n".join( lines ) + "\n" )
