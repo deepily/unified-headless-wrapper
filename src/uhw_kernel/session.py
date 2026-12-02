@@ -88,7 +88,9 @@ class SessionCollaborators:
     log:                object with `append( kind, data, turn_id=None, durable=False )` returning an awaitable (a SessionLog)
     clock:              object with `time()` and `monotonic()`
     inbox:              the persona's `inbox.Inbox`: the one queue, the ledger and the envelope's grammar
-    build_launch_line:  `( conversation_id ) -> list`, the engine's launch line for a fresh or a resumed conversation
+    build_launch:       `( conversation_id ) -> launch.Launch`: `engine_argv` (the engine's own line, whose first word the snap check reads),
+                        `command` (that line inside the persona's scope when a memory cap is set) and `environment`
+    zone:               the application's `ZoneInfo` (`app timezone`): every clock the session writes or hands a builder is on it
     write_block:        `( manager_id, block, wakes )`, queues a block that is not urgent in a manager's inbox
     post_card:          `( card )`, posts one card to the human
     write_record:       `( name, fields )`, writes one record to the kernel's log (`advice.undelivered`)
@@ -97,12 +99,12 @@ class SessionCollaborators:
     get_rider:          optional `() -> dict | None`, the rider (`prepend`, `append`, `rider_version`) of the next envelope
     send_receipt:       optional `( messages )` (may be a coroutine), the receipt that follows the ledger and the log's sync
     request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
-    get_now:            optional `() -> datetime`, the present time in `app timezone` (the system's local time when absent)
     """
     log                : object
     clock              : object
     inbox              : object
-    build_launch_line  : object
+    build_launch       : object
+    zone               : object
     write_block        : object
     post_card          : object
     write_record       : object
@@ -111,7 +113,6 @@ class SessionCollaborators:
     get_rider          : object = None
     send_receipt       : object = None
     request_respin     : object = None
-    get_now            : object = None
 
 
 def compute_occupancy( usage ):
@@ -207,9 +208,8 @@ class Session:
         await self.write_row( { "state": new_state.value } )
 
     def get_now( self ):
-        """Ensures: the present time as a datetime, from the collaborator when it was handed one."""
-        if self.collab.get_now is not None: return self.collab.get_now()
-        return datetime.fromtimestamp( self.collab.clock.time() )
+        """Ensures: the present time as an aware datetime in the application's zone."""
+        return datetime.fromtimestamp( self.collab.clock.time(), self.collab.zone )
 
     def get_clock_words( self ):
         """Ensures: the `HH:MM:SS` of a manager's block head."""
@@ -251,10 +251,11 @@ class Session:
               writes `session.launch_refused` or `session.launch_silent` (never both), tells the manager and blocks the launch
         Returns: the outcome
         """
-        command = self.collab.build_launch_line( self.conversation_id )
-        adapter.refuse_snap_binary( command[ 0 ] )
+        launch  = self.collab.build_launch( self.conversation_id )
+        command = launch.command
+        adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
-        environment = { **os.environ, "NO_COLOR": "1", **( self.identity.environment or {} ) }
+        environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )
@@ -482,7 +483,7 @@ class Session:
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
             now         = self.collab.clock.time()
-            interrupted = "\n\n".join( build_block( message, now ) for message in self.in_flight if message.kind != "kernel" ) or None
+            interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
             self.collab.inbox.requeue( [ self.build_kernel_message( build_crash_block( self.get_now(), reason, interrupted ) ) ] )
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted }, "process_id": None } )
