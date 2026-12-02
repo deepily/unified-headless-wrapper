@@ -1,0 +1,427 @@
+"""
+The personas on this host: the part of the kernel that turns a registry row into a running `Session` and back
+(Phase 1 spec, Sections 6 and 11; fleet spec, Sections 3 to 6 and 9; kernel lifecycle spec, Section 3).
+
+One `PersonaHost` answers the six things the control API hands the kernel (`api.KernelServices`):
+
+    resolve_requests   a spawn body into the row fields of each child, from the role's template or the operator's manifest
+    provision          after the reply: the working tree, the rendered manifest, the launch files, the session, the engine start;
+                       a child that fails is a row with `spawn.status: failed` and its reason
+    deliver            a message to a persona's session; a persona with none is woken from its rendered manifest and stored conversation
+    begin_dismissal    the engine stopped (SIGTERM, then SIGKILL), the descriptors removed, the row closed
+    begin_respin       the engine stopped, a new conversation started on the same id, working tree and manifest
+    adopt              an engine that outlived a kernel restart taken over from the descriptors systemd handed back
+
+Not here (named in the report): the vetting turn (phase 7); the memento handshake of a dismissal and a re-spin, the branch
+probe, the tree removal, and the Lupin-side closing (voice released, tasks reassigned), which go through `lupin_compat.py`
+(open decision 6b, phase 4); one WebSocket per persona.
+
+Nothing from lupin is imported. Every outside effect (the working tree, the launch, the clock, the descriptor store) is a
+constructor argument, so the tests run it on fakes.
+"""
+
+import asyncio
+import contextlib
+import os
+import select
+import shutil
+import sys
+import time
+from dataclasses import fields, replace
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import yaml
+
+from uhw_kernel.admission import CapacityContext, QuotaContext
+from uhw_kernel.control_api import KernelError
+from uhw_kernel.engine_account import QuotaPolicy
+from uhw_kernel.events import InboundMessage
+from uhw_kernel.inbox import Inbox, Ledger
+from uhw_kernel.lifecycle import build_descriptor_names
+from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
+from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, get_persona_directory, load_manifest, parse_manifest,
+                                  validate_manifest, write_rendered_manifest )
+from uhw_kernel.launch_outcome import STARTED
+from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
+from uhw_kernel.session_log import SessionLog
+from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
+
+SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
+UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
+POLL_SECONDS        = 0.2
+
+
+class AdoptedProcess:
+    """An engine this kernel did not start, shaped like an asyncio subprocess for `Session.adopt`: `pid`, three streams, `returncode`, `wait()`."""
+
+    def __init__( self, pid, stdin, stdout, stderr, poll_seconds=POLL_SECONDS ):
+        self.pid          = pid
+        self.stdin        = stdin
+        self.stdout       = stdout
+        self.stderr       = stderr
+        self.returncode   = None
+        self.poll_seconds = poll_seconds
+
+    def is_running( self ):
+        """Ensures: whether the process still exists (a zombie of another parent counts as gone only when it is reaped)."""
+        try:
+            os.kill( self.pid, 0 )
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    async def wait( self ):
+        """Ensures: returns when the process is gone; its code is `UNKNOWN_EXIT_CODE`, which nothing in the session reads as a signal or a clean exit."""
+        while self.returncode is None:
+            if not self.is_running(): self.returncode = UNKNOWN_EXIT_CODE
+            else: await asyncio.sleep( self.poll_seconds )
+        return self.returncode
+
+
+def read_available( descriptor, limit=65536 ):
+    """Ensures: what the descriptor holds right now, without waiting (what the pipe collected while the kernel was away)."""
+    held = b""
+    while len( held ) < limit and select.select( [ descriptor ], [], [], 0 )[ 0 ]:
+        chunk = os.read( descriptor, limit - len( held ) )
+        if not chunk: break
+        held += chunk
+    return held
+
+
+async def build_adopted_process( pid, descriptors, poll_seconds=POLL_SECONDS ):
+    """
+    Requires:
+        - descriptors maps `in`, `out` and `err` to the three pipe ends systemd handed back (the engine's stdin, stdout and stderr)
+
+    Ensures:
+        - returns ( process, buffered ): an AdoptedProcess on the three ends and what the output pipe already held
+    """
+    loop     = asyncio.get_running_loop()
+    buffered = read_available( descriptors[ "out" ] )
+    stdout, stderr = asyncio.StreamReader( limit=LINE_LIMIT ), asyncio.StreamReader( limit=LINE_LIMIT )
+    await loop.connect_read_pipe( lambda: asyncio.StreamReaderProtocol( stdout ), os.fdopen( descriptors[ "out" ], "rb", buffering=0 ) )
+    await loop.connect_read_pipe( lambda: asyncio.StreamReaderProtocol( stderr ), os.fdopen( descriptors[ "err" ], "rb", buffering=0 ) )
+    transport, protocol = await loop.connect_write_pipe( asyncio.streams.FlowControlMixin, os.fdopen( descriptors[ "in" ], "wb", buffering=0 ) )
+    return AdoptedProcess( pid, asyncio.StreamWriter( transport, protocol, None, loop ), stdout, stderr, poll_seconds ), buffered
+
+
+class PersonaHost:
+    """The personas of one kernel. `sessions` is the dictionary the control API reads; `registry` the kernel's."""
+
+    def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
+                  build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
+                  session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5 ):
+        """
+        Requires:
+            - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
+            - write_kernel_record( kind, data ) writes to the kernel's log; post_card( card ) hands a card to the notification client
+            - zone is the application's ZoneInfo (`app timezone`) or None to read that setting when first needed
+            - create_tree, build_persona_launch are `worktree.create_worktree` and `launch.build_launch` (a test passes stand-ins)
+            - find_main_checkout( project ) -> Path; the default is the Lupin root, the one project of the first MVP
+            - manifest_directory is where `<role>.yaml` templates live (`~/.lupin/manifests`)
+        """
+        self.state               = state
+        self.context             = context
+        self.home                = home
+        self.registry            = context.registry
+        self.sessions            = {}
+        self.manifests           = {}
+        self.pending             = {}
+        self.write_kernel_record = write_kernel_record
+        self.post_card           = post_card
+        self.clock               = clock
+        self.create_tree         = create_tree
+        self.build_persona_launch = build_persona_launch
+        self.find_main_checkout  = find_main_checkout if find_main_checkout is not None else ( lambda project: Path( state.root ) )
+        self.manifest_directory  = manifest_directory if manifest_directory is not None else os.path.join( home, ".lupin", "manifests" )
+        self.use_scope           = shutil.which( "systemd-run" ) is not None if use_scope is None else use_scope
+        self.zone                = zone
+        self.session_settings    = session_settings
+        self.timing              = dict( tick_seconds=tick_seconds, stop_term_seconds=stop_term_seconds, stop_kill_seconds=stop_kill_seconds )
+        self.kernel_directory    = os.path.dirname( context.socket_path )
+        self.engine_for_capacity = None
+        self.logs                = {}
+        self.tasks               = set()
+        self.kernel_version      = kernel_version
+
+    # ------------------------------------------------------------------ small helpers
+
+    def get_zone( self ):
+        """Ensures: the application's zone; raises KernelError `internal_error` when `app timezone` is not a setting in force (no code default)."""
+        if self.zone is None:
+            name = self.state.pairs.get( "app timezone" )
+            if not name: raise KernelError( "internal_error", "The setting `app timezone` is not in force, so no persona can start." )
+            self.zone = ZoneInfo( name )
+        return self.zone
+
+    def get_persona_directory( self, persona_id ):
+        """Ensures: `<kernel directory>/personas/<persona_id>`."""
+        return get_persona_directory( self.kernel_directory, persona_id )
+
+    def write_persona_record( self, persona_id, kind, data ):
+        """Ensures: the record goes to the persona's own log when it has one open, else to the kernel's with the id added."""
+        log = self.logs.get( persona_id )
+        if log is not None and not log.closed: log.append( kind, data )
+        else: self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
+
+    def build_capacity( self, configuration ):
+        """Ensures: the context of admission's check 4 for the engine of the batch being resolved (`resolve_requests` sets it just before)."""
+        return CapacityContext( self.engine_for_capacity, self.state.runtime.host_config, configuration.memory )
+
+    def build_quota( self, configuration ):
+        """Ensures: the context of check 5 on the engine account the meter keeps, for the model of the batch being resolved."""
+        if self.state.monitor is None: return None
+        settings = configuration.quota
+        policy   = QuotaPolicy( spawn_floor=settings.spawn_floor, reserve=settings.reserve, reserved_roles=settings.reserved_roles,
+                                reserve_mode=settings.reserve_mode, sample_max_age=self.state.account_settings.timings.meter_max_age_seconds )
+        return QuotaContext( self.state.monitor.account, policy, self.model_for_quota, self.clock.time() )
+
+    # ------------------------------------------------------------------ spawn
+
+    def resolve_requests( self, body ):
+        """
+        Requires:
+            - body is the API's SpawnBody
+
+        Ensures:
+            - returns one dictionary of row fields for each of `body.count` children, from the operator's manifest when the body
+              carries one and else from `<manifest_directory>/<role>.yaml`, the overrides applied and the whole validated; the
+              manifest itself is kept for `provision`, which is handed the same dictionary
+        Raises:
+            - KernelError `invalid_value` naming the manifest's faults, `malformed_request` for a role with no template
+        """
+        try:
+            if body.manifest is not None:
+                template = parse_manifest( yaml.safe_dump( body.manifest ) )
+            else:
+                path = os.path.join( self.manifest_directory, f"{body.role}.yaml" )
+                if not os.path.isfile( path ): raise KernelError( "malformed_request", f"There is no manifest template for the role {body.role}.", role=body.role )
+                template = load_manifest( path )
+            manifest = apply_overrides( template, { key: value for key, value in body.overrides.items() if key in SPAWN_OVERRIDE_KEYS } )
+            validate_manifest( manifest )
+        except ManifestError as error:
+            raise KernelError( "invalid_value", str( error ), field="manifest", value=body.role )
+        project = manifest.project if manifest.project is not None else "default"
+        self.engine_for_capacity, self.model_for_quota = manifest.engine, manifest.model
+        requests = []
+        for index in range( body.count ):
+            request = dict( role=manifest.role, engine=manifest.engine, model=manifest.model, project=project,
+                            sender_id=f"{manifest.engine}.cli@{project}.deepily.ai", workspace=manifest.workspace, name=manifest.role,
+                            voice_persona=body.voice_persona, billing=manifest.billing, host=os.uname().nodename )
+            self.pending[ id( request ) ] = manifest
+            requests.append( request )
+        return requests
+
+    async def fail_provision( self, row, reason, detail=None ):
+        """Ensures: the row is a failed spawn with its reason, closed; nothing else of the child remains running."""
+        self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": f"spawn failed: {reason}",
+                                                    "spawn": { "status": "failed", "reason": reason, **( { "detail": detail } if detail else {} ) } } )
+
+    async def provision( self, row, request ):
+        """
+        Requires:
+            - row is the `provisioning` row `admit_spawn` made; request is the dictionary `resolve_requests` returned for it
+
+        Ensures:
+            - the working tree is made (a refused tree fails the child), the manifest filled and written beside the persona's log, the
+              launch files written, the session built and started; a started engine leaves the row `idle` with its `process_id` and
+              conversation, a refused or silent one a failed spawn (the session writes it)
+            - any other fault fails that child alone, with its reason on the row
+        """
+        manifest = self.pending.pop( id( request ) )
+        try:
+            tree = self.create_tree( self.find_main_checkout( row.project ), os.path.expanduser( self.state.values[ "kernel fleet worktree root" ] ), row.persona_id )
+            self.write_persona_record( row.persona_id, "provision.worktree", { key: tree.get( key ) for key in ( "path", "status", "base_commit", "setup" ) } )
+            if tree[ "status" ] == STATUS_REFUSED: return await self.fail_provision( row, "worktree_refused", tree.get( "reason" ) )
+            self.registry.update_row( row.persona_id, { "workspace": tree[ "path" ] } )
+            manifest = fill_template( replace( manifest, workspace=tree[ "path" ] ), row.persona_id, row.project, row.sender_id )
+            write_rendered_manifest( self.get_persona_directory( row.persona_id ), manifest )
+            row = self.registry.get_row( row.persona_id )
+            self.manifests[ row.persona_id ] = manifest
+            session = await self.build_session( row, manifest, is_new=True )
+            if await session.start() == STARTED: self.registry.update_row( row.persona_id, { "state": session.state.value } )
+            await self.record_process( row.persona_id, session )
+        except ( ManifestError, OSError, RuntimeError, ValueError ) as error:
+            await self.fail_provision( row, "engine_refused", f"{type( error ).__name__}: {error}" )
+
+    # ------------------------------------------------------------------ sessions
+
+    async def build_session( self, row, manifest, is_new, conversation_id=None ):
+        """
+        Ensures:
+            - the persona's log is open, its ledger loaded, and a Session (not yet started) is in `sessions` for it
+        """
+        directory = self.get_persona_directory( row.persona_id )
+        identity  = { "kernel_version": self.kernel_version, "engine": row.engine,
+                      "engine_version": row.engine_version or "", "model": row.model }
+        log       = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity )
+        await log.start()
+        self.logs[ row.persona_id ] = log
+        self.registry.update_row( row.persona_id, { "log_dir": os.path.join( directory, "log" ) } )
+        zone   = self.get_zone()
+        ledger = Ledger( os.path.join( directory, "inbox.json" ), zone, self.clock )
+        ledger.read_file()
+        inbox  = Inbox( row.persona_id, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone, self.clock )
+        memory = self.state.admission_reader.configuration.memory[ row.engine ]
+        launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope )
+        collaborators = SessionCollaborators(
+            log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,
+            build_launch=lambda conversation: self.build_persona_launch( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
+            write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
+            write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
+            get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
+            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ) )
+        identity_of_session = SessionIdentity( persona_id=row.persona_id, name=row.name or row.role, manager_id=row.manager_id, engine=row.engine,
+                                               model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
+                                               conversation_id=conversation_id, engine_version=row.engine_version )
+        settings = self.session_settings if self.session_settings is not None else self.state.runtime.build_session_settings(
+            *self.get_manifest_words( manifest ) )
+        session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
+        self.sessions[ row.persona_id ] = session
+        return session
+
+    def get_manifest_words( self, manifest ):
+        """Ensures: the four words `RuntimeSettings.build_session_settings` takes, from the manifest's rules (`default` takes the baseline's)."""
+        rules = manifest.rules if isinstance( manifest.rules, dict ) else {}
+        return ( rules.get( "held_turn_action", "advise" ), rules.get( "pressure_action", "respin" ), rules.get( "respin_ratio" ),
+                 rules.get( "compaction_action", "none" ) )
+
+    def post_alert_of( self, row ):
+        """Ensures: a function of one sentence that hands the human an `alert` card naming the persona."""
+        return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert", "persona_id": row.persona_id } )
+
+    def write_block( self, manager_id, block, wakes ):
+        """Ensures: a `kernel` block is queued in the manager's inbox from a task of its own (its session is woken first when `wakes`); a manager with no session and not woken waits for its next wake. A fault is written as `advice.undelivered` and goes no further."""
+        manager = self.registry.rows.get( manager_id )
+        if manager is None or manager.state == "closed": return
+        if self.sessions.get( manager_id ) is None and not wakes: return
+        message = InboundMessage( manager_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
+
+        async def hand_over():
+            try:
+                await self.deliver( manager, message )
+            except Exception as error:                                  # a block that cannot be delivered never reaches the caller
+                self.write_kernel_record( "advice.undelivered", { "persona_id": manager_id, "channel": "block", "error": f"{type( error ).__name__}: {error}" } )
+        task = asyncio.ensure_future( hand_over() )
+        self.tasks.add( task )
+        task.add_done_callback( self.tasks.discard )
+
+    async def record_process( self, persona_id, session ):
+        """Ensures: the row holds the engine's process and conversation, and its three pipe ends are parked with systemd (best effort: a stop in between leaves nothing parked)."""
+        process = session.process
+        if process is None or session.state.value == "closed": return
+        changes = { "process_id": process.pid, "conversation_id": session.conversation_id }
+        self.registry.update_row( persona_id, changes )
+        self.park_descriptors( persona_id, process )
+
+    def park_descriptors( self, persona_id, process ):
+        """Ensures: `FDSTORE=1` goes out for each of the persona's three names when the process has real pipes."""
+        try:
+            ends = [ process.stdin.get_extra_info( "pipe" ), process.stdout._transport.get_extra_info( "pipe" ), process.stderr._transport.get_extra_info( "pipe" ) ]
+            for name, end in zip( build_descriptor_names( persona_id ), ends ): self.context.store.push( name, [ end.fileno() ] )
+        except ( AttributeError, OSError, ValueError ):
+            return
+
+    def release_descriptors( self, persona_id ):
+        """Ensures: `FDSTOREREMOVE=1` goes out for each of the persona's three names."""
+        for name in build_descriptor_names( persona_id ): self.context.store.remove( name )
+
+    # ------------------------------------------------------------------ deliver, wake
+
+    async def wake_session( self, row ):
+        """Ensures: a session for a persona with none, from its rendered manifest and stored conversation (`session.resumed` follows at the launch)."""
+        manifest = self.manifests.get( row.persona_id )
+        if manifest is None:
+            manifest = load_manifest( os.path.join( self.get_persona_directory( row.persona_id ), "manifest.yaml" ), rendered=True )
+            self.manifests[ row.persona_id ] = manifest
+        return await self.build_session( row, manifest, is_new=False, conversation_id=row.conversation_id )
+
+    async def deliver( self, row, message ):
+        """
+        Ensures:
+            - the message is handed to the persona's session, which is woken first when it has none and the row is not closed
+            - returns the queue's length after the hand-over (the queued position of the message when it waits)
+        Raises:
+            - KernelError `persona_closed` for a closed persona
+        """
+        if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
+        session = self.sessions.get( row.persona_id )
+        if session is None: session = await self.wake_session( row )
+        await session.deliver( message )
+        await self.record_process( row.persona_id, session )
+        return len( session.collab.inbox.queue )
+
+    def can_fit_wake( self, row ):
+        """Ensures: True when the persona already has a process, or one more of its engine fits the memory budget (host capacity spec, check 4)."""
+        from uhw_kernel.capacity import count_fitting
+        if row.process_id is not None: return True
+        configuration = self.state.admission_reader.get_current()
+        return count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, configuration.memory ) >= 1
+
+    # ------------------------------------------------------------------ dismiss, respin, adopt
+
+    async def stop_session( self, row, by, drain_seconds=0 ):
+        """Ensures: the persona's engine is stopped (a busy one given `drain_seconds`, then SIGTERM, then SIGKILL) and its descriptors removed; returns the stop's outcome or None when it had no session."""
+        session = self.sessions.get( row.persona_id )
+        self.release_descriptors( row.persona_id )
+        if session is None: return None
+        outcome = await session.stop( by=by, drain_seconds=drain_seconds )
+        self.sessions.pop( row.persona_id, None )
+        log = self.logs.pop( row.persona_id, None )
+        if log is not None: await log.close()
+        return outcome
+
+    async def begin_dismissal( self, row ):
+        """
+        Ensures (fleet spec, Section 9, steps 4 and 6 of the six; the others are named in the module's docstring):
+            - the engine is stopped and the row is `closed` with `closed_at`, `closed_reason: dismissed`, no process and `dismiss.status: done`
+        """
+        outcome = await self.stop_session( row, "dismissal" )
+        self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
+                                                    "dismiss": { "status": "done", "stop": outcome } } )
+
+    async def begin_respin( self, row, trigger ):
+        """
+        Ensures (fleet spec, Section 8; the memento handshake is named in the module's docstring):
+            - `respin.requested { trigger }` is written, the engine stopped, the conversation cleared and a session started on the same id, tree and manifest; the row is `idle` again
+        """
+        self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+        await self.stop_session( row, "respin" )
+        self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+        row     = self.registry.get_row( row.persona_id )
+        session = await self.wake_session( row )
+        await session.start()
+        await self.record_process( row.persona_id, session )
+        self.registry.update_row( row.persona_id, { "state": session.state.value } )
+
+    async def adopt( self, row, descriptors ):
+        """
+        Requires:
+            - descriptors maps `persona-<id>-in`, `-out` and `-err` to the pipe ends systemd handed back
+
+        Ensures:
+            - the engine is taken over by a new session (`session.reattached` follows) and True is returned; any fault leaves the row to resume lazily
+              (`process_id: None`, `resume_reason: kernel_restart`) and returns False
+        """
+        try:
+            names   = build_descriptor_names( row.persona_id )
+            process, buffered = await build_adopted_process( row.process_id, dict( zip( ( "in", "out", "err" ), ( descriptors[ name ] for name in names ) ) ) )
+            session = await self.wake_session( row )
+            await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered )
+            return True
+        except ( KeyError, OSError, ValueError, ManifestError ) as error:
+            self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "adopt_failed", "error": str( error ) } )
+            self.registry.update_row( row.persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
+            return False
+
+
+class _Clock:
+    """A wall clock that also has the monotonic one a session reads (`time` the module has both; a bare object with `time()` has only the first)."""
+
+    def __init__( self, clock ): self.clock = clock
+    def time( self ): return self.clock.time()
+    def monotonic( self ): return time.monotonic()

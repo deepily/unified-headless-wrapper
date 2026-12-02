@@ -1,0 +1,310 @@
+"""The personas of a kernel on fakes: spawn into a session, send, wake, dismiss, re-spin and adopt, through the control API where it reaches them.
+
+Every engine is the scripted one (`fakes/scripted_engine.py`); the working tree, the launch and the notification client are stand-ins. No network,
+no `agy`, no test VM.
+"""
+import asyncio
+import dataclasses
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import types
+from pathlib import Path
+
+import httpx
+import yaml
+from zoneinfo import ZoneInfo
+
+from uhw_kernel.api import build_application
+from uhw_kernel.config.configuration_reread import AdmissionSettings
+from uhw_kernel.context_window_lookup import build_table
+from uhw_kernel.kernel_service import ServiceContext, build_services
+from uhw_kernel.launch import Launch
+from uhw_kernel.lifecycle import DescriptorStore
+from uhw_kernel.manifest import write_rendered_manifest
+from uhw_kernel.persona_host import PersonaHost
+from uhw_kernel.registry import PersonaRow, Registry
+from uhw_kernel.session import PressureSettings, SessionSettings
+from uhw_kernel.session_log import CATALOGUE, LogSettings
+from uhw_kernel.tests.test_api import OPERATOR
+from uhw_kernel.tests.test_session import ENGINE, wait_until
+
+FIXTURE = Path( __file__ ).parent / "fixtures" / "chief-of-staff.yaml"
+ZONE    = ZoneInfo( "America/New_York" )
+
+
+class FakeReader:
+    def __init__( self ):
+        memory = types.SimpleNamespace( reserve_bytes=1, cap_bytes=0, heap_mebibytes=None )
+        self.configuration = types.SimpleNamespace( settings=AdmissionSettings( 14, 30, 5, False, 0.1, 1 ), memory={ "agy": memory }, quota=None, overage="never" )
+    def get_current( self ): return self.configuration
+
+
+def build_session_settings():
+    pressure = PressureSettings( context_windows=build_table(), class_boundary_tokens=500000, notice_ratio={ "1m": 0.40, "200k": 0.60 },
+                                 respin_ratio={ "1m": 0.50, "200k": 0.75 }, compaction_drop_fraction=0.50, action="respin", respin_ratio_override=None,
+                                 compaction_action="none" )
+    return SessionSettings( held_turn_seconds=600, held_turn_action="advise", interrupt_exit_seconds=30, launch_opening_seconds=10,
+                            stderr_lines_per_minute=600, pressure=pressure )
+
+
+class Kit:
+    """One host on a registry, with the stand-ins, and an HTTP client on its API."""
+
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None ):
+        self.tmp_path      = tmp_path
+        self.records       = []
+        self.cards         = []
+        self.sent          = []
+        self.trees         = []
+        self.tree_status   = tree_status
+        self.engine_environment = engine_environment or {}
+        self.registry      = Registry( tmp_path / "kernel" / "registry.json" )
+        self.store         = DescriptorStore( {}, sender=lambda text, descriptors: self.sent.append( text ) )
+        context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
+        state              = types.SimpleNamespace(
+            root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel interrupt hold seconds": 900,
+                                                    "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
+            connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader(), settings_sha256="0" * 64, account_privileged=False,
+            runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12 ), stop_drain_seconds=1 ) )
+        ( tmp_path / "manifests" ).mkdir()
+        self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=ZONE,
+                                          create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
+                                          use_scope=False, session_settings=build_session_settings(), kernel_version="0.0.1", tick_seconds=0.05,
+                                          stop_term_seconds=0.3, stop_kill_seconds=0.3 )
+        fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
+                               "slice_bound": True }
+        self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
+        self.application   = build_application( self.services )
+
+    def write_record( self, kind, data ):
+        assert kind in CATALOGUE, kind
+        self.records.append( ( kind, data ) )
+
+    def create_tree( self, main, root, persona_id ):
+        path = Path( root ) / "main" / persona_id
+        self.trees.append( persona_id )
+        if self.tree_status == "refused": return { "path": None, "status": "refused", "reason": "path exists and is no tree", "setup": [] }
+        path.mkdir( parents=True, exist_ok=True )
+        return { "path": str( path ), "status": "created", "base_commit": "a" * 40, "setup": [] }
+
+    def build_launch( self, manifest, row, context ):
+        line = [ sys.executable, ENGINE, "--input-format", "stream-json" ] + ( [ "--conversation", row.conversation_id ] if row.conversation_id else [] )
+        return Launch( line, line, dict( self.engine_environment ) )
+
+    def client( self ):
+        return httpx.AsyncClient( transport=httpx.ASGITransport( app=self.application, raise_app_exceptions=False ), base_url="http://kernel", headers=OPERATOR )
+
+    async def spawn( self, client, **extra ):
+        reply = await client.post( "/personas", json={ "role": "chief_of_staff", "manifest": yaml.safe_load( FIXTURE.read_text() ), **extra } )
+        assert reply.status_code == 202, reply.text
+        return reply.json()[ "rows" ][ 0 ][ "persona_id" ]
+
+    async def finish( self ):
+        if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
+
+    async def stop_all( self ):
+        for persona_id in list( self.host.sessions ): await self.host.stop_session( self.registry.get_row( persona_id ), "test" )
+
+
+def run( coroutine ): return asyncio.run( coroutine )
+
+
+def test_spawning_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_once_the_opening_frame_has_arrived( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            assert re.fullmatch( r"[0-9a-f]{8}", persona_id )
+            await kit.finish()
+            row = kit.registry.get_row( persona_id )
+            assert row.state == "idle" and row.spawn == { "status": "spawned" } and row.process_id is not None and row.conversation_id
+            assert row.workspace == str( tmp_path / "trees" / "main" / persona_id ) and row.role == "chief_of_staff"
+            assert ( Path( kit.host.get_persona_directory( persona_id ) ) / "manifest.yaml" ).is_file()
+            assert [ data[ "status" ] for kind, data in kit.records if kind == "provision.worktree" ] == [ "created" ] and persona_id in kit.host.sessions and kit.host.sessions[ persona_id ].process.pid == row.process_id
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_spawn_without_a_template_is_refused_by_name( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            reply = await client.post( "/personas", json={ "role": "nobody" } )
+            assert reply.status_code == 400 and reply.json()[ "error" ][ "code" ] == "malformed_request"
+            reply = await client.post( "/personas", json={ "role": "chief_of_staff", "manifest": { "role": "chief_of_staff" } } )
+            assert reply.status_code == 422 and "engine: required" in reply.json()[ "error" ][ "message" ]
+        assert kit.registry.list_rows() == []
+    run( go() )
+
+
+def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        ( tmp_path / "manifests" / "chief_of_staff.yaml" ).write_text( FIXTURE.read_text() )
+        async with kit.client() as client:
+            reply = await client.post( "/personas", json={ "role": "chief_of_staff", "overrides": { "model": "fable-5.1-high" } } )
+            assert reply.status_code == 202 and reply.json()[ "rows" ][ 0 ][ "model" ] == "fable-5.1-high"
+            await kit.finish()
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_refused_working_tree_fails_that_child_and_starts_no_engine( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, tree_status="refused" )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "closed" and row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "worktree_refused" and row.process_id is None
+        assert persona_id not in kit.host.sessions
+    run( go() )
+
+
+def test_an_engine_that_refuses_the_launch_is_a_failed_spawn_and_the_manager_card_is_posted( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, engine_environment={ "SCRIPT_MODE": "refuse" } )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "closed" and row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "engine_refused"
+        assert kit.cards and kit.cards[ 0 ][ "priority" ] == "high"
+    run( go() )
+
+
+def test_a_message_reaches_the_engine_and_the_turn_ends_idle( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "hello", "channel": "operator" } )
+            assert reply.status_code == 200 and reply.json()[ "disposition" ] == "running"
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_persona_with_no_session_is_woken_from_its_rendered_manifest_and_its_stored_conversation( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            first = dataclasses.replace( kit.registry.get_row( persona_id ) )
+            await kit.host.stop_session( first, "hibernation" )
+            kit.manifests = kit.host.manifests.clear()                                    # nothing in memory: the file is read
+            kit.registry.update_row( persona_id, { "process_id": None, "state": "idle" } )          # what a hibernation leaves
+            reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "wake up", "channel": "operator" } )
+            assert reply.status_code == 200
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+            assert session.conversation_id == first.conversation_id and kit.registry.get_row( persona_id ).process_id is not None
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_message_to_a_closed_persona_is_refused( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            assert ( await client.delete( f"/personas/{persona_id}" ) ).status_code == 202
+            await kit.finish()
+            reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "hi", "channel": "operator" } )
+            assert reply.status_code == 409 and reply.json()[ "error" ][ "code" ] == "persona_closed"
+    run( go() )
+
+
+def test_a_dismissal_stops_the_engine_and_closes_the_row_and_removes_the_three_descriptor_names( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            pid = kit.registry.get_row( persona_id ).process_id
+            reply = await client.delete( f"/personas/{persona_id}" )
+            assert reply.status_code == 202 and reply.json()[ "state" ] == "dismissing"
+            await kit.finish()
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "closed" and row.closed_reason == "dismissed" and row.process_id is None and row.dismiss[ "status" ] == "done" and row.closed_at is not None
+        assert persona_id not in kit.host.sessions
+        await wait_until( lambda: not Path( f"/proc/{pid}" ).exists() or "Z" in Path( f"/proc/{pid}/stat" ).read_text().split( ")" )[ -1 ][ :3 ] )
+        assert len( [ text for text in kit.sent if text.startswith( "FDSTOREREMOVE=1" ) ] ) == 3
+    run( go() )
+
+
+def test_a_respin_starts_a_new_conversation_on_the_same_persona_and_tree( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            before = dataclasses.replace( kit.registry.get_row( persona_id ) )                # the registry hands out its own row, which changes in place
+            reply = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            assert reply.status_code == 202
+            await kit.finish()
+        after = kit.registry.get_row( persona_id )
+        assert after.state == "idle" and after.persona_id == before.persona_id and after.workspace == before.workspace
+        assert after.process_id != before.process_id and after.conversation_id and after.conversation_id != before.conversation_id
+        await kit.stop_all()
+    run( go() )
+
+
+def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_message( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        persona_id = "aaaa0001"
+        directory  = tmp_path / "trees" / "main" / persona_id
+        directory.mkdir( parents=True )
+        row = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ), name="chief_of_staff", state="idle", conversation_id="c0ffee01" )
+        kit.registry.rows[ persona_id ] = row
+        from uhw_kernel.manifest import fill_template, parse_manifest
+        manifest = fill_template( parse_manifest( FIXTURE.read_text() ), persona_id, "default", row.sender_id )
+        write_rendered_manifest( kit.host.get_persona_directory( persona_id ), manifest )
+        engine = subprocess.Popen( [ sys.executable, ENGINE, "--input-format", "stream-json", "--conversation", "c0ffee01" ], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, cwd=str( directory ), start_new_session=True )
+        kit.registry.update_row( persona_id, { "process_id": engine.pid } )
+        row = kit.registry.get_row( persona_id )
+        ends = { "in": os.dup( engine.stdin.fileno() ), "out": os.dup( engine.stdout.fileno() ), "err": os.dup( engine.stderr.fileno() ) }
+        names = { f"persona-{persona_id}-{end}": descriptor for end, descriptor in ends.items() }
+        try:
+            assert await kit.host.adopt( row, names ) is True
+            session = kit.host.sessions[ persona_id ]
+            assert session.state.value == "idle" and session.process.pid == engine.pid
+            from uhw_kernel.events import InboundMessage
+            await session.deliver( InboundMessage( persona_id, "n-1", "voice", "web", "hello again", False, time.time() ) )
+            await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+        finally:
+            engine.kill()
+            engine.wait()
+            for monitor in list( kit.host.sessions.values() ):
+                for task in monitor.tasks + [ monitor.monitor_task ]: task.cancel() if task is not None else None
+    run( go() )
+
+
+def test_an_adoption_that_cannot_find_its_manifest_leaves_the_row_to_resume( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path )
+        row = PersonaRow( "aaaa0002", "chief_of_staff", "agy", "m", "default", "agy.cli@default.deepily.ai", "/w", state="idle", process_id=1 )
+        kit.registry.rows[ "aaaa0002" ] = row
+        assert await kit.host.adopt( row, { "persona-aaaa0002-in": 0, "persona-aaaa0002-out": 0, "persona-aaaa0002-err": 0 } ) is False
+        assert kit.registry.get_row( "aaaa0002" ).process_id is None and kit.registry.get_row( "aaaa0002" ).resume_reason == "kernel_restart"
+        assert kit.records[ -1 ][ 0 ] == "session.resume_deferred" and kit.records[ -1 ][ 1 ][ "reason" ] == "adopt_failed"
+    run( go() )
+
+
+def test_the_capacity_check_is_built_for_the_engine_of_the_batch_being_resolved( tmp_path ):
+    kit  = Kit( tmp_path )
+    body = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=2, voice_persona=None )
+    requests = kit.host.resolve_requests( body )
+    assert len( requests ) == 2 and requests[ 0 ] is not requests[ 1 ]
+    context = kit.host.build_capacity( kit.host.state.admission_reader.get_current() )
+    assert context.engine == "agy" and context.host.budget_bytes == 10 ** 12
