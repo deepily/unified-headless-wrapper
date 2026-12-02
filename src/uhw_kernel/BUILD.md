@@ -2,6 +2,55 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-01 19:30 · Phase 2 built: Kernel-1 green for the 42 tests of phases 1 and 2
+
+**Result.** `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q` from `src/uhw_kernel/` at merge `75c91da`: **589 passed**. Rick's word of 2026-12-01 opened phase 2 after phase 1's stop. **This is the stop at which planning reads the build log.**
+
+**Crew.** Three implementers in their own worktrees and one test reviewer. Every branch was reviewed before its merge, with `PYTHONPATH` unset. Mutations proved the tests can fail, and every mutation that mattered got a test. Maria checked one mutation herself on each fix.
+
+### Phase 2's 26 tests, and where each is proved
+
+| Test | File |
+|---|---|
+| Inbox-1, 2, 3 | `tests/test_inbox.py` (35) |
+| Lifecycle-1 | `tests/test_lifecycle.py` (37: the spec's ten under new names, plus the builder's own) |
+| Fleet-1, Quota-4, Reread-6 | `tests/test_admission.py` (10) |
+| Capacity-1 to 5 | `tests/test_capacity.py` (24) |
+| Launch-1 (phase 2's clauses; the registry row's `spawn` field is proved in phase 3), Interrupt-1, 2, Pressure-1, 2, 3 | `tests/test_session.py` (38) |
+| Quota-1 | `tests/test_deferred_wake.py` (23, the spec's reference tests) |
+| Reread-1 to 5 (the spec's reference tests, under their own names), Tables-4, Quota-12 | `tests/test_configuration_reread.py` (33) |
+
+Reference files copied, with their own tests: `interrupt_exit.py` (18), `launch_outcome.py` (21), `manager_advice.py` (29, byte-identical), `deferred_wake.py` (23), `engine_account.py` (38), `launch_environment.py` (6), `config/quota_settings.py` (9). The five Quota-14 tests that phase 1 left out are restored (see phase 1).
+
+**Fixes that came out of review.**
+- The compaction memento now reaches the persona as a finished `[kernel HH:MM:SS memento]` block. Before, the session queued a bare sentence that the inbox, which takes kernel messages as finished blocks, would have passed on with no head.
+- The busy-turn test now proves that a non-urgent message never interrupts.
+- Boundary cases were added across admission, capacity, engine account, inbox and lifecycle.
+
+**Helpers built for phase 3 to call** (Capacity-3, Capacity-5 and Reread-6 are scenarios with no reference code): pure record builders for `session.oom_killed` and `session.resume_deferred`, and a pure wake-deferral function, in `capacity.py`. Their record fields are the log spec's. Phase 3's sampler and wake path call them.
+
+**Task rows finished:** B1 to B7 under `epic:uhw-kernel-mvp`. Phase 2's stop row stays open for Rick's word.
+
+### Renamed, old beside new
+
+| Where | Old | New |
+|---|---|---|
+| interrupt_exit | `interrupting_step`, `interrupt_exit_record`, `capability_notice`, `interrupt_mode_after_probe` | `decide_interrupting_step`, `build_interrupt_exit_record`, `build_capability_notice`, `get_interrupt_mode_after_probe` |
+| interrupt_exit | parameter `stderr` | `standard_error` |
+| session prototype | `_spawn`, `_reap`, `_send`, `turn` | `launch`, `end_process_group`, `write_next_turn`, `deliver` |
+| engine_account | `admission_check`, `turn_gate`, `EngineAccount.remaining`, `pool_blocked_until` | `check_admission`, `gate_turn`, `get_remaining_fraction`, `get_pool_blocked_until` |
+| capacity | `gib` (`GIB`), `running_rows`, `committed_bytes`, `capacity_refusal`, `memory_status` | `format_gibibytes` (`GIBIBYTE`), `get_running_rows`, `sum_committed_bytes`, `check_capacity`, `get_memory_status` |
+| capacity | `HostPressure.idle_hibernate_minutes()`, `psi_some_avg60`, `scope_command`, `slice_properties` | `get_idle_hibernate_minutes`, `pressure_stall_average_60`, `build_scope_command`, `build_slice_command` |
+| capacity | `uncapped_disposition`, `CgroupReader._stat_value`, `action_pref`, `engine_environment` | `decide_uncapped_disposition`, `_find_stat_value`, `action_preference`, `launch_environment.build_launch_environment` |
+| capacity | `EngineMemory.heap_mib` | the tables module's `heap_mebibytes` |
+| inbox | `HEADER_RE`, `header`, `same_day`, ledger `seen( id )` | `HEADER_PATTERN`, `build_header`, `is_same_day`, `Ledger.has_seen` |
+| lifecycle | `FdStore`, `.inherited`, `.environ`, `.send`, `_send_notify`, `fd_names` | `DescriptorStore`, `read_inherited`, `environment`, `sender`, `send_notification`, `build_descriptor_names` |
+| lifecycle | `StopSequence.start` / `on_result` / `on_exit` / `due` / `finished` / `summary` | `begin` / `handle_result` / `handle_exit` / `list_due_actions` / `is_finished` / `summarize` |
+| lifecycle | `CrashGuard.seen`, `crash_block`, `kernel_block`, `memento_due` | `sightings`, `build_crash_block`, `build_kernel_block`, `find_due_mementos` |
+| jobs | `Daily.at`, `next_after`, `Job.run`, `Scheduler.due`, `Scheduler.log` | `time_of_day`, `find_next_after`, `Job.action`, `list_due_jobs`, `write_record` |
+
+Short local names (`m`, `t`, `cur`, `k`, `v` and the like) were spelled out throughout.
+
 ## 2026-12-01 18:20 · Phase 1 built: Kernel-1 green for phase 1's tests; the stop waits on planning's amendment
 
 **Commit references.** The push's `git pull --rebase --autostash` replayed this phase's commits on top of planning's `058aa05` and flattened the merge commits. The pushed line runs from `e6ff667` (skeleton) to `8f9d486` (last code) and `9d293b8` (this entry); `src/uhw_kernel/` at `8f9d486` is identical to the local merge `41dc673` that was tested. Task-row receipts name the pre-push hashes, which remain on the local worker branches `wip-kernel-impl-1` and `wip-kernel-impl-2`.
@@ -78,6 +127,12 @@ Kept as written: the block field `ts`, which is lupin's wire shape for transcrip
 - `configuration_tables.py` still words one refusal `not one of the quantities [...]`: the row 145 amendment's single form names `kernel_settings`, `quota_settings` and `engine_account_settings`, not the tables. A ruling is needed.
 - Is the AGY tool-table row `search_web` (labelled "fetch ... (search only)") the fetch tool? The build maps it to `other` and maps only `read_url_content` to fetch, pending planning's answer.
 - The console spec's level table does not mention `session.launch_refused`; whether the watch shows it as an alert is open.
+- Inbox envelope spec, Sections 3.3 (rule 5) and 3.7: `broadcast` is a block kind but is missing from the forgery pattern; the build adds it (phase 2, implementer 3; confirmed by the test reviewer). Please amend the spec.
+- Inbox envelope spec, Section 3.7: `header()` for `kernel` gives only the bare head, which predates the amendments of rows 104, 107 and 108. The build writes a kernel message from `advise_manager` or the crash block as a finished block and keeps the bare head for the interrupt block only. Please amend the spec.
+- For the wiring phase (not a spec question): after a crash, the kernel lifecycle spec (line 99) opens the next turn with `crash_block( now, reason, interrupted_block )`; phase 2's `session.py` leaves the row idle without it. Wire it in phase 3.
+- To check on the real engine (Launch-2 or Kernel-3): the session matches open and closed tool calls by the frame's `step_index`. The captures hold only finished tool frames, so whether an active tool frame carries the same `step_index` is unverified.
+- Turn-end policy spec, ruling 2 of the row 60 amendment (line 845) and `file_identity` (line 948): the re-read's stat identity (inode, size, modification time) does not see two same-size writes inside one clock tick with a read between them. The spec's "both are seen" (line 853) is too strong: the test reviewer measured the reader returning the old value in 22% of back-to-back atomic replacements, and 40% of in-place edits, on this host. The exposure is small, since settings are edited hours apart, and the build keeps the ruled reader. A fix, if wanted: compare a SHA-256 digest of the file's bytes (0.15 ms for lupin's 193 KB file) instead of the stat. That changes ruling 2's wording, so it is planning's decision.
+- Which manifest field names the rider's version (`inbox.rider.rider_version`)? The build reads the rider dictionary's `rider_version` key, or `None`.
 
 ## 2026-12-01 17:45 · Phase 1 started (no gate yet)
 
