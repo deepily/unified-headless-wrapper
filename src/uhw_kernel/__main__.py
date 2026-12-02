@@ -40,6 +40,7 @@ from uhw_kernel.config.kernel_settings import read_kernel_settings, requires_eve
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
 from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreachable, read_approver_accounts
 from uhw_kernel.lupin_connection import LUPIN_KEY_FILE, load_lupin_connection, read_lupin_key, read_start_request_timeout
@@ -362,15 +363,16 @@ async def write_started( state, home, later_fields, preceding_records=() ):
 
 
 def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice, account_run=run_process, account_sleep=time.sleep,
-          **checks ):
+          prepare=None, **checks ):
     """
     The kernel's start.
 
     Requires:
         - environment and home default to the process's own; bind( budget_bytes ) -> bool binds the slice (a test passes a
           stand-in, since the default runs `systemctl`); account_run and account_sleep are the meter's process and sleep
-          (a test passes a fake `agy`, since the default runs the real one); serve( state, fields ) is the seam for the later steps and,
-          when given, is called with the state and the fields written; `checks` go to `run_start_checks` (tests)
+          (a test passes a fake `agy`, since the default runs the real one); prepare( state, home ) -> dict, when given, runs the registry, socket
+          and reattach steps and returns the later fields of `kernel.started` (it raises ServiceRefused); serve( state, fields ) is called
+          with the state and the fields written, when given, and is the serving loop; `checks` go to `run_start_checks` (tests)
 
     Ensures:
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
@@ -386,10 +388,17 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
         print( str( ended ), file=stderr )
         return ended.exit_code
     records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
-    fields  = asyncio.run( write_started( state, home, { "slice_bound": bind( state.runtime.host_config.budget_bytes ) }, records ) )
+    try:
+        later = {} if prepare is None else prepare( state, home )
+    except ServiceRefused as refused:
+        print( str( refused ), file=stderr )
+        return EXIT_CONFIGURATION_REFUSED
+    fields  = asyncio.run( write_started( state, home, { "slice_bound": bind( state.runtime.host_config.budget_bytes ), **later }, records ) )
     if serve is not None: serve( state, fields )
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit( main() )
+    _home = os.path.expanduser( "~" )
+    _prepare, _serve = build_entry_points( _home )
+    sys.exit( main( home=_home, prepare=_prepare, serve=_serve ) )
