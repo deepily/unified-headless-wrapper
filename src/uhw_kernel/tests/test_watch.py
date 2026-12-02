@@ -202,3 +202,9 @@ def test_a_ledger_rebuilt_from_a_real_directory_takes_the_newest_ids_and_cursors
     assert ledger.load( lambda: watch.read_records_newest_first( tmp_path ) ) == { "from_log_lines": 4, "ids_found": 2 }
     assert ledger.acknowledged == [ "old", "new" ]
     assert ledger.dm_cursor == "2026-12-01T12:00:00.000000Z"
+
+
+def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is_no_object( tmp_path ):
+    good = make_record( "12:00:00", "inbox.written", { "notification_id": "kept" } )
+    ( tmp_path / "2026.12.01-120000.jsonl" ).write_text( good + "not json at all\n" + "[1, 2]\n" + "\n" + make_record( "12:00:02", "inbox.written", { "notification_id": "later" } ) )
+    assert [ record[ "data" ][ "notification_id" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "later", "kept" ]

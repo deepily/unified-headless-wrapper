@@ -253,3 +253,9 @@ def test_the_launch_clock_is_the_settings_value():
     assert read_launch_opening_seconds( read_kernel_settings( { **pairs, "kernel launch opening seconds": "45" } ) ) == 45
     with pytest.raises( ConfigurationError ): read_kernel_settings( { **pairs, "kernel launch opening seconds": "0" } )
     with pytest.raises( KeyError ): read_launch_opening_seconds( {} )
+
+
+def test_the_engine_variable_names_the_engine_of_the_manifest_for_each_engine( tmp_path ):
+    for engine in ( "agy", "jetski" ):
+        launched = build_launch( make_manifest( engine=engine ), make_row( tmp_path ), make_context( tmp_path ) )
+        assert launched.environment[ "LUPIN_ENGINE" ] == engine
