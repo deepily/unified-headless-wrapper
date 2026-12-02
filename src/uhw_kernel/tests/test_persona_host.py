@@ -73,7 +73,7 @@ class Kit:
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900,
                                                     "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
-            runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8 ), stop_drain_seconds=1 ) )
+            runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1 ) )
         ( tmp_path / "manifests" ).mkdir()
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
@@ -217,6 +217,97 @@ def test_capacity_6_the_sampler_reads_each_running_scope_logs_a_sample_and_tells
             assert killed == { "last_current_bytes": 100 * MEBIBYTE, "peak_bytes": 150 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "slice_bound": False, "killer": "cgroup" }
             assert len( [ kind for kind, data in records if kind == "memory.sample" ] ) == 1          # one per `kernel host memory log minutes`
             assert len( kit.cards ) == 1 and kit.registry.get_row( persona_id ).state != "closed"
+            await kit.stop_all()
+    run( go() )
+
+
+MEMORY_STEPS = { "low": 100, "notice": 250, "respin": 330 }          # mebibytes against a cap of 400: ratios 0.25, 0.625, 0.825
+
+
+async def build_memory_rig( kit, client, manifest_rules=None ):
+    """Ensures: a spawned persona with a scope, a spy for the records and one for `begin_respin`; returns ( persona_id, scope, records, respins, set_current )."""
+    persona_id = await kit.spawn( client )
+    await kit.finish()
+    scope = put_scope( kit, persona_id, MEMORY_STEPS[ "low" ] * MEBIBYTE, 0 )
+    await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
+    records, respins, write = [], [], kit.host.write_persona_record
+    kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
+    async def spy( row, trigger ): respins.append( ( row.persona_id, trigger ) )
+    kit.host.begin_respin = spy
+    if manifest_rules is not None: kit.host.manifests[ persona_id ] = types.SimpleNamespace( rules=manifest_rules )
+    async def sample( step ):
+        kit.cgroup_files[ f"{scope}/memory.current" ] = str( MEMORY_STEPS[ step ] * MEBIBYTE )
+        await kit.host.sample_memory()
+        await asyncio.gather( *list( kit.host.tasks ), return_exceptions=True )
+    return persona_id, scope, records, respins, sample
+
+
+def watched( records ): return [ data for kind, data in records if kind == "watch.memory" ]
+
+
+def test_memory_notice_is_written_once_per_crossing_and_never_re_spins( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            await sample( "notice" ); await sample( "notice" )
+            assert watched( records ) == [ { "current_bytes": 250 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "ratio": 0.625, "line": "notice", "action": "none" } ]
+            assert respins == []
+            await kit.stop_all()
+    run( go() )
+
+
+def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigger_memory( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            await sample( "respin" ); await sample( "respin" )
+            first = { "current_bytes": 330 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "ratio": 0.825 }
+            assert watched( records ) == [ first | { "line": "respin", "action": "respin" }, first | { "line": "notice", "action": "none" } ]   # each line once, whatever the order
+            assert respins == [ ( persona_id, "memory" ) ]
+            await kit.stop_all()
+    run( go() )
+
+
+def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            await sample( "notice" ); await sample( "low" ); await sample( "notice" )
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice" ]
+            await sample( "respin" )                                                       # a jump past both lines writes the re-spin line alone
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin" ]
+            await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )  # a respawn
+            await sample( "respin" )
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin", "respin" ]     # one jump past both lines is the re-spin line alone
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_third_memory_respin_inside_the_window_is_advise_at_alert_level_and_does_not_re_spin( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            for _ in range( 3 ): await sample( "respin" ); await sample( "low" )
+            actions = [ data[ "action" ] for data in watched( records ) if data[ "line" ] == "respin" ]
+            assert actions == [ "respin", "respin", "advise" ] and len( respins ) == 2
+            alerts = [ data for data in watched( records ) if data.get( "level" ) == "alert" ]
+            assert len( alerts ) == 1 and alerts[ 0 ][ "action" ] == "advise"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( tmp_path ):
+    async def go():
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client, manifest_rules={ "memory_action": "advise" } )
+            for _ in range( 3 ): await sample( "respin" ); await sample( "low" )
+            assert [ data[ "action" ] for data in watched( records ) if data[ "line" ] == "respin" ] == [ "advise" ] * 3
+            assert respins == [] and not any( "level" in data for data in watched( records ) )
             await kit.stop_all()
     run( go() )
 

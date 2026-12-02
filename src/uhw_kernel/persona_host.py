@@ -36,7 +36,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from uhw_kernel.admission import CapacityContext, QuotaContext
-from uhw_kernel.capacity import CgroupReader, build_oom_killed_record, get_memory_status, report_oom_kill
+from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, get_memory_status, report_oom_kill
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.events import InboundMessage
@@ -205,6 +205,7 @@ class PersonaHost:
         self.read_version        = read_engine_version if read_version is None else read_version
         self.read_cgroup_file    = read_cgroup_file
         self.readers             = {}          # persona_id -> CgroupReader of its current scope
+        self.memory_lines        = {}          # persona_id -> MemoryLines (the Section 4 lines of the host capacity spec)
         self.sample_logged_at    = {}          # persona_id -> epoch seconds of its last `memory.sample`
 
     # ------------------------------------------------------------------ small helpers
@@ -388,6 +389,8 @@ class PersonaHost:
             scope = find_scope_path( persona_id, process.pid, self.read_cgroup_file )
             changes.update( cgroup_path=scope, capped=scope is not None )
             self.readers.pop( persona_id, None )                # a new engine is a new scope: its kill count starts afresh
+            lines = self.memory_lines.get( persona_id )
+            if lines is not None: lines.rearm()                 # a respawn re-arms both lines; the re-spin times stay for the window
         self.registry.update_row( persona_id, changes )
         self.park_descriptors( persona_id, process )
 
@@ -417,6 +420,7 @@ class PersonaHost:
               { current_bytes, anon_bytes, peak_bytes, cap_bytes, ratio, status, measured_at }
             - a scope that vanished mid-pass is skipped, never reported at zero
             - one `memory.sample` per persona per `kernel host memory log minutes`
+            - the persona's memory lines are evaluated (`evaluate_memory_lines`)
             - a new `oom_kill` in the scope is told once through `report_oom_kill` (the record, the manager's block, Rick's card)
             - returns the persona ids read in this pass
         """
@@ -437,6 +441,7 @@ class PersonaHost:
                        "status": get_memory_status( current, cap, True, host ), "measured_at": now }
             self.registry.update_row( persona_id, { "memory": memory } )
             read_ids.append( persona_id )
+            self.evaluate_memory_lines( row, current, cap, now )
             if now - self.sample_logged_at.get( persona_id, float( "-inf" ) ) >= log_seconds:
                 self.sample_logged_at[ persona_id ] = now
                 self.write_persona_record( persona_id, "memory.sample", { key: memory[ key ] for key in ( "current_bytes", "anon_bytes", "peak_bytes", "cap_bytes", "ratio" ) }
@@ -447,6 +452,31 @@ class PersonaHost:
                                  write_block=self.write_block, post_card=self.post_card,
                                  write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record )
         return read_ids
+
+    def evaluate_memory_lines( self, row, current, cap, now ):
+        """
+        Requires:
+            - cap is positive; now is epoch seconds
+
+        Ensures (host capacity spec, Sections 4 and 8):
+            - one `watch.memory { current_bytes, cap_bytes, ratio, line, action }` per upward crossing of each line
+            - the third memory re-spin inside the window is `advise`, and its record carries `level: alert`
+            - under action `respin`, the persona is re-spun with trigger `memory` from a task of its own, so the sampler is not held
+            - the manager's line for a crossing is NOT sent: its words are not spelled (see the builder's report)
+        """
+        lines        = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
+        manifest     = self.manifests.get( row.persona_id )
+        rules        = manifest.rules if manifest is not None and isinstance( manifest.rules, dict ) else {}
+        preference   = rules.get( "memory_action", "respin" )
+        line, action = lines.evaluate( current, cap, self.state.runtime.host_config, now, preference )
+        if line is None: return
+        data = { "current_bytes": current, "cap_bytes": cap, "ratio": round( current / cap, 4 ), "line": line, "action": action }
+        if line == "respin" and action == "advise" and preference == "respin": data[ "level" ] = "alert"
+        self.write_persona_record( row.persona_id, "watch.memory", data )
+        if action == "respin":
+            task = asyncio.ensure_future( self.begin_respin( row, "memory" ) )
+            self.tasks.add( task )
+            task.add_done_callback( self.tasks.discard )
 
     def park_descriptors( self, persona_id, process ):
         """Ensures: `FDSTORE=1` goes out for each of the persona's three names when the process has real pipes."""
