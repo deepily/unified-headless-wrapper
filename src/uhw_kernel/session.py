@@ -22,7 +22,8 @@ from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcom
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.lifecycle import build_kernel_block
+from uhw_kernel.inbox import build_block
+from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, discard_partial_line
 
 LINE_LIMIT          = 2 ** 24      # tool-output frames blow past asyncio's 64 KiB default line limit; spec: 16 MiB
 STOP_TERM_SECONDS   = 10           # `persona stop`: close stdin, SIGTERM after this long, SIGKILL after STOP_KILL_SECONDS more
@@ -34,6 +35,7 @@ MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe chec
 DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
 DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
 DISPOSITION_DEFERRED = "deferred"     # the launch is refused or silent: the message is kept until `allow_launch()`
+DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
 
 
 @dataclass
@@ -85,29 +87,32 @@ class SessionCollaborators:
 
     log:                object with `append( kind, data, turn_id=None, durable=False )` returning an awaitable (a SessionLog)
     clock:              object with `time()` and `monotonic()`
-    build_envelope:     `( messages, interrupted_tool=None ) -> str`, the inbox's merge of queued messages into one turn
-    build_launch_line:  `( conversation_id ) -> list`, the engine's launch line for a fresh or a resumed conversation
+    inbox:              the persona's `inbox.Inbox`: the one queue, the ledger and the envelope's grammar
+    build_launch:       `( conversation_id ) -> launch.Launch`: `engine_argv` (the engine's own line, whose first word the snap check reads),
+                        `command` (that line inside the persona's scope when a memory cap is set) and `environment`
+    zone:               the application's `ZoneInfo` (`app timezone`): every clock the session writes or hands a builder is on it
     write_block:        `( manager_id, block, wakes )`, queues a block that is not urgent in a manager's inbox
     post_card:          `( card )`, posts one card to the human
     write_record:       `( name, fields )`, writes one record to the kernel's log (`advice.undelivered`)
     write_row:          `( fields )`, updates the persona's registry row
     post_alert:         `( text )`, posts an alert naming the persona (a resume mismatch, a crash)
-    acknowledge:        optional awaitable `( messages )`, the ledger append and receipt that follow a stdin write
+    get_rider:          optional `() -> dict | None`, the rider (`prepend`, `append`, `rider_version`) of the next envelope
+    send_receipt:       optional `( messages )` (may be a coroutine), the receipt that follows the ledger and the log's sync
     request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
-    get_now:            optional `() -> datetime`, the present time in `app timezone` (the system's local time when absent)
     """
     log                : object
     clock              : object
-    build_envelope     : object
-    build_launch_line  : object
+    inbox              : object
+    build_launch       : object
+    zone               : object
     write_block        : object
     post_card          : object
     write_record       : object
     write_row          : object
     post_alert         : object
-    acknowledge        : object = None
+    get_rider          : object = None
+    send_receipt       : object = None
     request_respin     : object = None
-    get_now            : object = None
 
 
 def compute_occupancy( usage ):
@@ -144,7 +149,7 @@ class Session:
         self.stop_kill_seconds = stop_kill_seconds
         self.state             = SessionState.idle
         self.turn_id           = turn_count
-        self.queue             = []
+        self.in_flight         = []                # the messages of the turn written and not yet answered
         self.process           = None
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = None              # None, or the outcome (REFUSED | SILENT) whose deferral `allow_launch()` lifts
@@ -200,11 +205,11 @@ class Session:
         if new_state == self.state: return
         old, self.state = self.state, new_state
         await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
+        await self.write_row( { "state": new_state.value } )
 
     def get_now( self ):
-        """Ensures: the present time as a datetime, from the collaborator when it was handed one."""
-        if self.collab.get_now is not None: return self.collab.get_now()
-        return datetime.fromtimestamp( self.collab.clock.time() )
+        """Ensures: the present time as an aware datetime in the application's zone."""
+        return datetime.fromtimestamp( self.collab.clock.time(), self.collab.zone )
 
     def get_clock_words( self ):
         """Ensures: the `HH:MM:SS` of a manager's block head."""
@@ -220,6 +225,12 @@ class Session:
         """Requires: text is a finished block (`lifecycle.build_kernel_block`), which the inbox returns as it stands.
         Ensures: a `kernel` inbound message for this persona, not urgent."""
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
+
+    def describe_open_call( self ):
+        """Ensures: the oldest open tool call as `{ call_id, tool, age_seconds }`, or None when no call is open (computed at read time; the registry is not written per tool event)."""
+        if not self.open_calls: return None
+        call_id, ( tool, opened ) = next( iter( self.open_calls.items() ) )
+        return { "call_id": call_id, "tool": tool, "age_seconds": int( self.collab.clock.monotonic() - opened ) }
 
     def has_open_call( self ):
         """Ensures: True while a tool call is open."""
@@ -246,10 +257,11 @@ class Session:
               writes `session.launch_refused` or `session.launch_silent` (never both), tells the manager and blocks the launch
         Returns: the outcome
         """
-        command = self.collab.build_launch_line( self.conversation_id )
-        adapter.refuse_snap_binary( command[ 0 ] )
+        launch  = self.collab.build_launch( self.conversation_id )
+        command = launch.command
+        adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
-        environment = { **os.environ, "NO_COLOR": "1", **( self.identity.environment or {} ) }
+        environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )
@@ -329,57 +341,60 @@ class Session:
         """
         if self.launch_blocked is None: return False
         self.launch_blocked = None
-        if self.queue and self.process is None:
+        if self.collab.inbox.queue and self.process is None:
             await self.start_for_queue()
         return True
 
     async def start_for_queue( self ):
         """Ensures: the engine is launched for the messages that wait and, once started, they are written as one turn."""
         outcome = await self.launch( "message" )
-        if outcome == launch_outcome.STARTED and self.state == SessionState.idle and self.queue:
+        if outcome == launch_outcome.STARTED and self.state == SessionState.idle and self.collab.inbox.queue:
             await self.write_next_turn()
 
     # ------------------------------------------------------------------ inbound messages
 
-    async def deliver( self, message ):
+    async def deliver( self, message, via="live" ):
         """
-        Requires: message is an InboundMessage
-        Ensures (the state table, Phase 1 spec Section 6):
+        Requires: message is an InboundMessage; via is `live` or `pull`
+        Ensures (the state table, Phase 1 spec Section 6; the one queue is the inbox's):
+            - a notification the inbox has seen is dropped and `inbox.duplicate` written
             - idle: write a turn and go busy (the engine is launched first when none runs)
             - busy or awaiting_human, not urgent: queue (this family takes no input mid-turn)
-            - busy, urgent: SIGINT to the process group, go interrupting, the message first in the queue
-            - interrupting, respawning: queue (an urgent one first)
+            - busy, urgent: SIGINT to the process group, go interrupting; the inbox puts it ahead of every other message that is
+              not urgent and behind earlier urgent ones
+            - interrupting, respawning: queued
             - closed: nothing is written; the message is queued
             - a refused or silent launch not yet allowed: the message is kept at the head of the queue
-        Returns: DISPOSITION_WRITTEN, DISPOSITION_QUEUED or DISPOSITION_DEFERRED
+        Returns: DISPOSITION_WRITTEN, DISPOSITION_QUEUED, DISPOSITION_DEFERRED or DISPOSITION_DUPLICATE
         """
-        if self.state == SessionState.closed:
-            self.queue.append( message )
-            return DISPOSITION_QUEUED
-        if self.launch_blocked is not None:
-            self.queue.append( message )
-            return DISPOSITION_DEFERRED
+        if not self.collab.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
+        if self.state == SessionState.closed: return DISPOSITION_QUEUED
+        if self.launch_blocked is not None: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
-            self.queue.append( message )
             if self.process is None:
                 await self.start_for_queue()
                 if self.launch_blocked is not None: return DISPOSITION_DEFERRED
                 return DISPOSITION_WRITTEN if self.state == SessionState.busy else DISPOSITION_QUEUED
-            await self.write_next_turn()
-            return DISPOSITION_WRITTEN
+            return DISPOSITION_WRITTEN if await self.write_next_turn() else DISPOSITION_QUEUED
         if message.urgent and self.state == SessionState.busy:
-            self.queue.insert( 0, message )
             await self.interrupt( "urgent" )
-            return DISPOSITION_QUEUED
-        if message.urgent: self.queue.insert( 0, message )
-        else:              self.queue.append( message )
         return DISPOSITION_QUEUED
 
     async def write_next_turn( self, interrupted_tool=None ):
-        """Ensures: everything queued is written to the engine as one envelope (one turn), the state is busy, and the ledger step
-        that follows a stdin write is run."""
-        messages, self.queue = self.queue, []
-        text = self.collab.build_envelope( messages, interrupted_tool=interrupted_tool )
+        """
+        Ensures:
+            - everything the inbox holds is written to the engine as one envelope (one turn) and the state is busy
+            - order: stdin write, then the ledger append (`Inbox.acknowledge`), then the wait for the log's sync of every
+              `inbox.written`, then the receipt; the messages are kept in `in_flight` until the result
+            - a write that fails (a broken pipe) puts the messages back at the head of the inbox's queue, acknowledges nothing, and
+              does not go busy
+        Returns: True when a turn was written
+        """
+        inbox = self.collab.inbox
+        rider = self.collab.get_rider() if self.collab.get_rider is not None else None
+        taken = inbox.take_envelope( interrupted_tool, rider )
+        if taken is None: return False
+        text, messages = taken
         self.turn_id += 1
         frame = adapter.build_user_frame( text )
         line  = ( json.dumps( frame ) + "\n" ).encode()
@@ -388,14 +403,24 @@ class Session:
             self.process.stdin.write( line )
             await self.process.stdin.drain()
         except ( BrokenPipeError, ConnectionResetError ):
-            pass                                                      # surfaces as the process's exit
+            inbox.requeue( messages )
+            self.turn_id -= 1
+            return False                                              # the process's exit follows
+        self.in_flight = messages
         now = self.collab.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
         self.usage_arrived   = False
         self.last_result_frame = False
         await self.set_state( SessionState.busy, "turn written" )
-        if self.collab.acknowledge is not None: await self.collab.acknowledge( messages )
+        await self.write_row( { "last_turn_at": self.collab.clock.time(), "turn_count": self.turn_id } )
+        written = inbox.acknowledge( messages, self.turn_id, rider )
+        pending = [ future for future in ( written or [] ) if future is not None ]
+        if pending: await asyncio.gather( *pending )
+        if self.collab.send_receipt is not None:
+            result = self.collab.send_receipt( messages )
+            if asyncio.iscoroutine( result ): await result
+        return True
 
     # ------------------------------------------------------------------ the pumps
 
@@ -446,21 +471,63 @@ class Session:
         if self.state == SessionState.interrupting or self.stopping: return
         await self.handle_exit()
 
+    async def record_exit( self, expected ):
+        """Ensures: `session.exited { code, signal, expected }`, a negative exit code being the signal that ended the process."""
+        code = self.exit_code
+        await self.record( "session.exited", { "code": code if code is not None and code >= 0 else None,
+                                               "signal": -code if code is not None and code < 0 else None, "expected": expected }, durable=True )
+
     async def handle_exit( self ):
-        """A process that ended on its own after its launch started: `session.exited`, and a crash when a turn was open."""
-        expected   = False
-        in_turn    = self.state in ( SessionState.busy, SessionState.awaiting_human )
-        crashed    = in_turn and not self.last_result_frame
-        await self.record( "session.exited", { "code": self.exit_code if self.exit_code is not None and self.exit_code >= 0 else None,
-                                               "signal": -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None,
-                                               "expected": expected }, durable=True )
+        """A process that ended on its own after its launch started: `session.exited`, and, when a turn was open with no result,
+        `session.crashed`, the row's crash fields, and a crash block at the head of the inbox's queue, which opens the next turn
+        with the message the crash cut (the kernel repeats the text and never re-runs the turn)."""
+        in_turn = self.state in ( SessionState.busy, SessionState.awaiting_human )
+        crashed = in_turn and not self.last_result_frame
+        await self.record_exit( False )
         if crashed:
             await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": False, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+            now         = self.collab.clock.time()
+            interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
+            reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
+            self.collab.inbox.requeue( [ self.build_kernel_message( build_crash_block( self.get_now(), reason, interrupted ) ) ] )
+            await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted }, "process_id": None } )
+        self.in_flight = []
         self.process = None
         self.open_calls.clear()
         await self.set_state( SessionState.idle, "process exit" )
+
+    async def adopt( self, process, state, buffered=b"" ):
+        """
+        Reattach to an engine that outlived a kernel restart (kernel lifecycle spec, Section 3).
+
+        Requires:
+            - process answers like an asyncio subprocess: `pid`, `stdin`, `stdout` and `stderr` streams, `returncode` and `wait()`
+              (the start builds it from the descriptors systemd handed back)
+            - state is the row's state (`idle` or `busy`); buffered is what was read from the pipe before the pumps started
+        Ensures:
+            - the buffered bytes are cut through their first newline (`lifecycle.discard_partial_line`), the whole lines after it are
+              handled as frames, and `session.reattached { discarded_bytes, state }` is written
+            - the launch counts as started: the opening frame is not asked for again, the state is the row's, the pumps run
+        """
+        self.reset_launch_state()
+        self.process = process
+        self.launched_at = self.collab.clock.monotonic()
+        self.saw_opening_frame = True
+        self.launch_outcome = launch_outcome.STARTED
+        self.last_frame_at = self.launched_at
+        discarded, remainder = discard_partial_line( buffered )
+        await self.record( "session.reattached", { "discarded_bytes": discarded, "state": state }, durable=True )
+        self.state = SessionState( state )
+        for raw in remainder.splitlines( keepends=True ):
+            if not raw.endswith( b"\n" ): break
+            try:    frame = json.loads( raw )
+            except json.JSONDecodeError: continue
+            if isinstance( frame, dict ): await self.handle_frame( frame, len( raw ) )
+        self.pumps = [ asyncio.create_task( self.pump_standard_output( process ) ), asyncio.create_task( self.pump_standard_error( process ) ) ]
+        self.tasks.append( asyncio.create_task( self.watch_process( process, self.pumps ) ) )
+        if self.monitor_task is None: self.monitor_task = asyncio.create_task( self.watch_turn() )
 
     # ------------------------------------------------------------------ one frame
 
@@ -513,6 +580,7 @@ class Session:
     async def handle_result( self, event ):
         """The result frame: log nothing more (the pyramid and the post are phase 4), go idle, and write the queue as the next turn."""
         self.last_result_frame = True
+        self.in_flight = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
         if event.status != "success": self.result_error = event.text
@@ -522,7 +590,7 @@ class Session:
         if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
         if self.state == SessionState.interrupting: return                        # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
-        if self.queue: await self.write_next_turn()
+        if self.collab.inbox.queue: await self.write_next_turn()
 
     # ------------------------------------------------------------------ the model's name and pressure
 
@@ -587,7 +655,7 @@ class Session:
         and an interrupt only where the manifest says `compaction_action: interrupt`."""
         await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
         self.crossed.clear()
-        self.queue.append( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ) )
+        self.collab.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
         self.advise( manager_advice.build_compaction_advice( self.identity.name ) )
         if self.settings.pressure.compaction_action == "interrupt" and self.state == SessionState.busy:
             await self.interrupt( "pressure_compaction" )
@@ -631,17 +699,29 @@ class Session:
             try:    await asyncio.wait_for( self.process.wait(), timeout=self.stop_kill_seconds )
             except asyncio.TimeoutError: pass
 
-    async def interrupt( self, cause ):
+    async def interrupt( self, cause, actor=None, hold_seconds=None, reason="" ):
         """
         Requires: the state is busy
-        Ensures: `session.interrupt { cause, open_call_id }` is written, SIGINT goes to the process group, the state is interrupting,
-                 and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`) until the engine has exited or
-                 been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn on the same conversation
+        Ensures: `session.interrupt { cause, open_call_id }` is written (with `actor` and `hold_seconds` when the operator asked), SIGINT goes to
+                 the process group, the state is interrupting, and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`)
+                 until the engine has exited or been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn
+                 on the same conversation
+                 an operator's interrupt queues its own `kernel` block, which opens the next turn: `[kernel HH:MM:SS] Your previous turn was
+                 interrupted by the operator during the tool call <tool>.` and the reason when one was given
         """
         if self.state != SessionState.busy or self.process is None: return
         open_call = next( iter( self.open_calls ), None )
-        self.interrupted_tool = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
-        await self.record( "session.interrupt", { "cause": cause, "open_call_id": open_call }, durable=True )
+        tool      = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
+        self.interrupted_tool = tool
+        data = { "cause": cause, "open_call_id": open_call }
+        if actor is not None: data[ "actor" ] = actor
+        if hold_seconds is not None: data[ "hold_seconds" ] = hold_seconds
+        await self.record( "session.interrupt", data, durable=True )
+        if cause == "operator":
+            where = f" during the tool call `{tool}`" if tool else ""
+            text  = f"[kernel {self.get_clock_words()}] Your previous turn was interrupted by the operator{where}." + ( f" {reason}" if reason else "" )
+            self.collab.inbox.requeue( [ self.build_kernel_message( text ) ] )
+            self.interrupted_tool = None
         await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
         self.signal_at = self.collab.clock.monotonic()
         self.end_process_group_now( adapter.INTERRUPT_SIGNAL )
@@ -676,26 +756,40 @@ class Session:
         outcome = await self.launch( "respawn" )
         self.respawned_recently = True
         if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
-        if self.queue: await self.write_next_turn( interrupted_tool=interrupted_tool )
+        if any( message.kind != "kernel" for message in self.collab.inbox.queue ): await self.write_next_turn( interrupted_tool=interrupted_tool )
 
     # ------------------------------------------------------------------ stop
 
-    async def stop( self, by="cli" ):
-        """Ensures: stdin is closed, SIGTERM follows after STOP_TERM_SECONDS and SIGKILL after STOP_KILL_SECONDS more; the watch ends;
-        `session.stopped { by, grace_seconds_used }` is written and the state is closed."""
+    async def stop( self, by="cli", drain_seconds=0 ):
+        """
+        Ensures (kernel lifecycle spec, Section 4):
+            - a busy engine is given `drain_seconds` to write its result frame; an idle one is closed at once
+            - stdin is closed, SIGTERM follows after STOP_TERM_SECONDS and SIGKILL after STOP_KILL_SECONDS more
+            - `session.exited { expected: true }` and `session.stopped { by, grace_seconds_used }` are written and the state is closed
+        Returns: how the stop ended, `drained` (the engine ended on its own, a busy one after its result), `cut` (a busy engine did not
+                 finish in `drain_seconds`) or `killed` (SIGKILL was needed): the word `StopSequence` counts for `kernel.stopped`
+        """
+        started, outcome = self.collab.clock.monotonic(), "drained"
         self.stopping = True
-        started = self.collab.clock.monotonic()
         if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
-        if self.process is not None and not self.exited:
-            try:    self.process.stdin.close()
-            except Exception: pass
-            for number, wait in ( ( signal.SIGTERM, self.stop_term_seconds ), ( signal.SIGKILL, self.stop_kill_seconds ) ):
-                try:
-                    await asyncio.wait_for( self.exit_event.wait(), timeout=wait )
-                    break
-                except asyncio.TimeoutError:
-                    self.end_process_group_now( number )
+        if self.process is not None and not self.exited and self.state == SessionState.busy and drain_seconds > 0:
+            deadline = started + drain_seconds
+            while self.state == SessionState.busy and not self.exited and self.collab.clock.monotonic() < deadline: await asyncio.sleep( self.tick_seconds )
+            if self.state == SessionState.busy and not self.exited: outcome = "cut"
+        if self.process is not None:
+            if not self.exited:
+                try:    self.process.stdin.close()
+                except Exception: pass
+                for number, wait in ( ( signal.SIGTERM, self.stop_term_seconds ), ( signal.SIGKILL, self.stop_kill_seconds ) ):
+                    try:
+                        await asyncio.wait_for( self.exit_event.wait(), timeout=wait )
+                        break
+                    except asyncio.TimeoutError:
+                        self.end_process_group_now( number )
+                        if number == signal.SIGKILL: outcome = "killed"
             await self.exit_event.wait()
+            await self.record_exit( True )
         await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collab.clock.monotonic() - started, 2 ) }, durable=True )
         await self.set_state( SessionState.closed, "persona stop" )
         if self.monitor_task is not None: self.monitor_task.cancel()
+        return outcome
