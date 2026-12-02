@@ -385,13 +385,14 @@ class PersonaHost:
     async def stop_for_kernel( self, row, drain_seconds ):
         """
         Ensures (kernel lifecycle spec, Section 4, step 4):
-            - the persona's engine is stopped and its row keeps its life: `state: idle` (a busy one is written back idle), `process_id: None`,
+            - the persona's engine is stopped and its row keeps its life: its state (only a `busy` one is written back `idle`; `awaiting_human` and the rest stay as they were), `process_id: None`,
               `stopped_at`, `stopped_in_turn` (true when the turn was cut or killed), the conversation kept, so the next start plans it `resume_pending`
             - returns the stop's outcome (`drained`, `cut` or `killed`), or None when the persona had no session
         """
         persona_id = row.persona_id
+        kept       = "idle" if row.state == "busy" else row.state                    # read before the stop: the session's own stop closes the row
         outcome    = await self.stop_session( row, "kernel_stop", drain_seconds )
-        self.registry.update_row( persona_id, { "state": "idle", "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ) } )
+        self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ) } )
         return outcome
 
     async def begin_dismissal( self, row ):
