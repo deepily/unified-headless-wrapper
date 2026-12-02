@@ -23,7 +23,9 @@ from uhw_kernel.config.configuration_tables import ConfigurationError
 SCHEMA_VERSION  = 1
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
-KNOWN_SPAWN_REASONS = ( "engine_refused", "engine_silent", "voice_persona_unavailable" )     # others (a vetting failure, a refused worktree, an exhausted voice chain) are named by planning; any non-empty word is taken until then
+SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "voice_chain_exhausted", "engine_vetting_failed" )
+# the closed set of a failed spawn's reason: the first three are spelled by the specs (Phase 1 spec, the kernel lifecycle spec, the control API contract
+# spec Section 11); the last three are the fleet spec's prose "worktree refused, voice chain exhausted, engine vetting failed" in the same form
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"
@@ -233,7 +235,7 @@ class Registry:
         Ensures: the fields are set, `updated_at` moves, `state` stays in STATES, and the registry is flushed; a flush that fails puts every
                  field back as it was before the error is raised
         Raises: KeyError for an unknown persona; ValueError for a field no row has, a state outside STATES, a spawn status outside SPAWN_STATUSES
-                or a spawn reason that is not a word
+                or a spawn reason outside SPAWN_REASONS
         """
         row     = self.rows[ persona_id ]
         unknown = sorted( set( changes ) - set( ROW_FIELDS ) )
@@ -242,8 +244,7 @@ class Registry:
         spawn = changes.get( "spawn" )
         if spawn is not None:
             if spawn.get( "status" ) not in SPAWN_STATUSES: raise ValueError( f"spawn.status is one of {', '.join( SPAWN_STATUSES )}" )
-            if "reason" in spawn and ( not isinstance( spawn[ "reason" ], str ) or not spawn[ "reason" ].strip() ):
-                raise ValueError( f"spawn.reason on a failed spawn is a word, as {', '.join( KNOWN_SPAWN_REASONS )}" )
+            if "reason" in spawn and spawn[ "reason" ] not in SPAWN_REASONS: raise ValueError( f"spawn.reason on a failed spawn is one of {', '.join( SPAWN_REASONS )}" )
         before = { name: getattr( row, name ) for name in list( changes ) + [ "updated_at" ] }
         for name, value in changes.items(): setattr( row, name, value )
         row.updated_at = self.clock.time()

@@ -7,7 +7,7 @@ import pytest
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import ConfigurationError
-from uhw_kernel.registry import ( ROW_FIELDS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
+from uhw_kernel.registry import ( ROW_FIELDS, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
 
 
 @dataclass
@@ -138,11 +138,11 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
     registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "engine_refused" }, "state": "closed" } )
     assert registry.get_row( row.persona_id ).spawn == { "status": "failed", "reason": "engine_refused" }
-    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "engine_silent" } } )
-    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "voice_persona_unavailable" } } )
-    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "vetting_failed" } } )                  # any word, until planning names the rest
-    registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "worktree_refused" } } )
-    for reason in ( "", "  ", None, 7 ):
+    for reason in SPAWN_REASONS:                                                       # each value of the closed set is accepted
+        registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
+        assert registry.get_row( row.persona_id ).spawn[ "reason" ] == reason
+    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "voice_chain_exhausted", "engine_vetting_failed" )
+    for reason in ( "crashed", "", "  ", None, 7, "Engine_Refused" ):                      # and nothing else
         with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )
 
