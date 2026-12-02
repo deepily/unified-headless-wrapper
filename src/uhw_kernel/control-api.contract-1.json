@@ -591,6 +591,18 @@
       "title": "Count",
       "type": "integer"
      },
+     "manifest": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manifest"
+     },
      "overrides": {
       "additionalProperties": true,
       "default": {},

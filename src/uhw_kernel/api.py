@@ -40,6 +40,7 @@ class SpawnBody( BaseModel ):
     role                : str
     count               : int            = 1
     overrides           : dict           = {}
+    manifest            : Optional[dict] = None        # the Phase 1 form: a whole manifest template, accepted from the operator
     voice_persona       : Optional[str]  = None
     persona_id          : Optional[str]  = None
     tool_call_sha256    : Optional[str]  = None
