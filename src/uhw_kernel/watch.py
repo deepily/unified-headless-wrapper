@@ -86,6 +86,28 @@ def read_records( directory, poll_seconds=0.25, follow=True ):
         done.add( current )
 
 
+def read_records_newest_first( directory ):
+    """
+    Yield every complete record, newest first: the newest segment first, and the last line of each segment first
+    (log spec, Section 6.3: a rebuild reads the retained segments newest-first and stops when it has what it needs).
+
+    Requires:
+        - directory is a Path holding *.jsonl segments
+
+    Ensures:
+        - one segment is read at a time and only when the reader has consumed the one before it, so a caller that stops
+          early reads no further
+        - a partial last line (no newline yet) is left for the writer to finish; a complete line that is not a JSON object is skipped
+        - a missing directory or one with no segment yields nothing
+    """
+    for segment in sorted( directory.glob( "*.jsonl" ), reverse=True ):
+        with segment.open() as handle: lines = [ line for line in handle.readlines() if line.endswith( "\n" ) ]
+        for line in reversed( lines ):
+            try:    record = json.loads( line )
+            except ValueError: continue                       # a complete line that does not parse is skipped, as `read_last_sequence` skips it
+            if isinstance( record, dict ): yield record
+
+
 def render( block, colour ):
     """
     Requires:

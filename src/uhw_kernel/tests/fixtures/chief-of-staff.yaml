@@ -1,0 +1,15 @@
+# The manifest Kernel-2 spawns: `lupin persona spawn ~/.lupin/manifests/chief-of-staff.yaml` (Phase 1 spec, Sections 8 and 12).
+# A template: the kernel mints the persona id, fills {persona_id}, and writes the rendered copy beside the persona's log.
+# Written by the builder in phase 3 as a test-VM fixture (the chief-of-staff manifest, ruled by Rick, 2026-12-01).
+# The model is fable-5.2-high, which `agy models` lists on the test VM; it departs from the amendment of 2026-11-29 (row 149),
+# which named fable-5.1-high, by Rick's ruling ("stay current and use the latest version, 5.2").
+role: chief_of_staff
+engine: agy
+model: fable-5.2-high
+mode: auto                       # the kernel's word: runs unattended, the gate decides; AGY is given `accept-edits`
+workspace: /mnt/lupin-data/work/{persona_id}
+instructions: |
+  You are the chief of staff: the persona the human talks to. You work on their behalf, staff managers, and are the one
+  escalation point to them.
+rules: default
+on_resume_mismatch: stop
