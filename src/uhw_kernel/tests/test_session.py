@@ -4,7 +4,9 @@ Launch-1, Pressure-1 to Pressure-3, Interrupt-1 and Interrupt-2 of the plan's ph
 Every record the session writes is checked against the session log's closed catalogue.
 """
 import asyncio
+import datetime
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -51,7 +53,7 @@ class Harness:
                                               write_block=lambda manager_id, block, wakes: self.blocks.append( ( manager_id, block, wakes ) ),
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
                                               write_row=lambda fields: self.rows.append( fields ), post_alert=self.alerts.append,
-                                              format_clock_time=lambda seconds: "12:00:00" )
+                                              get_now=lambda: datetime.datetime( 2026, 12, 1, 12, 0, 0 ) )
         self.session = Session( identity, SessionSettings( **settings ), collaborators, tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 )
 
     def build_launch_line( self, conversation_id ):
@@ -128,10 +130,11 @@ def test_state_table_messages_during_a_turn_queue_and_merge_into_one_envelope_at
         await session.deliver( harness.message( "sleep:0.6" ) )
         assert await session.deliver( harness.message( "second" ) ) == DISPOSITION_QUEUED
         assert await session.deliver( harness.message( "third" ) ) == DISPOSITION_QUEUED
-        assert len( session.queue ) == 2
+        assert len( session.queue ) == 2 and session.state == SessionState.busy             # a message that is not urgent never interrupts
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 )
         assert harness.log.of( "engine.stdin" )[ 1 ][ "raw" ][ "message" ][ "content" ] == "second\nthird" and session.turn_id == 2
         await wait_until( lambda: session.state == SessionState.idle )
+        assert "session.interrupt" not in harness.log.kinds() and "interrupting" not in [ data[ "to" ] for data in harness.log.of( "session.state" ) ]
         await finish( harness )
     run( go() )
 
@@ -457,7 +460,8 @@ def test_pressure_3_an_explicit_compaction_and_an_implicit_one_each_ask_for_a_me
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ].startswith( "[kernel 12:00:00 info compacted a1b2c3d4]" )
         assert harness.blocks[ 0 ][ 1 ].endswith( "It has been asked to write its memento." )
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 3 and harness.session.state == SessionState.idle )   # the memento turn follows the result
-        assert "memento_io.py write --slot io" in harness.log.of( "engine.stdin" )[ 2 ][ "raw" ][ "message" ][ "content" ]
+        memento = harness.log.of( "engine.stdin" )[ 2 ][ "raw" ][ "message" ][ "content" ]
+        assert memento == "[kernel 12:00:00 memento]\nYour engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
         await send_and_wait( harness, "checkpoint" )
         explicit = harness.log.of( "watch.compacted" )
         assert len( explicit ) == 2 and explicit[ 1 ][ "explicit" ] is True and explicit[ 1 ][ "stall_seconds" ] == 2.5
@@ -578,5 +582,58 @@ def test_a_urgent_message_to_an_idle_session_is_a_plain_turn( tmp_path ):
         assert await harness.session.deliver( harness.message( "now", urgent=True ) ) == DISPOSITION_WRITTEN
         assert "session.interrupt" not in harness.log.kinds()
         await wait_until( lambda: harness.session.state == SessionState.idle )
+        await finish( harness )
+    run( go() )
+
+
+def test_pressure_the_memento_block_keeps_its_head_through_the_real_inbox_envelope( tmp_path ):
+    from uhw_kernel.inbox import render_envelope
+    async def go():
+        harness = Harness( tmp_path )
+        plain = harness.build_envelope
+        harness.build_envelope = lambda messages, interrupted_tool=None: ( render_envelope( messages, interrupted_tool=interrupted_tool, now=1764590400.0 )
+                                                                          if any( message.kind == "kernel" for message in messages ) else plain( messages, interrupted_tool ) )
+        harness.session.collab.build_envelope = harness.build_envelope
+        await start_with_model( harness )
+        await send_and_wait( harness, "usage:240000" )
+        await send_and_wait( harness, "usage:45000" )
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 3 and harness.session.state == SessionState.idle )
+        envelope = harness.log.of( "engine.stdin" )[ 2 ][ "raw" ][ "message" ][ "content" ]
+        assert re.match( r"\[kernel \d\d:\d\d:\d\d memento\]\nYour engine compacted its context\.", envelope )
+        await finish( harness )
+    run( go() )
+
+
+def test_pressure_a_ratio_exactly_on_a_line_crosses_it_and_a_drop_exactly_at_the_limit_is_no_compaction( tmp_path ):
+    async def go():
+        harness = Harness( tmp_path )
+        await start_with_model( harness )
+        await send_and_wait( harness, "usage:153600" )                                                 # 0.60 of 256,000
+        assert [ data[ "line" ] for data in harness.log.of( "watch.pressure" ) ] == [ "notice" ]
+        await send_and_wait( harness, "usage:192000" )                                                 # 0.75
+        assert [ data[ "line" ] for data in harness.log.of( "watch.pressure" ) ] == [ "notice", "respin" ]
+        await send_and_wait( harness, "usage:96000" )                                                  # exactly half of 192,000: not a drop of more than half
+        assert harness.log.of( "watch.compacted" ) == []
+        await send_and_wait( harness, "usage:47999" )                                                  # below half of 96,000
+        assert len( harness.log.of( "watch.compacted" ) ) == 1
+        await finish( harness )
+    run( go() )
+
+
+def test_session_exited_carries_the_code_or_the_signal( tmp_path ):
+    import os, signal as signal_module
+    async def go():
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "crash" ) )
+        await wait_until( lambda: len( harness.log.of( "session.exited" ) ) == 1 )
+        assert harness.log.of( "session.exited" )[ 0 ] == { "code": 3, "signal": None, "expected": False }
+        await wait_until( lambda: harness.session.process is None )
+        await harness.session.deliver( harness.message( "hello" ) )
+        await wait_until( lambda: harness.session.state == SessionState.idle )
+        os.killpg( harness.session.process.pid, signal_module.SIGKILL )
+        await wait_until( lambda: len( harness.log.of( "session.exited" ) ) == 2 )
+        assert harness.log.of( "session.exited" )[ 1 ] == { "code": None, "signal": 9, "expected": False }
+        assert len( harness.log.of( "session.crashed" ) ) == 1                                          # an idle process's death is no crash of a turn
         await finish( harness )
     run( go() )

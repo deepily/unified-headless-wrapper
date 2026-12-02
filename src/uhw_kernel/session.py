@@ -22,6 +22,7 @@ from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcom
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
+from uhw_kernel.lifecycle import build_kernel_block
 
 LINE_LIMIT          = 2 ** 24      # tool-output frames blow past asyncio's 64 KiB default line limit; spec: 16 MiB
 STOP_TERM_SECONDS   = 10           # `persona stop`: close stdin, SIGTERM after this long, SIGKILL after STOP_KILL_SECONDS more
@@ -93,7 +94,7 @@ class SessionCollaborators:
     post_alert:         `( text )`, posts an alert naming the persona (a resume mismatch, a crash)
     acknowledge:        optional awaitable `( messages )`, the ledger append and receipt that follow a stdin write
     request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
-    format_clock_time:  optional `( seconds ) -> "HH:MM:SS"` in `app timezone`
+    get_now:            optional `() -> datetime`, the present time in `app timezone` (the system's local time when absent)
     """
     log                : object
     clock              : object
@@ -106,7 +107,7 @@ class SessionCollaborators:
     post_alert         : object
     acknowledge        : object = None
     request_respin     : object = None
-    format_clock_time  : object = None
+    get_now            : object = None
 
 
 def compute_occupancy( usage ):
@@ -200,11 +201,14 @@ class Session:
         old, self.state = self.state, new_state
         await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
 
+    def get_now( self ):
+        """Ensures: the present time as a datetime, from the collaborator when it was handed one."""
+        if self.collab.get_now is not None: return self.collab.get_now()
+        return datetime.fromtimestamp( self.collab.clock.time() )
+
     def get_clock_words( self ):
         """Ensures: the `HH:MM:SS` of a manager's block head."""
-        now = self.collab.clock.time()
-        if self.collab.format_clock_time is not None: return self.collab.format_clock_time( now )
-        return datetime.fromtimestamp( now ).strftime( "%H:%M:%S" )
+        return self.get_now().strftime( "%H:%M:%S" )
 
     def advise( self, advice ):
         """Ensures: the manager gets a block (not urgent) and the human a card, through the writers the session was handed."""
@@ -213,7 +217,8 @@ class Session:
                                               write_record=self.collab.write_record )
 
     def build_kernel_message( self, text ):
-        """Ensures: a `kernel` inbound message for this persona, not urgent."""
+        """Requires: text is a finished block (`lifecycle.build_kernel_block`), which the inbox returns as it stands.
+        Ensures: a `kernel` inbound message for this persona, not urgent."""
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
 
     def has_open_call( self ):
@@ -582,7 +587,7 @@ class Session:
         and an interrupt only where the manifest says `compaction_action: interrupt`."""
         await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
         self.crossed.clear()
-        self.queue.append( self.build_kernel_message( MEMENTO_REQUEST ) )
+        self.queue.append( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ) )
         self.advise( manager_advice.build_compaction_advice( self.identity.name ) )
         if self.settings.pressure.compaction_action == "interrupt" and self.state == SessionState.busy:
             await self.interrupt( "pressure_compaction" )

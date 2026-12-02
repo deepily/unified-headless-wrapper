@@ -13,7 +13,7 @@ Environment:
 
 A user message is answered by its first word: `hold-tool` opens a tool call and stays; `quiet` says nothing and stays; `sleep:N` answers after N seconds;
 `usage:N[:C]` writes one model call's usage (N input tokens, C cached) and a result; `checkpoint` writes a checkpoint step
-and a result; `Your` (a kernel memento block) is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
+and a result; `Your` or `[kernel` (a kernel memento block) is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
 """
 import json, os, signal, sys, time, uuid
 
@@ -81,7 +81,7 @@ for line in sys.stdin:
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )
-    elif word == "Your":                                  # a kernel block (the memento request): answered with no usage
+    elif word in ( "Your", "[kernel" ):                                # a kernel block (the memento request): answered with no usage
         out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": "noted " } } )
         result( "SUCCESS", "noted" )
     else:
