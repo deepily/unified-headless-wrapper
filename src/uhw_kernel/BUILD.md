@@ -2,6 +2,51 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 20:40 · Phase 4 Section D built and unit-green on the fakes (Kernel-3 not yet green: its test VM cases wait)
+
+**Section D's code and unit tests are merged** (tip `6015025`): **1234 passed, 19 deselected** (`-m "not testvm"`, from `src/uhw_kernel/`; 1053 at `c0337ff`). It was built by a team of four seats in detached worktrees, now dismissed with mementos, their trees removed. Every commit was reviewed by a seat that did not write it, including one mutation planted per new behaviour, then run by the builder on a clean `git archive` of that commit before its merge. Planning's `d8247b3` (row 222) is merged in (`3172bfc`).
+
+| Piece | Commits (seat's) → merge | Reviewed |
+|---|---|---|
+| `outbound_rules.py` and its 17 tests | `0c7e93f` → `518ba4e` | `io/tmp/p4-review-0c7e93f.md` |
+| D7, the shared sender `lupin_sender.py` (25 tests) and a follow-up test | `5171341`, `acd7513` → `9e1bf44`, `13bee72` | `p4-review-5171341.md`, `p4-review-acd7513.md` |
+| Console levels of `voice.posted` and `advice.undelivered`; D5 (`lupin_compat.LISTENER_PREFIX` only); `turn_end.py` and its nine tests, connected to nothing | `33b3fb3` → `76c2972` | `p4-review-33b3fb3.md` |
+| The documents start check (ruling 14) and `voice.documents_off`; D6, the watch over a turn on the fakes | `ad67893`, `909b97f` → `1ced7b9` | `p4-review-ad67893.md`, `p4-review-909b97f.md` |
+| D4, cards from all four sources through the sender, the backlog (ruling 12), the alert's three fields; review fixes | `f31f07a`, `ddc57c8`, `e75a261`, `73285cb` → `fccc20a`, `06e5d3a` | `p4-review-f31f07a.md` (two blocking findings), `p4-review-ddc57c8.md` |
+| D1 and D3, the reply posted at each result, `voice.result` and `voice.posted`, the seven malformed fixtures; the sender fix (ruling 4); `sentences.py` | `7af7a2d`, `6be4ac9` → `becbcab` | `p4-review-7af7a2d.md` |
+| D2, documents through the session (spill, redaction before the write, never deleted), and two test gaps | `a26018e`, `46a77dc` → `a8c488e`, `6015025` | `p4-review-a26018e.md`, `p4-review-46a77dc.md` |
+| Row 222: `kernel lupin post timeout seconds`, read by `config/kernel_settings.py` at the start, handed by `kernel_service.build_entry_points` to `serve_kernel`, then to the card poster and every persona's reply post; Voice-6's and Card-2's timeout clauses; the start's settings count is 52 | `f387554` → `2df6d63` | `p4-review-f387554.md` |
+
+**Gates.** None turns green at this entry. Kernel-3 waits on its test VM cases, which wait on planning's row 223 (until Lupin's files carry `kernel lupin post timeout seconds`, the kernel refuses to start there) and row 224 (the test account, for probe 6). Rows finished: d7 (`a9f6b1bc`), d5 (`db63c1d4`), d3 (`45004940`) and e5 (`acde8cff`; TurnEnd-1 is proved on the existing branch at `tests/test_session.py:148`, and TurnEnd-7 moves to phase 6 by ruling 5). D1, D4 and D6 are built and blocked on their test VM cases.
+
+**Merges by the builder.** `fccc20a` conflicted on `tests/test_lupin_sender.py`: seat 2's copy was seat 1's `5171341`, and the merged file is the branch's (`acd7513`'s). `becbcab` conflicted on the `PersonaHost( … )` line of `serve_kernel`: the merged line takes the card poster's `post_card` and `sender_timeout_seconds`. `a8c488e`'s two conflicts were stale cherry-picked copies of seat 1's files: the branch's were kept. Each merge ran the whole suite green before its commit.
+
+### Renamed, old beside new
+
+| Module | Old (reference) | New |
+|---|---|---|
+| `turn_end.py` | `hold_is_live`, `hold_covers`, `stalled` (function), `hibernation_allowed`, `_forgery_safe` | `is_hold_live`, `does_hold_cover`, `is_stalled`, `is_hibernation_allowed`, `_make_forgery_safe` |
+| `turn_end.py` | parameters `s`, `max_seconds`, `hhmmss`, `stalled_flag` | `state`, `maximum_seconds`, `clock_time`, `stalled`; locals spelled out; `ttl_seconds` kept as the verb's wire name (D62) |
+| `turn_end.py` | `render_idle_report_block`'s two-branch f-string | one `state = "stalled" if stalled else "idle"`, the same text (review `33b3fb3`, finding 2) |
+| `tests/test_turn_end.py` | helpers `V`, `S`, keyword `q=` | `build_verdict`, `build_state`, `queue_length=` |
+| `sentences.py` (a port of lupin's `cosa/agents/dm_tutor/sentences.py`, no import) | `prose_lines`, `_mask` | `find_prose_lines`, `mask_full_stops` |
+| `sentences.py` | `_FENCE`, `_INLINE`, `_TABLE_ROW`, `_TABLE_RULE`, `_HEADING`, `_HRULE`, `_BULLET`, `_QUOTE`, `_ABBREVIATIONS`, `_MASK`, `_NOT_A_FULL_STOP`, `_CODE_EXT`, `_BARE_ROW_ID_SRC`, `_POINTER_TOKEN_SRC`, `_POINTER_LEAD_IN`, `_POINTER_OR_LINK`, `_ATTACHMENT` | `FENCE`, `INLINE_CODE`, `TABLE_ROW`, `TABLE_RULE`, `HEADING`, `HORIZONTAL_RULE`, `BULLET`, `QUOTE`, `ABBREVIATIONS`, `MASK`, `NOT_A_FULL_STOP`, `CODE_EXTENSIONS`, `BARE_ROW_IDENTIFIER`, `POINTER_TOKEN`, `POINTER_LEAD_IN`, `POINTER_OR_LINK`, `POINTER_LINE` |
+| `reply_post.py` | `NOTIFY_PATH`, `KEY_HEADER` declared | imported from `card_post` |
+| `tests/start_support.py` | `add_missing_timeout_setting` | `add_missing_settings` |
+
+### Owed to planning
+
+1. **The reference tests of `reply_post.py` (row 176) and Naming-1 disagree.** The reference writes the Claude engine's sender twice and Lupin's listener words three times literally. Naming-1 scans the tests and refuses them. As the builder ruled, the senders are written in two pieces (`"claude" + ".code@…"`, as `test_naming.py` does) and the listener words are built from `lupin_compat.LISTENER_PREFIX`; all 20 tests are kept.
+2. **"The spoken lines joined"** (voice-out spec, lines 203 and 239) names no separator. Built as a newline (`notifications.SPOKEN_LINE_SEPARATOR`); the character count is the same as with a space. Voice-4's expected texts depend on it.
+3. **An interrupted result** (the kernel's own SIGINT, as at a re-spin) gets neither `voice.result` nor a post. The specs say "at each result of a turn" and do not single it out.
+4. **Seven or eight document tests.** The amendment's Voice-2 row counts seven in `outbound_rules.py`; its `Documents` class holds eight. All eight run.
+5. **Lupin's splainer line for `kernel voice out documents`** (`lupin-app-splainer.ini:1494`) says `auto` uploads when the folders are not writable and that `upload` goes through Lupin's upload route. By rulings 13 and 14 both run as `off` in Phase 1. The refusal under `write` quotes that line to the operator. The fix is in lupin's file.
+6. **`sentences.py` keeps the reference's quirk:** abbreviations are masked as substrings, so a word ending in one (`stop.` holds `p.`) does not end a sentence. A test pins it.
+7. **The Claude engine has no sender word in the kernel** (`registry.SENDER_LOCAL_PARTS` holds `agy` and `jetski`), because Naming-1 refuses the word outside `engines/claude.py`. It arrives with that adapter.
+8. **`src/captures/t15_kernel_settings_for_lupin_files.py`'s list** needs `kernel lupin post timeout seconds` (planning's code, not touched here).
+9. **Three behaviours of `turn_end.py` have no test** (the stalled header, the forgery guard, the hold's cap; review `33b3fb3`, finding 1). It is connected to nothing until phase 6; the three tests are noted on the phase 6 row.
+10. **One unnamed failure** came once in four full runs in seat 3's tree and did not come back in seven later runs. Review `46a77dc` names the two timing tests to suspect if it recurs.
+
 ## 2026-12-02 19:35 · Phase 4 Section D begun on Rick's word (no gate named)
 
 **Section D is under way.** Rick, by voice card at about 19:20, answered "yes" to "May I start building Section D's code now, with its test VM runs waiting for her owed probes?", and asked for a team. Four seats are building from `984fd19`: seats 1 to 3 implement, and seat 4 reviews the tests. The rows for D7, D5 and E5 (the copy of `turn_end.py`) are in progress. The connected test VM cases wait for probe 6, and Section E waits for its own rulings. No tests have run yet in this step.
