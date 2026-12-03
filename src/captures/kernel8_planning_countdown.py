@@ -114,6 +114,9 @@ STAGES = [
         ( 215, 'Rick (the host), then a session', "find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle" ),
         ( 216, 'a session, then Rick', "rule the reviewed plan's open decisions that stand before the outbound half of phase 4 (twelve, with two console levels and Rick's word on a test restarting port 8000); **the builder builds nothing of phase 4 until then**" ),
         ( 219, 'Rick', "confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)" ),
+        ( 222, 'a session, then Rick', "name the setting that bounds the kernel's posts to Lupin (the builder's question of 2026-12-02 19:35): `kernel lupin post timeout seconds`" ),
+        ( 223, "lupin's implementer, then Rick (a deploy)", "`kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM" ),
+        ( 224, 'Rick (the host)', "make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once" ),
     ] ),
     ( "Before Kernel-4", [
         ( 210, 'a session, then Rick', "what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**" ),

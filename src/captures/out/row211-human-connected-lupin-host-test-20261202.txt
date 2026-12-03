@@ -1,0 +1,2 @@
+row211 the human connected · lupin-host-test · 2026-12-02 19:39 US East Coast · http://localhost:8000
+J  `/auth/login` with the test account: HTTP 401; a token was not given
