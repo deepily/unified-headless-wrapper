@@ -29,6 +29,7 @@ SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailabl
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"
+SENDER_LOCAL_PARTS = { "agy": "agy", "jetski": "jetski" }   # stable identifier spec, lines 49 and 62 to 63; the Claude adapter's word joins with it (Naming-1)
 
 
 class RegistryError( Exception ):
@@ -47,6 +48,22 @@ class AdmissionRefusal( Exception ):
     def retryable( self ):
         """Ensures: True for an exhausted allowance or a lapsed sign-in (the contract's two retryable refusals)."""
         return self.detail[ "check" ] in RETRYABLE_CHECKS
+
+
+def build_sender_id( engine, project, persona_id ):
+    """
+    The persona's sender, as the stable identifier spec's function gives it (row 216, ruling 4): the engine's own word, never `agy.cli`.
+
+    Requires:
+        - engine is one of SENDER_LOCAL_PARTS; project is the row's project; persona_id its eight hex characters
+
+    Ensures:
+        - returns `<engine's word>@<project>.deepily.ai#<persona_id>`, the form `reply_post.build_reply_query` takes
+
+    Raises:
+        - KeyError for an engine with no word
+    """
+    return f"{SENDER_LOCAL_PARTS[ engine ]}@{project}.deepily.ai#{persona_id}"
 
 
 @dataclass
@@ -270,7 +287,7 @@ class Registry:
         """
         Requires:
             - requests is a non-empty list of dictionaries holding the fields a row needs that the kernel does not mint: role, engine,
-              model, project, sender_id, workspace, and optionally any other field of a row
+              model, project, workspace, and optionally any other field of a row; a `sender_id` a request carries is replaced
             - reader has `get_current()` returning the admission configuration (raising ConfigurationError for a refused settings file)
             - actor names who asked; write_record( name, fields ) writes one record to the kernel's log
             - build_capacity and build_quota are None, or functions of ( the configuration just read, requests ) that return the contexts of checks 4 and 5
@@ -278,7 +295,8 @@ class Registry:
               (the memory table and the quota policy are in that configuration, so they can only be built inside the lock)
         Ensures:
             - under the registry lock: the settings are read, the five checks run, and, when the batch is admitted, one row for each
-              request is created in state `provisioning` with a minted id and flushed, and `fleet.admitted` is written
+              request is created in state `provisioning` with a minted id and its sender (`build_sender_id`) and flushed, and
+              `fleet.admitted` is written
             - a refused batch creates no row and writes `fleet.refused`, whose fields are { requested, live, managers, size_cap,
               batch_cap, skeleton_crew, actor, refusal }
             - returns the new rows
@@ -304,7 +322,9 @@ class Registry:
                 raise AdmissionRefusal( message, detail )
             now, created = self.clock.time(), []
             for request in requests:
-                row = PersonaRow( persona_id=self.mint_persona_id(), created_at=now, updated_at=now, **request )
+                persona_id = self.mint_persona_id()
+                sender_id  = build_sender_id( request[ "engine" ], request[ "project" ], persona_id )
+                row = PersonaRow( persona_id=persona_id, created_at=now, updated_at=now, **{ **request, "sender_id": sender_id } )
                 self.rows[ row.persona_id ] = row
                 created.append( row )
             try:

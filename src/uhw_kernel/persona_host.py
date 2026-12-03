@@ -51,6 +51,8 @@ from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template,
 from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
                                            watch_kill_count )
+from uhw_kernel.notifications import build_reply_poster
+from uhw_kernel.registry import build_sender_id
 from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
@@ -214,7 +216,8 @@ class PersonaHost:
     def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
-                  read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS ):
+                  read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
+                  *, sender_timeout_seconds=None ):
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
@@ -226,6 +229,9 @@ class PersonaHost:
             - read_version( engine ) -> awaitable text or None; None means `read_engine_version` (a test passes a stand-in)
             - read_cgroup_file( path ) -> text or None; None means the real files under /proc and /sys/fs/cgroup
             - kill_counter_calls is a KillCounterCalls: the kill watch's file calls (a test passes stand-ins)
+            - sender_timeout_seconds is the shared sender's time limit, or None: then no session posts its replies (the
+              setting is for planning to name, the plan's "Lupin's side", row 5); when set, state holds `connection.url`,
+              `key` and `owner_address`
         """
         self.state               = state
         self.context             = context
@@ -259,6 +265,7 @@ class PersonaHost:
         self.watch_wait_milliseconds = watch_wait_milliseconds
         self.memory_lines        = {}          # persona_id -> MemoryLines (the Section 4 lines of the host capacity spec)
         self.sample_logged_at    = {}          # persona_id -> epoch seconds of its last `memory.sample`
+        self.sender_timeout_seconds = sender_timeout_seconds
 
     # ------------------------------------------------------------------ small helpers
 
@@ -321,7 +328,7 @@ class PersonaHost:
         requests = []
         for index in range( body.count ):
             request = dict( role=manifest.role, engine=manifest.engine, model=manifest.model, project=project,
-                            sender_id=f"{manifest.engine}.cli@{project}.deepily.ai", workspace=manifest.workspace, name=manifest.role,
+                            workspace=manifest.workspace, name=manifest.role,
                             voice_persona=body.voice_persona, billing=manifest.billing, host=os.uname().nodename )
             self.pending[ id( request ) ] = manifest
             requests.append( request )
@@ -367,6 +374,7 @@ class PersonaHost:
         Ensures:
             - the persona's log is open, its ledger loaded, and a Session (not yet started) is in `sessions` for it
         """
+        row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
         version   = await self.read_version( row.engine )                  # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
         if version and version != row.engine_version:
@@ -392,7 +400,8 @@ class PersonaHost:
             get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
-            is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ) )
+            is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
+            post_reply=self.build_post_reply( row ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, name=row.name or row.role, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
@@ -401,6 +410,24 @@ class PersonaHost:
         session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
         self.sessions[ row.persona_id ] = session
         return session
+
+    def correct_sender( self, row ):
+        """
+        Requires: row is a registry row
+        Ensures : the row whose `sender_id` is `build_sender_id`'s for its engine, project and identifier; a row written before
+                  row 216's ruling 4 (`agy.cli@…`, no identifier) is rewritten in the registry first. Every spawn, wake, re-spin
+                  and adoption builds its session through here, so a row is corrected at adoption at the latest
+        """
+        sender = build_sender_id( row.engine, row.project, row.persona_id )
+        if row.sender_id == sender: return row
+        self.registry.update_row( row.persona_id, { "sender_id": sender } )
+        return replace( row, sender_id=sender )
+
+    def build_post_reply( self, row ):
+        """Ensures: the session's `post_reply` for the row (`notifications.build_reply_poster`), or None while the sender's time limit is unset."""
+        if self.sender_timeout_seconds is None: return None
+        return build_reply_poster( self.state.connection.url, self.state.key, self.state.owner_address, row.persona_id, row.sender_id,
+                                   self.sender_timeout_seconds )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
         """Ensures: the launch of the persona, with its files (the agent definition, the layers, the prompt, the mandates, the hooks) written before the engine starts: AGY refuses an agent it cannot find."""

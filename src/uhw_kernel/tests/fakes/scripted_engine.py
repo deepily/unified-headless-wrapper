@@ -14,10 +14,13 @@ Environment:
     SCRIPT_STDERR_LINES how many warning lines the engine writes to standard error at the start (default 1)
 
 A user message is answered by its first word: `hold-tool` opens a tool call and stays; `quiet` says nothing and stays; `sleep:N` answers after N seconds;
-`usage:N[:C]` writes one model call's usage (N input tokens, C cached) and a result; `checkpoint` writes a checkpoint step
+`usage:N[:C]` writes one model call's usage (N input tokens, C cached) and a result; `malformed:<code>` answers the malformed reply of
+that repair code (`malformed_replies.py`, beside this file); `checkpoint` writes a checkpoint step
 and a result; a message with the memento request in it is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
 """
 import json, os, signal, sys, time, uuid
+
+from malformed_replies import MALFORMED_REPLIES      # beside this file: the script's folder is on the import path
 
 mode     = os.environ.get( "SCRIPT_MODE", "normal" )
 args     = sys.argv[ 1: ]
@@ -32,7 +35,7 @@ DIRECTIVES = ( "hold-tool", "quiet", "checkpoint", "crash" )
 def find_directive( text ):
     """The first word of the message that names a scenario, wherever the inbox's header and count line put it."""
     for token in text.split():
-        if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:" ) ): return token
+        if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:", "malformed:" ) ): return token
     return "memento" if "memento_io.py" in text else ""
 
 
@@ -94,6 +97,9 @@ for line in sys.stdin:
         usage = { "input_tokens": int( parts[ 1 ] ), "output_tokens": 5, "cache_read_tokens": int( parts[ 2 ] ) if len( parts ) > 2 else 0 }
         out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": "ok ", "usage": usage } } )
         result( "SUCCESS", "ok" )
+    elif word.startswith( "malformed:" ):
+        out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": "..." } } )
+        result( "SUCCESS", MALFORMED_REPLIES[ word.split( ":", 1 )[ 1 ] ][ 0 ] )
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )

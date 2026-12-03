@@ -228,7 +228,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test); `host` is
           the PersonaHost, built here from the start's own figures when not given (a test passes one on fakes)
         - `state.card_poster` is the kernel's one card writer (`card_poster.CardPoster`); sender_timeout_seconds is the shared sender's
-          time limit, None while planning has not named its setting (the plan's "Lupin's side", row 5)
+          time limit for the cards and the replies, None while planning has not named its setting (the plan's "Lupin's side", row 5)
     Ensures:
         - as the serve step begins, the cards queued before it (`state.pending_cards`) are posted once and every later card goes
           straight to the post (row 216, ruling 12); with sender_timeout_seconds None nothing posts and the cards stay queued
@@ -244,7 +244,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     await log.start()
     write      = lambda kind, data: log.append( kind, data )
     state.card_poster.begin_serving( write, sender_timeout_seconds )
-    host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ] ) if host is None else host
+    host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
+                             sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
     services   = build_services( state, fields, context, write, host )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
