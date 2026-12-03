@@ -221,7 +221,8 @@ class PersonaHost:
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
-            - write_kernel_record( kind, data ) writes to the kernel's log; post_card( card ) hands a card to the notification client
+            - write_kernel_record( kind, data ) writes to the kernel's log; post_card( card, *, persona_id, level, word ) hands a card to
+              the card's post (`card_poster.CardPoster.post_card`)
             - zone is the application's ZoneInfo (`app timezone`) or None to read that setting when first needed
             - create_tree, build_persona_launch are `worktree.create_worktree` and `launch.build_launch` (a test passes stand-ins)
             - find_main_checkout( project ) -> Path; the default is the Lupin root, the one project of the first MVP
