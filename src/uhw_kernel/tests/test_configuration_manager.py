@@ -21,6 +21,7 @@ from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.configuration_tables import ( load_context_pressure, load_context_windows, load_memory,
                                                      load_memory_settings )
 from uhw_kernel.config.kernel_settings import SETTINGS, read_kernel_settings
+from uhw_kernel.tests.start_support import find_settings_not_yet_in_lupin
 
 LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
 ENGINES        = ( "agy", "jetski", "claude" )
@@ -94,14 +95,15 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
 
     assert pairs[ "kernel host class" ] == "test"                                  # the block's own, over the baseline's none
     assert "kernel host class" not in read_pairs( build_manager( config_path, splainer_path, "Lupin: Baseline" ) )   # inheritance: the child states it
-    values = read_kernel_settings( pairs )
-    assert len( values ) == len( SETTINGS ) == 51
+    pending = find_settings_not_yet_in_lupin( pairs )                     # row 222's setting, until lupin's deploy carries it
+    values  = read_kernel_settings( { **pairs, **{ name: "10" for name in pending } } )
+    assert len( values ) == len( SETTINGS ) == 52
     assert len( load_context_windows( pairs, ENGINES ) ) > 0
     assert set( load_memory( pairs, ENGINES ) ) == set( ENGINES )
     load_memory_settings( pairs )
     load_context_pressure( pairs )
     lines = dict( manager.splainer.items( "default" ) )
-    assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS ] ) == []
+    assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS if setting.name not in pending ] ) == []
 
 
 def test_register_stand_in_twice_changes_nothing():

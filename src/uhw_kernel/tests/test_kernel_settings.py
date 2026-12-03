@@ -1,4 +1,4 @@
-"""Tests for kernel_settings.py, and for the splainer lines of the fifty-one settings it reads (kernel_settings_lines.ini)."""
+"""Tests for kernel_settings.py, and for the splainer lines of the fifty-two settings it reads (kernel_settings_lines.ini)."""
 import configparser
 import os
 import re
@@ -40,10 +40,19 @@ def get_refusal( pairs ):
 
 class TestRequired( unittest.TestCase ):
 
-    def test_there_are_fifty_one_settings_each_named_once( self ):
-        names = [ setting.name for setting in SETTINGS ]
-        self.assertEqual( len( names ), 51 )
-        self.assertEqual( len( set( names ) ), 51 )
+    def test_there_are_fifty_two_settings_each_named_once( self ):
+        names = [ setting.name for setting in SETTINGS ]                  # Settings-1: one more, the post timeout (row 222)
+        self.assertEqual( len( names ), 52 )
+        self.assertEqual( len( set( names ) ), 52 )
+
+    def test_the_post_timeout_is_a_whole_number_from_1_to_60( self ):
+        name = "kernel lupin post timeout seconds"
+        self.assertEqual( read_kernel_settings( build_pairs() )[ name ], 10 )
+        for value in ( "1", "60" ):
+            self.assertEqual( read_kernel_settings( { **build_pairs(), name: value } )[ name ], int( value ) )
+        for value, reason in ( ( "0", "below 1: '0'" ), ( "61", "above 60: '61'" ), ( "ten", "not a whole number: 'ten'" ), ( "2.5", "not a whole number: '2.5'" ) ):
+            refusal = get_refusal( { **build_pairs(), name: value } )
+            self.assertEqual( ( refusal.key, refusal.reason ), ( name, reason ), value )
 
     def test_the_starting_values_pass_and_are_typed( self ):
         values = read_kernel_settings( build_pairs() )

@@ -36,6 +36,7 @@ SAFEGUARDED_CLASSES   = ( "production", )                     # the classes that
 KNOWN_PAYLOAD_KINDS   = ( "dm_grade", )
 PRIORITIES            = ( "low", "medium", "high", "urgent" )
 MESSAGE_LIMIT_CEILING = 1048576                                # the log's bound on one record, in bytes
+POST_TIMEOUT          = "kernel lupin post timeout seconds"    # the shared sender's time limit for every post (row 222)
 
 WHOLE_NUMBER = re.compile( r"[0-9]+" )
 
@@ -85,6 +86,7 @@ SETTINGS = (
     describe_whole(  "kernel launch opening seconds", 1 ),                 # added 2026-11-29 (row 156): fifty-one settings
     describe_word(   "kernel voice out documents", "write", "upload", "off", "auto" ),
     describe_whole(  "kernel voice out abstract spill characters", 1 ),
+    describe_whole(  POST_TIMEOUT, 1, 60 ),                              # added 2026-12-02 (row 222): fifty-two settings
     # the log
     describe_whole(  "kernel log segment max megabytes", 1 ),
     describe_whole(  "kernel log retain minutes", 1 ),
