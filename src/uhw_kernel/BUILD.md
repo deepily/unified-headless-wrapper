@@ -2,6 +2,40 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 23:40 · Section D's test VM tests written; Card-2 green on port 8000; the rest not run (deferred by Rick)
+
+**Since 20:40.** Planning's `d8247b3`, `7d203fe`, `dc7361d` and `952697c` (rows 222, 219, 217 and 226) are merged. Row 223 landed with the deploy of 03:21 UTC: lupin's files carry `kernel lupin post timeout seconds = 10` (`lupin-app.ini:2894`), and planning's `t15_kernel_settings_for_lupin_files.py --check` reports 0 faults under `[Lupin: Testing]`. Probe 6 ran with `LUPIN_TEST_EMAIL` (planning's 20:42 record): a client signed in by a script counts as connected.
+
+**Regression on the test VM** (`pytest -m testvm` at `7d203fe`, every earlier test): **19 passed**, 179 s, among them the tests of phase 3's stop that had failed on lupin's missing setting. Log: `io/tmp/maria-testvm-regression-6015025.log`.
+
+**Section D's test VM tests are written, and none is merged.** A second team (two implementers and a reviewer, now dismissed with mementos) wrote the stop table's test VM column (stage 2 plan, line 432). The commits live in two kept detached trees, which must not be removed until merged:
+
+| Tree | Tip | Holds |
+|---|---|---|
+| `.claude/worktrees/p4t-seat1` | `2ca2f6a` | `tests/signed_in_client.py` (`48099b6`, `589d1bd`); the fixture fix (`0ba20f3`: persona trees cut from lupin's checkout as the earlier testvm kernels do; the account withheld from reprs; a `conftest.py` hook); the test kernel's home under the test's folder (`2ca2f6a`); `tests/test_outbound_testvm.py` (`3d736af`): Kernel-3's own line, Voice-6, Voice-2 and Voice-3 |
+| `.claude/worktrees/p4t-seat3` | `17a86ff` | Card-2 (`e611966`), Console-2 and Log-6 (`7093bc3`), review fixes (`17a86ff`: `connection_count` asserted, `__cause__` only) on a cherry-pick of the helper and the fixture fix |
+
+| Test | On port 8000 | Note |
+|---|---|---|
+| Card-2 | **passed twice** (at `e611966`: seat 3's run, 3.9 s, and the reviewer's run from a clean archive, 5.3 s; no rerun) | review `io/tmp/p4t-review-e611966.md`; `17a86ff`'s fixes not yet run |
+| Console-2, Log-6 | **failed at the spawn** (the fixture's Lupin root was not a git checkout); the fixed fixture is not run | |
+| Kernel-3's own line, Voice-6, Voice-3 | **not run** | Claude Code's permission check refused the run, for the seat and for the builder; Rick deferred it to the next session |
+| Voice-2 | **not run**; its viewer clause cannot run as worded (Owed to planning, 1) | |
+
+**Before the next live run:** review `io/tmp/p4t-review-0ba20f3.md`, finding 1. The account is withheld only while the comparison holds the `WithheldText` object itself; a plain string derived from it (`.strip()`, slicing, a value read back) still prints in an assertion's diff. On 2026-12-02 the fixture printed the test account's password once, in a seat's terminal; no file holds it (a search of `io/`, the seat trees and the session's tmp folder).
+
+**Gates.** None turns green. Kernel-3 waits on these runs and on the questions below. Rows d1, d2, d4 and d6 are blocked on the next session's run.
+
+### Owed to planning
+
+1. **Voice-2's viewer clause cannot run as worded.** Port 8000's viewer serves lupin's checkout (`/mnt/lupin-data/lupin`). Under ruling 1 the kernel starts on a copy whose Lupin root is the test's own folder, so its document lands where the viewer cannot see it. Writing into lupin's checkout is forbidden by the loader.
+2. **"A message equal to the spoken text in `voice.result`"** (Kernel-3's own line, Voice-6): `voice.result` carries `spoken_chars` and line counts, not the text. The tests rebuild the spoken text from the turn's result frame as the session builds the post and compare its length with `spoken_chars`. Confirm that reading, or name the field.
+3. **Lupin's status word** (`queued`, `user_not_available`) is not among `voice.posted`'s three words (`notification_id`, `delivered`, `delivery_path`; row 176), so Voice-6 does not assert it. Confirm, or add `status` to the record.
+4. **`connection_count`** is in Lupin's answer but not in `voice.posted`, so Voice-6 cannot prove the counted session was the test's own client, as Card-2 now does from Lupin's answer. Add it to the record, or leave it out of Voice-6.
+5. **Which pair of variables is the test account?** Row 216's ruling 1 names `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and its password; probe 6, the brief and the helper use `LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD`, which Rick added on 2026-12-02 and which work on port 8000.
+6. **Each test kernel run writes into the deployed tree's git metadata:** the persona host cuts each persona's tree from `/mnt/lupin-data/lupin` (`git worktree add --detach`, locked), which writes `.git/worktrees/<id>` there, as the earlier testvm kernels already did. Confirm this is allowed under the loader's "never written", or name where a test persona's tree is cut from.
+7. **The permission check refuses running the new test VM tests** ("Undermining Oversight"): the test reads the account's password from `~/.bashrc`, and the fixture patches the kernel's launcher for the test. Rick decides how they run: a permission rule, or a run by his hand.
+
 ## 2026-12-02 20:40 · Phase 4 Section D built and unit-green on the fakes (Kernel-3 not yet green: its test VM cases wait)
 
 **Section D's code and unit tests are merged** (tip `6015025`): **1234 passed, 19 deselected** (`-m "not testvm"`, from `src/uhw_kernel/`; 1053 at `c0337ff`). It was built by a team of four seats in detached worktrees, now dismissed with mementos, their trees removed. Every commit was reviewed by a seat that did not write it, including one mutation planted per new behaviour, then run by the builder on a clean `git archive` of that commit before its merge. Planning's `d8247b3` (row 222) is merged in (`3172bfc`).
