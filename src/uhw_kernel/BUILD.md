@@ -2,6 +2,21 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-03 16:09 · Section D's test trees merged; the account withheld from every failure report (no gate named)
+
+**On Rick's word** (by voice, about 15:55: work on implementations while he and AGY review the next draft), the two kept trees of the 23:40 entry are merged, so neither needs keeping any longer: `382c157` (seat 1, `2ca2f6a`) and `fed296f` (seat 3, `17a86ff`, merged with seat 1's helper winning its one conflict). Then two fix commits, each reviewed by a reviewer that did not write it:
+
+| Commit | What | Review |
+|---|---|---|
+| `c78675f` | Each kernel attempt builds in a folder of its own, so ruling 2's rerun works (review `0ba20f3`, finding A); the conftest decides from content, not type, and imports no test module (findings 1 and 3); seat 3's `__cause__`-only rerun rule restored after the merge dropped it | `io/tmp/maria-review-c78675f.md`: one blocking, three should-fix |
+| `ff41308` | Every failed report and captured section redacted of the account (`pytest_runtest_makereport`), so the "where" lines, assertion messages, `--showlocals` and `pytest.fail` texts no longer print it (that review's findings 1 and 4); any spelling caught: any letter case, URL-encoded, JSON-escaped (finding 2); a dataclass field hidden from its repr (finding 3); a real pytest run on made-up values proves it (finding 5); the watch test asserts the persona's own log folder (finding 6) | the fix of that review |
+
+**Tests.** Unit tier, `-m "not testvm"`, from `src/uhw_kernel/`: **1242 passed, 27 deselected** in the tree and on a clean archive of `ff41308` (1234 before). The end-to-end test fails as it should without the report hook: the made-up address printed on 6 lines. `--collect-only -m testvm` on the card, watch and outbound tests: 8 collected. **No test VM test was run**; they still wait on Owed to planning 7 of the 23:40 entry.
+
+**Renamed.** None. New names: `start_support.ACCOUNT_VARIABLES` (moved from `signed_in_client`), `WITHHELD`, `list_account_spellings`, `redact_account`, `does_mention_account`.
+
+**Gates.** None turns green. Rows finished: none of the plan's; the builder's own row `5050a778` covers this work.
+
 ## 2026-12-02 23:40 · Section D's test VM tests written; Card-2 green on port 8000; the rest not run (deferred by Rick)
 
 **Since 20:40.** Planning's `d8247b3`, `7d203fe`, `dc7361d` and `952697c` (rows 222, 219, 217 and 226) are merged. Row 223 landed with the deploy of 03:21 UTC: lupin's files carry `kernel lupin post timeout seconds = 10` (`lupin-app.ini:2894`), and planning's `t15_kernel_settings_for_lupin_files.py --check` reports 0 faults under `[Lupin: Testing]`. Probe 6 ran with `LUPIN_TEST_EMAIL` (planning's 20:42 record): a client signed in by a script counts as connected.
