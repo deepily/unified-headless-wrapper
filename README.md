@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**31 of 93 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after rows 216 and 222, the builder's entry of 19:35, and the probe refused at the test account's sign-in).
+**30 of 93 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after rows 216, 222 and 219; the test account still refused on the test VM's port 8000).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Owed to the builder now (12 of 20 left)**
@@ -115,7 +115,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
 - [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
-**Before Kernel-3 (4 of 11 left)**
+**Before Kernel-3 (3 of 11 left)**
 
 - [x] **Row 111** · lupin's implementer, then Rick (a deploy) · Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)
 - [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
@@ -124,7 +124,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 183** · lupin's implementer, then Rick (a deploy) · lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)
 - [ ] **Row 215** · Rick (the host), then a session · find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle
 - [x] **Row 216** · a session, then Rick · rule the reviewed plan's open decisions that stand before the outbound half of phase 4 (twelve, with two console levels and Rick's word on a test restarting port 8000); **the builder builds nothing of phase 4 until then**
-- [ ] **Row 219** · Rick · confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)
+- [x] **Row 219** · Rick · confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)
 - [x] **Row 222** · a session, then Rick · name the setting that bounds the kernel's posts to Lupin (the builder's question of 2026-12-02 19:35): `kernel lupin post timeout seconds`
 - [ ] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [ ] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once

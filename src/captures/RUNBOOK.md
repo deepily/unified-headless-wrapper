@@ -3,10 +3,10 @@
 ## Row 211: does a client signed in by a script count as the human connected, zero tokens (2026-12-02). Run once on the test VM: refused at the sign-in. Owed again once row 224 is done
 
 ```bash
-cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row211_human_connected_probe.py
+cd /mnt/lupin-data/unified-headless-wrapper && bash -ic 'python3 src/captures/row211_human_connected_probe.py'
 ```
 
-On the test VM, against port 8000. It signs in as the test account the environment holds (`LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and its password; neither is printed), holds a browser's session and then a persona's listener session, and posts about six low-priority notifications to that account with the kernel's key. It writes `src/captures/out/row211-human-connected-<host>-<date>.txt`. **Run 2026-12-02 19:39: `/auth/login` answered 401 and nothing more was tried** (the same pair was refused once on port 7999 too). Lupin's sign-in locks an account after repeated failures: run it once after the account is made valid, not in a loop.
+On the test VM, against port 8000. Run through an interactive shell, so that `~/.bashrc`'s exports are read. It signs in as the test account the environment holds (`LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD` from 2026-12-02 20:22; `--account <PREFIX>` reads another pair; neither is printed), refuses an account that is the owner's or on the approver map, holds a browser's session and then a persona's listener session, and posts about six low-priority notifications to that account with the kernel's key. It writes `src/captures/out/row211-human-connected-<host>-<date>.txt`. **Run 2026-12-02 19:39: `/auth/login` answered 401 and nothing more was tried** (the same pair was refused once on port 7999 too). **Run again at 20:22 with the second pair: 401 again.** Lupin's sign-in locks an account after repeated failures: run it once after the account is made valid, not in a loop.
 
 ## Row 207: a note to the builder on the memory kill, Pressure-6 and the tests of phase 3's stop, zero tokens (ruled 2026-12-02, row 206). Owed
 

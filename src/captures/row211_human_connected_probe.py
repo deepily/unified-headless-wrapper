@@ -3,9 +3,10 @@
 Row 211 (probe 6 of the plan for phase 4, with probe 4): does a client signed in by a script count, to Lupin, as the human connected?
 
 Zero tokens. Run on the test VM against the destructive-test server (port 8000). It stands as a test of the kernel will stand
-(the Phase 1 spec's amendment of 2026-12-02 for row 216, ruling 1): the sign-in is the test account the environment already holds,
-`LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD`; replies and cards are posted with the
-kernel's key and addressed to that account, never to the owner. Neither the address nor the password is printed.
+(the Phase 1 spec's amendment of 2026-12-02 for row 216, ruling 1): the sign-in is a test account the environment holds,
+`LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD` (Rick, 2026-12-02; `--account <PREFIX>` reads `<PREFIX>_EMAIL` and `<PREFIX>_PASSWORD`
+instead); replies and cards are posted with the kernel's key and addressed to that account, never to the owner. Neither the
+address nor the password is printed. The script refuses an account that is the owner's or is on lupin's approver map.
 
   J  the sign-in, and a reply with nothing connected
   K  a browser's session held by this script: a reply and a card, what each is answered, and what arrives on the session
@@ -15,7 +16,7 @@ kernel's key and addressed to that account, never to the owner. Neither the addr
 
 What it changes: about six low-priority notifications are stored on port 8000 for the test account, each marked as a probe.
 
-    python3 src/captures/row211_human_connected_probe.py
+    bash -ic 'python3 src/captures/row211_human_connected_probe.py'      # an interactive shell, so that ~/.bashrc's exports are read
 """
 import datetime, os, pathlib, secrets, socket, sys, time, zoneinfo
 
@@ -59,8 +60,14 @@ def drain( client, seconds=3 ):
 def main():
     now = datetime.datetime.now( zoneinfo.ZoneInfo( "America/New_York" ) )
     say( f"row211 the human connected · {socket.gethostname().split( '.' )[ 0 ]} · {now:%Y-%m-%d %H:%M} US East Coast · {door.URL}" )
-    email, password = os.environ.get( "LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL" ), os.environ.get( "LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD" )
+    prefix = sys.argv[ sys.argv.index( "--account" ) + 1 ] if "--account" in sys.argv else "LUPIN_TEST"
+    email, password = os.environ.get( f"{prefix}_EMAIL" ), os.environ.get( f"{prefix}_PASSWORD" )
+    say( f"   the test account: `{prefix}_EMAIL` and `{prefix}_PASSWORD`" )
     if not email or not password: say( "J  the test account's two variables are not both set: not run" ); return finish( now )
+    owner     = door.OWNER_FILE.read_text().strip().lower() if door.OWNER_FILE.exists() else ""
+    approvers = " ".join( line.split( "=", 1 )[ 1 ].lower() for line in pathlib.Path( "/mnt/lupin-data/lupin/src/conf/lupin-app.ini" ).read_text().split( "\n" ) if line.startswith( "task approval approver " ) and "=" in line )
+    if email.lower() == owner or email.lower() in approvers: say( "J  the test account is the owner's or is on the approver map: not run" ); return finish( now )
+    say( "   the test account is not the owner's and is not on the approver map" )
     key = door.KEY_FILE.read_text().strip()
     door.SECRETS.extend( [ key, email, password ] )
 

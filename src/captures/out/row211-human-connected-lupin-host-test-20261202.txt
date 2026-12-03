@@ -1,2 +1,14 @@
-row211 the human connected · lupin-host-test · 2026-12-02 19:39 US East Coast · http://localhost:8000
-J  `/auth/login` with the test account: HTTP 401; a token was not given
+row211 the human connected · lupin-host-test · 2026-12-02 20:42 US East Coast · http://localhost:8000
+   the test account: `LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD`
+   the test account is not the owner's and is not on the approver map
+J  `/auth/login` with the test account: HTTP 200; a token was given
+J  a reply to the test account, nothing held by this script: (200, {'status': 'user_not_available', 'delivered': False, 'delivery_path': None, 'connection_count': 0})
+K  a session named as a browser's (`row211-probe-<hex>`), the test account's token: `auth_success`
+K  a reply with that session held: (200, {'status': 'queued', 'delivered': True, 'delivery_path': 'queue', 'connection_count': 1}); on the session: ["notification_queue_update (job_id '0b5e7ab1')"]
+K  a card with that session held: (200, {'status': 'queued', 'delivered': True, 'delivery_path': 'queue', 'connection_count': 1}); on the session: ['notification_queue_update']
+L  a reply 0 s after the session was closed: (200, {'status': 'user_not_available', 'delivered': False, 'delivery_path': None, 'connection_count': 0})
+L  a reply 1 s after the session was closed: (200, {'status': 'user_not_available', 'delivered': False, 'delivery_path': None, 'connection_count': 0})
+L  a reply 3 s after the session was closed: (200, {'status': 'user_not_available', 'delivered': False, 'delivery_path': None, 'connection_count': 0})
+M  the persona's listener session (`cc-listener-<id>`), the test account's token: `auth_success`
+M  a reply with only the listener held: (200, {'status': 'queued', 'delivered': True, 'delivery_path': 'queue', 'connection_count': 1}); on the listener: ["notification_queue_update (job_id '0b5e7ab1')"]
+N  a reply with both held: (200, {'status': 'queued', 'delivered': True, 'delivery_path': 'queue', 'connection_count': 2}); on the browser's: ["notification_queue_update (job_id '0b5e7ab1')"]; on the listener: ["notification_queue_update (job_id '0b5e7ab1')"]
