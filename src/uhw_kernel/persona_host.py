@@ -13,8 +13,9 @@ One `PersonaHost` answers the six things the control API hands the kernel (`api.
     adopt              an engine that outlived a kernel restart taken over from the descriptors systemd handed back
 
 Not here (named in the report): the vetting turn (phase 7); the memento handshake of a dismissal and a re-spin, the branch
-probe, the tree removal, and the Lupin-side closing (voice released, tasks reassigned), which go through `lupin_compat.py`
-(open decision 6b, phase 4); one WebSocket per persona.
+probe, the tree removal, and the Lupin-side closing (voice released, tasks reassigned), which is not built in phase 4: those two
+calls leave with the dismissal's other pieces, for the stage that tests a dismissal (Phase 1 spec, amendment of 2026-12-02,
+row 216, ruling 7); one WebSocket per persona.
 
 Nothing from lupin is imported. Every outside effect (the working tree, the launch, the clock, the descriptor store) is a
 constructor argument, so the tests run it on fakes.
