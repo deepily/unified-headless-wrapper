@@ -92,7 +92,8 @@ class SessionCollaborators:
                         `command` (that line inside the persona's scope when a memory cap is set) and `environment`
     zone:               the application's `ZoneInfo` (`app timezone`): every clock the session writes or hands a builder is on it
     write_block:        `( manager_id, block, wakes )`, queues a block that is not urgent in a manager's inbox
-    post_card:          `( card )`, posts one card to the human
+    post_card:          `( card, *, persona_id, level, word )`, posts one card to the human; the keywords are what the source
+                        knows of the card, written into its `advice.undelivered` if it is not delivered (`card_poster.CardPoster`)
     write_record:       `( name, fields )`, writes one record to the kernel's log (`advice.undelivered`)
     write_row:          `( fields )`, updates the persona's registry row
     post_alert:         `( text )`, posts an alert naming the persona (a resume mismatch, a crash)
