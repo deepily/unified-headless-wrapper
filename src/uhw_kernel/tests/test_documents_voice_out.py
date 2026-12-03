@@ -7,6 +7,7 @@ never deletes a document. The documents settings reach every persona from the st
 import asyncio
 import dataclasses
 import datetime
+import shutil
 
 from uhw_kernel import pyramid
 from uhw_kernel.events import SessionState
@@ -41,6 +42,12 @@ def build_documents_harness( tmp_path, enabled=True, spill=2000 ):
 def list_documents( root ):
     """Ensures: every file under the two documents folders, as paths relative to root, sorted."""
     return sorted( str( path.relative_to( root ) ) for folder in ( "io/tmp", "io/write-ups" ) for path in ( root / folder ).iterdir() )
+
+
+def list_documents_present( root ):
+    """Ensures: every file under whichever of the two documents folders exist, as paths relative to root, sorted."""
+    return sorted( str( path.relative_to( root ) ) for folder in ( "io/tmp", "io/write-ups" ) if ( root / folder ).is_dir()
+                   for path in ( root / folder ).iterdir() )
 
 
 def expect_name( first_line ):
@@ -86,6 +93,18 @@ def test_documents_off_keeps_the_block_on_the_card_and_writes_no_file( tmp_path 
     assert list_documents( root ) == []
     assert poster.calls[ 0 ][ 1 ] == f"Three findings.\n\n{pyramid.RULE_LINE}\n\nThe body."
     assert harness.log.of( "voice.result" )[ 0 ][ "document_mode" ] is None
+
+
+def test_a_folder_gone_since_the_start_leaves_the_block_on_the_card_and_names_the_cause( tmp_path, capsys ):
+    harness, poster, root = build_documents_harness( tmp_path )
+    shutil.rmtree( root / "io/tmp" )                                                    # removed after the start check passed
+    end_turn( harness, "The report is ready.\n<<<abstract\nThree findings.\n<<<document transient\nThe body." )
+    assert list_documents_present( root ) == []
+    assert poster.calls == [ ( "The report is ready.", f"Three findings.\n\n{pyramid.RULE_LINE}\n\nThe body." ) ]
+    result, = harness.log.of( "voice.result" )
+    assert result[ "document_mode" ] is None and result[ "abstract_spilled" ] is False
+    error = capsys.readouterr().err
+    assert "the reply's document was not written" in error and "FileNotFoundError" in error and "io/tmp" in error
 
 
 # ---- the abstract's spill (Voice-3) ----------------------------------------------------------------------------------------
@@ -137,10 +156,10 @@ def test_a_document_written_in_a_real_turn_still_exists_after_the_session_ends( 
 
 def test_the_start_hands_each_persona_the_documents_settings_it_resolved( tmp_path ):
     with FakeLupin() as lupin:
-        root  = build_start_root( tmp_path / "on", lupin.url )
+        root  = build_start_root( tmp_path / "on", lupin.url, edits={ "kernel voice out abstract spill characters": "123" } )
         state = run_start_checks( root[ "environment" ], root[ "home" ], **build_check_arguments() )
         voice = state.runtime.build_session_settings( "advise", "respin", None, "none" ).voice_out
-        assert voice == VoiceOutSettings( str( root[ "root" ] ), True, state.values[ "kernel voice out abstract spill characters" ] )
+        assert voice == VoiceOutSettings( str( root[ "root" ] ), True, 123 )              # not lupin's 2000: the copy's own value
 
         root  = build_start_root( tmp_path / "off", lupin.url, edits={ "kernel voice out documents": "upload" } )
         state = run_start_checks( root[ "environment" ], root[ "home" ], **build_check_arguments() )
