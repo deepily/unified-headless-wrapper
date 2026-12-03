@@ -25,6 +25,7 @@ nor the key is printed or written into an assertion's words.
 Run through `bash -ic '…'` so that `~/.bashrc`'s exports are read.
 """
 import base64
+import contextlib
 import functools
 import json
 import os
@@ -422,32 +423,58 @@ def build_test_account_root( work, email, edits=None ):
 
 KERNEL_START_SECONDS = 60
 KERNEL_STOP_SECONDS  = 30
+FRAMES_READ_FILE     = "frames-read.jsonl"
+
+# The kernel's own start, with one tap: each frame handed to the engine adapter's `parse_frame` (its only caller is the session's
+# `handle_frame`) is appended to a file first, as the fakes' test of the same clause records it in process (`test_watch_turn.py`).
+# The tap reads; it changes no frame and no event.
+KERNEL_LAUNCH = """
+import json, sys
+from uhw_kernel.engines import jetski_family as adapter
+original, tap = adapter.parse_frame, open( sys.argv[ 1 ], "a", encoding="utf-8", buffering=1 )
+def parse_frame( frame ):
+    tap.write( json.dumps( frame ) + "\\n" )
+    return original( frame )
+adapter.parse_frame = parse_frame
+from uhw_kernel.cli import main
+sys.exit( main( [ "kernel", "run" ] ) )
+"""
 
 
-@pytest.fixture
-def test_account_kernel( tmp_path ):
+def read_frames_read( path ):
+    """Ensures: every frame the tap wrote, parsed, in the order the adapter was handed them; [] when the file is absent."""
+    path = Path( path )
+    if not path.exists(): return []
+    return [ json.loads( line ) for line in path.read_text( encoding="utf-8" ).splitlines() if line.strip() ]
+
+
+@contextlib.contextmanager
+def run_test_account_kernel( work, edits=None ):
     """
     A running kernel started by `lupin kernel run` on the test account's copy of the settings (`build_test_account_root`), so
     that every reply and card it posts goes to the test account and never to the owner (row 216, ruling 1).
 
+    Requires:
+        - work is a temporary folder of the test; edits as `build_test_account_root` takes them (a lower spill threshold, say)
+
     Ensures:
         - not run when either test account variable is unset, or when port 8000 does not answer `/health` (rulings 1 and 2)
         - fails when a kernel already answers on the socket, so the test never fights a running one
-        - yields { "process", "root", "email", "password", "environment", "output" } once `lupin kernel status` answers:
-          `root` is the copy's Lupin root (documents land under its `io/tmp` and `io/write-ups`), `output` the file holding the
-          kernel's standard output and error
+        - yields { "process", "root", "email", "password", "environment", "output", "frames_read" } once `lupin kernel status`
+          answers: `root` is the copy's Lupin root (documents land under its `io/tmp` and `io/write-ups`), `output` the file
+          holding the kernel's standard output and error, `frames_read` the tap's file (`read_frames_read`)
         - stops the kernel with SIGTERM afterwards, killing it after KERNEL_STOP_SECONDS
     """
     email, password = read_test_account()
     wait_for_health()
-    built = build_test_account_root( tmp_path, email )
+    work  = Path( work )
+    built = build_test_account_root( work, email, edits )
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
     environment.update( built[ "environment" ], PYTHONPATH=SOURCE_ROOT )
-    output   = tmp_path / "kernel-output.txt"
+    output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
-    process  = subprocess.Popen( [ sys.executable, "-c", "import sys; from uhw_kernel.cli import main; sys.exit( main( [ 'kernel', 'run' ] ) )" ],
-                                 env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
+    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ) ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
     deadline = time.monotonic() + KERNEL_START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
         if process.poll() is not None:
@@ -458,7 +485,8 @@ def test_account_kernel( tmp_path ):
             pytest.fail( f"`lupin kernel status` did not answer within {KERNEL_START_SECONDS} seconds" )
         time.sleep( 0.5 )
     try:
-        yield { "process": process, "root": built[ "root" ], "email": email, "password": password, "environment": built[ "environment" ], "output": output }
+        yield { "process": process, "root": built[ "root" ], "email": email, "password": password, "environment": built[ "environment" ],
+                "output": output, "frames_read": frames_read }
     finally:
         process.send_signal( signal.SIGTERM )
         try:
@@ -466,3 +494,10 @@ def test_account_kernel( tmp_path ):
         except subprocess.TimeoutExpired:
             process.kill()
         sink.close()
+
+
+@pytest.fixture
+def test_account_kernel( tmp_path ):
+    """Ensures: `run_test_account_kernel` on lupin's settings as they are, but for the test account's owner file (ruling 1)."""
+    with run_test_account_kernel( tmp_path ) as kernel:
+        yield kernel
