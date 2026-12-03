@@ -26,6 +26,7 @@ from pathlib import Path
 import uvicorn
 
 from uhw_kernel.api import KernelServices, build_application
+from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names, plan_reattach
@@ -300,7 +301,8 @@ def build_entry_points( home ):
     """
     Ensures:
         - returns ( prepare, serve ) for `main`: prepare( state, home ) -> the later fields of `kernel.started`; serve( state, fields )
-          runs the kernel until a stop. A ServiceRefused from prepare is `main`'s exit 78.
+          runs the kernel until a stop, every post bounded by `kernel lupin post timeout seconds` (row 222), which the start read
+          with the other kernel settings (`kernel_settings.read_kernel_settings`). A ServiceRefused from prepare is `main`'s exit 78.
     """
     held = {}
 
@@ -309,6 +311,6 @@ def build_entry_points( home ):
         return held[ "context" ].later_fields
 
     def serve( state, fields ):
-        asyncio.run( serve_kernel( state, fields, held[ "context" ], home ) )
+        asyncio.run( serve_kernel( state, fields, held[ "context" ], home, sender_timeout_seconds=state.values[ POST_TIMEOUT ] ) )
 
     return prepare, serve
