@@ -46,7 +46,7 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.outbound_rules import decide_rerun
-from uhw_kernel.tests.start_support import LAUNCH_VALUE, add_missing_settings, read_real_settings, replace_setting
+from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, add_missing_settings, read_real_settings, replace_setting
 from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, run_command
 
 TEST_SERVER_URL       = "http://localhost:8000"         # the destructive-test server; port 7999 is never reached from here
@@ -75,20 +75,32 @@ class ServerRerunWarning( UserWarning ):
 # --------------------------------------------------------------------------------------------------------------- the account
 
 
+class WithheldText( str ):
+    """
+    A text whose repr is withheld: the test account's address and password. Its value is the text itself wherever it is used as
+    a text (the sign-in's body, the owner file); its repr, which pytest prints in an assertion's explanation, a fixture's value or
+    a dict's repr, is `'<withheld>'`. `str()` of it gives a plain `str` holding the same text, so nothing writes it by accident:
+    the helper never formats it into a sentence.
+    """
+
+    def __repr__( self ):
+        return "'<withheld>'"
+
+
 def read_test_account( environment=None ):
     """
     Requires:
         - environment maps variable names to values; None reads `os.environ`
 
     Ensures:
-        - returns ( email, password ) of the test account
+        - returns ( email, password ) of the test account, each a WithheldText, so that neither reaches a repr
         - when either variable is unset or blank the test is not run (`pytest.skip( "not run: …" )`), never passed; the
           variables' values are never written into the reason
     """
     environment = os.environ if environment is None else environment
     missing     = [ name for name in ACCOUNT_VARIABLES if not environment.get( name, "" ).strip() ]
     if missing: pytest.skip( f"not run: the test account's variable{'s' if len( missing ) > 1 else ''} {', '.join( missing )} unset (row 216, ruling 1; run through `bash -ic`)" )
-    return environment[ ACCOUNT_VARIABLES[ 0 ] ].strip(), environment[ ACCOUNT_VARIABLES[ 1 ] ]
+    return WithheldText( environment[ ACCOUNT_VARIABLES[ 0 ] ].strip() ), WithheldText( environment[ ACCOUNT_VARIABLES[ 1 ] ] )
 
 
 # ------------------------------------------------------------------------------------------------------------ the requests
@@ -106,6 +118,7 @@ def send_request( method, path, body=None, headers=None, url=TEST_SERVER_URL, ti
     Raises:
         - ServerConnectionLost when the connection is refused or reset, or cannot be made
     """
+    __tracebackhide__ = True                                       # its locals can hold the sign-in body: never shown, even under `-l`
     data    = json.dumps( body ).encode() if body is not None else ( b"" if method == "POST" else None )
     request = urllib.request.Request( url + path, data=data, method=method, headers={ "Content-Type": "application/json", **( headers or {} ) } )
     try:
@@ -286,6 +299,7 @@ class SignedInClient:
         Raises:
             - ServerConnectionLost on a refused or reset connection
         """
+        __tracebackhide__ = True                                       # this frame holds the password: never shown, even under `-l`
         status, answer = send_request( "POST", "/auth/login", body={ "email": self.email, "password": self.password }, url=self.url )
         assert status == 200 and isinstance( answer, dict ) and "tokens" in answer, f"the test account's sign-in on port 8000 was answered {status}"
         self.token = "Bearer " + answer[ "tokens" ][ "access_token" ]
@@ -428,14 +442,24 @@ FRAMES_READ_FILE     = "frames-read.jsonl"
 # The kernel's own start, with one tap: each frame handed to the engine adapter's `parse_frame` (its only caller is the session's
 # `handle_frame`) is appended to a file first, as the fakes' test of the same clause records it in process (`test_watch_turn.py`).
 # The tap reads; it changes no frame and no event.
+# One more test-only change: the persona host cuts each persona's worktree from lupin's checkout (`sys.argv[ 2 ]`), as it does for
+# the earlier test VM tests whose kernel runs with `LUPIN_ROOT` on that checkout, and not from the copy's root, which is no git
+# checkout (seat 3's report, fault 1). The copy still holds the settings and the documents. No `git init` is run anywhere.
 KERNEL_LAUNCH = """
 import json, sys
+from pathlib import Path
 from uhw_kernel.engines import jetski_family as adapter
+from uhw_kernel import persona_host
 original, tap = adapter.parse_frame, open( sys.argv[ 1 ], "a", encoding="utf-8", buffering=1 )
 def parse_frame( frame ):
     tap.write( json.dumps( frame ) + "\\n" )
     return original( frame )
 adapter.parse_frame = parse_frame
+checkout, build_host = Path( sys.argv[ 2 ] ), persona_host.PersonaHost.__init__
+def build_host_on_checkout( self, *arguments, **keywords ):
+    if keywords.get( "find_main_checkout" ) is None: keywords[ "find_main_checkout" ] = lambda project: checkout
+    build_host( self, *arguments, **keywords )
+persona_host.PersonaHost.__init__ = build_host_on_checkout
 from uhw_kernel.cli import main
 sys.exit( main( [ "kernel", "run" ] ) )
 """
@@ -474,7 +498,7 @@ def run_test_account_kernel( work, edits=None ):
     environment.update( built[ "environment" ], PYTHONPATH=SOURCE_ROOT )
     output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
-    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ) ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
+    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), LUPIN_CHECKOUT ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
     deadline = time.monotonic() + KERNEL_START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
         if process.poll() is not None:
