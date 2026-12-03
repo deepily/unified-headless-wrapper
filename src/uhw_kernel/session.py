@@ -5,8 +5,9 @@ waiting), pumps the frames and the standard error through the session log, queue
 writes it as one envelope at the result, interrupts by signal and respawns on the same conversation, watches for a held
 or quiet turn, and measures context pressure from the usage of each model call.
 
-What is not built here: the result frame's pyramid and its notification (phase 4), and the idle row's turn-end decision
-(a later stage). Settings arrive in `SessionSettings`; every collaborator (the log, the writers, the envelope builder) is
+At each result the reply is shaped by the pyramid (`parse_pyramid`, then `finalize_pyramid`), written down as `voice.result`,
+posted to Lupin through `post_reply` and its answer written down as `voice.posted` (phase 4, Section D). What is not built
+here: the idle row's turn-end decision (a later stage). Settings arrive in `SessionSettings`; every collaborator (the log, the writers, the envelope builder) is
 handed in through `SessionCollaborators`, so this module imports nothing from lupin and reads no file of settings.
 Standard library only.
 """
@@ -14,16 +15,19 @@ import asyncio
 import json
 import os
 import signal
+import sys
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, reported_model
+from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import build_block
+from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, discard_partial_line
+from uhw_kernel.redaction import redact
 
 LINE_LIMIT          = 2 ** 24      # tool-output frames blow past asyncio's 64 KiB default line limit; spec: 16 MiB
 STOP_TERM_SECONDS   = 10           # `persona stop`: close stdin, SIGTERM after this long, SIGKILL after STOP_KILL_SECONDS more
@@ -36,6 +40,7 @@ DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
 DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
 DISPOSITION_DEFERRED = "deferred"     # the launch is refused or silent: the message is kept until `allow_launch()`
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
+POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
 @dataclass
@@ -70,14 +75,26 @@ class PressureSettings:
 
 
 @dataclass( frozen=True )
+class VoiceOutSettings:
+    """The three arguments of `pyramid.finalize_pyramid` the kernel's start resolves (voice-out spec, Sections 4 and 5; row 216, ruling 14)."""
+    lupin_root                 : str | None    # `LUPIN_ROOT`, under which `io/tmp` and `io/write-ups` hold the documents
+    documents_enabled          : bool          # what `kernel voice out documents` resolved to at the start
+    spill_threshold_characters : int           # `kernel voice out abstract spill characters`
+
+
+VOICE_OUT_DOCUMENTS_OFF = VoiceOutSettings( None, False, 1 )      # no document is written and nothing spills
+
+
+@dataclass( frozen=True )
 class SessionSettings:
-    """What the session reads from the kernel's settings and the manifest; no value has a default here."""
+    """What the session reads from the kernel's settings and the manifest; no value has a default here but `voice_out`, whose None is documents off."""
     held_turn_seconds       : int           # `kernel watch held turn seconds`
     held_turn_action        : str           # the manifest's `watch.held_turn_action`: advise | interrupt
     interrupt_exit_seconds  : int           # `kernel interrupt exit seconds`
     launch_opening_seconds  : int           # `kernel launch opening seconds`
     stderr_lines_per_minute : int           # `kernel log stderr lines per minute`
     pressure                : PressureSettings
+    voice_out               : VoiceOutSettings | None = None
 
 
 @dataclass
@@ -102,6 +119,9 @@ class SessionCollaborators:
     read_kills_at_engine_end: optional `( process )`, called the instant that engine process has ended: reads its scope's
                         `memory.events` once, by path, and tells a rise no other reader told (host capacity spec, row 206)
     is_kill_told:       optional `( process ) -> bool`, whether a memory kill of that process's launch has been told
+    post_reply:         optional `async ( message, abstract ) -> ( status, reply )`, the reply's post to Lupin with the URL, the key,
+                        the owner's address, the persona's sender and the time limit bound in (`notifications.build_reply_poster`);
+                        None posts nothing and writes no `voice.posted`
     """
     log                      : object
     clock                    : object
@@ -118,6 +138,7 @@ class SessionCollaborators:
     request_respin           : object = None
     read_kills_at_engine_end : object = None
     is_kill_told             : object = None
+    post_reply               : object = None
 
 
 def compute_occupancy( usage ):
@@ -586,7 +607,7 @@ class Session:
         self.launch_signal.set()
 
     async def handle_result( self, event ):
-        """The result frame: log nothing more (the pyramid and the post are phase 4), go idle, and write the queue as the next turn."""
+        """The result frame: the reply shaped, written down and posted (`voice_out`), then idle, and the queue written as the next turn."""
         self.last_result_frame = True
         self.in_flight = []
         self.open_calls.clear()
@@ -596,9 +617,51 @@ class Session:
             self.unmeasured_noted = True
             await self.record( launch_outcome.PRESSURE_UNMEASURED, { "turn_id": self.turn_id } )
         if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
-        if self.state == SessionState.interrupting: return                        # the process is about to exit
+        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
+        if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
         if self.collab.inbox.queue: await self.write_next_turn()
+
+    # ------------------------------------------------------------------ voice out
+
+    def finalize_reply( self, reply ):
+        """
+        Requires: reply is a ResponsePyramid from `parse_pyramid`
+        Ensures : ( the pyramid after `finalize_pyramid` under the session's `voice_out`, the abstract's length after `redact()`
+                  and before the spill ); a document that cannot be written leaves the reply as documents off would, its cause
+                  on standard error
+        """
+        voice          = self.settings.voice_out if self.settings.voice_out is not None else VOICE_OUT_DOCUMENTS_OFF
+        abstract_chars = len( redact( reply.abstract ) ) if reply.abstract is not None else 0
+        today          = datetime.fromtimestamp( self.collab.clock.time(), self.collab.zone ).date()
+        kept           = ( reply.abstract, reply.document, reply.document_mode )
+        try:
+            return pyramid.finalize_pyramid( reply, self.identity.persona_id, voice.lupin_root, voice.documents_enabled,
+                                             voice.spill_threshold_characters, today ), abstract_chars
+        except OSError as error:                                                  # the start checked the folders; one vanished since
+            print( f"{self.identity.name}: the reply's document was not written: {type( error ).__name__}: {error}", file=sys.stderr )
+            reply.abstract, reply.document, reply.document_mode = kept
+            return pyramid.finalize_pyramid( reply, self.identity.persona_id, None, False, 1, today ), abstract_chars
+
+    async def voice_out( self, text ):
+        """
+        Requires: text is the result's final response, or an empty text
+        Ensures : the reply repaired and finalized; one `voice.result`; then, when `post_reply` is set, one post to Lupin and one
+                  `voice.posted` holding its answer as given. A failed post (no answer, an answer outside 200 to 299, or a
+                  refusal of its fields) raises nothing and is not sent again
+        """
+        reply, abstract_chars = self.finalize_reply( pyramid.parse_pyramid( text ) )
+        rider = self.collab.get_rider is not None and self.collab.get_rider() is not None
+        await self.record( "voice.result", notifications.build_voice_result( reply, self.identity.engine, self.identity.model_requested,
+                                                                             self.identity.persona_id, build_format_rules_version(), rider, abstract_chars ) )
+        if self.collab.post_reply is None: return
+        message, abstract = notifications.build_spoken_message( reply ), notifications.build_posted_abstract( reply )
+        try:
+            status, answer = await self.collab.post_reply( message, abstract )
+        except Exception as error:                                                # a post never ends the session
+            print( f"{self.identity.name}: the reply was not posted: {type( error ).__name__}: {error}", file=sys.stderr )
+            status, answer = None, None
+        await self.record( "voice.posted", notifications.build_voice_posted( status, answer, message, abstract, reply.document_mode ) )
 
     # ------------------------------------------------------------------ the model's name and pressure
 
