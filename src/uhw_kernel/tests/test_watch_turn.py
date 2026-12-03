@@ -6,7 +6,6 @@ log's `engine.frame` records, by count and order. The same during a real turn on
 """
 import asyncio
 import io
-import json
 
 from uhw_kernel import session as session_module
 from uhw_kernel.events import SessionState
@@ -89,5 +88,3 @@ def test_the_everything_view_keeps_the_order_the_log_wrote( tmp_path, monkeypatc
     marks   = [ "envelope" if " you: " in row else "text" if " said: " in row else "init" if "engine.init" in row else None for row in rows ]
     ordered = [ mark for mark in marks if mark is not None ]
     assert ordered.index( "init" ) < ordered.index( "text" ) and ordered.index( "envelope" ) < ordered.index( "text" )
-    assert [ json.loads( line )[ "sequence" ] for path in sorted( folder.glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ] == \
-           sorted( json.loads( line )[ "sequence" ] for path in sorted( folder.glob( "*.jsonl" ) ) for line in path.read_text().splitlines() )

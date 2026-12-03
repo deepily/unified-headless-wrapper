@@ -49,7 +49,7 @@ from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_
                                     read_lupin_root )
 from uhw_kernel.outbound_rules import resolve_documents
 from uhw_kernel.pyramid import DOCUMENT_FOLDERS
-from uhw_kernel.session import PressureSettings, SessionSettings
+from uhw_kernel.session import PressureSettings, SessionSettings, VoiceOutSettings
 from uhw_kernel.session_log import LogSettings, SessionLog
 from uhw_kernel.settings_digest import compute_settings_digest
 
@@ -97,6 +97,7 @@ class RuntimeSettings:
     stderr_lines_per_minute    : int
     context_windows            : dict
     context_pressure           : object
+    voice_out                  : VoiceOutSettings
 
     def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
         """
@@ -105,14 +106,15 @@ class RuntimeSettings:
               `pressure.respin_ratio` (or None) and `pressure.compaction_action`
 
         Ensures:
-            - returns the SessionSettings of one persona: the kernel's four numbers and context pressure, the manifest's four words
+            - returns the SessionSettings of one persona: the kernel's four numbers and context pressure, the manifest's four words,
+              and the documents settings the start resolved (`voice_out`)
         """
         pressure = PressureSettings( self.context_windows, self.context_pressure.class_boundary_tokens,
                                      self.context_pressure.notice_ratio, self.context_pressure.respin_ratio,
                                      self.context_pressure.compaction_drop_fraction, pressure_action, respin_ratio_override,
                                      compaction_action )
         return SessionSettings( self.held_turn_seconds, held_turn_action, self.interrupt_exit_seconds, self.launch_opening_seconds,
-                                self.stderr_lines_per_minute, pressure )
+                                self.stderr_lines_per_minute, pressure, self.voice_out )
 
     def build_stop_sequence( self ):
         """Ensures: a StopSequence on `kernel stop drain seconds` and `kernel stop grace seconds`."""
@@ -139,6 +141,16 @@ class DocumentsSettings:
     def are_written( self ):
         """Ensures: True when documents are written to files this run: `finalize_pyramid`'s `documents_enabled`."""
         return self.mode == "write"
+
+    def build_voice_out( self, root ):
+        """
+        Requires:
+            - root is the Lupin root, as `read_lupin_root` returned it
+
+        Ensures:
+            - returns the session's VoiceOutSettings: the root, whether documents are written this run, the spill threshold
+        """
+        return VoiceOutSettings( root, self.are_written(), self.spill_characters )
 
 
 def check_documents_folders( root, can_write=os.access ):
@@ -267,12 +279,13 @@ def detect_privileged_account( run=subprocess.run, group_names=None ):
         return False
 
 
-def map_runtime_settings( values, admission, context_windows, context_pressure, total_memory_bytes ):
+def map_runtime_settings( values, admission, context_windows, context_pressure, total_memory_bytes, voice_out ):
     """
     Requires:
         - values is what `read_kernel_settings` returned; admission an AdmissionConfiguration (reserve ratio and floor,
           the three memory settings); context_windows and context_pressure what the tables' loaders returned
         - total_memory_bytes is the host's, from `read_total_memory_bytes`
+        - voice_out is the VoiceOutSettings the documents start check resolved
 
     Ensures:
         - returns the RuntimeSettings; `HostConfig` takes four sources: the admission's reserve ratio and floor, the memory
@@ -288,7 +301,7 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
                             values[ "kernel crash loop count" ], values[ "kernel crash loop minutes" ],
                             values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
                             values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
-                            values[ "kernel log stderr lines per minute" ], context_windows, context_pressure )
+                            values[ "kernel log stderr lines per minute" ], context_windows, context_pressure, voice_out )
 
 
 def build_settings_reader( environment, root, words, reset_singleton=False ):
@@ -374,7 +387,8 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     if privileged and requires_every_safeguard( values[ "kernel host class" ] ):
         raise StartRefused( "the kernel's account has passwordless sudo or is in the docker group, and a production host starts "
                             "only on an unprivileged account" )
-    runtime = map_runtime_settings( values, reader.configuration, context_windows, context_pressure, read_total_memory_bytes( memory_path ) )
+    runtime = map_runtime_settings( values, reader.configuration, context_windows, context_pressure, read_total_memory_bytes( memory_path ),
+                                    documents.build_voice_out( root ) )
     return StartState( root, get_settings_block( words ), manager, pairs, values, reader, account_settings, connection, owner_address,
                        approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, documents, key )
 
