@@ -10,6 +10,7 @@ import types
 from pathlib import Path
 
 LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
+ACCOUNT_VARIABLES = ( "LUPIN_TEST_EMAIL", "LUPIN_TEST_PASSWORD" )   # the test account (row 216, ruling 1; probe 6)
 BLOCK_WORD     = "Lupin:+Testing"
 LAUNCH_VALUE   = f"config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id={BLOCK_WORD}"
 OWNER_ADDRESS  = "owner@example.org"
@@ -111,3 +112,26 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
 def build_check_arguments():
     """Ensures: the keyword arguments that keep `run_start_checks` off the real `sudo` and the real singleton."""
     return { "run": lambda *arguments, **keywords: types.SimpleNamespace( returncode=1 ), "group_names": [ "users" ], "reset_singleton": True }
+
+
+def does_mention_account( value, environment=None ):
+    """
+    Requires:
+        - value is any object a failed comparison holds on one side; environment maps variable names to values, None reads `os.environ`
+
+    Ensures:
+        - True when the text or the repr of value holds the test account's address or password, as written or as a repr escapes it,
+          so that a plain string derived from either (`.strip()`, a slice, a value read back, a dict holding it) is caught by its
+          content and not by its type (review of 0ba20f3, finding 1)
+        - True when value's repr cannot be made, so an object that cannot be inspected is withheld rather than printed
+        - False when neither variable is set, or when neither value appears
+    """
+    environment = os.environ if environment is None else environment
+    account     = [ environment.get( name, "" ).strip() for name in ACCOUNT_VARIABLES ]
+    account     = [ text for text in account if text ]
+    if not account: return False
+    try:
+        texts = ( str( value ), repr( value ) )
+    except Exception:
+        return True
+    return any( text in shown or repr( text )[ 1:-1 ] in shown for text in account for shown in texts )

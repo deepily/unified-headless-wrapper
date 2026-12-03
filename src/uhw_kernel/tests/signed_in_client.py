@@ -48,11 +48,10 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.outbound_rules import decide_rerun
-from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, add_missing_settings, read_real_settings, replace_setting
+from uhw_kernel.tests.start_support import ACCOUNT_VARIABLES, LAUNCH_VALUE, LUPIN_CHECKOUT, add_missing_settings, read_real_settings, replace_setting
 from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, run_command
 
 TEST_SERVER_URL       = "http://localhost:8000"         # the destructive-test server; port 7999 is never reached from here
-ACCOUNT_VARIABLES     = ( "LUPIN_TEST_EMAIL", "LUPIN_TEST_PASSWORD" )
 REAL_KEY_FILE         = "~/.lupin/notification-api.key"
 HEALTH_WAIT_SECONDS   = 90
 REQUEST_SECONDS       = 15
@@ -156,7 +155,7 @@ def is_connection_failure( error ):
     """Ensures: True when the error, or any error it was raised from, is a refused or reset connection (ruling 2)."""
     while error is not None:
         if isinstance( error, ( ServerConnectionLost, *CONNECTION_ERRORS ) ): return True
-        error = error.__cause__ or error.__context__
+        error = error.__cause__                                       # only an error raised from a connection failure; one raised while handling it stands (review of e611966, finding 2)
     return False
 
 
@@ -495,6 +494,7 @@ def run_test_account_kernel( work, edits=None ):
 
     Ensures:
         - not run when either test account variable is unset, or when port 8000 does not answer `/health` (rulings 1 and 2)
+        - each call builds its copy in a new folder under work, so ruling 2's rerun never meets the first attempt's copy or tap file
         - the kernel's own folder is `<kernel home>/.lupin/kernel` under a short temporary folder of its own (a Unix socket's
           path is limited to 107 bytes, which pytest's `tmp_path` overruns), never the host's; `LUPIN_KERNEL_SOCKET` names its
           socket, for the kernel and for `lupin …` commands run in this process, until the kernel is stopped
@@ -508,7 +508,7 @@ def run_test_account_kernel( work, edits=None ):
     """
     email, password = read_test_account()
     wait_for_health()
-    work  = Path( work )
+    work  = Path( work ) / secrets.token_hex( 3 )                    # each attempt on a folder of its own, so a rerun starts clean (review of 3d736af, finding A)
     built = build_test_account_root( work, email, edits )
     kernel_home      = tempfile.mkdtemp( prefix="uhw-kernel-" )
     kernel_directory = Path( kernel_home ) / ".lupin" / "kernel"
