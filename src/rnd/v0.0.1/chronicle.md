@@ -1348,3 +1348,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Later the same evening (rows 222 and 224).** The builder began the outbound part on Rick's word and asked one thing, the name of the timeout on the kernel's posts; it was ruled in one click on the pattern of the start's timeout. The probe on which the first ruling of the evening rests was then run and went no further than its first line: the test account that both hosts export is refused at the sign-in by both of the test VM's servers. The ruling had said nothing need be made; on this host something must. Two attempts were made and no third, because the sign-in locks accounts.
 
 **Last of the evening (row 219).** A second pair for the test account was added and refused like the first, by a wrong-credentials answer and not a lockout; three accounts are now refused by that one server, and the question went to the development server as a ticket. Rick put it aside and confirmed the six details the evening's main amendment had set without a click, six for six. One of the six options had claimed that the service manager never retries exit code 78; it was checked in the lifecycle spec and the unit file after the click, and held. It should have been checked before.
+
+## 2026-12-02 · Row 217, the WebSocket client and the reconnect bounds → the kernel copies lupin's listener; Rick supplies the option nobody offered
+
+**Asked.** Rick: take on the two decisions the review added to the part of phase 4 in which Lupin speaks to the kernel.
+
+**Read.** The reviewed plan's two open decisions; lupin's listener class, its constants, and the wait lupin keeps after a managed restart. This repository at `7d203fe`; lupin's deployed tree at `82493c4c0e`.
+
+**Found.** The review had asked whether the kernel's socket should be built on a third-party package or written by hand, and the narrative repeated the two. Rick asked why nobody proposed to reuse the listener that has given lupin's agents their sockets since June. It is built on that same package, already reconnects with the figures the review wanted, and has the hook the kernel's catch-up needs. Read line by line afterwards, it also prints its sign-in token at every connect.
+
+**Ruled.** The kernel copies lupin's listener, changed in three places only (its imports; no limit of attempts; no printed credential), and deletes the copy for an import when the kernel moves into lupin. Its reconnect figures stand as lupin has them; the spec's ceiling of 30 seconds becomes 10. Lupin is asked to stop printing the token.
+
+**Written.** The narrative; the Phase 1 spec's amendment; the reviewed plan's two ruled lines; the status page (rows 225 and 226); the countdown; the transcript.
+
+**Process.** A review stage named "usability and reuse" could not index a tree outside lupin and said so in its handoff; planning read that note and still did not look for what to reuse. The check that would have found it is one question, asked before any option is written: what does lupin already have that does this?
