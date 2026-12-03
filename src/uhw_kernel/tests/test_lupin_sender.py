@@ -157,8 +157,23 @@ def test_an_answer_whose_body_is_not_json_keeps_its_status_and_gives_no_reply():
     assert send_request( ADDRESS, HEADERS, "POST", 3, open_url=opener_giving( build_http_error( 500, b"<html>" ) ) ) == ( 500, None )
 
 
-def test_a_non_2xx_whose_body_cannot_be_read_keeps_its_status():
-    error = urllib.error.HTTPError( ADDRESS, 502, "bad gateway", {}, None )
+class UnreadableBody( io.RawIOBase ):
+    """A body whose read raises, as one cut or reset mid-read does."""
+
+    def __init__( self, failure ):
+        self.failure = failure
+
+    def readable( self ): return True
+
+    def read( self, *arguments ):
+        raise self.failure
+
+    readinto = read
+
+
+@pytest.mark.parametrize( "failure", [ http.client.IncompleteRead( b"{" ), ConnectionResetError() ] )
+def test_a_non_2xx_whose_body_cannot_be_read_keeps_its_status( failure ):
+    error = urllib.error.HTTPError( ADDRESS, 502, "bad gateway", {}, UnreadableBody( failure ) )
     assert send_request( ADDRESS, HEADERS, "POST", 3, open_url=opener_giving( error ) ) == ( 502, None )
 
 
