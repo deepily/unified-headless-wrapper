@@ -30,11 +30,13 @@ import functools
 import json
 import os
 import secrets
+import shutil
 import signal
 import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -438,6 +440,7 @@ def build_test_account_root( work, email, edits=None ):
 KERNEL_START_SECONDS = 60
 KERNEL_STOP_SECONDS  = 30
 FRAMES_READ_FILE     = "frames-read.jsonl"
+SOCKET_VARIABLE      = "LUPIN_KERNEL_SOCKET"
 
 # The kernel's own start, with one tap: each frame handed to the engine adapter's `parse_frame` (its only caller is the session's
 # `handle_frame`) is appended to a file first, as the fakes' test of the same clause records it in process (`test_watch_turn.py`).
@@ -445,11 +448,20 @@ FRAMES_READ_FILE     = "frames-read.jsonl"
 # One more test-only change: the persona host cuts each persona's worktree from lupin's checkout (`sys.argv[ 2 ]`), as it does for
 # the earlier test VM tests whose kernel runs with `LUPIN_ROOT` on that checkout, and not from the copy's root, which is no git
 # checkout (seat 3's report, fault 1). The copy still holds the settings and the documents. No `git init` is run anywhere.
+# And the kernel's own folder (socket, registry, personas, its log) is `<sys.argv[ 3 ]>/.lupin/kernel`, a home of the test's own,
+# never the host's `~/.lupin/kernel` (seat 2's review of e611966, finding 3). Everything else the start reads under the home (the
+# credential files, the engine's sign-in, the key) stays the host's.
 KERNEL_LAUNCH = """
 import json, sys
 from pathlib import Path
 from uhw_kernel.engines import jetski_family as adapter
-from uhw_kernel import persona_host
+from uhw_kernel import persona_host, kernel_service
+from uhw_kernel import __main__ as start
+kernel_home, find_directory, write_started = sys.argv[ 3 ], kernel_service.get_kernel_directory, start.write_started
+kernel_service.get_kernel_directory = lambda home: find_directory( kernel_home )
+async def write_started_in_kernel_home( state, home, *arguments, **keywords ):
+    return await write_started( state, kernel_home, *arguments, **keywords )
+start.write_started = write_started_in_kernel_home
 original, tap = adapter.parse_frame, open( sys.argv[ 1 ], "a", encoding="utf-8", buffering=1 )
 def parse_frame( frame ):
     tap.write( json.dumps( frame ) + "\\n" )
@@ -483,22 +495,50 @@ def run_test_account_kernel( work, edits=None ):
 
     Ensures:
         - not run when either test account variable is unset, or when port 8000 does not answer `/health` (rulings 1 and 2)
-        - fails when a kernel already answers on the socket, so the test never fights a running one
-        - yields { "process", "root", "email", "password", "environment", "output", "frames_read" } once `lupin kernel status`
-          answers: `root` is the copy's Lupin root (documents land under its `io/tmp` and `io/write-ups`), `output` the file
-          holding the kernel's standard output and error, `frames_read` the tap's file (`read_frames_read`)
-        - stops the kernel with SIGTERM afterwards, killing it after KERNEL_STOP_SECONDS
+        - the kernel's own folder is `<kernel home>/.lupin/kernel` under a short temporary folder of its own (a Unix socket's
+          path is limited to 107 bytes, which pytest's `tmp_path` overruns), never the host's; `LUPIN_KERNEL_SOCKET` names its
+          socket, for the kernel and for `lupin …` commands run in this process, until the kernel is stopped
+        - fails when a kernel already answers on that socket, so the test never fights a running one
+        - yields { "process", "root", "email", "password", "environment", "output", "frames_read", "kernel_directory" } once
+          `lupin kernel status` answers: `root` is the copy's Lupin root (documents land under its `io/tmp` and `io/write-ups`),
+          `output` the file holding the kernel's standard output and error, `frames_read` the tap's file (`read_frames_read`),
+          `kernel_directory` the kernel's own folder
+        - stops the kernel with SIGTERM afterwards, killing it after KERNEL_STOP_SECONDS; restores `LUPIN_KERNEL_SOCKET`; removes
+          the kernel's home
     """
     email, password = read_test_account()
     wait_for_health()
     work  = Path( work )
     built = build_test_account_root( work, email, edits )
+    kernel_home      = tempfile.mkdtemp( prefix="uhw-kernel-" )
+    kernel_directory = Path( kernel_home ) / ".lupin" / "kernel"
+    held_socket      = os.environ.get( SOCKET_VARIABLE )
+    os.environ[ SOCKET_VARIABLE ] = str( kernel_directory / "kernel.sock" )
+    try:
+        with start_kernel( work, built, kernel_home ) as kernel:
+            yield { **kernel, "email": email, "password": password, "kernel_directory": kernel_directory }
+    finally:
+        if held_socket is None: os.environ.pop( SOCKET_VARIABLE, None )
+        else:                   os.environ[ SOCKET_VARIABLE ] = held_socket
+        shutil.rmtree( kernel_home, ignore_errors=True )
+
+
+@contextlib.contextmanager
+def start_kernel( work, built, kernel_home ):
+    """
+    Requires:
+        - built is `build_test_account_root`'s answer; kernel_home the kernel's own home; `LUPIN_KERNEL_SOCKET` already names its socket
+
+    Ensures:
+        - yields { "process", "root", "environment", "output", "frames_read" } of a kernel serving on that socket, and stops it
+    """
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
     environment.update( built[ "environment" ], PYTHONPATH=SOURCE_ROOT )
+    environment[ SOCKET_VARIABLE ] = os.environ[ SOCKET_VARIABLE ]
     output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
-    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), LUPIN_CHECKOUT ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
+    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), LUPIN_CHECKOUT, kernel_home ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
     deadline = time.monotonic() + KERNEL_START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
         if process.poll() is not None:
@@ -509,8 +549,7 @@ def run_test_account_kernel( work, edits=None ):
             pytest.fail( f"`lupin kernel status` did not answer within {KERNEL_START_SECONDS} seconds" )
         time.sleep( 0.5 )
     try:
-        yield { "process": process, "root": built[ "root" ], "email": email, "password": password, "environment": built[ "environment" ],
-                "output": output, "frames_read": frames_read }
+        yield { "process": process, "root": built[ "root" ], "environment": built[ "environment" ], "output": output, "frames_read": frames_read }
     finally:
         process.send_signal( signal.SIGTERM )
         try:

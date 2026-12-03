@@ -29,7 +29,7 @@ from uhw_kernel.log import mapper
 from uhw_kernel.redaction import redact
 from uhw_kernel.tests.signed_in_client import ( ServerConnectionLost, SignedInClient, read_frames_read, read_notification,
                                                 run_test_account_kernel, run_with_one_rerun, test_account_kernel )
-from uhw_kernel.tests.test_kernel_testvm import KERNEL_HOME, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
+from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
 
 pytestmark = pytest.mark.testvm
 
@@ -54,8 +54,9 @@ SPILL_PROMPT    = ( "Use no tool and write no document block. Reply with exactly
 
 
 def get_log_directory( row ):
-    """Ensures: the persona's log folder, as its row names it or under the kernel's home."""
-    return Path( row[ "log_dir" ] or KERNEL_HOME / "personas" / row[ "persona_id" ] / "log" )
+    """Ensures: the persona's log folder, as its row names it (under the test kernel's own folder, never the host's)."""
+    assert row[ "log_dir" ], row
+    return Path( row[ "log_dir" ] )
 
 
 def send_and_wait_for_turn( row, text ):
