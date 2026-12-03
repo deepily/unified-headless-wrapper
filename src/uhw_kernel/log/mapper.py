@@ -1,5 +1,5 @@
 """
-Kernel log record -> display block. Pure, standard library only.
+Kernel log record -> display block. Pure: the standard library and the kernel's own `outbound_rules` only.
 
 One envelope in, one block or nothing out (console spec, Section 3; log spec, Section 8.3).
 The caller owns the bounded call_id -> tool index. A kernel block has role "kernel",
@@ -8,12 +8,15 @@ kind "kernel", a name equal to the record's kind, and a level.
 
 import json
 
+from uhw_kernel import outbound_rules
+
 ALERT  = "alert"
 NOTICE = "notice"
 INFO   = "info"
 
 # Closed: Console-1 fails on a level for a kind outside the log catalogue.
 # A value is a level, or a function of the record's data that answers a level or None.
+# `voice.posted` and `advice.undelivered` take their levels from outbound_rules (row 216, rulings 10 and 11).
 
 
 def _level_of_pressure( data ):
@@ -75,6 +78,8 @@ LEVELS = {
     "ask.opened"              : NOTICE,
     "ask.answered"            : NOTICE,
     "voice.result"            : _level_of_voice_result,
+    "voice.posted"            : outbound_rules.get_level_of_voice_posted,
+    "advice.undelivered"      : outbound_rules.LEVEL_OF_ADVICE_UNDELIVERED,
     "session.spawned"         : INFO,
     "session.state"           : INFO,
     "session.stopped"         : INFO,
