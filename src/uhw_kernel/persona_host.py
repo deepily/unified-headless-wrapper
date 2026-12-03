@@ -413,8 +413,11 @@ class PersonaHost:
                  rules.get( "compaction_action", "none" ) )
 
     def post_alert_of( self, row ):
-        """Ensures: a function of one sentence that hands the human an `alert` card naming the persona."""
-        return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert", "persona_id": row.persona_id } )
+        """
+        Ensures: a function of one sentence that hands the human an `alert` card: the card's three fields and no other (D4); the
+                 sentence itself names the persona, so the card carries no `persona_id`, which `card_post.build_card_query` refuses.
+        """
+        return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert" } )
 
     def write_block( self, manager_id, block, wakes ):
         """Ensures: a `kernel` block is queued in the manager's inbox from a task of its own (its session is woken first when `wakes`); a manager with no session and not woken waits for its next wake. A fault is written as `advice.undelivered` and goes no further."""

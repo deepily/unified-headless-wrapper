@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 from uhw_kernel import kernel_service
+from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.kernel_service import ( ServiceRefused, apply_start_plan, claim_socket, prepare_service, probe_kernel, read_previous_run,
                                         serve_kernel )
 from uhw_kernel.lifecycle import DescriptorStore
@@ -23,9 +24,10 @@ from uhw_kernel.tests.test_api import FakeReader
 
 def build_state():
     runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
-    return types.SimpleNamespace( runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
+    pending = []
+    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10 },
-                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=[], pairs={}, root="/lupin" )
+                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={}, root="/lupin" )
 
 
 def build_fields():
@@ -213,3 +215,30 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and order[ 2: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text
+
+
+def test_the_serve_step_posts_the_cards_queued_before_it_once_and_the_list_then_stays_empty():
+    """Card-2 on the fakes (row 216, ruling 12): `state.pending_cards` is posted as the serve step begins; unset, nothing posts."""
+    for timeout_seconds, expected_posts in ( ( 5, 1 ), ( None, 0 ) ):
+        home  = tempfile.mkdtemp()
+        store, sent = build_store()
+        state = build_state()
+        posted = []
+
+        async def door( address, headers, method, timeout ):
+            posted.append( ( method, timeout ) )
+            return 200, { "status": "queued", "delivered": True }
+        state.card_poster.send = door
+        state.card_poster.post_card( { "message": "AGY's sign-in has lapsed.", "priority": "urgent", "type": "alert" } )
+        context = prepare_service( state, home, store=store )
+
+        async def scenario():
+            task = asyncio.create_task( serve_kernel( state, build_fields(), context, home, sender_timeout_seconds=timeout_seconds ) )
+            while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+            os.kill( os.getpid(), signal.SIGUSR1 )
+            await asyncio.wait_for( task, 10 )
+
+        asyncio.run( scenario() )
+        assert len( posted ) == expected_posts, timeout_seconds
+        assert len( state.pending_cards ) == 1 - expected_posts, timeout_seconds
+        if expected_posts: assert posted == [ ( "POST", 5 ) ]

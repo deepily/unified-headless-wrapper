@@ -30,6 +30,7 @@ from pathlib import Path
 
 from uhw_kernel.capacity import HostConfig, build_slice_command
 from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
+from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.config.configuration_manager import ConfigurationManager
 from uhw_kernel.config.configuration_reread import AdmissionConfigurationReader
 from uhw_kernel.config.configuration_splainer import build_refusal_text
@@ -136,6 +137,7 @@ class StartState:
     key                 : str = field( repr=False, default="" )
     monitor             : object = None
     pending_cards       : list = field( default_factory=list )
+    card_poster         : object = None
 
     def build_started_fields( self, home ):
         """
@@ -328,15 +330,17 @@ def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep
         - state is what `run_start_checks` returned; run, clock and sleep are the meter's process, clock and sleep
 
     Ensures:
-        - sets `state.monitor` (the AccountMonitor the meter task polls) and fills `state.pending_cards` with the cards the
-          monitor wanted posted (the notification client of phase 4 posts them)
+        - sets `state.card_poster`, the kernel's one card writer, and `state.monitor` (the AccountMonitor the meter task polls),
+          whose cards go to that writer: before the serve step they wait on `state.pending_cards`, which the serve step posts
+          (row 216, ruling 12)
         - returns the records to write, in order, to the kernel's log
     """
     records = []
     write   = lambda kind, data: records.append( ( kind, data ) )
     timings = state.account_settings.timings
+    state.card_poster = CardPoster( state.connection.url, state.owner_address, state.key, state.pending_cards )
     state.monitor = AccountMonitor( EngineAccount(), timings.meter_seconds, timings.login_remind_hours, socket.gethostname(), os.path.basename( home.rstrip( "/" ) ) or "kernel",
-                                    write, state.pending_cards.append, run=run, clock=clock, sleep=sleep )
+                                    write, state.card_poster.post_card, run=run, clock=clock, sleep=sleep )
     fix_token_modes( home, write )
     apply_overage_setting( home, state.admission_reader.configuration.overage, write )
     state.monitor.poll()

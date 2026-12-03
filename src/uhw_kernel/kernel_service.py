@@ -220,14 +220,19 @@ async def ping_watchdog( store, stop ):
         with contextlib.suppress( asyncio.TimeoutError ): await asyncio.wait_for( stop.wait(), timeout=microseconds / 2_000_000 )
 
 
-async def serve_kernel( state, fields, context, home, notify_ready=None, host=None ):
+async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
     """
     Section 5, steps 5, 9 and the stops of Section 4.
 
     Requires:
         - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test); `host` is
           the PersonaHost, built here from the start's own figures when not given (a test passes one on fakes)
+        - `state.card_poster` is the kernel's one card writer (`card_poster.CardPoster`); sender_timeout_seconds is the shared sender's
+          time limit, None while planning has not named its setting (the plan's "Lupin's side", row 5)
     Ensures:
+        - as the serve step begins, the cards queued before it (`state.pending_cards`) are posted once and every later card goes
+          straight to the post (row 216, ruling 12); with sender_timeout_seconds None nothing posts and the cards stay queued
+        - the posts under way are awaited before the kernel's log is closed
         - the API is on the socket at mode 0600 and the state is `ready` before `READY=1` is sent
         - an API server that ends on its own writes `kernel.stopping { reason: crashed }`, flushes the registry, removes the socket and raises
           its error (or a RuntimeError), so the process exits 1 and the unit restarts it
@@ -237,7 +242,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     log = SessionLog( context.log_directory, None, state.runtime.log_settings )
     await log.start()
     write      = lambda kind, data: log.append( kind, data )
-    host       = PersonaHost( state, context, home, write, state.pending_cards.append, kernel_version=fields[ "version" ] ) if host is None else host
+    state.card_poster.begin_serving( write, sender_timeout_seconds )
+    host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ] ) if host is None else host
     services   = build_services( state, fields, context, write, host )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
@@ -275,6 +281,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     except Exception as error:
         failure = error
     for helper in helpers: await helper
+    await state.card_poster.wait_for_posts()
     context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
     if reason == "stop":
