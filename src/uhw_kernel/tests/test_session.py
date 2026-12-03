@@ -76,7 +76,7 @@ class Harness:
         line = self.build_launch_line( conversation_id )
         return Launch( line, line, {} )
 
-    def post_card( self, card ):
+    def post_card( self, card, **context ):
         if self.fail_card: raise RuntimeError( "400: type info refused" )
         self.cards.append( card )
 

@@ -164,7 +164,9 @@ def advise_manager( persona, level, word, body, *, hhmmss, write_block, post_car
     Requires: `persona` has `persona_id` and `manager_id` (None for a persona with no manager);
               `write_block( manager_id, block, wakes )` queues a block that is not urgent in that manager's inbox,
               and asks for a hibernated manager's wake only when `wakes` is true;
-              `post_card( card )` posts one card to the human;
+              `post_card( card, *, persona_id, level, word )` posts one card to the human; the three keywords are the
+              persona's id, the level and the word, which a writer that posts later (`card_poster.CardPoster`) writes into its
+              own `advice.undelivered` when the card is not delivered;
               `write_record( name, fields )` writes one record to the kernel's log.
     Ensures:  one block to the manager when there is one, waking it only for an alert; one card to the human
               every time; nothing is written above the manager; each writer is tried on its own, a failure of
@@ -182,8 +184,8 @@ def advise_manager( persona, level, word, body, *, hhmmss, write_block, post_car
         except Exception as error:
             write_record( UNDELIVERED, build_undelivered_fields( persona.persona_id, level, word, "block", error ) )
     try:
-        post_card( card )
-    except Exception as error:
+        post_card( card, persona_id=persona.persona_id, level=level, word=word )
+    except Exception as error:                                               # a writer that fails at once (the card poster never does)
         write_record( UNDELIVERED, build_undelivered_fields( persona.persona_id, level, word, "card", error ) )
     return told
 

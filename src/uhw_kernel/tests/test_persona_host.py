@@ -106,7 +106,7 @@ class Kit:
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1 ) )
         ( tmp_path / "manifests" ).mkdir()
-        self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), self.cards.append, zone=zone,
+        self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), lambda card, **context: self.cards.append( card ), zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
                                           read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,

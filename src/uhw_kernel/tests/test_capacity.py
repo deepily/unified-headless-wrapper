@@ -44,7 +44,7 @@ class Sink:
     def write_block( self, manager_id, block, wakes ):
         self.blocks.append( ( manager_id, block, wakes ) )
 
-    def post_card( self, card ):
+    def post_card( self, card, **context ):
         self.cards.append( card )
 
     def write_record( self, name, fields ):
