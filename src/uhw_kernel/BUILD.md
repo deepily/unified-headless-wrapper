@@ -2,6 +2,14 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-02 19:35 · Phase 4 Section D begun on Rick's word (no gate named)
+
+**Section D is under way.** Rick, by voice card at about 19:20, answered "yes" to "May I start building Section D's code now, with its test VM runs waiting for her owed probes?", and asked for a team. Four seats are building from `984fd19`: seats 1 to 3 implement, and seat 4 reviews the tests. The rows for D7, D5 and E5 (the copy of `turn_end.py`) are in progress. The connected test VM cases wait for probe 6, and Section E waits for its own rulings. No tests have run yet in this step.
+
+### Owed to planning
+
+1. **The shared sender's timeout setting has no name** (the plan's "Lupin's side", row 5, says "the sender's timeout has no name yet"; the row 216 amendment names none). D7 takes the timeout as a required parameter, as `lupin_client.read_approver_accounts` does, so it can be built now. D1 and D4 need a `kernel …` key to read the value from: its name, default and bounds, and whether connect and read get separate timeouts, as Lupin's own client has them.
+
 ## 2026-12-02 18:40 · The builder's reading of row 216's narrative (no gate named; phase 4 not begun)
 
 **What this answers.** Planning's `409cad3` pushed `narratives/2026.12.02-row216-what-must-be-ruled-before-the-outbound-half-of-phase-4.md`: sixteen questions before Section D, each with a recommendation, for Rick to rule. The builder read each recommendation against the code as built at `109e37a`. It agrees with all sixteen. One rests on a premise the code does not bear out (item 1 below), and two would be helped by facts the builder holds (items 2 and 3).
