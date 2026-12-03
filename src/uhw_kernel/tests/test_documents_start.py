@@ -96,6 +96,7 @@ def test_the_folders_pass_only_when_both_exist_and_can_be_written( tmp_path ):
     ( tmp_path / "io/tmp" ).mkdir( parents=True )
     assert check_documents_folders( str( tmp_path ) ) is False                                     # io/write-ups missing
     ( tmp_path / "io/write-ups" ).write_text( "a file, not a folder" )
+    os.chmod( tmp_path / "io/write-ups", 0o755 )                                            # writable and searchable: only the folder test refuses it
     assert check_documents_folders( str( tmp_path ) ) is False
     ( tmp_path / "io/write-ups" ).unlink(); ( tmp_path / "io/write-ups" ).mkdir()
     assert check_documents_folders( str( tmp_path ) ) is True
