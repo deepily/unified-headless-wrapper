@@ -28,7 +28,7 @@ CATALOGUE = (
     "mandates.duplicate_global",
     "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
     "pressure.window_unknown", "memory.sample", "memory.uncapped",
-    "host.memory", "host.pressure", "registry.written",
+    "host.memory", "host.pressure", "registry.written", "advice.undelivered",
 )
 LEVEL_NAMES = ( mapper.ALERT, mapper.NOTICE, mapper.INFO )
 
@@ -68,6 +68,15 @@ def test_levels_of_the_conditional_kinds():
     assert level( "session.exited", { "expected": False } )[ "level" ] == mapper.ALERT
     assert level( "voice.result", { "needs_repair": True } )[ "level" ] == mapper.NOTICE
     assert level( "voice.result", { "needs_repair": False } ) is None
+
+
+def test_the_two_outbound_levels_of_row_216():
+    """Console-1 (row 216, rulings 10 and 11): `voice.posted` is info when answered, a notice when not; `advice.undelivered` a notice."""
+    level = lambda kind, data: mapper.map_record( make_record( kind, data ), {} )[ "level" ]
+    assert level( "voice.posted", { "http_status": 200, "delivered": True } ) == mapper.INFO
+    assert level( "voice.posted", { "http_status": 404 } ) == mapper.NOTICE
+    assert level( "voice.posted", { "http_status": None } ) == mapper.NOTICE
+    assert level( "advice.undelivered", { "error": "user_not_available" } ) == mapper.NOTICE
 
 
 def test_the_two_model_kinds_of_the_amendment_of_2026_11_29():
