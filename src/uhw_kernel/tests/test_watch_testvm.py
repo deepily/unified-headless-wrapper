@@ -11,13 +11,14 @@ row 219, point 4). No GPU is touched; nothing is written under lupin's checkout.
 import io
 import json
 import time
+from pathlib import Path
 
 import pytest
 
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.log import mapper
 from uhw_kernel.tests.signed_in_client import run_with_one_rerun, test_account_kernel   # noqa: F401 (test_account_kernel is a fixture)
-from uhw_kernel.tests.test_kernel_testvm import KERNEL_HOME, TURN_SECONDS, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
+from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
 from uhw_kernel.tests.test_watch_turn import TURN_KINDS
 from uhw_kernel.watch import watch
 
@@ -35,7 +36,8 @@ def run_one_real_turn( persona_id, row, text ):
         - sends text with `lupin persona send` and waits until the persona is idle again with its turn's result frame in the log
         - returns ( the log folder, the envelopes of the turn: every record from the `engine.stdin` that carried text onward )
     """
-    log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log"
+    assert row[ "log_dir" ], row                                     # the test kernel's own folder, never the host's (review of c78675f, finding 6)
+    log_directory = Path( row[ "log_dir" ] )
     before        = len( read_envelopes( log_directory ) )
     code, _, err  = run_command( "persona", "send", persona_id, text, "--json" )
     assert code == 0, err

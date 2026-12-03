@@ -4,13 +4,17 @@ three Lupin settings pointed at a fake, and a home folder holding the credential
 writes under lupin's checkout; lupin's real files are only read, to be copied).
 """
 
+import dataclasses
+import json
 import os
 import re
 import types
+import urllib.parse
 from pathlib import Path
 
-LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
+LUPIN_CHECKOUT    = "/mnt/lupin-data/lupin"
 ACCOUNT_VARIABLES = ( "LUPIN_TEST_EMAIL", "LUPIN_TEST_PASSWORD" )   # the test account (row 216, ruling 1; probe 6)
+WITHHELD          = "<withheld>"
 BLOCK_WORD     = "Lupin:+Testing"
 LAUNCH_VALUE   = f"config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id={BLOCK_WORD}"
 OWNER_ADDRESS  = "owner@example.org"
@@ -114,24 +118,60 @@ def build_check_arguments():
     return { "run": lambda *arguments, **keywords: types.SimpleNamespace( returncode=1 ), "group_names": [ "users" ], "reset_singleton": True }
 
 
+def list_account_spellings( environment=None ):
+    """
+    Requires:
+        - environment maps variable names to values; None reads `os.environ`
+
+    Ensures:
+        - returns every spelling under which the test account's address or password can reach a test's output: as written, as a
+          repr escapes it, as JSON escapes it, and URL-encoded both ways (review of c78675f, finding 2); longest first, no blanks,
+          no repeats; an empty list when neither variable is set
+    """
+    environment = os.environ if environment is None else environment
+    spellings   = set()
+    for name in ACCOUNT_VARIABLES:
+        text = environment.get( name, "" ).strip()
+        if not text: continue
+        spellings.update( ( text, repr( text )[ 1:-1 ], json.dumps( text )[ 1:-1 ], urllib.parse.quote( text, safe="" ), urllib.parse.quote_plus( text ) ) )
+    return sorted( ( spelling for spelling in spellings if spelling ), key=len, reverse=True )
+
+
+def redact_account( text, environment=None ):
+    """
+    Requires:
+        - text is a str; environment as `list_account_spellings` takes it
+
+    Ensures:
+        - returns text with every spelling of the test account replaced by WITHHELD, whatever its letter case (an address is
+          compared without case, and a server may answer it lowercased)
+        - returns text unchanged when neither variable is set
+    """
+    for spelling in list_account_spellings( environment ):
+        text = re.sub( re.escape( spelling ), WITHHELD, text, flags=re.IGNORECASE )
+    return text
+
+
 def does_mention_account( value, environment=None ):
     """
     Requires:
         - value is any object a failed comparison holds on one side; environment maps variable names to values, None reads `os.environ`
 
     Ensures:
-        - True when the text or the repr of value holds the test account's address or password, as written or as a repr escapes it,
-          so that a plain string derived from either (`.strip()`, a slice, a value read back, a dict holding it) is caught by its
-          content and not by its type (review of 0ba20f3, finding 1)
+        - True when the text or the repr of value holds any spelling of the test account (`list_account_spellings`), whatever its
+          letter case, so that a plain string derived from either (`.strip()`, a slice, a value read back, a dict holding it) is
+          caught by its content and not by its type (review of 0ba20f3, finding 1)
+        - True when value is a dataclass any of whose fields does, so a field hidden from its repr is caught too, as pytest's
+          field-by-field comparison would print it (review of c78675f, finding 3)
         - True when value's repr cannot be made, so an object that cannot be inspected is withheld rather than printed
-        - False when neither variable is set, or when neither value appears
+        - False when neither variable is set, or when no spelling appears
     """
-    environment = os.environ if environment is None else environment
-    account     = [ environment.get( name, "" ).strip() for name in ACCOUNT_VARIABLES ]
-    account     = [ text for text in account if text ]
-    if not account: return False
+    spellings = [ spelling.casefold() for spelling in list_account_spellings( environment ) ]
+    if not spellings: return False
+    if dataclasses.is_dataclass( value ) and not isinstance( value, type ):
+        if any( does_mention_account( getattr( value, field.name ), environment ) for field in dataclasses.fields( value ) ): return True
     try:
-        texts = ( str( value ), repr( value ) )
+        texts = ( str( value ).casefold(), repr( value ).casefold() )
     except Exception:
         return True
-    return any( text in shown or repr( text )[ 1:-1 ] in shown for text in account for shown in texts )
+    return any( spelling in shown for spelling in spellings for shown in texts )
