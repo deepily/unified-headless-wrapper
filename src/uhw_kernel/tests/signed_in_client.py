@@ -154,7 +154,7 @@ def is_connection_failure( error ):
     """Ensures: True when the error, or any error it was raised from, is a refused or reset connection (ruling 2)."""
     while error is not None:
         if isinstance( error, ( ServerConnectionLost, *CONNECTION_ERRORS ) ): return True
-        error = error.__cause__ or error.__context__
+        error = error.__cause__                                       # only an error raised from a connection failure; one raised while handling it stands (review of e611966, finding 2)
     return False
 
 

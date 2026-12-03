@@ -118,12 +118,14 @@ def test_card_2_cards_to_the_test_account_connected_not_connected_and_to_an_acco
             assert_five_fields_and_the_block( outcome, owner, level )
             _, status, reply = outcome[ "sent" ][ 0 ]
             assert status == 200 and reply[ "delivered" ] is True, ( level, status, reply )
+            assert reply[ "connection_count" ] == 1, ( level, reply )                # the test's own client is the one session Lupin counted
             assert find_undelivered( outcome ) == [], ( level, outcome[ "records" ] )
 
     outcome = post_one_card( state, owner, ALERT )                         # the client is closed: nobody connected
     assert_five_fields_and_the_block( outcome, owner, ALERT )
     _, status, reply = outcome[ "sent" ][ 0 ]
     assert status == 200 and reply[ "delivered" ] is False, ( status, reply )
+    assert reply[ "connection_count" ] == 0, reply                                  # no other session holds the test account
     undelivered = find_undelivered( outcome )
     assert len( undelivered ) == 1 and undelivered[ 0 ][ "status" ] == "user_not_available", undelivered
     assert undelivered[ 0 ][ "channel" ] == "card" and undelivered[ 0 ][ "http_status" ] == 200
