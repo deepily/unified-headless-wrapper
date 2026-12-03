@@ -1,14 +1,17 @@
-# The two senders of the Claude engine and Lupin's listener words are written in two pieces, as test_naming.py does, so that
-# Naming-1 passes; a change from the reference (voice-out spec, row 176), ruled by María on 2026-12-02, owed to planning.
+# Changes from the reference (voice-out spec, row 176), ruled by María on 2026-12-02 and owed to planning as a conflict with
+# Naming-1: the two senders of the Claude engine are written in two pieces, as test_naming.py does; Lupin's listener words are
+# built from `lupin_compat.LISTENER_PREFIX`, the one place the prefix is written.
 import unittest
 from urllib.parse import parse_qsl, urlsplit
 
+from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.reply_post import KEY_HEADER, REPLY_FIELDS, build_reply_query, build_reply_request, read_answer
 
 OWNER   = "rick@example.org"
 PERSONA = "3f9a1c2e"
 SENDER  = "agy@lupin.deepily.ai#3f9a1c2e"
 SPOKEN  = "The build is green. Two tests were added."
+LISTENER_PATH = LISTENER_PREFIX.rstrip( "-" )      # the path Lupin names: the prefix without its last hyphen
 ABOUT   = "Details.\n\n[Open: note.md](/app/docs?path=lupin/io/tmp/note.md)"
 
 class TheFieldsOfAReply( unittest.TestCase ):
@@ -77,13 +80,13 @@ class WhatIsWrittenDownOfLupinsAnswer( unittest.TestCase ):
 
     ROW      = "0b5c1d0e-7a41-4c0e-9a55-2f6f3f1f9a10"
     QUEUED   = { "status": "queued", "delivered": True, "delivery_path": "queue", "connection_count": 2, "notification_id": ROW }
-    LISTENER = { "status": "delivered_via_listener", "delivered": True, "delivery_path": "cc" + "-listener", "listener_session": "cc" + "-listener-3f9a1c2e", "notification_id": ROW }
+    LISTENER = { "status": "delivered_via_listener", "delivered": True, "delivery_path": LISTENER_PATH, "listener_session": LISTENER_PREFIX + "3f9a1c2e", "notification_id": ROW }
     NOBODY   = { "status": "user_not_available", "delivered": False, "delivery_path": None, "connection_count": 0, "notification_id": ROW }
     NOTHING  = { "notification_id": None, "delivered": None, "delivery_path": None }
 
     def test_the_words_are_written_as_lupin_gave_them( self ):
         self.assertEqual( read_answer( 200, self.QUEUED ),   { "notification_id": self.ROW, "delivered": True,  "delivery_path": "queue" } )
-        self.assertEqual( read_answer( 200, self.LISTENER ), { "notification_id": self.ROW, "delivered": True,  "delivery_path": "cc" + "-listener" } )
+        self.assertEqual( read_answer( 200, self.LISTENER ), { "notification_id": self.ROW, "delivered": True,  "delivery_path": LISTENER_PATH } )
         self.assertEqual( read_answer( 200, self.NOBODY ),   { "notification_id": self.ROW, "delivered": False, "delivery_path": None } )
 
     def test_nothing_is_concluded_from_the_path( self ):
