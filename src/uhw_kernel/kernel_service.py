@@ -232,7 +232,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     Ensures:
         - as the serve step begins, the cards queued before it (`state.pending_cards`) are posted once and every later card goes
           straight to the post (row 216, ruling 12); with sender_timeout_seconds None nothing posts and the cards stay queued
-        - the posts under way are awaited before the kernel's log is closed
+        - the posts under way are awaited before the kernel's log is closed, and each card still queued then writes one
+          `advice.undelivered`
         - the API is on the socket at mode 0600 and the state is `ready` before `READY=1` is sent
         - an API server that ends on its own writes `kernel.stopping { reason: crashed }`, flushes the registry, removes the socket and raises
           its error (or a RuntimeError), so the process exits 1 and the unit restarts it
@@ -282,6 +283,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         failure = error
     for helper in helpers: await helper
     await state.card_poster.wait_for_posts()
+    state.card_poster.abandon_pending( write )               # a card still queued (no time limit named) leaves one record, never nothing
     context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
     if reason == "stop":

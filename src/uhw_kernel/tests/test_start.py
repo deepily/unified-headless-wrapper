@@ -399,7 +399,9 @@ def test_quota_2_a_lapsed_sign_in_at_the_start_is_recorded_and_its_card_waits_to
                      account_run=FakeAgy( [ None ] ), account_sleep=lambda seconds: None, **build_check_arguments() ) == 0
         state  = seen[ 0 ]
         assert state.monitor.account.login == "lapsed" and len( state.pending_cards ) == 1
-        assert state.pending_cards[ 0 ][ "priority" ] == "urgent" and "has lapsed" in state.pending_cards[ 0 ][ "message" ]
+        card, context = state.pending_cards[ 0 ]
+        assert card[ "priority" ] == "urgent" and "has lapsed" in card[ "message" ] and context == { "persona_id": None, "level": None, "word": None }
+        assert state.monitor.post_card == state.card_poster.post_card            # D4: the start's hook is the card's post (row 216, ruling 12)
         lines  = [ json.loads( line ) for path in sorted( ( Path( root[ "home" ] ) / ".lupin/kernel/log" ).glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
         assert [ line[ "data" ][ "state" ] for line in lines if line[ "kind" ] == "engine.login" ] == [ "lapsed" ]
 

@@ -45,6 +45,7 @@ from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.lifecycle import build_descriptor_names
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
+from uhw_kernel.manager_advice import ALERT
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
@@ -416,9 +417,10 @@ class PersonaHost:
     def post_alert_of( self, row ):
         """
         Ensures: a function of one sentence that hands the human an `alert` card: the card's three fields and no other (D4); the
-                 sentence itself names the persona, so the card carries no `persona_id`, which `card_post.build_card_query` refuses.
+                 sentence itself names the persona, so the card carries no `persona_id`, which `card_post.build_card_query` refuses;
+                 the persona's id and the level `alert` travel beside the card, for its `advice.undelivered` (it has no word).
         """
-        return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert" } )
+        return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert" }, persona_id=row.persona_id, level=ALERT )
 
     def write_block( self, manager_id, block, wakes ):
         """Ensures: a `kernel` block is queued in the manager's inbox from a task of its own (its session is woken first when `wakes`); a manager with no session and not woken waits for its next wake. A fault is written as `advice.undelivered` and goes no further."""

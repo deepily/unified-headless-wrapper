@@ -217,28 +217,70 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     assert '"cut":1' in log_text and '"drained":0' in log_text
 
 
-def test_the_serve_step_posts_the_cards_queued_before_it_once_and_the_list_then_stays_empty():
-    """Card-2 on the fakes (row 216, ruling 12): `state.pending_cards` is posted as the serve step begins; unset, nothing posts."""
-    for timeout_seconds, expected_posts in ( ( 5, 1 ), ( None, 0 ) ):
-        home  = tempfile.mkdtemp()
-        store, sent = build_store()
-        state = build_state()
-        posted = []
 
-        async def door( address, headers, method, timeout ):
-            posted.append( ( method, timeout ) )
-            return 200, { "status": "queued", "delivered": True }
-        state.card_poster.send = door
-        state.card_poster.post_card( { "message": "AGY's sign-in has lapsed.", "priority": "urgent", "type": "alert" } )
-        context = prepare_service( state, home, store=store )
+def read_kernel_log( context ):
+    """Ensures: every record of the kernel's log under the context's folder, in order."""
+    return [ json.loads( line ) for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
 
-        async def scenario():
-            task = asyncio.create_task( serve_kernel( state, build_fields(), context, home, sender_timeout_seconds=timeout_seconds ) )
-            while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
-            os.kill( os.getpid(), signal.SIGUSR1 )
-            await asyncio.wait_for( task, 10 )
 
-        asyncio.run( scenario() )
-        assert len( posted ) == expected_posts, timeout_seconds
-        assert len( state.pending_cards ) == 1 - expected_posts, timeout_seconds
-        if expected_posts: assert posted == [ ( "POST", 5 ) ]
+def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "queued", "delivered": True } ), door_seconds=0.0 ):
+    """
+    Ensures:
+        - serves a kernel on the fakes with one card queued before the serve step, the persona host built by `serve_kernel` itself
+          (its card writer captured), fires one alert through that host after READY, then stops with SIGUSR1
+        - returns ( state, context, the posts the door received, the card writer the persona host was handed )
+    """
+    home  = tempfile.mkdtemp()
+    store, sent = build_store()
+    state = build_state()
+    posted, handed = [], {}
+
+    async def door( address, headers, method, timeout ):
+        await asyncio.sleep( door_seconds )
+        posted.append( ( method, timeout ) )
+        return answer
+    state.card_poster.send = door
+    state.card_poster.post_card( { "message": "AGY's sign-in has lapsed.", "priority": "urgent", "type": "alert" } )
+    real_host = kernel_service.PersonaHost
+
+    def build_host( state_given, context_given, home_given, write, post_card, **options ):
+        handed[ "post_card" ] = post_card
+        handed[ "host" ]      = real_host( state_given, context_given, home_given, write, post_card, **options )
+        return handed[ "host" ]
+    monkeypatch.setattr( kernel_service, "PersonaHost", build_host )
+    context = prepare_service( state, home, store=store )
+
+    async def scenario():
+        task = asyncio.create_task( serve_kernel( state, build_fields(), context, home, sender_timeout_seconds=timeout_seconds ) )
+        while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+        handed[ "host" ].post_alert_of( build_row( "a1b2c3d4" ) )( "a1b2c3d4's engine process ended during a turn." )
+        os.kill( os.getpid(), signal.SIGUSR1 )
+        await asyncio.wait_for( task, 10 )
+
+    asyncio.run( scenario() )
+    return state, context, posted, handed[ "post_card" ]
+
+
+def test_the_serve_step_posts_the_queued_card_once_and_hands_the_persona_host_the_cards_post( monkeypatch ):
+    """Card-2 on the fakes (row 216, ruling 12): the queued card is posted as the serve step begins, the list then stays empty,
+    and the persona host's hook is the card's post: its alert reaches the door too."""
+    state, context, posted, handed = serve_with_cards( monkeypatch, 5 )
+    assert handed == state.card_poster.post_card
+    assert posted == [ ( "POST", 5 ), ( "POST", 5 ) ] and state.pending_cards == []
+    assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
+
+
+def test_with_no_time_limit_named_nothing_posts_and_each_queued_card_leaves_one_record_at_the_stop( monkeypatch ):
+    state, context, posted, handed = serve_with_cards( monkeypatch, None )
+    assert posted == [] and state.pending_cards == []
+    records = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ]
+    assert [ ( record[ "persona_id" ], record[ "channel" ] ) for record in records ] == [ ( None, "card" ), ( "a1b2c3d4", "card" ) ]
+
+
+def test_the_stop_waits_for_a_post_under_way_and_its_record_reaches_the_log( monkeypatch ):
+    state, context, posted, handed = serve_with_cards( monkeypatch, 5, answer=( 200, { "status": "user_not_available", "delivered": False } ),
+                                                       door_seconds=0.3 )
+    assert len( posted ) == 2
+    records = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ]
+    assert sorted( ( record[ "persona_id" ] or "" ) for record in records ) == [ "", "a1b2c3d4" ]
+    assert all( record[ "status" ] == "user_not_available" for record in records )

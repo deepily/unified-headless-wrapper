@@ -61,7 +61,7 @@ def run_serving( poster, body ):
         result = body( poster )
         if asyncio.iscoroutine( result ): await result
         await poster.wait_for_posts()
-    asyncio.run( scenario() )
+    asyncio.run( scenario(), debug=True )                                         # debug mode refuses a loop touched from another thread
 
 
 def list_undelivered( records ):
@@ -85,8 +85,8 @@ def test_a_card_lupin_did_not_deliver_is_one_undelivered_record_holding_its_stat
     poster, door, records = build_poster( NOT_HERE )
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     assert len( door.requests ) == 1
-    assert list_undelivered( records ) == [ { "channel": "card", "type": "alert", "priority": "high", "http_status": 200,
-                                              "status": "user_not_available", "error": "not delivered: user_not_available" } ]
+    assert list_undelivered( records ) == [ { "persona_id": None, "level": None, "word": None, "channel": "card",
+                                              "error": "not delivered: user_not_available", "http_status": 200, "status": "user_not_available" } ]
 
 
 def test_an_account_the_server_does_not_hold_is_one_undelivered_record_with_the_404():
@@ -125,7 +125,7 @@ def test_cards_queued_before_the_serve_step_are_posted_once_when_it_begins_and_t
     poster, door, records = build_poster( pending=pending )
     first, second = { **CARD, "message": "first" }, { **CARD, "message": "second" }
     poster.post_card( first ); poster.post_card( second )
-    assert pending == [ first, second ] and door.requests == []                  # nothing is sent before the serve step
+    assert [ card for card, context in pending ] == [ first, second ] and door.requests == []                  # nothing is sent before the serve step
     later = { **CARD, "message": "later" }
     run_serving( poster, lambda poster: poster.post_card( later ) )
     assert [ query[ "message" ] for query in door.list_queries() ] == [ "first", "second", "later" ]
@@ -141,8 +141,20 @@ def test_with_no_timeout_named_nothing_posts_and_the_cards_stay_queued():
         assert poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), None ) is False
         poster.post_card( CARD )
         await poster.wait_for_posts()
-    asyncio.run( scenario() )
-    assert door.requests == [] and pending == [ CARD, CARD ] and records == []
+    asyncio.run( scenario(), debug=True )
+    assert door.requests == [] and [ card for card, context in pending ] == [ CARD, CARD ] and records == []
+
+
+def test_each_card_still_queued_at_the_stop_writes_one_undelivered_record_and_the_list_is_emptied():
+    pending = []
+    poster, door, records = build_poster( pending=pending )
+    poster.post_card( CARD, persona_id="a1b2c3d4", level="alert", word="held" )
+    poster.post_card( CARD )
+    assert poster.abandon_pending( lambda kind, data: records.append( ( kind, data ) ) ) == 2
+    assert pending == [] and door.requests == []
+    first, second = list_undelivered( records )
+    assert ( first[ "persona_id" ], first[ "level" ], first[ "word" ], first[ "channel" ] ) == ( "a1b2c3d4", "alert", "held", "card" )
+    assert second[ "persona_id" ] is None and "time limit is not named" in second[ "error" ]
 
 
 def test_a_lapse_card_from_the_meters_worker_thread_is_posted_once_on_the_event_loop():
@@ -172,7 +184,12 @@ def test_source_1_the_manager_advice_reaches_the_post_and_the_block_is_written_i
                                                              write_record=lambda kind, data: records.append( ( kind, data ) ) ) )
         assert len( blocks ) == 1 and len( door.requests ) == 1, answer
         assert door.list_queries()[ 0 ][ "message" ] == "Ada's tool call is held."
-        assert len( list_undelivered( records ) ) == undelivered, answer
+        found = list_undelivered( records )
+        assert len( found ) == undelivered, answer
+        for record in found:                                                      # the ruled shape (row 108, ruling 13), with Lupin's answer beside it
+            assert { key: record[ key ] for key in ( "persona_id", "level", "word", "channel" ) } == \
+                   { "persona_id": "a1b2c3d4", "level": "alert", "word": "held", "channel": "card" }, answer
+            assert record[ "http_status" ] == answer[ 0 ] and isinstance( record[ "error" ], str )
 
 
 def test_source_2_the_kill_report_reaches_the_human_through_the_advice():
@@ -198,9 +215,17 @@ def test_source_3_the_persona_hosts_alert_carries_the_three_fields_and_reaches_t
     assert list_undelivered( records ) == []
 
 
+def test_source_3_an_alert_that_is_not_delivered_names_the_persona_in_its_record():
+    poster, door, records = build_poster( NOT_HERE )
+    alert = PersonaHost.post_alert_of( types.SimpleNamespace( post_card=poster.post_card ), types.SimpleNamespace( persona_id="a1b2c3d4" ) )
+    run_serving( poster, lambda poster: alert( "Ada's engine process ended during a turn." ) )
+    ( record, ) = list_undelivered( records )
+    assert ( record[ "persona_id" ], record[ "level" ], record[ "word" ], record[ "status" ] ) == ( "a1b2c3d4", "alert", None, "user_not_available" )
+
+
 def test_source_3_the_alert_built_by_the_persona_host_holds_no_persona_id():
     cards = []
-    alert = PersonaHost.post_alert_of( types.SimpleNamespace( post_card=cards.append ), types.SimpleNamespace( persona_id="a1b2c3d4" ) )
+    alert = PersonaHost.post_alert_of( types.SimpleNamespace( post_card=lambda card, **context: cards.append( card ) ), types.SimpleNamespace( persona_id="a1b2c3d4" ) )
     alert( "Ada asked for conversation 1 and the engine started 2." )
     assert [ set( card ) for card in cards ] == [ { "message", "priority", "type" } ]
 

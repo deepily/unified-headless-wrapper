@@ -34,13 +34,15 @@ class Outbox:
     def __init__( self ):
         self.blocks, self.cards, self.wakes, self.records = [], [], [], []
         self.block_fails = self.card_fails = False
+        self.contexts    = []
     def write_block( self, manager_id, block, wakes ):
         if self.block_fails: raise OSError( "inbox not writable" )
         self.blocks.append( ( manager_id, block ) )
         self.wakes.append( wakes )
-    def post_card( self, card ):
+    def post_card( self, card, **context ):
         if self.card_fails: raise ConnectionError( "400 Invalid notification type: info" )
         self.cards.append( card )
+        self.contexts.append( context )
     def write_record( self, name, fields ):
         self.records.append( ( name, fields ) )
     def send( self, persona, line ):
@@ -129,6 +131,12 @@ class TestRecipients( unittest.TestCase ):
         self.assertTrue( sent )
         self.assertEqual( len( box.blocks ), 1 )
         self.assertEqual( box.cards, [ { "message": ALERT_SENTENCES[ "killed" ], "priority": "high", "type": "alert" } ] )
+
+    def test_the_card_travels_with_the_persona_the_level_and_the_word( self ):
+        """D4: a writer that posts later writes `advice.undelivered` in the ruled shape, so the three travel with the card."""
+        box = Outbox()
+        box.send( Persona( "3f9a1c2e", "Ada", "77aa00bb" ), advice.build_kill_advice( "Ada" ) )
+        self.assertEqual( box.contexts, [ { "persona_id": "3f9a1c2e", "level": "alert", "word": "killed" } ] )
 
     def test_unmerged_commits_are_an_alert_that_says_what_is_owed( self ):
         line = advice.build_unmerged_advice( "Ada", 3, "persona/ada" )

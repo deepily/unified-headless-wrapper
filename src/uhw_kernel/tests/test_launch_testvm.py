@@ -79,7 +79,7 @@ def build_session( tmp_path, model ):
     ledger    = Ledger( str( tmp_path / "personas" / PERSONA / "inbox.json" ), zone )
     inbox     = Inbox( PERSONA, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone )
     collaborators = SessionCollaborators( log=log, clock=time, inbox=inbox, build_launch=lambda conversation_id: launched, zone=zone,
-                                          write_block=lambda manager_id, block, wakes: None, post_card=lambda card: None,
+                                          write_block=lambda manager_id, block, wakes: None, post_card=lambda card, **context: None,
                                           write_record=lambda name, fields: log.records.append( ( name, fields ) ),
                                           write_row=lambda fields: None, post_alert=lambda text: None )
     return Session( identity, settings, collaborators, tick_seconds=0.25, stop_term_seconds=5, stop_kill_seconds=5 ), log
