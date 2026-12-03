@@ -5,7 +5,8 @@ The kernel's start (kernel lifecycle spec, Section 5, steps 1 and 2 and the reco
 `run_start_checks` is every refusal the start can make, in order, and nothing on disk changes when one is made:
 
     1  both variables read (`LUPIN_ROOT`, `LUPIN_CONFIG_MGR_CLI_ARGS`); lupin's settings reader built from them
-    2  every kernel setting read, each required and bounded; the key read from its file
+    2  every kernel setting read, each required and bounded; the key read from its file; the documents folders checked
+       under `kernel voice out documents` (Phase 1 spec, amendment of 2026-12-02, row 216, ruling 14)
     3  one request to Lupin through `lupin_client.py` (the effective approver map)
     4  the credential checks, the owner file, the account's privilege, the settings' digest
 
@@ -46,6 +47,8 @@ from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreac
 from uhw_kernel.lupin_connection import LUPIN_KEY_FILE, load_lupin_connection, read_lupin_key, read_start_request_timeout
 from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_refusal_text, get_settings_block, read_launch_words,
                                     read_lupin_root )
+from uhw_kernel.outbound_rules import resolve_documents
+from uhw_kernel.pyramid import DOCUMENT_FOLDERS
 from uhw_kernel.session import PressureSettings, SessionSettings
 from uhw_kernel.session_log import LogSettings, SessionLog
 from uhw_kernel.settings_digest import compute_settings_digest
@@ -54,6 +57,10 @@ KERNEL_VERSION = "0.0.1"
 KNOWN_ENGINES  = ( "agy", "jetski", "claude" )
 KNOWN_ROLES    = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )     # Phase 1 spec, Section 8
 INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "credential.modes" )
+
+DOCUMENTS_SETTING  = "kernel voice out documents"
+SPILL_SETTING      = "kernel voice out abstract spill characters"
+DOCUMENTS_OFF_KIND = "voice.documents_off"
 
 
 class StartEnded( Exception ):
@@ -116,6 +123,69 @@ class RuntimeSettings:
         return CrashGuard( self.crash_loop_count, self.crash_loop_minutes )
 
 
+@dataclass( frozen=True )
+class DocumentsSettings:
+    """
+    How a persona's documents are handled for this run, settled once at the start (row 216, rulings 13 and 14).
+
+    mode             : "write" (documents are written under the Lupin root) or "off" (the block stays on the card)
+    spill_characters : `kernel voice out abstract spill characters`
+    record           : the data of the one `voice.documents_off` record to write at the start, or None
+    """
+    mode             : str
+    spill_characters : int
+    record           : object = None
+
+    def are_written( self ):
+        """Ensures: True when documents are written to files this run: `finalize_pyramid`'s `documents_enabled`."""
+        return self.mode == "write"
+
+
+def check_documents_folders( root, can_write=os.access ):
+    """
+    Requires:
+        - root is the Lupin root, as `read_lupin_root` returned it; can_write is os.access or a stand-in (tests)
+
+    Ensures:
+        - returns True when `io/tmp` and `io/write-ups` under root both exist as folders this account can create files in
+        - looks at nothing else and changes nothing
+    """
+    for folder in DOCUMENT_FOLDERS.values():
+        path = os.path.join( root, folder )
+        if not ( os.path.isdir( path ) and can_write( path, os.W_OK | os.X_OK ) ): return False
+    return True
+
+
+def resolve_documents_at_start( values, root, lines, check_folders=check_documents_folders ):
+    """
+    The documents start check (row 216, ruling 14): the folders are checked once, and what follows depends on the word.
+
+    Requires:
+        - values is what `read_kernel_settings` returned; root the Lupin root; lines the splainer's lines
+        - check_folders( root ) -> bool is `check_documents_folders` or a stand-in (tests)
+
+    Ensures:
+        - `off`: nothing is checked, mode off, no record
+        - `upload`: nothing is checked, mode off, one record with reason `upload_unavailable`
+        - `write` or `auto` on writable folders: mode write, no record
+        - `auto` on folders missing or not writable: mode off, one record with reason `folders_unwritable`
+        - returns the DocumentsSettings; the record's data is { "configured": <the word>, "reason": <the reason> }
+
+    Raises:
+        - StartRefused (exit code 78), with the setting's splainer line, for `write` on folders missing or not writable
+    """
+    word       = values[ DOCUMENTS_SETTING ]
+    resolution = resolve_documents( word, lambda: check_folders( root ) )
+    if resolution[ "refused" ]:
+        folders = " and ".join( os.path.join( root, folder ) for folder in DOCUMENT_FOLDERS.values() )
+        error   = ConfigurationError( DOCUMENTS_SETTING, f"is write, and {folders} must both exist and be writable by this account" )
+        raise StartRefused( build_refusal_text( error, lines ) )
+    record = None
+    if resolution[ "reason" ] is not None:
+        record = { "configured": word, "reason": resolution[ "reason" ] }
+    return DocumentsSettings( resolution[ "mode" ], values[ SPILL_SETTING ], record )
+
+
 @dataclass
 class StartState:
     """What the start knows when every refusal has been passed. The key is held for the notification client and is never printed."""
@@ -133,6 +203,7 @@ class StartState:
     runtime             : RuntimeSettings
     splainer_lines      : dict
     account_privileged  : bool
+    documents           : DocumentsSettings
     key                 : str = field( repr=False, default="" )
     monitor             : object = None
     pending_cards       : list = field( default_factory=list )
@@ -242,13 +313,13 @@ def build_settings_reader( environment, root, words, reset_singleton=False ):
 
 
 def run_start_checks( environment, home, open_url=None, run=subprocess.run, group_names=None, memory_path="/proc/meminfo",
-                      reset_singleton=False ):
+                      reset_singleton=False, check_folders=check_documents_folders ):
     """
     Every refusal of the start, in order. Nothing on disk changes.
 
     Requires:
         - environment maps variable names to values; home is the kernel's account's home folder
-        - open_url, run, group_names, memory_path and reset_singleton are for tests
+        - open_url, run, group_names, memory_path, reset_singleton and check_folders are for tests
 
     Ensures:
         - returns a StartState when no check refuses
@@ -257,7 +328,8 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
         - StartFailed (exit code 1) with the client's sentence when Lupin is unreachable or does not answer in time
         - StartRefused (exit code 78) with the sentence to print: the variables' sentence for the root and the launch variable; lupin's for
           a reader that cannot be built; the kernel's sentence and the setting's splainer line for a refused setting;
-          the client's for a Lupin that does not answer; the credential check's; the account's
+          the client's for a Lupin that does not answer; the credential check's; the account's; the documents setting's,
+          for `write` on documents folders that are missing or not writable
     """
     try:
         root  = read_lupin_root( environment )
@@ -286,6 +358,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
             raise ConfigurationError( LUPIN_OWNER_FILE, str( problem ).split( ": ", 1 )[ 1 ] ) from None
     except ConfigurationError as error:
         raise StartRefused( build_refusal_text( error, lines ) ) from None
+    documents = resolve_documents_at_start( values, root, lines, check_folders )
     try:
         kwargs = {} if open_url is None else { "open_url": open_url }
         approver_accounts = read_approver_accounts( connection.url, key, pairs[ LUPIN_KEY_FILE ].strip(), start_timeout, **kwargs )
@@ -303,7 +376,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
                             "only on an unprivileged account" )
     runtime = map_runtime_settings( values, reader.configuration, context_windows, context_pressure, read_total_memory_bytes( memory_path ) )
     return StartState( root, get_settings_block( words ), manager, pairs, values, reader, account_settings, connection, owner_address,
-                       approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, key )
+                       approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, documents, key )
 
 
 def bind_slice( budget_bytes, run=subprocess.run ):
@@ -377,7 +450,8 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     Ensures:
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
           on disk has changed
-        - otherwise writes `kernel.started`, calls `serve` when given, and returns 0
+        - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
+          reason, then `kernel.started`, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
     home        = os.path.expanduser( "~" ) if home is None else home
@@ -388,6 +462,7 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
         print( str( ended ), file=stderr )
         return ended.exit_code
     records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
+    if state.documents.record is not None: records.append( ( DOCUMENTS_OFF_KIND, state.documents.record ) )
     try:
         later = {} if prepare is None else prepare( state, home )
     except ServiceRefused as refused:

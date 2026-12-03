@@ -64,6 +64,7 @@ LEVELS = {
     "session.launch_refused"  : ALERT,
     "session.launch_silent"   : ALERT,
     "pressure.unmeasured"     : INFO,
+    "voice.documents_off"     : INFO,      # row 216, details set without a click, 1
     "watch.pressure"          : _level_of_pressure,
     "session.exited"          : _level_of_exit,
     "watch.compacted"         : NOTICE,
