@@ -21,7 +21,7 @@ CATALOGUE = (
     "job.started", "job.finished", "job.skipped",
     "engine.stdin", "engine.frame", "engine.stderr",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
-    "voice.result", "voice.posted",
+    "voice.result", "voice.posted", "voice.documents_off",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable",
     "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
     "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",

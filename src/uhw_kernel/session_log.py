@@ -41,7 +41,7 @@ CATALOGUE = frozenset( {
     "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
     "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
-    "voice.result", "voice.posted",
+    "voice.result", "voice.posted", "voice.documents_off",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable", "gate.unknown_tool",
     "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
     "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",

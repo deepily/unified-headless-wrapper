@@ -64,11 +64,12 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
     Ensures:
         - returns { "environment", "home", "root", "settings_path", "key_file", "owner_file" } for a start that passes every
           check against the fake: both variables, the copied files, a home with `.lupin`, its service-login file and the key
-          file at the modes the credential check wants, and the owner file
+          file at the modes the credential check wants, and the owner file; the root holds both documents folders
     """
     work, edits = Path( work ), edits or {}
     root, home  = work / "lupin", work / "home"
     ( root / "src/conf" ).mkdir( parents=True )
+    ( root / "io/tmp" ).mkdir( parents=True ); ( root / "io/write-ups" ).mkdir()        # the documents folders (row 216, ruling 14)
     ( home / ".lupin" ).mkdir( parents=True )
     key_file, owner_file = home / ".lupin/notification-api.key", home / ".lupin/kernel-owner-address"
     key_file.write_text( "k" * 72 + "\n" )
