@@ -1,6 +1,6 @@
 # UHW and the Lupin kernel: master design and implementation framework
 
-**As of:** 2026-12-01 (created 2026-10-14) · **Author:** Rick Ruiz · **Status:** the master design. It holds every decision, every component and every open issue for building the Lupin kernel and retiring AH4L. Companion documents (Section 21) hold detail and evidence, and branch out from here.
+**As of:** 2026-12-02 (created 2026-10-14) · **Author:** Rick Ruiz · **Status:** the master design. It holds every decision, every component and every open issue for building the Lupin kernel and retiring AH4L. Companion documents (Section 21) hold detail and evidence, and branch out from here.
 
 **How to read it:**
 - Decisions are locked in Section 1.

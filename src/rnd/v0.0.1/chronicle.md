@@ -1330,3 +1330,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The draft, corrected in eleven places; the status page (phase 3's stop reached; rows 214 and 215; notes on five rows); the countdown; the transcript.
 
 **Process.** The handoff said to run the probe again if its output lacked the new sections. It lacked them because the run was four minutes into nine, not because it had died; the process list was read before anything was started, and the run was waited for. A handoff written while a process is still running should give the time before which its test of failure does not hold.
+
+## 2026-12-02 · Row 216, what must be ruled before phase 4's outbound part → sixteen rulings; the builder corrects a premise during the walk-through
+
+**Asked.** Rick, back after three hours: the builder has pushed work with questions; see which must come first. Then: carry it into the status page now and begin with the most important questions, in descending order, pushing as soon as the most important are answered so that the builder can go on.
+
+**Read.** The builder's entries of 14:33 and 18:40; the cascaded review's handoff and the reviewed plan's open decisions; the stable identifier spec; the credential ruling's first part; the console's level table; lupin's test-account variables and approver map. This repository at `109e37a`, then `4267805`; lupin's deployed tree at `9aaa876e5`.
+
+**Found.** The review of the plan for phase 4 took 37 minutes and closed, unlike the first stage's, with its open decisions unruled: seventeen, twelve of them before the part in which the kernel speaks to Lupin. It also found two defects in phase 3's code that would have broken the first post. The builder's one question, the first word of a persona's sender, was already answered by the stable identifier spec's own code. The draft's answer to who "the human connected" is would have put the owner's password on a host that runs personas.
+
+**Ruled.** Sixteen questions, thirteen as recommended. Rick changed two with knowledge the session did not have: the test account lupin's tests already use is exported on both hosts, so nothing need be made; and the test server is restarted only between runs, never while someone else's job is in flight, a rule the kernel's reconnect test now follows. One ruling was put to him again after the builder showed its premise false.
+
+**Written.** The narrative; the Phase 1 spec's amendment with a reference module of seventeen tests; four pointing amendments; the reviewed plan, each ruling under its open decision; the status page (rows 216 to 221); the countdown; the transcript.
+
+**Process.** Two corrections came from outside the session, and both were possible only because of how the work was laid out. Rick stopped the third question because it used "the outbound half" as if he had been told what it was a half of; the questions had been written to stand alone and did not. The builder read the narrative as soon as the first push carried it and found a sentence taken from a spec that the code does not bear out. A narrative pushed before its walk-through ends is read by one more reviewer.

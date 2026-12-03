@@ -113,15 +113,18 @@ STAGES = [
         ( 183, "lupin's implementer, then Rick (a deploy)", "lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)" ),
         ( 215, 'Rick (the host), then a session', "find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle" ),
         ( 216, 'a session, then Rick', "rule the reviewed plan's open decisions that stand before the outbound half of phase 4 (twelve, with two console levels and Rick's word on a test restarting port 8000); **the builder builds nothing of phase 4 until then**" ),
+        ( 219, 'Rick', "confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)" ),
     ] ),
     ( "Before Kernel-4", [
         ( 210, 'a session, then Rick', "what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**" ),
         ( 211, 'a session, with Rick for two', "run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)" ),
         ( 212, 'a session, then Rick', "spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up" ),
         ( 217, 'a session, then Rick', "rule the two decisions the review added to the inbound half of phase 4: which WebSocket client, and the socket's reconnect bounds" ),
+        ( 220, 'a session, then Rick', "name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
+        ( 221, 'a session, then Rick', "name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)" ),
         ( 13, 'Rick (host run)', 'C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)' ),
         ( 14, 'Rick (host run)', 'C18, tool approval, after row 13' ),
         ( 121, 'a session, then Rick', 'the sign-in and quota spec\'s older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"' ),
