@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**28 of 94 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-02, after rows 216, 222, 219 and 217, and the builder's entry of 20:40; the test account still refused on the test VM's port 8000).
+**27 of 94 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after row 224: the test account signs in on the test VM's port 8000; rows 225 and 227 open, their narrative written and unruled).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Owed to the builder now (13 of 21 left)**
@@ -116,7 +116,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
 - [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
 
-**Before Kernel-3 (1 of 11 left)**
+**Before Kernel-3 (0 of 11 left)**
 
 - [x] **Row 111** · lupin's implementer, then Rick (a deploy) · Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)
 - [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
@@ -128,7 +128,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 219** · Rick · confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)
 - [x] **Row 222** · a session, then Rick · name the setting that bounds the kernel's posts to Lupin (the builder's question of 2026-12-02 19:35): `kernel lupin post timeout seconds`
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
-- [ ] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
+- [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
 **Before Kernel-4 (4 of 5 left)**
 
