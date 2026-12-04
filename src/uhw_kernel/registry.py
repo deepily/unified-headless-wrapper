@@ -7,6 +7,7 @@ the admitted rows in state `provisioning`, and writes `fleet.admitted` or `fleet
 lock is this module (the plan's open decision 7, ruled 2026-12-01). Standard library only.
 """
 import asyncio
+import hashlib
 import json
 import os
 import secrets
@@ -23,9 +24,9 @@ from uhw_kernel.config.configuration_tables import ConfigurationError
 SCHEMA_VERSION  = 1
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
-SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "voice_chain_exhausted", "engine_vetting_failed" )
-# the closed set of a failed spawn's reason: the first three are spelled by the specs (Phase 1 spec, the kernel lifecycle spec, the control API contract
-# spec Section 11); the last three are the fleet spec's prose "worktree refused, voice chain exhausted, engine vetting failed" in the same form
+SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
+# the closed set of a failed spawn's reason (control API contract spec, amendment of 2026-12-04, row 199, ruling 3): an exhausted voice chain
+# is `voice_persona_unavailable`
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"
@@ -76,7 +77,6 @@ class PersonaRow:
     project             : str
     sender_id           : str
     workspace           : str
-    name                : str | None  = None            # the manifest's name; the kernel's lines to a manager say "<name> did not start"
     engine_version      : str | None  = None
     reported_model      : str | None  = None            # None from each launch until the engine's first report
     manager_id          : str | None  = None            # None only for the chief of staff
@@ -125,6 +125,35 @@ class PersonaRow:
 
 
 ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
+SCHEMA_PINS = { 1: "470dd4db0cf347a6" }
+# the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
+# the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration
+
+
+def digest_fields( stored_fields ):
+    """Ensures: one short digest of the set of stored field names, whatever their order (sixteen hexadecimal characters)."""
+    return hashlib.sha256( "\n".join( sorted( stored_fields ) ).encode( "utf-8" ) ).hexdigest()[ :16 ]
+
+
+def find_schema_pin_fault( schema_version, stored_fields, pins, migrations ):
+    """
+    Requires:
+        - pins maps each schema number ever released to the digest of its stored fields
+        - migrations is the set of schema numbers a migration carries forward by one
+
+    Ensures:
+        - None when the kernel's number is pinned to the fields it stores and every older number has its migration
+        - else one sentence saying what to do
+    """
+    found = digest_fields( stored_fields )
+    if schema_version not in pins:
+        return f"Schema {schema_version} has no pin: add {schema_version}: \"{found}\"."
+    if pins[ schema_version ] != found:
+        return f"The stored fields changed and the schema number did not: raise it to {schema_version + 1}, pin \"{found}\", and add a migration from {schema_version}."
+    missing = sorted( number for number in pins if number < schema_version and number not in migrations )
+    if missing:
+        return f"No migration carries a registry from schema {missing[ 0 ]}; add one, even if it changes nothing, so the old file is kept."
+    return None
 
 
 def classify_refusal( refusal, census ):

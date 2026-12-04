@@ -199,17 +199,17 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
                                     "settings_sha256": state.settings_sha256, "settings_changed_since_start": False,
                                     "invariants": fields[ "invariants" ], "previous_run": fields[ "previous_run" ] },
                         "start": { key: fields[ key ] for key in ( "reattached", "resume_pending", "crash_looping", "schema_migrated_from" ) } | { "upgrade_pending": [] },
-                        "host": { "class": state.values[ "kernel host class" ], "persona_account_privileged": state.account_privileged, "can_scope": False,
+                        "host": { "class": state.values[ "kernel host class" ], "persona_account_privileged": state.account_privileged, "can_scope": host.use_scope,
                                   "slice_bound": fields[ "slice_bound" ], "oomd": None, "memory": { "total_bytes": state.runtime.host_config.total_bytes } },
                         "sockets": { "connected": 0, "total": 0 }, "jobs": [] }
     return KernelServices(
-        state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=False,
+        state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=host.use_scope,
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
         write_kernel_record=write_kernel_record, write_persona_record=host.write_persona_record,
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
         begin_respin=host.begin_respin, can_fit_wake=host.can_fit_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
-        build_capacity=host.build_capacity, build_quota=host.build_quota )
+        build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings )
 
 
 async def ping_watchdog( store, stop ):

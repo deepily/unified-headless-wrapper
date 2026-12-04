@@ -143,7 +143,7 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     for reason in SPAWN_REASONS:                                                       # each value of the closed set is accepted
         registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
         assert registry.get_row( row.persona_id ).spawn[ "reason" ] == reason
-    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "voice_chain_exhausted", "engine_vetting_failed" )
+    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
     for reason in ( "crashed", "", "  ", None, 7, "Engine_Refused" ):                      # and nothing else
         with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )
@@ -162,7 +162,8 @@ def test_update_refuses_an_unknown_field_an_unknown_state_and_an_unknown_persona
 
 def test_the_row_carries_every_field_of_the_contract_and_no_credential():
     names = set( ROW_FIELDS )
-    for stable in ( "name", "last_turn_at", "persona_id", "role", "engine", "engine_version", "model", "reported_model", "project", "sender_id", "manager_id", "state", "topic",
+    assert "name" not in names                                                         # computed when read, never stored (row 199, ruling 2)
+    for stable in ( "last_turn_at", "persona_id", "role", "engine", "engine_version", "model", "reported_model", "project", "sender_id", "manager_id", "state", "topic",
                     "voice_persona", "host", "billing", "workspace", "log_dir", "cgroup_path", "created_at", "updated_at", "last_event_at", "idle_since",
                     "hibernated_at", "closed_at", "closed_reason", "harvested_at", "harvested_by", "pressure", "memory", "capped", "owed", "hold", "stalled",
                     "pokes_this_episode", "crash_looping", "crash_count", "crashed_at", "resume_reason", "settings", "client_api", "upgrade_pending",

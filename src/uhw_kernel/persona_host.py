@@ -46,7 +46,7 @@ from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.lifecycle import build_descriptor_names
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT
-from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, get_persona_directory, load_manifest, parse_manifest,
+from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
@@ -300,6 +300,10 @@ class PersonaHost:
                                 reserve_mode=settings.reserve_mode, sample_max_age=self.state.account_settings.timings.meter_max_age_seconds )
         return QuotaContext( self.state.monitor.account, policy, requests[ 0 ][ "model" ], self.clock.time() )
 
+    def read_settings( self ):
+        """Ensures: lupin's settings as the kernel holds them now, from which a persona's display name is computed (row 199, ruling 2)."""
+        return self.state.pairs
+
     # ------------------------------------------------------------------ spawn
 
     def resolve_requests( self, body ):
@@ -312,11 +316,15 @@ class PersonaHost:
               carries one and else from `<manifest_directory>/<role>.yaml`, the overrides applied and the whole validated; the
               manifest itself is kept for `provision`, which is handed the same dictionary
         Raises:
-            - KernelError `invalid_value` naming the manifest's faults, `malformed_request` for a role with no template
+            - KernelError `invalid_value` naming the manifest's faults, or with `rule: manifest_role` when a handed-over manifest's role is
+              not the body's, before anything changes; `malformed_request` for a role with no template
         """
         try:
             if body.manifest is not None:
                 template = parse_manifest( yaml.safe_dump( body.manifest ) )
+                mismatch = find_role_mismatch( body.role, template.role )
+                if mismatch is not None:
+                    raise KernelError( "invalid_value", f"The body's role {body.role} is not the manifest's role {template.role}.", **mismatch )
             else:
                 path = os.path.join( self.manifest_directory, f"{body.role}.yaml" )
                 if not os.path.isfile( path ): raise KernelError( "malformed_request", f"There is no manifest template for the role {body.role}.", role=body.role )
@@ -329,7 +337,7 @@ class PersonaHost:
         requests = []
         for index in range( body.count ):
             request = dict( role=manifest.role, engine=manifest.engine, model=manifest.model, project=project,
-                            workspace=manifest.workspace, name=manifest.role,
+                            workspace=manifest.workspace,
                             voice_persona=body.voice_persona, billing=manifest.billing, host=os.uname().nodename )
             self.pending[ id( request ) ] = manifest
             requests.append( request )
@@ -403,7 +411,7 @@ class PersonaHost:
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ) )
-        identity_of_session = SessionIdentity( persona_id=row.persona_id, name=row.name or row.role, manager_id=row.manager_id, engine=row.engine,
+        identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
         settings = self.session_settings if self.session_settings is not None else self.state.runtime.build_session_settings(
@@ -551,7 +559,7 @@ class PersonaHost:
         report_oom_kill( row, build_oom_killed_record( current, peak, cap, slice_bound=False ),
                          hhmmss=datetime.fromtimestamp( self.clock.time(), self.get_zone() ).strftime( "%H:%M:%S" ),
                          write_block=self.write_block, post_card=self.post_card,
-                         write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record )
+                         write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record, settings=self.read_settings() )
 
     def read_kills_at_engine_end( self, persona_id, process ):
         """

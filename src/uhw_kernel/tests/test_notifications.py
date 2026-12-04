@@ -296,7 +296,7 @@ def test_a_row_written_before_the_ruling_is_rewritten_at_adoption_and_then_passe
         directory  = tmp_path / "trees" / "main" / persona_id
         directory.mkdir( parents=True )
         old = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ),
-                          name="chief_of_staff", state="idle", conversation_id="c0ffee01" )
+                          state="idle", conversation_id="c0ffee01" )
         kit.registry.rows[ persona_id ] = old
         write_rendered_manifest( kit.host.get_persona_directory( persona_id ), fill_template( parse_manifest( FIXTURE.read_text() ), persona_id, "default", old.sender_id ) )
         engine = subprocess.Popen( [ sys.executable, ENGINE, "--input-format", "stream-json", "--conversation", "c0ffee01" ], stdin=subprocess.PIPE,

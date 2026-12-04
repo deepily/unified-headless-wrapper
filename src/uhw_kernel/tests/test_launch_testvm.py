@@ -73,7 +73,7 @@ def build_session( tmp_path, model ):
                                   respin_ratio_override=None, compaction_action="none" )
     settings  = SessionSettings( held_turn_seconds=600, held_turn_action="advise", interrupt_exit_seconds=30, launch_opening_seconds=LAUNCH_CLOCK,
                                  stderr_lines_per_minute=600, pressure=pressure )
-    identity  = SessionIdentity( persona_id=PERSONA, name="Implementer", manager_id=None, engine="agy", model_requested=model, workspace=str( workspace ),
+    identity  = SessionIdentity( persona_id=PERSONA, role="Implementer", manager_id=None, engine="agy", model_requested=model, workspace=str( workspace ),
                                  is_new=True, environment=launched.environment )
     zone      = ZoneInfo( "America/New_York" )
     ledger    = Ledger( str( tmp_path / "personas" / PERSONA / "inbox.json" ), zone )

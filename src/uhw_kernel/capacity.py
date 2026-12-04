@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from uhw_kernel.config.kernel_settings import requires_every_safeguard
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
+from uhw_kernel.persona_name import get_name_of
 
 GIBIBYTE = 1024 ** 3
 PRESSURE_STALL_LIMIT = 25      # `some avg60` of the pressure-stall file, in percent: the spec's fixed number, not a setting
@@ -293,13 +294,14 @@ def build_oom_killed_record( last_current_bytes, peak_bytes, cap_bytes, slice_bo
              "slice_bound": slice_bound, "killer": killer }
 
 
-def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record ):
+def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record, settings=None ):
     """
     One kill, told once: the durable `session.oom_killed` record, then the manager's alert block and Rick's card (host
     capacity spec, amendment of 2026-11-21, row 107). Phase 3's sampler calls this.
 
     Requires:
-        - persona has `persona_id` and `manager_id`; record_fields is `build_oom_killed_record`'s answer
+        - persona has `persona_id`, `manager_id`, `voice_persona` and `role`; record_fields is `build_oom_killed_record`'s answer
+        - settings are lupin's settings in force, from which the persona's name is computed (`persona_name.get_name_of`), or None
         - write_persona_record( persona_id, kind, data ) writes to the persona's own log, where `session.oom_killed` belongs;
           write_kernel_record( kind, data ) writes to the kernel's log, where `advice.undelivered` belongs (seam A4)
         - write_block and post_card are those `manager_advice.advise_manager` takes
@@ -309,6 +311,6 @@ def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, 
         - returns whether a manager was told
     """
     write_persona_record( persona.persona_id, "session.oom_killed", record_fields )
-    advice = build_kill_advice( persona.name )
+    advice = build_kill_advice( get_name_of( persona, settings ) )
     return advise_manager( persona, advice.level, advice.word, advice.body, hhmmss=hhmmss,
                            write_block=write_block, post_card=post_card, write_record=write_kernel_record )

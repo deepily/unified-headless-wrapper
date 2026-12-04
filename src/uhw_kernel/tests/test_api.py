@@ -64,7 +64,7 @@ class Harness:
 
     def resolve_requests( self, body ):
         if self.fault: raise RuntimeError( "boom" )
-        return [ dict( role=body.role, name=f"{body.role}-{index}", **{ **NEW_ROW, **{ key: value for key, value in body.overrides.items() if key in ( "engine", "model", "project" ) } } )
+        return [ dict( role=body.role, **{ **NEW_ROW, **{ key: value for key, value in body.overrides.items() if key in ( "engine", "model", "project" ) } } )
                  for index in range( body.count ) ]
 
     async def provision( self, row, request ):
@@ -92,7 +92,7 @@ class Harness:
                  "sockets": { "connected": 14, "total": 14 }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ] }
 
     def add_row( self, persona_id, role="implementer", **changes ):
-        row = PersonaRow( persona_id, role, "agy", "fable-5.1-high", "uhw", "agy.cli@uhw.deepily.ai", "/w", name=persona_id, **changes )
+        row = PersonaRow( persona_id, role, "agy", "fable-5.1-high", "uhw", "agy.cli@uhw.deepily.ai", "/w", **changes )
         self.registry.rows[ persona_id ] = row
         self.registry.flush()
         return row

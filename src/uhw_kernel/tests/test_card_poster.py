@@ -178,7 +178,7 @@ def test_source_1_the_manager_advice_reaches_the_post_and_the_block_is_written_i
     for answer, undelivered in ( ( DELIVERED, 0 ), ( NOT_HERE, 1 ), ( NO_SUCH, 1 ), ( NO_ANSWER, 1 ) ):
         poster, door, records = build_poster( answer )
         blocks  = []
-        persona = types.SimpleNamespace( persona_id="a1b2c3d4", manager_id="m1m2m3m4", name="Ada" )
+        persona = types.SimpleNamespace( persona_id="a1b2c3d4", manager_id="m1m2m3m4", voice_persona="ada", role="implementer" )
         run_serving( poster, lambda poster: advise_manager( persona, ALERT, "held", "Ada's tool call is held.", hhmmss="12:00:00",
                                                              write_block=lambda *block: blocks.append( block ), post_card=poster.post_card,
                                                              write_record=lambda kind, data: records.append( ( kind, data ) ) ) )
@@ -194,7 +194,7 @@ def test_source_1_the_manager_advice_reaches_the_post_and_the_block_is_written_i
 
 def test_source_2_the_kill_report_reaches_the_human_through_the_advice():
     poster, door, records = build_poster()
-    persona = types.SimpleNamespace( persona_id="a1b2c3d4", manager_id=None, name="Ada" )
+    persona = types.SimpleNamespace( persona_id="a1b2c3d4", manager_id=None, voice_persona="ada", role="implementer" )
     told    = []
     run_serving( poster, lambda poster: report_oom_kill( persona, { "persona_id": "a1b2c3d4" }, hhmmss="12:00:00", write_block=None,
                                                          post_card=poster.post_card, write_persona_record=lambda *record: told.append( record ),

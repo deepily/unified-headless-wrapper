@@ -16,12 +16,14 @@ import types
 from pathlib import Path
 
 import httpx
+import pytest
 import yaml
 from zoneinfo import ZoneInfo
 
 from uhw_kernel.api import build_application
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import EngineMemory
+from uhw_kernel.control_api import KernelError, identify_caller
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
@@ -638,7 +640,7 @@ def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_mess
         persona_id = "aaaa0001"
         directory  = tmp_path / "trees" / "main" / persona_id
         directory.mkdir( parents=True )
-        row = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ), name="chief_of_staff", state="idle", conversation_id="c0ffee01" )
+        row = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ), state="idle", conversation_id="c0ffee01" )
         kit.registry.rows[ persona_id ] = row
         from uhw_kernel.manifest import fill_template, parse_manifest
         manifest = fill_template( parse_manifest( FIXTURE.read_text() ), persona_id, "default", row.sender_id )
@@ -817,3 +819,30 @@ def test_the_launch_files_are_written_before_the_engine_starts_on_a_spawn_and_on
             assert target.is_file()
             await kit.stop_all()
     run( go() )
+
+
+def test_a_handed_over_manifest_whose_role_is_not_the_bodys_is_refused_before_anything_changes( tmp_path ):
+    kit   = Kit( tmp_path )
+    body  = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="implementer", overrides={}, count=1, voice_persona=None )
+    with pytest.raises( KernelError ) as caught: kit.host.resolve_requests( body )
+    assert caught.value.code == "invalid_value"
+    assert caught.value.detail == { "field": "role", "rule": "manifest_role", "value": "implementer", "manifest_role": "chief_of_staff" }
+    assert kit.registry.list_rows() == [] and kit.host.pending == {}
+
+
+def test_the_scope_flag_follows_the_persona_host_and_a_scoped_host_ignores_an_asserted_persona( tmp_path ):
+    for use_scope in ( True, False ):
+        ( tmp_path / str( use_scope ) ).mkdir()
+        kit = Kit( tmp_path / str( use_scope ), use_scope=use_scope )
+        assert kit.services.host_can_scope is use_scope
+        assert kit.services.describe_status()[ "host" ][ "can_scope" ] is use_scope
+    assert identify_caller( 7, None, asserted_persona_id="a1b2c3d4", host_can_scope=True, read=lambda _: "0::/user.slice\n" ).kind == "operator"
+
+
+def test_a_spawned_rows_name_is_computed_from_its_voice_and_the_row_stores_none( tmp_path ):
+    kit  = Kit( tmp_path )
+    body = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=1, voice_persona="maria" )
+    requests = kit.host.resolve_requests( body )
+    assert "name" not in requests[ 0 ]
+    kit.host.state.pairs[ "cc session voice persona maria display name" ] = "María"
+    assert kit.host.read_settings()[ "cc session voice persona maria display name" ] == "María"

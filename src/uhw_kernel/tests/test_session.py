@@ -58,7 +58,7 @@ class Harness:
         settings = dict( held_turn_seconds=600, held_turn_action="advise", interrupt_exit_seconds=30, launch_opening_seconds=10,
                          stderr_lines_per_minute=600, pressure=pressure )
         settings.update( overrides )
-        identity = SessionIdentity( persona_id="a1b2c3d4", name="Alpha", manager_id="m0000001", engine="agy", model_requested=MODEL, is_new=is_new,
+        identity = SessionIdentity( persona_id="a1b2c3d4", role="Alpha", manager_id="m0000001", engine="agy", model_requested=MODEL, is_new=is_new,
                                     conversation_id=conversation_id, on_resume_mismatch=on_resume_mismatch, environment=self.environment )
         self.ledger = Ledger( str( tmp_path / "inbox.json" ), ZONE )
         self.inbox  = Inbox( "a1b2c3d4", self.ledger, lambda kind, data, turn_id=None: self.log.append( kind, data, turn_id ), ZONE, clock=FixedClock() )

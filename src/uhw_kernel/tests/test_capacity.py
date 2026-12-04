@@ -18,7 +18,7 @@ from uhw_kernel.launch_environment import build_launch_environment
 from uhw_kernel.memory_kill_watch import KillCount
 
 Row     = collections.namedtuple( "Row", "engine state" )
-Persona = collections.namedtuple( "Persona", "persona_id name manager_id state" )
+Persona = collections.namedtuple( "Persona", "persona_id role manager_id state voice_persona", defaults=( None, ) )
 
 TABLE = {
     "agy"    : EngineMemory( 2 * GIBIBYTE, 8 * GIBIBYTE ),

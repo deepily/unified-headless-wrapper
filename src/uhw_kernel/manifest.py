@@ -219,9 +219,38 @@ def validate_manifest( manifest ):
         faults.append( "voice_preference: a list of persona names, `*` last when anything free will do" )
     check_text_field( faults, "seed_memento", manifest.seed_memento, optional=True )
     check_text_field( faults, "fallback_model", manifest.fallback_model, optional=True )
+    if manifest.fallback_model is not None and manifest.fallback_model == manifest.model:
+        faults.append( f"fallback_model: {manifest.fallback_model!r} is the model itself" )         # row 199, ruling 7; the pool is checked at admission, Phase 2
     check_inbox( faults, manifest.inbox )
     if manifest.persona_id is not None and not PERSONA_ID_PATTERN.match( str( manifest.persona_id ) ): faults.append( f"persona_id: {manifest.persona_id!r} is not eight hex digits" )
     if faults: raise ManifestError( "; ".join( faults ) )
+
+
+def find_role_mismatch( body_role, manifest_role ):
+    """
+    A whole manifest handed over beside a role (control API contract spec, amendment of 2026-12-04, row 199, ruling 6).
+    Ensures: None when the body's role is the manifest's; else the `detail` of the 422 `invalid_value` refusal
+    """
+    if body_role == manifest_role: return None
+    return { "field": "role", "rule": "manifest_role", "value": body_role, "manifest_role": manifest_role }
+
+
+def find_fallback_pool_fault( model, fallback_model, find_pool ):
+    """
+    The fallback model's pool (row 199, ruling 7). Applied at admission and at `PATCH`, where the meter's placing of models is at hand;
+    it is called from there in Phase 2, with the fallback itself (Quota-8).
+
+    Requires:
+        - find_pool( model ) returns the pool a model draws on, or None when the engine's lists do not place it
+
+    Ensures:
+        - None when there is no fallback, or when either model is unplaced (the unplaced-model warning already tells it)
+        - else, when both draw on one pool, the `detail` of the 422 `invalid_value` refusal, naming the pool
+    """
+    if not fallback_model: return None
+    pool, fallback_pool = find_pool( model ), find_pool( fallback_model )
+    if pool is None or fallback_pool is None or pool != fallback_pool: return None
+    return { "field": "fallback_model", "rule": "different_pool", "value": fallback_model, "pool": pool }
 
 
 def apply_overrides( template, overrides ):

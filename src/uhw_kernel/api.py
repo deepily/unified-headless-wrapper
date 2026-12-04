@@ -11,7 +11,7 @@ import hashlib
 import json
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, make_dataclass
 from typing import Optional
 
 from fastapi import Request
@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
-from uhw_kernel.persona_name import NameRefused, kernel_accepts
+from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
 from uhw_kernel.registry import AdmissionRefusal, PersonaRow
 
 CHANNELS            = ( "operator", "console" )
@@ -87,6 +87,7 @@ class KernelServices:
     can_fit_wake:             `( row ) -> bool`, whether the host has room to wake one persona (host capacity, check 4)
     deliver:                  async `( row, message ) -> queued_position`, hands a message to the persona's session or wakes it
     describe_status:          `() -> dict` with the keys `kernel`, `start`, `host`, `sockets`, `jobs` (the kernel's own figures)
+    read_settings:            `() -> dict`, lupin's settings in force, from which a row's computed `name` is made; None for none
     interrupt_hold_seconds:   `kernel interrupt hold seconds`
     idempotency_minutes:      `kernel idempotency minutes`
     clock:                    object with `time()`
@@ -112,6 +113,7 @@ class KernelServices:
     idempotency_minutes    : int
     build_capacity         : object = None
     build_quota            : object = None
+    read_settings          : object = None
     clock                  : object = time
     idempotency            : dict   = field( default_factory=dict )
     tasks                  : set    = field( default_factory=set )
@@ -122,18 +124,26 @@ def build_actor( caller ):
     return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
 
 
+ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
+ROW_OF_RECORD.__doc__ = PersonaRow.__doc__
+# the row as a route answers it (the contract's Section 10.3): the stored row and `name`, computed when read and never stored (row 199,
+# ruling 2); it keeps the contract's schema name `PersonaRow`, so the committed contract file names the same object
+
+
 UNMEASURED_PRESSURE = { "ratio": None, "status": "unknown", "measured_at": None }
 
 
-def describe_row( row, session=None ):
+def describe_row( row, session=None, settings=None ):
     """
     Ensures:
         - the row of record as a dictionary (the contract's Section 10.3 and its amendments), with `open_call` read from `session`
           (the row never holds one)
+        - `name` is computed when the row is read, under `settings`, and never stored (row 199, ruling 2: `persona_name.get_name_of`)
         - a row never measured, or reset at a re-spin, has `pressure` `{ ratio: null, status: unknown, measured_at: null }`, never null
           (Pressure-6's phase 3 clause: "after the spawn the row's `pressure` is `{ ratio: null, status: unknown }`")
     """
     description = asdict( row )
+    description[ "name" ]      = get_name_of( row, settings )
     description[ "open_call" ] = session.describe_open_call() if session is not None else None
     if description[ "pressure" ] is None: description[ "pressure" ] = dict( UNMEASURED_PRESSURE )
     return description
@@ -141,7 +151,8 @@ def describe_row( row, session=None ):
 
 def describe_row_of( services, row ):
     """Ensures: `describe_row` for the persona's live session, if it has one."""
-    return describe_row( row, services.sessions.get( row.persona_id ) )
+    settings = services.read_settings() if services.read_settings is not None else None
+    return describe_row( row, services.sessions.get( row.persona_id ), settings )
 
 
 def fail_invalid( field_name, value, message ):
@@ -266,7 +277,7 @@ def build_application( services ):
     async def list_personas( manager_id: Optional[str] = None, subtree: bool = False ):
         return { "rows": [ describe_row_of( services, row ) for row in services.registry.list_rows( manager_id, subtree ) ] }
 
-    @application.get( "/personas/{persona_id}", response_model=PersonaRow )
+    @application.get( "/personas/{persona_id}", response_model=ROW_OF_RECORD )
     async def read_persona( persona_id: str, wait_for: Optional[str] = None, timeout: float = 30.0 ):
         row = find_row( services, persona_id )
         if wait_for is not None:
@@ -323,7 +334,7 @@ def build_application( services ):
 
     # ------------------------------------------------------------------ settings, send, interrupt
 
-    @application.patch( "/personas/{persona_id}", response_model=PersonaRow )
+    @application.patch( "/personas/{persona_id}", response_model=ROW_OF_RECORD )
     async def patch_persona( persona_id: str, request: Request ):
         caller = request.state.caller
         try:

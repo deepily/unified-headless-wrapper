@@ -36,7 +36,7 @@ def build_fields():
 
 
 def build_row( persona_id, **changes ):
-    return PersonaRow( persona_id, "implementer", "agy", "m", "uhw", "agy.cli@uhw.deepily.ai", "/w", name=persona_id, state="idle", **changes )
+    return PersonaRow( persona_id, "implementer", "agy", "m", "uhw", "agy.cli@uhw.deepily.ai", "/w", state="idle", **changes )
 
 
 def build_store( environment=None ):
@@ -201,7 +201,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         await stop.wait()
 
     unused = lambda *arguments: None
-    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
+    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
                                     run_memory_sampler=run_memory_sampler )
 

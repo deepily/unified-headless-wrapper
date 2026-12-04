@@ -26,6 +26,7 @@ from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import build_block
 from uhw_kernel.launch import build_format_rules_version
+from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, discard_partial_line
 from uhw_kernel.redaction import redact
 
@@ -45,9 +46,13 @@ POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is th
 
 @dataclass
 class SessionIdentity:
-    """Who this session is for. `persona_id` and `manager_id` are what `manager_advice.advise_manager` reads."""
+    """
+    Who this session is for. `persona_id` and `manager_id` are what `manager_advice.advise_manager` reads. The persona's name is
+    not held: `name` computes it from `voice_persona` and `role` under the settings `read_settings()` gives at that moment
+    (control API contract spec, amendment of 2026-12-04, row 199, ruling 2).
+    """
     persona_id         : str
-    name               : str
+    role               : str
     manager_id         : str | None          # None for a persona with no manager
     engine             : str                 # agy | jetski
     model_requested    : str                 # the manifest's `model:` line as spelled
@@ -59,6 +64,13 @@ class SessionIdentity:
     engine_version     : str | None  = None
     kit_commit         : str | None  = None
     mandates_sha256    : str | None  = None
+    voice_persona      : str | None  = None  # the registry row's name field, in key form; None gives the role
+    read_settings      : object      = None  # () -> the settings in force (lupin's pairs), or None for none
+
+    @property
+    def name( self ):
+        """Ensures: the persona's display name for a line written now (`persona_name.get_display_name`)."""
+        return get_display_name( self.voice_persona, self.role, self.read_settings() if self.read_settings is not None else None )
 
 
 @dataclass( frozen=True )
