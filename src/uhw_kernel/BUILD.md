@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-04 17:46 · Rick's word on the seven questions of the 23:40 entry (no gate named; no code changed)
+
+**Rick answered all seven by voice today**, in a walkthrough that asked about each item of "Owed to planning" in the entry of 2026-12-02 23:40, choice by choice. All seven went to the recommended choice; on the spoken text, Rick proposed the hash himself. Planning should carry these into the specification, and the builder implements them once that is done:
+
+| Item | Question | Rick's word |
+|---|---|---|
+| 7 | How the test VM tests run past Claude Code's permission check | **A narrow permission rule** that allows only the `-m testvm` run from `src/uhw_kernel/`. Rick adds it himself; the builder does not write a rule that gets around the check |
+| 1 | Voice-2's viewer clause cannot see the test kernel's document | **Postponed to the relocation**, when port 8000 serves the kernel's own Lupin clone; until then Voice-2 is proven without its viewer clause |
+| 2 | `voice.result` holds `spoken_chars`, not the spoken text | **`voice.result` gains `spoken_sha256`**, the SHA-256 of the spoken text, beside `spoken_chars`, so the log matches the exact text on the card without keeping a copy |
+| 3 | Lupin's status word is not in `voice.posted` | **Left out**; Voice-6 does not assert it |
+| 4 | `connection_count` is not in `voice.posted` | **Added to `voice.posted`**, so Voice-6 proves the counted session was the test's own client, as Card-2 does |
+| 5 | Which pair of variables is the test account | **`LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD`**, the pair the tests already use; row 216's ruling 1 is to be amended to match |
+| 6 | Test kernels write `.git/worktrees/<id>` into the deployed tree's git folder | **Allowed**: a narrow exception to the deployed tree's "never written", covering only that git entry; no file of the tree is touched |
+
+**Also found today**, by planning (AGY): `kernel_service.py` lines 202 and 206 hard-code `can_scope` and `host_can_scope` to false, a stand-in from before the persona host started engines in scopes. As a result, a caller outside every scope that sends `Lupin-Persona-Id` is taken as that persona. It belongs with row 199; the builder's bug row is `6c2a07fa`.
+
+**Tests.** None run. **Renamed.** None. **Gates.** None turns green; Kernel-3 now waits on Rick's permission rule and on the two record fields above.
+
 ## 2026-12-03 16:09 · Section D's test trees merged; the account withheld from every failure report (no gate named)
 
 **On Rick's word** (by voice, about 15:55: work on implementations while he and AGY review the next draft), the two kept trees of the 23:40 entry are merged, so neither needs keeping any longer: `382c157` (seat 1, `2ca2f6a`) and `fed296f` (seat 3, `17a86ff`, merged with seat 1's helper winning its one conflict). Then two fix commits, each reviewed by a reviewer that did not write it:
