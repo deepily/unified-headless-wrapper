@@ -38,10 +38,10 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**29 of 97 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 224 and 199: the test account signs in on the test VM's port 8000; the builder's eight questions on the control API ruled; rows 225 and 227 open, their narrative written and unruled).
+**27 of 97 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 224, 199, 229 and 228: the builder's eight questions on the control API ruled, sent to the builder and their details confirmed; rows 225 and 227 open, their narrative written and unruled).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (15 of 24 left)**
+**Owed to the builder now (13 of 24 left)**
 
 - [ ] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [ ] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
@@ -50,8 +50,8 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
 - [ ] **Row 225** · a session, then Rick · answer or confirm the builder's ten items with the outbound part of phase 4 built (`BUILD.md`, 2026-12-02 20:40): the separator of spoken lines, an interrupted result, lupin's splainer line for the documents setting, and seven more
 - [ ] **Row 227** · a session, then Rick · answer or confirm the builder's seven items with Section D's test VM tests written (`BUILD.md`, 2026-12-02 23:40): Voice-2's viewer clause, and six more; item 7 is Rick's alone
-- [ ] **Row 229** · Rick, then the builder · paste the note that tells the builder what was ruled on its eight questions of phase 3: four readings stand, five things change, the stored `name` removed among them
-- [ ] **Row 228** · Rick · confirm the nine details the row 199 amendments set without a click (the refusal's own words; a configured spelling taken as written; the settings in force when a line is written; the schema pin's digest; number 1)
+- [x] **Row 229** · Rick, then the builder · paste the note that tells the builder what was ruled on its eight questions of phase 3: four readings stand, five things change, the stored `name` removed among them
+- [x] **Row 228** · Rick · confirm the nine details the row 199 amendments set without a click (the refusal's own words; a configured spelling taken as written; the settings in force when a line is written; the schema pin's digest; number 1)
 - [ ] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
 - [ ] **Row 201** · a session, then Rick · four small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction`, four numbers kept as constants
 - [ ] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
