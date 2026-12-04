@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182 and by Rick during row 198) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182, by Rick during row 198 and by Rick on 2026-12-04, before the day's session) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -27,6 +27,7 @@ Lupin is read, never written, from any UHW planning session. The Phase 1 builder
 7. Read the "Outstanding actions" table in `00-status.md` for rows the item touches or closes.
 8. Once `src/uhw_kernel/BUILD.md` exists, read its entries newer than the status page's last session: the builder never edits the status page, so what it finished and what it asks of planning is carried into the "Outstanding actions" table by this session, at its close (Rick, 2026-11-17, row 87). The builder's other owed work is in the task store, not in the log (Rick, 2026-11-21, row 93).
 9. Run `src/captures/t19_builder_clone_setup.sh --check /mnt/lupin-data/unified-headless-wrapper-builder` (zero tokens, fourteen lines). A line that fails is a clone that has drifted; it is reported to Rick before any other work (Rick, 2026-11-19, row 94).
+10. **Under Antigravity, see that the inbox listener is running, then read the inbox** (zero tokens; Section 13). `pgrep -af '^\S*python\S* (-u )?-m lupin_cli\.agy_inbox\.listener'` prints exactly one line. None: start it with Section 13's command and say so in the opening report, since whatever the builder's persona sent while it was down is lost. Two or more: report it before stopping either, since each writes every message. Then run Section 13's reader, and carry what it prints into the session as step 8 carries `BUILD.md` (Rick, 2026-12-04).
 
 ## 3. Grounding
 
@@ -143,3 +144,39 @@ A **ping** is a notification that Lupin speaks aloud (Rick, 2026-11-23, during r
 One ping for each such moment, never for routine progress. It says in a sentence or two what is waiting; the reply in the chat still carries the detail. A ping that fails is reported in the reply and does not stop the work.
 
 Under Antigravity, which loads no voice tool server, the ping is `src/captures/operator_ping.py "<the sentence>"` (zero tokens): it signs in to Lupin as the checkout's own account and posts to `/api/notify`, addressed to the operator's account named in `~/.lupin/config`, as `agy.cli@<project>.deepily.ai`. Its default priority is `high`, which is spoken; `medium` is a ding with no speech (both measured 2026-11-23); `urgent` is kept for a session that cannot go on without him. Under Claude Code the voice tool server does this job.
+
+## 13. Asking the builder's persona
+
+Under Antigravity, a planning session can put a question to the builder's persona (Maria) at any point, and read her answer, without Rick carrying it (Rick, 2026-12-04). Antigravity is not a seat in Lupin's fleet, so it cannot be sent a direct message: it posts to her seat through Lupin's notification door, and her answers land in a file it reads. The guide is lupin's `src/docs/agy-maria-notification-bridge.md`; where the guide and this section differ, the guide wins and this section is corrected in the same session. Every command runs with this in front of it:
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+```
+
+**Ask.** The persona's name finds her seat at send time, so her new session each day needs nothing copied:
+
+```bash
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async "<the question>" \
+    --to-persona maria --sender-id agy.planner@lupin.deepily.ai
+```
+
+`✓ Notification sent: queued` is success. An exit of 1 names the personas that are live (she is not running), or every seat holding her name (choose one with `--job-id`). The message is typed into her pane once it is idle and held while she is busy. It stands alone: it says who is asking, what is asked, and that she answers with `notify( job_id="agy-00000001", priority="medium", suppress_ding=True )`; at `high` Lupin reads her answer aloud to Rick.
+
+**Read.** After asking, set a two-minute timer and read; go on with other work meanwhile. The reader prints each new message once, as a line of JSON, and nothing when there is nothing new:
+
+```bash
+~/.venv-lupin-mcp/bin/python -m lupin_cli.agy_inbox.reader          # --peek reads without marking as read
+```
+
+**The listener.** One long-lived process writes her messages to `~/.lupin/agy-inbox.jsonl`. Section 2's step 10 sees that it is running; this starts it:
+
+```bash
+cd ~ && setsid nohup ~/.venv-lupin-mcp/bin/python -u -m lupin_cli.agy_inbox.listener >> ~/.lupin/agy-inbox-listener.log 2>&1 < /dev/null &
+```
+
+- A message she sends while it is down is lost, and her side still reports it sent. After starting it, ask her whether she sent anything in the gap.
+- One listener only; a second writes every message a second time. Stop one by its process number, never by `pkill -f`, which also matches the shell that runs it.
+- It is no service: a reboot ends it, and it counts its reconnects to ten (it returned on the seventh when Lupin restarted on 2026-12-04, about 14:00), so it is looked at again after any restart of Lupin.
+- Its log holds a sign-in token at each connect. Never print the log's `Token` line into a session.
+
+**What it is for.** A question the builder can answer: what it built, what a line of `BUILD.md` means, whether a test is green. It carries no ruling and assigns no work; rulings reach the builder through its loader and the specs, and work through the task store (Section 2, step 8). What she answers is cited as her answer, with its time, and checked against the code before a narrative rests on it (Section 3).
