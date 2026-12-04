@@ -2,6 +2,25 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-04 18:32 · Row 229 built (the control API rulings of row 199) and row 230 (the scope flag); no gate named
+
+**Planning's branch merged** at `7bd6adb` (a merge, not a rebase), with `8a583e6` (row 199). The note of row 229 reached the builder from AGY over the bridge; the nine details (row 228) were confirmed by `0a3a4dc`. Built in `00eae65`:
+
+| Ruling | What the build does |
+|---|---|
+| 2, the name | `PersonaRow` stores no `name`. `persona_name.get_display_name` and `get_name_of` compute it from `voice_persona` and `role`. `SessionIdentity.name` is a property read under `read_settings()`, so each line uses the settings in force when it is written. The kill report and the deferral advice take `settings`. The row of record shows the computed `name` (`api.ROW_OF_RECORD`, a response model that keeps the schema name `PersonaRow`, so the committed contract file is unchanged). The settings read are `state.pairs`, lupin's settings as the kernel holds them; the display-name setting is inert in lupin today, so the lines read "Maria" until lupin's change lands, as planning accepted |
+| 3, five reasons | `SPAWN_REASONS` without `voice_chain_exhausted` |
+| 6, the role | `manifest.find_role_mismatch`; `resolve_requests` refuses a handed-over manifest whose role differs from the body's, 422 `invalid_value` with `rule: manifest_role`, before anything changes |
+| 7, the fallback | validation refuses a `fallback_model` equal to `model`; `manifest.find_fallback_pool_fault` is written and tested, and is connected at admission and `PATCH` in Phase 2 |
+| 8, the schema | `registry.SCHEMA_PINS = { 1: "470dd4db0cf347a6" }`, `digest_fields`, `find_schema_pin_fault`; a unit test pins the kernel's number to `ROW_FIELDS` |
+| row 230 | `kernel_service` passes `host.use_scope` as `host_can_scope` and as `/status`'s `can_scope` |
+
+**Tests.** Unit tier, `-m "not testvm"`: **1267 passed, 27 deselected** (1242 before): planning's eighteen in `tests/test_control_api_rulings.py`, and seven of the build's own (the pin, the computed name read when the row is read and when a line is written, the fallback, the refused role, the scope flag, a spawned row with no name). **Test VM regression** (`-m testvm`, all, at `00eae65`; log `io/tmp/maria-testvm-regression-00eae65.log`): **21 passed, 1 skipped** (Voice-2's viewer clause), **4 errors and 1 failure, all for one reason**: Kernel-2, Pressure-6, Contract-5, Card-1 and Settings-7 start the kernel on the host's own home, whose `~/.lupin/kernel/registry.json` still holds rows with the stored `name`, and the kernel refuses to start (exit 78), as the lifecycle ruling requires. Rick's word to delete that file once came through AGY; Claude Code's safety check refused the builder's `rm`, so Rick runs it himself. The five are rerun after that.
+
+**Renamed.** None. New names: `get_display_name`, `get_name_of`, `HONORIFICS`, `DISPLAY_KEY` (persona_name); `SCHEMA_PINS`, `digest_fields`, `find_schema_pin_fault` (registry); `find_role_mismatch`, `find_fallback_pool_fault` (manifest); `ROW_OF_RECORD`, `KernelServices.read_settings` (api); `PersonaHost.read_settings`; `SessionIdentity.role`, `.voice_persona` and `.read_settings`, which replace the stored `SessionIdentity.name`.
+
+**Rows finished:** 229 and 230 (on the planning page), once the five above pass. **Gates.** None turns green.
+
 ## 2026-12-04 17:46 · Rick's word on the seven questions of the 23:40 entry (no gate named; no code changed)
 
 **Rick answered all seven by voice today**, in a walkthrough that asked about each item of "Owed to planning" in the entry of 2026-12-02 23:40, choice by choice. All seven went to the recommended choice; on the spoken text, Rick proposed the hash himself. Planning should carry these into the specification, and the builder implements them once that is done:
