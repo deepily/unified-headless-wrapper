@@ -157,6 +157,33 @@ def assert_document_name( name, persona_id, spoken ):
     assert datetime.datetime.strptime( name[ :10 ], "%Y.%m.%d" ).date() in today, name
 
 
+def assert_frames_and_watch( kernel, row, turns ):
+    """
+    Requires:
+        - kernel is the running test kernel the persona of `row` ran on; turns is a sequence of ( the turn's envelopes or None, its prompt )
+    Ensures:
+        - the frames the engine adapter read equal the session log's `engine.frame` records, by count and order
+        - `persona watch <id> conversation --no-follow` prints each turn's envelope and then its text, in order; a None turn is passed over
+    """
+    envelopes = read_envelopes( get_log_directory( row ) )
+    logged    = [ envelope[ "data" ][ "raw" ] for envelope in envelopes if envelope[ "kind" ] == "engine.frame" ]
+    assert len( logged ) >= 3 * len( [ envelope for envelope in envelopes if envelope[ "kind" ] == "voice.posted" ] )
+    assert read_frames_read( kernel[ "frames_read" ] ) == logged, "the frames the adapter read differ from the log's engine.frame records"
+
+    code, out, err = run_command( "persona", "watch", row[ "persona_id" ], "conversation", "--no-follow" )
+    assert code == 0, err
+    position = 0
+    for turn, prompt in turns:
+        if turn is None: continue
+        said = mapper.get_text( [ envelope for envelope in turn if envelope[ "kind" ] == "engine.frame" and envelope[ "data" ][ "event_kind" ] == "result" ][ 0 ][ "data" ] )[ 0 ]
+        envelope_at = out.find( " you: ", position )
+        prompt_at   = out.find( prompt, envelope_at )
+        said_at     = out.find( " said: ", prompt_at )
+        said        = said.replace( "  ", " " )                     # the watch's row folds a double space, as `watch.render` does
+        assert -1 not in ( envelope_at, prompt_at, said_at ) and out.find( said, said_at ) == said_at + len( " said: " ), ( prompt, out[ position: ][ :3000 ] )
+        position = said_at + len( said )
+
+
 # ------------------------------------------------------------------------------------------------------------------- the tests
 
 
@@ -177,10 +204,11 @@ def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the
 
     `voice.result` carries the spoken text's length and not the text: the message is compared with the spoken text rebuilt
     from the turn's result frame as the session builds it, and its length with `voice.result.spoken_chars` (question 2 of the
-    report). The spill threshold is lowered on the test's copy so the spill does not hang on the model's length.
+    report). The spill threshold is lowered so the spill does not hang on the model's length, on a second kernel of its own:
+    "Say hello" runs under the threshold as shipped, so that a long hello is not spilled by the test's own setting.
     """
     runs = []
-    with run_test_account_kernel( tmp_path, { SPILL_SETTING: str( SPILL_THRESHOLD ) } ) as kernel:
+    with run_test_account_kernel( tmp_path ) as kernel:                     # the spill threshold as shipped: "Say hello" must not spill
         row        = spawn_the_chief_of_staff()
         persona_id = row[ "persona_id" ]
         assert row[ "state" ] == "idle", row
@@ -204,30 +232,21 @@ def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the
                     assert_posted_as_lupin_gave_it( find_data( document, "voice.posted" ) )
                     assert result[ "document_mode" ] in pyramid.DOCUMENT_MODES and result[ "document_path" ], result
                     assert ( kernel[ "root" ] / result[ "document_path" ] ).is_file(), result[ "document_path" ]
+            assert_frames_and_watch( kernel, row, ( ( hello, HELLO_PROMPT ), ( document, DOCUMENT_PROMPT ) ) )
+        finally:
+            stop_persona( persona_id )
 
+    with run_test_account_kernel( tmp_path, { SPILL_SETTING: str( SPILL_THRESHOLD ) } ) as kernel:   # a kernel of its own for the spill
+        row        = spawn_the_chief_of_staff()
+        persona_id = row[ "persona_id" ]
+        try:
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ):
                 spill  = send_and_wait_for_turn( row, SPILL_PROMPT )
                 result = find_data( spill, "voice.result" )
                 assert_posted_as_lupin_gave_it( find_data( spill, "voice.posted" ) )
                 assert result[ "abstract_spilled" ] is True and result[ "abstract_chars" ] > SPILL_THRESHOLD, result
                 assert ( kernel[ "root" ] / result[ "document_path" ] ).is_file(), result[ "document_path" ]
-
-            envelopes = read_envelopes( get_log_directory( row ) )
-            logged    = [ envelope[ "data" ][ "raw" ] for envelope in envelopes if envelope[ "kind" ] == "engine.frame" ]
-            assert len( logged ) >= 3 * len( [ envelope for envelope in envelopes if envelope[ "kind" ] == "voice.posted" ] )
-            assert read_frames_read( kernel[ "frames_read" ] ) == logged, "the frames the adapter read differ from the log's engine.frame records"
-
-            code, out, err = run_command( "persona", "watch", persona_id, "conversation", "--no-follow" )
-            assert code == 0, err
-            position = 0
-            for turn, prompt in ( ( hello, HELLO_PROMPT ), ( document, DOCUMENT_PROMPT ), ( spill, SPILL_PROMPT ) ):
-                if turn is None: continue
-                said = mapper.get_text( [ envelope for envelope in turn if envelope[ "kind" ] == "engine.frame" and envelope[ "data" ][ "event_kind" ] == "result" ][ 0 ][ "data" ] )[ 0 ]
-                envelope_at = out.find( " you: ", position )
-                prompt_at   = out.find( prompt, envelope_at )
-                said_at     = out.find( " said: ", prompt_at )
-                said        = said.replace( "  ", " " )                     # the watch's row folds a double space, as `watch.render` does
-                assert -1 not in ( envelope_at, prompt_at, said_at ) and out.find( said, said_at ) == said_at + len( " said: " ), ( prompt, out[ position: ][ :3000 ] )
-                position = said_at + len( said )
+            assert_frames_and_watch( kernel, row, ( ( spill, SPILL_PROMPT ), ) )
         finally:
             stop_persona( persona_id )
     if document is None: pytest.xfail( "owed to phase 5 under decision 16 (not a skip): the document turn was void twice; " + "; ".join( runs ) )
