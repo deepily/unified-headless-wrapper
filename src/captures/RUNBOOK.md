@@ -1,8 +1,8 @@
 # Capture runbook
 
-## Row 229: a note to the builder on its eight questions of phase 3 (the control API and the registry's row), zero tokens (ruled 2026-12-04, row 199). Owed
+## Row 229: a note to the builder on its eight questions of phase 3 (the control API and the registry's row), zero tokens (ruled 2026-12-04, row 199). Done 2026-12-04: sent by planning over the notification bridge at 17:56 (US East Coast) and confirmed read at 17:57
 
-Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
+Nothing to run. **The note for the builder** (kept as the record; it was not pasted):
 
 > Planning has ruled your eight questions of phase 3 on the control API contract and the registry's row (`BUILD.md`, 2026-12-01: 22:25, items 1, 4, 5, 6 and 9; 21:45, choice 2; 18:20, the lines on the row, `spawn.reason` and the schema number). Pull and read the last section of the control API contract spec, dated 2026-12-04, row 199, and the sections of the same date that end the canonical persona name spec, the fleet spec, the Phase 1 spec, the kernel lifecycle spec and the engine sign-in and quota spec.
 >
