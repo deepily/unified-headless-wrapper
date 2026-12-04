@@ -1,0 +1,40 @@
+row_fields_built                              53
+row_fields_in_contract_table                  50
+row_fields_added_by_contract_amendments       6: reported_model blocked_pool blocked_until deferred fallback_model model_active
+row_fields_built_not_in_contract              last_turn_at name
+row_fields_in_contract_not_built              blocked_pool blocked_until deferred fallback_model model_active
+row_field_open_call_stored_or_live            stored and read live
+schema_version_built                          1
+registry_refuses_unknown_row_field            yes
+registry_keeps_old_file_only_on_migration     yes
+spawn_reasons_built                           6: engine_refused engine_silent voice_persona_unavailable worktree_refused voice_chain_exhausted engine_vetting_failed
+spawn_reason_used[engine_refused]             deferred_wake.py persona_host.py
+spawn_reason_in_any_spec[engine_refused]      5
+spawn_reason_used[engine_silent]              deferred_wake.py
+spawn_reason_in_any_spec[engine_silent]       5
+spawn_reason_used[voice_persona_unavailable]  named only
+spawn_reason_in_any_spec[voice_persona_unavailable]2
+spawn_reason_used[worktree_refused]           persona_host.py
+spawn_reason_in_any_spec[worktree_refused]    0
+spawn_reason_used[voice_chain_exhausted]      named only
+spawn_reason_in_any_spec[voice_chain_exhausted]0
+spawn_reason_used[engine_vetting_failed]      named only
+spawn_reason_in_any_spec[engine_vetting_failed]0
+error_codes_built                             18
+error_codes_in_contract_catalogue             17
+error_codes_built_not_in_contract             caller_unidentified
+caller_unidentified_status                    403
+caller_with_process_id_zero                   operator (the check is skipped)
+kernel_service_host_can_scope                 False
+spawn_body_fields                             role count overrides manifest voice_persona persona_id tool_call_sha256
+spawn_body_takes_a_path                       no
+request_bodies_with_a_voice_persona_field     SpawnBody
+spawn_refused_to_every_persona_caller         yes
+row_name_set_from                             the manifest's role
+row_name_readers                              3
+session_identity_name_readers                 9
+last_turn_at_writers_and_readers              lifecycle.py registry.py session.py
+fallback_model_checks_in_manifest             4
+fallback_model_pool_check_anywhere            no
+pool_of_a_model_comes_from                    the engine's meter and model list, read at run time
+planning_checkout_head                        89a1d21
