@@ -1,5 +1,30 @@
 # Capture runbook
 
+## Row 229: a note to the builder on its eight questions of phase 3 (the control API and the registry's row), zero tokens (ruled 2026-12-04, row 199). Owed
+
+Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
+
+> Planning has ruled your eight questions of phase 3 on the control API contract and the registry's row (`BUILD.md`, 2026-12-01: 22:25, items 1, 4, 5, 6 and 9; 21:45, choice 2; 18:20, the lines on the row, `spawn.reason` and the schema number). Pull and read the last section of the control API contract spec, dated 2026-12-04, row 199, and the sections of the same date that end the canonical persona name spec, the fleet spec, the Phase 1 spec, the kernel lifecycle spec and the engine sign-in and quota spec.
+>
+> **Stands as you built it:** (1) `caller_unidentified`, 403, with your message; a process id of zero stays the operator. (4) `voice_persona` is set by the body of `POST /personas` and by nothing else. (5) `open_call` is computed when the row is read. (6) `{ role, manifest }` is the body for a whole manifest; the path form and the YAML body are withdrawn from the spec. `last_turn_at` joins the contract's table as a diagnostic field.
+>
+> **Changes, five:**
+> 1. **The row stores no `name`.** Remove the field. Every line the kernel writes names a persona by `get_display_name( row.voice_persona, row.role, settings )`, in the contract amendment's reference module: the configured spelling `cc session voice persona <key> display name`, else each word capitalized with a period after an honorific, else the role. The row of record shows a computed `name`.
+> 2. **`spawn.reason` is five words.** `worktree_refused` and `engine_vetting_failed` are confirmed; delete `voice_chain_exhausted` (it is `voice_persona_unavailable`).
+> 3. **A body whose `role` is not the manifest's `role`** is refused 422 `invalid_value`, `detail: { field: "role", rule: "manifest_role", value, manifest_role }`.
+> 4. **The schema number moves on every change to the stored fields,** with a migration even when it changes nothing, so the old file is always kept. Number 1 is the row once change 1 is built; delete the test VM's registry files once. Add the unit test that pins the number to the stored fields (`find_schema_pin_fault`).
+> 5. **`fallback_model`:** validation sees only that it is text and is not `model`; the different-pool rule is applied at admission and at `PATCH`, in Phase 2, not now.
+>
+> Copy the reference module's eighteen tests into the suite. No test name is added and none moves. Your own bug, the scope flag never wired (`kernel_service.py`, lines 202 and 206), is recorded as row 230 and needs no ruling.
+
+## Row 199: the built control API and registry row against the contract, zero tokens (2026-12-04). Run once on the test VM; nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && bash src/captures/row199_control_api_and_registry_facts.sh
+```
+
+Read-only, any host with the planning checkout. Prints forty lines of names and counts: the row's stored fields against the contract's table, the error codes against its catalogue, the six words for a failed start and where each is used, the schema number, the body of `POST /personas`, and where a persona's name and the fallback model are read. Output of 2026-12-04: `src/captures/out/row199-control-api-and-registry-facts-lupin-host-test-20261204.txt`.
+
 ## Row 211: does a client signed in by a script count as the human connected, zero tokens (2026-12-02). Run once on the test VM: refused at the sign-in. Owed again once row 224 is done
 
 ```bash

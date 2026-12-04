@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 860" width="1160" height="860" font-family="Helvetica, Arial, sans-serif">
+  <title>The Lupin kernel, the Lupin service and the human's web client: outbound and inbound</title>
+  <desc>Outbound is what the kernel sends to Lupin, by one HTTP request per reply; it is built. Inbound is what Lupin sends to the kernel, over a WebSocket the kernel holds open for each persona; it is not built yet. The human's browser has its own WebSocket to Lupin, which exists today.</desc>
+
+  <defs>
+    <marker id="arrow-neutral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a4a4a"/>
+    </marker>
+    <marker id="arrow-outbound" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1b7f3b"/>
+    </marker>
+    <marker id="arrow-inbound" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c2620a"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1160" height="860" fill="#ffffff"/>
+
+  <text x="30" y="36" font-size="22" font-weight="bold" fill="#1f1f1f">Outbound and inbound, from the kernel's point of view</text>
+
+  <!-- The test VM -->
+  <rect x="30" y="60" width="1100" height="520" rx="10" fill="#f7f8fa" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="48" y="86" font-size="14" font-weight="bold" fill="#5f6368">THE TEST VM</text>
+
+  <!-- Engine -->
+  <rect x="70" y="120" width="250" height="130" rx="8" fill="#ffffff" stroke="#4a4a4a" stroke-width="2"/>
+  <text x="195" y="165" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f1f1f">Engine</text>
+  <text x="195" y="192" font-size="14" text-anchor="middle" fill="#3c4043">AGY, one process</text>
+  <text x="195" y="212" font-size="14" text-anchor="middle" fill="#3c4043">per persona</text>
+
+  <!-- Kernel -->
+  <rect x="560" y="120" width="300" height="130" rx="8" fill="#e8f0fe" stroke="#1a56b0" stroke-width="2.5"/>
+  <text x="710" y="165" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f1f1f">Lupin kernel</text>
+  <text x="710" y="192" font-size="14" text-anchor="middle" fill="#3c4043">one session per persona</text>
+  <text x="710" y="212" font-size="14" text-anchor="middle" fill="#3c4043">starts, feeds and watches the engine</text>
+
+  <!-- Kernel and engine -->
+  <line x1="560" y1="160" x2="322" y2="160" stroke="#4a4a4a" stroke-width="2" marker-end="url(#arrow-neutral)"/>
+  <text x="440" y="150" font-size="13" text-anchor="middle" fill="#3c4043">stdin: the next turn</text>
+  <line x1="320" y1="215" x2="558" y2="215" stroke="#4a4a4a" stroke-width="2" marker-end="url(#arrow-neutral)"/>
+  <text x="440" y="235" font-size="13" text-anchor="middle" fill="#3c4043">stdout: result frames</text>
+
+  <!-- Lupin service -->
+  <rect x="560" y="420" width="300" height="120" rx="8" fill="#ffffff" stroke="#4a4a4a" stroke-width="2"/>
+  <text x="710" y="465" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f1f1f">Lupin service</text>
+  <text x="710" y="492" font-size="14" text-anchor="middle" fill="#3c4043">port 8000 for tests</text>
+  <text x="710" y="512" font-size="14" text-anchor="middle" fill="#3c4043">port 7999 deployed</text>
+
+  <!-- Outbound: kernel to Lupin -->
+  <line x1="640" y1="250" x2="640" y2="418" stroke="#1b7f3b" stroke-width="3.5" marker-end="url(#arrow-outbound)"/>
+  <text x="620" y="296" font-size="16" font-weight="bold" text-anchor="end" fill="#1b7f3b">OUTBOUND (built; Kernel-3)</text>
+  <text x="620" y="320" font-size="13" text-anchor="end" fill="#3c4043">HTTP POST /api/notify</text>
+  <text x="620" y="339" font-size="13" text-anchor="end" fill="#3c4043">one request per reply, card or document link</text>
+  <text x="620" y="358" font-size="13" text-anchor="end" fill="#3c4043">sent with the kernel's API key</text>
+  <text x="620" y="377" font-size="13" text-anchor="end" fill="#3c4043">Lupin answers at once; the kernel records the answer</text>
+
+  <!-- Inbound: Lupin to kernel -->
+  <line x1="780" y1="420" x2="780" y2="252" stroke="#c2620a" stroke-width="3.5" stroke-dasharray="10 6" marker-end="url(#arrow-inbound)"/>
+  <text x="800" y="296" font-size="16" font-weight="bold" fill="#c2620a">INBOUND (not built; Kernel-4)</text>
+  <text x="800" y="320" font-size="13" fill="#3c4043">WebSocket, held open by the kernel</text>
+  <text x="800" y="339" font-size="13" fill="#3c4043">one per persona</text>
+  <text x="800" y="358" font-size="13" fill="#3c4043">signed in as an account</text>
+  <text x="800" y="377" font-size="13" fill="#3c4043">carries the human's messages and answers</text>
+
+  <!-- Browser -->
+  <rect x="560" y="680" width="300" height="110" rx="8" fill="#ffffff" stroke="#4a4a4a" stroke-width="2"/>
+  <text x="710" y="723" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f1f1f">The human's web client</text>
+  <text x="710" y="750" font-size="14" text-anchor="middle" fill="#3c4043">a browser, on any machine</text>
+
+  <!-- Lupin and the browser: one WebSocket, both directions -->
+  <line x1="640" y1="540" x2="640" y2="678" stroke="#4a4a4a" stroke-width="2" marker-end="url(#arrow-neutral)"/>
+  <text x="620" y="596" font-size="13" text-anchor="end" fill="#3c4043">the reply is spoken and shown</text>
+  <text x="620" y="615" font-size="13" text-anchor="end" fill="#3c4043">over the browser's own WebSocket</text>
+  <line x1="780" y1="680" x2="780" y2="542" stroke="#4a4a4a" stroke-width="2" marker-end="url(#arrow-neutral)"/>
+  <text x="800" y="606" font-size="13" fill="#3c4043">the human speaks, types</text>
+  <text x="800" y="625" font-size="13" fill="#3c4043">or answers a card</text>
+
+  <!-- Legend -->
+  <rect x="30" y="640" width="430" height="190" rx="8" fill="#ffffff" stroke="#9aa0a6" stroke-width="1"/>
+  <text x="48" y="668" font-size="14" font-weight="bold" fill="#1f1f1f">How to read it</text>
+  <line x1="48" y1="694" x2="108" y2="694" stroke="#1b7f3b" stroke-width="3.5" marker-end="url(#arrow-outbound)"/>
+  <text x="122" y="699" font-size="13" fill="#3c4043">kernel to Lupin: built, tested at Kernel-3</text>
+  <line x1="48" y1="724" x2="108" y2="724" stroke="#c2620a" stroke-width="3.5" stroke-dasharray="10 6" marker-end="url(#arrow-inbound)"/>
+  <text x="122" y="729" font-size="13" fill="#3c4043">Lupin to kernel: not built, arrives at Kernel-4</text>
+  <line x1="48" y1="754" x2="108" y2="754" stroke="#4a4a4a" stroke-width="2" marker-end="url(#arrow-neutral)"/>
+  <text x="122" y="759" font-size="13" fill="#3c4043">exists today</text>
+  <text x="48" y="790" font-size="13" fill="#3c4043">Two different sockets: the browser's (exists today)</text>
+  <text x="48" y="809" font-size="13" fill="#3c4043">and the kernel's (the inbound half).</text>
+</svg>

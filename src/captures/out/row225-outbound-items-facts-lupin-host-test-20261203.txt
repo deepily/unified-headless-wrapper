@@ -1,0 +1,19 @@
+builder_items_entry_2026-12-02_20:40          10
+builder_items_entry_2026-12-02_23:40          7
+test_account_variable_names_exported          LUPIN_TEST_ADMIN_EMAIL LUPIN_TEST_ADMIN_PASSWORD LUPIN_TEST_EMAIL LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD LUPIN_TEST_PASSWORD 
+test_account_variable_names_commented_out     LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD 
+lupin_listener_reads_variable                 3 mentions of the mock-jobs pair, 0 of LUPIN_TEST_EMAIL
+deployed_tree_head                            0ebb661cad
+deployed_tree_worktrees_registered            19
+deployed_tree_worktrees_of_the_kernel         18
+deployed_tree_worktrees_locked                18
+deployed_tree_worktrees_prunable              1
+viewer_io_scope_root_line                     599 
+documents_splainer_line                       1495
+documents_splainer_says_auto_uploads          1
+documents_value_in_lupin_file                 auto
+lupin_abbreviations_masked_by_substring       1
+settings_list_holds_post_timeout              1
+settings_check                                0 faults in /mnt/lupin-data/lupin under [Lupin: Testing]
+kernel_posted_results_line                    43:POSTED_RESULTS        = ( "success", "error" )   # an `in
+turn_end_reference_tests_in_the_spec          9
