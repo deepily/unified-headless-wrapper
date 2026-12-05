@@ -23,17 +23,22 @@ from pathlib import Path
 
 import pytest
 
-from uhw_kernel import notifications, pyramid
+from uhw_kernel import notifications, pyramid, reply_post
+from uhw_kernel.registry import build_sender_id
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.log import mapper
+from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.redaction import redact
 from uhw_kernel.tests.signed_in_client import ( ServerConnectionLost, SignedInClient, read_frames_read, read_notification,
-                                                run_test_account_kernel, run_with_one_rerun, test_account_kernel )
+                                                run_test_account_kernel, run_with_one_rerun, send_request, test_account_kernel )
+from uhw_kernel.tests.signed_in_client import REAL_KEY_FILE, TEST_SERVER_URL
 from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
 
 pytestmark = pytest.mark.testvm
 
 TURN_SECONDS    = 240
+SOCKET_PATH     = LISTENER_PREFIX.rstrip( "-" )          # the word Lupin gives as `delivery_path` for a reply a persona's held socket took (E6)
+NO_SOCKET_ID    = "deadbeef"                            # a persona id no kernel holds a socket for
 FRAME_SECONDS   = 30
 SPILL_SETTING   = "kernel voice out abstract spill characters"
 SPILL_THRESHOLD = 400                     # lowered on the test's copy so that a model's abstract surely crosses it (ruling 1's copy)
@@ -260,8 +265,10 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
     a reply with the human connected: `queued`, `delivered` true, `delivery_path` `queue`; on the persona's own card as a task,
     that is, the test's signed-in client (open decision 6) receives the notification's frame on its socket, with an id equal to
     `voice.posted.notification_id` and a message equal to the spoken text in `voice.result`, whose type is `task` and whose
-    `job_id` is the persona's id (voice-out spec, line 203); a reply with nobody connected: `user_not_available`, `delivered`
-    false, `delivery_path` null; each `voice.posted` as Lupin gave it.
+    `job_id` is the persona's id (voice-out spec, line 203); a reply with nobody connected, from Kernel-4 on: `delivered` true
+    by the path of the persona's held socket (E6; the voice-out spec's amendment of 2026-12-01, line 205: from Kernel-4 on the answer is
+    `delivered: true` by the socket's path); a reply with nobody connected for a persona whose socket is not held (its own test below): `user_not_available`,
+    `delivered` false, `delivery_path` null; each `voice.posted` as Lupin gave it.
 
     Lupin's `status` word (`queued`, `user_not_available`) is not a field of `voice.posted` (log spec, amendment of 2026-12-01,
     row 176: `read_answer` keeps three words); the record's words are asserted as given, and the status word is question 3 of
@@ -285,9 +292,29 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
         nobody = send_and_wait_for_turn( row, PRESENT_PROMPT )
         posted = find_data( nobody, "voice.posted" )
         assert_posted_as_lupin_gave_it( posted )
-        assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( False, None ), posted
+        assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, SOCKET_PATH ), posted      # E6: the persona's own socket is held (Kernel-4), so Lupin answers by its path
     finally:
         stop_persona( persona_id )
+
+
+@run_with_one_rerun
+def test_voice_6_a_reply_with_nobody_connected_for_a_persona_whose_socket_is_not_held_is_answered_user_not_available( test_account_kernel ):
+    """
+    Voice-6's earlier reading, kept for a persona whose socket is not held (E6; the voice-out spec's amendment of 2026-12-01, line 205:
+    at Kernel-3, where the kernel held no socket, the answer is `user_not_available`, `delivered` false, `delivery_path` null).
+
+    No restart is needed: the post is the kernel's own reply post (`reply_post.build_reply_request`, the shared sender) for a persona id
+    no kernel holds a socket for (NO_SOCKET_ID), with the human not connected. Lupin's answer is read as `voice.posted` reads it
+    (`reply_post.read_answer`) and is asserted as given.
+    """
+    kernel  = test_account_kernel
+    address, headers = reply_post.build_reply_request( TEST_SERVER_URL, "No socket is held for this persona.", "", NO_SOCKET_ID,
+                                                       build_sender_id( "agy", "lupin", NO_SOCKET_ID ), str( kernel[ "email" ] ),
+                                                       Path( REAL_KEY_FILE ).expanduser().read_text( encoding="utf-8" ).strip() )
+    status, reply = send_request( "POST", address[ len( TEST_SERVER_URL ): ], headers=headers )
+    given = reply_post.read_answer( status, reply )
+    assert status is not None and 200 <= status <= 299, f"the door answered {status}"
+    assert ( given[ "delivered" ], given[ "delivery_path" ] ) == ( False, None ), given
 
 
 @run_with_one_rerun
