@@ -16,6 +16,8 @@ import datetime
 import re
 from collections import namedtuple
 
+from uhw_kernel.outbound_rules import may_restart_test_server       # the rule of 2026-12-02 lives there only; this module hands it its two inputs
+
 TEST_SERVER_CONTAINER = "lupin-rest-test"
 TEST_SERVER_PORT      = 8000
 DEPLOY_STAMP_NAME     = ".deployed-ref"
@@ -139,11 +141,6 @@ def is_deploy_under_way( stamped, started, now, settling_seconds=SETTLING_SECOND
     if stamped is None or started is None: return True
     if stamped > started: return True
     return ( now - started ).total_seconds() < settling_seconds
-
-
-def may_restart_test_server( jobs_of_others_in_flight, deploy_under_way ):
-    """The rule of 2026-12-02, unchanged (`outbound_rules.py`): nobody else in flight and no deploy under way."""
-    return jobs_of_others_in_flight == 0 and not deploy_under_way
 
 
 def list_holds( idle_exit_code, stamped, started, now, settling_seconds=SETTLING_SECONDS ):
