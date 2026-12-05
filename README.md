@@ -38,13 +38,13 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**27 of 97 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 224, 199, 229 and 228: the builder's eight questions on the control API ruled, sent to the builder and their details confirmed; rows 225 and 227 open, their narrative written and unruled).
+**26 of 99 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 224, 199, 229, 228, 207, 204 and 210: the kernel's sign-in for a persona's socket ruled, so the inbound half of phase 4 waits only on a lupin deploy, row 233; rows 225 and 227 open, their narrative written and unruled).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (13 of 24 left)**
+**Owed to the builder now (11 of 24 left)**
 
-- [ ] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
-- [ ] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
+- [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
+- [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
 - [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
@@ -133,13 +133,15 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4 (4 of 5 left)**
+**Before Kernel-4 (5 of 7 left)**
 
-- [ ] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
+- [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [ ] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
 - [ ] **Row 212** · a session, then Rick · spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up
 - [x] **Row 217** · a session, then Rick · rule the two decisions the review added to the inbound half of phase 4: which WebSocket client, and the socket's reconnect bounds
 - [ ] **Row 220** · a session, then Rick · name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way
+- [ ] **Row 233** · lupin's implementer, then Rick (a deploy) · `kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**
+- [ ] **Row 234** · Rick · confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)
 
 **Before Kernel-5 (7 of 7 left)**
 

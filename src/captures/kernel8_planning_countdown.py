@@ -128,6 +128,8 @@ STAGES = [
         ( 212, 'a session, then Rick', "spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up" ),
         ( 217, 'a session, then Rick', "rule the two decisions the review added to the inbound half of phase 4: which WebSocket client, and the socket's reconnect bounds" ),
         ( 220, 'a session, then Rick', "name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way" ),
+        ( 233, "lupin's implementer, then Rick (a deploy)", "`kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**" ),
+        ( 234, 'Rick', "confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),

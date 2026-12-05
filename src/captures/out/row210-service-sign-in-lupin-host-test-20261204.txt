@@ -1,0 +1,10 @@
+row210 the service sign-in · lupin-host-test · 2026-12-04 18:17 US East Coast · http://localhost:8000
+   `~/.lupin/config`: 15 sections hold a sign-in; an `[owner]` section is absent; mode 0o640
+P  `/auth/login` as [lupin] (claude.code@lupin.deepily.ai): HTTP 200; a token was given; its life 30 minutes; its roles ['service_account']
+Q  the approver map on this server (HTTP 200): 2 accounts; the service account is not on it; it is not the owner
+Q  of the 15 sign-ins in the file, on the approver map: 0
+R  a persona's listener session (`cc-listener-<id>`), the service account's token: `auth_success`
+R  a reply for that persona, addressed to the test account, only the listener held: (200, {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}); on the listener: ["notification_queue_update (job_id '2908e8db')"]
+S  the same with the test account's browser session held too: (200, {'status': 'queued', 'delivered': True, 'delivery_path': 'queue', 'connection_count': 1}); on the browser's: ["notification_queue_update (job_id '2908e8db')"]; on the listener: ["notification_queue_update (job_id '2908e8db')"]
+R  a reply for ANOTHER persona id, the listener still held: (200, {'status': 'user_not_available', 'delivered': False, 'delivery_path': None, 'connection_count': 0}); on the listener: ['nothing']
+T  a listener session with the kernel's key as its token: `auth_error`

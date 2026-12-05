@@ -1390,3 +1390,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; amendments to the control API contract spec and the log spec; rows 231 and 232; the protocol's Section 13, corrected so that the note on what was ruled travels by the bridge.
 
 **Process.** A limit planning had written into the protocol that afternoon, unasked, lasted two hours: Rick struck it the first time it stood between him and the builder. The builder's persona answered the note in under a minute and named the one thing in it she could not do alone, which became detail 9's recommendation. And a recommendation was wrong as worded: "the log specification's newest corrected" would, read literally, have changed when the held-turn check fires. It was caught while writing the amendment, recorded narrowly, and told to Rick in the report, with the question it leaves as a row.
+
+## 2026-12-04 · Row 210, what the kernel signs in with to hold a persona's socket → the host's own service sign-in; Rick reorders the work
+
+**Asked.** Shown the next three, Rick asked why planning was not pursuing the four rows left before Kernel-4. There was no good reason: the order had been set two days earlier from the builder's log, and the builder's remaining questions block nothing, while this row blocks the inbound half of phase 4. He took the reordering and asked for a narrative.
+
+**Read.** The draft plan's open decision 10; the credential ruling's inventory and start-up checks; lupin's socket sign-in, its delivery of a reply to a listener across accounts, its lockout at the sign-in route; the kernel's sender and its credential checks.
+
+**Found.** The draft plan had framed the choice as a new secret for the kernel or a change to lupin, and leaned to the change. Neither was needed. The host already holds a service sign-in for the very account the kernel's key is admitted as; the credential ruling already lists it and checks it at the start; and on port 8000 a persona's socket held with it receives that persona's replies whoever they are addressed to. Lupin locks an account that keeps failing its sign-in, and its own listeners share the account.
+
+**Ruled.** Five for five as recommended: the host's service sign-in; one section of the file named by one new setting; four checks at the start, the owner's account among them; the sign-in written on the kernel's own sender; a refused sign-in never tried again, with one card to Rick.
+
+**Written.** The narrative; the probe and its output; a reference module of twenty tests inlined in the Phase 1 spec's amendment; amendments to the credential exposure and turn-end policy specs; rows 233 and 234. Rows 207 and 204, two notes to the builder that had waited two days to be pasted, were sent over the bridge and struck on her answer.
+
+**Process.** The measurement decided it: twenty seconds of a zero-token probe replaced a choice between two costly options with a third that cost a setting. The probe was possible only because the test account had been made to sign in that afternoon. Three sessions were ruled this day in three messages, each "take all the recommendations" after a reading; the one-question-at-a-time walk-through was not run in any of them, by Rick's choice.

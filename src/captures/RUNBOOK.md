@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 210: can the kernel hold a persona's socket with the service sign-in the host already holds, zero tokens (2026-12-04). Run once on the test VM; nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && bash -ic 'python3 src/captures/row210_service_sign_in_probe.py'
+```
+
+On the test VM, against port 8000, through an interactive shell so that `~/.bashrc`'s exports are read. It signs in as the `[lupin]` section of `~/.lupin/config` (`--section <name>` reads another), holds a persona's listener socket with that token, and posts three low-priority replies with the kernel's key, addressed to the test account and never to the owner. No password and no token is printed. Output of 2026-12-04: `src/captures/out/row210-service-sign-in-lupin-host-test-20261204.txt`.
+
 ## Row 229: a note to the builder on its eight questions of phase 3 (the control API and the registry's row), zero tokens (ruled 2026-12-04, row 199). Done 2026-12-04: sent by planning over the notification bridge at 17:56 (US East Coast) and confirmed read at 17:57
 
 Nothing to run. **The note for the builder** (kept as the record; it was not pasted):
@@ -33,7 +41,7 @@ cd /mnt/lupin-data/unified-headless-wrapper && bash -ic 'python3 src/captures/ro
 
 On the test VM, against port 8000. Run through an interactive shell, so that `~/.bashrc`'s exports are read. It signs in as the test account the environment holds (`LUPIN_TEST_EMAIL` and `LUPIN_TEST_PASSWORD` from 2026-12-02 20:22; `--account <PREFIX>` reads another pair; neither is printed), refuses an account that is the owner's or on the approver map, holds a browser's session and then a persona's listener session, and posts about six low-priority notifications to that account with the kernel's key. It writes `src/captures/out/row211-human-connected-<host>-<date>.txt`. **Run 2026-12-02 19:39: `/auth/login` answered 401 and nothing more was tried** (the same pair was refused once on port 7999 too). **Run again at 20:22 with the second pair: 401 again.** Lupin's sign-in locks an account after repeated failures: run it once after the account is made valid, not in a loop.
 
-## Row 207: a note to the builder on the memory kill, Pressure-6 and the tests of phase 3's stop, zero tokens (ruled 2026-12-02, row 206). Owed
+## Row 207: a note to the builder on the memory kill, Pressure-6 and the tests of phase 3's stop, zero tokens (ruled 2026-12-02, row 206). Done 2026-12-04: sent over the notification bridge and confirmed built
 
 Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
 
@@ -57,7 +65,7 @@ python3 src/captures/row206_kill_in_a_scope_of_one.py          # ten trials, abo
 ```
 The first reads this checkout only. The second starts one process alone in a scope capped at 64 MiB, in a slice of its own, lets it allocate 256 MiB, and says what five witnesses saw of the kill. Output: `src/captures/out/row206-kill-in-a-scope-of-one-<host>-<date>.txt`. **Read 2026-12-02:** 21 names, 15 test functions on the test VM (14 of the 21 and Kernel-2's own line), 7 names with unit tests only, none without a test; the kill's count read 20 times of 20 by a watcher and at the parent's wait, `not-found` from systemd every time, the slice above counting each kill.
 
-## Row 204: a note to the builder on Capacity-6 and Mode-2's last clause, zero tokens (ruled 2026-12-02, row 198). Owed
+## Row 204: a note to the builder on Capacity-6 and Mode-2's last clause, zero tokens (ruled 2026-12-02, row 198). Done 2026-12-04: sent over the notification bridge and confirmed built
 
 Nothing to run. **The note for the builder** (for Rick to paste into Maria's session):
 
