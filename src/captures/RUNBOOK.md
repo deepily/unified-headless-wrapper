@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Row 220: a note to the builder on the guard of the reconnect's test, zero tokens (ruled 2026-12-04). Sent by planning over the notification bridge after the commit (row 238)
+
+Nothing to run. **The note for the builder** (kept as the record; one message, not pasted):
+
+> Planning for María, row 220 ruled (six for six) and pushed: pull, then read the last section of the Phase 1 spec, dated 2026-12-04, row 220. It names the two inputs of may_restart_test_server, which stands unchanged. (1) Jobs of others: run lupin's own idle check as a separate program, PYTHONPATH=<lupin root>/src python3 -m cosa.rest.venue_idle --port 8000, from lupin's tree, and read its exit code; nothing of lupin is imported. (2) Only exit 0 clears the test; busy, unknown and a check that could not be run all hold it back. (3) A deploy is under way when the time in .deployed-ref is later than the StartedAt of lupin-rest-test, or that container started less than 300 seconds ago. Your two signs were measured against the 19:01 deploy and miss it: the stamp is written once, 86 seconds before the container is replaced, and the deploy last asked the new server something 86 seconds after its start. (4) No clock of promotion windows. (5) The test restarts with docker restart lupin-rest-test, which keeps the container, and takes three readings (Created, StartedAt, the stamp's line): before, when the command returns, and once the reconnect is seen. The run counts only if Created and the stamp never changed and StartedAt moved once, at or after the command; otherwise it is not run, with the cause named. (6) It asks every 10 seconds for up to 600, then is not run with the sentences that held it; the figures are constants, not kernel settings. The reference module is restart_guard.py with twenty-five tests, inlined there; it runs no command and reads no file, so your test supplies the readings. How your runner shows not run is yours to choose and to list in BUILD.md. Six details wait on Rick's confirmation (row 237); build on them as written. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ): can it be built as written, and does anything in it contradict the build?
+
+## Row 220: what Lupin's test server and a deploy show on the test VM, zero tokens (2026-12-04). Run once on the test VM; nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row220_restart_guard_facts.py
+```
+
+Read-only: it restarts nothing, submits nothing and signs in nowhere. Prints seven sections: what `GET /api/busy` answers on ports 8000 and 7999 with no sign-in, and lupin's own idle verdict; the two server containers' creation and start times; the deploy stamp against those starts; the deploys in the deployed tree's reflog against the promotion windows; the windows as lupin's settings give them; lupin's count of each server's starts; and what reached the test server in the fifteen minutes after its last start. Run again after any deploy that changes the order of work in lupin's `lupin-vm.sh`. Output of 2026-12-04: `src/captures/out/row220-restart-guard-facts-lupin-host-test-20261204.txt`.
+
 ## Row 236: a ticket for lupin, the list of direct messages made pageable, zero tokens (ruled 2026-12-04, row 235). Owed: Rick pastes it to the persona on the development server
 
 Nothing to run. **The message for the development server,** pasted verbatim:

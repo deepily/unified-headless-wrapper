@@ -131,6 +131,8 @@ STAGES = [
         ( 233, "lupin's implementer, then Rick (a deploy)", "`kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**" ),
         ( 234, 'Rick', "confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)" ),
         ( 235, 'Rick', "confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)" ),
+        ( 237, 'Rick', "confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)" ),
+        ( 238, 'a session, then the builder', "send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
