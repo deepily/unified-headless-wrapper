@@ -306,6 +306,7 @@ def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time
             kit = Kit( tmp_path / str( limit ) )
             kit.host.sender_timeout_seconds = limit
             kit.host.state.key, kit.host.state.owner_address = "not-a-real-key", "owner@example.invalid"
+            kit.host.start_socket = lambda row: False                                   # the socket is seat 1's: these tests are about the receipt
             async with kit.client() as client:
                 persona_id = await kit.spawn( client )
                 await kit.finish()
@@ -320,6 +321,7 @@ def test_a_sessions_written_answer_is_acknowledged_through_its_receipt( tmp_path
         kit = Kit( tmp_path )
         kit.host.sender_timeout_seconds = 10
         kit.host.state.key, kit.host.state.owner_address = "not-a-real-key", "owner@example.invalid"
+        kit.host.start_socket = lambda row: False                                   # the socket is seat 1's: these tests are about the receipt
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
