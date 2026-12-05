@@ -57,6 +57,7 @@ CATALOGUE = frozenset( {
     "session.turn_deferred", "session.hibernated", "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked",
     "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree",
     "api.refused", "api.version_refused", "upgrade.pending", "fleet.reassigned",      # the control API contract, Sections 12 and 15
+    "socket.connected", "socket.dropped", "socket.sign_in_refused", "socket.caught_up", "socket.catch_up_failed",   # row 212, ruling 2
 } )
 
 

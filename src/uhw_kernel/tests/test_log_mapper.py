@@ -29,6 +29,7 @@ CATALOGUE = (
     "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
     "pressure.window_unknown", "memory.sample", "memory.uncapped",
     "host.memory", "host.pressure", "registry.written", "advice.undelivered",
+    "socket.connected", "socket.dropped", "socket.sign_in_refused", "socket.caught_up", "socket.catch_up_failed",   # row 212
 )
 LEVEL_NAMES = ( mapper.ALERT, mapper.NOTICE, mapper.INFO )
 
@@ -135,3 +136,14 @@ def test_the_view_rule():
     assert shown( notice ) == [ "work", "everything" ]
     assert shown( info )   == [ "everything" ]
     assert shown( delta )  == [ "everything" ]
+
+
+def test_console_1_the_socket_levels_and_the_two_inbox_levels_of_row_212():
+    """Console-1's clause of row 212: `socket.connected` and `socket.caught_up` read their level from their data."""
+    level = lambda kind, data: mapper.LEVELS[ kind ]( data ) if callable( mapper.LEVELS[ kind ] ) else mapper.LEVELS[ kind ]
+    assert level( "socket.connected", { "attempt": 1, "down_seconds": None } ) == mapper.INFO
+    assert level( "socket.connected", { "attempt": 2, "down_seconds": 12.5 } ) == mapper.NOTICE
+    assert level( "socket.caught_up", { "answers": 1, "direct_messages": 0, "queued": 1, "cut": False } ) == mapper.INFO
+    assert level( "socket.caught_up", { "answers": 0, "direct_messages": 200, "queued": 200, "cut": True } ) == mapper.NOTICE
+    assert ( level( "socket.dropped", {} ), level( "socket.catch_up_failed", {} ), level( "socket.sign_in_refused", {} ) ) == ( mapper.NOTICE, mapper.NOTICE, mapper.ALERT )
+    assert ( level( "inbox.received", {} ), level( "inbox.written", {} ) ) == ( mapper.INFO, mapper.INFO )

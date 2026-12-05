@@ -2,6 +2,23 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-04 20:54 · Row 212's catch-up module, the socket's records and levels, the sender's body (no gate named)
+
+**Planning's `92ff517` merged** (row 212, sent by AGY over the bridge). It can be built as written, and nothing in it differs from what was built: no socket code existed yet, `Inbox.catch_up` stays unchanged, and `inbox.received` and `inbox.written` had no console level.
+
+| Ruling | Built |
+|---|---|
+| 1 | `inbox.received` and `inbox.written` are `info` in `log/mapper.py`'s `LEVELS` |
+| 2 | The five `socket.*` kinds join `session_log.CATALOGUE`. Their levels are in `LEVELS`: `socket.connected` and `socket.caught_up` read theirs from the data through `socket_catch_up.get_socket_level`; `socket.dropped` and `socket.catch_up_failed` are notices; `socket.sign_in_refused` is an alert |
+| 4 to 6 | `socket_catch_up.py` and its thirty tests are copied. As with row 210, only the tests change: an address that named an engine. Nothing calls the module yet |
+| 5, the body | `lupin_sender.send_request` and `send_request_in_thread` take an optional `body`, sent as JSON with a POST only; a body with a GET is refused before anything is sent |
+
+**Tests.** Unit tier: **1326 passed, 27 deselected** (1287 before). The thirty, plus the sender's body test, plus Console-1's clause of row 212 in `test_log_mapper.py`, whose catalogue gains the five kinds. Console-2 and Log-6 were rerun on the test VM after the level change: **2 passed**.
+
+**Still waiting:** row 233 (lupin deploys `kernel lupin sign in section`). Then I build the setting, the four start checks, Credential-2's clauses, the socket for each persona with the listener copy, the catch-up from its connect hook, and Inbox-7. Both host facts the amendment asks for (that a live answer's id equals the owed item's `id`, and whether Lupin's times carry an offset) are asserted in Inbox-7's first run and reported here.
+
+**Renamed.** None. New: `socket_catch_up.py`; `send_request( …, body=None )`. **Gates.** None turns green.
+
 ## 2026-12-04 20:16 · Row 210's sign-in module copied; the rest of Section E waits on rows 233 and 212 (no gate named)
 
 **Planning's `947a9bf` merged** (row 210, the draft plan's open decision 10, sent to the builder by AGY over the bridge). `socket_sign_in.py` and its twenty tests are copied from the Phase 1 spec's amendment of 2026-12-04, with two changes, both to the tests and neither to the module. The test account's address is `service.account@…` where the reference has an engine's name, and the session id is `LISTENER_PREFIX + "0b5e7ab1"`, so that Naming-1 passes. The module is not yet called by anything.

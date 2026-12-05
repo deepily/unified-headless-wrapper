@@ -9,6 +9,7 @@ kind "kernel", a name equal to the record's kind, and a level.
 import json
 
 from uhw_kernel import outbound_rules
+from uhw_kernel.socket_catch_up import get_socket_level
 
 ALERT  = "alert"
 NOTICE = "notice"
@@ -87,6 +88,13 @@ LEVELS = {
     "session.model_reported"  : INFO,
     "gate.would_deny"         : INFO,
     "engine.stderr"           : INFO,
+    "inbox.received"          : INFO,      # row 212, ruling 1
+    "inbox.written"           : INFO,
+    "socket.connected"        : lambda data: get_socket_level( "socket.connected", data ),       # row 212, ruling 2: read from the data
+    "socket.caught_up"        : lambda data: get_socket_level( "socket.caught_up", data ),
+    "socket.dropped"          : NOTICE,
+    "socket.catch_up_failed"  : NOTICE,
+    "socket.sign_in_refused"  : ALERT,
 }
 
 

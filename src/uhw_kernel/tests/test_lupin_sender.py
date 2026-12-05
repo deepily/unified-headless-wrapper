@@ -15,6 +15,7 @@ import urllib.error
 
 import pytest
 
+from uhw_kernel.socket_catch_up import build_acknowledgement_request
 from uhw_kernel.lupin_sender import NO_ANSWER, send_request, send_request_in_thread
 
 ADDRESS = "http://localhost:8000/api/notify?message=hi"
@@ -254,3 +255,13 @@ def test_a_post_held_at_its_time_limit_does_not_block_another_sessions_turn():
         ended, answer, ticks = asyncio.run( asyncio.wait_for( scenario( lupin ), timeout=10 ) )
     assert ended == "turn ended" and answer == NO_ANSWER
     assert ticks[ -1 ] - started < 0.5
+
+
+def test_the_acknowledgement_is_the_one_post_with_a_json_body_and_a_get_with_a_body_is_refused():
+    address, headers, body = build_acknowledgement_request( "http://localhost:8000/", "n-0001", "secret-key" )
+    opener = opener_giving( Reply( 200, json.dumps( { "acknowledged": True } ).encode() ) )
+    assert send_request( address, headers, "POST", 5, open_url=opener, body=body ) == ( 200, { "acknowledged": True } )
+    ( request, _ ), = opener.seen
+    assert json.loads( request.data ) == { "notification_id": "n-0001" } and request.get_header( "Content-type" ) == "application/json"
+    with pytest.raises( ValueError ): send_request( address, headers, "GET", 5, open_url=opener, body=body )
+    assert len( opener.seen ) == 1

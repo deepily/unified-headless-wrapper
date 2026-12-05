@@ -30,7 +30,7 @@ SENDER_METHODS = ( "GET", "POST" )
 NO_ANSWER      = ( None, None )
 
 
-def send_request( address, headers, method, timeout_seconds, open_url=urllib.request.urlopen ):
+def send_request( address, headers, method, timeout_seconds, open_url=urllib.request.urlopen, body=None ):
     """
     Send one request to Lupin and give back its status and its reply, never raising.
 
@@ -40,9 +40,11 @@ def send_request( address, headers, method, timeout_seconds, open_url=urllib.req
         - headers is the dict those functions returned beside the address; it holds `X-API-Key`
         - method is `GET` or `POST`; timeout_seconds is a positive number
         - open_url is a function( request, timeout ) -> response, for tests
+        - body is None, or a JSON-serializable object sent as the request's JSON body with a POST: only the acknowledgement of an
+          answer carries one (row 212, ruling 5), and its headers say `Content-Type: application/json`
 
     Ensures:
-        - sends one request with no body, and never sends it again
+        - sends one request, with the body when one is given, and never sends it again
         - returns ( status, reply ) for any HTTP answer, from 200 to 299 or not: for a non-2xx, the status and the body are those
           of the `urllib.error.HTTPError`; reply is the body read as JSON, or None when it cannot be read or is not JSON
         - returns ( None, None ) when no answer came: the connection refused or not made, no answer within timeout_seconds, the
@@ -50,14 +52,17 @@ def send_request( address, headers, method, timeout_seconds, open_url=urllib.req
         - raises nothing
 
     Raises:
-        - ValueError, before anything is sent, for a method that is neither GET nor POST, or headers without `X-API-Key`
+        - ValueError, before anything is sent, for a method that is neither GET nor POST, headers without `X-API-Key`, or a body
+          with a GET
           (a caller's mistake, not a failure of the post)
     """
     if method not in SENDER_METHODS:
         raise ValueError( f"the shared sender sends {' or '.join( SENDER_METHODS )}, not {method!r}" )
     if not isinstance( headers, dict ) or KEY_HEADER not in headers:
         raise ValueError( f"the shared sender's headers hold {KEY_HEADER}" )
-    request = urllib.request.Request( address, data=None, headers=headers, method=method )
+    if body is not None and method != "POST": raise ValueError( "only a POST carries a body" )
+    data    = json.dumps( body ).encode( "utf-8" ) if body is not None else None
+    request = urllib.request.Request( address, data=data, headers=headers, method=method )
     try:
         with open_url( request, timeout=timeout_seconds ) as response:
             status = response.status
@@ -69,7 +74,7 @@ def send_request( address, headers, method, timeout_seconds, open_url=urllib.req
     return status, read_json_reply( body )
 
 
-async def send_request_in_thread( address, headers, method, timeout_seconds, open_url=urllib.request.urlopen ):
+async def send_request_in_thread( address, headers, method, timeout_seconds, open_url=urllib.request.urlopen, body=None ):
     """
     Await `send_request` off the event loop.
 
@@ -80,7 +85,7 @@ async def send_request_in_thread( address, headers, method, timeout_seconds, ope
         - returns what `send_request` returns, having run it in a worker thread (`asyncio.to_thread`), so that the event loop
           serves every other session while this request waits on its time limit
     """
-    return await asyncio.to_thread( send_request, address, headers, method, timeout_seconds, open_url )
+    return await asyncio.to_thread( send_request, address, headers, method, timeout_seconds, open_url, body )
 
 
 def read_error_reply( error ):
