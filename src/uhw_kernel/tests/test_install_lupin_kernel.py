@@ -60,14 +60,21 @@ class TestSettingsBlock( unittest.TestCase ):
             self.assertEqual( build_word( block, root_suffix="/src/conf" ), ( 1, "", "ERROR: settings file not found: <root>/src/conf/src/conf/lupin-app.ini" ) )
 
 
-def make_interpreter( path, missing=None ):
-    """Ensures: an executable stand-in for an interpreter at path whose `-c "import <name>"` succeeds, except for the one name in `missing`."""
+def make_interpreter( path, missing=None, old_websockets=False ):
+    """
+    Ensures: an executable stand-in for an interpreter at path. It fails the probe `import <name>` for the one name in `missing`, and the
+             version probe (the one whose code names `__version__`) when old_websockets; everything else succeeds. It reads the whole
+             command line, so the isolating flag `-I` before `-c` makes no difference to it.
+    """
     path.parent.mkdir( parents=True, exist_ok=True )
-    path.write_text( '#!/usr/bin/env bash\n' + ( f'[ "$1" = "-c" ] && [ "$2" = "import {missing}" ] && exit 1\n' if missing else "" ) + "exit 0\n" )
+    lines = [ "#!/usr/bin/env bash" ]
+    if missing:       lines.append( f'case "$*" in *"import {missing}"*) exit 1;; esac' )
+    if old_websockets: lines.append( 'case "$*" in *__version__*) exit 1;; esac' )
+    path.write_text( "\n".join( lines + [ "exit 0", "" ] ) )
     path.chmod( 0o755 )
 
 
-def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None ):
+def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None ):
     """
     Requires:
         - arguments are the installer's own
@@ -94,9 +101,13 @@ def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=T
                         .replace( "@no-websockets@", str( stubs / "no-websockets-python" ) ) for argument in arguments ]
         for name, kind in ( environment_extra or {} ).get( "@stubs", () ):
             make_interpreter( work / name, missing=kind )
+        if seed_unit is not None:
+            ( config / "systemd/user" ).mkdir( parents=True )
+            ( config / "systemd/user/lupin-kernel.service" ).write_text( seed_unit )
         environment = { "PATH": f"{stubs}:/usr/bin:/bin", "HOME": str( work ), "USER": "tester", "XDG_CONFIG_HOME": str( config ),
                         "LUPIN_ROOT": str( root ), **{ key: value.replace( "@work@", str( work ) ) for key, value in ( environment_extra or {} ).items() if key != "@stubs" } }
-        run   = subprocess.run( [ "bash", str( INSTALLER ), *arguments ], capture_output=True, text=True, env=environment )
+        run   = subprocess.run( [ "bash", str( INSTALLER ), *arguments ], capture_output=True, text=True, env=environment, cwd=folder )
+        if inspect is not None: inspect( config )
         unit  = config / "systemd/user/lupin-kernel.service"
         calls = ( work / "calls" ).read_text() if ( work / "calls" ).exists() else ""
         return ( run.returncode, run.stdout, run.stderr.replace( str( root ), "<root>" ).replace( str( work ), "<work>" ), unit.read_text().replace( str( work ), "<work>" ) if unit.exists() else None,
@@ -173,6 +184,32 @@ class TestInstaller( unittest.TestCase ):
         self.assertEqual( code, 1 )                                                  # the python3 first on the path lacks fastapi: refused, not installed
         self.assertIn( "bin/python3 cannot import fastapi", said )
         self.assertIsNone( unit )
+
+    def test_a_websockets_older_than_15_0_1_is_refused_in_one_sentence_and_nothing_is_written( self ):
+        with tempfile.TemporaryDirectory() as holder:
+            old = pathlib.Path( holder ) / "old-python"
+            make_interpreter( old, old_websockets=True )
+            code, _, said, unit, calls = run_installer( [ "Lupin: Testing", str( old ) ] )
+        self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
+        self.assertRegex( said.strip(), r"^ERROR: \S+ holds a websockets older than 15\.0\.1: install requirements\.txt into it, or give the interpreter that has it as the second argument$" )
+
+    def test_a_refusal_creates_no_folder_and_leaves_an_earlier_unit_as_it_was( self ):
+        seen = []
+        run_installer( [ "Lupin: Testing", "@no-fastapi@" ], inspect=lambda config: seen.append( ( config / "systemd" ).exists() ) )
+        self.assertEqual( seen, [ False ] )                                              # not the folder, not only the file
+        kept = []
+        run_installer( [ "Lupin: Testing", "@no-websockets@" ], seed_unit="an earlier unit\n",
+                       inspect=lambda config: kept.append( ( config / "systemd/user/lupin-kernel.service" ).read_text() ) )
+        self.assertEqual( kept, [ "an earlier unit\n" ] )
+
+    @unittest.skipUnless( pathlib.Path( "/usr/bin/python3" ).exists(), "no system python3 here" )
+    def test_the_probe_never_imports_or_runs_a_file_of_the_operators_folder( self ):
+        with tempfile.TemporaryDirectory() as operator:
+            for module in ( "fastapi", "websockets" ):
+                ( pathlib.Path( operator ) / f"{module}.py" ).write_text( f"print( 'PLANTED {module} ran' )\n__version__ = '99.0'\n" )
+            code, said_out, said, unit, calls = run_installer( [ "Lupin: Testing", "/usr/bin/python3" ], folder=operator )
+        self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )                          # the system python3 has neither package: refused
+        self.assertNotIn( "PLANTED", said_out + said )
 
 
 if __name__ == "__main__":
