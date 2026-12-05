@@ -1,0 +1,6 @@
+row239 the engines' accounts, made · lupin-host-test · 2026-12-05 14:26 US East Coast · http://localhost:8000 · container lupin-rest-test
+K  ACCOUNT agy@lupin.deepily.ai made
+K  ACCOUNT jetski@lupin.deepily.ai made
+A  ACCOUNT agy@lupin.deepily.ai present ['user'] True
+A  ACCOUNT jetski@lupin.deepily.ai present ['user'] True
+A  ACCOUNT agy@no-such-project.deepily.ai absent None None

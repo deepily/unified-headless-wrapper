@@ -1,0 +1,12 @@
+row239 the engines' accounts, measured · lupin-host-test · 2026-12-05 14:26 US East Coast · http://localhost:8000 · container lupin-rest-test
+A  ACCOUNT agy@lupin.deepily.ai present ['user'] True
+A  ACCOUNT jetski@lupin.deepily.ai present ['user'] True
+A  ACCOUNT agy@no-such-project.deepily.ai absent None None
+   the service sign-in (claude.code@lupin.deepily.ai): HTTP 200
+   the test account's sign-in: HTTP 200
+   persona ONE's socket (`cc-listener-<id>`, the service sign-in): `auth_success`; persona TWO's socket, the same sign-in: `auth_success`
+M  target agy@lupin.deepily.ai, `job_id` persona ONE's: HTTP 200; {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}; notification_id present; on ONE's socket: `notification_queue_update` with the fields ['notification', 'timestamp', 'type']; its notification's fields ['abstract', 'direction', 'id', 'id_hash', 'job_id', 'message', 'notification_type', 'priority', 'sender_id', 'timestamp', 'title', 'type', 'voice_persona']; of them {'type': 'user_initiated_message', 'direction': 'human_to_ai', 'job_id': '522ebbea', 'priority': 'medium'}; on TWO's socket: nothing
+M  target agy@lupin.deepily.ai, `job_id` persona TWO's: HTTP 200; {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}; notification_id present; on ONE's socket: nothing; on TWO's socket: `notification_queue_update`; of them {'type': 'user_initiated_message', 'direction': 'human_to_ai', 'job_id': '061c6395', 'priority': 'medium'}
+M  target jetski@lupin.deepily.ai, `job_id` persona ONE's: HTTP 200; {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}; notification_id present; on ONE's socket: `notification_queue_update`; of them {'type': 'user_initiated_message', 'direction': 'human_to_ai', 'job_id': '522ebbea', 'priority': 'medium'}; on TWO's socket: nothing
+M  target jetski@lupin.deepily.ai, `job_id` persona TWO's: HTTP 200; {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}; notification_id present; on ONE's socket: nothing; on TWO's socket: `notification_queue_update`; of them {'type': 'user_initiated_message', 'direction': 'human_to_ai', 'job_id': '061c6395', 'priority': 'medium'}
+M  control, target agy@no-such-project.deepily.ai (no account), `job_id` persona ONE's: HTTP 404; {'detail': 'User not found: agy@no-such-project.deepily.ai'}; notification_id absent; on ONE's socket: nothing

@@ -38,10 +38,10 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**25 of 105 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 211, 220, 224, 199, 229, 228, 207, 204, 210 and 212: the probes the plan for phase 4 owed are all measured and the reviewed plan is corrected from them, so no session of planning's stands before Kernel-4 but row 239 (the builder's three questions).
+**27 of 108 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 239: the builder's three questions from Inbox-7's first runs are ruled, five decisions for five and a sixth on the accounts; an account in Lupin for each engine's address is made on the test VM and measured, so nothing of planning's holds Kernel-4 red; before Kernel-4 there stand row 237 (Rick's confirmation of six details).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (11 of 24 left)**
+**Owed to the builder now (12 of 25 left)**
 
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
@@ -57,6 +57,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
 - [ ] **Row 203** · Rick · confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)
 - [ ] **Row 208** · Rick · confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)
+- [ ] **Row 245** · a session, then Rick · rule or confirm the rest of the builder's entry of 2026-12-04 22:34: seat 2's three readings, the sign-in gate, the banner, the installer's interpreter
 - [ ] **Row 197** · a session, then Rick · the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds
 - [x] **Row 199** · a session, then Rick · answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number
 - [x] **Row 206** · a session, then Rick · Pressure-6 on the real engine and the names of the tests of phase 3's stop, and with them the memory kill that empties a persona's scope: four decisions
@@ -133,7 +134,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4 (4 of 13 left)**
+**Before Kernel-4 (5 of 15 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -145,8 +146,10 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 235** · Rick · confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)
 - [ ] **Row 237** · Rick · confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)
 - [x] **Row 238** · a session, then the builder · send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed
-- [ ] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
+- [x] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
 - [ ] **Row 240** · Rick · look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)
+- [ ] **Row 242** · Rick · confirm the eight details the row 239 amendment set without a click (the tests' voice name; an empty asker; no check of the accounts at the start; a socket for each row not closed at the serve; the names)
+- [ ] **Row 246** · a session, then the builder · send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered
 - [ ] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
 
 **Before Kernel-5 (7 of 7 left)**

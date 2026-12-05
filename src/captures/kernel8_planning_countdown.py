@@ -49,6 +49,7 @@ STAGES = [
         ( 196, 'Rick', "confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)" ),
         ( 203, 'Rick', "confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)" ),
         ( 208, 'Rick', "confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)" ),
+        ( 245, 'a session, then Rick', "rule or confirm the rest of the builder's entry of 2026-12-04 22:34: seat 2's three readings, the sign-in gate, the banner, the installer's interpreter" ),
         ( 197, 'a session, then Rick', "the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds" ),
         ( 199, 'a session, then Rick', "answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number" ),
         ( 206, 'a session, then Rick', "Pressure-6 on the real engine and the names of the tests of phase 3's stop, and with them the memory kill that empties a persona's scope: four decisions" ),
@@ -135,6 +136,8 @@ STAGES = [
         ( 238, 'a session, then the builder', "send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed" ),
         ( 239, 'a session, then Rick', "rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name" ),
         ( 240, 'Rick', "look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)" ),
+        ( 242, 'Rick', "confirm the eight details the row 239 amendment set without a click (the tests' voice name; an empty asker; no check of the accounts at the start; a socket for each row not closed at the serve; the names)" ),
+        ( 246, 'a session, then the builder', "send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered" ),
         ( 241, 'a session, then Rick', "say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty" ),
     ] ),
     ( "Before Kernel-5", [
