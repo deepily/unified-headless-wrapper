@@ -1,0 +1,86 @@
+"""
+Inbox-7's reconnect clause on the test VM (Phase 1 spec, amendment of 2026-12-04, row 220; the reviewed plan's E4): the persona's socket,
+with port 8000 restarted under it, drops and connects again; `socket.dropped` and then `socket.connected` with a `down_seconds` are in
+the persona's log.
+
+Marked `testvm`: deselected by default, run only on the manager's word, one at a time. THIS TEST RESTARTS PORT 8000, so it runs only
+through `restart_guard.py`: lupin's own idle check, the deploy stamp and the container's two times are read, the test waits (every 10
+seconds, up to 600) until nobody else has a job in flight and no deploy is under way, restarts with `docker restart lupin-rest-test`
+at the first clear answer, and counts the run only if `judge_restart` says the one restart was its own. Otherwise it is reported as not
+run, with the guard's sentences (`pytest.skip( "not run: …" )`: row 219, point 5), never as passed. A run not run is run again once by the manager (row 216,
+ruling 2) and named in `BUILD.md`; it is not under `run_with_one_rerun`, since a rerun would issue a second restart. The readings and the start time of the restart are printed as one JSON line, with no credential in it.
+
+The kernel is the test account's (`run_test_account_kernel`): it signs in through the `lupin` section of `~/.lupin/config`. Port 7999 and its
+container are never read and never touched.
+"""
+import json
+import time
+
+import pytest
+
+from uhw_kernel import restart_guard as guard
+from uhw_kernel.tests import restart_support as support
+from uhw_kernel.tests.signed_in_client import test_account_kernel, wait_for_health   # noqa: F401 (the fixture)
+from uhw_kernel.tests.test_kernel_testvm import read_records, spawn_the_chief_of_staff, stop_persona
+
+pytestmark = pytest.mark.testvm
+
+SOCKET_SECONDS    = 60       # a socket is accepted this long after the persona's start
+RECONNECT_SECONDS = 180      # a socket is back this long after the restart command returns (row 211's probe reads the real bound)
+
+
+def wait_for( condition, seconds ):
+    """Ensures: True once condition() holds, False after `seconds` seconds."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if condition(): return True
+        time.sleep( 0.5 )
+    return condition()
+
+
+def find_records( log_directory, kind ):
+    """Ensures: the data of every record of that kind in the persona's log, oldest first."""
+    return [ data for name, data in read_records( log_directory ) if name == kind ]
+
+
+def format_reading( taken ):
+    """Ensures: a taken reading as JSON-ready text: times as ISO 8601; no credential is among its fields."""
+    return { name: ( value.isoformat() if hasattr( value, "isoformat" ) else value ) for name, value in taken.items() }
+
+
+def test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_with_its_down_seconds( test_account_kernel ):
+    run      = support.run_command_for_text
+    row      = spawn_the_chief_of_staff()
+    log_dir  = row[ "log_dir" ]
+    persona  = row[ "persona_id" ]
+    readings = []
+    try:
+        assert wait_for( lambda: find_records( log_dir, "socket.connected" ), SOCKET_SECONDS ), "the persona's socket was never accepted"
+        ask                      = support.build_asker( run, support.read_text_of, support.get_utc_now, readings )
+        clear, holds, waited     = guard.wait_until_clear( ask, time.sleep )
+        if not clear: pytest.skip( f"not run: no clear answer in {waited} seconds: " + "; ".join( holds ) )
+        clearance                = support.grant_clearance( readings[ -1 ] )          # the rule itself, called on the last asking's own readings
+        assert clearance is not None, "the rule of 2026-12-02 does not clear the restart"
+        before                   = support.to_reading( readings[ -1 ] )
+        commanded                = support.get_utc_now()
+        code                     = support.restart_the_server( run, clearance )                 # at the first clear answer, with nothing between
+        assert code == 0, f"`docker restart` ended with {code}"
+        after_restart            = support.take_reading( run, support.read_text_of, support.get_utc_now )
+        wait_for_health()
+        reconnected              = wait_for( lambda: len( find_records( log_dir, "socket.connected" ) ) >= 2, RECONNECT_SECONDS )
+        at_end                   = support.take_reading( run, support.read_text_of, support.get_utc_now )
+        counted, cause, started  = guard.judge_restart( before, support.to_reading( after_restart ), support.to_reading( at_end ), commanded )
+        print( json.dumps( { "restart_guard": { "before": format_reading( readings[ -1 ] ), "after_restart": format_reading( after_restart ), "at_end": format_reading( at_end ),
+                                                "commanded": commanded.isoformat(), "counted": counted, "cause": cause,
+                                                "restart_started": started.isoformat() if started else None, "waited_seconds": waited } } ) )
+        if not counted: pytest.skip( f"not run: {cause}" )
+        assert reconnected, f"the socket did not connect again within {RECONNECT_SECONDS} seconds of the restart"
+        kinds      = [ name for name, data in read_records( log_dir ) if name in ( "socket.connected", "socket.dropped" ) ]
+        assert kinds[ :3 ] == [ "socket.connected", "socket.dropped", "socket.connected" ], kinds
+        connected  = find_records( log_dir, "socket.connected" )
+        assert connected[ 0 ][ "down_seconds" ] is None and connected[ 1 ][ "attempt" ] == 2
+        assert isinstance( connected[ 1 ][ "down_seconds" ], ( int, float ) ) and connected[ 1 ][ "down_seconds" ] > 0
+        assert find_records( log_dir, "socket.dropped" )[ 0 ][ "held_seconds" ] > 0
+        print( json.dumps( { "reconnect": { "down_seconds": connected[ 1 ][ "down_seconds" ] } } ) )
+    finally:
+        stop_persona( persona )
