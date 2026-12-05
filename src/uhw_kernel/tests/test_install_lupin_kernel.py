@@ -60,6 +60,13 @@ class TestSettingsBlock( unittest.TestCase ):
             self.assertEqual( build_word( block, root_suffix="/src/conf" ), ( 1, "", "ERROR: settings file not found: <root>/src/conf/src/conf/lupin-app.ini" ) )
 
 
+def make_interpreter( path, missing=None ):
+    """Ensures: an executable stand-in for an interpreter at path whose `-c "import <name>"` succeeds, except for the one name in `missing`."""
+    path.parent.mkdir( parents=True, exist_ok=True )
+    path.write_text( '#!/usr/bin/env bash\n' + ( f'[ "$1" = "-c" ] && [ "$2" = "import {missing}" ] && exit 1\n' if missing else "" ) + "exit 0\n" )
+    path.chmod( 0o755 )
+
+
 def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None ):
     """
     Requires:
@@ -80,12 +87,19 @@ def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=T
             stub = stubs / command
             stub.write_text( f'#!/usr/bin/env bash\necho "{command} $*" >> "{work}/calls"\n' )
             stub.chmod( 0o755 )
+        make_interpreter( stubs / "good-python" )
+        make_interpreter( stubs / "no-fastapi-python", missing="fastapi" )
+        make_interpreter( stubs / "no-websockets-python", missing="websockets" )
+        arguments   = [ argument.replace( "@good@", str( stubs / "good-python" ) ).replace( "@no-fastapi@", str( stubs / "no-fastapi-python" ) )
+                        .replace( "@no-websockets@", str( stubs / "no-websockets-python" ) ) for argument in arguments ]
+        for name, kind in ( environment_extra or {} ).get( "@stubs", () ):
+            make_interpreter( work / name, missing=kind )
         environment = { "PATH": f"{stubs}:/usr/bin:/bin", "HOME": str( work ), "USER": "tester", "XDG_CONFIG_HOME": str( config ),
-                        "LUPIN_ROOT": str( root ), **( environment_extra or {} ) }
+                        "LUPIN_ROOT": str( root ), **{ key: value.replace( "@work@", str( work ) ) for key, value in ( environment_extra or {} ).items() if key != "@stubs" } }
         run   = subprocess.run( [ "bash", str( INSTALLER ), *arguments ], capture_output=True, text=True, env=environment )
         unit  = config / "systemd/user/lupin-kernel.service"
         calls = ( work / "calls" ).read_text() if ( work / "calls" ).exists() else ""
-        return ( run.returncode, run.stdout, run.stderr.replace( str( root ), "<root>" ), unit.read_text() if unit.exists() else None,
+        return ( run.returncode, run.stdout, run.stderr.replace( str( root ), "<root>" ).replace( str( work ), "<work>" ), unit.read_text().replace( str( work ), "<work>" ) if unit.exists() else None,
                  calls.replace( str( work ), "<work>" ) )
 
 
@@ -112,12 +126,12 @@ class TestInstaller( unittest.TestCase ):
         self.assertTrue( said.startswith( "ERROR: LUPIN_ROOT is not set" ) )
 
     def test_the_unit_is_rendered_with_every_placeholder_filled_and_is_never_enabled_or_started( self ):
-        code, said, _, unit, calls = run_installer( [ "Lupin: Testing", "/opt/py/bin/python" ] )
+        code, said, _, unit, calls = run_installer( [ "Lupin: Testing", "@good@" ] )
         self.assertEqual( code, 0 )
         self.assertNotIn( "__", unit )
         lines = unit.splitlines()
         self.assertIn( 'Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=Lupin:+Testing"', lines )
-        self.assertIn( "ExecStart=/opt/py/bin/python -m uhw_kernel", lines )
+        self.assertIn( "ExecStart=<work>/bin/good-python -m uhw_kernel", lines )
         self.assertIn( "RestartPreventExitStatus=78", lines )
         self.assertIn( f"WorkingDirectory={PACKAGE.parent}", lines )
         self.assertTrue( any( line.startswith( "Environment=LUPIN_ROOT=" ) and line.endswith( "/lupin" ) for line in lines ) )
@@ -126,10 +140,39 @@ class TestInstaller( unittest.TestCase ):
         self.assertIn( "not enabled, not started", said )
 
     def test_running_it_again_renders_the_same_unit( self ):
-        first  = run_installer( [ "Lupin: Testing", "/opt/py/bin/python" ] )[ 3 ]
-        second = run_installer( [ "Lupin: Testing", "/opt/py/bin/python" ] )[ 3 ]
+        first  = run_installer( [ "Lupin: Testing", "@good@" ] )[ 3 ]
+        second = run_installer( [ "Lupin: Testing", "@good@" ] )[ 3 ]
         self.assertEqual( [ line for line in first.splitlines() if "LUPIN_ROOT=" not in line ],
                           [ line for line in second.splitlines() if "LUPIN_ROOT=" not in line ] )
+
+    def test_an_interpreter_that_cannot_import_fastapi_or_websockets_is_refused_in_one_sentence_and_nothing_is_written( self ):
+        for argument, name in ( ( "@no-fastapi@", "fastapi" ), ( "@no-websockets@", "websockets" ) ):
+            code, _, said, unit, calls = run_installer( [ "Lupin: Testing", argument ] )
+            self.assertEqual( ( code, unit, calls ), ( 1, None, "" ), name )
+            self.assertRegex( said.strip(), rf"^ERROR: \S+ cannot import {name}: install requirements.txt into it, or give the interpreter that has them as the second argument$" )
+            self.assertEqual( len( said.strip().splitlines() ), 1 )
+
+    def test_an_interpreter_that_cannot_be_run_is_refused_too( self ):
+        code, _, said, unit, calls = run_installer( [ "Lupin: Testing", "/nonexistent/python" ] )
+        self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
+        self.assertIn( "/nonexistent/python cannot import fastapi", said )
+
+    def test_with_no_second_argument_the_active_virtual_environments_interpreter_is_the_unit_s( self ):
+        code, _, _, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "VIRTUAL_ENV": "@work@/venv", "@stubs": [ ( "venv/bin/python", None ) ] } )
+        self.assertEqual( code, 0 )
+        self.assertIn( "ExecStart=<work>/venv/bin/python -m uhw_kernel", unit.splitlines() )
+
+    def test_the_active_environments_interpreter_is_checked_like_any_other( self ):
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "VIRTUAL_ENV": "@work@/venv", "@stubs": [ ( "venv/bin/python", "websockets" ) ] } )
+        self.assertEqual( ( code, unit ), ( 1, None ) )
+        self.assertIn( "venv/bin/python cannot import websockets", said )
+
+    def test_with_neither_argument_nor_environment_the_first_python3_on_the_path_is_tried_and_checked( self ):
+        """The stand-in is written to the stubs folder, which heads the path, so it is the first python3."""
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "@stubs": [ ( "bin/python3", "fastapi" ) ] } )
+        self.assertEqual( code, 1 )                                                  # the python3 first on the path lacks fastapi: refused, not installed
+        self.assertIn( "bin/python3 cannot import fastapi", said )
+        self.assertIsNone( unit )
 
 
 if __name__ == "__main__":
