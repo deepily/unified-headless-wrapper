@@ -13,6 +13,7 @@ the run; no test restarts it.
 """
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -22,12 +23,13 @@ import pytest
 from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.tests.signed_in_client import ( REAL_KEY_FILE, SignedInClient, TEST_SERVER_URL, ServerConnectionLost, run_test_account_kernel,
                                                 run_with_one_rerun, send_request )
-from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
+from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
 from uhw_kernel.tests.test_outbound_testvm import PRESENT_PROMPT, find_data, send_and_wait_for_turn
 
 pytestmark = pytest.mark.testvm
 
 TURN_SECONDS      = 240
+FACTS_FILE        = Path( SOURCE_ROOT ).parent / "io" / "tmp" / "p4e-inbox7-host-facts.json"   # the two host facts, written on every run, green or not
 SOCKET_PATH       = LISTENER_PREFIX.rstrip( "-" )          # the word Lupin gives as `delivery_path` for a reply a persona's socket took
 SETTLE_SECONDS    = 6          # how long the persona's own frame is given to arrive, and to be wrongly acted on
 SOCKET_SECONDS    = 60         # how long a persona's socket may take to hold `socket.connected` and `socket.caught_up`
@@ -137,12 +139,15 @@ def ask_as_persona( client, persona_id, email, question ):
     query = { "message": question, "type": "task", "priority": "medium", "target_user": str( email ), "response_requested": "true",
               "response_type": "open_ended", "timeout_seconds": 120, "sender_id": f"agy@lupin.deepily.ai#{persona_id}" }
     request = urllib.request.Request( f"{TEST_SERVER_URL}/api/notify?" + urllib.parse.urlencode( query ), method="POST", headers={ "X-API-Key": read_key() } )
-    with urllib.request.urlopen( request, timeout=ANSWER_SECONDS ) as stream:
-        for raw in stream:
-            line = raw.decode( "utf-8", "replace" ).strip()
-            if not line.startswith( "data:" ): continue
-            event = json.loads( line[ 5: ] )
-            if event.get( "status" ) == "ack": return event[ "notification_id" ]
+    try:
+        with urllib.request.urlopen( request, timeout=ANSWER_SECONDS ) as stream:
+            for raw in stream:
+                line = raw.decode( "utf-8", "replace" ).strip()
+                if not line.startswith( "data:" ): continue
+                event = json.loads( line[ 5: ] )
+                if event.get( "status" ) == "ack": return event[ "notification_id" ]
+    except ( urllib.error.URLError, OSError ) as error:                              # port 8000 restarts by itself: the rerun rule's failure, with no query in its words
+        raise ServerConnectionLost( f"POST /api/notify (blocking): {type( getattr( error, 'reason', error ) ).__name__}" ) from None
     pytest.fail( "the door's blocking mode named no notification id for the question" )
 
 
@@ -158,6 +163,18 @@ def read_owed_answer( row_voice_name, asker, notification_id ):
     status, reply = send_request( "GET", f"/api/notifications/answers-owed?{query}", headers={ "X-API-Key": read_key() } )
     if status != 200 or not isinstance( reply, dict ): return None
     return next( ( item for item in reply.get( "answers", [] ) if item.get( "id" ) == notification_id ), None )
+
+
+def read_responded_at( notification_id ):
+    """Ensures: `responded_at` of one notification as Lupin's read route gives it (`/api/notifications/response/<id>`, a pure read), or None."""
+    status, reply = send_request( "GET", f"/api/notifications/response/{notification_id}", headers={ "X-API-Key": read_key() } )
+    return reply.get( "responded_at" ) if status == 200 and isinstance( reply, dict ) else None
+
+
+def write_facts( facts ):
+    """Ensures: the two host facts, with what was measured of each, are in FACTS_FILE (never the account's address or any key), whatever the run's end."""
+    FACTS_FILE.parent.mkdir( parents=True, exist_ok=True )
+    FACTS_FILE.write_text( json.dumps( facts, indent=2, sort_keys=True ) + "\n", encoding="utf-8" )
 
 
 def has_offset( text ):
@@ -211,10 +228,11 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
       3. the human connects and sends one message: it is written once
       4. `socket.connected` and `socket.caught_up` are in the persona's log; where port 8000 restarted by itself during the run,
          `socket.dropped` then `socket.connected` with a `down_seconds` (reported, never forced: no test restarts port 8000)
-      5. two host facts, asserted and reported: a live answer event names the same notification id as the owed item's `id`, and
-         whether Lupin's `responded_at` and `created_at` carry an offset
+      5. two host facts, written to `io/tmp/p4e-inbox7-host-facts.json` on every run and asserted: a live answer event names the same
+         notification id as the owed item's `id` (a missing live answer fails), and whether Lupin's `responded_at` and `created_at` carry
+         an offset (a fact that could not be read fails the test, never a `None` on a green run)
     """
-    facts = {}
+    facts = { "live_answer_names_owed_items_id": None, "responded_at_carries_an_offset": None, "created_at_carries_an_offset": None, "reconnect_down_seconds": None }
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
         persona_id = row[ "persona_id" ]
@@ -255,16 +273,17 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
                     live = [ envelope[ "data" ] for envelope in read_envelopes( get_log_directory( row ) )[ before: ]
                              if envelope[ "kind" ] == "inbox.received" and envelope[ "data" ][ "kind" ] == "answer" ]
                     time.sleep( 1 )
-                facts[ "live answer reached the persona" ] = bool( live )
-                if live:
-                    facts[ "live answer names the owed item's id" ] = live[ 0 ][ "notification_id" ] == question_id
-                    assert live[ 0 ][ "notification_id" ] == question_id, "the live answer event names another id than the owed item's"
+                assert live, "no live answer reached the persona: its frame was passed over, or Lupin's event carries no job_id for the asker (the report's question 5)"
+                facts[ "live_answer_names_owed_items_id" ] = live[ 0 ][ "notification_id" ] == question_id
+                assert facts[ "live_answer_names_owed_items_id" ], "the live answer event names another id than the owed item's"
+                responded_at = read_responded_at( question_id )
+                facts[ "responded_at_carries_an_offset" ] = None if responded_at is None else has_offset( responded_at )
                 voice_name = row.get( "voice_persona" )
                 stale_id   = ask_as_persona( client, STALE_ASKER, client.email, QUESTION_WORDS )
                 answer_as_human( client, stale_id, "yes" )
                 item       = read_owed_answer( voice_name, STALE_ASKER, stale_id ) if voice_name else None
-                facts[ "responded_at carries an offset" ] = None if item is None else has_offset( item.get( "responded_at" ) )
-                facts[ "created_at carries an offset" ]   = None if item is None else has_offset( item.get( "created_at" ) )
+                facts[ "created_at_carries_an_offset" ] = None if item is None else has_offset( item.get( "created_at" ) )
+                if item is not None and responded_at is None: facts[ "responded_at_carries_an_offset" ] = has_offset( item.get( "responded_at" ) )
 
             # 4: the socket's records
             connected = read_kind( row, "socket.connected" )
@@ -275,9 +294,11 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
                 again = [ envelope for envelope in read_kind( row, "socket.connected" ) if envelope[ "data" ][ "down_seconds" ] is not None ]
                 assert again, "a drop with no later connect"
                 assert isinstance( again[ 0 ][ "data" ][ "down_seconds" ], ( int, float ) )
-                facts[ "reconnect observed, down_seconds" ] = again[ 0 ][ "data" ][ "down_seconds" ]
+                facts[ "reconnect_down_seconds" ] = again[ 0 ][ "data" ][ "down_seconds" ]
             else:
-                facts[ "reconnect observed, down_seconds" ] = "not caused: port 8000 did not restart during the run"
+                facts[ "reconnect_down_seconds" ] = "not caused: port 8000 did not restart during the run"
         finally:
             stop_persona( persona_id )
-            print( "Inbox-7 host facts: " + json.dumps( facts, sort_keys=True ) )
+            write_facts( facts )
+    unread = [ name for name in ( "responded_at_carries_an_offset", "created_at_carries_an_offset" ) if facts[ name ] is None ]
+    assert not unread, f"not measured, so not reported as a result: {', '.join( unread )} (see {FACTS_FILE.name}; the answers-owed route returns an ask only when Lupin stamped its sender_persona)"

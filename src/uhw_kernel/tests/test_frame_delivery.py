@@ -42,7 +42,7 @@ class FakeHost:
         self.fail      = fail
 
     async def deliver( self, row, message ):
-        if self.fail: raise RuntimeError( "the host is down" )
+        if self.fail: raise RuntimeError( "the host is down: frame text SECRET-MARKER" )
         self.delivered.append( ( row.persona_id, message ) )
         return 1
 
@@ -159,7 +159,8 @@ def test_an_answer_value_that_is_a_dictionary_is_read_by_its_value():
 
 def test_a_host_that_raises_is_told_on_standard_error_and_the_frame_returns_none( capsys ):
     assert deliver( FakeHost( fail=True ), make_update() ) is None
-    assert "RuntimeError" in capsys.readouterr().err
+    told = capsys.readouterr().err
+    assert "RuntimeError" in told and "SECRET-MARKER" not in told                  # the type alone: a frame's text may be in the message
 
 
 # ---------------------------------------------------------------- E3: on the real host, a frame runs as a turn, once
@@ -292,6 +293,7 @@ def test_turn_end_1_a_queued_message_starts_the_next_turn_and_no_verdict_is_take
 
 
 def test_the_session_connects_nothing_of_turn_end_in_phase_4():
+    """Pins the phase 4 import only: delete this test when phase 6 connects `turn_end` (row 216, ruling 5)."""
     assert not hasattr( session_module, "turn_end" )
 
 
@@ -313,7 +315,7 @@ def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time
     run( go() )
 
 
-def test_the_answer_a_host_session_writes_is_acknowledged_through_that_receipt( tmp_path ):
+def test_a_sessions_written_answer_is_acknowledged_through_its_receipt( tmp_path ):
     async def go():
         kit = Kit( tmp_path )
         kit.host.sender_timeout_seconds = 10
