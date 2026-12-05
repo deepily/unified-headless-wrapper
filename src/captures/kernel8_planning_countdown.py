@@ -133,6 +133,7 @@ STAGES = [
         ( 235, 'Rick', "confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)" ),
         ( 237, 'Rick', "confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)" ),
         ( 238, 'a session, then the builder', "send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed" ),
+        ( 239, 'a session, then Rick', "rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
