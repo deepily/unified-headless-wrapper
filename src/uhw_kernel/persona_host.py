@@ -39,7 +39,10 @@ import yaml
 
 from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, get_memory_status, report_oom_kill
+from uhw_kernel import frame_delivery
+from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import KernelError
+from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import Inbox, Ledger
@@ -52,9 +55,11 @@ from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
                                            watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
+from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
+from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
@@ -217,7 +222,7 @@ class PersonaHost:
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
-                  *, sender_timeout_seconds=None ):
+                  *, sender_timeout_seconds=None, socket_stand_ins=None ):
         """
         Requires:
             - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
@@ -232,7 +237,9 @@ class PersonaHost:
             - kill_counter_calls is a KillCounterCalls: the kill watch's file calls (a test passes stand-ins)
             - sender_timeout_seconds is the shared sender's time limit, or None: then no session posts its replies (the
               setting is for planning to name, the plan's "Lupin's side", row 5); when set, state holds `connection.url`,
-              `key` and `owner_address`
+              `key` and `owner_address`, and a persona holds a socket (E1): the same condition, since a socket signs in and
+              catches up through the sender
+            - socket_stand_ins is a dict of the sockets' stand-ins for a test: `send`, `sleep`, `clock`, `connect`
         """
         self.state               = state
         self.context             = context
@@ -267,6 +274,8 @@ class PersonaHost:
         self.memory_lines        = {}          # persona_id -> MemoryLines (the Section 4 lines of the host capacity spec)
         self.sample_logged_at    = {}          # persona_id -> epoch seconds of its last `memory.sample`
         self.sender_timeout_seconds = sender_timeout_seconds
+        self.socket_stand_ins    = socket_stand_ins or {}
+        self.sockets             = None        # the PersonaSockets, built when the first persona's socket starts
 
     # ------------------------------------------------------------------ small helpers
 
@@ -370,7 +379,9 @@ class PersonaHost:
             row = self.registry.get_row( row.persona_id )
             self.manifests[ row.persona_id ] = manifest
             session = await self.build_session( row, manifest, is_new=True )
-            if await session.start() == STARTED: self.registry.update_row( row.persona_id, { "state": session.state.value } )
+            if await session.start() == STARTED:
+                self.registry.update_row( row.persona_id, { "state": session.state.value } )
+                self.start_socket( row )
             await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
             await self.stop_session( row, "spawn_failed" )
@@ -709,6 +720,47 @@ class PersonaHost:
         configuration = self.state.admission_reader.get_current()
         return count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, configuration.memory ) >= 1
 
+    # ------------------------------------------------------------------ the sockets (E1, E4)
+
+    def get_sockets( self ):
+        """
+        Requires: `sender_timeout_seconds` is set, and state holds `connection.url`, `key` and `values` with the sign-in section
+        Ensures : the one PersonaSockets of this host, built with the one SignInGate on first use
+        """
+        if self.sockets is None:
+            section = self.state.values[ SIGN_IN_SECTION ]
+            self.sockets = PersonaSockets( SocketCollaborators(
+                url=self.state.connection.url, key=self.state.key, timeout_seconds=self.sender_timeout_seconds, section=section,
+                read_credentials=lambda: read_service_login( self.home, section ), gate=SignInGate(),
+                write_record=self.write_persona_record, post_card=self.post_card, get_inbox=self.get_inbox, deliver=self.deliver_frame,
+                **self.socket_stand_ins ) )
+        return self.sockets
+
+    def get_inbox( self, persona_id ):
+        """Ensures: the persona's Inbox as its session holds it now, or None when it has no session."""
+        session = self.sessions.get( persona_id )
+        return None if session is None else session.collab.inbox
+
+    async def deliver_frame( self, persona_id, event_type, event_data ):
+        """Ensures: the frame is handed to `frame_delivery.deliver_frame`, which Seat 2 owns; returns its word or None."""
+        return await frame_delivery.deliver_frame( self, persona_id, event_type, event_data )
+
+    def start_socket( self, row ):
+        """
+        Requires: called on the kernel's event loop, for a row whose engine has started or been adopted
+        Ensures : the persona holds its socket (once); with no sender time limit named, no socket is started and False is returned
+        """
+        if self.sender_timeout_seconds is None: return False
+        return self.get_sockets().start( row.persona_id, row.voice_persona )
+
+    async def end_socket( self, persona_id ):
+        """Ensures: the persona's socket, if it holds one, is closed (a dismissal); True when it held one."""
+        return self.sockets is not None and await self.sockets.end( persona_id )
+
+    async def close_sockets( self ):
+        """Ensures: every socket is closed (the kernel's stop)."""
+        if self.sockets is not None: await self.sockets.close()
+
     # ------------------------------------------------------------------ dismiss, respin, adopt
 
     async def stop_session( self, row, by, drain_seconds=0 ):
@@ -747,6 +799,7 @@ class PersonaHost:
             outcome = await self.stop_session( row, "dismissal" )
             self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
                                                         "dismiss": { "status": "done", "stop": outcome } } )
+            await self.end_socket( row.persona_id )
         except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
             self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )
 
@@ -784,6 +837,7 @@ class PersonaHost:
             session = await self.wake_session( row )                                  # before the descriptors are wrapped: a fault here must not close them
             process, buffered = await build_adopted_process( row.process_id, dict( zip( ( "in", "out", "err" ), ( descriptors[ name ] for name in names ) ) ) )
             await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered )
+            self.start_socket( row )
             return True
         except ( KeyError, OSError, ValueError, ManifestError ) as error:
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "adopt_failed", "error": str( error ) } )
