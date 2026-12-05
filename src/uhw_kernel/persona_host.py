@@ -697,8 +697,9 @@ class PersonaHost:
             self.manifests[ row.persona_id ] = manifest
         return await self.build_session( row, manifest, is_new=False, conversation_id=row.conversation_id )
 
-    async def deliver( self, row, message ):
+    async def deliver( self, row, message, via="live" ):
         """
+        Requires: via is `live`, or `pull` for a message the socket's catch-up fetched
         Ensures:
             - the message is handed to the persona's session, which is woken first when it has none and the row is not closed
             - returns the queue's length after the hand-over (the queued position of the message when it waits)
@@ -709,7 +710,7 @@ class PersonaHost:
         async with self.wake_locks.setdefault( row.persona_id, asyncio.Lock() ):          # one wake, one launch, for each persona at a time
             session = self.sessions.get( row.persona_id )
             if session is None: session = await self.wake_session( row )
-            await session.deliver( message )
+            await session.deliver( message, via )
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
 
@@ -733,6 +734,7 @@ class PersonaHost:
                 url=self.state.connection.url, key=self.state.key, timeout_seconds=self.sender_timeout_seconds, section=section,
                 read_credentials=lambda: read_service_login( self.home, section ), gate=SignInGate(),
                 write_record=self.write_persona_record, post_card=self.post_card, get_inbox=self.get_inbox, deliver=self.deliver_frame,
+                deliver_pulled=self.deliver_pulled,
                 **self.socket_stand_ins ) )
         return self.sockets
 
@@ -740,6 +742,10 @@ class PersonaHost:
         """Ensures: the persona's Inbox as its session holds it now, or None when it has no session."""
         session = self.sessions.get( persona_id )
         return None if session is None else session.collab.inbox
+
+    async def deliver_pulled( self, persona_id, message ):
+        """Ensures: a message the catch-up fetched is delivered as a live one is (`deliver`, via `pull`); a closed or unknown persona raises."""
+        await self.deliver( self.registry.get_row( persona_id ), message, "pull" )
 
     async def deliver_frame( self, persona_id, event_type, event_data ):
         """Ensures: the frame is handed to `frame_delivery.deliver_frame`, which Seat 2 owns; returns its word or None."""

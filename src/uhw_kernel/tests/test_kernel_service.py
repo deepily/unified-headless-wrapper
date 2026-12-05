@@ -186,7 +186,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     context = prepare_service( build_state(), home, store=store )
     context.registry.rows[ "aaaa0001" ] = build_row( "aaaa0001", process_id=999 )
     context.plan[ "reattach" ] = { "aaaa0001": { "persona-aaaa0001-in": 3, "persona-aaaa0001-out": 4, "persona-aaaa0001-err": 5 } }
-    order, stopped = [], []
+    order, stopped, closed = [], [], []
 
     async def adopt( row, descriptors ):
         order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
@@ -201,7 +201,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         await stop.wait()
 
     async def close_sockets():
-        pass
+        closed.append( "sockets" )
 
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
@@ -216,6 +216,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
 
     assert asyncio.run( scenario() ) == "stop"
     assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and order[ 2: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    assert closed == [ "sockets" ]                                              # the sockets are closed once, at the stop
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text
 
