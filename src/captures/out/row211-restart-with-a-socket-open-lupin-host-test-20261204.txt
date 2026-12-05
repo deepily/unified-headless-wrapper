@@ -1,0 +1,13 @@
+row211 the probes still owed, the restart · lupin-host-test · 2026-12-04 22:16 US East Coast · http://localhost:8000
+   the service sign-in (claude.code@lupin.deepily.ai): HTTP 200
+R  the guard: `.scratch/row220/restart_guard.py`
+R  the persona's socket, the service sign-in, before anything: `auth_success`
+R  the guard asked: the idle check exited 0; holds []
+R  `docker restart` of the test server's container: exit 0, returned after 0.9 seconds
+R  the open socket: closed 0.1 seconds after the command, close code 1012; frames before that: ['connect']
+R  `/health`, each change, as (seconds after the command, answer): [(0.0, 200), (1.0, 'ConnectionResetError'), (24.1, 200)]
+R  a reply posted in the gap: (1.0, (None, '[Errno 104] Connection reset by peer'))
+R  reconnects tried once a second with the token held from before: 24; each change of answer: [(1.0, 'not opened (ConnectionResetError)'), (24.1, 'auth_success')]
+R  the reconnect was accepted 24.1 seconds after the command, 24.0 seconds after the socket closed
+R  a reply posted after the reconnect: (200, {'status': 'delivered_via_listener', 'delivered': True, 'delivery_path': 'cc-listener', 'connection_count': 1}); on the new socket: ["notification_queue_update (job_id 'e177da04')"]
+R  the guard's verdict: counted; the restart it records began 0.7 seconds after the command

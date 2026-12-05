@@ -134,6 +134,8 @@ STAGES = [
         ( 237, 'Rick', "confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)" ),
         ( 238, 'a session, then the builder', "send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed" ),
         ( 239, 'a session, then Rick', "rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name" ),
+        ( 240, 'Rick', "look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)" ),
+        ( 241, 'a session, then Rick', "say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
