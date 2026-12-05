@@ -92,7 +92,7 @@ def signed_in(): return { "/auth/login": [ ( 200, { "tokens": { "access_token": 
 class Harness:
     """One persona's socket over the fakes, a real Inbox on a temporary ledger, and the records, cards and frames it produced."""
 
-    def __init__( self, tmp_path, lupin, voice_name="mr radio", gate=None, deliver=None, ledger_dm_cursor=None, credentials="ok", clock=None ):
+    def __init__( self, tmp_path, lupin, voice_name="mr radio", gate=None, deliver=None, ledger_dm_cursor=None, credentials="ok", clock=None, deliver_pulled=None ):
         self.lupin, self.records, self.cards, self.frames, self.pulled = lupin, [], [], [], []
         self.gate   = gate or SignInGate()
         self.ledger = Ledger( str( tmp_path / "inbox.json" ), ZONE, time )
@@ -112,7 +112,7 @@ class Harness:
             url="http://lupin.test", key=KEY, timeout_seconds=7, section="lupin", read_credentials=read_credentials, gate=self.gate,
             write_record=lambda persona_id, kind, data: self.records.append( ( kind, data ) ),
             post_card=lambda card, **context: self.cards.append( ( card, context ) ), get_inbox=lambda persona_id: self.inbox,
-            deliver=deliver or default_deliver, deliver_pulled=default_deliver_pulled, send=lupin.send, sleep=lupin.sleep, connect=lupin.connect, **( { "clock": clock } if clock else {} ) )
+            deliver=deliver or default_deliver, deliver_pulled=deliver_pulled or default_deliver_pulled, send=lupin.send, sleep=lupin.sleep, connect=lupin.connect, **( { "clock": clock } if clock else {} ) )
         self.socket = PersonaSocket( PERSONA, voice_name, self.collaborators )
 
     def kinds( self ): return [ kind for kind, data in self.records ]
@@ -390,6 +390,43 @@ def test_a_caught_up_message_goes_through_the_hosts_delivery_and_a_duplicate_doe
     run( go() )
 
 
+def test_a_message_that_fails_to_deliver_is_logged_and_the_rest_still_go_the_answers_first_then_the_direct_messages( tmp_path, capsys ):
+    async def go():
+        seen = []
+
+        async def deliver_pulled( persona_id, message ):
+            seen.append( message.notification_id )
+            if message.notification_id == "n-0001": raise RuntimeError( "the persona is closed" )
+
+        routes  = { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ), answer_item( 2 ) ] } ) ],
+                    "/api/dm/list": [ ( 200, { "messages": [ dm_item( 1 ) ] } ) ] }
+        lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], routes )
+        harness = Harness( tmp_path, lupin, ledger_dm_cursor="2026-12-04T20:30:00-05:00", deliver_pulled=deliver_pulled )
+        await harness.start()
+        await wait_until( lambda: harness.of( "socket.caught_up" ) )
+        assert seen == [ "n-0001", "n-0002", "m-0001" ]                                          # the answers first, and the failure stopped nobody
+        assert harness.of( "socket.caught_up" )[ 0 ][ "queued" ] == 3
+        await harness.finish()
+    run( go() )
+    out = capsys.readouterr().out
+    assert "was not delivered: RuntimeError" in out and "persona is closed" not in out
+
+
+def test_a_message_already_waiting_in_the_queue_is_a_duplicate_as_one_the_ledger_has_seen_is( tmp_path ):
+    async def go():
+        from uhw_kernel.events import InboundMessage
+        from uhw_kernel.socket_catch_up import build_answer_message
+        lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ) ] } ) ] } )
+        harness = Harness( tmp_path, lupin )
+        harness.inbox.queue.append( InboundMessage( **build_answer_message( answer_item( 1 ), PERSONA ) ) )
+        await harness.start()
+        await wait_until( lambda: harness.of( "socket.caught_up" ) )
+        assert harness.pulled == [] and harness.of( "socket.caught_up" )[ 0 ][ "queued" ] == 0
+        assert harness.of( "inbox.duplicate" ) == [ { "notification_id": "n-0001", "via": "pull" } ]
+        await harness.finish()
+    run( go() )
+
+
 def test_the_answers_are_asked_for_by_voice_name_and_identifier_and_only_the_personas_own_are_taken( tmp_path ):
     async def go():
         items   = [ answer_item( 1 ), answer_item( 2, asker="bbbb0002" ), answer_item( 3 ), { **answer_item( 4 ), "response_value": None } ]
@@ -606,6 +643,13 @@ def test_a_caught_up_direct_message_wakes_an_idle_persona_and_the_engine_runs_th
             await kit.host.sockets.sockets[ persona_id ][ 0 ].run_catch_up()
             await wait_until( lambda: session.turn_id == turns + 1 and session.state.value == "idle" )
             assert session.collab.inbox.ledger.has_seen( "m-0001" )                                     # written to the engine, then recorded
+            inbox, seen, write = session.collab.inbox, [], session.collab.inbox.write_record
+            inbox.write_record = lambda kind, data, turn_id=None: ( seen.append( ( kind, data ) ), write( kind, data, turn_id ) )[ 1 ]
+            from uhw_kernel.events import InboundMessage
+            again = InboundMessage( persona_id, "m-0001", "dm", None, "hello 1", False, time.time() )
+            await kit.host.deliver_pulled( persona_id, again )                                       # the same message again, as the catch-up hands it over
+            await kit.host.deliver( kit.registry.get_row( persona_id ), again )                      # and as a live one arrives
+            assert seen == [ ( "inbox.duplicate", { "notification_id": "m-0001", "via": "pull" } ), ( "inbox.duplicate", { "notification_id": "m-0001", "via": "live" } ) ]
             await kit.host.close_sockets()
             await kit.stop_all()
     run( go() )
