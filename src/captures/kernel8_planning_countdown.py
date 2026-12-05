@@ -130,6 +130,7 @@ STAGES = [
         ( 220, 'a session, then Rick', "name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way" ),
         ( 233, "lupin's implementer, then Rick (a deploy)", "`kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**" ),
         ( 234, 'Rick', "confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)" ),
+        ( 235, 'Rick', "confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),

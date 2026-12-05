@@ -1404,3 +1404,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; the probe and its output; a reference module of twenty tests inlined in the Phase 1 spec's amendment; amendments to the credential exposure and turn-end policy specs; rows 233 and 234. Rows 207 and 204, two notes to the builder that had waited two days to be pasted, were sent over the bridge and struck on her answer.
 
 **Process.** The measurement decided it: twenty seconds of a zero-token probe replaced a choice between two costly options with a third that cost a setting. The probe was possible only because the test account had been made to sign in that afternoon. Three sessions were ruled this day in three messages, each "take all the recommendations" after a reading; the one-question-at-a-time walk-through was not run in any of them, by Rick's choice.
+
+## 2026-12-04 · Row 212, what the kernel records of a persona's socket, and how it catches up → five record kinds; a persona takes only its own answers
+
+**Asked.** The second of the rows Rick moved ahead of the builder's questions that afternoon. The builder had asked for the records of phase 4's inbound part to be spelled before building, and its persona wrote at 20:16 that the socket waits on this row.
+
+**Read.** The level table and the inbox in the build; lupin's routes for owed answers, their acknowledgement and the list of direct messages; the copied listener class's hook and reconnect figures; the inbox specification's order for a message.
+
+**Found.** The catch-up's logic had been built and tested in the second phase and nothing called it; what was missing was the pair of requests and the records. Lupin serves an owed answer on every request until it is acknowledged, and returns the answers of every holder of a voice name. While recording: lupin's list of direct messages returns the newest first and cannot be paged, and the acknowledgement needs a body the kernel's sender does not send.
+
+**Ruled.** Six for six as recommended: two inbox records at the quietest level; five record kinds of a socket's life, the refused sign-in an alert; nobody told when a socket stays down; only answers to the persona's own questions; the acknowledgement after the ledger write; a failed request asked again on the reconnect waits with the socket left open.
+
+**Written.** A reference module of thirty tests inlined in the Phase 1 specification's amendment; amendments to the inbox envelope, log and console specifications; row 235, ten details for Rick, the first of them the correction of the narrative.
+
+**Process.** The connection dropped between the narrative and the ruling, and the new chat rebuilt its footing from the working tree alone: an uncommitted narrative, a facts script and a RUNBOOK block were enough, and the first chat's turns are lost. The narrative stated one thing about lupin's route that had not been read ("200 at a time until fewer return") under a note that the route's fields were not yet read; the note was honest and the sentence was still wrong. A route's ordering and paging are read before a narrative says how it will be called.

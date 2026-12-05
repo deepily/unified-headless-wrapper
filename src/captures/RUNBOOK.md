@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Row 212: a note to the builder on the records of a persona's socket and the catch-up, zero tokens (ruled 2026-12-04). Sent by planning over the notification bridge after the commit
+
+Nothing to run. **The note for the builder** (kept as the record; one message, not pasted):
+
+> Planning for María, row 212 ruled (six for six) and pushed: pull, then read the last section of the Phase 1 spec, dated 2026-12-04, row 212, and the sections of the same date that end the inbox envelope, log and console specs. (1) inbox.received and inbox.written are level info. (2) Five record kinds, written to the persona's log, fields as tabled: socket.connected (info on the first connect, notice after a drop), socket.dropped (notice), socket.sign_in_refused (alert; the record row 210 left open), socket.caught_up (info; notice when cut), socket.catch_up_failed (notice). (3) Nobody is sent anything when a socket stays down. (4) A persona takes only owed answers whose asker's identifier is its own; a persona with no voice name makes no request. (5) Each answer is acknowledged to Lupin after the ledger write; the route reads a JSON body, so the shared sender gains a body. (6) A failed catch-up request is asked again on the reconnect waits, the socket left open. The reference module is socket_catch_up.py with thirty tests, inlined there; Inbox.catch_up is unchanged and no reconnect module is owed (row 217). Direct messages are asked for once, 200 at most: lupin's route returns the newest first and cannot be paged. Two things to assert on the test VM and report: that a live answer event names the same notification id as the owed item's id, and whether Lupin's times carry an offset. Row 233 (lupin's deploy of the sign-in setting) is still open; I will tell you when it lands. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ): can it be built as written, and does anything differ from what is built?
+
+## Row 212: the records of phase 4's inbound part and lupin's two catch-up routes, zero tokens (2026-12-04). Run once on the test VM; nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && bash src/captures/row212_inbound_records_facts.sh
+```
+
+Read-only, on a host that holds the planning checkout and lupin's (its path is the one argument, `/mnt/lupin-data/lupin` when absent). Prints sixteen lines of names and counts: the kinds with a console level, the inbox's kinds the build writes, the socket's kinds (none), where the catch-up is built and what calls it, and the parameters and item fields of lupin's two catch-up routes. Output of 2026-12-04: `src/captures/out/row212-inbound-records-facts-lupin-host-test-20261204.txt`.
+
 ## Row 210: can the kernel hold a persona's socket with the service sign-in the host already holds, zero tokens (2026-12-04). Run once on the test VM; nothing owed
 
 ```bash
