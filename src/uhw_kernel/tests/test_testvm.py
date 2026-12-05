@@ -9,6 +9,7 @@ folder of their own (decision 7) or under an empty home folder.
 """
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -97,5 +98,5 @@ def test_quota_2_an_account_with_no_sign_in_lapses_inside_one_read_and_the_start
 
 def test_lifecycle_7_a_refused_start_exits_78_once_and_is_not_retried_by_the_unit(tmp_path):
     environment = { **os.environ, "LUPIN_ROOT": str( tmp_path / "nowhere" ), "LUPIN_CONFIG_MGR_CLI_ARGS": LAUNCH_VALUE }
-    run = subprocess.run( [ "python3", "-m", "uhw_kernel" ], capture_output=True, text=True, env=environment, cwd=str( Path( __file__ ).resolve().parents[ 2 ] ) )
+    run = subprocess.run( [ sys.executable, "-m", "uhw_kernel" ], capture_output=True, text=True, env=environment, cwd=str( Path( __file__ ).resolve().parents[ 2 ] ) )
     assert run.returncode == 78 and run.stderr.startswith( "LUPIN_ROOT: not a folder on this host" )
