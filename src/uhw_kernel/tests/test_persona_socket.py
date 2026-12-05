@@ -466,6 +466,33 @@ def test_a_message_that_waits_on_a_dismissal_finds_the_persona_closed_and_wakes_
     run( go() )
 
 
+def test_a_respin_queued_behind_a_dismissal_launches_nothing_for_the_closed_row( tmp_path ):
+    """Sam's review of b96d1c8: a respin that waited on the wake lock re-reads the row and leaves a dismissed persona closed."""
+    from uhw_kernel.registry import PersonaRow
+
+    async def go():
+        kit  = build_kit( tmp_path, FakeLupin( [], signed_in() ) )
+        row  = PersonaRow( "aaaa0003", "chief_of_staff", "agy", "fable-5.2-high", "default", "agy@default.deepily.ai#aaaa0003", str( tmp_path ), state="idle" )
+        kit.registry.rows[ row.persona_id ] = row
+        stopping, woken = asyncio.Event(), []
+
+        async def stop_session( row, by, drain_seconds=0 ):
+            stopping.set()
+            await asyncio.sleep( 0.05 )
+
+        async def wake_session( row ):
+            woken.append( row.persona_id )
+            raise AssertionError( "a dismissed persona was respun" )
+
+        kit.host.stop_session, kit.host.wake_session = stop_session, wake_session
+        dismissal = asyncio.ensure_future( kit.host.begin_dismissal( row ) )
+        await stopping.wait()
+        await kit.host.begin_respin( row, "memory" )
+        await dismissal
+        assert woken == [] and kit.registry.get_row( row.persona_id ).state == "closed"
+    run( go() )
+
+
 def test_a_caught_up_message_goes_through_the_hosts_delivery_and_a_duplicate_does_not( tmp_path ):
     async def go():
         lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ), answer_item( 2 ) ] } ) ] } )

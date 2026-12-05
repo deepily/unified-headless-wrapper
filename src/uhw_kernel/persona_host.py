@@ -851,6 +851,10 @@ class PersonaHost:
         self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
+                row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
+                if row.state in ( "closed", "dismissing" ):
+                    self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_after_dismissal", "error": None } )
+                    return
                 await self.stop_session( row, "respin" )
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
                 row     = self.registry.get_row( row.persona_id )
