@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from uhw_kernel.config.configuration_tables import ConfigurationError
+from uhw_kernel.socket_sign_in import SECTION_FORM, SETTING as SIGN_IN_SECTION
 
 HOST_CLASS            = "kernel host class"
 HOST_CLASSES          = ( "development", "test", "production" )
@@ -42,7 +43,7 @@ WHOLE_NUMBER = re.compile( r"[0-9]+" )
 
 @dataclass( frozen=True )
 class Setting:
-    """One required setting. kind: whole | ratio | switch | word | path | sentence | kinds."""
+    """One required setting. kind: whole | ratio | switch | word | path | sentence | kinds | section."""
     name  : str
     kind  : str
     least : int   = None      # whole: the smallest value allowed
@@ -87,6 +88,7 @@ SETTINGS = (
     describe_word(   "kernel voice out documents", "write", "upload", "off", "auto" ),
     describe_whole(  "kernel voice out abstract spill characters", 1 ),
     describe_whole(  POST_TIMEOUT, 1, 60 ),                              # added 2026-12-02 (row 222): fifty-two settings
+    Setting(         SIGN_IN_SECTION, "section" ),                       # added 2026-12-04 (row 210): fifty-three settings
     # the log
     describe_whole(  "kernel log segment max megabytes", 1 ),
     describe_whole(  "kernel log retain minutes", 1 ),
@@ -244,9 +246,21 @@ def parse_kinds( setting, value ):
         kinds.append( kind )
     return tuple( kinds )
 
+def parse_section( setting, value ):
+    """
+    Ensures:
+        - returns the name of a section of `~/.lupin/config`: lowercase letters, digits and single hyphens (row 210, detail 2)
+
+    Raises:
+        - ConfigurationError naming the setting
+    """
+    if not SECTION_FORM.fullmatch( value ):
+        raise ConfigurationError( setting.name, f"not a section's name (lowercase letters, digits and single hyphens): {value!r}" )
+    return value
+
 PARSERS = MappingProxyType( {
     "whole": parse_whole, "ratio": parse_ratio, "switch": parse_switch, "word": parse_word,
-    "path": parse_path, "sentence": parse_sentence, "kinds": parse_kinds,
+    "path": parse_path, "sentence": parse_sentence, "kinds": parse_kinds, "section": parse_section,
 } )
 
 def check_relations( values ):

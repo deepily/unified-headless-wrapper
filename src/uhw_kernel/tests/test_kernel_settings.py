@@ -1,4 +1,4 @@
-"""Tests for kernel_settings.py, and for the splainer lines of the fifty-two settings it reads (kernel_settings_lines.ini)."""
+"""Tests for kernel_settings.py, and for the splainer lines of the fifty-three settings it reads (kernel_settings_lines.ini)."""
 import configparser
 import os
 import re
@@ -41,9 +41,9 @@ def get_refusal( pairs ):
 class TestRequired( unittest.TestCase ):
 
     def test_there_are_fifty_two_settings_each_named_once( self ):
-        names = [ setting.name for setting in SETTINGS ]                  # Settings-1: one more, the post timeout (row 222)
-        self.assertEqual( len( names ), 52 )
-        self.assertEqual( len( set( names ) ), 52 )
+        names = [ setting.name for setting in SETTINGS ]                  # Settings-1: one more, the sign-in section (row 210)
+        self.assertEqual( len( names ), 53 )
+        self.assertEqual( len( set( names ) ), 53 )
 
     def test_the_post_timeout_is_a_whole_number_from_1_to_60( self ):
         name = "kernel lupin post timeout seconds"
@@ -53,6 +53,15 @@ class TestRequired( unittest.TestCase ):
         for value, reason in ( ( "0", "below 1: '0'" ), ( "61", "above 60: '61'" ), ( "ten", "not a whole number: 'ten'" ), ( "2.5", "not a whole number: '2.5'" ) ):
             refusal = get_refusal( { **build_pairs(), name: value } )
             self.assertEqual( ( refusal.key, refusal.reason ), ( name, reason ), value )
+
+    def test_the_sign_in_section_is_a_sections_name_and_nothing_else( self ):
+        name = "kernel lupin sign in section"
+        self.assertEqual( read_kernel_settings( build_pairs() )[ name ], "lupin" )
+        self.assertEqual( read_kernel_settings( { **build_pairs(), name: "plan-2" } )[ name ], "plan-2" )
+        for value in ( "Lupin", "lupin app", "-lupin", "lupin--x", "lupin-" ):
+            refusal = get_refusal( { **build_pairs(), name: value } )
+            self.assertEqual( refusal.key, name, value )
+            self.assertIn( "not a section's name", refusal.reason )
 
     def test_the_starting_values_pass_and_are_typed( self ):
         values = read_kernel_settings( build_pairs() )
