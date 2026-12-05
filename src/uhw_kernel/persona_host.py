@@ -715,14 +715,26 @@ class PersonaHost:
             - KernelError `persona_closed` for a closed persona
         """
         if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
-        async with self.wake_locks.setdefault( row.persona_id, asyncio.Lock() ):          # one wake, one launch, for each persona at a time
+        async with self.get_wake_lock( row.persona_id ):                                   # one wake, one launch, for each persona at a time
+            row = self.registry.get_row( row.persona_id )                                  # read again under the lock: a dismissal may have closed it meanwhile
+            if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
             session = self.sessions.get( row.persona_id )
             woken   = session is None
-            if woken: session = await self.wake_session( row )
-            await session.deliver( message, via )
-            if woken and self.sockets is not None: self.sockets.resume_catch_up( row.persona_id )      # a catch-up skipped at connect, for want of a session
+            try:
+                if woken: session = await self.wake_session( row )
+                await session.deliver( message, via )
+            finally:
+                if woken: self.resume_catch_up( row.persona_id )                           # a catch-up skipped at connect, for want of a session
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
+
+    def get_wake_lock( self, persona_id ):
+        """Ensures: the one lock under which the persona's session is woken, stopped or replaced (deliver, respin, dismissal)."""
+        return self.wake_locks.setdefault( persona_id, asyncio.Lock() )
+
+    def resume_catch_up( self, persona_id ):
+        """Ensures: the catch-up the persona's socket skipped at its connect for want of a session is run, if one was skipped; True when one started."""
+        return self.sockets is not None and self.sockets.resume_catch_up( persona_id )
 
     def can_fit_wake( self, row ):
         """Ensures: True when the persona already has a process, or one more of its engine fits the memory budget (host capacity spec, check 4)."""
@@ -823,9 +835,10 @@ class PersonaHost:
             - the engine is stopped and the row is `closed` with `closed_at`, `closed_reason: dismissed`, no process and `dismiss.status: done`
         """
         try:
-            outcome = await self.stop_session( row, "dismissal" )
-            self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
-                                                        "dismiss": { "status": "done", "stop": outcome } } )
+            async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
+                outcome = await self.stop_session( row, "dismissal" )
+                self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
+                                                            "dismiss": { "status": "done", "stop": outcome } } )
             await self.end_socket( row.persona_id )
         except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
             self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )
@@ -837,13 +850,15 @@ class PersonaHost:
         """
         self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
         try:
-            await self.stop_session( row, "respin" )
-            self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
-            row     = self.registry.get_row( row.persona_id )
-            session = await self.wake_session( row )
-            await session.start()
-            await self.record_process( row.persona_id, session )
-            self.registry.update_row( row.persona_id, { "state": session.state.value } )
+            async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
+                await self.stop_session( row, "respin" )
+                self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+                row     = self.registry.get_row( row.persona_id )
+                session = await self.wake_session( row )
+                self.resume_catch_up( row.persona_id )                                  # a sessionless persona respun: its skipped catch-up runs now
+                await session.start()
+                await self.record_process( row.persona_id, session )
+                self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
             self.sessions.pop( row.persona_id, None )
             self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )

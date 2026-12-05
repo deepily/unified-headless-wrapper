@@ -430,9 +430,39 @@ def test_the_hosts_delivery_asks_for_the_skipped_catch_up_only_when_it_woke_the_
         async def record_process( persona_id, session ): pass
         kit.host.wake_session, kit.host.record_process = wake_session, record_process
         row = PersonaRow( "aaaa0001", "chief_of_staff", "agy", "fable-5.2-high", "default", "agy@default.deepily.ai#aaaa0001", str( tmp_path ), state="hibernated" )
+        kit.registry.rows[ row.persona_id ] = row
         await kit.host.deliver( row, object() )
         await kit.host.deliver( row, object() )                                                 # the session is held now: no wake, no second ask
         assert asked == [ "aaaa0001" ]
+    run( go() )
+
+
+def test_a_message_that_waits_on_a_dismissal_finds_the_persona_closed_and_wakes_nothing( tmp_path ):
+    """Bug row 199a1ca0: a dismissal holds the persona's wake lock, so a message that arrives during its stop finds the row closed, not a new engine."""
+    from uhw_kernel.control_api import KernelError
+    from uhw_kernel.registry import PersonaRow
+
+    async def go():
+        kit  = build_kit( tmp_path, FakeLupin( [], signed_in() ) )
+        row  = PersonaRow( "aaaa0002", "chief_of_staff", "agy", "fable-5.2-high", "default", "agy@default.deepily.ai#aaaa0002", str( tmp_path ), state="idle" )
+        kit.registry.rows[ row.persona_id ] = row
+        stopping, woken = asyncio.Event(), []
+
+        async def stop_session( row, by, drain_seconds=0 ):
+            stopping.set()
+            await asyncio.sleep( 0.05 )                                                         # the stop takes a while; a message arrives meanwhile
+
+        async def wake_session( row ):
+            woken.append( row.persona_id )
+            raise AssertionError( "a dismissed persona was woken" )
+
+        kit.host.stop_session, kit.host.wake_session = stop_session, wake_session
+        dismissal = asyncio.ensure_future( kit.host.begin_dismissal( row ) )
+        await stopping.wait()
+        with pytest.raises( KernelError ):
+            await kit.host.deliver( row, object() )
+        await dismissal
+        assert woken == [] and kit.registry.get_row( row.persona_id ).state == "closed"
     run( go() )
 
 
