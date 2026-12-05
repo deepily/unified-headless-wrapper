@@ -233,18 +233,29 @@ def test_a_failed_acknowledgement_raises_nothing_and_is_not_sent_again( status )
     assert len( sender.calls ) == 1
 
 
-def test_the_acknowledgement_follows_the_engine_write_and_the_ledger_not_before( tmp_path ):
+def test_the_acknowledgement_waits_for_the_logs_sync_of_the_ledger_write_and_the_engine_write_precedes_it( tmp_path ):
     async def go():
-        harness = Harness( tmp_path )
-        seen = []
-        async def receipt( messages ):
-            seen.append( ( [ message.notification_id for message in messages ], harness.ledger.has_seen( "a1" ), len( harness.log.of( "engine.stdin" ) ),
-                           [ data[ "notification_id" ] for data in harness.log.of( "inbox.written" ) ] ) )
+        harness  = Harness( tmp_path )
+        pending  = []
+        ran      = []
+        append   = harness.log.append
+        def append_late( kind, data, turn_id=None, durable=False ):               # `inbox.written` syncs late: the future stays open until the test says so
+            future = append( kind, data, turn_id, durable )
+            if kind != "inbox.written": return future
+            late = asyncio.get_running_loop().create_future()
+            pending.append( late )
+            return late
+        harness.log.append = append_late
+        async def receipt( messages ): ran.append( ( harness.ledger.has_seen( "a1" ), len( harness.log.of( "engine.stdin" ) ) ) )
         harness.session.collab.send_receipt = receipt
         await harness.session.start()
-        await harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( persona=PERSONA, notification_id="a1" ), PERSONA, FixedClock().time() ) ) )
-        await wait_until( lambda: seen )
-        assert seen == [ ( [ "a1" ], True, 1, [ "a1" ] ) ]
+        delivery = asyncio.ensure_future( harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a1" ), PERSONA, FixedClock().time() ) ) ) )
+        await wait_until( lambda: pending )
+        await asyncio.sleep( 0.2 )
+        assert ran == [], "the receipt ran before the log synced the ledger write"
+        pending[ 0 ].set_result( None )
+        await delivery
+        assert ran == [ ( True, 1 ) ]                                              # after the engine write and with the ledger holding the id
         await harness.session.stop()
     run( go() )
 
@@ -267,112 +278,54 @@ def test_an_answer_that_was_never_written_is_not_acknowledged( tmp_path ):
 # ---------------------------------------------------------------- E5: TurnEnd-1
 
 def test_turn_end_1_a_queued_message_starts_the_next_turn_and_no_verdict_is_taken( tmp_path, monkeypatch ):
-    taken = []
+    def refuse_verdict( state ): raise AssertionError( "a verdict was taken: TurnEnd-1 takes none, and the idle card is phase 6's" )
+    monkeypatch.setattr( turn_end, "decide_turn_end", refuse_verdict )
     async def go():
         harness = Harness( tmp_path )
-        harness.session.collab.is_idle_card_on = lambda: True
-        decide = turn_end.decide_turn_end
-        def watch_verdict( state ):
-            taken.append( ( state.queue_length, len( harness.log.of( "engine.stdin" ) ) ) )
-            return decide( state )
-        monkeypatch.setattr( turn_end, "decide_turn_end", watch_verdict )
         await harness.session.start()
         await harness.session.deliver( harness.message( "first" ) )
         await harness.session.deliver( harness.message( "second" ) )                  # during the turn: queued
         await wait_until( lambda: harness.session.state == session_module.SessionState.idle and len( harness.log.of( "voice.result" ) ) == 2 )
-        assert taken == [ ( 0, 2 ) ]                                                   # one verdict, at the second result: both turns written, queue empty
+        assert len( harness.log.of( "engine.stdin" ) ) == 2 and harness.cards == []   # the second turn began from the first result; no card of any kind
         await harness.session.stop()
     run( go() )
 
 
-# ---------------------------------------------------------------- E5: TurnEnd-7
-
-def idle_cards( harness ):
-    return [ card for card in harness.cards if card[ "type" ] == "info" ]
+def test_the_session_connects_nothing_of_turn_end_in_phase_4():
+    assert not hasattr( session_module, "turn_end" )
 
 
-def make_peer( harness, text ):
-    return InboundMessage( PERSONA, f"7f3e2c90-{len( harness.log.records ):012d}", "dm", None, text, False, FixedClock().time(), sender_name="sam", sender_persona_id=OTHER,
-                           message_id=f"7f3e2c90-{len( harness.log.records ):012d}", thread_id="9c1d4b77-0000-4000-8000-000000000001" )
+# ---------------------------------------------------------------- the receipt is wired into the session the host builds
 
-
-async def turn_of( harness, kind, text, number ):
-    await harness.session.deliver( make_peer( harness, text ) if kind == "dm" else harness.message( text, kind=kind ) )
-    await wait_until( lambda: harness.session.state == session_module.SessionState.idle and len( harness.log.of( "voice.result" ) ) == number )
-
-
-def test_turn_end_7_an_idle_persona_with_nothing_owed_posts_one_low_card_when_the_episode_began_with_voice_and_not_again( tmp_path ):
+def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time_limit_and_none_when_it_has_not( tmp_path ):
     async def go():
-        harness = Harness( tmp_path )
-        harness.session.collab.is_idle_card_on = lambda: True
-        await harness.session.start()
-        await turn_of( harness, "voice", "hello", 1 )
-        assert len( idle_cards( harness ) ) == 1 and idle_cards( harness )[ 0 ][ "priority" ] == "low"
-        assert harness.log.of( "turn_end.idle_card" ) == [ { "outcome": "not_owed" } ]
-        await turn_of( harness, "kernel", "tick", 2 )                                  # a repeat idle in the same episode
-        assert len( idle_cards( harness ) ) == 1
-        await harness.session.stop()
+        for limit in ( 10, None ):
+            ( tmp_path / str( limit ) ).mkdir()
+            kit = Kit( tmp_path / str( limit ) )
+            kit.host.sender_timeout_seconds = limit
+            kit.host.state.key, kit.host.state.owner_address = "not-a-real-key", "owner@example.invalid"
+            async with kit.client() as client:
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+                send_receipt = kit.host.sessions[ persona_id ].collab.send_receipt
+                assert callable( send_receipt ) if limit is not None else send_receipt is None
+                await kit.stop_all()
     run( go() )
 
 
-def test_turn_end_7_an_episode_that_began_otherwise_posts_no_card( tmp_path ):
-    async def go():
-        harness = Harness( tmp_path )
-        harness.session.collab.is_idle_card_on = lambda: True
-        await harness.session.start()
-        await turn_of( harness, "dm", "a peer", 1 )
-        assert idle_cards( harness ) == [] and harness.log.of( "turn_end.idle_card" ) == []
-        await harness.session.stop()
-    run( go() )
-
-
-def test_turn_end_7_a_new_voice_message_after_an_idle_begins_a_new_episode_with_its_own_card( tmp_path ):
-    async def go():
-        harness = Harness( tmp_path )
-        harness.session.collab.is_idle_card_on = lambda: True
-        await harness.session.start()
-        await turn_of( harness, "voice", "one", 1 )
-        await turn_of( harness, "voice", "two", 2 )
-        assert len( idle_cards( harness ) ) == 2
-        await harness.session.stop()
-    run( go() )
-
-
-def test_turn_end_7_a_voice_message_that_joins_a_running_episode_does_not_change_where_it_began( tmp_path ):
-    async def go():
-        harness = Harness( tmp_path )
-        harness.session.collab.is_idle_card_on = lambda: True
-        await harness.session.start()
-        await harness.session.deliver( make_peer( harness, "peer first" ) )
-        await harness.session.deliver( harness.message( "voice joins" ) )             # queued during the turn
-        await wait_until( lambda: harness.session.state == session_module.SessionState.idle and len( harness.log.of( "voice.result" ) ) == 2 )
-        assert idle_cards( harness ) == []
-        await harness.session.stop()
-    run( go() )
-
-
-def test_turn_end_7_the_switch_off_or_unset_posts_no_card( tmp_path ):
-    async def go():
-        for switch in ( None, lambda: False ):
-            harness = Harness( tmp_path )
-            harness.session.collab.is_idle_card_on = switch
-            await harness.session.start()
-            await turn_of( harness, "voice", "hello", 1 )
-            assert idle_cards( harness ) == []
-            await harness.session.stop()
-    run( go() )
-
-
-def test_turn_end_7_the_host_reads_the_switch_from_the_settings( tmp_path ):
+def test_the_answer_a_host_session_writes_is_acknowledged_through_that_receipt( tmp_path ):
     async def go():
         kit = Kit( tmp_path )
-        kit.host.state.values[ "kernel turn end idle card" ] = "true"
+        kit.host.sender_timeout_seconds = 10
+        kit.host.state.key, kit.host.state.owner_address = "not-a-real-key", "owner@example.invalid"
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
-            session = kit.host.sessions[ persona_id ]
-            assert session.collab.is_idle_card_on() is True
-            kit.host.state.values[ "kernel turn end idle card" ] = "false"
-            assert session.collab.is_idle_card_on() is False
+            sender = FakeSender()
+            kit.host.sessions[ persona_id ].collab.send_receipt = build_receipt_sender( "http://localhost:8000", "not-a-real-key", 10, send=sender )
+            frame = make_answer_frame( persona=persona_id, notification_id="a-host-1" )
+            assert await deliver_frame( kit.host, persona_id, frame[ "type" ], frame ) == "answer"
+            await wait_until( lambda: sender.calls )
+            assert sender.calls[ 0 ][ 3 ] == { "notification_id": "a-host-1" }
             await kit.stop_all()
     run( go() )

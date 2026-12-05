@@ -103,7 +103,7 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         - an `action` or a `dm_grade` is taken and has no use yet: nothing is written; returns its word
         - a message or an answer for the persona is handed to `host.deliver` once (the inbox drops an id the ledger has seen), where
           it is written to the inbox and runs as a turn, the reply posted as any reply is; returns its word (`message`, `answer`)
-        - never raises: a failure is told on standard error and None is returned
+        - never raises: a failure is told on standard error by its type alone (a frame's text may be in the message) and None is returned
     """
     try:
         kind = read_frame_kind( event_type, event_data, [ persona_id ] ) if isinstance( persona_id, str ) else None
@@ -115,7 +115,7 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         await host.deliver( host.registry.get_row( persona_id ), InboundMessage( **fields ) )
         return kind
     except Exception as error:                                                    # a frame never ends the socket's reader
-        print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}: {error}", file=sys.stderr )
+        print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}", file=sys.stderr )
         return None
 
 

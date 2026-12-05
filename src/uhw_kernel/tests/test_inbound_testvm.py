@@ -3,8 +3,7 @@ engine and port 8000" of the stage 2 plan's table "The stop, by name".
 
 Needs the persona's socket (seat 1: the listener class, the sign-in, the connect hook and `PersonaHost.deliver_frame`) merged into the
 tree. Every test starts a real kernel with `lupin kernel run` on the test account's copy of the settings, spawns the chief of staff
-on the real `agy`, and speaks to the persona as the test account does: a message posted to Lupin's door with the account's bearer
-token, typed `user_initiated_message` and addressed to the persona's id, which the door emits to the persona's own listener socket (`lupin_compat.LISTENER_PREFIX` and the id).
+on the real `agy`, and speaks to the persona as Lupin's web client does (`speak_to_persona`, which cites the client's source by line); the door emits the message to the persona's own listener socket (`lupin_compat.LISTENER_PREFIX` and the id).
 
 Credentials: the account's address and password stay in `WithheldText` and are never printed; the key is read from its file and sent
 in a header, never written into a sentence or an assertion. Marked `testvm`: deselected by default; run in exactly the form
@@ -95,20 +94,33 @@ def read_key():
     return Path( REAL_KEY_FILE ).expanduser().read_text( encoding="utf-8" ).strip()
 
 
-def speak_to_persona( client, persona_id, text ):
+def speak_to_persona( client, row, text ):
     """
     Requires:
-        - client is a SignedInClient that has opened its session; text the words
+        - client is a SignedInClient that has opened its session; row the spawned persona's row (`sender_id`, `persona_id`); text the words
 
     Ensures:
-        - posts the words to the door with the account's token as a human's message for the persona and returns the notification id
-          Lupin gave it (`status` 200, `notification_id` text)
+        - sends what the web client sends when a human types to a session, read from Lupin's own source (lupin at /mnt/lupin-data/lupin, read only):
+            method and header  POST with `Authorization: Bearer <token>`: `lupin_app/static/js/multiplexer/render/SenderCardRecorderRenderer.ts`
+                               lines 335 to 343 (`fetch( path, { method: "POST", headers } )`, the header at line 340); the classic client's `authedFetch` does the same,
+                               `lupin_app/static/js/notifications.js` lines 2774 to 2776
+            path and query     `/api/notify?` with message, type `user_initiated_message`, direction `human_to_ai`, priority `medium`,
+                               target_user, sender_id, job_id: `lupin_app/static/js/shared/operator-message.js` lines 28 to 39
+            target_user        the listener's account: the persona's sender_id before its `#` (`SenderCardRecorderRenderer.ts` line 335;
+                               `notifications.js` lines 2764 to 2769), never the signed-in account
+            sender_id          the signed-in operator's email (`from: this.currentUserEmail`, `SenderCardRecorderRenderer.ts` line 336)
+            job_id             the persona's id, the id its listener filters on (`jobId: sessionHash`, same line)
+            body               none
+          the reply is read as the client reads it (`operator-message.js` lines 60 to 67): a notification id as text is the receipt; `delivered`
+          false with no id is a failure
+        - returns the notification id
     """
-    query = { "message": text, "type": "user_initiated_message", "direction": "human_to_ai", "priority": "medium", "job_id": persona_id,
-              "target_user": str( client.email ), "sender_id": f"user@{client.email}" }
+    assert "#" in row[ "sender_id" ], "the persona's sender_id holds no #: the client would refuse to send"
+    query = { "message": text, "type": "user_initiated_message", "direction": "human_to_ai", "priority": "medium",
+              "target_user": row[ "sender_id" ].split( "#", 1 )[ 0 ], "sender_id": str( client.email ), "job_id": row[ "persona_id" ] }
     status, reply = send_request( "POST", "/api/notify?" + urllib.parse.urlencode( query ), headers={ "Authorization": client.token } )
     assert status == 200 and isinstance( reply, dict ), f"the door answered {status} to the human's message"
-    assert isinstance( reply.get( "notification_id" ), str ) and reply[ "notification_id" ], "the door gave the human's message no notification id"
+    assert isinstance( reply.get( "notification_id" ), str ) and reply[ "notification_id" ], "the door gave the human's message no notification id (the client calls that a failure)"
     return reply[ "notification_id" ]
 
 
@@ -174,7 +186,7 @@ def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_so
             wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
                 before = len( read_envelopes( get_log_directory( row ) ) )
-                sent   = speak_to_persona( client, persona_id, HUMAN_WORDS )
+                sent   = speak_to_persona( client, row, HUMAN_WORDS )
                 turn   = wait_for_posted_after( row, before )
                 received = [ envelope[ "data" ] for envelope in turn if envelope[ "kind" ] == "inbox.received" and envelope[ "data" ][ "notification_id" ] == sent ]
                 written  = [ envelope[ "data" ] for envelope in turn if envelope[ "kind" ] == "inbox.written" and envelope[ "data" ][ "notification_id" ] == sent ]
@@ -227,7 +239,7 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
             # 3: the human connects and sends one message
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
                 before = len( read_envelopes( get_log_directory( row ) ) )
-                sent   = speak_to_persona( client, persona_id, HUMAN_WORDS )
+                sent   = speak_to_persona( client, row, HUMAN_WORDS )
                 turn   = wait_for_posted_after( row, before )
                 written = [ envelope for envelope in turn if envelope[ "kind" ] == "inbox.written" and envelope[ "data" ][ "notification_id" ] == sent ]
                 assert len( written ) == 1, f"the human's message was written {len( written )} times"

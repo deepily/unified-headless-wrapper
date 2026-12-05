@@ -20,7 +20,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model, turn_end
+from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
@@ -135,7 +135,6 @@ class SessionCollaborators:
     post_reply:         optional `async ( message, abstract ) -> ( status, reply )`, the reply's post to Lupin with the URL, the key,
                         the owner's address, the persona's sender and the time limit bound in (`notifications.build_reply_poster`);
                         None posts nothing and writes no `voice.posted`
-    is_idle_card_on:    optional `() -> bool`, the switch `kernel turn end idle card`; None is off (TurnEnd-7, the idle card)
     """
     log                      : object
     clock                    : object
@@ -153,7 +152,6 @@ class SessionCollaborators:
     read_kills_at_engine_end : object = None
     is_kill_told             : object = None
     post_reply               : object = None
-    is_idle_card_on          : object = None
 
 
 def compute_occupancy( usage ):
@@ -204,7 +202,6 @@ class Session:
         self.interrupt_task    = None
         self.reading           = reported_model.begin_launch()
         self.unmeasured_noted  = False
-        self.episode           = None              # the idle episode: { began_with_voice, idle, carded }; see `begin_episode`
         self.reset_launch_state()
 
     # ------------------------------------------------------------------ small helpers
@@ -410,7 +407,6 @@ class Session:
         Returns: DISPOSITION_WRITTEN, DISPOSITION_QUEUED, DISPOSITION_DEFERRED or DISPOSITION_DUPLICATE
         """
         if not self.collab.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
-        self.begin_episode( message )
         if self.state == SessionState.closed: return DISPOSITION_QUEUED
         if self.launch_blocked is not None: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
@@ -637,42 +633,7 @@ class Session:
         if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
-        if self.collab.inbox.queue:                                               # TurnEnd-1: the next turn starts, and no verdict is taken
-            await self.write_next_turn()
-            return
-        await self.post_idle_card()
-
-    def begin_episode( self, message ):
-        """
-        Requires: message was received by the inbox (not a duplicate)
-        Ensures : a message that is not the kernel's and arrives when no idle episode is open, or after the last one reached idle,
-                  begins a new episode, which `began_with_voice` records for the message's kind; a message that arrives while the
-                  episode is still running does not change where it began (the policy's Section 7)
-        """
-        if message.kind == "kernel": return
-        if self.episode is None or self.episode[ "idle" ]:
-            self.episode = { "began_with_voice": message.kind == "voice", "idle": False, "carded": False }
-
-    async def post_idle_card( self ):
-        """
-        Requires: the result has been handled, the state is idle and the inbox's queue is empty
-        Ensures : the episode is marked idle; when the switch is on, the episode began with a `voice` block, no card has been posted
-                  in it and the verdict is `not_owed` or `honored`, one card at priority low is posted and `turn_end.idle_card`
-                  written; a repeat idle in the same episode posts nothing. There is no task store yet: nothing is owed, and the
-                  verdict is the policy's own rule on an empty one (the store's reading is phase 6's)
-        """
-        episode = self.episode
-        if episode is None: return
-        episode[ "idle" ] = True
-        if episode[ "carded" ] or not episode[ "began_with_voice" ]: return
-        if self.collab.is_idle_card_on is None or not self.collab.is_idle_card_on(): return
-        decision = turn_end.decide_turn_end( turn_end.TurnEndState( queue_length=0, verdict=turn_end.OwedVerdict(), hold=None,
-                                                                    pokes_this_tick=0, now=self.collab.clock.time() ) )
-        if decision.outcome not in ( turn_end.NOT_OWED, turn_end.HONORED ): return
-        episode[ "carded" ] = True
-        card = manager_advice.build_human_card( manager_advice.INFO, f"{self.identity.name} is idle: nothing is owed." )
-        self.collab.post_card( card, persona_id=self.identity.persona_id, level=manager_advice.INFO, word="idle_card" )
-        await self.record( "turn_end.idle_card", { "outcome": decision.outcome } )
+        if self.collab.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken (TurnEnd-7 is phase 6's)
 
     # ------------------------------------------------------------------ voice out
 

@@ -59,7 +59,6 @@ from uhw_kernel.session_log import SessionLog
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
-IDLE_CARD_SETTING   = "kernel turn end idle card"
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
 VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
@@ -412,8 +411,7 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
-            post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
-            is_idle_card_on=lambda: str( self.state.values.get( IDLE_CARD_SETTING ) ).lower() == "true" )
+            post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender() )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
@@ -442,7 +440,7 @@ class PersonaHost:
                                    self.sender_timeout_seconds )
 
     def build_receipt_sender( self ):
-        """Ensures: the session's `send_receipt` (`frame_delivery.build_receipt_sender`), or None while the sender's time limit is unset."""
+        """Ensures: the session's `send_receipt` (`frame_delivery.build_receipt_sender`), or None while the sender's time limit is unset (the setting is required, so only a host built without it, as the unit tier builds one, holds None)."""
         if self.sender_timeout_seconds is None: return None
         return build_receipt_sender( self.state.connection.url, self.state.key, self.sender_timeout_seconds )
 
