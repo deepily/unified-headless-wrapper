@@ -20,7 +20,7 @@ from uhw_kernel.settings_digest import compute_settings_digest
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.test_engine_account import usage_today
 from uhw_kernel.tests.test_engine_account_host import FakeAgy
-from uhw_kernel.tests.start_support import ( BLOCK_WORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_real_settings,
+from uhw_kernel.tests.start_support import ( BLOCK_WORD, OWNER_ADDRESS, SIGN_IN_PASSWORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_real_settings,
                                               replace_setting )
 
 def build_account_arguments( outcome=None ):
@@ -147,17 +147,56 @@ def test_credential_1_each_credential_fault_stops_the_start_with_its_sentence( t
         root = build_start_root( tmp_path, lupin.url )
         start_with( root )                                                                     # none of the faults: the start passes
         home = Path( root[ "home" ] )
-        ( home / ".lupin/config" ).write_text( "[lupin]\nemail = service@example.org\n[owner]\nemail = o@example.org\n" )
+        ( home / ".lupin/config" ).write_text( f"[lupin]\nemail = service@example.org\npassword = {SIGN_IN_PASSWORD}\n[owner]\nemail = o@example.org\n" )
         assert refusal_of( root ) == "[owner] section in ~/.lupin/config: remove it"
         ( home / ".lupin/config" ).write_text( "[lupin]\nemail = Owner@Example.org\n" )
         assert refusal_of( root ).startswith( "service login on the approver map: ['owner@example.org']" )
-        ( home / ".lupin/config" ).write_text( "[lupin]\nemail = service@example.org\n" )
+        ( home / ".lupin/config" ).write_text( f"[lupin]\nemail = service@example.org\npassword = {SIGN_IN_PASSWORD}\n" )
         for path, mode in ( ( home / ".lupin", 0o755 ), ( home / ".lupin/config", 0o644 ), ( root[ "key_file" ], 0o644 ) ):
             was = os.stat( path ).st_mode & 0o777
             os.chmod( path, mode )
             assert refusal_of( root ) == f"{path} is readable by other accounts: files 640, directories 750"
             os.chmod( path, was )
         start_with( root )
+
+
+# ---- the sign-in's four checks at the start (row 210, part 3) ---------------------------------------------------------
+
+def test_the_four_sign_in_checks_each_refuse_the_start_with_exit_78_and_a_sentence_that_never_holds_the_password( tmp_path ):
+    with FakeLupin() as lupin:
+        root = build_start_root( tmp_path, lupin.url )
+        home = Path( root[ "home" ] )
+        config = home / ".lupin/config"
+        good = config.read_text()
+        for text, fragment in ( ( "[plan]\nemail = a@example.org\npassword = " + SIGN_IN_PASSWORD + "\n", "has no section [lupin]" ),                       # a: the section
+                                ( "[lupin]\nemail = service@example.org\n", "both an email and a password" ),                                              # a: the password
+                                ( f"[lupin]\nemail = {OWNER_ADDRESS.upper()}\npassword = {SIGN_IN_PASSWORD}\n", "owner" ) ):                              # b: the owner's address
+            config.write_text( text )
+            sentence = refusal_of( root )
+            assert fragment in sentence, text
+            assert SIGN_IN_PASSWORD not in sentence
+        config.write_text( good )
+        edited = build_start_root( tmp_path / "second", lupin.url, edits={ "kernel lupin sign in section": "Nowhere" } )
+        assert "kernel lupin sign in section" in refusal_of( edited )
+        edited = build_start_root( tmp_path / "third", lupin.url, edits={ "kernel lupin sign in section": None } )
+        assert "kernel lupin sign in section" in refusal_of( edited )
+    with FakeLupin( approver_accounts={ "owner@example.org": "owner", "second@example.org": "chief_of_staff" } ) as lupin:       # c: the approver map
+        root = build_start_root( tmp_path / "fourth", lupin.url )
+        ( Path( root[ "home" ] ) / ".lupin/config" ).write_text( f"[lupin]\nemail = other@example.org\npassword = {SIGN_IN_PASSWORD}\n[plan]\nemail = second@example.org\npassword = x\n" )
+        assert refusal_of( root ).startswith( "service login on the approver map" )                 # Credential-1's check of the whole file stands beside it
+        ( Path( root[ "home" ] ) / ".lupin/config" ).write_text( f"[lupin]\nemail = second@example.org\npassword = {SIGN_IN_PASSWORD}\n" )
+        assert SIGN_IN_PASSWORD not in refusal_of( root )
+
+
+def test_a_refused_sign_in_check_is_exit_78_through_main( tmp_path ):
+    with FakeLupin() as lupin:
+        root   = build_start_root( tmp_path, lupin.url )
+        ( Path( root[ "home" ] ) / ".lupin/config" ).write_text( "[lupin]\nemail = service@example.org\n" )
+        errors = []
+        code   = main( root[ "environment" ], root[ "home" ], types.SimpleNamespace( write=errors.append, flush=lambda: None ), bind=lambda budget: False,
+                       **build_account_arguments(), **build_check_arguments() )
+        assert code == 78 and "both an email and a password" in "".join( errors )
+        assert not ( Path( root[ "home" ] ) / ".lupin/kernel" ).exists()
 
 
 # ---- Lupin-request-1 ------------------------------------------------------------------------------------------------
@@ -252,11 +291,11 @@ def test_the_privilege_check_reads_the_docker_group_and_sudo():
 
 # ---- the mapping from the settings to the modules ----------------------------------------------------------------------
 
-def test_the_start_maps_the_52_settings_to_the_modules_that_are_handed_them( tmp_path ):
+def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp_path ):
     with FakeLupin() as lupin:
         state = start_with( build_start_root( tmp_path, lupin.url ) )
     values, runtime = state.values, state.runtime
-    assert len( values ) == len( SETTINGS ) == 52
+    assert len( values ) == len( SETTINGS ) == 53
     assert values[ "kernel lupin post timeout seconds" ] == 10                      # row 222: the starting value
     assert ( runtime.log_settings.segment_max_megabytes, runtime.log_settings.frame_max_kilobytes ) == ( values[ "kernel log segment max megabytes" ], values[ "kernel log frame max kilobytes" ] )
     host, admission = runtime.host_config, state.admission_reader.configuration

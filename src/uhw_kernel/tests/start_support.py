@@ -27,8 +27,11 @@ POST_TIMEOUT_LINE = ( f"{POST_TIMEOUT_NAME} = How long, in seconds, the kernel w
                       "cards (POST /api/notify). One figure covers connecting and waiting. With no answer in that time the post has failed: a reply is "
                       "recorded with no answer and is not sent again, and a card is recorded as undelivered. Required. A whole number from 1 to 60. "
                       "Read at the kernel's start." )
-MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ) )
-NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, )      # in SETTINGS, and in lupin's two files only once row 222's lupin change is deployed
+SIGN_IN_NAME      = "kernel lupin sign in section"
+SIGN_IN_LINE      = "kernel lupin sign in section                      = Which section of ~/.lupin/config holds the address and password the kernel signs in to Lupin with, to hold each persona's socket. One account serves every persona. The account must not be the owner's and must not be on Lupin's approver map, or the kernel does not start. Required. A section's name: lowercase letters, digits and single hyphens. Read at the kernel's start."
+SIGN_IN_PASSWORD  = "not-a-real-password"                   # the fake home's service sign-in: a made-up word, never a real one
+MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ), ( SIGN_IN_NAME, "lupin", SIGN_IN_LINE ) )
+NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, SIGN_IN_NAME )      # in SETTINGS, and in lupin's two files only once row 222's lupin change is deployed
 
 
 def find_settings_not_yet_in_lupin( pairs ):
@@ -100,7 +103,7 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
     key_file, owner_file = home / ".lupin/notification-api.key", home / ".lupin/kernel-owner-address"
     key_file.write_text( "k" * 72 + "\n" )
     owner_file.write_text( owner_text + "\n" )
-    ( home / ".lupin/config" ).write_text( "[lupin]\nemail = service@example.org\n" )
+    ( home / ".lupin/config" ).write_text( f"[lupin]\nemail = service@example.org\npassword = {SIGN_IN_PASSWORD}\n" )
     os.chmod( home / ".lupin", 0o750 ); os.chmod( home / ".lupin/config", 0o640 ); os.chmod( key_file, key_mode )
     ini, splainer = add_missing_settings( *read_real_settings() )
     settings      = { "kernel lupin url": url, "kernel lupin key file": str( key_file ), "kernel lupin owner file": str( owner_file ), **edits }

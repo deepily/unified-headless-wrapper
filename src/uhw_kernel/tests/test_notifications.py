@@ -325,6 +325,7 @@ def test_with_the_senders_time_limit_set_a_session_posts_through_its_rows_sender
         kit.host.state.connection.url   = lupin.url
         kit.host.state.key              = "secret-key"
         kit.host.state.owner_address    = OWNER
+        kit.host.start_socket           = lambda row: False                      # this test is the reply's post: no socket signs in beside it
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
