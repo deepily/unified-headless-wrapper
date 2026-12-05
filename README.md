@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**24 of 103 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 220, 224, 199, 229, 228, 207, 204, 210 and 212: the reconnect's test has its guard, how it asks whether someone else has a job in flight and how it tells a deploy, so of planning's sessions before Kernel-4 only row 211 stands, with row 237 (Rick's confirmation of six details).
+**25 of 105 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-04, after rows 211, 220, 224, 199, 229, 228, 207, 204, 210 and 212: the probes the plan for phase 4 owed are all measured and the reviewed plan is corrected from them, so no session of planning's stands before Kernel-4 but row 239 (the builder's three questions).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Owed to the builder now (11 of 24 left)**
@@ -133,10 +133,10 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4 (3 of 11 left)**
+**Before Kernel-4 (4 of 13 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
-- [ ] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
+- [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
 - [x] **Row 212** · a session, then Rick · spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up
 - [x] **Row 217** · a session, then Rick · rule the two decisions the review added to the inbound half of phase 4: which WebSocket client, and the socket's reconnect bounds
 - [x] **Row 220** · a session, then Rick · name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way
@@ -146,6 +146,8 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 237** · Rick · confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)
 - [x] **Row 238** · a session, then the builder · send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed
 - [ ] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
+- [ ] **Row 240** · Rick · look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)
+- [ ] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
 
 **Before Kernel-5 (7 of 7 left)**
 
