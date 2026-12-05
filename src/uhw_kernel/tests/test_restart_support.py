@@ -1,0 +1,94 @@
+"""The reconnect test's readings on fakes (`restart_support.py`, row 220): what each command's answer becomes, and that a reading that fails holds the test back."""
+import datetime
+
+from uhw_kernel import restart_guard as guard
+from uhw_kernel.tests import restart_support as support
+
+UTC    = datetime.timezone.utc
+STAMP  = "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05Z push-bundle-reset"
+NOW    = datetime.datetime( 2026, 12, 5, 3, 0, 0, tzinfo=UTC )
+CREATED, STARTED = "2026-12-05T00:02:29.873515265Z", "2026-12-05T00:02:31.243880321Z"
+
+
+class FakeHost:
+    """The three commands of the guard, answered as scripted; every call is kept."""
+
+    def __init__( self, idle=0, container=( 0, f"{CREATED} {STARTED}\n" ), stamp=STAMP + "\n" ):
+        self.idle, self.container, self.stamp, self.calls = idle, container, stamp, []
+
+    def run( self, argv, environment, folder, timeout_seconds ):
+        self.calls.append( ( argv, environment, folder, timeout_seconds ) )
+        if argv[ :3 ] == [ "python3", "-m", "cosa.rest.venue_idle" ]: return self.idle, ""
+        if argv[ :2 ] == [ "docker", "inspect" ]: return self.container
+        if argv[ :2 ] == [ "docker", "restart" ]: return 0, ""
+        raise AssertionError( argv )
+
+    def read_text( self, path ):
+        assert path.endswith( "/.deployed-ref" )
+        if self.stamp is None: raise FileNotFoundError( path )
+        return self.stamp
+
+
+def take( host ): return support.take_reading( host.run, host.read_text, lambda: NOW, "/lupin" )
+
+
+def test_a_quiet_server_long_after_its_start_reads_clear():
+    host    = FakeHost()
+    reading = take( host )
+    assert reading[ "idle_exit_code" ] == 0 and reading[ "stamp_line" ] == STAMP and reading[ "now" ] == NOW
+    assert support.list_holds_of( reading ) == []
+    idle = [ call for call in host.calls if call[ 0 ][ 2: 3 ] == [ "cosa.rest.venue_idle" ] ][ 0 ]
+    assert idle[ 1 ] == { "PYTHONPATH": "/lupin/src" } and idle[ 2 ] == "/lupin" and idle[ 3 ] == guard.IDLE_CHECK_TIMEOUT_SECONDS
+
+
+def test_only_the_test_server_container_is_read_and_port_7999_never_is():
+    host = FakeHost()
+    take( host )
+    argvs = [ call[ 0 ] for call in host.calls ]
+    assert [ "docker", "inspect", "--format", "{{.Created}} {{.State.StartedAt}}", "lupin-rest-test" ] in argvs
+    assert all( "7999" not in " ".join( argv ) for argv in argvs )
+
+
+def test_busy_unknown_and_a_check_that_could_not_run_each_hold_the_test_back():
+    for code, hold in ( ( 1, guard.HOLD_QUEUE_BUSY ), ( 2, guard.HOLD_QUEUE_UNKNOWN ), ( None, guard.HOLD_QUEUE_UNKNOWN ) ):
+        assert support.list_holds_of( take( FakeHost( idle=code ) ) ) == [ hold ], code
+
+
+def test_an_unreadable_stamp_or_container_holds_the_test_back_as_unreadable():
+    for host in ( FakeHost( stamp=None ), FakeHost( stamp="not a stamp\n" ), FakeHost( stamp="" ), FakeHost( container=( 1, "" ) ),
+                  FakeHost( container=( 0, "one-field\n" ) ), FakeHost( container=( None, "" ) ) ):
+        assert support.list_holds_of( take( host ) ) == [ guard.HOLD_UNREADABLE ]
+
+
+def test_a_deploy_under_way_is_read_from_the_two_readings_of_one_moment():
+    newer = STAMP.replace( "00:01:05", "05:00:00" )
+    assert support.list_holds_of( take( FakeHost( stamp=newer + "\n" ) ) ) == [ guard.HOLD_DEPLOY_TO_COME ]
+    young = datetime.datetime( 2026, 12, 5, 0, 5, 0, tzinfo=UTC )
+    reading = support.take_reading( FakeHost().run, FakeHost().read_text, lambda: young, "/lupin" )
+    assert support.list_holds_of( reading ) == [ guard.HOLD_DEPLOY_SETTLING ]
+
+
+def test_the_asker_takes_every_reading_afresh_and_keeps_each():
+    host, readings, slept = FakeHost( idle=1 ), [], []
+    ask = support.build_asker( host.run, host.read_text, lambda: NOW, readings, "/lupin" )
+    outcome = guard.wait_until_clear( ask, lambda seconds: ( slept.append( seconds ), setattr( host, "idle", 0 ) ) )
+    assert outcome == ( True, [], 10 ) and slept == [ 10 ] and len( readings ) == 2
+    assert [ reading[ "idle_exit_code" ] for reading in readings ] == [ 1, 0 ]
+
+
+def test_a_reading_goes_to_the_judge_as_the_guards_three_fields():
+    reading = take( FakeHost() )
+    judged  = support.to_reading( reading )
+    assert judged == guard.Reading( created=reading[ "created" ], started=reading[ "started" ], stamp=STAMP )
+
+
+def test_the_restart_is_one_docker_restart_of_the_test_container_and_nothing_else():
+    host = FakeHost()
+    assert support.restart_the_server( host.run ) == 0
+    assert [ call[ 0 ] for call in host.calls ] == [ [ "docker", "restart", "lupin-rest-test" ] ]
+
+
+def test_a_command_that_cannot_be_run_reads_as_no_answer():
+    assert support.run_command_for_text( [ "/nonexistent/command-of-the-test" ] ) == ( None, "" )
+    assert support.run_command_for_text( [ "sleep", "5" ], timeout_seconds=0.1 ) == ( None, "" )
+    assert support.run_command_for_text( [ "echo", "hello" ] ) == ( 0, "hello\n" )

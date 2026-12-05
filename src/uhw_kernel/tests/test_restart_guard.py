@@ -1,0 +1,170 @@
+"""Tests of restart_guard.py (row 220 of \"Outstanding actions\"), copied from the Phase 1 spec's amendment of 2026-12-04."""
+import datetime
+import unittest
+
+from uhw_kernel import restart_guard as guard
+
+UTC = datetime.timezone.utc
+
+
+def at( seconds ):
+    """Ensures: returns the stamp's moment of the measured deploy plus that many seconds."""
+    return datetime.datetime( 2026, 12, 5, 0, 1, 5, tzinfo=UTC ) + datetime.timedelta( seconds=seconds )
+
+
+STAMP_LINE = "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05Z push-bundle-reset"
+
+
+class Asking( unittest.TestCase ):
+
+    def test_the_idle_check_is_run_from_lupins_tree_and_not_imported( self ):
+        argv, environment, folder = guard.build_idle_check_command( "/mnt/lupin-data/lupin" )
+        self.assertEqual( argv, [ "python3", "-m", "cosa.rest.venue_idle", "--port", "8000" ] )
+        self.assertEqual( environment, { "PYTHONPATH": "/mnt/lupin-data/lupin/src" } )
+        self.assertEqual( folder, "/mnt/lupin-data/lupin" )
+
+    def test_only_idle_counts_as_nobody_in_flight( self ):
+        self.assertEqual( guard.get_jobs_of_others_in_flight( 0 ), 0 )
+        for code in ( 1, 2, 127, -9, None ):
+            self.assertEqual( guard.get_jobs_of_others_in_flight( code ), 1, code )
+
+    def test_unknown_holds_the_test_back_as_busy_does( self ):
+        quiet = ( at( 0 ), at( 86 ), at( 5000 ) )
+        self.assertEqual( guard.list_holds( 1, *quiet ), [ guard.HOLD_QUEUE_BUSY ] )
+        self.assertEqual( guard.list_holds( 2, *quiet ), [ guard.HOLD_QUEUE_UNKNOWN ] )
+        self.assertEqual( guard.list_holds( None, *quiet ), [ guard.HOLD_QUEUE_UNKNOWN ] )
+        self.assertEqual( guard.list_holds( 0, *quiet ), [] )
+
+
+class Readings( unittest.TestCase ):
+
+    def test_the_stamp_is_read_as_commit_and_time( self ):
+        commit, stamped = guard.parse_stamp( STAMP_LINE )
+        self.assertEqual( commit, "70020141c3d5a09b62a4c913aa3568a1003c58a8" )
+        self.assertEqual( stamped, at( 0 ) )
+
+    def test_a_stamp_that_is_not_one_is_refused( self ):
+        for line in ( "", "70020141c3 2026-12-05T00:01:05Z x", "70020141c3d5a09b62a4c913aa3568a1003c58a8",
+                      "70020141c3d5a09b62a4c913aa3568a1003c58a8 yesterday x",
+                      "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05 x" ):
+            with self.assertRaises( ValueError, msg=line ): guard.parse_stamp( line )
+
+    def test_dockers_nanoseconds_are_read( self ):
+        created, started = guard.parse_container_reading( "2026-12-05T00:02:29.873515265Z 2026-12-05T00:02:31.243880321Z" )
+        self.assertEqual( started.replace( microsecond=0 ), at( 86 ) )
+        self.assertLess( created, started )
+
+    def test_a_container_line_with_one_instant_is_refused( self ):
+        with self.assertRaises( ValueError ): guard.parse_container_reading( "2026-12-05T00:02:29Z" )
+
+    def test_the_restart_keeps_the_container( self ):
+        self.assertEqual( guard.build_restart_command(), [ "docker", "restart", "lupin-rest-test" ] )
+        self.assertEqual( guard.build_container_reading_command()[ -1 ], "lupin-rest-test" )
+
+
+class DeployUnderWay( unittest.TestCase ):
+    """The deploy measured on 2026-12-04: stamp at 0, the test server started at 86, last asked at 172."""
+
+    def test_between_the_stamp_and_the_replacement_a_deploy_is_under_way( self ):
+        old_start = at( -10800 )
+        for now in ( 1, 37, 85 ):
+            self.assertTrue( guard.is_deploy_under_way( at( 0 ), old_start, at( now ) ), now )
+        self.assertEqual( guard.list_holds( 0, at( 0 ), old_start, at( 37 ) ), [ guard.HOLD_DEPLOY_TO_COME ] )
+
+    def test_a_server_started_less_than_300_seconds_ago_is_under_way( self ):
+        for now in ( 87, 115, 172, 385 ):
+            self.assertTrue( guard.is_deploy_under_way( at( 0 ), at( 86 ), at( now ) ), now )
+        self.assertEqual( guard.list_holds( 0, at( 0 ), at( 86 ), at( 172 ) ), [ guard.HOLD_DEPLOY_SETTLING ] )
+
+    def test_from_300_seconds_after_the_start_no_deploy_is_under_way( self ):
+        self.assertFalse( guard.is_deploy_under_way( at( 0 ), at( 86 ), at( 386 ) ) )
+        self.assertFalse( guard.is_deploy_under_way( at( 0 ), at( 86 ), at( 9000 ) ) )
+
+    def test_the_builders_two_signs_would_have_missed_it( self ):
+        # the stamp does not change between two readings at 37 and 47 seconds, and the old container is hours old;
+        # at 95 seconds the new container is older than "a few seconds". Both moments are held here.
+        self.assertTrue( guard.is_deploy_under_way( at( 0 ), at( -10800 ), at( 47 ) ) )
+        self.assertTrue( guard.is_deploy_under_way( at( 0 ), at( 86 ), at( 95 ) ) )
+
+    def test_a_reading_that_failed_never_clears_the_test( self ):
+        self.assertTrue( guard.is_deploy_under_way( None, at( 86 ), at( 9000 ) ) )
+        self.assertTrue( guard.is_deploy_under_way( at( 0 ), None, at( 9000 ) ) )
+        self.assertEqual( guard.list_holds( 0, None, at( 86 ), at( 9000 ) ), [ guard.HOLD_UNREADABLE ] )
+
+    def test_the_holds_are_empty_exactly_when_the_rule_allows( self ):
+        for code in ( 0, 1, 2, None ):
+            for stamped, started, now in ( ( at( 0 ), at( 86 ), at( 9000 ) ), ( at( 0 ), at( -5 ), at( 9000 ) ),
+                                           ( at( 0 ), at( 86 ), at( 100 ) ), ( None, at( 86 ), at( 9000 ) ) ):
+                allowed = guard.may_restart_test_server( guard.get_jobs_of_others_in_flight( code ),
+                                                         guard.is_deploy_under_way( stamped, started, now ) )
+                self.assertEqual( guard.list_holds( code, stamped, started, now ) == [], allowed )
+
+    def test_no_clock_of_promotion_windows_is_read( self ):
+        # 19:00:30 US East Coast, inside a window and before any stamp: nothing here holds the test back.
+        self.assertEqual( guard.list_holds( 0, at( -10800 ), at( -10700 ), at( -35 ) ), [] )
+
+
+class Waiting( unittest.TestCase ):
+
+    def run_wait( self, answers ):
+        slept, asked = [], []
+        def ask():
+            asked.append( 1 )
+            return answers[ min( len( asked ) - 1, len( answers ) - 1 ) ]
+        result = guard.wait_until_clear( ask, slept.append )
+        return result, slept, len( asked )
+
+    def test_a_clear_first_answer_waits_for_nothing( self ):
+        result, slept, asked = self.run_wait( [ [] ] )
+        self.assertEqual( ( result, slept, asked ), ( ( True, [], 0 ), [], 1 ) )
+
+    def test_it_asks_every_10_seconds_until_clear( self ):
+        result, slept, asked = self.run_wait( [ [ guard.HOLD_QUEUE_BUSY ] ] * 3 + [ [] ] )
+        self.assertEqual( result, ( True, [], 30 ) )
+        self.assertEqual( slept, [ 10, 10, 10 ] )
+
+    def test_after_600_seconds_it_is_not_run_and_says_why( self ):
+        result, slept, asked = self.run_wait( [ [ guard.HOLD_DEPLOY_TO_COME ] ] )
+        self.assertEqual( result, ( False, [ guard.HOLD_DEPLOY_TO_COME ], 600 ) )
+        self.assertEqual( sum( slept ), 600 )
+        self.assertEqual( asked, 61 )
+
+    def test_one_whole_deploy_as_measured_is_outlasted( self ):
+        answers = [ [ guard.HOLD_DEPLOY_TO_COME ] ] * 9 + [ [ guard.HOLD_DEPLOY_SETTLING ] ] * 30 + [ [] ]
+        result, slept, asked = self.run_wait( answers )
+        self.assertEqual( result, ( True, [], 390 ) )
+
+
+class Afterwards( unittest.TestCase ):
+
+    before   = guard.Reading( created=at( 84 ), started=at( 86 ), stamp=STAMP_LINE )
+    restart  = guard.Reading( created=at( 84 ), started=at( 5003 ), stamp=STAMP_LINE )
+    command  = at( 5000 )
+
+    def test_its_own_restart_and_no_other_counts( self ):
+        counted, cause, started = guard.judge_restart( self.before, self.restart, self.restart, self.command )
+        self.assertEqual( ( counted, cause, started ), ( True, None, at( 5003 ) ) )
+
+    def test_a_new_container_is_a_deploy( self ):
+        replaced = guard.Reading( created=at( 5090 ), started=at( 5092 ), stamp=STAMP_LINE )
+        self.assertEqual( guard.judge_restart( self.before, self.restart, replaced, self.command ), ( False, guard.VOID_DEPLOY, None ) )
+        self.assertEqual( guard.judge_restart( self.before, replaced, replaced, self.command ), ( False, guard.VOID_DEPLOY, None ) )
+
+    def test_a_changed_stamp_is_a_deploy_even_before_the_replacement( self ):
+        moved = self.restart._replace( stamp=STAMP_LINE.replace( "00:01:05", "01:23:45" ) )
+        self.assertEqual( guard.judge_restart( self.before, self.restart, moved, self.command ), ( False, guard.VOID_DEPLOY, None ) )
+
+    def test_a_start_time_that_did_not_move_is_no_restart( self ):
+        self.assertEqual( guard.judge_restart( self.before, self.before, self.before, self.command ), ( False, guard.VOID_NO_RESTART, None ) )
+
+    def test_a_start_before_the_command_is_not_the_tests_own( self ):
+        early = self.restart._replace( started=at( 4990 ) )
+        self.assertEqual( guard.judge_restart( self.before, early, early, self.command ), ( False, guard.VOID_NO_RESTART, None ) )
+
+    def test_a_second_restart_in_place_is_someone_elses( self ):
+        again = self.restart._replace( started=at( 5040 ) )
+        self.assertEqual( guard.judge_restart( self.before, self.restart, again, self.command ), ( False, guard.VOID_OTHER_RESTART, None ) )
+
+
+if __name__ == "__main__":
+    unittest.main()
