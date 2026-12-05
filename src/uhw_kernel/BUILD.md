@@ -2,6 +2,16 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-04 20:16 · Row 210's sign-in module copied; the rest of Section E waits on rows 233 and 212 (no gate named)
+
+**Planning's `947a9bf` merged** (row 210, the draft plan's open decision 10, sent to the builder by AGY over the bridge). `socket_sign_in.py` and its twenty tests are copied from the Phase 1 spec's amendment of 2026-12-04, with two changes, both to the tests and neither to the module. The test account's address is `service.account@…` where the reference has an engine's name, and the session id is `LISTENER_PREFIX + "0b5e7ab1"`, so that Naming-1 passes. The module is not yet called by anything.
+
+**Not built yet, and why:**
+- **The setting `kernel lupin sign in section` and the four start checks** (exit 78), with Credential-2's two clauses. The setting is required, so a kernel that reads it refuses to start on the test VM until lupin's two files carry it. That would turn every test VM test that starts a kernel red. The amendment says so too: "its Section E may be built once row 233 is deployed". It is built when row 233 lands.
+- **The socket itself, the listener copy's `_login` on `lupin_sender.py`, the gate's card and record:** the record kinds of a socket's life, the refusal's among them, and the reference modules for the reconnect schedule and the catch-up are row 212, still owed by planning (the stage 2 plan's open decisions 5 and 9). Phase 4's steps 11 to 16 wait on it.
+
+**Tests.** Unit tier, `-m "not testvm"`: **1287 passed, 27 deselected** (1267 before; the twenty above). **Renamed.** None. New module: `socket_sign_in.py` (`read_sign_in`, `find_sign_in_fault`, `classify_sign_in_answer`, `SignInGate`, `build_refusal_card`, `build_auth_message`). **Gates.** None turns green.
+
 ## 2026-12-04 18:32 · Row 229 built (the control API rulings of row 199) and row 230 (the scope flag); no gate named
 
 **Planning's branch merged** at `7bd6adb` (a merge, not a rebase), with `8a583e6` (row 199). The note of row 229 reached the builder from AGY over the bridge; the nine details (row 228) were confirmed by `0a3a4dc`. Built in `00eae65`:
