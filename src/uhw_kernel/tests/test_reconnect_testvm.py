@@ -7,8 +7,8 @@ Marked `testvm`: deselected by default, run only on the manager's word, one at a
 through `restart_guard.py`: lupin's own idle check, the deploy stamp and the container's two times are read, the test waits (every 10
 seconds, up to 600) until nobody else has a job in flight and no deploy is under way, restarts with `docker restart lupin-rest-test`
 at the first clear answer, and counts the run only if `judge_restart` says the one restart was its own. Otherwise it is reported as not
-run, with the guard's sentences (`pytest.skip( "not run: …" )`: row 219, point 5), never as passed. A run not run is run again once (row 216,
-ruling 2) and named in `BUILD.md`. The readings and the start time of the restart are printed as one JSON line, with no credential in it.
+run, with the guard's sentences (`pytest.skip( "not run: …" )`: row 219, point 5), never as passed. A run not run is run again once by the manager (row 216,
+ruling 2) and named in `BUILD.md`; it is not under `run_with_one_rerun`, since a rerun would issue a second restart. The readings and the start time of the restart are printed as one JSON line, with no credential in it.
 
 The kernel is the test account's (`run_test_account_kernel`): it signs in through the `lupin` section of `~/.lupin/config`. Port 7999 and its
 container are never read and never touched.
@@ -20,7 +20,7 @@ import pytest
 
 from uhw_kernel import restart_guard as guard
 from uhw_kernel.tests import restart_support as support
-from uhw_kernel.tests.signed_in_client import wait_for_health
+from uhw_kernel.tests.signed_in_client import test_account_kernel, wait_for_health   # noqa: F401 (the fixture)
 from uhw_kernel.tests.test_kernel_testvm import read_records, spawn_the_chief_of_staff, stop_persona
 
 pytestmark = pytest.mark.testvm
@@ -59,9 +59,11 @@ def test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_wit
         ask                      = support.build_asker( run, support.read_text_of, support.get_utc_now, readings )
         clear, holds, waited     = guard.wait_until_clear( ask, time.sleep )
         if not clear: pytest.skip( f"not run: no clear answer in {waited} seconds: " + "; ".join( holds ) )
+        clearance                = support.grant_clearance( readings[ -1 ] )          # the rule itself, called on the last asking's own readings
+        assert clearance is not None, "the rule of 2026-12-02 does not clear the restart"
         before                   = support.to_reading( readings[ -1 ] )
         commanded                = support.get_utc_now()
-        code                     = support.restart_the_server( run )                 # at the first clear answer, with nothing between
+        code                     = support.restart_the_server( run, clearance )                 # at the first clear answer, with nothing between
         assert code == 0, f"`docker restart` ended with {code}"
         after_restart            = support.take_reading( run, support.read_text_of, support.get_utc_now )
         wait_for_health()

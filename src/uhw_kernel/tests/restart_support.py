@@ -100,8 +100,45 @@ def to_reading( taken ):
     return guard.Reading( created=taken[ "created" ], started=taken[ "started" ], stamp=taken[ "stamp_line" ] )
 
 
-def restart_the_server( run ):
-    """Ensures: `docker restart lupin-rest-test` is issued, once; returns its exit code (None when it could not be run)."""
+class Clearance:
+    """The guard's proof that the test may restart the server now: made only by `grant_clearance`, used once by `restart_the_server`."""
+
+    def __init__( self, reading, token ):
+        if token is not _GRANTED: raise ValueError( "a clearance is made by grant_clearance, from the guard's rule" )
+        self.reading = reading
+        self.used    = False
+
+
+_GRANTED = object()
+
+
+def grant_clearance( reading ):
+    """
+    Requires:
+        - reading is a taken reading (`take_reading`), the one taken with the guard's last asking
+
+    Ensures:
+        - returns a Clearance only when `outbound_rules.may_restart_test_server`, called directly on that reading's two inputs, says True
+        - returns None otherwise: nothing may then be restarted
+    """
+    allowed = guard.may_restart_test_server( guard.get_jobs_of_others_in_flight( reading[ "idle_exit_code" ] ),
+                                             guard.is_deploy_under_way( reading[ "stamped" ], reading[ "started" ], reading[ "now" ] ) )
+    return Clearance( reading, _GRANTED ) if allowed else None
+
+
+def restart_the_server( run, clearance ):
+    """
+    Requires:
+        - clearance is what `grant_clearance` returned, not yet used
+
+    Ensures:
+        - `docker restart lupin-rest-test` is issued, once; returns its exit code (None when it could not be run)
+
+    Raises:
+        - ValueError, before anything is run, for no clearance, a clearance not made by the guard, or one already used
+    """
+    if not isinstance( clearance, Clearance ) or clearance.used: raise ValueError( "the server is restarted only with the guard's clearance, once" )
+    clearance.used = True
     return run( guard.build_restart_command(), None, None, 120 )[ 0 ]
 
 

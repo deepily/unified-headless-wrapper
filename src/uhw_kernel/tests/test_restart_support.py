@@ -83,9 +83,53 @@ def test_a_reading_goes_to_the_judge_as_the_guards_three_fields():
 
 
 def test_the_restart_is_one_docker_restart_of_the_test_container_and_nothing_else():
-    host = FakeHost()
-    assert support.restart_the_server( host.run ) == 0
+    host      = FakeHost()
+    clearance = support.grant_clearance( take( host ) )
+    host.calls.clear()
+    assert support.restart_the_server( host.run, clearance ) == 0
     assert [ call[ 0 ] for call in host.calls ] == [ [ "docker", "restart", "lupin-rest-test" ] ]
+
+
+def test_no_restart_without_the_guards_clearance_and_none_is_given_while_a_hold_stands():
+    host = FakeHost()
+    for bad in ( None, True, object(), "cleared" ):
+        try: support.restart_the_server( host.run, bad )
+        except ValueError: pass
+        else: raise AssertionError( bad )
+    try: support.Clearance( take( host ), object() )
+    except ValueError: pass
+    else: raise AssertionError( "a clearance was made outside grant_clearance" )
+    for held in ( FakeHost( idle=1 ), FakeHost( idle=None ), FakeHost( stamp=None ), FakeHost( stamp=STAMP.replace( "00:01:05", "05:00:00" ) + "\n" ) ):
+        assert support.grant_clearance( take( held ) ) is None
+    assert host.calls and all( call[ 0 ][ :2 ] != [ "docker", "restart" ] for call in host.calls )          # nothing was restarted by any of it
+
+
+def test_a_clearance_is_used_once():
+    host      = FakeHost()
+    clearance = support.grant_clearance( take( host ) )
+    support.restart_the_server( host.run, clearance )
+    try: support.restart_the_server( host.run, clearance )
+    except ValueError: pass
+    else: raise AssertionError( "a second restart on one clearance" )
+    assert [ call[ 0 ] for call in host.calls if call[ 0 ][ :2 ] == [ "docker", "restart" ] ] == [ [ "docker", "restart", "lupin-rest-test" ] ]
+
+
+def test_the_restart_command_is_issued_from_the_three_named_files_only():
+    """Census: the restart's builder and its one caller are named in no other file of the package, the tests of the three aside."""
+    from pathlib import Path
+    root    = Path( __file__ ).resolve().parents[ 1 ]
+    builder = "build_restart" + "_command"
+    caller  = "restart_the" + "_server"
+    literal = "docker\", \"re" + "start"
+    found   = { path.relative_to( root ).as_posix() for path in root.rglob( "*.py" ) if path.resolve() != Path( __file__ ).resolve()
+                and any( word in path.read_text( encoding="utf-8" ) for word in ( builder, caller, literal ) ) }
+    assert found == { "restart_guard.py", "tests/restart_support.py", "tests/test_reconnect_testvm.py", "tests/test_restart_guard.py" }
+
+
+def test_the_waits_give_up_is_an_assertion_and_not_a_hang():
+    asked, slept = [], []
+    outcome = guard.wait_until_clear( lambda: asked.append( 1 ) or [ guard.HOLD_QUEUE_BUSY ], slept.append )
+    assert outcome == ( False, [ guard.HOLD_QUEUE_BUSY ], 600 ) and len( asked ) == 61 and sum( slept ) == 600
 
 
 def test_a_command_that_cannot_be_run_reads_as_no_answer():
