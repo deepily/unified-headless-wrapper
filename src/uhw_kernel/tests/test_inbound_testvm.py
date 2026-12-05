@@ -147,6 +147,8 @@ def ask_as_persona( client, persona_id, email, question ):
                 if not line.startswith( "data:" ): continue
                 event = json.loads( line[ 5: ] )
                 if event.get( "status" ) == "ack": return event[ "notification_id" ]
+    except urllib.error.HTTPError as error:                                          # the door answered and refused: not a lost connection, so no rerun
+        pytest.fail( f"the door refused the question: HTTP {error.code} from POST /api/notify (blocking)" )
     except ( urllib.error.URLError, OSError ) as error:                              # port 8000 restarts by itself: the rerun rule's failure, with no query in its words
         raise ServerConnectionLost( f"POST /api/notify (blocking): {type( getattr( error, 'reason', error ) ).__name__}" ) from None
     pytest.fail( "the door's blocking mode named no notification id for the question" )
