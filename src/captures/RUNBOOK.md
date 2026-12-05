@@ -1,5 +1,44 @@
 # Capture runbook
 
+## Row 220: a note to the builder on the guard of the reconnect's test, zero tokens (ruled 2026-12-04). Sent by planning over the notification bridge after the commit (row 238)
+
+Nothing to run. **The note for the builder** (kept as the record; one message, not pasted):
+
+> Planning for María, row 220 ruled (six for six) and pushed: pull, then read the last section of the Phase 1 spec, dated 2026-12-04, row 220. It names the two inputs of may_restart_test_server, which stands unchanged. (1) Jobs of others: run lupin's own idle check as a separate program, PYTHONPATH=<lupin root>/src python3 -m cosa.rest.venue_idle --port 8000, from lupin's tree, and read its exit code; nothing of lupin is imported. (2) Only exit 0 clears the test; busy, unknown and a check that could not be run all hold it back. (3) A deploy is under way when the time in .deployed-ref is later than the StartedAt of lupin-rest-test, or that container started less than 300 seconds ago. Your two signs were measured against the 19:01 deploy and miss it: the stamp is written once, 86 seconds before the container is replaced, and the deploy last asked the new server something 86 seconds after its start. (4) No clock of promotion windows. (5) The test restarts with docker restart lupin-rest-test, which keeps the container, and takes three readings (Created, StartedAt, the stamp's line): before, when the command returns, and once the reconnect is seen. The run counts only if Created and the stamp never changed and StartedAt moved once, at or after the command; otherwise it is not run, with the cause named. (6) It asks every 10 seconds for up to 600, then is not run with the sentences that held it; the figures are constants, not kernel settings. The reference module is restart_guard.py with twenty-five tests, inlined there; it runs no command and reads no file, so your test supplies the readings. How your runner shows not run is yours to choose and to list in BUILD.md. Six details wait on Rick's confirmation (row 237); build on them as written. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ): can it be built as written, and does anything in it contradict the build?
+
+## Row 220: what Lupin's test server and a deploy show on the test VM, zero tokens (2026-12-04). Run once on the test VM; nothing owed
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row220_restart_guard_facts.py
+```
+
+Read-only: it restarts nothing, submits nothing and signs in nowhere. Prints seven sections: what `GET /api/busy` answers on ports 8000 and 7999 with no sign-in, and lupin's own idle verdict; the two server containers' creation and start times; the deploy stamp against those starts; the deploys in the deployed tree's reflog against the promotion windows; the windows as lupin's settings give them; lupin's count of each server's starts; and what reached the test server in the fifteen minutes after its last start. Run again after any deploy that changes the order of work in lupin's `lupin-vm.sh`. Output of 2026-12-04: `src/captures/out/row220-restart-guard-facts-lupin-host-test-20261204.txt`.
+
+## Row 236: a ticket for lupin, the list of direct messages made pageable, zero tokens (ruled 2026-12-04, row 235). Owed: Rick pastes it to the persona on the development server
+
+Nothing to run. **The message for the development server,** pasted verbatim:
+
+```text
+Please file a ticket in Lupin, and implement it when its turn comes: make the list of direct messages pageable from oldest to newest. Nothing waits on it today; the Lupin kernel is being built without it and returns to it once it lands.
+
+THE PROBLEM. GET /api/dm/list in its inbox view (no thread_id) returns the rows newer than `since`, newest first, cut at `limit`, which is clamped to 200 (src/cosa/rest/routers/dm.py, execute_dm_list; src/cosa/rest/db/repositories/notification_repository.py, get_dm_inbox: created_at > since, order by created_at descending, limit). A caller catching up after an absence therefore gets the newest 200 and has no way to reach anything older: a second request with the same `since` returns the same 200, and there is no parameter that says "older than this" or "oldest first".
+
+WHO IS AFFECTED. The Lupin kernel asks this route once each time a persona's socket connects, with session_id = the persona's eight-character identifier, scope=session, since = its ledger's cursor, limit=200. If more than 200 direct messages were addressed to one persona while its socket was down, the older ones are never delivered. The kernel records the case (`socket.caught_up` with `cut: true`) and cannot repair it.
+
+WHAT IS ASKED, the smallest change that closes it:
+1. A new optional query parameter on GET /api/dm/list, `order`, taking `desc` (the default: today's behavior, unchanged for every existing caller) or `asc`. With `order=asc` the inbox view returns the rows newer than `since` oldest first, cut at `limit`.
+2. With `order=asc`, a caller pages forward by sending the last row's `created_at` as the next `since`, until fewer than `limit` rows return.
+3. Rows that share one `created_at` must not be lost at a page's edge. Either order by ( created_at, id ) and document that a caller may see a row twice across pages (the kernel's ledger drops a duplicate), or offer a cursor that carries both. Say which in the route's description.
+4. An unrecognised `order` is refused 400, as an unrecognised `scope` already is; it is never silently treated as `desc`.
+5. The response echoes the `order` applied, beside `scope`.
+
+NOT ASKED. No change to the thread view (it is already ascending), to the default order, to the limit's clamp of 200, or to what session_id and scope do.
+
+DONE WHEN. A test stores 450 direct messages for one recipient session, then reads them with order=asc, limit=200 and `since` advanced from each page's last row: three requests return 200, 200 and 50 rows, every message is seen at least once, in ascending order of created_at; and the same read without `order` returns what it returns today.
+
+SOURCE. The Unified Headless Wrapper repository, src/rnd/v0.0.1/00-status.md, row 236 of "Outstanding actions"; the Phase 1 spec's amendment of 2026-12-04 for row 212, "What follows from them". Lupin read at 70020141c3. Please tell Rick the ticket's number and, later, the commit that lands it.
+```
+
 ## Row 212: a note to the builder on the records of a persona's socket and the catch-up, zero tokens (ruled 2026-12-04). Sent by planning over the notification bridge after the commit
 
 Nothing to run. **The note for the builder** (kept as the record; one message, not pasted):

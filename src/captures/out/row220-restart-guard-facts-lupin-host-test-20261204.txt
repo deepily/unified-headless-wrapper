@@ -1,0 +1,50 @@
+row 220 · restart guard facts · host lupin-host-test · read 2026-12-04 21:37:44 EST
+zero tokens; read-only; nothing restarted, nothing submitted, no sign-in
+
+== A. the queue's occupancy, asked with no sign-in ==
+  GET :8000/api/busy -> 200  {"inflight_agentic_jobs":0,"run_queue_size":0,"todo_queue_size":0,"monopolize_inflight":false,"monopolize_id":null}
+    fields: inflight_agentic_jobs, monopolize_id, monopolize_inflight, run_queue_size, todo_queue_size
+  GET :7999/api/busy -> 200  {"inflight_agentic_jobs":0,"run_queue_size":0,"todo_queue_size":0,"monopolize_inflight":false,"monopolize_id":null}
+    fields: inflight_agentic_jobs, monopolize_id, monopolize_inflight, run_queue_size, todo_queue_size
+  lupin's own verdict, `python3 -m cosa.rest.venue_idle --port 8000` -> exit 0 (0 idle, 1 busy, 2 unknown)
+    :8000 -- IDLE
+      . every lane reported empty: run_queue_size, todo_queue_size, inflight_agentic_jobs, monopolize_inflight
+      signals: run_queue_size=0, todo_queue_size=0, inflight_agentic_jobs=0, monopolize_inflight=False
+  GET :8000/api/get-queue/run with no sign-in -> None  HTTPError: HTTP Error 401: Unauthorized
+
+== B. the containers, read without sudo ==
+  this account is in the group `docker`: True
+  lupin-rest-test: Created 2026-12-04 19:02:29 EST · StartedAt 2026-12-04 19:02:31 EST · RestartCount 0 · running · StartedAt minus Created 1.4s
+  lupin-rest-cloud-gpu: Created 2026-12-04 19:01:34 EST · StartedAt 2026-12-04 19:01:41 EST · RestartCount 0 · running · StartedAt minus Created 7.6s
+
+== C. the deploy stamp against the containers' starts ==
+  /mnt/lupin-data/lupin/.deployed-ref: 70020141c3d5 · stamped 2026-12-04 19:01:05 EST · push-bundle-reset
+  the file's own modification time: 2026-12-04 19:01:05 EST (+0.5s from its second field)
+  the tree's HEAD equals the stamp's first field: True
+  lupin-rest-test started +86.2s from the stamp
+  lupin-rest-cloud-gpu started +36.8s from the stamp
+  .git/FETCH_HEAD written -1.4s from the stamp
+
+== E. the promotion windows, from lupin's settings file ==
+  test promotion windows                    = 10:00, 13:00, 16:00, 19:00
+  read as: 10:00, 13:00, 16:00, 19:00 (app time zone)
+
+== D. the deploys the deployed tree's reflog holds ==
+  reflog entries `reset: moving to FETCH_HEAD`: 140
+  since the windows began (2026-12-03 16:10:00 EST): 4
+    2026-12-04 19:01:03 EST · 1 minutes after a window · within 30 minutes of a window
+    2026-12-04 16:01:06 EST · 1 minutes after a window · within 30 minutes of a window
+    2026-12-04 13:59:40 EST · 60 minutes after a window · OUTSIDE 30 minutes of a window
+    2026-12-04 12:59:08 EST · 179 minutes after a window · OUTSIDE 30 minutes of a window
+  within 30 minutes after a window: 2 of 4; outside: 2
+
+== F. lupin's own count of each server's starts ==
+  /mnt/lupin-data/lupin/io/managed-bounce/boot-counter-8000.txt: 140 · written 2026-12-04 19:02:59 EST
+  /mnt/lupin-data/lupin/io/managed-bounce/boot-counter-7999.txt: 199 · written 2026-12-04 19:02:20 EST
+
+== G. the test server's first fifteen minutes after its last start ==
+  started 2026-12-04 19:02:31 EST; `Application startup complete` +28.8s later
+  a caller outside the container: 4 requests; the last +86.2s after the start, /api/busy
+    paths: /api/busy x1, /health x3
+  the container's own health check: 29 requests; the last +874.9s after the start, /health
+    paths: /health x29
