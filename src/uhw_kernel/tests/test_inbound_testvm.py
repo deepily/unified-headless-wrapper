@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.lupin_compat import LISTENER_PREFIX
+from uhw_kernel.tests import signed_in_client
 from uhw_kernel.tests.signed_in_client import ( REAL_KEY_FILE, SignedInClient, TEST_SERVER_URL, ServerConnectionLost, run_test_account_kernel,
                                                 run_with_one_rerun, send_request )
 from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
@@ -220,19 +221,21 @@ def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_so
 
 
 @run_with_one_rerun
-def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socket_its_own_frame_is_passed_over_and_the_human_is_written_once( tmp_path ):
+def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socket_its_own_frame_is_passed_over_and_the_socket_records_and_host_facts_hold( tmp_path, monkeypatch ):
     """
     Inbox-7:
       1. the human is not connected: the persona's reply is answered by the path of the persona's listener socket, `delivered` true, and `voice.posted` says so
       2. the reply's own frame arrives on the persona's socket and is passed over: no envelope, no turn, nothing added to the ledger
-      3. the human connects and sends one message: it is written once
+      3. (the human's message, written once, is `test_inbox_7_the_humans_message_is_written_once`: split out, see its docstring)
       4. `socket.connected` and `socket.caught_up` are in the persona's log; where port 8000 restarted by itself during the run,
          `socket.dropped` then `socket.connected` with a `down_seconds` (reported, never forced: no test restarts port 8000)
       5. two host facts, written to `io/tmp/p4e-inbox7-host-facts.json` on every run and asserted: a live answer event names the same
-         notification id as the owed item's `id` (a missing live answer fails), and whether Lupin's `responded_at` and `created_at` carry
-         an offset (a fact that could not be read fails the test, never a `None` on a green run)
+         notification id as the owed item's `id` (a missing live answer fails), and whether Lupin's `responded_at` carries an
+         offset (a fact that could not be read fails the test, never a `None` on a green run). `created_at`, read from the owed route,
+         is its own test below
     """
-    facts = { "live_answer_names_owed_items_id": None, "responded_at_carries_an_offset": None, "created_at_carries_an_offset": None, "reconnect_down_seconds": None }
+    monkeypatch.setattr( signed_in_client, "SUBSCRIBED_EVENTS", [ *signed_in_client.SUBSCRIBED_EVENTS, "notification_responded" ] )   # the client also asks for the answer event, to read its id
+    facts = { "live_answer_names_owed_items_id": None, "responded_at_carries_an_offset": None, "reconnect_down_seconds": None }
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
         persona_id = row[ "persona_id" ]
@@ -254,36 +257,17 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
             assert reply_id not in json.dumps( [ envelope for envelope in after if envelope[ "kind" ].startswith( "inbox." ) ] ), "the reply's own frame reached the inbox"
             assert reply_id not in read_ledger_text( row ), "the reply's own frame reached the ledger"
 
-            # 3: the human connects and sends one message
+            # 5 needs the human connected; the human's own message is its own test, below
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
-                before = len( read_envelopes( get_log_directory( row ) ) )
-                sent   = speak_to_persona( client, row, HUMAN_WORDS )
-                turn   = wait_for_posted_after( row, before )
-                written = [ envelope for envelope in turn if envelope[ "kind" ] == "inbox.written" and envelope[ "data" ][ "notification_id" ] == sent ]
-                assert len( written ) == 1, f"the human's message was written {len( written )} times"
-                assert read_ledger_text( row ).count( sent ) == 1
-
                 # 5: the two host facts
                 question_id = ask_as_persona( client, persona_id, client.email, QUESTION_WORDS )
-                before      = len( read_envelopes( get_log_directory( row ) ) )
                 answer_as_human( client, question_id, "yes" )
-                deadline    = time.monotonic() + ANSWER_SECONDS
-                live        = []
-                while time.monotonic() < deadline and not live:
-                    live = [ envelope[ "data" ] for envelope in read_envelopes( get_log_directory( row ) )[ before: ]
-                             if envelope[ "kind" ] == "inbox.received" and envelope[ "data" ][ "kind" ] == "answer" ]
-                    time.sleep( 1 )
-                assert live, "no live answer reached the persona: its frame was passed over, or Lupin's event carries no job_id for the asker (the report's question 5)"
-                facts[ "live_answer_names_owed_items_id" ] = live[ 0 ][ "notification_id" ] == question_id
-                assert facts[ "live_answer_names_owed_items_id" ], "the live answer event names another id than the owed item's"
+                event = client.wait_for_frame( lambda frame: isinstance( frame, dict ) and frame.get( "type" ) == "notification_responded"
+                                               and ( frame.get( "notification_id" ) or ( frame.get( "data" ) or {} ).get( "notification_id" ) ) == question_id, ANSWER_SECONDS )
+                facts[ "live_answer_names_owed_items_id" ] = event is not None             # the event Lupin emits for the answer, as the signed-in client's session received it
+                assert event is not None, "Lupin's answer event for the question did not name the owed item's id on the signed-in client's session"
                 responded_at = read_responded_at( question_id )
                 facts[ "responded_at_carries_an_offset" ] = None if responded_at is None else has_offset( responded_at )
-                voice_name = row.get( "voice_persona" )
-                stale_id   = ask_as_persona( client, STALE_ASKER, client.email, QUESTION_WORDS )
-                answer_as_human( client, stale_id, "yes" )
-                item       = read_owed_answer( voice_name, STALE_ASKER, stale_id ) if voice_name else None
-                facts[ "created_at_carries_an_offset" ] = None if item is None else has_offset( item.get( "created_at" ) )
-                if item is not None and responded_at is None: facts[ "responded_at_carries_an_offset" ] = has_offset( item.get( "responded_at" ) )
 
             # 4: the socket's records
             connected = read_kind( row, "socket.connected" )
@@ -300,5 +284,93 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
         finally:
             stop_persona( persona_id )
             write_facts( facts )
-    unread = [ name for name in ( "responded_at_carries_an_offset", "created_at_carries_an_offset" ) if facts[ name ] is None ]
-    assert not unread, f"not measured, so not reported as a result: {', '.join( unread )} (see {FACTS_FILE.name}; the answers-owed route returns an ask only when Lupin stamped its sender_persona)"
+    assert facts[ "responded_at_carries_an_offset" ] is not None, f"not measured, so not reported as a result: responded_at (see {FACTS_FILE.name})"
+
+
+@run_with_one_rerun
+def test_inbox_7_the_humans_message_is_written_once( tmp_path ):
+    """
+    Inbox-7's last clause: the human connects and sends one message, which is written once.
+
+    The message is sent exactly as Lupin's web client sends it (`speak_to_persona`), `target_user` included. On 2026-12-04 the door
+    answered it 404, "User not found", for a kernel persona: the client addresses the persona's sender before its `#`, and a kernel
+    persona's sender (`agy@<project>.deepily.ai`) is no Lupin user. That is a gap in the specification (taken to planning), not a
+    fault of this test, and it is left failing as it is until planning rules on the persona's sender; the kernel's sign-in account is
+    deliberately not used instead, because it would hide the gap.
+    """
+    with run_test_account_kernel( tmp_path ) as kernel:
+        row        = spawn_the_chief_of_staff()
+        persona_id = row[ "persona_id" ]
+        try:
+            wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                before  = len( read_envelopes( get_log_directory( row ) ) )
+                sent    = speak_to_persona( client, row, HUMAN_WORDS )
+                turn    = wait_for_posted_after( row, before )
+                written = [ envelope for envelope in turn if envelope[ "kind" ] == "inbox.written" and envelope[ "data" ][ "notification_id" ] == sent ]
+                assert len( written ) == 1, f"the human's message was written {len( written )} times"
+                assert read_ledger_text( row ).count( sent ) == 1
+        finally:
+            stop_persona( persona_id )
+
+
+@run_with_one_rerun
+def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona( tmp_path ):
+    """
+    Inbox-7's live answer: a question the persona asked is answered by the human while the persona's socket is held; the answer event
+    arrives on that socket and is written to the persona's inbox as an answer.
+
+    Measured 2026-12-04: the event reaches the persona's socket but is flat (`type`, `notification_id`, `response_value`, `timestamp`,
+    two display fields) and carries no `job_id` anywhere, so `frame_delivery` (which requires the asker's `job_id`, as lupin's own
+    listener does) passes it over. Whether the socket the frame arrived on is proof enough of the asker is a ruling for planning;
+    this test is left failing as it is until then.
+    """
+    with run_test_account_kernel( tmp_path ) as kernel:
+        row        = spawn_the_chief_of_staff()
+        persona_id = row[ "persona_id" ]
+        try:
+            wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                question_id = ask_as_persona( client, persona_id, client.email, QUESTION_WORDS )
+                before      = len( read_envelopes( get_log_directory( row ) ) )
+                answer_as_human( client, question_id, "yes" )
+                deadline    = time.monotonic() + ANSWER_SECONDS
+                live        = []
+                while time.monotonic() < deadline and not live:
+                    live = [ envelope[ "data" ] for envelope in read_envelopes( get_log_directory( row ) )[ before: ]
+                             if envelope[ "kind" ] == "inbox.received" and envelope[ "data" ][ "kind" ] == "answer" ]
+                    time.sleep( 1 )
+                assert live, "no live answer reached the persona's inbox: the event carries no job_id, so the filter passed it over"
+                assert live[ 0 ][ "notification_id" ] == question_id
+        finally:
+            stop_persona( persona_id )
+
+
+@run_with_one_rerun
+def test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
+    """
+    Inbox-7's second offset fact, `created_at` as the answers-owed route gives it (`notifications.py` `_project_owed_answer`, 2574).
+
+    The route is asked by the persona's voice name (`build_answers_request`: a persona with no voice name makes no request). Measured
+    2026-12-04: the spawned persona's row holds no voice name (`voice_persona` empty), so the route cannot be asked for it and
+    `created_at` cannot be read; the catch-up's answers pull makes no request for such a persona. Left failing as it is, for planning,
+    beside the human's address and the live answer's missing `job_id`. The facts file records what was measured.
+    """
+    facts = {}
+    with run_test_account_kernel( tmp_path ) as kernel:
+        row        = spawn_the_chief_of_staff()
+        persona_id = row[ "persona_id" ]
+        try:
+            wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                question_id = ask_as_persona( client, persona_id, client.email, QUESTION_WORDS )
+                answer_as_human( client, question_id, "yes" )
+                voice_name  = row.get( "voice_persona" )
+                item        = read_owed_answer( voice_name, persona_id, question_id ) if voice_name else None
+                facts[ "voice_name_in_the_row" ]      = bool( voice_name )
+                facts[ "owed_route_returned_the_ask" ] = item is not None
+                facts[ "created_at_carries_an_offset" ] = None if item is None else has_offset( item.get( "created_at" ) )
+        finally:
+            stop_persona( persona_id )
+            write_facts( { **json.loads( FACTS_FILE.read_text() ), **facts } if FACTS_FILE.exists() else facts )
+    assert facts[ "owed_route_returned_the_ask" ], "the owed route returned no item: the persona's row holds no voice name, so it cannot be asked (see the facts file)"
