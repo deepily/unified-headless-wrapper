@@ -85,6 +85,7 @@ class PersonaSocket( BaseWebSocketListener ):
         self.dropped_at    = None           # when the last accepted connection ended, until the next one is accepted
         self.connected_at  = None           # when the current connection was accepted
         self.catch_up_task = None
+        self.catch_up_owed = False          # this connect's catch-up found no session: it runs when one is built (`resume_catch_up`)
         options = {} if collaborators.connect is None else { "connect": collaborators.connect }
         super().__init__( LISTENER_PREFIX + persona_id, self.handle_event, list( SUBSCRIBED_EVENTS ), collaborators.url,
                           collaborators.read_credentials, self.send_sign_in, collaborators.gate, sleep=collaborators.sleep, **options )
@@ -155,6 +156,18 @@ class PersonaSocket( BaseWebSocketListener ):
         self.write_socket_record( "socket.connected", attempt=self.connects, down_seconds=down )
         self.catch_up_task = asyncio.ensure_future( self.run_catch_up() )
 
+    def resume_catch_up( self ):
+        """
+        Requires: called on the kernel's event loop, once the persona has a session again
+        Ensures : when this connect's catch-up was skipped for want of a session and the socket is connected, the catch-up is run
+                  now, as a task; True when it was started. A persona woken after the kernel's start is thus caught up once
+        """
+        if not self.catch_up_owed or self.connected_at is None: return False
+        if self.catch_up_task is not None and not self.catch_up_task.done(): return False
+        self.catch_up_owed = False
+        self.catch_up_task = asyncio.ensure_future( self.run_catch_up() )
+        return True
+
     def end_catch_up( self ):
         """Ensures: a catch-up still going is cancelled (the retrying ends when the socket drops)."""
         if self.catch_up_task is not None and not self.catch_up_task.done(): self.catch_up_task.cancel()
@@ -174,9 +187,11 @@ class PersonaSocket( BaseWebSocketListener ):
         """
         try:
             inbox = self.collab.get_inbox( self.persona_id )
-            if inbox is None:                                              # the session is being replaced: this connect's catch-up waits for the next
+            if inbox is None:                                              # no session yet (hibernated, a take-over that failed, a session being replaced): owed until one is built
+                self.catch_up_owed = True
                 self.write_socket_record( "socket.catch_up_failed", pull="answers", http_status=None, attempt=1 )
                 return
+            self.catch_up_owed = False
             ( answers, ( direct_messages, cut ) ) = await asyncio.gather( self.pull_answers( inbox ), self.pull_direct_messages( inbox ) )
             if inbox.ledger.dm_cursor is None: inbox.ledger.seed_dm_cursor()       # what `Inbox.catch_up` does first: nothing older is surfaced
             queued = await self.deliver_caught_up( inbox, answers + direct_messages )
@@ -285,6 +300,11 @@ class PersonaSockets:
         socket = PersonaSocket( persona_id, voice_name, self.collaborators )
         self.sockets[ persona_id ] = ( socket, asyncio.ensure_future( socket.run() ) )
         return True
+
+    def resume_catch_up( self, persona_id ):
+        """Ensures: the persona's socket, if held, runs a catch-up it skipped for want of a session (`PersonaSocket.resume_catch_up`); True when one started."""
+        held = self.sockets.get( persona_id )
+        return held is not None and held[ 0 ].resume_catch_up()
 
     async def end( self, persona_id ):
         """Ensures: the persona's socket is closed and its task ended; True when it was held. Raises nothing."""

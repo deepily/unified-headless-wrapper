@@ -377,6 +377,65 @@ def test_with_no_session_the_connects_catch_up_is_a_failed_record_and_not_a_sile
     run( go() )
 
 
+def test_a_catch_up_skipped_for_want_of_a_session_runs_once_the_session_is_built( tmp_path ):
+    """Row 239, ruling 4: a persona with no session holds a socket; the answer owed to it is pulled once a wake builds its session, and only once."""
+    async def go():
+        lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ) ] } ) ] } )
+        harness = Harness( tmp_path, lupin )
+        session = { "inbox": None }
+        harness.collaborators.get_inbox = lambda persona_id: session[ "inbox" ]
+        assert harness.socket.resume_catch_up() is False                                      # nothing skipped yet, and not connected
+        await harness.start()
+        await wait_until( lambda: harness.of( "socket.catch_up_failed" ) )
+        assert harness.socket.catch_up_owed
+        session[ "inbox" ] = harness.inbox                                                    # the wake built the session
+        assert harness.socket.resume_catch_up() is True
+        await wait_until( lambda: harness.of( "socket.caught_up" ) )
+        assert [ message.notification_id for message in harness.pulled ] == [ "n-0001" ]
+        assert harness.socket.resume_catch_up() is False                                      # once: a later wake runs no second catch-up
+        await harness.finish()
+    run( go() )
+
+
+def test_a_wake_runs_the_skipped_catch_up_through_the_set( tmp_path ):
+    async def go():
+        lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [] } ) ] } )
+        harness = Harness( tmp_path, lupin )
+        sockets = PersonaSockets( harness.collaborators )
+        assert sockets.resume_catch_up( PERSONA ) is False                                    # no socket held
+        harness.collaborators.get_inbox = lambda persona_id: None
+        sockets.start( PERSONA, "mr radio" )
+        socket = sockets.sockets[ PERSONA ][ 0 ]
+        await wait_until( lambda: socket.catch_up_owed )
+        harness.collaborators.get_inbox = lambda persona_id: harness.inbox
+        assert sockets.resume_catch_up( PERSONA ) is True
+        await wait_until( lambda: harness.of( "socket.caught_up" ) )
+        await sockets.close()
+    run( go() )
+
+
+def test_the_hosts_delivery_asks_for_the_skipped_catch_up_only_when_it_woke_the_persona( tmp_path ):
+    from uhw_kernel.registry import PersonaRow
+
+    async def go():
+        kit   = build_kit( tmp_path, FakeLupin( [], signed_in() ) )
+        asked = []
+        kit.host.sockets = types.SimpleNamespace( resume_catch_up=lambda persona_id: asked.append( persona_id ) )
+        built = types.SimpleNamespace( deliver=lambda message, via: asyncio.sleep( 0 ), collab=types.SimpleNamespace( inbox=types.SimpleNamespace( queue=[] ) ) )
+
+        async def wake_session( row ):
+            kit.host.sessions[ row.persona_id ] = built
+            return built
+
+        async def record_process( persona_id, session ): pass
+        kit.host.wake_session, kit.host.record_process = wake_session, record_process
+        row = PersonaRow( "aaaa0001", "chief_of_staff", "agy", "fable-5.2-high", "default", "agy@default.deepily.ai#aaaa0001", str( tmp_path ), state="hibernated" )
+        await kit.host.deliver( row, object() )
+        await kit.host.deliver( row, object() )                                                 # the session is held now: no wake, no second ask
+        assert asked == [ "aaaa0001" ]
+    run( go() )
+
+
 def test_a_caught_up_message_goes_through_the_hosts_delivery_and_a_duplicate_does_not( tmp_path ):
     async def go():
         lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ), answer_item( 2 ) ] } ) ] } )

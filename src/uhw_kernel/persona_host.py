@@ -708,7 +708,8 @@ class PersonaHost:
         """
         Requires: via is `live`, or `pull` for a message the socket's catch-up fetched
         Ensures:
-            - the message is handed to the persona's session, which is woken first when it has none and the row is not closed
+            - the message is handed to the persona's session, which is woken first when it has none and the row is not closed;
+              a wake also runs the catch-up the persona's socket skipped at its connect for want of a session (row 239, ruling 4)
             - returns the queue's length after the hand-over (the queued position of the message when it waits)
         Raises:
             - KernelError `persona_closed` for a closed persona
@@ -716,8 +717,10 @@ class PersonaHost:
         if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
         async with self.wake_locks.setdefault( row.persona_id, asyncio.Lock() ):          # one wake, one launch, for each persona at a time
             session = self.sessions.get( row.persona_id )
-            if session is None: session = await self.wake_session( row )
+            woken   = session is None
+            if woken: session = await self.wake_session( row )
             await session.deliver( message, via )
+            if woken and self.sockets is not None: self.sockets.resume_catch_up( row.persona_id )      # a catch-up skipped at connect, for want of a session
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
 
