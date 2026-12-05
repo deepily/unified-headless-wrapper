@@ -114,16 +114,69 @@ def test_a_clearance_is_used_once():
     assert [ call[ 0 ] for call in host.calls if call[ 0 ][ :2 ] == [ "docker", "restart" ] ] == [ [ "docker", "restart", "lupin-rest-test" ] ]
 
 
-def test_the_restart_command_is_issued_from_the_three_named_files_only():
-    """Census: the restart's builder and its one caller are named in no other file of the package, the tests of the three aside."""
+ALLOWED_TO_NAME_THE_SERVER = { "restart_guard.py", "tests/restart_support.py", "tests/test_reconnect_testvm.py", "tests/test_restart_guard.py" }
+
+
+def list_package_texts():
+    """Ensures: ( path relative to the package, its text ) for every readable file of the package but this one, bytecode and documents."""
     from pathlib import Path
-    root    = Path( __file__ ).resolve().parents[ 1 ]
+    root = Path( __file__ ).resolve().parents[ 1 ]
+    for path in sorted( root.rglob( "*" ) ):
+        if not path.is_file() or any( part.startswith( "." ) or part == "__pycache__" for part in path.relative_to( root ).parts ) or path.suffix in ( ".md", ".pyc" ) or path.resolve() == Path( __file__ ).resolve(): continue
+        try: yield path.relative_to( root ).as_posix(), path.read_text( encoding="utf-8" )
+        except ( OSError, UnicodeDecodeError ): continue
+
+
+def test_the_restart_command_is_issued_from_the_named_files_only():
+    """Census, by the idioms: the restart's builder, its one caller and the literal command are in no other file of the package."""
     builder = "build_restart" + "_command"
     caller  = "restart_the" + "_server"
     literal = "docker\", \"re" + "start"
-    found   = { path.relative_to( root ).as_posix() for path in root.rglob( "*.py" ) if path.resolve() != Path( __file__ ).resolve()
-                and any( word in path.read_text( encoding="utf-8" ) for word in ( builder, caller, literal ) ) }
+    found   = { path for path, text in list_package_texts() if any( word in text for word in ( builder, caller, literal ) ) }
     assert found == { "restart_guard.py", "tests/restart_support.py", "tests/test_reconnect_testvm.py", "tests/test_restart_guard.py" }
+
+
+SERVER_NAME = "lupin-rest" + "-test"
+
+
+def find_files_naming_the_server( texts ):
+    """Ensures: the paths whose text names the test server's container, in any quoting and beside any verb."""
+    return { path for path, text in texts if SERVER_NAME in text }
+
+
+def find_files_driving_docker( texts ):
+    """Ensures: the paths whose text holds `docker` and a verb that stops, restarts, recreates or composes."""
+    verbs = ( "restart", "stop", "kill", "compose", "down", "recreate" )
+    return { path for path, text in texts if "docker" in text and any( verb in text.lower() for verb in verbs ) }
+
+
+def test_the_test_servers_container_is_named_in_the_four_files_only():
+    """Census, by the name: a stop, a kill, a compose restart or a one-string `docker restart …` all name the container, so no other file may."""
+    texts = list( list_package_texts() )
+    assert find_files_naming_the_server( texts ) <= ALLOWED_TO_NAME_THE_SERVER
+    assert find_files_driving_docker( texts ) <= ALLOWED_TO_NAME_THE_SERVER | { "__main__.py", "tests/test_start.py" }       # these two name the docker *group*
+
+
+def test_the_census_catches_each_spelling_of_a_stray_restart_stop_or_compose():
+    for line in ( f"[ 'docker', 'restart', '{SERVER_NAME}' ]", f"\"docker restart {SERVER_NAME}\"", f"[ \"docker\", \"compose\", \"restart\", \"{SERVER_NAME}\" ]",
+                  f"[ \"docker\", \"stop\", \"{SERVER_NAME}\" ]", f"os.system( 'docker kill {SERVER_NAME}' )", f"run( [ 'docker', 'compose', 'down' ] )" ):
+        stray = [ ( "tests/stray.py", line ) ]
+        assert find_files_naming_the_server( stray ) == { "tests/stray.py" } or find_files_driving_docker( stray ) == { "tests/stray.py" }, line
+    assert find_files_naming_the_server( [ ( "a.py", "no server here" ) ] ) == set() and find_files_driving_docker( [ ( "a.py", "the docker group" ) ] ) == set()
+
+
+def test_the_clearance_is_made_by_a_direct_call_to_the_rule_and_by_no_other_function( monkeypatch ):
+    cleared = take( FakeHost() )
+    held    = take( FakeHost( idle=1 ) )
+    assert support.list_holds_of( cleared ) == [] and support.list_holds_of( held ) != []
+    monkeypatch.setattr( guard, "may_restart_test_server", lambda jobs, deploy: False )
+    assert support.grant_clearance( cleared ) is None                       # the guard's holds say clear; the rule says no
+    monkeypatch.setattr( guard, "may_restart_test_server", lambda jobs, deploy: True )
+    assert isinstance( support.grant_clearance( held ), support.Clearance )   # the guard's holds say held; the rule says yes
+    seen = []
+    monkeypatch.setattr( guard, "may_restart_test_server", lambda jobs, deploy: seen.append( ( jobs, deploy ) ) or True )
+    support.grant_clearance( held )
+    assert seen == [ ( 1, False ) ]                                           # called once, with the two inputs the readings give
 
 
 def test_the_waits_give_up_is_an_assertion_and_not_a_hang():
