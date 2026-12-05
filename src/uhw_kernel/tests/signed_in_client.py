@@ -128,7 +128,7 @@ def send_request( method, path, body=None, headers=None, url=TEST_SERVER_URL, ti
     except urllib.error.HTTPError as error:
         status, text = error.code, error.read().decode( "utf-8", "replace" )
     except ( urllib.error.URLError, OSError ) as error:
-        raise ServerConnectionLost( f"{method} {path}: {type( getattr( error, 'reason', error ) ).__name__}" ) from error
+        raise ServerConnectionLost( f"{method} {path.split( '?', 1 )[ 0 ]}: {type( getattr( error, 'reason', error ) ).__name__}" ) from None      # no query: it can hold the test account's address
     try:
         return status, json.loads( text )
     except ValueError:

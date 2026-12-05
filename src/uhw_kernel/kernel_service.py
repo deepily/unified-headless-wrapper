@@ -284,6 +284,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     except Exception as error:
         failure = error
     for helper in helpers: await helper
+    await host.close_sockets()
     await state.card_poster.wait_for_posts()
     state.card_poster.abandon_pending( write )               # a card still queued (no time limit named) leaves one record, never nothing
     context.registry.flush()

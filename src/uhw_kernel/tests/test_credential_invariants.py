@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, list_credential_paths
+from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in, list_credential_paths
 
 LOGINS = "[environments]\ndefault = testing\n\n[testing]\napi_url = http://localhost:7999\n\n[lupin]\nemail = Service.Login@lupin.deepily.ai\npassword = x\n\n[plan]\nemail = service.login@plan.deepily.ai\npassword = y\n"
 
@@ -63,6 +63,44 @@ class TestTheStartsCredentialChecks( unittest.TestCase ):
     def test_a_home_with_no_service_login_file_passes_the_first_two_checks( self ):
         os.remove( self.config )
         self.assertIsNone( self.check() )
+
+class TestTheSignInClauses( unittest.TestCase ):
+    """Credential-2's two clauses (row 210, part 3): the named section, and the account that is not the owner's or an approver's. On the fakes."""
+
+    def setUp( self ):
+        self.home = tempfile.mkdtemp( prefix="row210-" )
+        self.addCleanup( shutil.rmtree, self.home, True )
+        os.mkdir( os.path.join( self.home, ".lupin" ), 0o750 )
+        self.config = os.path.join( self.home, ".lupin", "config" )
+        with open( self.config, "w" ) as handle: handle.write( LOGINS.replace( "password = x", "password = made-up-word" ) )
+
+    def check( self, section="lupin", owner="owner@example.org", approvers=() ): return check_sign_in( self.home, section, owner, approvers )
+
+    def test_a_service_account_passes( self ):
+        self.assertIsNone( self.check() )
+
+    def test_a_section_that_is_not_there_is_named( self ):
+        with self.assertRaisesRegex( KernelRefused, r"no section \[absent\]" ): self.check( section="absent" )
+
+    def test_a_section_without_a_password_is_refused( self ):
+        with open( self.config, "a" ) as handle: handle.write( "\n[half]\nemail = half@example.org\n" )
+        with self.assertRaisesRegex( KernelRefused, "both an email and a password" ): self.check( section="half" )
+
+    def test_a_home_with_no_file_refuses_for_the_missing_section( self ):
+        os.remove( self.config )
+        with self.assertRaisesRegex( KernelRefused, r"no section \[lupin\]|cannot be read" ): self.check()
+
+    def test_the_owners_address_is_refused_whatever_its_capitals( self ):
+        with self.assertRaisesRegex( KernelRefused, "owner's own account" ): self.check( owner="SERVICE.LOGIN@lupin.deepily.ai" )
+
+    def test_an_address_on_the_approver_map_is_refused( self ):
+        with self.assertRaisesRegex( KernelRefused, "approver map" ): self.check( approvers={ "service.login@Lupin.deepily.ai": "ada" } )
+
+    def test_no_refusal_holds_the_password( self ):
+        cases = ( dict( section="absent" ), dict( owner="service.login@lupin.deepily.ai" ), dict( approvers=[ "service.login@lupin.deepily.ai" ] ) )
+        for case in cases:
+            with self.assertRaises( KernelRefused ) as caught: self.check( **case )
+            self.assertNotIn( "made-up-word", str( caught.exception ) )
 
 if __name__ == "__main__":
     unittest.main()

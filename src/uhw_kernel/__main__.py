@@ -38,8 +38,8 @@ from uhw_kernel.config.configuration_splainer import build_refusal_text
 from uhw_kernel.config.configuration_tables import ( ConfigurationError, get_required_value, load_context_pressure,
                                                      load_context_windows )
 from uhw_kernel.config.engine_account_settings import load_account_settings
-from uhw_kernel.config.kernel_settings import read_kernel_settings, requires_every_safeguard
-from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants
+from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_settings, requires_every_safeguard
+from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
@@ -57,7 +57,7 @@ from uhw_kernel.settings_digest import compute_settings_digest
 KERNEL_VERSION = "0.0.1"
 KNOWN_ENGINES  = ( "agy", "jetski", "claude" )
 KNOWN_ROLES    = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )     # Phase 1 spec, Section 8
-INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "credential.modes" )
+INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "credential.modes", "credential.sign_in" )
 
 DOCUMENTS_SETTING  = "kernel voice out documents"
 SPILL_SETTING      = "kernel voice out abstract spill characters"
@@ -383,6 +383,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
         raise StartRefused( str( refusal ) ) from None
     try:
         check_credential_invariants( home, connection.key_file, approver_accounts )
+        check_sign_in( home, values[ SIGN_IN_SECTION ], owner_address, approver_accounts )
     except KernelRefused as refusal:
         raise StartRefused( str( refusal ) ) from None
     privileged = detect_privileged_account( run, group_names )

@@ -633,7 +633,7 @@ class Session:
         if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
-        if self.collab.inbox.queue: await self.write_next_turn()
+        if self.collab.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken (TurnEnd-7 is phase 6's)
 
     # ------------------------------------------------------------------ voice out
 

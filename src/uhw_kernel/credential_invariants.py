@@ -10,6 +10,8 @@ The standard library only. `home` is the home folder of the kernel's account; a 
 import configparser
 import os
 
+from uhw_kernel.socket_sign_in import find_sign_in_fault, read_sign_in
+
 CREDENTIAL_FOLDER  = ".lupin"
 SERVICE_LOGIN_FILE = "config"
 OWNER_SECTION      = "owner"
@@ -43,3 +45,32 @@ def check_credential_invariants( home, key_file, approver_accounts ):
     for path in list_credential_paths( home, key_file ):
         if os.path.exists( path ) and os.stat( path ).st_mode & 0o007:
             raise KernelRefused( f"{path} is readable by other accounts: files 640, directories 750" )
+
+def read_service_login( home, section ):
+    """
+    Requires: section is the value of `kernel lupin sign in section`
+    Ensures : `socket_sign_in.read_sign_in` on `~/.lupin/config` as it is now: ( ( address, password ), None ), or ( None, sentence )
+              where the sentence never holds the password; a file that cannot be opened reads as an empty one. The file is read
+              at each call, and the caller keeps the password no longer than the sign-in
+    """
+    path = os.path.join( home, CREDENTIAL_FOLDER, SERVICE_LOGIN_FILE )
+    try:
+        with open( path, encoding="utf-8" ) as handle: text = handle.read()
+    except OSError:
+        text = ""
+    return read_sign_in( text, section )
+
+def check_sign_in( home, section, owner_address, approver_accounts ):
+    """
+    The two clauses Credential-2 gains with the socket (row 210, part 3, checks a, b and c; check d is the modes above).
+
+    Requires: section is the value of `kernel lupin sign in section`; owner_address is the address the owner file names;
+              approver_accounts is the effective approver map of `GET /api/tasks/approval-settings`, or its accounts
+    Ensures : returns nothing when the section exists and holds an address and a password, and its address is neither the
+              owner's nor an approver's
+    Raises  : KernelRefused with one sentence that names the check and never the password
+    """
+    sign_in, sentence = read_service_login( home, section )
+    if sign_in is None: raise KernelRefused( sentence )
+    fault = find_sign_in_fault( sign_in[ 0 ], owner_address, approver_accounts )
+    if fault is not None: raise KernelRefused( fault )
