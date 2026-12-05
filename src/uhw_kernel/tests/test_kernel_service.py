@@ -206,7 +206,8 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
-                                    run_memory_sampler=run_memory_sampler, close_sockets=close_sockets )
+                                    run_memory_sampler=run_memory_sampler, close_sockets=close_sockets,
+                                    start_open_sockets=lambda: order.append( "sockets" ) )
 
     async def scenario():
         task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=lambda: order.append( "ready" ), host=host ) )
@@ -215,7 +216,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         return await asyncio.wait_for( task, 10 )
 
     assert asyncio.run( scenario() ) == "stop"
-    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1 ] == "ready" and order[ 2: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1: 3 ] == [ "sockets", "ready" ] and order[ 3: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
     assert closed == [ "sockets" ]                                              # the sockets are closed once, at the stop
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text

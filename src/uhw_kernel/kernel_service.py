@@ -262,6 +262,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     os.chmod( context.socket_path, 0o600 )
     for persona_id, descriptors in context.plan[ "reattach" ].items():
         await host.adopt( context.registry.get_row( persona_id ), descriptors )
+    host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ) ]

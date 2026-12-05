@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.lupin_compat import LISTENER_PREFIX
+from uhw_kernel.socket_admission import TEST_VOICE_NAME
 from uhw_kernel.tests import signed_in_client
 from uhw_kernel.tests.signed_in_client import ( REAL_KEY_FILE, SignedInClient, TEST_SERVER_URL, ServerConnectionLost, run_test_account_kernel,
                                                 run_with_one_rerun, send_request )
@@ -190,7 +191,6 @@ def has_offset( text ):
 # --------------------------------------------------------------------------------------------------------------- the tests
 
 
-@pytest.mark.xfail( strict=True, reason="owed to planning: what address does the web client send for a kernel persona, whose sender is no Lupin user (the door answers 404)?" )
 @run_with_one_rerun
 def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_socket_run_as_a_turn_and_the_reply_is_narrated( tmp_path ):
     """
@@ -290,17 +290,14 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
     assert facts[ "responded_at_carries_an_offset" ] is not None, f"not measured, so not reported as a result: responded_at (see {FACTS_FILE.name})"
 
 
-@pytest.mark.xfail( strict=True, reason="owed to planning: what address does the web client send for a kernel persona, whose sender is no Lupin user (the door answers 404)?" )
 @run_with_one_rerun
 def test_inbox_7_the_humans_message_is_written_once( tmp_path ):
     """
     Inbox-7's last clause: the human connects and sends one message, which is written once.
 
-    The message is sent exactly as Lupin's web client sends it (`speak_to_persona`), `target_user` included. On 2026-12-04 the door
-    answered it 404, "User not found", for a kernel persona: the client addresses the persona's sender before its `#`, and a kernel
-    persona's sender (`agy@<project>.deepily.ai`) is no Lupin user. That is a gap in the specification (taken to planning), not a
-    fault of this test, and it is left failing as it is until planning rules on the persona's sender; the kernel's sign-in account is
-    deliberately not used instead, because it would hide the gap.
+    The message is sent exactly as Lupin's web client sends it (`speak_to_persona`), `target_user` included: the persona's sender
+    before its `#`, which is an account in Lupin for the engine's address since row 239, ruling 1 (made on the test VM on
+    2026-12-05 by planning, standing). The kernel's sign-in account is deliberately not used instead.
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
@@ -318,7 +315,6 @@ def test_inbox_7_the_humans_message_is_written_once( tmp_path ):
             stop_persona( persona_id )
 
 
-@pytest.mark.xfail( strict=True, reason="owed to planning: is a live answer taken by the socket it arrived on, since Lupin's event carries no job_id?" )
 @run_with_one_rerun
 def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona( tmp_path ):
     """
@@ -326,9 +322,8 @@ def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona(
     arrives on that socket and is written to the persona's inbox as an answer.
 
     Measured 2026-12-04: the event reaches the persona's socket but is flat (`type`, `notification_id`, `response_value`, `timestamp`,
-    two display fields) and carries no `job_id` anywhere, so `frame_delivery` (which requires the asker's `job_id`, as lupin's own
-    listener does) passes it over. Whether the socket the frame arrived on is proof enough of the asker is a ruling for planning;
-    this test is left failing as it is until then.
+    two display fields) and carries no `job_id` anywhere. Row 239, ruling 2: it is taken on the socket it arrived on
+    (`socket_admission.takes_live_answer`).
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
@@ -345,22 +340,24 @@ def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona(
                     live = [ envelope[ "data" ] for envelope in read_envelopes( get_log_directory( row ) )[ before: ]
                              if envelope[ "kind" ] == "inbox.received" and envelope[ "data" ][ "kind" ] == "answer" ]
                     time.sleep( 1 )
-                assert live, "no live answer reached the persona's inbox: the event carries no job_id, so the filter passed it over"
+                assert live, "no live answer reached the persona's inbox"
                 assert live[ 0 ][ "notification_id" ] == question_id
         finally:
             stop_persona( persona_id )
 
 
-@pytest.mark.xfail( strict=True, reason="owed to planning: a kernel persona's row holds no voice name, so its answers cannot be asked for (created_at unread)" )
+@pytest.mark.xfail( strict=True, reason="owed to planning: Lupin's door stamps a question's sender_persona only from a Claude Code session file, so a test cannot stamp `test persona` on it (row 239, ruling 3)" )
 @run_with_one_rerun
 def test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
     """
     Inbox-7's second offset fact, `created_at` as the answers-owed route gives it (`notifications.py` `_project_owed_answer`, 2574).
 
-    The route is asked by the persona's voice name (`build_answers_request`: a persona with no voice name makes no request). Measured
-    2026-12-04: the spawned persona's row holds no voice name (`voice_persona` empty), so the route cannot be asked for it and
-    `created_at` cannot be read; the catch-up's answers pull makes no request for such a persona. Left failing as it is, for planning,
-    beside the human's address and the live answer's missing `job_id`. The facts file records what was measured.
+    The route is asked by a voice name (`build_answers_request`). Row 239, ruling 3: a test spawns with `TEST_VOICE_NAME` and
+    "stamps its question with the same name". Lupin's door gives a question its `sender_persona` only from the Claude Code session
+    file of the sender's `#` suffix (lupin `routers/notifications.py`, `_voice_persona_for_sender_id`), never from the request, and
+    the route matches `sender_persona` alone; a kernel persona has no such file, so nothing the test sends can stamp the name. Asked
+    of planning; the route is asked by `TEST_VOICE_NAME`, so this test turns green as written once a stamp exists. The facts file
+    records what was measured.
     """
     facts = {}
     with run_test_account_kernel( tmp_path ) as kernel:
@@ -371,12 +368,11 @@ def test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
                 question_id = ask_as_persona( client, persona_id, client.email, QUESTION_WORDS )
                 answer_as_human( client, question_id, "yes" )
-                voice_name  = row.get( "voice_persona" )
-                item        = read_owed_answer( voice_name, persona_id, question_id ) if voice_name else None
-                facts[ "voice_name_in_the_row" ]      = bool( voice_name )
+                item        = read_owed_answer( TEST_VOICE_NAME, persona_id, question_id )
+                facts[ "voice_name_asked" ]           = TEST_VOICE_NAME
                 facts[ "owed_route_returned_the_ask" ] = item is not None
                 facts[ "created_at_carries_an_offset" ] = None if item is None else has_offset( item.get( "created_at" ) )
         finally:
             stop_persona( persona_id )
             write_facts( { **json.loads( FACTS_FILE.read_text() ), **facts } if FACTS_FILE.exists() else facts )
-    assert facts[ "owed_route_returned_the_ask" ], "the owed route returned no item: the persona's row holds no voice name, so it cannot be asked (see the facts file)"
+    assert facts[ "owed_route_returned_the_ask" ], "the owed route returned no item for the test's voice name (see the facts file)"

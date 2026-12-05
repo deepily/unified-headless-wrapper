@@ -134,10 +134,19 @@ def test_an_answer_to_the_personas_own_question_is_handed_over_as_an_answer():
     assert message.received_at == 1796419800.0                                      # the frame's own timestamp, 2026-12-04T21:30:00Z
 
 
-def test_an_answer_whose_asker_is_another_persona_or_unnamed_is_not_taken():
+def test_an_answer_that_names_no_asker_is_taken_on_the_socket_it_arrived_on():
+    """Row 239, ruling 2: Lupin writes no asker into the event, so the socket is the evidence; an empty `job_id` is no asker."""
+    frame = make_answer_frame()
+    del frame[ "data" ][ "job_id" ]
+    for unnamed in ( frame, make_answer_frame( job_id="" ) ):
+        host = FakeHost()
+        assert deliver( host, unnamed ) == "answer"
+        assert ( host.delivered[ 0 ][ 1 ].persona_id, host.delivered[ 0 ][ 1 ].notification_id ) == ( PERSONA, ASKED )
+
+
+def test_an_answer_whose_asker_is_another_persona_or_that_is_incomplete_is_not_taken():
     host = FakeHost()
     assert deliver( host, make_answer_frame( persona=OTHER ) ) is None
-    assert deliver( host, make_answer_frame( job_id="" ) ) is None
     assert deliver( host, make_answer_frame( notification_id="" ) ) is None
     assert deliver( host, make_answer_frame( response_value=None ) ) is None
     assert host.delivered == []

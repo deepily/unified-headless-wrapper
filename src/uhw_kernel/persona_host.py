@@ -60,6 +60,7 @@ from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
+from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
@@ -759,11 +760,22 @@ class PersonaHost:
 
     def start_socket( self, row ):
         """
-        Requires: called on the kernel's event loop, for a row whose engine has started or been adopted
-        Ensures : the persona holds its socket (once); with no sender time limit named, no socket is started and False is returned
+        Requires: called on the kernel's event loop, for a row that is not closed
+        Ensures : the persona holds its socket (once); with no sender time limit named, or for a closed row, no socket is started
+                  and False is returned
         """
-        if self.sender_timeout_seconds is None: return False
+        if self.sender_timeout_seconds is None or not holds_socket( row.state ): return False
         return self.get_sockets().start( row.persona_id, row.voice_persona )
+
+    def start_open_sockets( self ):
+        """
+        Requires: called on the kernel's event loop as the kernel begins to serve, after the take-overs
+        Ensures (row 239, ruling 4, and detail 5 of row 242):
+            - every row that is not closed holds its socket, whether or not its take-over succeeded and with or without an engine
+              (a hibernated row included); a message that arrives for one with no engine wakes it through `deliver`
+            - returns the persona ids whose socket was started here (none already held, none with no sender time limit named)
+        """
+        return [ row.persona_id for row in self.registry.list_rows() if self.start_socket( row ) ]
 
     async def end_socket( self, persona_id ):
         """Ensures: the persona's socket, if it holds one, is closed (a dismissal); True when it held one."""

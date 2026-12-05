@@ -628,6 +628,28 @@ def test_a_spawned_row_and_an_adopted_row_each_hold_a_socket_and_a_dismissal_end
     run( go() )
 
 
+def test_every_row_not_closed_holds_a_socket_once_the_kernel_serves( tmp_path ):
+    """Row 239, ruling 4 (detail 5 of row 242): a hibernated row and a row whose take-over failed hold one; a closed row holds none."""
+    from uhw_kernel.registry import PersonaRow
+
+    async def go():
+        lupin = FakeLupin( [ FakeConnection( end="hold" ), FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [] } ) ] } )
+        kit   = build_kit( tmp_path, lupin )
+        rows  = { "aaaa0001": "hibernated", "aaaa0002": "idle", "aaaa0003": "closed" }
+        for persona_id, state in rows.items():
+            kit.registry.rows[ persona_id ] = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", f"agy@default.deepily.ai#{persona_id}",
+                                                          str( tmp_path ), state=state )
+        try:
+            assert sorted( kit.host.start_open_sockets() ) == [ "aaaa0001", "aaaa0002" ]
+            assert [ persona_id for persona_id in rows if kit.host.sockets.is_held( persona_id ) ] == [ "aaaa0001", "aaaa0002" ]
+            assert kit.host.start_open_sockets() == []                                              # held once: a second call starts none
+            assert kit.host.start_socket( kit.registry.get_row( "aaaa0003" ) ) is False             # a closed row is refused by name too
+            await wait_until( lambda: len( lupin.opened ) == 2 )
+        finally:
+            await kit.host.close_sockets()
+    run( go() )
+
+
 def test_a_caught_up_direct_message_wakes_an_idle_persona_and_the_engine_runs_the_turn( tmp_path ):
     async def go():
         lupin = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [] } ) ],

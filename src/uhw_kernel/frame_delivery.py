@@ -8,7 +8,8 @@
 A frame passed over (`socket_frames.read_frame_kind` says None) writes nothing, begins no turn and adds nothing to the ledger. An
 `action` or a `dm_grade` is taken by the filter and has no use yet (broadcasts and grades are phase 5 and 6's): it too writes nothing
 and begins no turn. A persona's socket takes only frames whose `job_id` is that persona's own, so a frame for another persona is
-passed over here, where the listener's `accepted_ids` check stood.
+passed over here, where the listener's `accepted_ids` check stood. A live answer names no asker (Lupin writes none into it) and
+is taken on the socket it arrived on; one that does name an asker must name this persona (row 239, ruling 2).
 
 Nothing here imports from lupin. Never raises: a failure is told on standard error and the frame is lost to the live path only; the
 next connect's catch-up pulls what the ledger does not hold.
@@ -17,6 +18,7 @@ import sys
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.lupin_sender import send_request_in_thread
+from uhw_kernel.socket_admission import takes_live_answer
 from uhw_kernel.socket_catch_up import build_acknowledgement_request, is_acknowledged, read_seconds
 from uhw_kernel.socket_frames import read_frame_kind
 
@@ -57,7 +59,8 @@ def build_message_from_frame( kind, event_data, persona_id, now ):
 
     Ensures:
         - returns the keyword arguments of `InboundMessage`, or None when the frame has nothing to write: no id, or a blank text,
-          or an answer whose asker is not this persona
+          or an answer `socket_admission.takes_live_answer` passes over (one that names another asker; one that names none is
+          taken, the socket it arrived on being the evidence: row 239, ruling 2)
         - `message` of a peer (`direction` `ai_to_ai`): kind `dm`, the sender's name and identifier, message and thread; any other
           `message`: kind `voice` on channel `web`, urgent for priority `urgent` or a text that begins `!`, the text verbatim
         - `answer`: kind `answer`, the notification's id and the answer; the question's text is not in the live frame and is
@@ -65,8 +68,8 @@ def build_message_from_frame( kind, event_data, persona_id, now ):
     """
     if kind == "answer":
         data = read_answer_data( event_data )
-        identifier, answer = data.get( "notification_id" ), data.get( "response_value" )
-        if data.get( "job_id" ) != persona_id or not isinstance( identifier, str ) or not identifier or answer is None: return None
+        if not takes_live_answer( data, persona_id ): return None
+        identifier, answer = data[ "notification_id" ], data[ "response_value" ]
         if isinstance( answer, dict ): answer = answer.get( "value", answer )
         stamp = data.get( "timestamp" )
         try:
