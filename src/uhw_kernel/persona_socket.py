@@ -22,7 +22,7 @@ import asyncio
 import contextlib
 import random
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from uhw_kernel.card_post import KEY_HEADER
 from uhw_kernel.events import InboundMessage
@@ -51,11 +51,12 @@ class SocketCollaborators:
     post_card( card, *, persona_id, level, word )   one card to the human
     get_inbox( persona_id )   the persona's `Inbox` as it is now, or None when it has no session
     deliver( persona_id, event_type, event_data )   awaitable: the frame's hand-off (`PersonaHost.deliver_frame`)
+    deliver_pulled( persona_id, message )   awaitable: a caught-up message through the host's own delivery, as a live one goes (María, 2026-12-04)
     send                  awaitable( address, headers, method, timeout_seconds, body=None ) -> ( status, reply ); the shared sender's
     clock                 a monotonic clock: `time.monotonic()`; sleep awaitable( seconds ); both for tests
     """
     url              : str
-    key              : str
+    key              : str = field( repr=False )                # the fleet key: never in a repr, a traceback or an assertion's explanation
     timeout_seconds  : int
     section          : str
     read_credentials : object
@@ -64,6 +65,7 @@ class SocketCollaborators:
     post_card        : object
     get_inbox        : object
     deliver          : object
+    deliver_pulled   : object
     send             : object = send_request_in_thread
     clock            : object = time.monotonic
     sleep            : object = asyncio.sleep
@@ -101,7 +103,7 @@ class PersonaSocket( BaseWebSocketListener ):
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: cannot write {kind}: {type( problem ).__name__}" )
 
-    async def _on_sign_in_refused( self, http_status ):
+    async def _handle_sign_in_refusal( self, http_status ):
         """Ensures: one `socket.sign_in_refused` and one card to the human (priority high, type alert); the card holds no address."""
         self.write_socket_record( "socket.sign_in_refused", http_status=http_status )
         try:
@@ -165,19 +167,43 @@ class PersonaSocket( BaseWebSocketListener ):
         Ensures:
             - the answers owed to this persona's voice name are fetched a page at a time and its own taken; the direct messages are asked
               for once unless the ledger holds no cursor; the two requests run together, each retried until it answers
-            - both lists go to `Inbox.catch_up`; then one `socket.caught_up { answers, direct_messages, queued, cut }`
+            - each caught-up message goes through the host's delivery as a live one does (it wakes an idle persona, or queues behind a busy
+              turn; the ledger stops a duplicate), the answers first; then one `socket.caught_up { answers, direct_messages, queued, cut }`
+              where `queued` counts the messages that were new
             - a fault outside the requests is logged by its class's name and ends the catch-up; nothing is raised
         """
         try:
             inbox = self.collab.get_inbox( self.persona_id )
-            if inbox is None: return
+            if inbox is None:                                              # the session is being replaced: this connect's catch-up waits for the next
+                self.write_socket_record( "socket.catch_up_failed", pull="answers", http_status=None, attempt=1 )
+                return
             ( answers, ( direct_messages, cut ) ) = await asyncio.gather( self.pull_answers( inbox ), self.pull_direct_messages( inbox ) )
-            queued = inbox.catch_up( lambda since: answers, lambda since: direct_messages )
+            if inbox.ledger.dm_cursor is None: inbox.ledger.seed_dm_cursor()       # what `Inbox.catch_up` does first: nothing older is surfaced
+            queued = await self.deliver_caught_up( inbox, answers + direct_messages )
             self.write_socket_record( "socket.caught_up", answers=len( answers ), direct_messages=len( direct_messages ), queued=queued, cut=cut )
         except asyncio.CancelledError:
             raise
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: catch-up failed: {type( problem ).__name__}" )
+
+    async def deliver_caught_up( self, inbox, messages ):
+        """
+        Ensures:
+            - each message the inbox has not seen and does not hold is handed to `deliver_pulled`; one that fails is logged by its class's
+              name and the rest still go
+            - returns how many were new
+        """
+        new = 0
+        for message in messages:
+            if inbox.ledger.has_seen( message.notification_id ) or any( held.notification_id == message.notification_id for held in inbox.queue ):
+                with contextlib.suppress( Exception ): inbox.write_record( "inbox.duplicate", { "notification_id": message.notification_id, "via": "pull" } )
+                continue
+            new += 1
+            try:
+                await self.collab.deliver_pulled( self.persona_id, message )
+            except Exception as problem:
+                self._log( f"{self.LOG_PREFIX} {self.persona_id}: a caught-up message was not delivered: {type( problem ).__name__}" )
+        return new
 
     async def ask( self, pull, build_request, read ):
         """

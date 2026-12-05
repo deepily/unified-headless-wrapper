@@ -19,7 +19,7 @@ The copy differs from the original in four ways, and in what the fourth makes ne
      coroutine: the original's `requests.post` waits on the event loop's thread. What follows from it: the listener holds no
      address or password (the original keeps both as fields); it is given `read_credentials`, which reads the file at each sign-in
      (row 210, part 2), `send`, the sender bound to the key and the time limit, and `gate`, the kernel's one `SignInGate`
-     (part 5); a refusal is told once to `_on_sign_in_refused`, a hook that does nothing here
+     (part 5); a refusal is told once to `_handle_sign_in_refusal`, a hook that does nothing here
 
 Renamed under the project's naming rule (old beside new): `_ws` -> `_socket`; `_next_delay` -> `_get_next_delay`; the locals `ws`,
 `jwt_token`, `uri`, `auth_msg`, `e` -> `socket`, `access_token`, `address`, `auth_message`, `problem`.
@@ -121,7 +121,7 @@ class BaseWebSocketListener:
         """
         pass
 
-    async def _on_sign_in_refused( self, http_status ):
+    async def _handle_sign_in_refusal( self, http_status ):
         """Hook fired once for a run of refusals, when `gate` closes (row 210, part 5). The default does nothing."""
         pass
 
@@ -213,7 +213,7 @@ class BaseWebSocketListener:
         Ensures:
             - returns the token string when Lupin accepts the sign-in
             - returns None when the gate is closed (nothing is sent), the file cannot give a sign-in, or Lupin does not accept it;
-              a refusal (401, 403, 429) closes the gate and is told once to `_on_sign_in_refused`
+              a refusal (401, 403, 429) closes the gate and is told once to `_handle_sign_in_refusal`
             - no line printed or sentence formed holds the address, the password or the token: a status at most
         """
         if not self.gate.may_try(): return None
@@ -228,7 +228,7 @@ class BaseWebSocketListener:
         token   = tokens.get( "access_token" ) if isinstance( tokens, dict ) else None
         token   = token if isinstance( token, str ) and token else None
         outcome = classify_sign_in_answer( status, token is not None )
-        if self.gate.note_answer( outcome, status ): await self._on_sign_in_refused( status )
+        if self.gate.note_answer( outcome, status ): await self._handle_sign_in_refusal( status )
         if outcome == ACCEPTED: return token
         print( f"{self.LOG_PREFIX} Login failed: {status}" )
         return None

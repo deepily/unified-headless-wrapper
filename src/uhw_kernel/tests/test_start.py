@@ -136,7 +136,7 @@ def test_credential_2_the_start_names_the_credential_checks_and_leaves_the_crede
         before = [ describe_credential_path( path ) for path in paths ]
         main( root[ "environment" ], root[ "home" ], bind=lambda budget: False, **build_account_arguments(), **build_check_arguments() )
         started = json.loads( next( ( Path( root[ "home" ] ) / ".lupin/kernel/log" ).glob( "*.jsonl" ) ).read_text().splitlines()[ -1 ] )
-        assert started[ "kind" ] == "kernel.started" and { "credential.owner_section", "credential.approver_map", "credential.modes" } <= set( started[ "data" ][ "invariants" ] )
+        assert started[ "kind" ] == "kernel.started" and { "credential.owner_section", "credential.approver_map", "credential.modes", "credential.sign_in" } <= set( started[ "data" ][ "invariants" ] )
         assert before == [ describe_credential_path( path ) for path in paths ]
 
 
