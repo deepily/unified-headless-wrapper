@@ -32,17 +32,17 @@ UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 UNIT="${UNIT_DIR}/${UNIT_NAME}"
 
 # One sentence on standard error and a failure when the interpreter cannot import a package the kernel needs, or holds a websockets
-# older than 15.0.1 (row 217). The probe is isolated (-I: no current folder, no PYTHON* variables) and run from `/`, so that a file
-# named for a package in the operator's folder is never imported, and never run, by the check.
+# older than 15.0.1 (row 217). The probe is run from `/`, so that a file named for a package in the operator's folder is never imported,
+# and never run, by the check; `-E` drops the PYTHON* variables and leaves the user site, which the unit's interpreter uses too.
 check_interpreter() {
     local python="$1" module
     for module in fastapi websockets; do
-        if ! ( cd / && "${python}" -I -c "import ${module}" ) >/dev/null 2>&1; then
+        if ! ( cd / && "${python}" -E -c "import ${module}" ) >/dev/null 2>&1; then
             echo "ERROR: ${python} cannot import ${module}: install requirements.txt into it, or give the interpreter that has them as the second argument" >&2
             return 1
         fi
     done
-    if ! ( cd / && "${python}" -I -c 'import re, sys, websockets; sys.exit( 0 if tuple( int( part ) for part in re.findall( r"[0-9]+", websockets.__version__ )[ :3 ] ) >= ( 15, 0, 1 ) else 1 )' ) >/dev/null 2>&1; then
+    if ! ( cd / && "${python}" -E -c 'import re, sys, websockets; sys.exit( 0 if tuple( int( part ) for part in re.findall( r"[0-9]+", websockets.__version__ )[ :3 ] ) >= ( 15, 0, 1 ) else 1 )' ) >/dev/null 2>&1; then
         echo "ERROR: ${python} holds a websockets older than 15.0.1: install requirements.txt into it, or give the interpreter that has it as the second argument" >&2
         return 1
     fi
