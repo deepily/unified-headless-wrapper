@@ -8,6 +8,9 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 So Inbox-7's reconnect clause passes on the test VM, and stage 2 (phase 4 through Kernel-3 and Kernel-4) owes nothing more of the builder. **Phase 4 itself is not finished:** Kernel-7's eleven tests are the rest of it (the stage 2 plan, "Later stages"), and no plan for them exists yet; that plan is planning's to write and review. Also open, planning's (row 249, the owed route's `created_at`; row 250, the catch-up after a wake; row 251, a row left provisioning). **Renamed.** None. **Gates.** None new: Kernel-4 as in the entry below.
 
+### Owed to planning
+1. **The plan for what remains: Kernel-5 to Kernel-8** (Kernel-7 the rest of phase 4, Kernel-6 phase 5, Kernel-5 and Kernel-8 phase 6), as stages for the cascaded review. Rick, 2026-12-05, about 20:35: their planning is not finished. **The builder is stopped** until a reviewed plan for the next stage lands; nothing is built meanwhile.
+
 ## 2026-12-05 15:12 · Row 239 built; Kernel-4's acceptance tests pass on the test VM
 
 **Planning's `5f65338` (row 239) and `914b0c7` (row 240) merged**; the note of row 246 reached me as a direct message and was answered over the bridge (`agy-00000001`). Built at `09e8bfe` by me and reviewed by a reviewer seat (Sam), four rounds (`io/tmp/2026.12.05-review-09e8bfe.md`): his findings are fixed at `7e45f43` (a skipped catch-up), `b96d1c8` (the wake lock, bug row `199a1ca0`, and two small gaps) and `894725c` (a respin queued behind a dismissal leaves the row closed); the last round found no defect.
