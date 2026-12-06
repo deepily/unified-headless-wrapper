@@ -6,7 +6,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 **Run once at `894725c`** on Rick's word (log `io/tmp/maria-testvm-reconnect-894725c.log`): **1 passed**, 26 s. The guard found port 8000 idle at once (`waited_seconds` 0), restarted `lupin-rest-test` at 20:18:56 US East Coast, and `judge_restart` counted the run as its own (`counted` true, no cause): the container's start time moved to just after the command, its creation time and the deploy stamp did not. The persona's socket wrote `socket.dropped` and then `socket.connected` with **`down_seconds` 17.7**. Lupin's own idle check answered 2 just after the restart and 0 at the end. **Port 8000 restarted once**, at that moment, by this test.
 
-So Inbox-7's reconnect clause passes on the test VM, and nothing of phase 4's inbound section is still owed by the builder; what stays open is planning's (row 249, the owed route's `created_at`; row 250, the catch-up after a wake; row 251, a row left provisioning). **Renamed.** None. **Gates.** None new: Kernel-4 as in the entry below.
+So Inbox-7's reconnect clause passes on the test VM, and stage 2 (phase 4 through Kernel-3 and Kernel-4) owes nothing more of the builder. **Phase 4 itself is not finished:** Kernel-7's eleven tests are the rest of it (the stage 2 plan, "Later stages"), and no plan for them exists yet; that plan is planning's to write and review. Also open, planning's (row 249, the owed route's `created_at`; row 250, the catch-up after a wake; row 251, a row left provisioning). **Renamed.** None. **Gates.** None new: Kernel-4 as in the entry below.
 
 ## 2026-12-05 15:12 · Row 239 built; Kernel-4's acceptance tests pass on the test VM
 
