@@ -41,8 +41,9 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 **31 of 115 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 249: a kernel persona's question gets its voice name in Lupin at the Move clock, by the roster reader already ruled, and a new test, Inbox-9, proves it in Phase 2; the owed route's expected failure is counted with Phase 2 and no longer stands beside Kernel-4; every time in the kernel is local time in `app timezone` through one clock module, `kernel_clock.py`, and a time with no offset is local time, never UTC; six decisions for six. **Kernel-4's acceptance tests pass on the test VM** by the builder's entry of 2026-12-05 15:12 (row 239 built at `894725c`: 31 passed, 1 skipped, 1 expected failure).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (12 of 25 left)**
+**Owed to the builder now (13 of 26 left)**
 
+- [ ] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
@@ -177,11 +178,10 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 **Before Kernel-8 (nothing owed)**
 
-**The cascaded review of the plan, a stage at a time (2 of 4 left)**
+**The cascaded review of the plan, a stage at a time (1 of 3 left)**
 
 - [x] **Row 178** · a session, then Rick · write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it
 - [x] **Row 117** · Rick · run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows
-- [ ] **Row 181** · a session, then Rick · write the next stage's draft plan (phases 4 to 7, Kernel-3 onward) in the shape of the first, with the seven tests the first stage left to later phases
 - [ ] **Row 213** · Rick, then a session · say who corrects a reviewed plan (the builder's loader forbids it `src/rnd/`), and correct the first stage's: its count, its table, the sampler's connection
 
 <!-- countdown:end -->
