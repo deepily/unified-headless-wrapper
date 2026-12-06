@@ -15,6 +15,7 @@ container are never read and never touched.
 """
 import json
 import time
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -25,6 +26,7 @@ from uhw_kernel.tests.test_kernel_testvm import read_records, spawn_the_chief_of
 
 pytestmark = pytest.mark.testvm
 
+ZONE              = ZoneInfo( "America/New_York" )
 SOCKET_SECONDS    = 60       # a socket is accepted this long after the persona's start
 RECONNECT_SECONDS = 180      # a socket is back this long after the restart command returns (row 211's probe reads the real bound)
 
@@ -56,7 +58,7 @@ def test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_wit
     readings = []
     try:
         assert wait_for( lambda: find_records( log_dir, "socket.connected" ), SOCKET_SECONDS ), "the persona's socket was never accepted"
-        ask                      = support.build_asker( run, support.read_text_of, support.get_utc_now, readings )
+        ask                      = support.build_asker( run, support.read_text_of, support.get_utc_now, ZONE, readings )
         clear, holds, waited     = guard.wait_until_clear( ask, time.sleep )
         if not clear: pytest.skip( f"not run: no clear answer in {waited} seconds: " + "; ".join( holds ) )
         clearance                = support.grant_clearance( readings[ -1 ] )          # the rule itself, called on the last asking's own readings
@@ -65,10 +67,10 @@ def test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_wit
         commanded                = support.get_utc_now()
         code                     = support.restart_the_server( run, clearance )                 # at the first clear answer, with nothing between
         assert code == 0, f"`docker restart` ended with {code}"
-        after_restart            = support.take_reading( run, support.read_text_of, support.get_utc_now )
+        after_restart            = support.take_reading( run, support.read_text_of, support.get_utc_now, ZONE )
         wait_for_health()
         reconnected              = wait_for( lambda: len( find_records( log_dir, "socket.connected" ) ) >= 2, RECONNECT_SECONDS )
-        at_end                   = support.take_reading( run, support.read_text_of, support.get_utc_now )
+        at_end                   = support.take_reading( run, support.read_text_of, support.get_utc_now, ZONE )
         counted, cause, started  = guard.judge_restart( before, support.to_reading( after_restart ), support.to_reading( at_end ), commanded )
         print( json.dumps( { "restart_guard": { "before": format_reading( readings[ -1 ] ), "after_restart": format_reading( after_restart ), "at_end": format_reading( at_end ),
                                                 "commanded": commanded.isoformat(), "counted": counted, "cause": cause,

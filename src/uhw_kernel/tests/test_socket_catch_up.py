@@ -1,11 +1,13 @@
 import unittest
 from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
 
 from uhw_kernel.socket_catch_up import ( ALERT, ANSWERS_LIMIT, DIRECT_MESSAGES_LIMIT, INFO, NOTICE, SOCKET_FIELDS, build_acknowledgement_request,
                               build_answer_message, build_answers_request, build_direct_message, build_direct_messages_request,
                               build_socket_record, get_next_cursor, get_retry_wait, get_socket_level, is_acknowledged,
                               read_answers, read_direct_messages, takes_answer )
 
+EAST = ZoneInfo( "America/New_York" )
 URL, KEY, PERSONA, OTHER = "http://localhost:8000/", "not-a-real-key", "a1b2c3d4", "0f0f0f0f"
 ASK = "3f2a9c1e-0000-4000-8000-000000000001"
 
@@ -101,18 +103,20 @@ class AnswersOwed( unittest.TestCase ):
         self.assertFalse( takes_answer( "yes", PERSONA ) )
 
     def test_the_message_holds_the_question_the_answer_and_lupins_time( self ):
-        message = build_answer_message( make_answer(), PERSONA )
+        message = build_answer_message( make_answer(), PERSONA, EAST )
         self.assertEqual( ( message[ "kind" ], message[ "notification_id" ], message[ "question" ], message[ "text" ] ), ( "answer", ASK, "Delete the stale worktrees?", "yes" ) )
         self.assertEqual( ( message[ "ticket_id" ], message[ "answered_by" ], message[ "urgent" ], message[ "channel" ] ), ( "ask-3f2a9c1e", "human", False, None ) )
         self.assertEqual( message[ "received_at" ], 1793988185.0 )          # 2026-11-06 18:03:05 UTC
         self.assertEqual( message[ "raw" ][ "from_earlier_session" ], False )
 
     def test_an_answer_that_is_not_text_is_made_text( self ):
-        self.assertEqual( build_answer_message( make_answer( response_value=True ), PERSONA )[ "text" ], "True" )
+        self.assertEqual( build_answer_message( make_answer( response_value=True ), PERSONA, EAST )[ "text" ], "True" )
 
-    def test_a_time_without_an_offset_is_read_as_utc( self ):
-        self.assertEqual( build_answer_message( make_answer( responded_at="2026-11-06T18:03:05" ), PERSONA )[ "received_at" ],
-                          build_answer_message( make_answer(), PERSONA )[ "received_at" ] )
+    def test_a_time_without_an_offset_is_read_as_local_time( self ):
+        self.assertEqual( build_answer_message( make_answer( responded_at="2026-11-06T13:03:05" ), PERSONA, EAST )[ "received_at" ],
+                          build_answer_message( make_answer(), PERSONA, EAST )[ "received_at" ] )
+        self.assertNotEqual( build_answer_message( make_answer( responded_at="2026-11-06T18:03:05" ), PERSONA, EAST )[ "received_at" ],
+                             build_answer_message( make_answer(), PERSONA, EAST )[ "received_at" ] )
 
     def test_a_full_page_gives_the_next_cursor_and_a_short_one_none( self ):
         page = [ make_answer( asker=OTHER, responded_at=f"2026-11-06T13:{minute % 60:02d}:00-05:00" ) for minute in range( ANSWERS_LIMIT ) ]
@@ -142,31 +146,31 @@ class DirectMessages( unittest.TestCase ):
         with self.assertRaises( ValueError ): build_direct_messages_request( URL, PERSONA, None, KEY )
 
     def test_the_messages_come_back_oldest_first( self ):
-        items, cut = read_direct_messages( 200, { "count": 3, "messages": [ make_direct_message( 3 ), make_direct_message( 2 ), make_direct_message( 1 ) ] }, PERSONA )
+        items, cut = read_direct_messages( 200, { "count": 3, "messages": [ make_direct_message( 3 ), make_direct_message( 2 ), make_direct_message( 1 ) ] }, PERSONA, EAST )
         self.assertEqual( ( [ item[ "body" ] for item in items ], cut ), ( [ "message 1", "message 2", "message 3" ], False ) )
 
     def test_a_message_for_another_persona_or_without_a_body_is_left_out( self ):
-        items, cut = read_direct_messages( 200, { "messages": [ make_direct_message( 1, to=OTHER ), make_direct_message( 2, body="" ), make_direct_message( 3 ), "x" ] }, PERSONA )
+        items, cut = read_direct_messages( 200, { "messages": [ make_direct_message( 1, to=OTHER ), make_direct_message( 2, body="" ), make_direct_message( 3 ), "x" ] }, PERSONA, EAST )
         self.assertEqual( [ item[ "body" ] for item in items ], [ "message 3" ] )
 
     def test_a_full_list_is_cut( self ):
         full = [ make_direct_message( number ) for number in range( DIRECT_MESSAGES_LIMIT, 0, -1 ) ]
-        self.assertTrue( read_direct_messages( 200, { "messages": full }, PERSONA )[ 1 ] )
-        self.assertFalse( read_direct_messages( 200, { "messages": full[ 1: ] }, PERSONA )[ 1 ] )
+        self.assertTrue( read_direct_messages( 200, { "messages": full }, PERSONA, EAST )[ 1 ] )
+        self.assertFalse( read_direct_messages( 200, { "messages": full[ 1: ] }, PERSONA, EAST )[ 1 ] )
 
     def test_a_failed_request_is_none_and_an_empty_list_is_not( self ):
         for status, reply in ( ( None, None ), ( 400, { "detail": "x" } ), ( 200, None ), ( 200, { "messages": None } ) ):
-            self.assertIsNone( read_direct_messages( status, reply, PERSONA ) )
-        self.assertEqual( read_direct_messages( 200, { "messages": [] }, PERSONA ), ( [], False ) )
+            self.assertIsNone( read_direct_messages( status, reply, PERSONA, EAST ) )
+        self.assertEqual( read_direct_messages( 200, { "messages": [] }, PERSONA, EAST ), ( [], False ) )
 
     def test_the_message_holds_its_sender_and_its_thread( self ):
-        message = build_direct_message( make_direct_message( 1 ), PERSONA )
+        message = build_direct_message( make_direct_message( 1 ), PERSONA, EAST )
         self.assertEqual( ( message[ "kind" ], message[ "text" ], message[ "sender_name" ], message[ "sender_persona_id" ], message[ "thread_id" ] ),
                           ( "dm", "message 1", "sam", OTHER, "9c1d4b77" ) )
         self.assertEqual( message[ "notification_id" ], message[ "message_id" ] )
 
     def test_a_sender_without_an_identifier_has_none( self ):
-        self.assertIsNone( build_direct_message( make_direct_message( 1, sender_id="human" ), PERSONA )[ "sender_persona_id" ] )
+        self.assertIsNone( build_direct_message( make_direct_message( 1, sender_id="human" ), PERSONA, EAST )[ "sender_persona_id" ] )
 
 
 class Retry( unittest.TestCase ):

@@ -44,35 +44,35 @@ def read_idle_exit_code( run, lupin_root=LUPIN_CHECKOUT ):
     return run( argv, environment, folder, guard.IDLE_CHECK_TIMEOUT_SECONDS )[ 0 ]
 
 
-def read_container( run ):
-    """Ensures: ( created, started ) as aware datetimes from `docker inspect`, or ( None, None ) when it fails or reads badly."""
+def read_container( run, zone ):
+    """Requires: zone is the application's ZoneInfo. Ensures: ( created, started ) as aware datetimes from `docker inspect`, or ( None, None ) when it fails or reads badly."""
     code, output = run( guard.build_container_reading_command(), None, None, COMMAND_SECONDS )
     if code != 0: return None, None
     try:
-        return guard.parse_container_reading( output )
+        return guard.parse_container_reading( output, zone )
     except ValueError:
         return None, None
 
 
-def read_stamp( read_text, lupin_root=LUPIN_CHECKOUT ):
-    """Ensures: ( the stamp's line, its time ) or ( None, None ) when the file cannot be read or the line is not a stamp."""
+def read_stamp( read_text, zone, lupin_root=LUPIN_CHECKOUT ):
+    """Requires: zone is the application's ZoneInfo. Ensures: ( the stamp's line, its time ) or ( None, None ) when the file cannot be read or the line is not a stamp."""
     try:
         line = read_text( f"{lupin_root}/{guard.DEPLOY_STAMP_NAME}" ).strip().splitlines()[ 0 ]
-        return line, guard.parse_stamp( line )[ 1 ]
+        return line, guard.parse_stamp( line, zone )[ 1 ]
     except ( OSError, IndexError, ValueError ):
         return None, None
 
 
-def take_reading( run, read_text, clock, lupin_root=LUPIN_CHECKOUT ):
+def take_reading( run, read_text, clock, zone, lupin_root=LUPIN_CHECKOUT ):
     """
     Requires:
-        - clock() returns the moment as an aware datetime
+        - clock() returns the moment as an aware datetime; zone is the application's ZoneInfo
 
     Ensures:
         - returns a dict: `idle_exit_code`, `created`, `started`, `stamp_line`, `stamped`, `now`; each is None when it could not be read
     """
-    created, started = read_container( run )
-    line, stamped    = read_stamp( read_text, lupin_root )
+    created, started = read_container( run, zone )
+    line, stamped    = read_stamp( read_text, zone, lupin_root )
     return { "idle_exit_code": read_idle_exit_code( run, lupin_root ), "created": created, "started": started, "stamp_line": line,
              "stamped": stamped, "now": clock() }
 
@@ -82,14 +82,14 @@ def list_holds_of( reading ):
     return guard.list_holds( reading[ "idle_exit_code" ], reading[ "stamped" ], reading[ "started" ], reading[ "now" ] )
 
 
-def build_asker( run, read_text, clock, readings, lupin_root=LUPIN_CHECKOUT ):
+def build_asker( run, read_text, clock, zone, readings, lupin_root=LUPIN_CHECKOUT ):
     """
     Ensures:
         - returns `ask()` for `restart_guard.wait_until_clear`: it takes every reading afresh, appends it to `readings` (the last is the
           one taken with the guard's last asking) and returns the holds
     """
     def ask():
-        reading = take_reading( run, read_text, clock, lupin_root )
+        reading = take_reading( run, read_text, clock, zone, lupin_root )
         readings.append( reading )
         return list_holds_of( reading )
     return ask

@@ -1,10 +1,12 @@
 """Tests of restart_guard.py (row 220 of \"Outstanding actions\"), copied from the Phase 1 spec's amendment of 2026-12-04."""
 import datetime
 import unittest
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import restart_guard as guard
 
-UTC = datetime.timezone.utc
+UTC  = datetime.timezone.utc
+ZONE = ZoneInfo( "America/New_York" )
 
 
 def at( seconds ):
@@ -39,7 +41,7 @@ class Asking( unittest.TestCase ):
 class Readings( unittest.TestCase ):
 
     def test_the_stamp_is_read_as_commit_and_time( self ):
-        commit, stamped = guard.parse_stamp( STAMP_LINE )
+        commit, stamped = guard.parse_stamp( STAMP_LINE, ZONE )
         self.assertEqual( commit, "70020141c3d5a09b62a4c913aa3568a1003c58a8" )
         self.assertEqual( stamped, at( 0 ) )
 
@@ -47,15 +49,15 @@ class Readings( unittest.TestCase ):
         for line in ( "", "70020141c3 2026-12-05T00:01:05Z x", "70020141c3d5a09b62a4c913aa3568a1003c58a8",
                       "70020141c3d5a09b62a4c913aa3568a1003c58a8 yesterday x",
                       "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05 x" ):
-            with self.assertRaises( ValueError, msg=line ): guard.parse_stamp( line )
+            with self.assertRaises( ValueError, msg=line ): guard.parse_stamp( line, ZONE )
 
     def test_dockers_nanoseconds_are_read( self ):
-        created, started = guard.parse_container_reading( "2026-12-05T00:02:29.873515265Z 2026-12-05T00:02:31.243880321Z" )
+        created, started = guard.parse_container_reading( "2026-12-05T00:02:29.873515265Z 2026-12-05T00:02:31.243880321Z", ZONE )
         self.assertEqual( started.replace( microsecond=0 ), at( 86 ) )
         self.assertLess( created, started )
 
     def test_a_container_line_with_one_instant_is_refused( self ):
-        with self.assertRaises( ValueError ): guard.parse_container_reading( "2026-12-05T00:02:29Z" )
+        with self.assertRaises( ValueError ): guard.parse_container_reading( "2026-12-05T00:02:29Z", ZONE )
 
     def test_the_restart_keeps_the_container( self ):
         self.assertEqual( guard.build_restart_command(), [ "docker", "restart", "lupin-rest-test" ] )

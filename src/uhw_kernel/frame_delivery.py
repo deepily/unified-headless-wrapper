@@ -17,9 +17,10 @@ next connect's catch-up pulls what the ledger does not hold.
 import sys
 
 from uhw_kernel.events import InboundMessage
+from uhw_kernel.kernel_clock import read_seconds
 from uhw_kernel.lupin_sender import send_request_in_thread
 from uhw_kernel.socket_admission import takes_live_answer
-from uhw_kernel.socket_catch_up import build_acknowledgement_request, is_acknowledged, read_seconds
+from uhw_kernel.socket_catch_up import build_acknowledgement_request, is_acknowledged
 from uhw_kernel.socket_frames import read_frame_kind
 
 LIVE_CHANNEL         = "web"
@@ -51,11 +52,12 @@ def read_answer_data( event_data ):
     return data
 
 
-def build_message_from_frame( kind, event_data, persona_id, now ):
+def build_message_from_frame( kind, event_data, persona_id, now, zone ):
     """
     Requires:
         - kind is what `read_frame_kind` returned for the frame: `message` or `answer` (the others have no message)
         - persona_id is the persona whose socket the frame arrived on
+        - zone is the application's ZoneInfo: a time of Lupin's with no offset is local time there
 
     Ensures:
         - returns the keyword arguments of `InboundMessage`, or None when the frame has nothing to write: no id, or a blank text,
@@ -73,7 +75,7 @@ def build_message_from_frame( kind, event_data, persona_id, now ):
         if isinstance( answer, dict ): answer = answer.get( "value", answer )
         stamp = data.get( "timestamp" )
         try:
-            received = read_seconds( stamp ) if isinstance( stamp, str ) and stamp else now
+            received = read_seconds( stamp, zone ) if isinstance( stamp, str ) and stamp else now
         except ValueError:
             received = now
         return { "persona_id": persona_id, "notification_id": identifier, "kind": "answer", "channel": None,
@@ -113,7 +115,7 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         if kind is None: return None
         if kind in KINDS_WITHOUT_TURN: return kind
         if kind == "answer" and not isinstance( event_data, dict ): return None
-        fields = build_message_from_frame( kind, event_data, persona_id, host.clock.time() )
+        fields = build_message_from_frame( kind, event_data, persona_id, host.clock.time(), host.get_zone() )
         if fields is None: return None
         await host.deliver( host.registry.get_row( persona_id ), InboundMessage( **fields ) )
         return kind

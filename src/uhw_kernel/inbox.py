@@ -18,6 +18,8 @@ import re
 import time
 from datetime import datetime
 
+from uhw_kernel.kernel_clock import format_time, read_seconds
+
 LEDGER_CAPACITY = 500
 KINDS           = ( "voice", "dm", "answer", "kernel", "broadcast" )
 # A line that would parse as a header (Section 3.1, "body": lines that would parse as a header are indented). Section 3.3
@@ -52,12 +54,12 @@ def format_clock( seconds, zone, with_date ):
 
 def format_cursor( seconds, zone ):
     """Requires: zone is the application's ZoneInfo. Ensures: the ledger's cursor form, that zone's time with its offset, to the second (`2026-11-06T13:03:05-05:00`)."""
-    return datetime.fromtimestamp( seconds, zone ).isoformat( timespec="seconds" )
+    return format_time( seconds, zone )
 
 
-def parse_cursor( text ):
-    """Ensures: seconds since the epoch for a cursor in any ISO 8601 form with an offset; a `Z` is read as UTC."""
-    return datetime.fromisoformat( text.replace( "Z", "+00:00" ) ).timestamp()
+def parse_cursor( text, zone ):
+    """Requires: zone is the application's ZoneInfo. Ensures: seconds since the epoch for a cursor in any ISO 8601 form; with no offset it is local time in that zone; a `Z` is read as UTC."""
+    return read_seconds( text, zone )
 
 
 def build_header( message, now, zone ):
@@ -166,7 +168,7 @@ class Ledger:
 
     def advance_cursor( self, cursor, seconds ):
         """Ensures: the later of the cursor and the instant, as a cursor string."""
-        if cursor is not None and parse_cursor( cursor ) >= int( seconds ): return cursor
+        if cursor is not None and parse_cursor( cursor, self.zone ) >= int( seconds ): return cursor
         return format_cursor( seconds, self.zone )
 
     def seed_dm_cursor( self ):

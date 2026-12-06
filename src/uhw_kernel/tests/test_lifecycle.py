@@ -338,10 +338,10 @@ def test_the_default_table_is_the_five_jobs_at_their_cadences_in_the_application
 
 def test_the_last_run_table_round_trips_with_offsets_and_a_missing_file_is_a_first_run( tmp_path ):
     path = str( tmp_path / "kernel" / "jobs.json" )
-    assert read_last_run( path ) == {}
+    assert read_last_run( path, NEW_YORK ) == {}
     table = { "memento.verify": at( "2026-11-10 03:31:00" ), "log.sweep": datetime( 2026, 11, 10, 9, 0, tzinfo=timezone.utc ) }
     write_last_run( path, table )
-    assert read_last_run( path ) == table
+    assert read_last_run( path, NEW_YORK ) == table
     assert json.load( open( path ) )[ "memento.verify" ] == "2026-11-10T03:31:00-05:00"
     assert os.listdir( os.path.dirname( path ) ) == [ "jobs.json" ]
 
@@ -350,7 +350,7 @@ def test_the_last_run_table_round_trips_with_offsets_and_a_missing_file_is_a_fir
 def test_a_corrupt_last_run_table_is_refused_not_read_as_a_first_run( tmp_path, content ):
     path = tmp_path / "jobs.json"
     path.write_text( content )
-    with pytest.raises( ValueError ): read_last_run( str( path ) )
+    with pytest.raises( ValueError ): read_last_run( str( path ), NEW_YORK )
 
 
 def test_a_kernel_down_for_twelve_days_runs_each_due_job_once_from_the_persisted_table( tmp_path ):
@@ -359,9 +359,9 @@ def test_a_kernel_down_for_twelve_days_runs_each_due_job_once_from_the_persisted
     ran    = []
     names  = [ "memento.verify", "archive.sweep", "log.sweep", "tree.sweep", "usage.rollup" ]
     jobs   = build_default_jobs( NEW_YORK, { name: ( lambda now, name=name: ran.append( name ) or {} ) for name in names }, True, True )
-    scheduler = Scheduler( jobs, read_last_run( path ), save_last_run=lambda table: write_last_run( path, table ) )
+    scheduler = Scheduler( jobs, read_last_run( path, NEW_YORK ), save_last_run=lambda table: write_last_run( path, table ) )
     now    = at( "2026-11-10 05:00:00" )
     assert sorted( scheduler.tick( now ) ) == sorted( names )
     assert sorted( ran ) == sorted( names )
     assert scheduler.tick( now + timedelta( seconds=30 ) ) == {}
-    assert read_last_run( path )[ "archive.sweep" ] == now
+    assert read_last_run( path, NEW_YORK )[ "archive.sweep" ] == now

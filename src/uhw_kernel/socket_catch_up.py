@@ -20,8 +20,9 @@ logic (the first-run rules, the duplicate check) is `Inbox.catch_up`, built in t
   get_next_cursor                  the cursor of the next page of answers, or None when the page was the last
   get_retry_wait                   the wait before a failed request is asked again: the reconnect schedule's own
 """
-from datetime import datetime
 from urllib.parse import urlencode
+
+from uhw_kernel.kernel_clock import read_seconds
 
 KEY_HEADER            = "X-API-Key"
 ANSWERS_PATH          = "/api/notifications/answers-owed"
@@ -89,13 +90,6 @@ def build_socket_record( kind, **fields ):
 
 # ---------------------------------------------------------------- answers owed
 
-def read_seconds( text ):
-    """Ensures: seconds since the epoch for an ISO 8601 time; a time with no offset is read as UTC, as Lupin writes it; a `Z` is UTC."""
-    moment = datetime.fromisoformat( text.replace( "Z", "+00:00" ) )
-    if moment.tzinfo is None: moment = datetime.fromisoformat( text + "+00:00" )
-    return moment.timestamp()
-
-
 def build_answers_request( lupin_url, voice_name, persona_id, since, key ):
     """
     Requires:
@@ -138,10 +132,10 @@ def takes_answer( item, persona_id ):
     return all( isinstance( item.get( name ), str ) and item[ name ] for name in ( "id", "question", "responded_at" ) ) and item.get( "response_value" ) is not None
 
 
-def build_answer_message( item, persona_id ):
+def build_answer_message( item, persona_id, zone ):
     """
     Requires:
-        - takes_answer( item, persona_id )
+        - takes_answer( item, persona_id ); zone is the application's ZoneInfo (a time with no offset is local time there)
 
     Ensures:
         - returns the keyword arguments of `InboundMessage`: kind `answer`, the notification's id (the id the ledger keeps and the
@@ -152,7 +146,7 @@ def build_answer_message( item, persona_id ):
     answer = item[ "response_value" ]
     return { "persona_id": persona_id, "notification_id": item[ "id" ], "kind": "answer", "channel": None,
              "text": answer if isinstance( answer, str ) else str( answer ), "urgent": False,
-             "received_at": read_seconds( item[ "responded_at" ] ), "ticket_id": f"ask-{item[ 'id' ][ :8 ]}",
+             "received_at": read_seconds( item[ "responded_at" ], zone ), "ticket_id": f"ask-{item[ 'id' ][ :8 ]}",
              "answered_by": "human", "question": item[ "question" ], "raw": dict( item ) }
 
 
@@ -208,8 +202,11 @@ def build_direct_messages_request( lupin_url, persona_id, since, key ):
     return f"{lupin_url.rstrip( '/' )}{DIRECT_MESSAGES_PATH}?{urlencode( query )}", { KEY_HEADER: key }
 
 
-def read_direct_messages( status, reply, persona_id ):
+def read_direct_messages( status, reply, persona_id, zone ):
     """
+    Requires:
+        - zone is the application's ZoneInfo
+
     Ensures:
         - returns ( items, cut ): the messages addressed to this persona that hold an id, a body and a time, oldest first (Lupin
           sends the newest first); cut is True when Lupin returned DIRECT_MESSAGES_LIMIT, so that older ones may be left behind:
@@ -220,13 +217,13 @@ def read_direct_messages( status, reply, persona_id ):
     if items is None: return None
     kept = [ item for item in items if isinstance( item, dict ) and item.get( "recipient_session_hash8" ) == persona_id
              and all( isinstance( item.get( name ), str ) and item[ name ] for name in ( "message_id", "body", "created_at" ) ) ]
-    return sorted( kept, key=lambda item: read_seconds( item[ "created_at" ] ) ), len( items ) >= DIRECT_MESSAGES_LIMIT
+    return sorted( kept, key=lambda item: read_seconds( item[ "created_at" ], zone ) ), len( items ) >= DIRECT_MESSAGES_LIMIT
 
 
-def build_direct_message( item, persona_id ):
+def build_direct_message( item, persona_id, zone ):
     """
     Requires:
-        - item is one of read_direct_messages's
+        - item is one of read_direct_messages's; zone is the application's ZoneInfo
 
     Ensures:
         - returns the keyword arguments of `InboundMessage`: kind `dm`, the message's id as the notification's, the sender's name
@@ -234,7 +231,7 @@ def build_direct_message( item, persona_id ):
     """
     sender = item.get( "sender_id" ) or ""
     return { "persona_id": persona_id, "notification_id": item[ "message_id" ], "kind": "dm", "channel": None, "text": item[ "body" ],
-             "urgent": False, "received_at": read_seconds( item[ "created_at" ] ), "sender_name": item.get( "sender_persona" ),
+             "urgent": False, "received_at": read_seconds( item[ "created_at" ], zone ), "sender_name": item.get( "sender_persona" ),
              "sender_persona_id": sender.split( "#", 1 )[ 1 ].strip() if "#" in sender else None,
              "message_id": item[ "message_id" ], "thread_id": item.get( "thread_id" ), "raw": dict( item ) }
 

@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, time as time_of_day_type
 from zoneinfo import ZoneInfo
 
+from uhw_kernel.kernel_clock import read_moment
+
 TICK_SECONDS = 30
 
 
@@ -146,10 +148,13 @@ def build_default_jobs( zone, actions, memento_verify_enabled, archive_sweep_ena
     ]
 
 
-def read_last_run( path ):
+def read_last_run( path, zone ):
     """
+    Requires:
+        - zone is the application's ZoneInfo
+
     Ensures:
-        - returns { name: aware datetime } from `jobs.json`; {} when the file is missing
+        - returns { name: aware datetime in the application's zone } from `jobs.json`; {} when the file is missing
     Raises:
         - ValueError when the file exists and is not the table (a corrupt table is not silently a first run)
     """
@@ -160,7 +165,7 @@ def read_last_run( path ):
     except json.JSONDecodeError as error:
         raise ValueError( f"{path} is not valid JSON: {error}" ) from error
     if not isinstance( document, dict ): raise ValueError( f"{path} does not hold an object of job names" )
-    return { name: datetime.fromisoformat( stamp ) for name, stamp in document.items() }
+    return { name: read_moment( stamp, zone ) for name, stamp in document.items() }
 
 
 def write_last_run( path, last_run ):

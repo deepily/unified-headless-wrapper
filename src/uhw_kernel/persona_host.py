@@ -33,7 +33,6 @@ import time
 from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -46,6 +45,7 @@ from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.frame_delivery import build_receipt_sender
+from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.lifecycle import build_descriptor_names
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
@@ -284,9 +284,7 @@ class PersonaHost:
     def get_zone( self ):
         """Ensures: the application's zone; raises KernelError `internal_error` when `app timezone` is not a setting in force (no code default)."""
         if self.zone is None:
-            name = self.state.pairs.get( "app timezone" )
-            if not name: raise KernelError( "internal_error", "The setting `app timezone` is not in force, so no persona can start." )
-            self.zone = ZoneInfo( name )
+            self.zone = get_zone( self.state.pairs )
         return self.zone
 
     def get_persona_directory( self, persona_id ):

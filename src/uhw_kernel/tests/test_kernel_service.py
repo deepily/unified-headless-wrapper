@@ -27,7 +27,7 @@ def build_state():
     pending = []
     return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10 },
-                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={}, root="/lupin" )
+                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={ "app timezone": "America/New_York" }, root="/lupin" )
 
 
 def build_fields():

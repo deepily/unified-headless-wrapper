@@ -1,11 +1,13 @@
 """The reconnect test's readings on fakes (`restart_support.py`, row 220): what each command's answer becomes, and that a reading that fails holds the test back."""
 import datetime
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import restart_guard as guard
 from uhw_kernel.tests import restart_support as support
 
 UTC    = datetime.timezone.utc
 STAMP  = "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05Z push-bundle-reset"
+ZONE   = ZoneInfo( "America/New_York" )
 NOW    = datetime.datetime( 2026, 12, 5, 3, 0, 0, tzinfo=UTC )
 CREATED, STARTED = "2026-12-05T00:02:29.873515265Z", "2026-12-05T00:02:31.243880321Z"
 
@@ -29,7 +31,7 @@ class FakeHost:
         return self.stamp
 
 
-def take( host ): return support.take_reading( host.run, host.read_text, lambda: NOW, "/lupin" )
+def take( host ): return support.take_reading( host.run, host.read_text, lambda: NOW, ZONE, "/lupin" )
 
 
 def test_a_quiet_server_long_after_its_start_reads_clear():
@@ -64,13 +66,13 @@ def test_a_deploy_under_way_is_read_from_the_two_readings_of_one_moment():
     newer = STAMP.replace( "00:01:05", "05:00:00" )
     assert support.list_holds_of( take( FakeHost( stamp=newer + "\n" ) ) ) == [ guard.HOLD_DEPLOY_TO_COME ]
     young = datetime.datetime( 2026, 12, 5, 0, 5, 0, tzinfo=UTC )
-    reading = support.take_reading( FakeHost().run, FakeHost().read_text, lambda: young, "/lupin" )
+    reading = support.take_reading( FakeHost().run, FakeHost().read_text, lambda: young, ZONE, "/lupin" )
     assert support.list_holds_of( reading ) == [ guard.HOLD_DEPLOY_SETTLING ]
 
 
 def test_the_asker_takes_every_reading_afresh_and_keeps_each():
     host, readings, slept = FakeHost( idle=1 ), [], []
-    ask = support.build_asker( host.run, host.read_text, lambda: NOW, readings, "/lupin" )
+    ask = support.build_asker( host.run, host.read_text, lambda: NOW, ZONE, readings, "/lupin" )
     outcome = guard.wait_until_clear( ask, lambda seconds: ( slept.append( seconds ), setattr( host, "idle", 0 ) ) )
     assert outcome == ( True, [], 10 ) and slept == [ 10 ] and len( readings ) == 2
     assert [ reading[ "idle_exit_code" ] for reading in readings ] == [ 1, 0 ]

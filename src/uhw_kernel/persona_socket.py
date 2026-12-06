@@ -254,7 +254,7 @@ class PersonaSocket( BaseWebSocketListener ):
             for item in items:
                 if not takes_answer( item, self.persona_id ): continue
                 try:
-                    taken.append( InboundMessage( **build_answer_message( item, self.persona_id ) ) )
+                    taken.append( InboundMessage( **build_answer_message( item, self.persona_id, inbox.zone ) ) )
                 except ( ValueError, KeyError, TypeError ):
                     continue
             following = get_next_cursor( items )
@@ -270,11 +270,11 @@ class PersonaSocket( BaseWebSocketListener ):
         since = inbox.ledger.dm_cursor
         if since is None: return [], False
         items, cut = await self.ask( "direct_messages", lambda: build_direct_messages_request( self.collab.url, self.persona_id, since, self.collab.key ),
-                                     lambda status, reply: read_direct_messages( status, reply, self.persona_id ) )
+                                     lambda status, reply: read_direct_messages( status, reply, self.persona_id, inbox.zone ) )
         messages = []
         for item in items:
             try:
-                messages.append( InboundMessage( **build_direct_message( item, self.persona_id ) ) )
+                messages.append( InboundMessage( **build_direct_message( item, self.persona_id, inbox.zone ) ) )
             except ( ValueError, KeyError, TypeError ):
                 continue
         return messages, cut

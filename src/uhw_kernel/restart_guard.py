@@ -12,10 +12,10 @@ The readings, and where the test gets them:
       (build_container_reading_command, parse_container_reading)
     - the deploy stamp: the one line of `<lupin root>/.deployed-ref` (parse_stamp)
 """
-import datetime
 import re
 from collections import namedtuple
 
+from uhw_kernel.kernel_clock import read_moment
 from uhw_kernel.outbound_rules import may_restart_test_server       # the rule of 2026-12-02 lives there only; this module hands it its two inputs
 
 TEST_SERVER_CONTAINER = "lupin-rest-test"
@@ -67,24 +67,29 @@ def build_restart_command( container=TEST_SERVER_CONTAINER ):
     return [ "docker", "restart", container ]
 
 
-def parse_instant( text ):
+def parse_instant( text, zone ):
     """
     Read an ISO 8601 instant as docker and the stamp write it.
 
+    Requires:
+        - zone is the application's ZoneInfo
+
     Ensures:
-        - returns an aware datetime; docker's nanoseconds are cut to microseconds
+        - returns an aware datetime in that zone; docker's nanoseconds are cut to microseconds
 
     Raises:
         - ValueError when the text is not an instant with a zone
     """
-    text    = re.sub( r"(\.\d{6})\d+", r"\1", text.strip() ).replace( "Z", "+00:00" )
-    instant = datetime.datetime.fromisoformat( text )
-    if instant.tzinfo is None: raise ValueError( f"an instant with no zone: {text!r}" )
-    return instant
+    text = re.sub( r"(\.\d{6})\d+", r"\1", text.strip() )
+    if not re.search( r"(Z|[+-]\d\d:?\d\d)$", text ): raise ValueError( f"an instant with no zone: {text!r}" )
+    return read_moment( text, zone )
 
 
-def parse_container_reading( line ):
+def parse_container_reading( line, zone ):
     """
+    Requires:
+        - zone is the application's ZoneInfo
+
     Ensures:
         - returns ( created, started ) as aware datetimes from build_container_reading_command's line
 
@@ -93,12 +98,15 @@ def parse_container_reading( line ):
     """
     fields = line.split()
     if len( fields ) != 2: raise ValueError( f"expected two instants, got {len( fields )} fields" )
-    return parse_instant( fields[ 0 ] ), parse_instant( fields[ 1 ] )
+    return parse_instant( fields[ 0 ], zone ), parse_instant( fields[ 1 ], zone )
 
 
-def parse_stamp( line ):
+def parse_stamp( line, zone ):
     """
     Read the deploy stamp's one line: the commit, the time, the kind of deploy.
+
+    Requires:
+        - zone is the application's ZoneInfo
 
     Ensures:
         - returns ( commit, stamped ) with stamped an aware datetime
@@ -109,7 +117,7 @@ def parse_stamp( line ):
     fields = line.split()
     if len( fields ) < 2 or not re.fullmatch( r"[0-9a-f]{40}", fields[ 0 ] ):
         raise ValueError( "the stamp does not open with a 40-character commit" )
-    return fields[ 0 ], parse_instant( fields[ 1 ] )
+    return fields[ 0 ], parse_instant( fields[ 1 ], zone )
 
 
 def get_jobs_of_others_in_flight( idle_exit_code ):

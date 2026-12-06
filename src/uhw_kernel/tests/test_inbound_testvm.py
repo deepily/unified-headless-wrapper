@@ -346,18 +346,18 @@ def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona(
             stop_persona( persona_id )
 
 
-@pytest.mark.xfail( strict=True, reason="owed to planning: Lupin's door stamps a question's sender_persona only from a Claude Code session file, so a test cannot stamp `test persona` on it (row 239, ruling 3)" )
+@pytest.mark.xfail( strict=True, reason="Phase 2: Lupin stamps a kernel persona's question with its voice name from the Move clock, by the roster reader (row 249, Inbox-9)" )
 @run_with_one_rerun
-def test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
+def test_inbox_9_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
     """
-    Inbox-7's second offset fact, `created_at` as the answers-owed route gives it (`notifications.py` `_project_owed_answer`, 2574).
+    Inbox-9's test of the owed route: `created_at` as the answers-owed route gives it (`notifications.py` `_project_owed_answer`, 2574).
 
-    The route is asked by a voice name (`build_answers_request`). Row 239, ruling 3: a test spawns with `TEST_VOICE_NAME` and
-    "stamps its question with the same name". Lupin's door gives a question its `sender_persona` only from the Claude Code session
-    file of the sender's `#` suffix (lupin `routers/notifications.py`, `_voice_persona_for_sender_id`), never from the request, and
-    the route matches `sender_persona` alone; a kernel persona has no such file, so nothing the test sends can stamp the name. Asked
-    of planning; the route is asked by `TEST_VOICE_NAME`, so this test turns green as written once a stamp exists. The facts file
-    records what was measured.
+    The route is asked by a voice name (`build_answers_request`) and matches `sender_persona` alone. Lupin's door gives a question its
+    `sender_persona` only from the Claude Code session file of the sender's `#` suffix (lupin `routers/notifications.py`,
+    `_voice_persona_for_sender_id`), never from the request, and a kernel persona has no such file. Row 249, ruling 1: Lupin stamps a
+    kernel persona's question with its voice name from the Move clock, by the roster reader, and by nothing before it. Until then this
+    is a strict expected failure counted with Phase 2, not beside Kernel-4; it turns the run red on the first day Lupin stamps the name.
+    The facts file records what was measured.
     """
     facts = {}
     with run_test_account_kernel( tmp_path ) as kernel:

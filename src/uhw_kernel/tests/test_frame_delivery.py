@@ -5,6 +5,7 @@ The host is a stand-in for the pure cases and the real `PersonaHost` on the scri
 import asyncio
 import time
 import types
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -19,6 +20,7 @@ OTHER   = "0f0f0f0f"
 UPDATE  = "notification_queue_update"
 ASKED   = "3f2a9c1e-0000-4000-8000-000000000001"
 NOW     = 1796000000.0
+ZONE    = ZoneInfo( "America/New_York" )
 
 
 def make_update( persona=PERSONA, **changes ):
@@ -37,6 +39,7 @@ class FakeHost:
     """What `deliver_frame` reads of the host: its clock, its registry's rows and `deliver`."""
     def __init__( self, fail=False ):
         self.clock     = types.SimpleNamespace( time=lambda: NOW )
+        self.get_zone  = lambda: ZONE
         self.registry  = types.SimpleNamespace( get_row=lambda persona_id: types.SimpleNamespace( persona_id=persona_id ) )
         self.delivered = []
         self.fail      = fail
@@ -111,16 +114,15 @@ def test_a_peer_message_is_a_direct_message_with_its_sender_and_thread():
 
 
 def test_a_peer_message_with_no_thread_uses_its_own_id_as_the_thread():
-    fields = build_message_from_frame( "message", make_update( direction="ai_to_ai", sender_id=f"x#{OTHER}" ), PERSONA, NOW )
+    fields = build_message_from_frame( "message", make_update( direction="ai_to_ai", sender_id=f"x#{OTHER}" ), PERSONA, NOW, ZONE )
     assert fields[ "thread_id" ] == "n-0001"
 
 
 def test_a_header_can_be_built_for_every_message_the_frame_makes():
     from uhw_kernel.inbox import build_header
-    from zoneinfo import ZoneInfo
-    zone = ZoneInfo( "America/New_York" )
+    zone = ZONE
     for frame, kind in ( ( make_update(), "message" ), ( make_update( direction="ai_to_ai", sender_id=f"x#{OTHER}" ), "message" ), ( make_answer_frame(), "answer" ) ):
-        assert build_header( InboundMessage( **build_message_from_frame( kind, frame, PERSONA, NOW ) ), NOW, zone ).startswith( "[" )
+        assert build_header( InboundMessage( **build_message_from_frame( kind, frame, PERSONA, NOW, ZONE ) ), NOW, zone ).startswith( "[" )
 
 
 # ---------------------------------------------------------------- E3: answers, live
@@ -259,7 +261,7 @@ def test_the_acknowledgement_waits_for_the_logs_sync_of_the_ledger_write_and_the
         async def receipt( messages ): ran.append( ( harness.ledger.has_seen( "a1" ), len( harness.log.of( "engine.stdin" ) ) ) )
         harness.session.collab.send_receipt = receipt
         await harness.session.start()
-        delivery = asyncio.ensure_future( harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a1" ), PERSONA, FixedClock().time() ) ) ) )
+        delivery = asyncio.ensure_future( harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a1" ), PERSONA, FixedClock().time(), ZONE ) ) ) )
         await wait_until( lambda: pending )
         await asyncio.sleep( 0.2 )
         assert ran == [], "the receipt ran before the log synced the ledger write"
@@ -278,7 +280,7 @@ def test_an_answer_that_was_never_written_is_not_acknowledged( tmp_path ):
         await harness.session.start()
         harness.session.state = session_module.SessionState.busy                      # a turn runs: the answer is queued, not written
         harness.session.process.stdin.close()
-        await harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a9" ), PERSONA, NOW ) ) )
+        await harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a9" ), PERSONA, NOW, ZONE ) ) )
         assert sender.calls == [] and [ message.notification_id for message in harness.inbox.queue ] == [ "a9" ]
         harness.session.state = session_module.SessionState.idle
         await harness.session.stop()

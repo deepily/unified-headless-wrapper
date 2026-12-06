@@ -20,7 +20,6 @@ import signal
 import socket
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 
 import uvicorn
@@ -29,6 +28,7 @@ from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
+from uhw_kernel.kernel_clock import format_time, get_zone
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names, plan_reattach
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
@@ -187,7 +187,7 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     later = { "previous_run": read_previous_run( log_directory ), "reattached": len( plan[ "reattach" ] ),
               "resume_pending": len( plan[ "resume_pending" ] ), "crash_looping": plan[ "crash_looping" ],
               "schema_migrated_from": registry.migrated_from }
-    return ServiceContext( registry, socket_path, log_directory, store, later, plan, datetime.now().astimezone().isoformat( timespec="seconds" ) )
+    return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), get_zone( state.pairs ) ) )
 
 
 def build_services( state, fields, context, write_kernel_record, host, state_name="starting" ):

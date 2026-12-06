@@ -534,7 +534,7 @@ def test_a_message_already_waiting_in_the_queue_is_a_duplicate_as_one_the_ledger
         from uhw_kernel.socket_catch_up import build_answer_message
         lupin   = FakeLupin( [ FakeConnection( end="hold" ) ], { **signed_in(), "/api/notifications/answers-owed": [ ( 200, { "answers": [ answer_item( 1 ) ] } ) ] } )
         harness = Harness( tmp_path, lupin )
-        harness.inbox.queue.append( InboundMessage( **build_answer_message( answer_item( 1 ), PERSONA ) ) )
+        harness.inbox.queue.append( InboundMessage( **build_answer_message( answer_item( 1 ), PERSONA, ZONE ) ) )
         await harness.start()
         await wait_until( lambda: harness.of( "socket.caught_up" ) )
         assert harness.pulled == [] and harness.of( "socket.caught_up" )[ 0 ][ "queued" ] == 0
