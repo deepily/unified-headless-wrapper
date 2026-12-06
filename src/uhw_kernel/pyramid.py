@@ -1,12 +1,10 @@
-"""The response pyramid: the spoken, abstract and document split of a reply (voice out spec, Sections 4 to 6).
+"""
+Split assistant replies into spoken, abstract, and document sections.
 
-Extends `parse_pyramid` of `src/captures/c9_c10_pyramid_probe.py`: the parser keeps the probe's marker grammar and adds
-the four shape rules, the seven reason codes and their mechanical repair (no model, no new word), the abstract spill,
-the document's name and its atomic write. Text written to a document or left on the card passes through `redact()`,
-imported from `redaction.py` (neither this module nor `session_log.py` imports the other). Standard library only.
-
-Settings are parameters: the caller reads `kernel lupin root`, `kernel voice out documents` and
-`kernel voice out abstract spill characters` from the kernel's settings; nothing here has a default for them.
+Parses marker lines, enforces shape rules, and repairs replies mechanically without a model.
+Handles abstract spill, document naming, and atomic file writes using only the standard library.
+Text written to documents or cards passes through `redact()` from `uhw_kernel.redaction`.
+Callers pass kernel settings as parameters, with no defaults defined here.
 """
 import os
 import re
@@ -37,9 +35,19 @@ SENTENCE_END        = re.compile( r"^(.+?[.!?])(?:\s|$)" )
 
 def strip_spoken_syntax( line ):
     """
-    Requires: line is one line of text
-    Ensures: the line with list, heading, emphasis, code and link syntax removed (a link becomes its label), trimmed;
-             a line holding none of that syntax comes back as `line.strip()`
+    Strip list, heading, emphasis, code, and link syntax from a line.
+
+    Requires:
+        - `line` is one line of text.
+
+    Ensures:
+        - List, heading, emphasis, code, and link syntax are removed.
+        - Links are replaced with their label text.
+        - Leading and trailing whitespace are stripped.
+        - A line without that syntax is returned as `line.strip()`.
+
+    Raises:
+        - nothing
     """
     line = LIST_PREFIX.sub( "", line )
     line = HEADING_PREFIX.sub( "", line )
@@ -51,14 +59,32 @@ def strip_spoken_syntax( line ):
 
 
 def has_spoken_markup( line ):
-    """Ensures: True when the line holds markdown emphasis, a code fence or span, a link, or list or heading syntax."""
+    """
+    Report whether a line contains markdown syntax.
+
+    Ensures:
+        - Returns True when the line holds markdown emphasis, a code fence or span, a link, or list or heading syntax.
+        - Returns False otherwise.
+
+    Raises:
+        - nothing
+    """
     return strip_spoken_syntax( line ) != line.strip()
 
 
 def find_first_sentence( text ):
     """
-    Requires: text is markdown or plain text, or None
-    Ensures: the first sentence of the first line of text that has any words once its syntax is stripped; None when none has
+    Return the first sentence from the first non-empty line of text.
+
+    Requires:
+        - text is markdown, plain text, or None.
+
+    Ensures:
+        - Returns the first sentence of the first line with words after stripping spoken syntax.
+        - Returns None when text is None or no line has words after stripping syntax.
+
+    Raises:
+        - nothing
     """
     if text is None: return None
     for line in text.splitlines():
@@ -70,8 +96,18 @@ def find_first_sentence( text ):
 
 
 def read_markers( lines ):
-    """Ensures: ( markers, unknown_count ): markers is [ ( line index, "abstract" | "document", mode word or None ) ] for each
-    line that is a marker by the probe's grammar; unknown_count counts the other lines that begin `<<<`."""
+    """
+    Parse marker lines and count unrecognized lines starting with `<<<`.
+
+    Ensures:
+        - returns a tuple of (markers, unknown_count).
+        - markers lists (line_index, kind, mode) for each line matching the probe grammar.
+        - kind is "abstract" or "document", and mode is the optional second word or None.
+        - unknown_count counts lines starting with `<<<` that do not match the grammar.
+
+    Raises:
+        - nothing
+    """
     markers, unknown = [], 0
     for index, line in enumerate( lines ):
         if not line.startswith( "<<<" ): continue
@@ -86,15 +122,22 @@ def read_markers( lines ):
 
 def parse_pyramid( text ):
     """
-    Requires: text is the final assistant message of a turn
+    Parse a final assistant message into a ResponsePyramid with repair metadata.
+
+    Requires:
+        - `text` is the final assistant message of a turn.
+
     Ensures:
-        - returns a ResponsePyramid; never raises
-        - the honored markers are the first abstract marker and the first document marker after it (the first document
-          marker when there is no abstract marker); every other `<<<` line is body text, and a line beginning ` <<<`
-          (one space) is body text with the space removed
-        - spoken holds the lines before the first honored marker that are not empty once their syntax is stripped, and after repair at most three
-        - abstract and document are the stripped bodies, None when absent or empty
-        - repair_reasons lists, in the order of REASON_CODES, every code that fired; needs_repair is true when any did
+        - Returns a `ResponsePyramid` with `spoken`, `abstract`, `document`, `mode`, `needs_repair`, and `repair_reasons`.
+        - Honors the first abstract marker and the first document marker after it.
+        - Honors the first document marker when no abstract marker is present.
+        - Treats other `<<<` lines as body text and strips a single leading space before `<<<`.
+        - Populates `spoken` with up to three non-empty, syntax-stripped lines before the first honored marker.
+        - Sets `abstract` and `document` to the stripped section bodies, or `None` when absent or empty.
+        - Lists every fired code in `repair_reasons` in `REASON_CODES` order, and sets `needs_repair` when any fired.
+
+    Raises:
+        - nothing
     """
     lines                  = text.split( "\n" )
     markers, unknown_count = read_markers( lines )
@@ -149,8 +192,16 @@ def parse_pyramid( text ):
 
 def build_document_slug( first_spoken_line ):
     """
-    Ensures: the line lower-cased, each run of non-alphanumerics folded to one hyphen, leading and trailing hyphens
-             dropped, then cut at SLUG_LENGTH characters and a hyphen left at the end dropped; `reply` when nothing is left
+    Build a hyphenated document slug from the first spoken line.
+
+    Ensures:
+        - Lower-cases the input and replaces each run of non-alphanumerics with one hyphen.
+        - Strips leading and trailing hyphens, then truncates to `SLUG_LENGTH` characters.
+        - Removes any trailing hyphen left after truncation.
+        - Returns `reply` when the resulting slug is empty.
+
+    Raises:
+        - nothing
     """
     slug = re.sub( r"[^a-z0-9]+", "-", first_spoken_line.lower() ).strip( "-" )[ :SLUG_LENGTH ].rstrip( "-" )
     return slug if slug else "reply"
@@ -162,12 +213,35 @@ def build_document_name( today, persona_id, slug ):
 
 
 def build_link_line( document_mode, name ):
-    """Ensures: the line the kernel appends to the abstract, `[Open: <name>](/app/docs?path=lupin/<folder>/<name>)`."""
+    """
+    Build the markdown link line the kernel appends to the abstract.
+
+    Requires:
+        - `document_mode` is a key in `DOCUMENT_FOLDERS`
+
+    Ensures:
+        - returns `[Open: <name>](/app/docs?path=lupin/<folder>/<name>)` using the folder for `document_mode`
+
+    Raises:
+        - KeyError when `document_mode` is not in `DOCUMENT_FOLDERS`
+    """
     return f"[Open: {name}](/app/docs?path=lupin/{DOCUMENT_FOLDERS[ document_mode ]}/{name})"
 
 
 def find_free_name( folder, name ):
-    """Ensures: `name` when no such file is in folder, else the name with `-2`, `-3`, … before `.md`, the first free one."""
+    """
+    Return an unused Markdown filename in `folder` based on `name`.
+
+    Requires:
+        - `name` ends with `.md`.
+
+    Ensures:
+        - Returns `name` when `folder / name` does not exist.
+        - Otherwise returns the first unused `<stem>-<n>.md` starting at `n = 2`.
+
+    Raises:
+        - nothing
+    """
     if not ( folder / name ).exists(): return name
     stem, number = name[ :-len( ".md" ) ], 2
     while ( folder / f"{stem}-{number}.md" ).exists(): number += 1
@@ -176,15 +250,23 @@ def find_free_name( folder, name ):
 
 def write_document( lupin_root, document_mode, persona_id, first_spoken_line, content, today ):
     """
+    Atomically write redacted document content to the transient or persistent folder.
+
     Requires:
-        - lupin_root is the folder named by `kernel lupin root`, holding `io/tmp` and `io/write-ups`
-        - document_mode is "transient" or "persistent"; content is the document's text
+        - lupin_root is the kernel lupin root folder containing io/tmp and io/write-ups.
+        - document_mode is "transient" or "persistent".
+        - content is the document text.
+
     Ensures:
-        - writes `content` after `redact()` under io/tmp (transient) or io/write-ups (persistent), named by
-          build_document_name, a collision taking `-2`, `-3`, …; the write is atomic (temp file, then os.replace)
-        - returns ( the name, the path relative to lupin_root )
-        - never writes outside those two folders and never deletes a file
-    Raises: ValueError for another mode; FileNotFoundError when the folder is missing
+        - Writes redacted content to io/tmp for transient or io/write-ups for persistent.
+        - Names the file via build_document_name, appending -2, -3, and so on on collision.
+        - Writes atomically via a temporary file and os.replace.
+        - Returns a tuple of the filename and its path relative to lupin_root.
+        - Never writes outside those two folders and never deletes a file.
+
+    Raises:
+        - ValueError when document_mode is not a known mode.
+        - FileNotFoundError when the target folder does not exist.
     """
     if document_mode not in DOCUMENT_MODES: raise ValueError( f"unknown document mode {document_mode!r}: knows {', '.join( DOCUMENT_MODES )}" )
     folder = Path( lupin_root ) / DOCUMENT_FOLDERS[ document_mode ]
@@ -197,8 +279,18 @@ def write_document( lupin_root, document_mode, persona_id, first_spoken_line, co
 
 
 def cut_abstract_head( abstract, threshold ):
-    """Ensures: the head of the abstract: cut at the last blank line at or before threshold; with no blank line there, at
-    threshold on a word boundary (at threshold itself when the head holds no space)."""
+    """
+    Return the leading head of an abstract up to a character threshold.
+
+    Ensures:
+        - Cuts at the last blank line at or before threshold when one exists.
+        - Without a blank line, cuts at threshold on a word boundary.
+        - Cuts at threshold itself when the head contains no space.
+        - Strips trailing whitespace from the returned head.
+
+    Raises:
+        - nothing
+    """
     window = abstract[ :threshold + 1 ]
     blank  = window.rfind( "\n\n" )
     if blank > 0: return abstract[ :blank ].rstrip()
@@ -211,19 +303,23 @@ def cut_abstract_head( abstract, threshold ):
 
 def finalize_pyramid( pyramid, persona_id, lupin_root, documents_enabled, spill_threshold_characters, today ):
     """
+    Redact a parsed pyramid, spill long abstracts, and write any document file.
+
     Requires:
-        - pyramid comes from parse_pyramid; the other arguments are the three settings and the date as the caller read them
-        - spill_threshold_characters is a positive integer
+        - pyramid comes from parse_pyramid.
+        - spill_threshold_characters is a positive integer.
+
     Ensures:
-        - the abstract passes through `redact()`
-        - documents off: the document block, after `redact()`, stays on the card after the abstract under a `---` rule; no file, no spill
-        - an abstract over the threshold (counted after redact(), before the link line) is written whole, with the
-          document block after a `---` rule if there is one, as a document whose mode is the model's (`persistent` wins
-          over `transient`; `transient` when the model gave none); the card keeps the head (cut_abstract_head), a blank
-          line and the link line, and abstract_spilled is True
-        - a model-written document with no spill is written as it is, in the model's mode, and the link line follows the abstract
-        - sets document_mode and document_path; changes no word of the model's text
-        - returns the same pyramid
+        - Redacts pyramid.abstract when present.
+        - When documents_enabled is False, appends redacted pyramid.document after a rule line and writes no file.
+        - When redacted abstract exceeds spill_threshold_characters, writes it with any document block to a file.
+        - On spill, keeps the cut abstract head with a link line and sets abstract_spilled to True.
+        - When a document exists without spill, writes it as given and appends the link line.
+        - Uses pyramid.document_mode when set, or transient otherwise, and sets document_mode and document_path.
+        - Returns the same pyramid instance.
+
+    Raises:
+        - nothing
     """
     abstract = redact( pyramid.abstract ) if pyramid.abstract is not None else None
     if not documents_enabled:

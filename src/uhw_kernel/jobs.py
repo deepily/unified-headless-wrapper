@@ -1,12 +1,12 @@
-"""The kernel's job table (kernel lifecycle spec, Section 8 and Section 12's `Scheduler`, `Job`, `Daily`, `Every`).
+"""
+Schedules and runs the kernel's periodic jobs (`Scheduler`, `Job`, `Daily`, `Every`).
 
-One table of jobs, each with a cadence, run by `Scheduler.tick( now )`; the kernel's event loop calls it every 30 seconds.
-A job never overlaps itself, a job that raises is a failed run that waits for its cadence, and the last run of every job is
-persisted so a kernel that was down runs each due job once at its start (catch-up). `Daily` is computed in the application's
-timezone through `zoneinfo`, so a wall-clock time stays the same wall-clock time across the change to and from summer time.
-
-The cadences of the five jobs are the table in `build_default_jobs`; none is a setting (the amendments of 2026-11-23, rows 124
-and 125, and 2026-11-24, row 138): changing one is a change here. Standard library only; times are aware datetimes.
+The kernel event loop calls `Scheduler.tick(now)` every 30 seconds to run due jobs from one table.
+A job never overlaps itself, and a job that raises fails and waits for its next cadence.
+Each job's last run is persisted, so a restarted kernel runs each missed due job once at startup.
+`Daily` computes times in the application's timezone via `zoneinfo`, keeping wall-clock times fixed across summer time changes.
+The five default cadences live in `build_default_jobs` and have no settings.
+This module uses the standard library only, and all times are aware datetimes.
 """
 import json
 import os
@@ -52,7 +52,11 @@ class Every:
 
 @dataclass
 class Job:
-    """One row of the table. `action( now )` returns a detail dictionary (its `ok` key, true when absent, is the result) and may raise."""
+    """
+    One row of the table.
+
+    `action( now )` returns a detail dictionary and may raise. Its `ok` key is the result and defaults to true when absent.
+    """
     name    : str
     cadence : object
     action  : object
@@ -64,12 +68,21 @@ class Scheduler:
 
     def __init__( self, jobs, last_run=None, write_record=None, save_last_run=None, monotonic=time.monotonic ):
         """
+        Initialize the job runner with jobs, persisted run times, and callbacks.
+
         Requires:
             - jobs is a list of Job with distinct names
-            - last_run is None or a dictionary name -> aware datetime (the persisted table)
-            - write_record( kind, data ) writes a `job.*` record; None writes nothing
-            - save_last_run( last_run ) persists the table after every run; None persists nothing
-            - monotonic() returns seconds, for `duration_ms`
+            - last_run is None or a dictionary mapping job names to aware datetimes
+            - write_record(kind, data) writes a `job.*` record; None writes nothing
+            - save_last_run(last_run) persists the table after every run; None persists nothing
+            - monotonic() returns seconds for `duration_ms`
+
+        Ensures:
+            - jobs are indexed by name and last_run is copied
+            - running starts empty
+
+        Raises:
+            - nothing
         """
         self.jobs          = { job.name: job for job in jobs }
         self.last_run      = dict( last_run or {} )
@@ -80,9 +93,15 @@ class Scheduler:
 
     def list_due_jobs( self, now ):
         """
+        Return the names of enabled, non-running jobs that are due at now.
+
         Ensures:
-            - returns the names of the enabled jobs, not running, that have never run or whose next time after their
-              last run has come; a job missed through many cadences is listed once
+            - returns the names of enabled jobs that are not currently running.
+            - includes jobs that have never run or whose next scheduled time is at or before now.
+            - lists a job once even if multiple cadences were missed.
+
+        Raises:
+            - nothing
         """
         due = []
         for name, job in self.jobs.items():
@@ -130,14 +149,20 @@ class Scheduler:
 
 def build_default_jobs( zone, actions, memento_verify_enabled, archive_sweep_enabled ):
     """
+    Build the five default scheduled kernel jobs.
+
     Requires:
-        - zone is the application's ZoneInfo (`app timezone`)
-        - actions maps each of the five job names to its action( now ); a missing name is a KeyError
-        - the two flags are the kernel's two on-off settings, already read
+        - zone is the application's ZoneInfo (`app timezone`).
+        - actions maps each of the five job names to its action(now).
+        - memento_verify_enabled and archive_sweep_enabled are the kernel's two on-off settings.
 
     Ensures:
-        - returns the five jobs of Section 8 and the amendment of 2026-11-23: `memento.verify` daily at 03:30,
-          `archive.sweep` daily at 04:00, `log.sweep` and `tree.sweep` every 3,600 seconds, `usage.rollup` daily at 00:10
+        - returns `memento.verify` daily at 03:30 and `archive.sweep` daily at 04:00.
+        - returns `log.sweep` and `tree.sweep` every 3,600 seconds.
+        - returns `usage.rollup` daily at 00:10.
+
+    Raises:
+        - KeyError when any of the five required job names is missing from actions.
     """
     return [
         Job( "memento.verify", Daily( time_of_day_type( 3, 30 ), zone ), actions[ "memento.verify" ], memento_verify_enabled ),
@@ -169,7 +194,20 @@ def read_last_run( path, zone ):
 
 
 def write_last_run( path, last_run ):
-    """Ensures: `jobs.json` holds { name: ISO 8601 with offset }, written to a temporary file in the same folder, synced, then renamed over it."""
+    """
+    Atomically write last-run timestamps to a JSON file.
+
+    Requires:
+        - `last_run` maps job names to datetime objects with an `isoformat` method.
+
+    Ensures:
+        - Parent directories of `path` exist.
+        - `path` holds a JSON object mapping each job name to its ISO 8601 timestamp.
+        - Data is written to a temporary sibling file, flushed, synced, and renamed into place.
+
+    Raises:
+        - OSError when directory creation, file writing, syncing, or renaming fails.
+    """
     os.makedirs( os.path.dirname( path ), exist_ok=True )
     temporary = path + ".tmp"
     with open( temporary, "w", encoding="utf-8" ) as handle:

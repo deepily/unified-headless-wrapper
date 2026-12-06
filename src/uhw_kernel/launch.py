@@ -1,18 +1,7 @@
-"""One persona's launch: the engine's command line, its environment and the files it is written (launch-per-persona spec,
-Sections 3 to 6, as amended 2026-11-30; Phase 1 spec, Section 8; host capacity spec, amendment of 2026-11-23).
+"""
+Build a persona's launch command, environment, and startup files.
 
-`build_launch` turns a validated, filled manifest and the persona's registry row into a `Launch`: the engine's own arguments
-(`engine_argv`), the command that starts them (`command`: the same arguments inside the persona's memory scope when a cap
-is given), the environment variables, and the files to write idempotently before the process starts. It has no state.
-
-The snap check (D34) reads the engine binary, `engine_argv[ 0 ]`, never `command[ 0 ]`, which is `systemd-run` once the
-scope wraps it. The launch line has `--mode` in the engine's own word (`launch_mode`); no heap variable is ever sent to AGY or
-to Claude Code (`launch_environment`). The hook entry names the shim (`uhw_kernel.shim.jetski_family_hook`, phase 5): no
-tool call is made before the gate exists, so the entry is written and not yet run.
-
-Not here: layer 5 as `.lupin/mandates.md` and layer 6, the first turn (persona bootstrap spec: Bootstrap-1, a later stage);
-Claude Code's launch (outside the first MVP). Layer 5 is the spec's Section 6 form: `AGENTS.md` is the worktree's `CLAUDE.md`
-and `CLAUDE.local.md`, copied.
+`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers `uhw_kernel.shim.jetski_family_hook`, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
 """
 import hashlib
 import json
@@ -89,7 +78,11 @@ class LaunchContext:
 
 @dataclass
 class Launch:
-    """One persona's launch. `files` maps a full path to its text, written idempotently before the process starts."""
+    """
+    One persona's launch.
+
+    `files` maps a full path to its text, written idempotently before the process starts.
+    """
     engine_argv : list
     command     : list
     environment : dict
@@ -97,7 +90,17 @@ class Launch:
 
 
 def build_format_rules_version():
-    """Ensures: the first eight hex digits of the SHA-256 of FORMAT_RULES, logged per turn (voice out spec, Section 3)."""
+    """
+    Return the short SHA-256 version hash of FORMAT_RULES.
+
+    Logged per turn to identify the active format rules.
+
+    Ensures:
+        - returns the first eight hex digits of the UTF-8 SHA-256 digest of FORMAT_RULES
+
+    Raises:
+        - nothing
+    """
     return hashlib.sha256( FORMAT_RULES.encode( "utf-8" ) ).hexdigest()[ :8 ]
 
 
@@ -153,16 +156,31 @@ def build_system_prompt( layers ):
 
 def build_agent_definition( manifest, system_prompt ):
     """
+    Build the markdown text for `.agents/agents/<role>.md`.
+
     Ensures:
-        - returns the text of `.agents/agents/<role>.md`: frontmatter `name` (the role), `description` and `tools:` (the
-          manifest's built-in tools, current names, never `manage_task`), then the system prompt as the body
+        - Returns YAML frontmatter followed by `system_prompt` as the body.
+        - Frontmatter includes `name` as the role, `description`, and `tools` from the manifest's built-in tools.
+        - Listed tool names use current names and never include `manage_task`.
+
+    Raises:
+        - nothing
     """
     tools = ", ".join( manifest_module.get_native_tools( manifest ) )
     return f"---\nname: {manifest.role}\ndescription: Lupin persona, role {manifest.role}.\ntools: [{tools}]\n---\n\n" + system_prompt
 
 
 def build_hooks_document( python ):
-    """Ensures: the text of `.agents/hooks.json`: the shim as the PreToolUse hook for every tool, in the named-set form measured in Part A."""
+    """
+    Build the `.agents/hooks.json` document with the shim as the PreToolUse hook.
+
+    Ensures:
+        - Returns indented JSON with a trailing newline in the named-set form.
+        - Registers the shim command using `python` for every tool with the configured timeout.
+
+    Raises:
+        - nothing
+    """
     command = f"{python} -m {SHIM_MODULE}"
     document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": SHIM_TIMEOUT_SECONDS } ] } ] } }
     return json.dumps( document, indent=2 ) + "\n"
@@ -183,14 +201,21 @@ def build_mandates( workspace ):
 
 def build_spawn_environment( manifest, row, context ):
     """
+    Build the environment dictionary for spawning an engine process.
+
     Requires:
-        - manifest is filled; row has `persona_id` and `sender_id`; context is a LaunchContext
+        - manifest is filled.
+        - row has `persona_id` and `sender_id`.
+        - context is a LaunchContext.
 
     Ensures:
-        - returns the five variables every engine is given (`LUPIN_PERSONA_ID`, `LUPIN_SENDER_ID`, `LUPIN_ENGINE`,
-          `LUPIN_KERNEL_SOCKET`, `LUPIN_API_URL`), and no API key
-        - the engine's runtime settings beside them (`launch_environment`): the relaunch switch and the heap limit for
-          Jetski when its row carries a heap, and nothing for AGY, whose one bound is the scope's cap
+        - Returns `LUPIN_PERSONA_ID`, `LUPIN_SENDER_ID`, `LUPIN_ENGINE`, `LUPIN_KERNEL_SOCKET`, and `LUPIN_API_URL`, with no API key.
+        - Merges engine runtime settings from `launch_environment.build_launch_environment`.
+        - For Jetski, includes the relaunch switch and heap limit when a heap is set.
+        - For AGY, adds no extra runtime variables because its bound is the scope cap.
+
+    Raises:
+        - nothing
     """
     environment = { "LUPIN_PERSONA_ID": row.persona_id, "LUPIN_SENDER_ID": row.sender_id, "LUPIN_ENGINE": manifest.engine,
                     "LUPIN_KERNEL_SOCKET": context.kernel_socket, "LUPIN_API_URL": context.api_url }
@@ -200,19 +225,23 @@ def build_spawn_environment( manifest, row, context ):
 
 def build_launch( manifest, row, context ):
     """
+    Build the launch command, environment, and files for a Jetski-family persona.
+
     Requires:
-        - manifest is filled and validates; row is the persona's registry row (`persona_id`, `sender_id`, `conversation_id`,
-          `workspace`); context is a LaunchContext
+        - `manifest` is filled and validates.
+        - `row` is the persona's registry row (`persona_id`, `sender_id`, `conversation_id`, `workspace`).
+        - `context` is a `LaunchContext`.
 
     Ensures:
-        - `engine_argv` is the Jetski-family launch line for the manifest: its model, its role as `--agent`, the engine's own
-          mode words, and `--conversation` only when the row has a conversation id
-        - `command` is `engine_argv` inside the persona's scope when `context.use_scope`, else `engine_argv`
-        - `files` holds the layer files and `system-prompt.md` in the persona's directory, the agent definition,
-          `AGENTS.md` and `.agents/hooks.json` in the workspace
+        - `engine_argv` is the Jetski-family launch line for `manifest` with model, role as `--agent`, and engine mode words.
+        - `engine_argv` includes `--conversation` only when `row` has a conversation ID.
+        - `command` wraps `engine_argv` in the persona's scope when `context.use_scope` is true, else copies `engine_argv`.
+        - `files` maps layer files and `system-prompt.md` into the persona's directory.
+        - `files` maps the agent definition, `AGENTS.md`, and `.agents/hooks.json` into the workspace.
+
     Raises:
-        - RuntimeError when the engine binary is a snap install (D34); the check reads the engine's binary, not the wrapper
-        - ValueError for an engine or a mode the adapter does not launch
+        - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
+        - ValueError when the adapter does not launch the requested engine or mode.
     """
     engine_argv = jetski_family.build_launch_line( manifest.engine, manifest.model, manifest.role, row.conversation_id, manifest.mode )
     jetski_family.refuse_snap_binary( engine_argv[ 0 ] )

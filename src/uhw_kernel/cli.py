@@ -1,9 +1,11 @@
-"""The command line: `lupin kernel run|status` and `lupin persona spawn|send|list|stop|watch` (Phase 1 spec, Section 3; control API contract spec).
+"""
+Command-line client for `lupin kernel` and `lupin persona` over the kernel Unix socket.
 
-A thin client of the control API over the kernel's Unix socket (`LUPIN_KERNEL_SOCKET`, default `~/.lupin/kernel/kernel.sock`). It sends
-`Lupin-Client: cli/<build> api=<n>` and, for a spawn and a stop, a fresh `Idempotency-Key` for each invocation that its one retry reuses.
-Exit codes (contract Section 4): 0 done; 1 refused (any error body); 2 usage; 3 the kernel is unreachable or not ready.
-`watch` is `watch.py`'s read-only tail. Standard library and PyYAML (a manifest file is YAML).
+It implements `lupin kernel run|status` and `lupin persona spawn|send|list|stop|watch` against the control API.
+Connections use `LUPIN_KERNEL_SOCKET`, defaulting to `~/.lupin/kernel/kernel.sock`, and send `Lupin-Client: cli/<build> api=<n>`.
+Spawn and stop requests include a fresh `Idempotency-Key` per invocation, reused if the single retry runs.
+Exit codes are 0 (done), 1 (refused), 2 (usage), and 3 (kernel unreachable or not ready).
+The `watch` subcommand delegates to `watch.py`, and manifest loading uses PyYAML alongside the standard library.
 """
 import http.client
 import json
@@ -40,17 +42,34 @@ class Unreachable( Exception ):
 
 
 def get_socket_path():
-    """Ensures: the kernel's socket path: `LUPIN_KERNEL_SOCKET`, else `~/.lupin/kernel/kernel.sock`."""
+    """
+    Return the kernel socket path from the environment or default location.
+
+    Ensures:
+        - returns `LUPIN_KERNEL_SOCKET` if set, else `~/.lupin/kernel/kernel.sock` expanded
+
+    Raises:
+        - nothing
+    """
     return os.environ.get( "LUPIN_KERNEL_SOCKET", os.path.expanduser( "~/.lupin/kernel/kernel.sock" ) )
 
 
 def call_kernel( method, path, body=None, key=None, query=None ):
     """
-    Requires: method and path name a route of the control API; body is a dictionary or None
+    Send an HTTP request to the kernel over its Unix socket and return the JSON response.
+
+    Requires:
+        - method and path name a route of the control API
+        - body is a dictionary or None
+
     Ensures:
-        - returns ( status, document ) for any answer, an error body included
-        - a request that was sent and whose connection then broke is sent once more with the same Idempotency-Key
-    Raises: Unreachable for a socket that is absent or refuses, a kernel that is starting or stopping (503), or a second broken connection
+        - returns (status, document) for any response, including error bodies
+        - retries once with the same Idempotency-Key if the connection breaks after sending
+
+    Raises:
+        - Unreachable when the socket is absent or refuses the connection
+        - Unreachable when the kernel returns 503 while starting or stopping
+        - Unreachable when the connection breaks twice
     """
     socket_path = get_socket_path()
     target      = path if not query else path + "?" + "&".join( f"{name}={value}" for name, value in query.items() )
@@ -80,7 +99,19 @@ def print_refusal( status, document, err ):
 
 
 def format_row( row ):
-    """Ensures: one line for a row: id, state, role, engine, the asked-for model and its manager, the columns of `lupin persona list`."""
+    """
+    Format a persona row as one line for `lupin persona list`.
+
+    Requires:
+        - `row` is a mapping with keys `persona_id`, `state`, `role`, `engine`, `model`, and `manager_id`.
+
+    Ensures:
+        - Returns one formatted line with the ID, state, role, engine, asked-for model, and manager.
+        - Uses `-` when `manager_id` is falsy.
+
+    Raises:
+        - KeyError when a required key is missing from `row`.
+    """
     return f"{row[ 'persona_id' ]}  {row[ 'state' ]:<14} {row[ 'role' ]:<16} {row[ 'engine' ]:<7} {row[ 'model' ]}  manager {row[ 'manager_id' ] or '-'}"
 
 
@@ -95,9 +126,19 @@ def flatten_status( document, prefix="" ):
 
 def read_options( arguments, flags, valued ):
     """
-    Requires: flags and valued are the option names (`--urgent`) this command takes, without and with a value
-    Ensures: ( positional words, { option: True | value | [ values ] } ); `--override` may repeat
-    Raises: UsageError for an option the command does not take or a value that is missing
+    Parse command arguments into positional words and option values.
+
+    Requires:
+        - flags contains option names like `--urgent` that take no value.
+        - valued contains option names that take a following value.
+
+    Ensures:
+        - Returns `(positional, options)` with positional words in order.
+        - Flags map to `True` and valued options map to their value.
+        - `--override` may repeat and collects its values in a list.
+
+    Raises:
+        - UsageError when an option is unknown or a required value is missing.
     """
     positional, options, index = [], {}, 0
     while index < len( arguments ):
@@ -118,9 +159,19 @@ def read_options( arguments, flags, valued ):
 
 def build_spawn_body( target, options ):
     """
-    Requires: target is a manifest file's path or a role's name
-    Ensures: the body of `POST /personas`: a role, a count, the overrides; a manifest file's whole template rides in `manifest`
-    Raises: UsageError for a count that is not a positive whole number or an override that is not key=value
+    Build the request body for `POST /personas` from a target and options.
+
+    Requires:
+        - `target` is a manifest file path or a role name.
+
+    Ensures:
+        - Returns a dict with `role`, plus optional `count` and `overrides`.
+        - Includes the parsed YAML template under `manifest` when `target` is a file.
+
+    Raises:
+        - UsageError when a manifest file does not define a string `role`.
+        - UsageError when `--count` is not a positive whole number.
+        - UsageError when an `--override` entry is not in `key=value` form.
     """
     body = { "role": target }
     if os.path.isfile( target ):
@@ -140,7 +191,19 @@ def build_spawn_body( target, options ):
 
 
 def spawn_personas( arguments, out, err ):
-    """Ensures: the spawn is sent with a fresh key, the rows are printed, and with `--wait N` each row is waited for until it is idle or failed."""
+    """
+    Spawn personas from a manifest or role and print the resulting rows.
+
+    Ensures:
+        - Sends the spawn request with a fresh key.
+        - With `--wait N`, waits for each spawned row until it is idle or failed.
+        - Prints the resulting rows to `out` as JSON or formatted text.
+        - Returns `EXIT_REFUSED` if the kernel refuses or any spawn fails, otherwise `EXIT_DONE`.
+
+    Raises:
+        - UsageError when the positional argument count is not one.
+        - UsageError when `--wait` is not an integer from 0 to 60.
+    """
     positional, options = read_options( arguments, ( "--json", ), ( "--count", "--override", "--wait" ) )
     if len( positional ) != 1: raise UsageError( "spawn takes one manifest file or role" )
     wait = options.get( "--wait" )
@@ -161,7 +224,19 @@ def spawn_personas( arguments, out, err ):
 
 
 def send_message( arguments, out, err ):
-    """Ensures: the text is sent to the persona and the disposition and the message id are printed."""
+    """
+    Send a text message to a persona and print the response.
+
+    Requires:
+        - `arguments` contains a persona ID and message text, with optional `--urgent`, `--json`, and `--channel` options.
+
+    Ensures:
+        - Posts the message to the kernel and prints the response as JSON or a summary line to `out`.
+        - Returns `EXIT_DONE` on HTTP 200, or prints the refusal to `err` and returns `EXIT_REFUSED` otherwise.
+
+    Raises:
+        - UsageError when `arguments` does not have exactly two positional arguments.
+    """
     positional, options = read_options( arguments, ( "--urgent", "--json" ), ( "--channel", ) )
     if len( positional ) != 2: raise UsageError( "send takes a persona id and a text" )
     body = { "text": positional[ 1 ], "urgent": "--urgent" in options, "channel": options.get( "--channel", "operator" ) }
@@ -210,7 +285,21 @@ def show_status( arguments, out, err ):
 
 
 def watch_persona( arguments, out, err ):
-    """Ensures: the persona's log is tailed through the mapper (`watch.py`); `--no-follow` prints what is there and ends."""
+    """
+    Tail a persona's log through the watch mapper.
+
+    Pass `--no-follow` to print existing log entries and exit. The default view is `work`.
+
+    Requires:
+        - `arguments` contains a persona ID and an optional view name in `VIEWS`.
+
+    Ensures:
+        - Returns `EXIT_DONE` after streaming the log to `out`.
+        - Prints the refusal to `err` and returns `EXIT_REFUSED` if the kernel lookup fails.
+
+    Raises:
+        - `UsageError` when `arguments` has the wrong arity or an unknown view name.
+    """
     positional, options = read_options( arguments, ( "--no-follow", ), () )
     if not 1 <= len( positional ) <= 2 or ( len( positional ) == 2 and positional[ 1 ] not in VIEWS ): raise UsageError( f"watch takes a persona id and a view: {', '.join( VIEWS )}" )
     status, document = call_kernel( "GET", f"/personas/{positional[ 0 ]}" )
@@ -221,7 +310,15 @@ def watch_persona( arguments, out, err ):
 
 
 def run_kernel():
-    """Ensures: the kernel starts and serves in this process (`uhw_kernel.__main__.run_service`), and its exit code is returned."""
+    """
+    Start and serve the kernel in this process.
+
+    Ensures:
+        - Delegates to `uhw_kernel.__main__.run_service` and returns its exit code.
+
+    Raises:
+        - nothing
+    """
     from uhw_kernel import __main__ as start
     return start.run_service()
 
@@ -231,8 +328,17 @@ PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list
 
 def main( arguments, out=None, err=None, kernel_runner=None ):
     """
-    Requires: arguments is the command line without the program's name
-    Ensures: the command runs and its exit code is returned: 0, 1, 2 or 3 as the module's docstring says; a usage mistake prints the usage on `err`
+    Dispatch a CLI command and return its exit code.
+
+    Requires:
+        - `arguments` is the command line without the program name.
+
+    Ensures:
+        - Runs the matched command and returns its exit code (0, 1, 2, or 3).
+        - Prints the usage text to `err` on a usage error.
+
+    Raises:
+        - nothing
     """
     out, err = out if out is not None else sys.stdout, err if err is not None else sys.stderr
     try:

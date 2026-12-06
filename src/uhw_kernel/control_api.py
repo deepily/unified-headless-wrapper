@@ -1,6 +1,9 @@
-"""control_api.py — the control API contract (T09): one error body, the three kernel states,
-the contract number, the caller read from the socket, and the pure rules behind send,
-interrupt, settings and the upgrade plan. FastAPI on a Unix socket; no lupin imports.
+"""
+Control API contract, error responses, caller identification, and pure kernel rules.
+
+Defines the shared error body, the three kernel states, and API contract version checks.
+Reads caller identity from the Unix socket and implements pure rules for send, interrupt,
+settings, and upgrade plans. Serves FastAPI over a Unix socket with no lupin imports.
 """
 import socket, struct
 from dataclasses import dataclass
@@ -28,10 +31,36 @@ CATALOGUE = {   # code: ( http status, retryable )
 class KernelError( Exception ):
     """A refusal made before anything changed. `message` is one sentence a model can act on."""
     def __init__( self, code, message, **detail ):
+        """
+        Initialise the error with a catalogued code, message, and optional detail fields.
+
+        Requires:
+            - `code` is present in the error catalogue.
+
+        Ensures:
+            - `self.code`, `self.message`, and `self.detail` store the given values.
+
+        Raises:
+            - `AssertionError` when `code` is not in the error catalogue.
+        """
         assert code in CATALOGUE, f"uncatalogued error code: {code}"
         self.code, self.message, self.detail = code, message, detail
 
 def build_error_response( error ):
+    """
+    Build a JSON error response from a structured error object.
+
+    Requires:
+        - error provides code, message, and detail attributes.
+        - error.code is present in the error catalogue.
+
+    Ensures:
+        - Returns a JSONResponse with the catalogue status code and error payload.
+        - Sets the Retry-After header to "1" when the catalogue entry is retryable.
+
+    Raises:
+        - KeyError when error.code is not in the error catalogue.
+    """
     status, retryable = CATALOGUE[ error.code ]
     body = { "error": { "code": error.code, "message": error.message, "retryable": retryable, "detail": error.detail } }
     return JSONResponse( body, status_code=status, headers={ "Retry-After": "1" } if retryable else {} )
@@ -41,7 +70,20 @@ def build_error_response( error ):
 ANSWERS_WHILE_STOPPING = { ( "POST", "/gate" ), ( "POST", "hold" ), ( "DELETE", "hold" ) }
 
 def find_state_refusal( state, method, path ):
-    """None admits. `starting` admits /health alone; `stopping` admits reads, the gate and the hold."""
+    """
+    Return a refusal error when the kernel state blocks the request, or None.
+
+    `starting` admits `/health` alone. `stopping` admits GET reads, the gate, and the hold.
+
+    Ensures:
+        - returns None when `state` is `ready` or `path` is `/health`
+        - returns a `kernel_starting` KernelError when `state` is `starting` and `path` is not `/health`
+        - returns None when `state` is `stopping` and the request is GET or in `ANSWERS_WHILE_STOPPING`
+        - returns a `kernel_stopping` KernelError for all other requests
+
+    Raises:
+        - nothing
+    """
     if state == "ready" or path == "/health": return None
     if state == "starting":
         return KernelError( "kernel_starting", "The kernel is starting; try again in a few seconds." )
@@ -52,7 +94,21 @@ def find_state_refusal( state, method, path ):
 # ---------------------------------------------------------------- 3. the contract number
 
 def parse_client( header ):
-    """`Lupin-Client: tool-server/0.3.1 api=1` → ( "tool-server", "0.3.1", 1 ). A missing header is ( "unknown", "", None )."""
+    """
+    Parse a Lupin-Client header value into client name, build, and API version.
+
+    For example, "tool-server/0.3.1 api=1" parses to ("tool-server", "0.3.1", 1).
+
+    Requires:
+        - header is a string or None.
+
+    Ensures:
+        - Returns ("unknown", "", None) when header is empty or None.
+        - Returns (name, build, api_version) with api_version as an int or None.
+
+    Raises:
+        - nothing
+    """
     if not header: return "unknown", "", None
     head, _, tail = header.partition( " " )
     name, _, build = head.partition( "/" )
@@ -60,6 +116,17 @@ def parse_client( header ):
     return name, build, int( api ) if api.isdigit() else None
 
 def find_version_refusal( client_api, version=API_VERSION, minimum=API_MINIMUM ):
+    """
+    Return a KernelError when client_api falls outside the supported version range.
+
+    Ensures:
+        - Returns None when client_api is None or between minimum and version inclusive.
+        - Returns a KernelError with code api_version_unsupported otherwise.
+        - Attaches client_api, api_version, and api_minimum to the returned error.
+
+    Raises:
+        - nothing
+    """
     if client_api is None or minimum <= client_api <= version: return None
     return KernelError( "api_version_unsupported",
         f"This caller speaks contract {client_api}; the kernel speaks {minimum} to {version}. Re-spin the persona or update the client.",
@@ -81,17 +148,47 @@ def build_upgrade_plan( rows, version=API_VERSION, minimum=API_MINIMUM ):
 UNREAD = object()   # the cgroup was not read at connection time (an in-process caller with no socket)
 
 class PeerAddress( tuple ):
-    """( user id, process id ) plus `cgroup_text`: the caller's /proc/<pid>/cgroup read when the connection was accepted, while the
-    process was certain to be alive; None when it could not be read."""
+    """
+    Peer identity tuple of (user_id, process_id) with a cgroup_text attribute.
+
+    cgroup_text holds the caller's /proc/<pid>/cgroup read when the connection was accepted, while the process was certain to be alive. It is None when /proc/<pid>/cgroup could not be read.
+    """
     def __new__( cls, user_id, process_id, cgroup_text ):
+        """
+        Create an instance from the user and process IDs and attach cgroup_text.
+
+        Ensures:
+            - Returns a new instance initialized with (user_id, process_id).
+            - Sets the cgroup_text attribute on the returned instance.
+
+        Raises:
+            - nothing
+        """
         address = super().__new__( cls, ( user_id, process_id ) )
         address.cgroup_text = cgroup_text
         return address
 
 class PeerProtocol( H11Protocol ):
-    """Puts the calling process into scope[ "client" ] as a PeerAddress, read from the socket (SO_PEERCRED); its cgroup is read here, once,
-    not per request, because a caller that sends and exits would otherwise be read as a process with no scope."""
+    """
+    Populate scope["client"] with the calling process as a PeerAddress.
+
+    Peer credentials are read from the socket via SO_PEERCRED on connection. The cgroup is read once when the connection opens. A caller that sends and exits would otherwise appear as a process with no scope.
+    """
     def connection_made( self, transport ):
+        """
+        Record the peer identity when a client connects.
+
+        Reads the peer user ID, process ID, and cgroup from the underlying Unix socket.
+
+        Requires:
+            - transport provides a connected Unix socket via `get_extra_info("socket")`.
+
+        Ensures:
+            - `self.client` holds a `PeerAddress` populated with the peer user ID, process ID, and cgroup.
+
+        Raises:
+            - OSError when reading socket peer credentials or the peer cgroup fails.
+        """
         super().connection_made( transport )
         raw = transport.get_extra_info( "socket" ).getsockopt( socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize( "3i" ) )
         process_id, user_id, _ = struct.unpack( "3i", raw )
@@ -103,6 +200,16 @@ def find_persona_of_cgroup( text ):
     return unit[ len( "lupin-persona-" ):-len( ".scope" ) ] if unit.startswith( "lupin-persona-" ) and unit.endswith( ".scope" ) else None
 
 def read_cgroup( process_id ):
+    """
+    Return the cgroup file contents for a process, or None on read failure.
+
+    Ensures:
+        - Returns the text of /proc/<process_id>/cgroup when the file is readable.
+        - Returns None if opening or reading the file raises OSError.
+
+    Raises:
+        - nothing
+    """
     try:
         with open( f"/proc/{process_id}/cgroup" ) as handle: return handle.read()
     except OSError:
@@ -110,6 +217,13 @@ def read_cgroup( process_id ):
 
 @dataclass( frozen=True )
 class Caller:
+    """
+    Immutable identity record for a control API caller.
+
+    The kind field is "persona" or "operator".
+    The name field holds the persona ID or the declared client name.
+    The identity field is "witnessed", "asserted", or "declared".
+    """
     kind       : str                 # persona | operator
     name       : str                 # the persona id, or the declared client name
     identity   : str                 # witnessed | asserted | declared
@@ -117,9 +231,19 @@ class Caller:
 
 def identify_caller( process_id, client_header, asserted_persona_id=None, host_can_scope=True, read=read_cgroup, cgroup_text=UNREAD ):
     """
-    Requires: process_id is the peer's process id, or None for a caller with no socket (in-process); `cgroup_text` is the cgroup read at
-              connection time when there is one, else `read( process_id )` is called
-    Raises: KernelError `caller_unidentified` when a process id is given and its cgroup cannot be read: an unknown caller is never the operator
+    Identify the calling persona or operator from process and client metadata.
+
+    Requires:
+        - `process_id` is the peer process ID, or `None` for an in-process caller.
+        - `cgroup_text` is the cgroup read at connection time, or `UNREAD` to call `read(process_id)`.
+
+    Ensures:
+        - Returns a witnessed persona `Caller` when the process cgroup matches a persona.
+        - Returns an asserted persona `Caller` when `asserted_persona_id` is given and `host_can_scope` is false.
+        - Returns a declared operator `Caller` otherwise.
+
+    Raises:
+        - `KernelError` (`caller_unidentified`) when `process_id` is given and its cgroup cannot be read. An unknown caller is never treated as the operator.
     """
     name, _, api = parse_client( client_header )
     witnessed = None
@@ -132,17 +256,50 @@ def identify_caller( process_id, client_header, asserted_persona_id=None, host_c
     return Caller( "operator", name, "declared", api )
 
 def require_operator( caller ):
+    """
+    Verify that the caller is an operator.
+
+    Requires:
+        - caller provides kind and name attributes.
+
+    Ensures:
+        - Returns None when caller.kind is "operator".
+
+    Raises:
+        - KernelError with code "operator_only" when caller.kind is not "operator".
+    """
     if caller.kind != "operator":
         raise KernelError( "operator_only", "This route is for the operator; a persona cannot call it.", persona_id=caller.name )
 
 def require_self_or_operator( caller, persona_id ):
+    """
+    Rejects persona callers that attempt to act on a different persona.
+
+    Ensures:
+        - Returns without error when caller is not a persona or matches persona_id.
+
+    Raises:
+        - KernelError with code "not_your_persona" when caller.kind is "persona" and caller.name differs from persona_id.
+    """
     if caller.kind == "persona" and caller.name != persona_id:
         raise KernelError( "not_your_persona", f"Persona {caller.name} cannot change persona {persona_id}.", persona_id=persona_id )
 
 # ---------------------------------------------------------------- 6. interrupt
 
 def decide_interrupt( row, hold_seconds, now, open_call=None ):
-    """Returns ( signal, reply, hold ). A persona that is not busy is not an error. `open_call` is the session's live open call (the row holds none)."""
+    """
+    Compute the interrupt signal, reply payload, and optional hold for a persona.
+
+    A persona that is not busy is not an error. `open_call` is the session's live open call, since the row holds none.
+
+    Ensures:
+        - Returns `(signal, reply, hold)` where `signal` is true when `row.state` is `busy` or `awaiting_human`.
+        - `reply` includes `open_call` and state `interrupting` when `signal` is true, otherwise `None` and `row.state`.
+        - `hold` is an operator hold dict when `hold_seconds > 0`, otherwise `None`.
+
+    Raises:
+        - KernelError when `row.state` is `closed`.
+    """
     if row.state == "closed":
         raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
     hold = { "reason": "interrupted by the operator", "until": now + hold_seconds, "by": "operator", "covers": "all" } if hold_seconds > 0 else None
@@ -159,7 +316,20 @@ SETTINGS = {   # key: admitted values ( None clears the override and the manifes
 PATCHABLE = ( "manager_id", "topic", "settings" )
 
 def validate_patch( body, caller, persona_id ):
-    """Returns the changes to apply, [ ( key, value ) ]. Refuses by name; a persona may set only its own topic."""
+    """
+    Validate a persona patch body and return the changes to apply.
+
+    Refuses unknown fields and settings by name. A persona caller may only set its own topic.
+
+    Ensures:
+        - Returns a list of (key, value) pairs for manager_id, topic, and settings keys.
+        - Truncates a non-None topic string to 64 characters.
+
+    Raises:
+        - KernelError when body contains an unpatchable field.
+        - KernelError when a persona caller targets another persona or changes fields other than topic.
+        - KernelError when a setting name is unknown or its value is invalid.
+    """
     for key in body:
         if key not in PATCHABLE: raise KernelError( "unknown_field", f"'{key}' cannot be changed; the fields are {', '.join( PATCHABLE )}.", field=key )
     if caller.kind == "persona":
@@ -179,7 +349,20 @@ def validate_patch( body, caller, persona_id ):
 MESSAGE_LIMIT_BYTES = 1024 * 1024
 
 def decide_send_disposition( row, text, fits ):
-    """Where a message goes. Taken unless the persona is closed; `fits` is the capacity check for one wake (D60)."""
+    """
+    Decide where an incoming message goes for a persona.
+
+    Messages are accepted unless the persona is closed. The `fits` flag is the capacity check for one wake.
+
+    Ensures:
+        - Returns `"held_crash_looping"` when the persona is crash-looping.
+        - Returns `"running"` for an idle process or `"queued"` for a busy one.
+        - Returns `"waking"` when `fits` is true, or `"deferred_capacity"` otherwise.
+
+    Raises:
+        - KernelError when the encoded message exceeds `MESSAGE_LIMIT_BYTES`.
+        - KernelError when the persona state is closed.
+    """
     if len( text.encode() ) > MESSAGE_LIMIT_BYTES:
         raise KernelError( "message_too_large", "The message is over 1 MiB; put the content in a file and send its path.", limit_bytes=MESSAGE_LIMIT_BYTES )
     if row.state == "closed":
@@ -191,16 +374,60 @@ def decide_send_disposition( row, text, fits ):
 # ---------------------------------------------------------------- the application
 
 def create_application( kernel, on_refusal=None ):
-    """`kernel` offers: state, host_can_scope, and the registry. Only /health and the shared checks are wired here.
-    `on_refusal( request, error, caller )`, when given, is told of each refusal the shared checks make (the state and the contract number),
-    which no exception handler sees, so that the caller of this function can write its record."""
+    """
+    Build the FastAPI control application with shared checks, /health, and /whoami.
+
+    The shared middleware handles caller identification, state checks, and API version checks.
+    When given, `on_refusal` receives each middleware refusal because the exception handler does not see them.
+
+    Requires:
+        - `kernel` provides `state`, `host_can_scope`, `version`, `process_id`, `started_at`, and the registry.
+        - `on_refusal`, when given, accepts `(request, error, caller)`.
+
+    Ensures:
+        - Returns a `FastAPI` application with `KernelError` handling, shared checks, `/health`, and `/whoami`.
+        - Calls `on_refusal` for each refusal produced by the shared checks.
+
+    Raises:
+        - nothing
+    """
     application = FastAPI()
 
     @application.exception_handler( KernelError )
-    async def refuse( request, error ): return build_error_response( error )
+    async def refuse( request, error ):
+        """
+        Answer a refused control request with the error response for its KernelError.
+
+        Requires:
+            - error is the KernelError the route raised
+
+        Ensures:
+            - returns build_error_response( error )
+
+        Raises:
+            - nothing
+        """
+        return build_error_response( error )
 
     @application.middleware( "http" )
     async def shared_checks( request: Request, call_next ):
+        """
+        Authenticate the caller and enforce state and API version checks on HTTP requests.
+
+        Requests to `/health` proceed with an unknown operator caller when identification fails. Refused requests trigger `on_refusal` when configured and return an error response.
+
+        Requires:
+            - `request` is an incoming HTTP request.
+            - `call_next` is an awaitable that dispatches the request and returns a response.
+
+        Ensures:
+            - Accepted requests have `request.state.caller` set before `call_next` runs.
+            - Accepted responses include the `Lupin-Kernel-Api` version range header.
+            - Refused requests return an error response without calling `call_next`.
+
+        Raises:
+            - nothing
+        """
         client = request.scope.get( "client" )
         peer   = isinstance( client, PeerAddress )          # only the socket's own reading names a process; any other client is in-process
         try:
@@ -222,11 +449,34 @@ def create_application( kernel, on_refusal=None ):
 
     @application.get( "/health" )            # no registry lock
     async def health():
+        """
+        Return kernel health status and API version metadata.
+
+        Reads kernel attributes directly without acquiring the registry lock.
+
+        Ensures:
+            - returns a dict with state, api_version, api_minimum, kernel_version, process_id, and started_at
+
+        Raises:
+            - nothing
+        """
         return { "state": kernel.state, "api_version": API_VERSION, "api_minimum": API_MINIMUM,
                  "kernel_version": kernel.version, "process_id": kernel.process_id, "started_at": kernel.started_at }
 
     @application.get( "/whoami" )
     async def whoami( request: Request ):
+        """
+        Return the caller's kind, name, and identity from the request state.
+
+        Requires:
+            - `request.state.caller` is set and provides `kind`, `name`, and `identity` attributes.
+
+        Ensures:
+            - Returns a dictionary containing `kind`, `name`, and `identity` from `request.state.caller`.
+
+        Raises:
+            - nothing
+        """
         caller = request.state.caller
         return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
 

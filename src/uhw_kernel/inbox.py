@@ -1,16 +1,9 @@
-"""The inbox: the merged-turn envelope, the delivery ledger and the pull catch-up (inbox envelope spec, D52; Sections 3 to 5).
+"""
+Build merged-turn envelopes, track delivery in a ledger, and run pull catch-up.
 
-Three parts, none of which touches a socket or an engine:
+This module uses only the standard library and never touches a socket or an engine. The grammar helpers (`build_header`, `sanitize`, `render_envelope`) turn queued `InboundMessage` items into one plain-text envelope. `Ledger` persists `inbox.json` atomically, capping acknowledged IDs at 500. `Inbox` holds one persona's in-memory queue, drops seen IDs, and runs catch-up pulls through caller-supplied fetchers.
 
-- the grammar: `build_header`, `sanitize`, `render_envelope` turn queued `InboundMessage`s into one plain-text envelope;
-- the ledger: `Ledger` is `inbox.json`, the ids already written to an engine's stdin, capped at 500, written atomically;
-- the inbox: `Inbox` holds the memory-only queue of one persona, drops what the ledger has seen, and runs the catch-up
-  pull through fetchers the caller hands it.
-
-Acknowledgement order (Section 5) is the session's: `stdin.write( envelope )`, then `Inbox.acknowledge`, then the receipt.
-Records go through `write_record( kind, data, turn_id=None )`, which the session binds to its `SessionLog.append`.
-
-Standard library only. Reference code of Section 3.7 is copied and renamed; the renames are listed in `BUILD.md`.
+The session owns acknowledgement order: write the envelope to stdin, call `Inbox.acknowledge`, then emit the receipt. Records go through `write_record( kind, data, turn_id=None )`, which the session binds to `SessionLog.append`.
 """
 import json
 import os
@@ -43,36 +36,86 @@ def sanitize( body ):
 
 
 def is_same_day( first_seconds, second_seconds, zone ):
-    """Requires: zone is the application's ZoneInfo (`app timezone`). Ensures: True when both instants fall on the same date there."""
+    """
+    Return whether two timestamps fall on the same date in the given timezone.
+
+    Requires:
+        - zone is the application's ZoneInfo (`app timezone`).
+
+    Ensures:
+        - Returns True when both instants fall on the same date in zone.
+
+    Raises:
+        - nothing
+    """
     return datetime.fromtimestamp( first_seconds, zone ).date() == datetime.fromtimestamp( second_seconds, zone ).date()
 
 
 def format_clock( seconds, zone, with_date ):
-    """Requires: zone is the application's ZoneInfo. Ensures: the wall clock there, `HH:MM:SS`, or with its date when with_date."""
+    """
+    Format a Unix timestamp as a wall-clock string in the given zone.
+
+    Requires:
+        - `zone` is the application's `ZoneInfo`.
+
+    Ensures:
+        - Returns the wall clock in `zone` as `HH:MM:SS`, or with its date when `with_date` is true.
+
+    Raises:
+        - nothing
+    """
     return datetime.fromtimestamp( seconds, zone ).strftime( DATE_AND_TIME if with_date else TIME_ONLY )
 
 
 def format_cursor( seconds, zone ):
-    """Requires: zone is the application's ZoneInfo. Ensures: the ledger's cursor form, that zone's time with its offset, to the second (`2026-11-06T13:03:05-05:00`)."""
+    """
+    Format a timestamp as a ledger cursor string in the given time zone.
+
+    Requires:
+        - `zone` is the application's `ZoneInfo`.
+
+    Ensures:
+        - returns the time in `zone` with its offset, to the second.
+
+    Raises:
+        - nothing
+    """
     return format_time( seconds, zone )
 
 
 def parse_cursor( text, zone ):
-    """Requires: zone is the application's ZoneInfo. Ensures: seconds since the epoch for a cursor in any ISO 8601 form; with no offset it is local time in that zone; a `Z` is read as UTC."""
+    """
+    Parse an ISO 8601 cursor into seconds since the epoch.
+
+    Requires:
+        - zone is the application's ZoneInfo.
+
+    Ensures:
+        - Returns seconds since the epoch for any ISO 8601 form.
+        - Interprets a cursor with no offset as local time in zone.
+        - Reads `Z` as UTC.
+
+    Raises:
+        - nothing
+    """
     return read_seconds( text, zone )
 
 
 def build_header( message, now, zone ):
     """
+    Build the bracketed header line for an inbox message block.
+
     Requires:
-        - message.kind is one of KINDS; its attribute for that kind is set (a dm has a sender, message id and thread id)
-        - `now` is seconds since the epoch; zone is the application's ZoneInfo (`app timezone`, never the host's clock)
+        - message.kind is a known message kind with its kind-specific attributes set.
+        - now is seconds since the epoch.
+        - zone is the application ZoneInfo, never the host clock.
 
     Ensures:
-        - returns the block's header line of Section 3.1, time on the application's clock, with the date only when
-          the message did not arrive today there
+        - Returns the formatted header line using the application clock.
+        - Includes the date only when the message did not arrive today in zone.
+
     Raises:
-        - ValueError for a kind outside KINDS
+        - ValueError when message.kind is not a known message kind.
     """
     time_text = format_clock( message.received_at, zone, not is_same_day( message.received_at, now, zone ) )
     if message.kind == "voice":     return f"[voice {time_text}{' urgent' if message.urgent else ''}]"
@@ -87,15 +130,20 @@ def build_header( message, now, zone ):
 
 def build_block( message, now, zone, expand_skill=None ):
     """
+    Format an inbound message into a sanitized inbox block.
+
     Requires:
-        - message is an InboundMessage; `expand_skill`, when given, takes a body and returns it with a leading `/skill` expanded
+        - `message` is an `InboundMessage`.
+        - `expand_skill`, when given, takes a body and returns it with a leading `/skill` expanded.
+        - A `kernel` message is already assembled from sanitized parts, with any non-kernel text passed through `build_block` first.
 
     Ensures:
-        - a `kernel` message is a complete block already (its own head, as `build_manager_block` and `build_crash_block`
-          write it): it is returned as it stands, neither headed again nor sanitized, because the kernel wrote it
-          Its text must therefore be assembled from sanitized parts: any text that did not come from the kernel
-          (a repeated message) goes through `build_block` first
-        - any other message is its header, a newline and its sanitized body; an answer's body is `Question: …` and `Answer: …`
+        - A `kernel` message already has its header from `build_manager_block` or `build_crash_block` and is returned as it stands without sanitizing.
+        - Any other message is returned as its header, a newline, and its sanitized body.
+        - An `answer` message formats its body as `Question: …` and `Answer: …`.
+
+    Raises:
+        - nothing
     """
     if message.kind == "kernel": return message.text
     body = f"Question: {message.question}\nAnswer: {message.text}" if message.kind == "answer" else message.text
@@ -105,15 +153,20 @@ def build_block( message, now, zone, expand_skill=None ):
 
 def render_envelope( messages, *, zone, interrupted_tool=None, rider=None, now=None, expand_skill=None ):
     """
+    Render inbound messages and optional rider text into a single envelope string.
+
     Requires:
-        - messages is a non-empty list of InboundMessage in arrival order
-        - rider is None or a dictionary with optional `prepend` and `append` texts
-        - zone is the application's ZoneInfo: every clock head is written on it (the rule is `app timezone`)
+        - `messages` is a non-empty list of InboundMessage in arrival order.
+        - `rider` is None or a dict with optional `prepend` and `append` texts.
+        - `zone` is the application ZoneInfo used to format every clock head.
 
     Ensures:
-        - one string: rider prepend, the count line when there are two or more blocks (the interrupt block counts),
-          the blocks in arrival order, rider append, joined by blank lines (Section 3.1)
-        - when `interrupted_tool` is given the first block is the `kernel` interrupt block
+        - Returns a string joining rider prepend, an optional count line, message blocks, and rider append with blank lines.
+        - Includes the count line when there are two or more blocks, counting the interrupt block.
+        - Places the `kernel` interrupt block first when `interrupted_tool` is given.
+
+    Raises:
+        - nothing
     """
     now    = time.time() if now is None else now
     blocks = []
@@ -129,14 +182,27 @@ def render_envelope( messages, *, zone, interrupted_tool=None, rider=None, now=N
 
 
 class Ledger:
-    """`inbox.json` of one persona (Section 4): the ids written to the engine, newest last, and the two pull cursors."""
+    """
+    Manages one persona's `inbox.json` ledger.
+
+    Holds the notification IDs written to the engine, newest last, and the two pull cursors.
+    """
 
     def __init__( self, path, zone, clock=time ):
         """
+        Initialize an inbox with its file path, time zone, and clock.
+
         Requires:
-            - path is the full path of the persona's `inbox.json`
-            - zone is the application's ZoneInfo, the zone the cursors are written in
-            - clock has `time()`
+            - `path` is the full path of the persona's `inbox.json`
+            - `zone` is the application's ZoneInfo used to write cursors
+            - `clock` provides a `time()` method
+
+        Ensures:
+            - `acknowledged` is an empty list
+            - `answers_cursor` and `dm_cursor` are `None`
+
+        Raises:
+            - nothing
         """
         self.path           = path
         self.zone           = zone
@@ -172,12 +238,32 @@ class Ledger:
         return format_cursor( seconds, self.zone )
 
     def seed_dm_cursor( self ):
-        """Ensures: the dm cursor is now and the file is written (the dm first-run rule: seed the cursor, surface nothing)."""
+        """
+        Set the dm cursor to the current time and persist the state.
+
+        Implements the first-run rule to seed the cursor without surfacing items.
+
+        Ensures:
+            - `self.dm_cursor` is formatted from the current clock time and zone.
+            - The updated state is written to disk via `self.save()`.
+
+        Raises:
+            - nothing
+        """
         self.dm_cursor = format_cursor( self.clock.time(), self.zone )
         self.save()
 
     def save( self ):
-        """Ensures: the file holds the ledger, written to a temporary file in the same folder, synced, then renamed over it."""
+        """
+        Write the ledger to disk atomically.
+
+        Ensures:
+            - The file at `self.path` holds the current ledger as JSON.
+            - The data is written to a temporary file in the same folder, synced, and renamed over the target.
+
+        Raises:
+            - OSError when creating directories, writing, syncing, or replacing the file fails.
+        """
         document = { "acknowledged": self.acknowledged, "answers_cursor": self.answers_cursor,
                      "dm_cursor": self.dm_cursor, "updated_at": self.clock.time() }
         os.makedirs( os.path.dirname( self.path ), exist_ok=True )
@@ -190,16 +276,23 @@ class Ledger:
 
     def load( self, read_records ):
         """
+        Load the inbox state from disk, or rebuild it from session-log records.
+
         Requires:
-            - read_records() returns the persona's session-log records newest first, each a dictionary with `kind`,
-              `timestamp` and `data` (an iterator is read only as far as needed); `watch.read_records_newest_first`
-              is the reader the kernel binds
+            - `read_records()` yields the persona's session-log records newest first.
+            - Each record is a dictionary with `kind`, `timestamp`, and `data`.
+            - `read_records()` is consumed only as far as needed.
+            - The kernel binds `watch.read_records_newest_first` as the reader.
 
         Ensures:
-            - a readable file is loaded and None is returned
-            - a missing or unparseable file is rebuilt from the log (Section 4 and the log spec's Section 6.3): the
-              ids of the newest 500 `inbox.written` records, each cursor from the newest `inbox.received` of its kind;
-              the file is written; returns `{ "from_log_lines": n, "ids_found": m }` for the `inbox.rebuilt` record
+            - A readable file is loaded and `None` is returned.
+            - A missing or unparseable file is rebuilt from the session log and saved.
+            - Rebuilding keeps the newest 500 `inbox.written` notification IDs in chronological order.
+            - Each cursor is set from the newest matching `inbox.received` timestamp.
+            - Rebuilding returns `{"from_log_lines": n, "ids_found": m}` for the `inbox.rebuilt` record.
+
+        Raises:
+            - nothing
         """
         if self.read_file(): return None
         found, cursors, lines = [], { "answer": None, "dm": None }, 0
@@ -217,7 +310,16 @@ class Ledger:
         return { "from_log_lines": lines, "ids_found": len( found ) }
 
     def read_file( self ):
-        """Ensures: True and the fields loaded when the file parses into the ledger's shape; otherwise False and no field changed."""
+        """
+        Load ledger fields from disk if the file matches the expected JSON shape.
+
+        Ensures:
+            - Returns True and updates acknowledged, answers_cursor, and dm_cursor on a valid file.
+            - Returns False and leaves all fields unchanged on read, parse, or shape errors.
+
+        Raises:
+            - nothing
+        """
         try:
             with open( self.path, encoding="utf-8" ) as handle: document = json.load( handle )
             acknowledged = document[ "acknowledged" ]
@@ -232,15 +334,26 @@ class Ledger:
 
 
 class Inbox:
-    """One persona's inbox: the queue (memory only; Section 4), the ledger, and the records of Section 4."""
+    """
+    One persona's inbox, managing an in-memory message queue, ledger, and inbox records.
+    """
 
     def __init__( self, persona_id, ledger, write_record, zone, clock=time, expand_skill=None ):
         """
+        Initialize the inbox with persona state, logging, timezone, and an empty queue.
+
         Requires:
             - ledger is a loaded Ledger
-            - zone is the application's ZoneInfo (`app timezone`): the envelope's clock heads are written on it
+            - zone is the application's ZoneInfo; envelope clock heads are written in this zone
             - write_record( kind, data, turn_id=None ) writes one record to the persona's session log
-            - clock has `time()`; expand_skill is None or a function of a body (the installed skills, D41)
+            - clock provides a time() method
+            - expand_skill is None or a function of a body for installed skills
+
+        Ensures:
+            - All dependencies are stored on the instance and queue is initialized as empty
+
+        Raises:
+            - nothing
         """
         self.persona_id   = persona_id
         self.ledger       = ledger
@@ -252,13 +365,19 @@ class Inbox:
 
     def receive( self, message, via ):
         """
+        Record and queue an inbound message, dropping duplicates.
+
         Requires:
-            - message is an InboundMessage for this persona; via is `live` or `pull`
+            - message is an InboundMessage for this persona.
+            - via is `live` or `pull`.
 
         Ensures:
-            - an id the ledger has seen, or one already queued, is dropped and `inbox.duplicate { notification_id, via }` written; returns False
-            - otherwise `inbox.received` is written and the message queued in arrival order, an urgent one ahead of
-              every non-urgent one and behind earlier urgent ones (D8); returns True
+            - If the notification ID is seen or queued, writes `inbox.duplicate` with `notification_id` and `via`, and returns False.
+            - Otherwise writes `inbox.received`, queues the message in arrival order, and returns True.
+            - Urgent messages are queued ahead of non-urgent ones and behind earlier urgent ones.
+
+        Raises:
+            - nothing
         """
         if self.ledger.has_seen( message.notification_id ) or any( queued.notification_id == message.notification_id for queued in self.queue ):
             self.write_record( "inbox.duplicate", { "notification_id": message.notification_id, "via": via } )
@@ -275,31 +394,51 @@ class Inbox:
 
     def take_envelope( self, interrupted_tool=None, rider=None ):
         """
+        Drain the queue and render all queued messages into a single envelope.
+
+        After writing the envelope to stdin, the caller calls `acknowledge( messages, turn_id, rider )`. If the write fails, the caller calls `requeue( messages )`.
+
         Ensures:
-            - None when the queue is empty
-            - otherwise `( envelope, messages )`: the whole queue merged by `render_envelope`, and the queue emptied;
-              the caller writes the envelope to stdin and then calls `acknowledge( messages, turn_id, rider )`, or
-              `requeue( messages )` when the write failed
+            - returns None when the queue is empty
+            - otherwise empties the queue and returns `( envelope, messages )`
+            - `envelope` is the drained queue merged by `render_envelope`
+
+        Raises:
+            - nothing
         """
         if not self.queue: return None
         messages, self.queue = self.queue, []
         return render_envelope( messages, zone=self.zone, interrupted_tool=interrupted_tool, rider=rider, now=self.clock.time(), expand_skill=self.expand_skill ), messages
 
     def requeue( self, messages ):
-        """Ensures: the messages are back at the head of the queue in their order, so a failed write loses nothing."""
+        """
+        Prepend messages to the head of the queue in their original order.
+
+        Preserves message order so a failed write loses nothing.
+
+        Ensures:
+            - Messages are at the head of the queue in their given order.
+
+        Raises:
+            - nothing
+        """
         self.queue = list( messages ) + self.queue
 
     def acknowledge( self, messages, turn_id, rider=None ):
         """
+        Record acknowledged messages in the ledger and write inbox records to the log.
+
         Requires:
-            - the envelope holding `messages` has been written to the engine's stdin (Section 5: write, then ledger)
+            - the envelope holding `messages` has been written to the engine's stdin
 
         Ensures:
-            - the ledger holds their ids and the file is written
-            - `inbox.written { notification_id, turn_id }` is written for each, in order, with the turn id
-            - when a rider touched the envelope, `inbox.rider { persona_id, turn_id, prepend_chars, append_chars, rider_version }` is written
-            - returns what `write_record` returned for each `inbox.written` (a log's futures), so the caller can wait for the log's sync
-              before it sends the receipt (the order of Section 5: stdin write, ledger, log sync, receipt)
+            - the ledger holds the message IDs and the ledger file is written
+            - an `inbox.written` record with `notification_id` and `turn_id` is written for each message in order
+            - when a rider modified the envelope, an `inbox.rider` record is written with persona, turn, char counts, and version
+            - returns the `write_record` results for each `inbox.written` so the caller can wait for log sync before sending the receipt
+
+        Raises:
+            - nothing
         """
         self.ledger.acknowledge( messages )
         written = [ self.write_record( "inbox.written", { "notification_id": message.notification_id, "turn_id": turn_id }, turn_id ) for message in messages ]
@@ -312,17 +451,21 @@ class Inbox:
 
     def catch_up( self, fetch_answers, fetch_direct_messages ):
         """
+        Pull owed answers and direct messages for this persona on socket connect.
+
         Requires:
-            - fetch_answers( since ) returns the InboundMessage the persona is owed an answer for; `since` is the answers
-              cursor, or None on the first run
-            - fetch_direct_messages( since ) returns the persona's direct messages newer than the cursor
-            - called on every connect of the persona's socket, the first included (Section 5)
+            - `fetch_answers(since)` returns owed `InboundMessage` items after the answers cursor, or all if `since` is `None`.
+            - `fetch_direct_messages(since)` returns direct messages newer than the direct-message cursor.
+            - Called on every connect of the persona's socket, including the first.
 
         Ensures:
-            - answers: everything owed is received with via `pull`, the first run included
-            - direct messages: with no cursor yet, the cursor is seeded to now and nothing is surfaced (and the
-              fetcher is not called); otherwise those for this persona are received with via `pull`
-            - the ledger's dedup applies to both; returns the number of messages queued
+            - All owed answers for this persona are received with `via="pull"`, including on the first run.
+            - If no direct-message cursor exists, it is seeded to now without calling `fetch_direct_messages`.
+            - Otherwise, direct messages for this persona are received with `via="pull"`.
+            - Ledger deduplication applies to both streams, and the count of queued messages is returned.
+
+        Raises:
+            - nothing
         """
         queued = 0
         for message in fetch_answers( self.ledger.answers_cursor ):
@@ -335,7 +478,17 @@ class Inbox:
         return queued
 
     def rebuild_ledger( self, read_records ):
-        """Ensures: the ledger is loaded; a rebuild writes `inbox.rebuilt { from_log_lines, ids_found }`; returns True when it rebuilt."""
+        """
+        Load the ledger and record a rebuild event when rebuilt.
+
+        Ensures:
+            - The ledger is loaded.
+            - A rebuild writes `inbox.rebuilt { from_log_lines, ids_found }`.
+            - Returns True when the ledger rebuilt, or False otherwise.
+
+        Raises:
+            - nothing
+        """
         report = self.ledger.load( read_records )
         if report is not None: self.write_record( "inbox.rebuilt", report )
         return report is not None

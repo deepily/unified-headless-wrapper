@@ -1,6 +1,7 @@
 """
-lupin persona watch <id>: read-only tail of a persona's log through the mapper
-(console spec, Section 6). No credential, no terminal library.
+Read-only tail of a persona's log through the mapper for `lupin persona watch`.
+
+Requires no credential and uses no terminal library.
 """
 
 import http.client
@@ -88,17 +89,20 @@ def read_records( directory, poll_seconds=0.25, follow=True ):
 
 def read_records_newest_first( directory ):
     """
-    Yield every complete record, newest first: the newest segment first, and the last line of each segment first
-    (log spec, Section 6.3: a rebuild reads the retained segments newest-first and stops when it has what it needs).
+    Yield complete JSON object records, newest segment and newest line first.
 
     Requires:
         - directory is a Path holding *.jsonl segments
 
     Ensures:
-        - one segment is read at a time and only when the reader has consumed the one before it, so a caller that stops
-          early reads no further
-        - a partial last line (no newline yet) is left for the writer to finish; a complete line that is not a JSON object is skipped
-        - a missing directory or one with no segment yields nothing
+        - segments are read lazily, one at a time, as the caller consumes records
+        - a caller that stops early reads no further segments
+        - a partial last line without a trailing newline is skipped
+        - a complete line that does not parse as a JSON object is skipped
+        - a missing directory or one with no segments yields nothing
+
+    Raises:
+        - nothing
     """
     for segment in sorted( directory.glob( "*.jsonl" ), reverse=True ):
         with segment.open() as handle: lines = [ line for line in handle.readlines() if line.endswith( "\n" ) ]
@@ -139,6 +143,16 @@ def watch( directory, view="work", follow=True, out=sys.stdout ):
     call_names, stderr_count, colour = {}, 0, out.isatty()
 
     def flush():
+        """
+        Print the pending stderr count in everything view and reset the counter.
+
+        Ensures:
+            - A summary line with `stderr_count` is written to `out` when `stderr_count` is non-zero and `view` is `"everything"`.
+            - `stderr_count` is reset to `0`.
+
+        Raises:
+            - nothing
+        """
         nonlocal stderr_count
         if stderr_count and view == "everything": print( f"         │ stderr × {stderr_count}", file=out )
         stderr_count = 0

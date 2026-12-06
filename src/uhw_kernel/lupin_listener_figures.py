@@ -1,12 +1,7 @@
 """
-The reconnect figures of lupin's listener class (row 217 of "Outstanding actions", ruling 2), copied.
+Reconnect backoff constants for the lupin listener.
 
-Copied from lupin `src/cosa/agents/utils/proxy_agents/base_config.py` at commit b5658619c1, the last commit to touch it. Only
-the four reconnect figures are taken. Left out: the default host and port (the kernel's address is `kernel lupin url`), the
-credential resolver (the kernel signs in from `~/.lupin/config`, row 210) and RECONNECT_MAX_ATTEMPTS (the kernel never gives up).
-
-They are constants and not settings (ruling 2). Nothing but `lupin_listener.py` imports them, and nothing but `lupin_compat.py`
-imports that.
+These four values are fixed module constants. No maximum-attempts cap is defined because the kernel retries indefinitely. Only `lupin_listener.py` imports this module, and only `lupin_compat.py` imports `lupin_listener.py`.
 """
 
 RECONNECT_INITIAL_DELAY  = 1.0     # seconds

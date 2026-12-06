@@ -1,8 +1,7 @@
-"""The kernel's own lifecycle (kernel lifecycle spec, Sections 3, 4, 6 and 9; its Section 12 reference module).
+"""
+Kernel lifecycle primitives for restarts, shutdowns, and crash handling.
 
-The systemd descriptor store that lets engines outlive a restart, the reattach plan, the stop sequence, the crash guard and the
-crash block, and the memento verify's pure rule. The job table is in `jobs.py`. Clocks and sockets are injectable; nothing here
-touches a real engine. Times are aware datetimes. Standard library only.
+Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and stop sequencing. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes. Uses the standard library only.
 """
 import array
 import os
@@ -22,9 +21,18 @@ class DescriptorStore:
 
     def __init__( self, environment=None, sender=None ):
         """
+        Initialize the lifecycle notifier with an environment and a notification sender.
+
         Requires:
-            - environment is a dictionary of variables, or None for the process's own
-            - sender is a function( text, descriptors ), or None for the datagram to $NOTIFY_SOCKET
+            - environment is a dictionary of variables, or None for the process's own.
+            - sender is a function(text, descriptors), or None for the datagram to $NOTIFY_SOCKET.
+
+        Ensures:
+            - self.environment is set to environment, or os.environ when environment is None.
+            - self.sender is set to sender, or self.send_notification when sender is None.
+
+        Raises:
+            - nothing
         """
         self.environment = os.environ if environment is None else environment
         self.sender      = self.send_notification if sender is None else sender
@@ -38,14 +46,34 @@ class DescriptorStore:
         return self.sender( f"FDSTOREREMOVE=1\nFDNAME={name}\n", [] )
 
     def read_inherited( self ):
-        """Ensures: { name: descriptor } for what systemd handed back (descriptors count from 3), or {} when `LISTEN_PID` is not this process."""
+        """
+        Return file descriptors inherited from systemd as a name-to-descriptor map.
+
+        Ensures:
+            - Returns `{}` when `LISTEN_PID` does not match the current process ID.
+            - Maps each inherited descriptor, numbered from 3, to its name from `LISTEN_FDNAMES` or `fd<n>`.
+
+        Raises:
+            - ValueError when `LISTEN_FDS` is not an integer.
+        """
         if str( os.getpid() ) != self.environment.get( "LISTEN_PID", "" ): return {}
         count = int( self.environment.get( "LISTEN_FDS", "0" ) or 0 )
         names = self.environment.get( "LISTEN_FDNAMES", "" ).split( ":" ) if count else []
         return { names[ index ] if index < len( names ) else f"fd{3 + index}": 3 + index for index in range( count ) }
 
     def send_notification( self, text, descriptors ):
-        """Ensures: the text, with the descriptors as SCM_RIGHTS, is sent to $NOTIFY_SOCKET (a leading `@` is an abstract socket); False when it is unset."""
+        """
+        Send a notification datagram to the NOTIFY_SOCKET Unix socket.
+
+        A leading `@` in the socket path selects an abstract Unix socket.
+
+        Ensures:
+            - returns True after sending `text` with `descriptors` as SCM_RIGHTS ancillary data
+            - returns False when NOTIFY_SOCKET is unset or empty
+
+        Raises:
+            - OSError when the socket operation fails
+        """
         path = self.environment.get( "NOTIFY_SOCKET" )
         if not path: return False
         if path.startswith( "@" ): path = "\0" + path[ 1: ]
@@ -56,7 +84,15 @@ class DescriptorStore:
 
 
 def build_descriptor_names( persona_id ):
-    """Ensures: the three names a persona's pipes are parked under: `persona-<id>-in`, `-out`, `-err`."""
+    """
+    Return the three descriptor names a persona's pipes are parked under.
+
+    Ensures:
+        - returns `persona-<id>-in`, `persona-<id>-out`, and `persona-<id>-err` in that order.
+
+    Raises:
+        - nothing
+    """
     return [ f"persona-{persona_id}-{end}" for end in ( "in", "out", "err" ) ]
 
 
@@ -102,8 +138,11 @@ def discard_partial_line( buffer ):
 
 @dataclass
 class StopSequence:
-    """SIGTERM handling: idle engines closed at once, busy ones drained to a bound, then grace, then kill.
-    Driven by `begin`, `handle_result`, `handle_exit` and `list_due_actions`; pure."""
+    """
+    Pure state machine that sequences SIGTERM shutdown for persona engines.
+
+    Idle engines close at once, while busy engines drain up to a bound before grace and kill steps. Callers drive transitions through `begin`, `handle_result`, `handle_exit`, and `list_due_actions`.
+    """
     drain_seconds : int
     grace_seconds : int
     deadline      : dict = field( default_factory=dict )    # persona_id -> ( phase, when )
@@ -111,12 +150,17 @@ class StopSequence:
 
     def begin( self, rows, now ):
         """
+        Set drain or close deadlines for running personas and return immediate closes.
+
         Requires:
-            - rows are the running personas' rows (`PersonaRow`), read by attribute: `persona_id` and `state`
+            - `rows` contains running `PersonaRow` objects with `persona_id` and `state` attributes.
 
         Ensures:
-            - a `busy` row gets a drain deadline; any other row is closed at once (returned as `( "close", persona_id )`)
-              with a grace deadline to the next step
+            - Each `busy` row gets a drain deadline in `self.deadline` after `drain_seconds`.
+            - Any other row gets a close deadline after `grace_seconds` and a `("close", persona_id)` entry in the returned list.
+
+        Raises:
+            - nothing
         """
         actions = []
         for row in rows:
@@ -129,7 +173,17 @@ class StopSequence:
         return actions
 
     def handle_result( self, persona_id, now ):
-        """Ensures: a draining persona's result frame makes its outcome `drained`, closes it and starts its grace; any other persona's changes nothing."""
+        """
+        Handle a persona result frame and move a draining persona to close.
+
+        Ensures:
+            - For a draining persona, sets outcome to `drained` and starts the close grace deadline.
+            - Returns `[("close", persona_id)]` when draining, or an empty list otherwise.
+            - Leaves state unchanged for any persona not in the `drain` phase.
+
+        Raises:
+            - nothing
+        """
         phase, _ = self.deadline.get( persona_id, ( None, None ) )
         if phase == "drain":
             self.outcome[ persona_id ] = "drained"
@@ -138,15 +192,31 @@ class StopSequence:
         return []
 
     def handle_exit( self, persona_id ):
-        """Ensures: the persona's deadline is dropped; it counts as `drained` unless an outcome is already set."""
+        """
+        Clear a persona's deadline and default its outcome to `drained`.
+
+        Ensures:
+            - The persona's deadline is dropped if present.
+            - The persona's outcome is set to `drained` unless already set.
+
+        Raises:
+            - nothing
+        """
         self.deadline.pop( persona_id, None )
         self.outcome.setdefault( persona_id, "drained" )
 
     def list_due_actions( self, now ):
         """
+        Advance passed deadlines by one phase and return the due (verb, persona_id) actions.
+
         Ensures:
-            - each deadline that has passed advances one step: drain -> `close` (outcome `cut`), close -> `term`,
-              term -> `kill` (outcome `killed`, deadline removed); returns the actions as ( verb, persona_id )
+            - each passed `drain` deadline emits `close`, sets outcome `cut`, and schedules `close`
+            - each passed `close` deadline emits `term` and schedules `term`
+            - each passed `term` deadline emits `kill`, sets outcome `killed`, and removes the deadline
+            - returns a list of `( verb, persona_id )` tuples for all advanced deadlines
+
+        Raises:
+            - nothing
         """
         actions = []
         for persona_id, ( phase, when ) in list( self.deadline.items() ):
@@ -178,15 +248,34 @@ class CrashGuard:
 
     def __init__( self, count, minutes ):
         """
+        Initialize the count, time window, and empty sightings table.
+
         Requires:
-            - count and minutes are whole numbers of at least 1 (the settings' bounds); there is no default here
+            - count and minutes are whole numbers of at least 1 with no defaults.
+
+        Ensures:
+            - self.count is set to count.
+            - self.window is a timedelta of minutes.
+            - self.sightings is an empty dict.
+
+        Raises:
+            - nothing
         """
         self.count     = count
         self.window    = timedelta( minutes=minutes )
         self.sightings = {}
 
     def record( self, persona_id, now ):
-        """Ensures: the crash is noted; returns True when `count` crashes of this persona lie within the window ending at `now`."""
+        """
+        Record a crash for a persona and report whether the crash threshold is met.
+
+        Ensures:
+            - The crash at `now` is recorded for `persona_id` and older sightings outside `self.window` are dropped.
+            - Returns True when at least `self.count` crashes for this persona lie within the window ending at `now`.
+
+        Raises:
+            - nothing
+        """
         hits = [ seen for seen in self.sightings.get( persona_id, [] ) if now - seen < self.window ] + [ now ]
         self.sightings[ persona_id ] = hits
         return len( hits ) >= self.count
@@ -220,13 +309,21 @@ def build_kernel_block( now, kind, sentence ):
 
 def find_due_mementos( rows, newest_record_at, max_age_hours ):
     """
-    Personas whose last turn is more than `max_age_hours` newer than their newest memento record (or who have turns and no record).
+    Return persona IDs whose newest memento record is stale or missing.
+
+    A persona is due when its last turn is more than `max_age_hours` newer than its newest memento record. A persona with turns and no record is also due.
 
     Requires:
-        - rows are registry rows (`PersonaRow`); `last_turn_at` is epoch seconds (None before the first turn) and the values of newest_record_at are aware datetimes
-        - max_age_hours is the setting `kernel memento verify max age hours`
+        - `rows` are `PersonaRow` registry rows with `last_turn_at` in epoch seconds (or None before the first turn).
+        - Values of `newest_record_at` are timezone-aware datetimes.
+        - `max_age_hours` is the setting `kernel memento verify max age hours`.
+
     Ensures:
-        - returns persona ids in row order; a closed row, or one with no `last_turn_at`, is never due
+        - Returns persona IDs in row order.
+        - Closed rows and rows with no `last_turn_at` are never due.
+
+    Raises:
+        - nothing
     """
     due, limit = [], timedelta( hours=max_age_hours )
     for row in rows:

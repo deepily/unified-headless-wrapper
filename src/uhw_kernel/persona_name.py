@@ -1,14 +1,11 @@
-"""The kernel's whole part of the canonical persona name (canonical persona name spec, rulings 1 and 7; Section 9's `persona_name.py`).
+"""
+Validate canonical persona names in key form and format their display names.
 
-The registry's one name field, `voice_persona`, is accepted only in key form: lowercase letters and digits, single spaces. The kernel
-checks and never normalizes: no `unicodedata`, no copy of lupin's `canonical_persona_key` or `normalize_for_match` (Section 7: "the kernel
-holds one regular expression and no normalization"; Name-1 checks that this package imports no `unicodedata`). Every caller that sets the
-field is lupin code, which holds the normalizing module. The functions of the spec's reference file that the kernel never calls
-(`check_pool`, `resolve_address`, `at_store_door`, `plan_migration`, and the two lupin restatements) are not copied.
-Standard library only.
-
-`get_display_name` is the control API contract's amendment of 2026-12-04 (row 199, ruling 2): what a persona is called in the kernel's
-own lines, computed each time a line is written and never stored.
+The registry accepts `voice_persona` only as lowercase letters and digits
+separated by single spaces. This module checks key form with a regular
+expression and never normalizes or imports `unicodedata`. Callers in lupin
+handle normalization before writing. Display names are computed on demand
+by `get_display_name` and never stored. Uses the standard library only.
 """
 import re
 
@@ -19,15 +16,21 @@ DISPLAY_KEY  = "cc session voice persona {key} display name"
 
 def get_display_name( voice_persona, role, settings=None ):
     """
+    Return the display name for a voice persona, falling back to the role.
+
     Requires:
-        - voice_persona is a name in key form (`mr radio`) or None; role is the row's role
-        - settings maps a setting's name to its value, or is None
+        - voice_persona is a key string (such as `mr radio`) or None.
+        - role is the row's role.
+        - settings maps setting names to values, or is None.
 
     Ensures:
-        - with a voice: the configured spelling when `cc session voice persona <key> display name` is set and not blank,
-          else each word capitalized, a period after an honorific (`mr radio` gives `Mr. Radio`)
-        - with no voice: the role, as written
-        - nothing is stored; the caller computes it each time a line is written
+        - Returns role as given when voice_persona is empty or None.
+        - Returns the stripped value of `cc session voice persona <key> display name` when set and non-blank.
+        - Otherwise capitalizes each word of voice_persona and appends a period to honorifics (`mr radio` becomes `Mr. Radio`).
+        - Computes the result each call without storing state.
+
+    Raises:
+        - nothing
     """
     if not voice_persona: return role
     configured = ( settings or {} ).get( DISPLAY_KEY.format( key=voice_persona ) )
@@ -37,8 +40,16 @@ def get_display_name( voice_persona, role, settings=None ):
 
 def get_name_of( persona, settings=None ):
     """
-    Requires: persona has `voice_persona` and `role` (a registry row)
-    Ensures: `get_display_name` of the persona, under the settings in force now
+    Return the display name for a persona under the settings in force.
+
+    Requires:
+        - `persona` has `voice_persona` and `role` attributes (a registry row).
+
+    Ensures:
+        - returns `get_display_name` of `persona` under the settings in force.
+
+    Raises:
+        - nothing
     """
     return get_display_name( persona.voice_persona, persona.role, settings )
 
@@ -47,6 +58,16 @@ class NameRefused( Exception ):
     """A name refused, with a cause word and a detail a caller can print."""
 
     def __init__( self, cause, message, **detail ):
+        """
+        Initialize the instance with a cause, message, and optional detail fields.
+
+        Ensures:
+            - super().__init__ is called with message.
+            - self.cause, self.message, and self.detail store the given arguments.
+
+        Raises:
+            - nothing
+        """
         super().__init__( message )
         self.cause   = cause
         self.message = message
@@ -54,7 +75,19 @@ class NameRefused( Exception ):
 
 
 def is_key_form( name ):
-    """True when name is already the stored form: 'maria', 'mr radio'; a name with a trailing newline is not."""
+    """
+    Return True when name is already in the stored key form.
+
+    Stored forms look like 'maria' or 'mr radio'.
+    Names with a trailing newline do not match.
+
+    Ensures:
+        - returns True only when name is a string matching the stored key form
+        - returns False for non-strings or strings with a trailing newline
+
+    Raises:
+        - nothing
+    """
     return isinstance( name, str ) and KEY_FORM.fullmatch( name ) is not None      # fullmatch: a bare `$` also lets a trailing newline through
 
 

@@ -1,21 +1,7 @@
 """
-quota_settings.py: the four settings of the allowance rules, read from the kernel's settings file.
+Load the four quota allowance settings from the kernel's settings file.
 
-Rulings of 2026-11-23 (rows 122, 22 and 61 of "Outstanding actions", decisions 1 to 4; recorded under D68, engine
-sign-in and quota):
-  1   the floor and the reserve are required; a missing one is refused by its name
-  2   each is above 0 and below 1; no order is required between them
-  3   they are read with the admission keys: at the start, and again at an admission when the file has changed;
-      a bad one stops the start, refuses a spawn and defers a wake; a turn uses the last values that passed
-  4   the reserve's mode and roles travel with it: required, bounded, read with it
-
-    kernel engine quota spawn floor     = 0.15
-    kernel engine quota reserve         = 0.25
-    kernel engine quota reserve mode    = observe                    ; observe | enforce | off
-    kernel engine quota reserve roles   = chief_of_staff, manager
-
-Dependency-free but for the tables module of the turn-end policy spec. `pairs` is every key in force with its value,
-as strings; `roles` is the kernel's own list of role names.
+All four keys are required: spawn floor, reserve, reserve mode, and reserve roles. Spawn floor and reserve must each be above 0 and below 1, with no ordering required between them. Reserve mode accepts `observe`, `enforce`, or `off`, and reserve roles lists known kernel roles. These keys are read at startup and again at admission when the file changes. A bad value stops startup, refuses a spawn, and defers a wake, while turns use the last valid values. `pairs` maps active keys to string values, and `roles` holds the kernel's known role names.
 """
 from dataclasses import dataclass
 
@@ -30,7 +16,11 @@ QUOTA_KEYS    = ( SPAWN_FLOOR, RESERVE, RESERVE_MODE, RESERVE_ROLES )
 
 @dataclass( frozen=True )
 class QuotaSettings:
-    """The fields carry the names of `QuotaPolicy`'s in `engine_account.py`, which is built from this record."""
+    """
+    Configuration record used to build `QuotaPolicy` in `engine_account.py`.
+
+    Field names match those of `QuotaPolicy`.
+    """
     spawn_floor    : float
     reserve        : float
     reserve_mode   : str
@@ -38,8 +28,13 @@ class QuotaSettings:
 
 def parse_open_fraction( pairs, key ):
     """
-    Ensures: the key's value as a number above 0 and below 1
-    Raises : ConfigurationError, naming the key, when it is missing, not a number, or outside that range
+    Parse a configuration value as a number above 0 and below 1.
+
+    Ensures:
+        - returns the key's value as a float above 0 and below 1
+
+    Raises:
+        - ConfigurationError naming the key when it is missing, not a number, or outside that range
     """
     value = get_required_value( pairs, key )
     try:
@@ -58,7 +53,15 @@ def parse_reserve_mode( pairs ):
     return word
 
 def parse_reserved_roles( pairs, roles ):
-    """Raises: ConfigurationError when the key is missing, names no role, or names a role the kernel does not know."""
+    """
+    Parse and validate reserved role names from configuration pairs.
+
+    Ensures:
+        - Returns a non-empty tuple of stripped role names present in roles.
+
+    Raises:
+        - ConfigurationError when the key is missing, names no role, or names a role not in roles.
+    """
     value = get_required_value( pairs, RESERVE_ROLES )
     names = tuple( name.strip() for name in value.split( "," ) )
     if not value.strip() or "" in names:
@@ -70,10 +73,20 @@ def parse_reserved_roles( pairs, roles ):
 
 def load_quota_settings( pairs, roles ):
     """
-    Requires: pairs maps every key in force to its value; roles holds the kernel's role names
-    Ensures : a frozen QuotaSettings
-    Raises  : ConfigurationError, naming the key, for a missing key, a floor or reserve not above 0 and below 1,
-              a mode that is not one of the three words, or a roles list that is empty or names an unknown role
+    Build a frozen QuotaSettings from configuration pairs and known roles.
+
+    Requires:
+        - pairs maps every key in force to its value.
+        - roles holds the kernel's role names.
+
+    Ensures:
+        - Returns a frozen QuotaSettings.
+
+    Raises:
+        - ConfigurationError naming the key when a key is missing.
+        - ConfigurationError naming the key when a floor or reserve is not above 0 and below 1.
+        - ConfigurationError naming the key when the mode is not one of the three words.
+        - ConfigurationError naming the key when the roles list is empty or names an unknown role.
     """
     return QuotaSettings( parse_open_fraction( pairs, SPAWN_FLOOR ), parse_open_fraction( pairs, RESERVE ),
                           parse_reserve_mode( pairs ), parse_reserved_roles( pairs, roles ) )

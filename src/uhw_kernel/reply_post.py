@@ -1,16 +1,12 @@
-"""What the kernel sends to Lupin when a persona's turn ends with a reply, and what it writes down of Lupin's answer.
+"""
+Build Lupin reply requests and parse Lupin's delivery answers.
 
-Rulings of 2026-12-01 (row 176 of "Outstanding actions"):
-  1  the reply's kind travels as `type`, the name Lupin's door reads, and its value is `task`
-  2  the reply carries the persona's sender as the registry holds it: `{engine}@{project}.deepily.ai#{persona_id}`
-  3  the reply carries `job_id`, the persona's identifier; delivery means the message arrived at its destination
-  4  Lupin's two words, `delivered` and `delivery_path`, are written down as given; the kernel draws no conclusion
-     from them, sends nothing again and tracks nothing more
-  5  `payload.engine` is not sent in Phase 1: the door has no field for it and reads no request body
-  8  the two words are written on `voice.posted`, the record of the post, beside the answer's status code
-  9  `notification_id` on that record is the id of Lupin's stored row when the answer carries one, and null otherwise
-The standard library only. The owner's address is what `card_post.read_owner_address` returned. `NOTIFY_PATH` and
-`KEY_HEADER` are `card_post`'s, imported and not declared again (voice-out spec, lines 232 and 233; the plan's Section D).
+Each reply sends `type` as `task`, `job_id` as the persona ID, and `sender_id` as
+`{engine}@{project}.deepily.ai#{persona_id}`. Requests carry no body and omit
+`payload.engine`. From Lupin's answer, `delivered`, `delivery_path`, and
+`notification_id` are extracted verbatim for `voice.posted` without retries or
+further tracking. This module uses only the standard library and reuses
+`NOTIFY_PATH`, `KEY_HEADER`, and the owner address format from `card_post`.
 """
 import re
 from urllib.parse import urlencode
@@ -25,13 +21,25 @@ SENDER         = re.compile( r"[a-z][a-z0-9.-]*@[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.d
 
 def build_reply_query( message, abstract, persona_id, sender, owner_address ):
     """
-    Requires: message is the reply's spoken lines joined; abstract is its abstract with the link line, or an empty
-              text; persona_id and sender are the registry's; owner_address is what `read_owner_address` returned
-    Ensures : the seven fields the kernel sends, in order, and no other: no title, no `payload`, no direction, no key
-              against duplicates, so that each is Lupin's default. `abstract` is sent empty when the reply has none
-    Raises  : ValueError for a message or an owner address that is blank or not text; for an abstract that is not
-              text; for a persona identifier that is not eight hexadecimal characters; for a sender that is not in
-              the ruled form or whose suffix is not the persona's identifier
+    Build the query dictionary for posting a kernel reply.
+
+    Requires:
+        - `message` is a non-blank string of the reply's joined spoken lines.
+        - `abstract` is a string, empty when the reply has no abstract.
+        - `persona_id` is an eight-character hexadecimal string from the registry.
+        - `sender` matches `{engine}@{project}.deepily.ai#{persona_id}` and ends with `persona_id`.
+        - `owner_address` is a non-blank string returned by `read_owner_address`.
+
+    Ensures:
+        - returns a dict with the seven kernel reply fields in order.
+        - omits title, `payload`, direction, and deduplication key to keep Lupin's defaults.
+        - includes `abstract` as an empty string when the reply has none.
+
+    Raises:
+        - ValueError when `message` or `owner_address` is blank or not a string.
+        - ValueError when `abstract` is not a string.
+        - ValueError when `persona_id` is not eight hexadecimal characters.
+        - ValueError when `sender` has an invalid format or mismatched `persona_id` suffix.
     """
     for name, value in ( ( "message", message ), ( "target_user", owner_address ) ):
         if not isinstance( value, str ) or value.strip() == "":
@@ -50,22 +58,40 @@ def build_reply_query( message, abstract, persona_id, sender, owner_address ):
 
 def build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key ):
     """
-    Requires: lupin_url is `kernel lupin url` as `lupin_connection.load_lupin_connection` returned it; key is the
-              key `read_lupin_key` returned
-    Ensures : ( address, headers ) of the one POST request that posts the reply; the request has no body
+    Build the URL and headers for a bodyless POST request that delivers a reply.
+
+    Requires:
+        - `lupin_url` is the `kernel lupin url` returned by `lupin_connection.load_lupin_connection`.
+        - `key` is the key returned by `read_lupin_key`.
+
+    Ensures:
+        - Returns `(address, headers)` for the single POST request that posts the reply.
+        - The request carries all parameters in the query string and has no body.
+
+    Raises:
+        - nothing
     """
     query = build_reply_query( message, abstract, persona_id, sender, owner_address )
     return f"{lupin_url.rstrip( '/' )}{NOTIFY_PATH}?{urlencode( query )}", { KEY_HEADER: key }
 
 def read_answer( status, reply ):
     """
-    Requires: status is the answer's status code, or None when there was no answer; reply is the answer's body read
-              as JSON, or None when it could not be
-    Ensures : { "notification_id", "delivered", "delivery_path" } as Lupin gave them, for `voice.posted`:
-              `notification_id` a text that is not empty or None, `delivered` true or false or None, `delivery_path`
-              a text or None. Each is None when there was no answer, when the answer was not from 200 to 299, or
-              when the reply does not hold the word in that type; a Lupin older than the day its answers gained
-              `notification_id` leaves it None. Nothing is concluded
+    Extract voice.posted delivery fields from a Lupin response.
+
+    Requires:
+        - status is the HTTP status code, or None when no answer arrived.
+        - reply is the parsed JSON body, or None when parsing failed.
+
+    Ensures:
+        - Returns a dict with keys notification_id, delivered, and delivery_path.
+        - notification_id is a non-empty str or None.
+        - delivered is a bool or None.
+        - delivery_path is a str or None.
+        - All values are None unless status is an int in 200..299 and reply is a dict.
+        - Any field missing or of the wrong type is None.
+
+    Raises:
+        - nothing
     """
     words = { "notification_id": None, "delivered": None, "delivery_path": None }
     if not isinstance( status, int ) or isinstance( status, bool ) or not 200 <= status <= 299: return words

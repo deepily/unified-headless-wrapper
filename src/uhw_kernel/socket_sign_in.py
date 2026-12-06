@@ -1,14 +1,9 @@
 """
-The rulings of 2026-12-04 on what the kernel signs in with to hold a persona's socket (row 210 of "Outstanding actions"), as code.
+Decides how the kernel signs in to Lupin to hold a persona's socket.
 
-Standard library only. The kernel signs in to Lupin with the service sign-in the host already holds: one section of
-`~/.lupin/config`, named by the setting `kernel lupin sign in section`. Nothing here opens a file or a connection; the caller does.
-
-  read_sign_in             the section's address and password, or the sentence of a refused start
-  find_sign_in_fault       the checks of the start: not the owner's account, not an approver's
-  classify_sign_in_answer  accepted, refused (stop) or away (retry)
-  SignInGate               one for the kernel: closed by the first refusal, opened only by a new read of the settings
-  build_auth_message       the socket's first message, four fields
+Uses only the standard library and performs no file or network I/O.
+The kernel signs in with a service account from `~/.lupin/config`, named by `kernel lupin sign in section`.
+Callers read files and open connections themselves.
 """
 import configparser
 import re
@@ -22,12 +17,19 @@ SUBSCRIBED_EVENTS       = [ "notification_queue_update" ]
 
 def read_sign_in( config_text, section ):
     """
+    Read the email and password for a section of `~/.lupin/config`.
+
     Requires:
-        - config_text is the text of `~/.lupin/config`; section is the value of `kernel lupin sign in section`
+        - config_text is the text of `~/.lupin/config`.
+        - section is the value of `kernel lupin sign in section`.
 
     Ensures:
-        - returns ( ( address, password ), None ) when the section exists and holds both, the address in lower case
-        - else ( None, sentence ): one sentence for the refused start, which never holds the password
+        - Returns ((address, password), None) when the section exists and holds both values.
+        - The returned address is in lower case.
+        - Otherwise returns (None, sentence) describing the refused start without leaking the password.
+
+    Raises:
+        - nothing
     """
     if not section or not SECTION_FORM.match( section ):
         return None, f"The setting '{SETTING}' must name a section of ~/.lupin/config in lowercase letters, digits and single hyphens."
@@ -46,11 +48,19 @@ def read_sign_in( config_text, section ):
 
 def find_sign_in_fault( address, owner_address, approver_accounts ):
     """
+    Return a refusal message if the sign-in address matches the owner or an approver.
+
     Requires:
-        - address is the sign-in's; owner_address is the address the owner file names; approver_accounts is the server's effective map
+        - address is the sign-in address.
+        - owner_address is the address named by the owner file.
+        - approver_accounts is the server's effective approver map.
 
     Ensures:
-        - None when the account is neither the owner's nor an approver's; else one sentence for the refused start
+        - Returns None when address is neither the owner nor an approver.
+        - Returns a single-sentence refusal message otherwise.
+
+    Raises:
+        - nothing
     """
     address = address.strip().lower()
     if address == ( owner_address or "" ).strip().lower():
@@ -62,13 +72,19 @@ def find_sign_in_fault( address, owner_address, approver_accounts ):
 
 def classify_sign_in_answer( http_status, has_token ):
     """
+    Classify a sign-in HTTP response as accepted, refused, or away.
+
     Requires:
-        - http_status is the answer's status, or None when Lupin gave none (refused connection, timeout, reset)
+        - http_status is the response status code, or None when Lupin gave no answer (refused connection, timeout, reset).
+        - has_token is a boolean indicating whether the response holds a token.
 
     Ensures:
-        - ACCEPTED for a 2xx answer that holds a token
-        - REFUSED for 401, 403 and 429: the sign-in is not tried again
-        - AWAY for everything else, a 2xx answer with no token among them: retried on the reconnect schedule, for ever
+        - Returns the accepted outcome for a 2xx status with a token.
+        - Returns the refused outcome for 401, 403, and 429; sign-in is not retried.
+        - Returns the away outcome for all other cases, including a 2xx status without a token; retried on the reconnect schedule forever.
+
+    Raises:
+        - nothing
     """
     if http_status is not None and 200 <= http_status <= 299 and has_token: return ACCEPTED
     if http_status in REFUSED_STATUSES: return REFUSED
@@ -86,17 +102,54 @@ class SignInGate:
     """
 
     def __init__( self ):
+        """
+        Initialize the instance with no recorded refusal status.
+
+        Ensures:
+            - self.refused_status is set to None.
+
+        Raises:
+            - nothing
+        """
         self.refused_status = None
 
     def may_try( self ):
+        """
+        Report whether this instance has no refusal status.
+
+        Ensures:
+            - Returns True when self.refused_status is None, and False otherwise.
+
+        Raises:
+            - nothing
+        """
         return self.refused_status is None
 
     def note_answer( self, outcome, http_status=None ):
+        """
+        Record the first refused HTTP status and report whether it was newly stored.
+
+        Ensures:
+            - Returns True and stores http_status when outcome is refused and no status is recorded yet.
+            - Returns False and leaves refused_status unchanged otherwise.
+
+        Raises:
+            - nothing
+        """
         if outcome != REFUSED or self.refused_status is not None: return False
         self.refused_status = http_status
         return True
 
     def reset( self ):
+        """
+        Clear the stored refusal status.
+
+        Ensures:
+            - `self.refused_status` is `None`.
+
+        Raises:
+            - nothing
+        """
         self.refused_status = None
 
 

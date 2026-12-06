@@ -1,17 +1,13 @@
 """
-notifications.py, outbound: what the session sends to Lupin at each result of a turn, and the two records of it (the plan of
-stage 2, phase 4, Section D: D1 and D3; voice-out spec, Sections 7 and 8 and its amendment of 2026-12-01, row 176; log spec,
-amendment of 2026-12-01, row 176).
+Outbound Lupin notifications for turn results and their log records.
 
-    the reply's post     one POST to `/api/notify` built by `reply_post.build_reply_request` and sent by the shared sender
-                         (`lupin_sender.send_request_in_thread`); a failed post raises nothing and is not sent again
-    `voice.result`       the fifteen fields of the voice-out spec's Section 8, one per result
-    `voice.posted`       the seven fields of the log spec's amendment: Lupin's three words as `reply_post.read_answer` gives
-                         them, beside `http_status`, `bytes`, `spoken_chars` and `document_mode`
-
-The session reaches the post through `SessionCollaborators.post_reply`, which `build_reply_poster` makes with the Lupin URL,
-the key, the owner's address, the persona's identifier and sender, and the sender's time limit bound in. Nothing from lupin is
-imported; the key is never written into a record.
+Replies post once to `/api/notify` via `reply_post.build_reply_request` and
+`lupin_sender.send_request_in_thread`. Failed posts raise nothing and are not
+retried. Each turn produces a fifteen-field `voice.result` record and a
+seven-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
+key, owner address, persona ID, sender, and timeout for
+`SessionCollaborators.post_reply`. This module imports nothing from `lupin`
+and never writes the key into a record.
 """
 
 from uhw_kernel.lupin_sender import send_request_in_thread
@@ -24,11 +20,16 @@ POST_METHOD           = "POST"
 
 def build_spoken_message( pyramid ):
     """
+    Join the reply's spoken lines into the post's message.
+
     Requires:
-        - pyramid is a ResponsePyramid after `parse_pyramid`, whose `spoken` holds at least one line
+        - pyramid is a ResponsePyramid from `parse_pyramid` with at least one spoken line
 
     Ensures:
-        - returns the reply's spoken lines joined by SPOKEN_LINE_SEPARATOR: the post's `message`
+        - returns the spoken lines joined by `SPOKEN_LINE_SEPARATOR` as the post's `message`
+
+    Raises:
+        - nothing
     """
     return SPOKEN_LINE_SEPARATOR.join( pyramid.spoken )
 
@@ -45,20 +46,37 @@ def build_posted_abstract( pyramid ):
 
 
 def count_payload_bytes( message, abstract ):
-    """Ensures: the UTF-8 length of `message` plus `abstract` as posted (voice-out spec, Section 8, `payload_bytes`)."""
+    """
+    Return the combined UTF-8 byte length of message and abstract.
+
+    Requires:
+        - message and abstract are strings.
+
+    Ensures:
+        - returns the UTF-8 byte length of message plus abstract as posted for payload_bytes.
+
+    Raises:
+        - nothing
+    """
     return len( message.encode( "utf-8" ) ) + len( abstract.encode( "utf-8" ) )
 
 
 def build_voice_result( pyramid, engine, model, persona_id, format_rules_version, inbox_rider, abstract_chars ):
     """
+    Build the fifteen-field voice.result payload dict from a finalized pyramid.
+
     Requires:
-        - pyramid is the ResponsePyramid after `finalize_pyramid`
-        - engine, model (the name the launch asked for, row 155) and persona_id are the session's
-        - format_rules_version is `launch.build_format_rules_version()`; inbox_rider is True when the persona's envelopes carry a rider
-        - abstract_chars is the abstract's length after `redact()` and before the spill, 0 when the reply has none
+        - pyramid is a ResponsePyramid returned by finalize_pyramid
+        - engine, model (the name requested at launch), and persona_id identify the session
+        - format_rules_version comes from launch.build_format_rules_version()
+        - inbox_rider is True when the persona's envelopes carry a rider
+        - abstract_chars is the abstract length after redact() and before spill, or 0 if none
 
     Ensures:
-        - returns the fifteen fields of `voice.result`, in the voice-out spec's Section 8 order
+        - returns a dict with the fifteen fields of voice.result
+
+    Raises:
+        - nothing
     """
     message  = build_spoken_message( pyramid )
     abstract = build_posted_abstract( pyramid )
@@ -81,13 +99,20 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
 
 def build_voice_posted( status, reply, message, abstract, document_mode ):
     """
+    Build the seven-field `voice.posted` payload from a sender reply.
+
     Requires:
-        - ( status, reply ) is what the shared sender gave: ( None, None ) when no answer came
-        - message and abstract are the post's two texts; document_mode is the pyramid's
+        - `(status, reply)` is the shared sender result, or `(None, None)` when no answer came.
+        - `message` and `abstract` are the post's two texts.
+        - `document_mode` is the pyramid's document mode.
 
     Ensures:
-        - returns the seven fields of `voice.posted`: `notification_id`, `http_status`, `delivered`, `delivery_path`, `bytes`,
-          `spoken_chars` and `document_mode`; the three words as Lupin gave them, each null for a failed post; nothing concluded
+        - Returns a dict with `notification_id`, `http_status`, `delivered`, `delivery_path`, `bytes`, `spoken_chars`, and `document_mode`.
+        - Preserves `notification_id`, `delivered`, and `delivery_path` from Lupin's reply, or `None` for a failed post.
+        - Computes `bytes` from `message` and `abstract`, and `spoken_chars` from `len(message)`.
+
+    Raises:
+        - nothing
     """
     words = read_answer( status, reply )
     return { "notification_id" : words[ "notification_id" ],
@@ -101,19 +126,32 @@ def build_voice_posted( status, reply, message, abstract, document_mode ):
 
 def build_reply_poster( lupin_url, key, owner_address, persona_id, sender, timeout_seconds, send=send_request_in_thread ):
     """
+    Build a coroutine function that posts a single reply to Lupin.
+
     Requires:
-        - lupin_url is `kernel lupin url`; key is what `read_lupin_key` returned; owner_address what `read_owner_address` returned
-        - persona_id and sender are the registry row's; timeout_seconds is the shared sender's time limit
-        - send is `lupin_sender.send_request_in_thread`, or a stand-in of the same shape for tests
+        - lupin_url is the kernel Lupin URL, key comes from read_lupin_key, and owner_address comes from read_owner_address.
+        - persona_id and sender come from the registry row, and timeout_seconds is the sender time limit.
+        - send is send_request_in_thread or a test stand-in with the same signature.
 
     Ensures:
-        - returns `post_reply( message, abstract )`, a coroutine function that sends the reply once and gives ( status, reply )
-          as the shared sender gave them; it never sends again
+        - Returns post_reply( message, abstract ), a coroutine function that sends the reply once without retrying.
+        - post_reply returns ( status, reply ) as produced by send.
 
-    Raises (from the returned function):
-        - ValueError, before anything is sent, when `reply_post.build_reply_query` refuses the fields (a sender out of form, say)
+    Raises:
+        - ValueError from the returned function, before sending, when build_reply_request rejects the fields.
     """
     async def post_reply( message, abstract ):
+        """
+        Post a reply notification to the configured Lupin endpoint.
+
+        Builds the request using the enclosing sender, persona, and key settings, then sends it via HTTP POST.
+
+        Ensures:
+            - Returns the result of sending the POST request.
+
+        Raises:
+            - nothing
+        """
         address, headers = build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key )
         return await send( address, headers, POST_METHOD, timeout_seconds )
     return post_reply

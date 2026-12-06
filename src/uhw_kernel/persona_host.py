@@ -1,24 +1,12 @@
 """
-The personas on this host: the part of the kernel that turns a registry row into a running `Session` and back
-(Phase 1 spec, Sections 6 and 11; fleet spec, Sections 3 to 6 and 9; kernel lifecycle spec, Section 3).
+Manage personas on this host, turning registry rows into running sessions and back.
 
-One `PersonaHost` answers the six things the control API hands the kernel (`api.KernelServices`):
-
-    resolve_requests   a spawn body into the row fields of each child, from the role's template or the operator's manifest
-    provision          after the reply: the working tree, the rendered manifest, the launch files, the session, the engine start;
-                       a child that fails is a row with `spawn.status: failed` and its reason
-    deliver            a message to a persona's session; a persona with none is woken from its rendered manifest and stored conversation
-    begin_dismissal    the engine stopped (SIGTERM, then SIGKILL), the descriptors removed, the row closed
-    begin_respin       the engine stopped, a new conversation started on the same id, working tree and manifest
-    adopt              an engine that outlived a kernel restart taken over from the descriptors systemd handed back
-
-Not here (named in the report): the vetting turn (phase 7); the memento handshake of a dismissal and a re-spin, the branch
-probe, the tree removal, and the Lupin-side closing (voice released, tasks reassigned), which is not built in phase 4: those two
-calls leave with the dismissal's other pieces, for the stage that tests a dismissal (Phase 1 spec, amendment of 2026-12-02,
-row 216, ruling 7); one WebSocket per persona.
-
-Nothing from lupin is imported. Every outside effect (the working tree, the launch, the clock, the descriptor store) is a
-constructor argument, so the tests run it on fakes.
+`PersonaHost` implements the six `api.KernelServices` operations: `resolve_requests`,
+`provision`, `deliver`, `begin_dismissal`, `begin_respin`, and `adopt`. It provisions
+working trees, manifests, and engines, delivers messages (waking idle personas), and
+handles dismissal, respin, and systemd engine adoption. Nothing from `lupin` is imported.
+External effects (working tree, launch, clock, descriptor store) are passed as constructor
+arguments so tests can inject fakes.
 """
 
 import asyncio
@@ -75,7 +63,11 @@ WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file be
 
 @dataclass( frozen=True )
 class KillCounterCalls:
-    """The four file calls of the kill watch; the tests hand in stand-ins, the kernel the real ones of `memory_kill_watch`."""
+    """
+    The four file calls used by the kill watch.
+
+    Tests pass stand-in callables, while the kernel passes the real ones from `memory_kill_watch`.
+    """
     open_counter    : object        # ( scope_path ) -> descriptor, or None when the file cannot be opened
     wait_for_change : object        # ( descriptor, timeout_milliseconds ) -> True on a change, False at the timeout
     read_count      : object        # ( descriptor ) -> the `oom_kill` count, or None once the scope is gone
@@ -87,9 +79,9 @@ REAL_KILL_COUNTER_CALLS = KillCounterCalls( open_kill_counter, wait_for_counter_
 
 class LaunchKills:
     """
-    The memory kills of one launch of one persona (host capacity spec, amendment of 2026-12-02, row 206): the one `KillCount`
-    the three readers share (the watch, the engine's end, the sampler), the launch's last sample, and the stop of its watch.
-    The watch runs on a thread of its own, so the count is taken under a lock: one rise is told once, whichever thread reads it.
+    Memory kill state for one launch of one persona.
+
+    Holds the shared `KillCount` for three readers: the watch, the engine's end, and the sampler. Also stores the launch's last sample and the stop event for its watch. The watch runs on its own thread, so the count is read under a lock. Each rise is reported once, whichever thread reads it.
     """
 
     def __init__( self, process ):
@@ -115,9 +107,23 @@ class LaunchKills:
 
 
 class AdoptedProcess:
-    """An engine this kernel did not start, shaped like an asyncio subprocess for `Session.adopt`: `pid`, three streams, `returncode`, `wait()`."""
+    """
+    An engine this kernel did not start, shaped like an asyncio subprocess.
+
+    Exposes `pid`, three streams, `returncode`, and `wait()` for `Session.adopt`.
+    """
 
     def __init__( self, pid, stdin, stdout, stderr, poll_seconds=POLL_SECONDS ):
+        """
+        Store process handle attributes and initialize returncode to None.
+
+        Ensures:
+            - `self.pid`, `self.stdin`, `self.stdout`, `self.stderr`, and `self.poll_seconds` match the given arguments.
+            - `self.returncode` is set to `None`.
+
+        Raises:
+            - nothing
+        """
         self.pid          = pid
         self.stdin        = stdin
         self.stdout       = stdout
@@ -126,7 +132,18 @@ class AdoptedProcess:
         self.poll_seconds = poll_seconds
 
     def is_running( self ):
-        """Ensures: whether the process still exists (a zombie of another parent counts as gone only when it is reaped)."""
+        """
+        Check whether the process still exists.
+
+        A zombie of another parent counts as gone only when it is reaped.
+
+        Ensures:
+            - returns True if the process exists or cannot be signalled due to permissions
+            - returns False if no process with self.pid exists
+
+        Raises:
+            - nothing
+        """
         try:
             os.kill( self.pid, 0 )
         except ProcessLookupError:
@@ -136,12 +153,34 @@ class AdoptedProcess:
         return True
 
     def close( self ):
-        """Ensures: the three pipe ends this process took over are closed, each once (a stop calls it; garbage collection must not close a descriptor number another file now holds)."""
+        """
+        Close the three pipe ends this process took over.
+
+        A stop calls this method so garbage collection does not close a descriptor number another file now holds.
+
+        Ensures:
+            - The stdout, stderr, and stdin pipe ends are each closed once.
+
+        Raises:
+            - nothing
+        """
         for stream in ( self.stdout, self.stderr ): stream._transport.close()
         self.stdin.close()
 
     async def wait( self ):
-        """Ensures: returns when the process is gone; its code is `UNKNOWN_EXIT_CODE`, which nothing in the session reads as a signal or a clean exit."""
+        """
+        Wait until the process is gone and return its exit code.
+
+        Polls `self.is_running()` every `self.poll_seconds` until `self.returncode` is set.
+
+        Ensures:
+            - Returns when the process is no longer running.
+            - Sets `self.returncode` to `UNKNOWN_EXIT_CODE` when the process is gone.
+            - Nothing in the session reads `UNKNOWN_EXIT_CODE` as a signal or a clean exit.
+
+        Raises:
+            - nothing
+        """
         while self.returncode is None:
             if not self.is_running(): self.returncode = UNKNOWN_EXIT_CODE
             else: await asyncio.sleep( self.poll_seconds )
@@ -149,7 +188,16 @@ class AdoptedProcess:
 
 
 def read_available( descriptor, limit=65536 ):
-    """Ensures: what the descriptor holds right now, without waiting (what the pipe collected while the kernel was away)."""
+    """
+    Read all bytes currently available on descriptor without blocking.
+
+    Ensures:
+        - returns at most limit bytes held by the descriptor right now
+        - stops without waiting when no more bytes are ready or EOF is reached
+
+    Raises:
+        - OSError when select or os.read fails on descriptor
+    """
     held = b""
     while len( held ) < limit and select.select( [ descriptor ], [], [], 0 )[ 0 ]:
         chunk = os.read( descriptor, limit - len( held ) )
@@ -160,11 +208,16 @@ def read_available( descriptor, limit=65536 ):
 
 async def build_adopted_process( pid, descriptors, poll_seconds=POLL_SECONDS ):
     """
+    Build an AdoptedProcess from adopted pipe descriptors and drain buffered output.
+
     Requires:
-        - descriptors maps `in`, `out` and `err` to the three pipe ends systemd handed back (the engine's stdin, stdout and stderr)
+        - `descriptors` maps `in`, `out`, and `err` to the engine's stdin, stdout, and stderr pipe descriptors from systemd.
 
     Ensures:
-        - returns ( process, buffered ): an AdoptedProcess on the three ends and what the output pipe already held
+        - Returns `(process, buffered)` with an `AdoptedProcess` attached to the three pipes and any bytes already queued on stdout.
+
+    Raises:
+        - nothing
     """
     loop     = asyncio.get_running_loop()
     buffered = read_available( descriptors[ "out" ] )
@@ -201,13 +254,18 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
 
 def find_scope_path( persona_id, process_id, read=None ):
     """
+    Return the cgroup scope path for a persona process.
+
     Requires:
-        - process_id is the engine's pid; under `systemd-run --scope` the engine keeps that pid inside the scope
-        - read( path ) -> text or None; None means the real file (any OSError is None)
+        - `process_id` is the engine PID; under `systemd-run --scope` the engine keeps that PID inside the scope.
+        - `read(path)` returns file text or None; omitting it reads the real file and returns None on OSError.
 
     Ensures:
-        - returns `/sys/fs/cgroup/<path>` from the process's `0::` line when that path ends in `lupin-persona-<persona_id>.scope`
-        - otherwise None: no such process, no unified line, or a process outside the persona's scope (an uncapped start)
+        - Returns `/sys/fs/cgroup/<path>` from the `0::` cgroup line when it ends in `/lupin-persona-<persona_id>.scope`.
+        - Returns None if the process is missing, has no unified cgroup line, or runs outside the persona scope.
+
+    Raises:
+        - nothing
     """
     read = read or CgroupReader._read_file
     text = read( f"/proc/{process_id}/cgroup" )
@@ -218,7 +276,11 @@ def find_scope_path( persona_id, process_id, read=None ):
 
 
 class PersonaHost:
-    """The personas of one kernel. `sessions` is the dictionary the control API reads; `registry` the kernel's."""
+    """
+    Manages the personas of one kernel.
+
+    `sessions` is the dictionary the control API reads. `registry` is the kernel's registry.
+    """
 
     def __init__( self, state, context, home, write_kernel_record, post_card, zone=None, clock=time, create_tree=create_worktree,
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
@@ -226,22 +288,28 @@ class PersonaHost:
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
                   *, sender_timeout_seconds=None, socket_stand_ins=None ):
         """
+        Initialize the persona host with runtime state, callbacks, and optional overrides.
+
         Requires:
-            - state is what `run_start_checks` returned; context the `ServiceContext`; home the kernel account's home
-            - write_kernel_record( kind, data ) writes to the kernel's log; post_card( card, *, persona_id, level, word ) hands a card to
-              the card's post (`card_poster.CardPoster.post_card`)
-            - zone is the application's ZoneInfo (`app timezone`) or None to read that setting when first needed
-            - create_tree, build_persona_launch are `worktree.create_worktree` and `launch.build_launch` (a test passes stand-ins)
-            - find_main_checkout( project ) -> Path; the default is the Lupin root, the one project of the first MVP
-            - manifest_directory is where `<role>.yaml` templates live (`~/.lupin/manifests`)
-            - read_version( engine ) -> awaitable text or None; None means `read_engine_version` (a test passes a stand-in)
-            - read_cgroup_file( path ) -> text or None; None means the real files under /proc and /sys/fs/cgroup
-            - kill_counter_calls is a KillCounterCalls: the kill watch's file calls (a test passes stand-ins)
-            - sender_timeout_seconds is the shared sender's time limit, or None: then no session posts its replies (the
-              setting is for planning to name, the plan's "Lupin's side", row 5); when set, state holds `connection.url`,
-              `key` and `owner_address`, and a persona holds a socket (E1): the same condition, since a socket signs in and
-              catches up through the sender
-            - socket_stand_ins is a dict of the sockets' stand-ins for a test: `send`, `sleep`, `clock`, `connect`
+            - state is the result of `run_start_checks`, context is the `ServiceContext`, and home is the kernel account home directory.
+            - write_kernel_record(kind, data) logs kernel records, and post_card(card, *, persona_id, level, word) posts cards via `CardPoster.post_card`.
+            - zone is the application ZoneInfo or None to load it on first use.
+            - create_tree and build_persona_launch default to `worktree.create_worktree` and `launch.build_launch`, with test stand-ins allowed.
+            - find_main_checkout(project) returns a Path; None defaults to `state.root`.
+            - manifest_directory holds `<role>.yaml` templates and defaults to `~/.lupin/manifests` under home.
+            - read_version(engine) returns awaitable text or None; None defaults to `read_engine_version`.
+            - read_cgroup_file(path) returns text or None; None reads `/proc` and `/sys/fs/cgroup` directly.
+            - kill_counter_calls is a `KillCounterCalls` instance supplying file calls for the kill watch.
+            - sender_timeout_seconds sets the shared sender time limit, or None to disable reply posting.
+            - When sender_timeout_seconds is set, state holds `connection.url`, `key`, and `owner_address` for persona sockets.
+            - socket_stand_ins maps test stand-ins for socket operations: `send`, `sleep`, `clock`, and `connect`.
+
+        Ensures:
+            - Session, manifest, log, task, wake-lock, and cgroup tracking collections are initialized empty.
+            - use_scope defaults to whether `systemd-run` is available when None.
+
+        Raises:
+            - nothing
         """
         self.state               = state
         self.context             = context
@@ -282,7 +350,15 @@ class PersonaHost:
     # ------------------------------------------------------------------ small helpers
 
     def get_zone( self ):
-        """Ensures: the application's zone; raises KernelError `internal_error` when `app timezone` is not a setting in force (no code default)."""
+        """
+        Return the application's zone, caching it on first lookup.
+
+        Ensures:
+            - returns the application's zone from the active settings
+
+        Raises:
+            - KernelError (`internal_error`) when `app timezone` is not a setting in force; there is no code default
+        """
         if self.zone is None:
             self.zone = get_zone( self.state.pairs )
         return self.zone
@@ -292,17 +368,51 @@ class PersonaHost:
         return get_persona_directory( self.kernel_directory, persona_id )
 
     def write_persona_record( self, persona_id, kind, data ):
-        """Ensures: the record goes to the persona's own log when it has one open, else to the kernel's with the id added."""
+        """
+        Append a record to a persona's log or fall back to the kernel log.
+
+        Ensures:
+            - Appends the record to the persona's own log when it is open.
+            - Writes the record to the kernel log with `persona_id` added otherwise.
+
+        Raises:
+            - nothing
+        """
         log = self.logs.get( persona_id )
         if log is not None and not log.closed: log.append( kind, data )
         else: self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
 
     def build_capacity( self, configuration, requests ):
-        """Ensures: the context of admission's check 4 for the engine of the batch's requests (a batch asks for one engine)."""
+        """
+        Build the admission capacity context for the batch's engine.
+
+        All requests in a batch target the same engine, so the first request supplies it.
+
+        Requires:
+            - requests is non-empty and its first item contains an "engine" key.
+
+        Ensures:
+            - returns a CapacityContext with the batch engine, host config, and memory.
+
+        Raises:
+            - nothing
+        """
         return CapacityContext( requests[ 0 ][ "engine" ], self.state.runtime.host_config, configuration.memory )
 
     def build_quota( self, configuration, requests ):
-        """Ensures: the context of check 5 on the engine account the meter keeps, for the model of the batch's requests."""
+        """
+        Build a quota context for the batch model on the monitored engine account.
+
+        Requires:
+            - `requests` is non-empty with a `"model"` key on the first element when a monitor is active.
+
+        Ensures:
+            - Returns `None` when `self.state.monitor` is `None`.
+            - Otherwise returns a `QuotaContext` for the monitored account, configured policy, first request model, and current clock time.
+
+        Raises:
+            - nothing
+        """
         if self.state.monitor is None: return None
         settings = configuration.quota
         policy   = QuotaPolicy( spawn_floor=settings.spawn_floor, reserve=settings.reserve, reserved_roles=settings.reserved_roles,
@@ -310,7 +420,15 @@ class PersonaHost:
         return QuotaContext( self.state.monitor.account, policy, requests[ 0 ][ "model" ], self.clock.time() )
 
     def read_settings( self ):
-        """Ensures: lupin's settings as the kernel holds them now, from which a persona's display name is computed (row 199, ruling 2)."""
+        """
+        Return lupin's current settings as held by the kernel.
+
+        Ensures:
+            - Returns the current settings pairs from which a persona's display name is computed.
+
+        Raises:
+            - nothing
+        """
         return self.state.pairs
 
     # ------------------------------------------------------------------ spawn
@@ -353,20 +471,38 @@ class PersonaHost:
         return requests
 
     async def fail_provision( self, row, reason, detail=None ):
-        """Ensures: the row is a failed spawn with its reason, closed; nothing else of the child remains running."""
+        """
+        Mark a persona row closed with a failed spawn status and reason.
+
+        Ensures:
+            - The registry row is closed with `closed_at` set to the current clock time.
+            - The row's `closed_reason` records the spawn failure reason.
+            - The row's `spawn` field records status "failed", `reason`, and `detail` if provided.
+
+        Raises:
+            - nothing
+        """
         self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": f"spawn failed: {reason}",
                                                     "spawn": { "status": "failed", "reason": reason, **( { "detail": detail } if detail else {} ) } } )
 
     async def provision( self, row, request ):
         """
+        Provision a persona by creating its worktree, manifest, and session.
+
         Requires:
-            - row is the `provisioning` row `admit_spawn` made; request is the dictionary `resolve_requests` returned for it
+            - `row` is the `provisioning` row created by `admit_spawn`.
+            - `request` is the dictionary returned by `resolve_requests` for `row`.
 
         Ensures:
-            - the working tree is made (a refused tree fails the child), the manifest filled and written beside the persona's log, the
-              launch files written, the session built and started; a started engine leaves the row `idle` with its `process_id` and
-              conversation, a refused or silent one a failed spawn (the session writes it)
-            - any other fault fails that child alone, with its reason on the row
+            - Creates the worktree and fails the child if worktree creation is refused.
+            - Fills the manifest, writes it beside the persona's log, and builds the session.
+            - Starts the session, updates the row state, starts the socket, and records the process.
+            - A started engine leaves the row `idle` with its `process_id` and conversation.
+            - A refused or silent engine records a failed spawn via the session.
+            - Any other exception fails this child alone and records the reason on its row.
+
+        Raises:
+            - nothing
         """
         manifest = self.pending.pop( id( request ) )
         try:
@@ -391,8 +527,15 @@ class PersonaHost:
 
     async def build_session( self, row, manifest, is_new, conversation_id=None ):
         """
+        Build and register an unstarted Session for a persona.
+
         Ensures:
-            - the persona's log is open, its ledger loaded, and a Session (not yet started) is in `sessions` for it
+            - the persona's log is open and stored in `self.logs`
+            - the persona's inbox ledger is loaded
+            - the unstarted `Session` is stored in `self.sessions` and returned
+
+        Raises:
+            - nothing
         """
         row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
@@ -433,10 +576,19 @@ class PersonaHost:
 
     def correct_sender( self, row ):
         """
-        Requires: row is a registry row
-        Ensures : the row whose `sender_id` is `build_sender_id`'s for its engine, project and identifier; a row written before
-                  row 216's ruling 4 (`agy.cli@…`, no identifier) is rewritten in the registry first. Every spawn, wake, re-spin
-                  and adoption builds its session through here, so a row is corrected at adoption at the latest
+        Correct a registry row's sender_id if it differs from build_sender_id.
+
+        Every spawn, wake, re-spin, and adoption passes through here. Stale rows lacking an identifier are corrected at adoption at the latest.
+
+        Requires:
+            - `row` is a registry row with `engine`, `project`, `persona_id`, and `sender_id`.
+
+        Ensures:
+            - Returns a row whose `sender_id` equals `build_sender_id(row.engine, row.project, row.persona_id)`.
+            - Rewrites the registry record first when the stored `sender_id` differs.
+
+        Raises:
+            - nothing
         """
         sender = build_sender_id( row.engine, row.project, row.persona_id )
         if row.sender_id == sender: return row
@@ -444,44 +596,111 @@ class PersonaHost:
         return replace( row, sender_id=sender )
 
     def build_post_reply( self, row ):
-        """Ensures: the session's `post_reply` for the row (`notifications.build_reply_poster`), or None while the sender's time limit is unset."""
+        """
+        Build the session's reply poster for a row, or return None if no timeout is set.
+
+        Ensures:
+            - Returns a reply poster from `notifications.build_reply_poster` when `self.sender_timeout_seconds` is set.
+            - Returns `None` when `self.sender_timeout_seconds` is `None`.
+
+        Raises:
+            - nothing
+        """
         if self.sender_timeout_seconds is None: return None
         return build_reply_poster( self.state.connection.url, self.state.key, self.state.owner_address, row.persona_id, row.sender_id,
                                    self.sender_timeout_seconds )
 
     def build_receipt_sender( self ):
-        """Ensures: the session's `send_receipt` (`frame_delivery.build_receipt_sender`), or None while the sender's time limit is unset (the setting is required, so only a host built without it, as the unit tier builds one, holds None)."""
+        """
+        Build the session's receipt sender, or return None if no timeout is set.
+
+        The timeout setting is required. Only a host built without it, as in the unit tier, holds None.
+
+        Ensures:
+            - returns a `send_receipt` from `frame_delivery.build_receipt_sender` when `self.sender_timeout_seconds` is set
+            - returns None when `self.sender_timeout_seconds` is None
+
+        Raises:
+            - nothing
+        """
         if self.sender_timeout_seconds is None: return None
         return build_receipt_sender( self.state.connection.url, self.state.key, self.sender_timeout_seconds )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
-        """Ensures: the launch of the persona, with its files (the agent definition, the layers, the prompt, the mandates, the hooks) written before the engine starts: AGY refuses an agent it cannot find."""
+        """
+        Build a persona launch and write its files before the engine starts.
+
+        AGY refuses an agent it cannot find, so the files must exist on disk first.
+
+        Ensures:
+            - Writes the agent definition, layers, prompt, mandates, and hooks to disk.
+            - Returns the built persona launch.
+
+        Raises:
+            - nothing
+        """
         launched = self.build_persona_launch( manifest, row, launch_context )
         write_launch_files( launched.files )
         return launched
 
     def get_manifest_words( self, manifest ):
-        """Ensures: the four words `RuntimeSettings.build_session_settings` takes, from the manifest's rules (`default` takes the baseline's)."""
+        """
+        Extract the four session setting words from a manifest's rules.
+
+        Ensures:
+            - Returns `(held_turn_action, pressure_action, respin_ratio, compaction_action)` for `RuntimeSettings.build_session_settings`.
+            - Falls back to baseline defaults (`"advise"`, `"respin"`, `None`, `"none"`) when keys or a rules dict are absent.
+
+        Raises:
+            - nothing
+        """
         rules = manifest.rules if isinstance( manifest.rules, dict ) else {}
         return ( rules.get( "held_turn_action", "advise" ), rules.get( "pressure_action", "respin" ), rules.get( "respin_ratio" ),
                  rules.get( "compaction_action", "none" ) )
 
     def post_alert_of( self, row ):
         """
-        Ensures: a function of one sentence that hands the human an `alert` card: the card's three fields and no other (D4); the
-                 sentence itself names the persona, so the card carries no `persona_id`, which `card_post.build_card_query` refuses;
-                 the persona's id and the level `alert` travel beside the card, for its `advice.undelivered` (it has no word).
+        Return a callable that posts an alert card for the given persona row.
+
+        The card contains only `message`, `priority`, and `type`. The message text names the persona because `card_post.build_card_query` rejects `persona_id` on the card. Both `row.persona_id` and the `alert` level are passed alongside the card for `advice.undelivered`.
+
+        Ensures:
+            - Returns a one-argument function that calls `self.post_card` with a high-priority `alert` card.
+
+        Raises:
+            - nothing
         """
         return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert" }, persona_id=row.persona_id, level=ALERT )
 
     def write_block( self, manager_id, block, wakes ):
-        """Ensures: a `kernel` block is queued in the manager's inbox from a task of its own (its session is woken first when `wakes`); a manager with no session and not woken waits for its next wake. A fault is written as `advice.undelivered` and goes no further."""
+        """
+        Queue a kernel block for delivery to a manager in a background task.
+
+        Ensures:
+            - If the manager is missing or closed, nothing is queued.
+            - If the manager has no session and `wakes` is false, nothing is queued.
+            - Otherwise, a `kernel` block is delivered from a separate task, waking the session first when `wakes` is true.
+            - Delivery faults are written as `advice.undelivered` and do not propagate to the caller.
+
+        Raises:
+            - nothing
+        """
         manager = self.registry.rows.get( manager_id )
         if manager is None or manager.state == "closed": return
         if self.sessions.get( manager_id ) is None and not wakes: return
         message = InboundMessage( manager_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
 
         async def hand_over():
+            """
+            Deliver the block message to the manager, recording any delivery failure.
+
+            Ensures:
+                - Calls `self.deliver` with the manager and message.
+                - Writes an `advice.undelivered` kernel record if delivery raises an exception.
+
+            Raises:
+                - nothing
+            """
             try:
                 await self.deliver( manager, message )
             except Exception as error:                                  # a block that cannot be delivered never reaches the caller
@@ -492,12 +711,18 @@ class PersonaHost:
 
     async def record_process( self, persona_id, session ):
         """
+        Record the session's process and conversation on the persona row.
+
         Ensures:
-            - the row holds the engine's process and conversation, and its three pipe ends are parked with systemd (best effort:
-              a stop in between leaves nothing parked)
-            - when the row gains its `cgroup_path`, the launch's kill watch begins: one for each launch (row 206, point 1)
-            - only a new engine process re-arms the memory lines and starts the sampler's reader (its peak) afresh; it is called
-              after every delivery too, and a delivery to the same process keeps both
+            - returns without changes if the session has no process or is closed
+            - updates the row with the engine's process and conversation
+            - parks the three pipe ends with systemd on a best-effort basis; a stop in between leaves nothing parked
+            - starts one kill watch per launch when the row gains a `cgroup_path`
+            - re-arms memory lines and resets the sampler reader only for a new engine process
+            - repeated calls for the same process keep the existing memory lines and sampler peak
+
+        Raises:
+            - nothing
         """
         process = session.process
         if process is None or session.state.value == "closed": return
@@ -520,7 +745,17 @@ class PersonaHost:
     # ------------------------------------------------------------------ the memory kill (row 206): three readers, one count for each launch
 
     def get_launch_kills( self, persona_id, process ):
-        """Ensures: the LaunchKills of that process, a new one (counting from zero) when the persona's last launch was another process, whose watch is then stopped."""
+        """
+        Return the LaunchKills for a persona's process, replacing it on a new process.
+
+        Ensures:
+            - Returns the existing LaunchKills when persona_id already tracks process.
+            - Stops the previous LaunchKills watch when persona_id tracked another process.
+            - Creates and stores a new LaunchKills counting from zero for a new process.
+
+        Raises:
+            - nothing
+        """
         launch = self.launch_kills.get( persona_id )
         if launch is not None and launch.process is process: return launch
         if launch is not None: launch.stop()
@@ -553,7 +788,9 @@ class PersonaHost:
             - each rise is handed to the loop, where it is told; a loop already closed ends the watch quietly
         """
         calls = self.kill_counter_calls
-        def tell_kills( new_kills ): loop.call_soon_threadsafe( self.tell_kill, persona_id, launch )
+        def tell_kills( new_kills ):
+            """Hand one rise of the kill count to the loop, which tells it on its own thread."""
+            loop.call_soon_threadsafe( self.tell_kill, persona_id, launch )
         try:
             watch_kill_count( launch, lambda: calls.wait_for_change( descriptor, self.watch_wait_milliseconds ), lambda: calls.read_count( descriptor ),
                               tell_kills, launch.stopped.is_set )
@@ -564,9 +801,15 @@ class PersonaHost:
 
     def tell_kill( self, persona_id, launch ):
         """
-        Ensures (row 206, point 4):
-            - one kill told through `report_oom_kill` (the record, the manager's block, Rick's card), `killer: cgroup`, with
-              `last_current_bytes` and `peak_bytes` of the launch's last sample, both None when no sample came before the kill
+        Report a cgroup OOM kill for a persona launch.
+
+        Ensures:
+            - returns without action when `persona_id` is not in the registry
+            - reports one kill through `report_oom_kill` (record, manager's block, Rick's card) with `killer: cgroup`
+            - records `last_current_bytes` and `peak_bytes` from `launch.last_sample`, or `None` for both when no sample exists
+
+        Raises:
+            - nothing
         """
         row = self.registry.get_row( persona_id )
         if row is None: return
@@ -591,7 +834,15 @@ class PersonaHost:
         if find_kills_at_engine_end( launch, self.read_cgroup_file or CgroupReader._read_file, row.cgroup_path ): self.tell_kill( persona_id, launch )
 
     def is_kill_told( self, persona_id, process ):
-        """Ensures: whether a kill of that process's launch has been told (`session.crashed.oom_killed`, row 206, point 5)."""
+        """
+        Report whether a kill of the process's launch has been told.
+
+        Ensures:
+            - returns True when the tracked launch for `persona_id` matches `process` and its kill (`session.crashed.oom_killed`) has been told
+
+        Raises:
+            - nothing
+        """
         launch = self.launch_kills.get( persona_id )
         return launch is not None and launch.process is process and launch.is_kill_told()
 
@@ -599,9 +850,18 @@ class PersonaHost:
 
     async def run_memory_sampler( self, stop ):
         """
-        Requires: stop is an asyncio.Event
-        Ensures: one pass over every running row each `kernel host memory sample seconds`, until stop is set; a failed
-                 pass goes to standard error with its class and text, and the next pass still runs
+        Sample memory for every running row on a fixed interval until stop is set.
+
+        Requires:
+            - `stop` is an `asyncio.Event`.
+
+        Ensures:
+            - Runs one pass every `kernel host memory sample seconds` until `stop` is set.
+            - Logs any pass failure to standard error with its class and message.
+            - Continues running subsequent passes after a failed pass.
+
+        Raises:
+            - nothing
         """
         seconds = self.state.values[ "kernel host memory sample seconds" ]
         while not stop.is_set():
@@ -614,17 +874,19 @@ class PersonaHost:
 
     async def sample_memory( self ):
         """
-        One pass of the sampler (host capacity spec, Section 3; row 198, ruling 3).
+        Sample cgroup memory for active personas in one pass.
 
         Ensures:
-            - each running row with a `cgroup_path` is read once: its `memory` field is refreshed with
-              { current_bytes, anon_bytes, peak_bytes, cap_bytes, ratio, status, measured_at }
-            - a scope that vanished mid-pass is skipped, never reported at zero
-            - one `memory.sample` per persona per `kernel host memory log minutes`
-            - the persona's memory lines are evaluated (`evaluate_memory_lines`)
-            - the scope's `oom_kill` count is brought to the launch's KillCount: a rise no other reader told is told once,
-              through `tell_kill`, with this pass's reading as the last sample (row 206)
-            - returns the persona ids read in this pass
+            - each sampled row with a `cgroup_path` has its `memory` field refreshed with current_bytes, anon_bytes, peak_bytes, cap_bytes, ratio, status, and measured_at
+            - a scope that vanished mid-pass is skipped rather than reported at zero
+            - writes at most one `memory.sample` record per persona per `kernel host memory log minutes` interval
+            - evaluates each persona's memory lines via `evaluate_memory_lines`
+            - updates the launch's kill count with `oom_kill` and calls `tell_kill` once per newly observed rise
+            - records this pass's current and peak readings as the launch's `last_sample`
+            - returns the persona IDs read in this pass
+
+        Raises:
+            - nothing
         """
         host, read_ids = self.state.runtime.host_config, []
         log_seconds    = self.state.values[ "kernel host memory log minutes" ] * 60
@@ -657,14 +919,19 @@ class PersonaHost:
 
     def evaluate_memory_lines( self, row, current, cap, now ):
         """
-        Requires:
-            - cap is positive; now is epoch seconds
+        Evaluate memory thresholds for a persona and emit watch records or trigger a re-spin.
 
-        Ensures (host capacity spec, Sections 4 and 8):
-            - one `watch.memory { current_bytes, cap_bytes, ratio, line, action }` per upward crossing of each line
-            - the third memory re-spin inside the window is `advise`, and its record carries `level: alert`
-            - under action `respin`, the persona is re-spun with trigger `memory` from a task of its own, so the sampler is not held
-            - the manager's line for a crossing is NOT sent: its words are not spelled (see the builder's report)
+        Requires:
+            - `cap` is positive and `now` is epoch seconds.
+
+        Ensures:
+            - Writes one `watch.memory` record with `current_bytes`, `cap_bytes`, `ratio`, `line`, and `action` per upward line crossing.
+            - Sets `level` to `alert` when a `respin` line downgrades to `advise` under a `respin` preference.
+            - Schedules `begin_respin` with trigger `memory` on a background task when `action` is `respin`, so the sampler is not blocked.
+            - Does not send a manager line on crossings.
+
+        Raises:
+            - nothing
         """
         lines        = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
         manifest     = self.manifests.get( row.persona_id )
@@ -681,7 +948,15 @@ class PersonaHost:
             task.add_done_callback( self.tasks.discard )
 
     def park_descriptors( self, persona_id, process ):
-        """Ensures: `FDSTORE=1` goes out for each of the persona's three names when the process has real pipes."""
+        """
+        Push the process's three pipe descriptors to the context store.
+
+        Ensures:
+            - `FDSTORE=1` goes out for each of the persona's three names when the process has real pipes.
+
+        Raises:
+            - nothing
+        """
         try:
             ends = [ process.stdin.get_extra_info( "pipe" ), process.stdout._transport.get_extra_info( "pipe" ), process.stderr._transport.get_extra_info( "pipe" ) ]
             for name, end in zip( build_descriptor_names( persona_id ), ends ): self.context.store.push( name, [ end.fileno() ] )
@@ -695,7 +970,20 @@ class PersonaHost:
     # ------------------------------------------------------------------ deliver, wake
 
     async def wake_session( self, row ):
-        """Ensures: a session for a persona with none, from its rendered manifest and stored conversation (`session.resumed` follows at the launch)."""
+        """
+        Resume a session for a persona from its rendered manifest and stored conversation.
+
+        Requires:
+            - row identifies a persona with no active session.
+
+        Ensures:
+            - Loads and caches the rendered manifest if it is not already cached.
+            - Returns a resumed session built from the manifest and stored conversation.
+            - The `session.resumed` event follows at launch.
+
+        Raises:
+            - nothing
+        """
         manifest = self.manifests.get( row.persona_id )
         if manifest is None:
             manifest = load_manifest( os.path.join( self.get_persona_directory( row.persona_id ), "manifest.yaml" ), rendered=True )
@@ -704,13 +992,18 @@ class PersonaHost:
 
     async def deliver( self, row, message, via="live" ):
         """
-        Requires: via is `live`, or `pull` for a message the socket's catch-up fetched
+        Deliver a message to a persona's session, waking it first if needed.
+
+        Requires:
+            - `via` is `"live"`, or `"pull"` for a message fetched by socket catch-up.
+
         Ensures:
-            - the message is handed to the persona's session, which is woken first when it has none and the row is not closed;
-              a wake also runs the catch-up the persona's socket skipped at its connect for want of a session (row 239, ruling 4)
-            - returns the queue's length after the hand-over (the queued position of the message when it waits)
+            - The message is handed to the persona's session, which is woken first when absent.
+            - Waking a session also resumes any catch-up the persona's socket skipped at connect.
+            - Returns the inbox queue length after hand-over, giving the message's queued position when waiting.
+
         Raises:
-            - KernelError `persona_closed` for a closed persona
+            - KernelError (`persona_closed`) when the persona is closed.
         """
         if row.state == "closed": raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
         async with self.get_wake_lock( row.persona_id ):                                   # one wake, one launch, for each persona at a time
@@ -727,15 +1020,43 @@ class PersonaHost:
             return len( session.collab.inbox.queue )
 
     def get_wake_lock( self, persona_id ):
-        """Ensures: the one lock under which the persona's session is woken, stopped or replaced (deliver, respin, dismissal)."""
+        """
+        Return the lock that serializes a persona's wake, stop, and replace operations.
+
+        This single lock guards session transitions during deliver, respin, and dismissal.
+
+        Ensures:
+            - returns the existing asyncio.Lock for persona_id, or creates and stores one first
+
+        Raises:
+            - nothing
+        """
         return self.wake_locks.setdefault( persona_id, asyncio.Lock() )
 
     def resume_catch_up( self, persona_id ):
-        """Ensures: the catch-up the persona's socket skipped at its connect for want of a session is run, if one was skipped; True when one started."""
+        """
+        Run a persona socket's skipped connect-time catch-up if one is pending.
+
+        Ensures:
+            - Runs the catch-up skipped at connect when no session existed.
+            - Returns True when a skipped catch-up starts, and False otherwise.
+
+        Raises:
+            - nothing
+        """
         return self.sockets is not None and self.sockets.resume_catch_up( persona_id )
 
     def can_fit_wake( self, row ):
-        """Ensures: True when the persona already has a process, or one more of its engine fits the memory budget (host capacity spec, check 4)."""
+        """
+        Check whether the persona can wake within the current memory budget.
+
+        Ensures:
+            - Returns True when the persona already has a process.
+            - Returns True when at least one more instance of its engine fits the memory budget.
+
+        Raises:
+            - nothing
+        """
         from uhw_kernel.capacity import count_fitting
         if row.process_id is not None: return True
         configuration = self.state.admission_reader.get_current()
@@ -745,8 +1066,18 @@ class PersonaHost:
 
     def get_sockets( self ):
         """
-        Requires: `sender_timeout_seconds` is set, and state holds `connection.url`, `key` and `values` with the sign-in section
-        Ensures : the one PersonaSockets of this host, built with the one SignInGate on first use
+        Return this host's PersonaSockets, creating it with a SignInGate on first use.
+
+        Requires:
+            - `self.sender_timeout_seconds` is set.
+            - `self.state` holds `connection.url`, `key`, and `values` with the sign-in section.
+
+        Ensures:
+            - Returns the single `PersonaSockets` instance for this host.
+            - Builds the instance with a single `SignInGate` on first use.
+
+        Raises:
+            - nothing
         """
         if self.sockets is None:
             section = self.state.values[ SIGN_IN_SECTION ]
@@ -764,34 +1095,78 @@ class PersonaHost:
         return None if session is None else session.collab.inbox
 
     async def deliver_pulled( self, persona_id, message ):
-        """Ensures: a message the catch-up fetched is delivered as a live one is (`deliver`, via `pull`); a closed or unknown persona raises."""
+        """
+        Deliver a catch-up message to a persona via the pull path.
+
+        Requires:
+            - `persona_id` identifies an open persona in the registry.
+
+        Ensures:
+            - The message is delivered through `deliver` with mode `"pull"`, matching live delivery.
+
+        Raises:
+            - Exception when the persona is unknown or closed.
+        """
         await self.deliver( self.registry.get_row( persona_id ), message, "pull" )
 
     async def deliver_frame( self, persona_id, event_type, event_data ):
-        """Ensures: the frame is handed to `frame_delivery.deliver_frame`, which Seat 2 owns; returns its word or None."""
+        """
+        Deliver a frame by delegating to `frame_delivery.deliver_frame`.
+
+        Ensures:
+            - Hands the frame to `frame_delivery.deliver_frame` and returns its word or None.
+
+        Raises:
+            - nothing
+        """
         return await frame_delivery.deliver_frame( self, persona_id, event_type, event_data )
 
     def start_socket( self, row ):
         """
-        Requires: called on the kernel's event loop, for a row that is not closed
-        Ensures : the persona holds its socket (once); with no sender time limit named, or for a closed row, no socket is started
-                  and False is returned
+        Start the persona's socket for the given row.
+
+        Requires:
+            - Called on the kernel's event loop for a row that is not closed.
+
+        Ensures:
+            - The persona holds its socket once.
+            - Returns False without starting a socket when no sender time limit is set or the row is closed.
+
+        Raises:
+            - nothing
         """
         if self.sender_timeout_seconds is None or not holds_socket( row.state ): return False
         return self.get_sockets().start( row.persona_id, row.voice_persona )
 
     def start_open_sockets( self ):
         """
-        Requires: called on the kernel's event loop as the kernel begins to serve, after the take-overs
-        Ensures (row 239, ruling 4, and detail 5 of row 242):
-            - every row that is not closed holds its socket, whether or not its take-over succeeded and with or without an engine
-              (a hibernated row included); a message that arrives for one with no engine wakes it through `deliver`
-            - returns the persona ids whose socket was started here (none already held, none with no sender time limit named)
+        Start sockets for all non-closed persona rows and return their IDs.
+
+        Requires:
+            - Called on the kernel's event loop when the kernel begins to serve, after take-overs.
+
+        Ensures:
+            - Every non-closed row holds its socket, regardless of take-over outcome or engine state, including hibernated rows.
+            - A message arriving for a row without an engine wakes it through `deliver`.
+            - Returns the persona IDs whose sockets were started here.
+            - Excludes rows that already held a socket or have no named sender time limit.
+
+        Raises:
+            - nothing
         """
         return [ row.persona_id for row in self.registry.list_rows() if self.start_socket( row ) ]
 
     async def end_socket( self, persona_id ):
-        """Ensures: the persona's socket, if it holds one, is closed (a dismissal); True when it held one."""
+        """
+        Close the persona's socket as a dismissal if it holds one.
+
+        Ensures:
+            - The persona's socket is closed if it held one.
+            - Returns True when the persona held a socket, and False otherwise.
+
+        Raises:
+            - nothing
+        """
         return self.sockets is not None and await self.sockets.end( persona_id )
 
     async def close_sockets( self ):
@@ -801,7 +1176,17 @@ class PersonaHost:
     # ------------------------------------------------------------------ dismiss, respin, adopt
 
     async def stop_session( self, row, by, drain_seconds=0 ):
-        """Ensures: the persona's engine is stopped (a busy one given `drain_seconds`, then SIGTERM, then SIGKILL) and its descriptors removed; returns the stop's outcome or None when it had no session."""
+        """
+        Stop a persona's engine session and release its descriptors.
+
+        Ensures:
+            - The persona's descriptors are released.
+            - A busy engine gets `drain_seconds`, then SIGTERM, then SIGKILL.
+            - Returns the stop outcome, or None when no session exists.
+
+        Raises:
+            - nothing
+        """
         session = self.sessions.get( row.persona_id )
         self.release_descriptors( row.persona_id )
         if session is None: return None
@@ -816,10 +1201,16 @@ class PersonaHost:
 
     async def stop_for_kernel( self, row, drain_seconds ):
         """
-        Ensures (kernel lifecycle spec, Section 4, step 4):
-            - the persona's engine is stopped and its row keeps its life: its state (only a `busy` one is written back `idle`; `awaiting_human` and the rest stay as they were), `process_id: None`,
-              `stopped_at`, `stopped_in_turn` (true when the turn was cut or killed), the conversation kept, so the next start plans it `resume_pending`
-            - returns the stop's outcome (`drained`, `cut` or `killed`), or None when the persona had no session
+        Stop the persona's session for a kernel stop and preserve its registry row.
+
+        Ensures:
+            - Stops the persona's engine and keeps its conversation so the next start plans it `resume_pending`.
+            - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged.
+            - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` when the outcome is `cut` or `killed`.
+            - Returns the stop outcome (`drained`, `cut`, or `killed`), or `None` when the persona had no session.
+
+        Raises:
+            - nothing
         """
         persona_id = row.persona_id
         kept       = "idle" if row.state == "busy" else row.state                    # read before the stop: the session's own stop closes the row
@@ -829,8 +1220,17 @@ class PersonaHost:
 
     async def begin_dismissal( self, row ):
         """
-        Ensures (fleet spec, Section 9, steps 4 and 6 of the six; the others are named in the module's docstring):
-            - the engine is stopped and the row is `closed` with `closed_at`, `closed_reason: dismissed`, no process and `dismiss.status: done`
+        Stop the persona session, close its registry row, and end its socket.
+
+        Holds the wake lock while stopping the session and updating the row.
+
+        Ensures:
+            - the engine is stopped and the socket is ended on success
+            - the row is closed with `closed_at`, `closed_reason: dismissed`, no process, and `dismiss.status: done`
+            - on error, the row returns to `idle` with `dismiss.status: failed` and the error message
+
+        Raises:
+            - nothing
         """
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
@@ -843,8 +1243,16 @@ class PersonaHost:
 
     async def begin_respin( self, row, trigger ):
         """
-        Ensures (fleet spec, Section 8; the memento handshake is named in the module's docstring):
-            - `respin.requested { trigger }` is written, the engine stopped, the conversation cleared and a session started on the same id, tree and manifest; the row is `idle` again
+        Stop the current persona session, clear its conversation, and start a fresh session.
+
+        Ensures:
+            - `respin.requested` is written with `trigger`.
+            - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
+            - Otherwise the session stops, conversation state clears, and a new session starts.
+            - On failure, the session is removed, the row returns to `idle`, and `session.resume_deferred` is written.
+
+        Raises:
+            - nothing
         """
         self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
         try:
@@ -868,12 +1276,17 @@ class PersonaHost:
 
     async def adopt( self, row, descriptors ):
         """
+        Adopt a running persona engine into a new session using systemd descriptors.
+
         Requires:
-            - descriptors maps `persona-<id>-in`, `-out` and `-err` to the pipe ends systemd handed back
+            - descriptors maps `persona-<id>-in`, `-out`, and `-err` to the pipe ends systemd handed back
 
         Ensures:
-            - the engine is taken over by a new session (`session.reattached` follows) and True is returned; any fault leaves the row to resume lazily
-              (`process_id: None`, `resume_reason: kernel_restart`) and returns False
+            - on success, a new session takes over the engine (`session.reattached` follows) and True is returned
+            - on fault, the row is left to resume lazily (`process_id: None`, `resume_reason: kernel_restart`) and False is returned
+
+        Raises:
+            - nothing
         """
         names = build_descriptor_names( row.persona_id )
         try:
@@ -891,8 +1304,53 @@ class PersonaHost:
 
 
 class _Clock:
-    """A wall clock that also has the monotonic one a session reads (`time` the module has both; a bare object with `time()` has only the first)."""
+    """
+    Wall clock adapter that also provides monotonic time for a session.
 
-    def __init__( self, clock ): self.clock = clock
-    def time( self ): return self.clock.time()
-    def monotonic( self ): return time.monotonic()
+    The time module provides both time() and monotonic(). A bare clock object with only time() uses this wrapper to supply monotonic().
+    """
+
+    def __init__( self, clock ):
+        """
+        Wrap a clock object that provides only time().
+
+        Requires:
+            - clock has a time() method
+
+        Ensures:
+            - self.clock is the given clock
+
+        Raises:
+            - nothing
+        """
+        self.clock = clock
+
+    def time( self ):
+        """
+        Return the wrapped clock's wall-clock time.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - returns self.clock.time()
+
+        Raises:
+            - nothing
+        """
+        return self.clock.time()
+
+    def monotonic( self ):
+        """
+        Return the time module's monotonic time, which the wrapped clock lacks.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - returns time.monotonic()
+
+        Raises:
+            - nothing
+        """
+        return time.monotonic()

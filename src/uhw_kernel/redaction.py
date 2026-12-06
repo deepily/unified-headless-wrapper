@@ -1,8 +1,7 @@
-"""Redaction of secrets before text is written (credential exposure spec, Section 4.5).
+"""
+Redact secrets from text before it is written.
 
-`redact()` is the one function the session log's writer and the response pyramid's document spill both call; neither
-imports the other. Each secret shape is replaced by `<redacted:kind:hash>`, the hash being the first eight hex digits
-of the secret's SHA-256, so two sightings of one token stay linkable without the token. Standard library only.
+Both the session log writer and the response pyramid document spill call `redact()` without importing each other. Each matched secret becomes `<redacted:kind:hash>`, where the hash is the first eight hex digits of its SHA-256 digest. Two sightings of the same token remain linkable without exposing the token. Uses the standard library only.
 """
 import hashlib
 import re
@@ -20,15 +19,37 @@ SECRET_SHAPES = {
 
 def redact( text ):
     """
+    Replace secret patterns in text with deterministic redaction markers.
+
     Requires:
         - text is a string
+
     Ensures:
-        - returns text with every match of every shape in SECRET_SHAPES replaced by `<redacted:kind:hash>`
-        - for ini_password the key and its equals sign stay and only the value is replaced
-        - text holding no secret is returned unchanged
+        - every match in SECRET_SHAPES is replaced by `<redacted:kind:hash>` using an 8-character SHA-256 prefix
+        - for ini_password, the key and equals sign remain and only the value is replaced
+        - text without secrets is returned unchanged
+
+    Raises:
+        - nothing
     """
     for kind, shape in SECRET_SHAPES.items():
         def build_marker( match, kind=kind ):
+            """
+            Build a deterministic redaction marker for a matched secret.
+
+            When the match has two capture groups, group 1 is preserved as a prefix and group 2 is hashed. Otherwise, the entire match is hashed.
+
+            Requires:
+                - match is a regex match object.
+                - kind is a string label for the redacted secret type.
+
+            Ensures:
+                - returns a string containing a `<redacted:{kind}:{hash}>` tag using the first 8 hex characters of the secret's SHA-256 digest.
+                - preserves group 1 before the tag when `match.lastindex == 2`.
+
+            Raises:
+                - nothing
+            """
             secret = match.group( 2 ) if match.lastindex == 2 else match.group( 0 )
             tag    = f"<redacted:{kind}:{hashlib.sha256( secret.encode() ).hexdigest()[ :8 ]}>"
             return match.group( 1 ) + tag if match.lastindex == 2 else tag

@@ -1,24 +1,10 @@
 """
-The rulings of 2026-12-04 on what the kernel records of a persona's socket and how it catches up (row 212 of "Outstanding
-actions"), as code.
+Socket lifecycle record builders and HTTP catch-up helpers for a persona.
 
-Standard library only. Nothing here opens a connection: each `build_` function returns what the kernel's shared sender
-(`lupin_sender.py`) is given, and each `read_` function takes the ( status, reply ) the sender gives back. The catch-up's own
-logic (the first-run rules, the duplicate check) is `Inbox.catch_up`, built in the second phase, and is not repeated here.
-
-  get_socket_level                 the console level of the five record kinds of a socket's life
-  build_socket_record              one record's payload, its fields checked: counts, seconds and a status, never content
-  build_answers_request            GET the answers Lupin owes a persona's voice name
-  read_answers                     the items of an answer, or None for a request that failed
-  takes_answer                     only an answer to a question this persona asked
-  build_answer_message             one owed answer as the keyword arguments of `InboundMessage`
-  build_acknowledgement_request    POST, after the ledger write, that an answer was handed over
-  is_acknowledged                  True when Lupin holds the answer as handed over (a 404 is not that)
-  build_direct_messages_request    GET the direct messages addressed to the persona's identifier
-  read_direct_messages             the items oldest first and whether the list was cut, or None for a request that failed
-  build_direct_message             one direct message as the keyword arguments of `InboundMessage`
-  get_next_cursor                  the cursor of the next page of answers, or None when the page was the last
-  get_retry_wait                   the wait before a failed request is asked again: the reconnect schedule's own
+Uses the standard library only and opens no connections. Each `build_` function returns
+request inputs for `lupin_sender.py`. Each `read_` function parses the `(status, reply)`
+tuple that the sender returns. Catch-up orchestration, including first-run rules and
+duplicate checks, lives in `Inbox.catch_up`.
 """
 from urllib.parse import urlencode
 
@@ -65,15 +51,19 @@ def get_socket_level( kind, payload ):
 
 def build_socket_record( kind, **fields ):
     """
+    Build and validate a socket-life record payload in canonical field order.
+
     Requires:
-        - kind is one of SOCKET_FIELDS and fields are exactly that kind's
+        - kind is a known socket record kind
+        - fields match that kind's required field names exactly
 
     Ensures:
-        - returns the payload, its keys in the kind's order
-        - every value is a number, a boolean, None, or one short word (`reason`, `pull`): no content, address or credential
+        - returns a dict with keys in the kind's defined order
+        - reason and pull values are non-empty words of at most 40 characters without spaces
+        - all other values are numbers, booleans, or None
 
     Raises:
-        - ValueError for an unknown kind, a missing or extra field, a `pull` that is not one of PULLS, or a value of another type
+        - ValueError when kind is unknown, fields do not match, or any value fails validation
     """
     if kind not in SOCKET_FIELDS: raise ValueError( f"{kind!r} is not a record kind of a socket's life" )
     names = SOCKET_FIELDS[ kind ]
@@ -92,13 +82,19 @@ def build_socket_record( kind, **fields ):
 
 def build_answers_request( lupin_url, voice_name, persona_id, since, key ):
     """
+    Build the URL and headers for one owed-answers GET request.
+
     Requires:
-        - voice_name is the persona's voice name, not empty: a persona with no voice asks nothing by voice, and the caller makes
-          no request for it
-        - persona_id is its eight hex characters; since is the ledger's answers cursor or the last page's, or None
+        - voice_name is a non-empty persona voice name.
+        - persona_id is an eight-character hex session identifier.
+        - since is the answers cursor or None.
 
     Ensures:
-        - returns ( address, headers ) of one GET: the persona's voice name, its own identifier, the limit, and the cursor when there is one
+        - Returns (url, headers) for one GET request to the answers endpoint.
+        - Query parameters include the voice name, persona ID, limit, and cursor when provided.
+
+    Raises:
+        - ValueError when voice_name is empty.
     """
     if not voice_name: raise ValueError( "a persona with no voice name makes no request for owed answers" )
     query = { "persona": voice_name, "session_hash8": persona_id, "limit": ANSWERS_LIMIT }
@@ -107,7 +103,16 @@ def build_answers_request( lupin_url, voice_name, persona_id, since, key ):
 
 
 def read_list( status, reply, name ):
-    """Ensures: the list under `name` of an answer from 200 to 299 whose body is an object holding it; None for anything else."""
+    """
+    Return the list under `name` from a 200-299 reply dict, or None.
+
+    Ensures:
+        - Returns `reply[name]` when `status` is an int from 200 to 299, `reply` is a dict, and `reply[name]` is a list.
+        - Returns `None` otherwise, including when `status` is a bool.
+
+    Raises:
+        - nothing
+    """
     if not isinstance( status, int ) or isinstance( status, bool ) or not 200 <= status <= 299: return None
     items = reply.get( name ) if isinstance( reply, dict ) else None
     return items if isinstance( items, list ) else None
@@ -115,18 +120,28 @@ def read_list( status, reply, name ):
 
 def read_answers( status, reply ):
     """
+    Read the list of owed answers from a catch-up reply.
+
     Ensures:
         - returns the list of owed answers, oldest answer first as Lupin orders them; an empty list is an answer
         - returns None for a request that failed: no answer, a status outside 200 to 299, or a body without the list
+
+    Raises:
+        - nothing
     """
     return read_list( status, reply, "answers" )
 
 
 def takes_answer( item, persona_id ):
     """
+    Return whether an answer item belongs to this persona and is complete.
+
     Ensures:
-        - True only when the asker's identifier is this persona's own and the item holds an id, a question, an answer and its time
-        - an answer asked by another holder of the voice name, or by no identified asker, is left in Lupin: not taken, not acknowledged
+        - Returns True only when the asker matches persona_id and the item holds an ID, question, answer, and timestamp.
+        - Answers from another holder of the voice name, or with no identified asker, are left in Lupin unacknowledged.
+
+    Raises:
+        - nothing
     """
     if not isinstance( item, dict ) or item.get( "session_hash8" ) != persona_id: return False
     return all( isinstance( item.get( name ), str ) and item[ name ] for name in ( "id", "question", "responded_at" ) ) and item.get( "response_value" ) is not None
@@ -134,14 +149,20 @@ def takes_answer( item, persona_id ):
 
 def build_answer_message( item, persona_id, zone ):
     """
+    Build the InboundMessage keyword arguments for an answered notification.
+
     Requires:
-        - takes_answer( item, persona_id ); zone is the application's ZoneInfo (a time with no offset is local time there)
+        - `takes_answer( item, persona_id )` holds.
+        - `zone` is the application's `ZoneInfo`; a naive timestamp is local time there.
 
     Ensures:
-        - returns the keyword arguments of `InboundMessage`: kind `answer`, the notification's id (the id the ledger keeps and the
-          acknowledgement names), the question and the answer, `received_at` the time it was answered, so that the ledger's cursor
-          advances on Lupin's own clock
-        - `raw` is the item as Lupin sent it
+        - returns `InboundMessage` keyword arguments with kind `answer`, the question, and the stringified answer.
+        - sets `notification_id` to the notification's id used by the ledger and acknowledgement.
+        - sets `received_at` to the answer time so the ledger's cursor advances on Lupin's clock.
+        - sets `raw` to a copy of `item` as Lupin sent it.
+
+    Raises:
+        - nothing
     """
     answer = item[ "response_value" ]
     return { "persona_id": persona_id, "notification_id": item[ "id" ], "kind": "answer", "channel": None,
@@ -166,22 +187,35 @@ def get_next_cursor( items ):
 
 def build_acknowledgement_request( lupin_url, notification_id, key ):
     """
+    Build the HTTP POST request tuple for a Lupin notification acknowledgement.
+
     Requires:
-        - the answer has been written to the engine and recorded in the ledger (the order: engine, ledger, acknowledgement)
+        - The answer has been written to the engine and recorded in the ledger.
+        - Operations follow the order: engine, ledger, acknowledgement.
 
     Ensures:
-        - returns ( address, headers, body ) of one POST; body is the JSON object Lupin's route reads, the one post of the kernel's
-          that carries a body
+        - Returns (address, headers, body) for one HTTP POST request.
+        - The body is the JSON object read by Lupin's acknowledgement route.
+        - This is the only kernel POST request that carries a body.
+
+    Raises:
+        - nothing
     """
     return f"{lupin_url.rstrip( '/' )}{ACKNOWLEDGEMENT_PATH}", { KEY_HEADER: key, "Content-Type": "application/json" }, { "notification_id": notification_id }
 
 
 def is_acknowledged( status, reply ):
     """
+    Return whether an acknowledgement status code is in the 200 to 299 range.
+
+    A failed acknowledgement is not retried. The ledger stops duplicates, and the next catch-up that receives the answer acknowledges it again.
+
     Ensures:
-        - True for an answer from 200 to 299
-        - False otherwise, a 404 included; a failed acknowledgement is not retried: the ledger stops the duplicate, and the next
-          catch-up that is served the answer again acknowledges it again
+        - True when status is an int (excluding bool) from 200 to 299.
+        - False otherwise, including 404.
+
+    Raises:
+        - nothing
     """
     return isinstance( status, int ) and not isinstance( status, bool ) and 200 <= status <= 299
 
@@ -190,12 +224,17 @@ def is_acknowledged( status, reply ):
 
 def build_direct_messages_request( lupin_url, persona_id, since, key ):
     """
+    Build the URL and headers to fetch direct messages newer than a cursor.
+
     Requires:
-        - since is the ledger's cursor for direct messages, not None: with no cursor the catch-up seeds one and asks nothing
+        - since is a non-empty ledger cursor for direct messages.
 
     Ensures:
-        - returns ( address, headers ) of one GET: the messages addressed to the persona's identifier, newer than the cursor,
-          Lupin's most at once
+        - Returns (url, headers) for a single GET request to Lupin.
+        - Fetches messages for persona_id newer than since, up to Lupin's per-request limit.
+
+    Raises:
+        - ValueError when since is empty or None.
     """
     if not since: raise ValueError( "direct messages are not asked for before the ledger holds a cursor" )
     query = { "session_id": persona_id, "scope": "session", "since": since, "limit": DIRECT_MESSAGES_LIMIT }

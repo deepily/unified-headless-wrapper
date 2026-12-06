@@ -1,19 +1,12 @@
-"""What the kernel adds to a card before it posts it to Lupin, and where it learns whom the card is for.
+"""
+Build Lupin card notification requests and read the target owner address.
 
-Rulings of 2026-11-30 (row 114 of "Outstanding actions"):
-  1  a required setting, `kernel lupin owner file`, names a file that holds the address of the human the kernel's
-     posts are for; every post the kernel makes to `/api/notify` carries it as `target_user`
-  2  the kernel posts its cards under a name of its own, `kernel@lupin.deepily.ai`
-  3  a card has no title
-  4  a card is not marked `kernel_event`
-  5  every other field is left at Lupin's default; the fields travel in the query string, the key in `X-API-Key`
-and of the same day (row 175), on the details of the first writing:
-  1  a card is posted only when the answer is from 200 to 299 and its reply says `delivered` is true
-  3  each of the owner file's four refusals is a refusal of the setting; a file that cannot be read is refused in the
-     key file's words
-  4  a card built with no owner address is refused before anything is sent
-  5  what the owner file may hold is checked loosely: one text, no white space, one `@`, something on each side
-The standard library only. `card` is what `manager_advice.build_human_card` returns.
+The setting `kernel lupin owner file` names a file containing the recipient address sent
+as `target_user`. Cards are sent to `/api/notify` under `kernel@lupin.deepily.ai` with no
+title or `kernel_event` marker. All other fields use Lupin's defaults. Query parameters
+carry the card fields, and `X-API-Key` carries the API key. A card is considered posted
+only when the status is 200 to 299 and `delivered` is true. Cards match the dict returned
+by `manager_advice.build_human_card`. This module uses the standard library only.
 """
 import os
 from urllib.parse import urlencode
@@ -26,11 +19,17 @@ KEY_HEADER       = "X-API-Key"
 
 def read_owner_address( path ):
     """
-    Requires: path is the value of `kernel lupin owner file` as lupin's reader returned it
-    Ensures : the one address the file holds, without the white space or the byte-order mark around it
-    Raises  : ValueError naming the setting for a path that is blank or not a full path once `~` is expanded;
-              ValueError naming the setting and the file, and never the file's content, for a file that cannot be
-              read or holds anything but one address (no white space inside it, one `@`, something on each side)
+    Read the single owner address from the configured owner file.
+
+    Requires:
+        - `path` is the `kernel lupin owner file` setting value from lupin's reader.
+
+    Ensures:
+        - Returns the single address in the file without surrounding whitespace or a byte-order mark.
+
+    Raises:
+        - ValueError when `path` is blank or not absolute after expanding `~`. The message names the setting.
+        - ValueError when the file cannot be read or lacks a single valid address. A valid address has one `@`, text on both sides, and no whitespace. The message names the setting and file, never the file's content.
     """
     if not isinstance( path, str ) or path.strip() == "":
         raise ValueError( f"{LUPIN_OWNER_FILE}: blank: the owner file's path is required" )
@@ -48,12 +47,19 @@ def read_owner_address( path ):
 
 def build_card_query( card, owner_address ):
     """
-    Requires: card holds `message`, `priority` and `type`, each a text that is not blank, and nothing else;
-              owner_address is what `read_owner_address` returned
-    Ensures : the five fields the kernel sends, in order: the card's three, `target_user` and `sender_id`; no title,
-              no `payload`, and no other field, so that each is Lupin's default
-    Raises  : ValueError for a card with a field missing, blank or not text, or with a field that is not one of the
-              three; ValueError for an owner address that is blank or not text
+    Build the five-field query dict the kernel sends for a notification card.
+
+    Requires:
+        - `card` contains only `message`, `priority`, and `type`, each a non-blank string.
+        - `owner_address` is a non-blank string, such as the value returned by `read_owner_address`.
+
+    Ensures:
+        - Returns a dict with `message`, `priority`, `type`, `target_user`, and `sender_id` in that order.
+        - Omits `title`, `payload`, and all other fields so Lupin uses its defaults.
+
+    Raises:
+        - ValueError when `card` has missing, extra, blank, or non-string fields.
+        - ValueError when `owner_address` is blank or not a string.
     """
     if set( card ) != set( CARD_FIELDS ):
         raise ValueError( f"a card holds {', '.join( CARD_FIELDS )}, not {', '.join( sorted( map( str, card ) ) )}" )
@@ -69,18 +75,36 @@ def build_card_query( card, owner_address ):
 
 def build_card_request( lupin_url, card, owner_address, key ):
     """
-    Requires: lupin_url is `kernel lupin url` as `lupin_connection.load_lupin_connection` returned it; key is the
-              key `read_lupin_key` returned
-    Ensures : ( address, headers ) of the one POST request that posts the card; the request has no body
+    Build the URL and headers for the POST request that posts a card.
+
+    Requires:
+        - lupin_url is the kernel Lupin URL returned by lupin_connection.load_lupin_connection.
+        - key is the key returned by read_lupin_key.
+
+    Ensures:
+        - returns an (address, headers) tuple for the POST request.
+        - the request has no body.
+
+    Raises:
+        - nothing
     """
     return f"{lupin_url.rstrip( '/' )}{NOTIFY_PATH}?{urlencode( build_card_query( card, owner_address ) )}", { KEY_HEADER: key }
 
 def is_posted( status, reply ):
     """
-    Requires: status is the answer's status code, or None when there was no answer; reply is the answer's body read
-              as JSON, or None when it could not be
-    Ensures : True only for an answer from 200 to 299 whose reply says `delivered` is true. Lupin answers 200 with
-              `delivered` false for a human who is not connected, and that card is not posted
+    Return True when a card post succeeded and was delivered.
+
+    Lupin answers 200 with `delivered` false for a disconnected human. That card is not posted.
+
+    Requires:
+        - `status` is the answer's status code, or None when there was no answer.
+        - `reply` is the answer's JSON body, or None when it could not be read.
+
+    Ensures:
+        - Returns True only for an integer `status` from 200 to 299 whose `reply` dict has `delivered` set to True.
+
+    Raises:
+        - nothing
     """
     if not isinstance( status, int ) or isinstance( status, bool ) or not 200 <= status <= 299: return False
     return isinstance( reply, dict ) and reply.get( "delivered" ) is True

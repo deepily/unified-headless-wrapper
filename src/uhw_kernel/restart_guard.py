@@ -1,16 +1,15 @@
 """
-The guard of the reconnect's test: the one test that may restart Lupin's test server.
+Guard for the reconnect test that may restart Lupin's test server.
 
-Reference implementation for row 220 of "Outstanding actions" (ruled 2026-12-04). Standard
-library only; nothing here runs a command or reads a file: every reading is handed in, so
-the rules are tested on the fakes and the test on the test VM supplies the real readings.
+Uses only the standard library and runs no commands or file reads.
+Callers pass in every reading, so tests use fakes and the test VM supplies real readings.
 
-The readings, and where the test gets them:
-    - the idle check's exit code: `python3 -m cosa.rest.venue_idle --port 8000`, run as a
-      separate program from lupin's tree (build_idle_check_command)
-    - the container's creation time and start time: `docker inspect` of `lupin-rest-test`
-      (build_container_reading_command, parse_container_reading)
-    - the deploy stamp: the one line of `<lupin root>/.deployed-ref` (parse_stamp)
+The readings and where the test gets them:
+    - Idle check exit code: `python3 -m cosa.rest.venue_idle --port 8000`, run as a
+      separate program from lupin's tree (build_idle_check_command).
+    - Container creation and start times: `docker inspect` of `lupin-rest-test`
+      (build_container_reading_command, parse_container_reading).
+    - Deploy stamp: the single line of `<lupin root>/.deployed-ref` (parse_stamp).
 """
 import re
 from collections import namedtuple
@@ -58,7 +57,15 @@ def build_idle_check_command( lupin_root, port=TEST_SERVER_PORT ):
 
 
 def build_container_reading_command( container=TEST_SERVER_CONTAINER ):
-    """Ensures: returns the argv that prints the container's creation time and start time on one line."""
+    """
+    Build the docker inspect argv that prints container creation and start times.
+
+    Ensures:
+        - returns the argv list that prints the container's creation time and start time on one line
+
+    Raises:
+        - nothing
+    """
     return [ "docker", "inspect", "--format", "{{.Created}} {{.State.StartedAt}}", container ]
 
 

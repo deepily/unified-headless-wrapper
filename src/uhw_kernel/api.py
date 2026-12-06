@@ -1,10 +1,11 @@
-"""The control API: the kernel's routes on a Unix socket (Phase 1 spec, Section 11; control API contract spec, Sections 3 to 14).
+"""
+Wire the kernel's control API routes on a Unix socket to kernel services.
 
-`control_api.py` holds the contract's reference module (the error body, the three kernel states, the contract number, the caller read
-from the socket, and the pure rules behind interrupt, settings and send). This module wires the routes to the kernel's services: the
-registry and its lock, the sessions, the writers of the two logs. One body shape for every refusal; a spawn, a dismissal and a re-spin
-answer 202 once their checks and rows are done and run the rest after the reply; the caller is witnessed from its scope, never trusted
-from its words. Nothing here imports lupin.
+`control_api.py` defines the error body, kernel states, contract version, socket caller, and
+pure rules for interrupt, settings, and send. This module connects those routes to the registry,
+sessions, and log writers. Every refusal shares one error body shape. Spawn, dismissal, and
+re-spin reply with 202 after checks and row updates, then run remaining work in the background.
+Caller identity comes from the socket scope. Nothing here imports lupin.
 """
 import asyncio
 import hashlib
@@ -35,7 +36,9 @@ BLOCKED_FOR_RESPIN  = ( "provisioning", "respinning", "dismissing" )
 
 
 class SpawnBody( BaseModel ):
-    """`POST /personas`: a role and how many, with overrides of the role's template (fleet spec, Section 3)."""
+    """
+    Request body for `POST /personas` specifying a role, count, and template overrides.
+    """
     model_config = ConfigDict( extra="forbid" )
     role                : str
     count               : int            = 1
@@ -72,25 +75,22 @@ class RespinBody( BaseModel ):
 @dataclass
 class KernelServices:
     """
-    What the application is handed (everything the routes need and nothing they build).
+    Bundle of kernel state, registries, and callbacks handed to the application.
 
-    state, version, process_id, started_at, host_can_scope: as `control_api.create_application` reads them
-    registry:                 the `registry.Registry`
-    sessions:                 persona id -> `session.Session`, for the personas that have one
-    reader:                   the admission configuration reader (`get_current()`), and build_capacity, build_quota: functions of its configuration
-    write_kernel_record:      `( kind, data )`, the kernel's log
-    write_persona_record:     `( persona_id, kind, data )`, one persona's log
-    resolve_requests:         `( body: SpawnBody ) -> [ dict ]`, the row fields of each child (the role's template, the overrides, validated);
-                              raises KernelError for what it refuses
-    provision:                async `( row, request )`, everything after the reply: worktree, voice, vetting, the engine start
-    begin_dismissal, begin_respin: async `( row )` and `( row, trigger )`, run after the reply
-    can_fit_wake:             `( row ) -> bool`, whether the host has room to wake one persona (host capacity, check 4)
-    deliver:                  async `( row, message ) -> queued_position`, hands a message to the persona's session or wakes it
-    describe_status:          `() -> dict` with the keys `kernel`, `start`, `host`, `sockets`, `jobs` (the kernel's own figures)
-    read_settings:            `() -> dict`, lupin's settings in force, from which a row's computed `name` is made; None for none
-    interrupt_hold_seconds:   `kernel interrupt hold seconds`
-    idempotency_minutes:      `kernel idempotency minutes`
-    clock:                    object with `time()`
+    - Fields state, version, process_id, started_at, and host_can_scope hold values read by control_api.create_application.
+    - Field registry holds the registry.Registry instance; sessions maps persona IDs to active session.Session instances.
+    - Field reader provides admission configuration via get_current(); build_capacity and build_quota derive functions from it.
+    - Callable write_kernel_record(kind, data) appends to the kernel log.
+    - Callable write_persona_record(persona_id, kind, data) appends to one persona log.
+    - Callable resolve_requests(body: SpawnBody) -> [dict] returns validated child row fields and raises KernelError on refusal.
+    - Async callable provision(row, request) handles post-reply worktree, voice, vetting, and engine start.
+    - Async callables begin_dismissal(row) and begin_respin(row, trigger) run after the reply.
+    - Callable can_fit_wake(row) -> bool checks whether host capacity allows waking one persona.
+    - Async callable deliver(row, message) -> queued_position delivers a message or wakes the persona.
+    - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
+    - Callable read_settings() -> dict returns active lupin settings for computed row names, or None.
+    - Fields interrupt_hold_seconds and idempotency_minutes set the hold duration and idempotency window.
+    - Field clock provides a time() method.
     """
     state                  : str
     version                : str
@@ -135,12 +135,15 @@ UNMEASURED_PRESSURE = { "ratio": None, "status": "unknown", "measured_at": None 
 
 def describe_row( row, session=None, settings=None ):
     """
+    Return a dictionary describing the row with computed fields.
+
     Ensures:
-        - the row of record as a dictionary (the contract's Section 10.3 and its amendments), with `open_call` read from `session`
-          (the row never holds one)
-        - `name` is computed when the row is read, under `settings`, and never stored (row 199, ruling 2: `persona_name.get_name_of`)
-        - a row never measured, or reset at a re-spin, has `pressure` `{ ratio: null, status: unknown, measured_at: null }`, never null
-          (Pressure-6's phase 3 clause: "after the spawn the row's `pressure` is `{ ratio: null, status: unknown }`")
+        - returns the row as a dictionary with `open_call` read from `session`, or None if `session` is None.
+        - `name` is computed on read via `get_name_of` under `settings` and is never stored on the row.
+        - `pressure` is replaced with a copy of `UNMEASURED_PRESSURE` when `None`, never returned as null.
+
+    Raises:
+        - nothing
     """
     description = asdict( row )
     description[ "name" ]      = get_name_of( row, settings )
@@ -161,7 +164,17 @@ def fail_invalid( field_name, value, message ):
 
 
 def start_after_reply( services, coroutine ):
-    """Ensures: the work that follows a 202 runs in the background and a failure of it is the row's, never the caller's."""
+    """
+    Schedule a coroutine to run in the background after a 202 reply.
+
+    Ensures:
+        - The task is tracked in `services.tasks` until it finishes.
+        - Task failures do not propagate to the caller.
+        - Returns the scheduled task.
+
+    Raises:
+        - nothing
+    """
     task = asyncio.ensure_future( coroutine )
     services.tasks.add( task )
     task.add_done_callback( services.tasks.discard )
@@ -178,8 +191,17 @@ def find_row( services, persona_id ):
 
 def find_idempotent_reply( services, key, route, body ):
     """
-    Ensures: the first reply kept for ( key, route, body hash ) while it is fresh, else None; the same key with another body is 409 `state_conflict`
-    Raises: KernelError `malformed_request` for a key over 128 characters, `state_conflict` for the same key with a different route or body
+    Return the cached reply for a fresh idempotency key, or None if absent.
+
+    Evicts expired entries from the idempotency store before looking up the key.
+
+    Ensures:
+        - Returns None when `key` is None or no fresh entry exists for `key`.
+        - Returns the stored reply pair when `key` matches the route and body hash.
+
+    Raises:
+        - KernelError (`malformed_request`) when `key` exceeds 128 characters.
+        - KernelError (`state_conflict`) when `key` was used with a different route or body.
     """
     if key is None: return None
     if len( key ) > KEY_LIMIT_LENGTH: raise KernelError( "malformed_request", f"An Idempotency-Key is at most {KEY_LIMIT_LENGTH} characters.", limit=KEY_LIMIT_LENGTH )
@@ -200,8 +222,17 @@ def keep_idempotent_reply( services, key, route, body, status, reply ):
 
 
 def check_voice_names( body ):
-    """Ensures: every voice name the body sets is in key form (canonical persona name spec, ruling 7). Raises KernelError 422 `invalid_value`
-    with `detail.rule: key_form` naming the field and the value, before anything changes."""
+    """
+    Validate that every voice name set on the request body is in canonical key form.
+
+    Checks `voice_persona` and non-wildcard `overrides.voice_preference` entries before any state changes.
+
+    Ensures:
+        - Every checked voice name is accepted in key form by the kernel.
+
+    Raises:
+        - KernelError (422 `invalid_value`) with `detail.rule: key_form` naming the field and value when a name is refused.
+    """
     names = []
     if body.voice_persona is not None: names.append( ( "voice_persona", body.voice_persona ) )
     names += [ ( "overrides.voice_preference", entry ) for entry in body.overrides.get( "voice_preference", [] ) if entry != "*" ]
@@ -213,7 +244,13 @@ def check_voice_names( body ):
 
 
 def check_overrides( body ):
-    """Raises: KernelError `unknown_field` for an override key outside OVERRIDE_KEYS, `invalid_value` for a count under 1."""
+    """
+    Validate override keys and count on a spawn request body.
+
+    Raises:
+        - KernelError with `unknown_field` when an override key is not in `OVERRIDE_KEYS`.
+        - KernelError with `invalid_value` when `body.count` is less than 1.
+    """
     for key in body.overrides:
         if key not in OVERRIDE_KEYS: raise KernelError( "unknown_field", f"'{key}' is not an override; the overrides are {', '.join( OVERRIDE_KEYS )}.", field=key )
     if body.count < 1: fail_invalid( "count", body.count, "A spawn asks for at least one persona." )
@@ -221,11 +258,35 @@ def check_overrides( body ):
 
 def build_application( services ):
     """
-    Requires: services is a KernelServices
-    Ensures: the FastAPI application: `control_api`'s shared checks (state, contract number, caller), its `/health` and `/whoami`, and the routes
-             of the contract; every refusal is a KernelError in the one body, written to the kernel's log as `api.refused`
+    Build the kernel FastAPI application with contract routes and error handlers.
+
+    Requires:
+        - `services` is a `KernelServices` instance.
+
+    Ensures:
+        - Returns a FastAPI application with `control_api` shared checks (state, contract number, caller), `/health`, and `/whoami`.
+        - Registers all kernel contract routes.
+        - Formats every refusal as a `KernelError` response body.
+        - Logs refusals to the kernel log as `api.refused`, or `api.version_refused` for unsupported API versions.
+
+    Raises:
+        - nothing
     """
     def record_refusal( request, error, caller ):
+        """
+        Write a kernel record for a refused API request.
+
+        Requires:
+            - `request` provides `method` and `url.path`.
+            - `error` provides `code` and a mapping `detail`.
+
+        Ensures:
+            - Writes an `api.version_refused` kernel record with actor and API version fields when `error.code` is `api_version_unsupported`.
+            - Writes an `api.refused` kernel record with route, error code, and actor for all other refusals.
+
+        Raises:
+            - nothing
+        """
         actor = build_actor( caller ) if caller is not None else None
         if error.code == "api_version_unsupported":
             services.write_kernel_record( "api.version_refused", { "actor": actor, "client_api": error.detail.get( "client_api" ), "api_minimum": API_MINIMUM, "api_version": API_VERSION } )
@@ -235,14 +296,54 @@ def build_application( services ):
     application = create_application( services, on_refusal=record_refusal )
 
     def refuse_and_record( request, error ):
+        """
+        Record a refusal for the request caller and return an error response.
+
+        Requires:
+            - request.state.caller is set.
+
+        Ensures:
+            - The refusal is recorded via record_refusal.
+            - Returns the response produced by build_error_response.
+
+        Raises:
+            - nothing
+        """
         record_refusal( request, error, request.state.caller )
         return build_error_response( error )
 
     @application.exception_handler( KernelError )
-    async def handle_refusal( request, error ): return refuse_and_record( request, error )
+    async def handle_refusal( request, error ):
+        """
+        Answer a refused request with its error response and record the refusal.
+
+        Requires:
+            - error is the KernelError the route raised
+
+        Ensures:
+            - returns what refuse_and_record returns for the request and error
+
+        Raises:
+            - nothing
+        """
+        return refuse_and_record( request, error )
 
     @application.exception_handler( RequestValidationError )
     async def handle_validation( request, error ):
+        """
+        Convert a request validation error into a recorded refusal response.
+
+        Inspects only the first validation error and strips body segments from its location. Maps extra_forbidden to unknown_field, json_invalid, missing, or an empty location to malformed_request, and other types to invalid_value.
+
+        Requires:
+            - error.errors() is non-empty and its first item contains loc, type, and msg keys.
+
+        Ensures:
+            - Returns the refusal response produced by refuse_and_record for the mapped KernelError.
+
+        Raises:
+            - nothing
+        """
         first = error.errors()[ 0 ]
         where = ".".join( str( part ) for part in first[ "loc" ] if part != "body" )
         if first[ "type" ] == "extra_forbidden":
@@ -255,12 +356,36 @@ def build_application( services ):
 
     @application.exception_handler( Exception )
     async def handle_fault( request, error ):
+        """
+        Convert an unhandled exception into a recorded internal error response.
+
+        Ensures:
+            - Returns the result of `refuse_and_record` with a `KernelError` coded `internal_error`.
+            - Includes the exception class name as the `fault` field on the error.
+
+        Raises:
+            - nothing
+        """
         return refuse_and_record( request, KernelError( "internal_error", "The kernel hit a fault; the request changed nothing it could undo.", fault=type( error ).__name__ ) )
 
     # ------------------------------------------------------------------ reads
 
     @application.get( "/status" )
     async def read_status( request: Request ):
+        """
+        Return the current status snapshot for the kernel, host, fleet, sockets, and jobs.
+
+        Requires:
+            - request.state.caller is an authorized operator.
+
+        Ensures:
+            - Returns a dictionary with kernel, start, host, fleet, sockets, and jobs sections.
+            - The kernel section includes the service state, API version, and minimum API version.
+            - The fleet section includes state counts, running count, size_cap, and skeleton_crew.
+
+        Raises:
+            - nothing directly; require_operator rejects callers without operator privileges.
+        """
         require_operator( request.state.caller )
         figures = services.describe_status()
         by_state = {}
@@ -275,10 +400,34 @@ def build_application( services ):
 
     @application.get( "/personas" )
     async def list_personas( manager_id: Optional[str] = None, subtree: bool = False ):
+        """
+        Return described persona rows from the registry.
+
+        Ensures:
+            - returns a dict with key "rows" containing described rows from the registry for manager_id and subtree
+
+        Raises:
+            - nothing
+        """
         return { "rows": [ describe_row_of( services, row ) for row in services.registry.list_rows( manager_id, subtree ) ] }
 
     @application.get( "/personas/{persona_id}", response_model=ROW_OF_RECORD )
     async def read_persona( persona_id: str, wait_for: Optional[str] = None, timeout: float = 30.0 ):
+        """
+        Return the persona record, optionally waiting for a target state.
+
+        When wait_for is set, polls the row state every 0.02 seconds until it matches or timeout expires.
+
+        Requires:
+            - timeout is between 0 and the wait limit when wait_for is set.
+
+        Ensures:
+            - Returns the described record for persona_id once the state matches or timeout expires.
+
+        Raises:
+            - Error via find_row when persona_id is not found.
+            - Error via fail_invalid when wait_for is set and timeout is out of range.
+        """
         row = find_row( services, persona_id )
         if wait_for is not None:
             if not 0 <= timeout <= WAIT_LIMIT_SECONDS: fail_invalid( "timeout", timeout, f"The timeout is 0 to {WAIT_LIMIT_SECONDS} seconds." )
@@ -290,6 +439,22 @@ def build_application( services ):
 
     @application.post( "/personas", status_code=202 )
     async def spawn_personas( body: SpawnBody, request: Request ):
+        """
+        Admit persona spawn requests and schedule provisioning after the 202 reply.
+
+        Requires:
+            - `request.state.caller` is set and its `kind` is not `"persona"`.
+            - `body` passes override and voice-name validation.
+
+        Ensures:
+            - Returns a cached `JSONResponse` if the `idempotency-key` header matches a prior `POST /personas` request.
+            - Admits the resolved requests through `services.registry.admit_spawn`.
+            - Schedules `services.provision` for each admitted row to run after the reply.
+            - Stores the 202 reply for idempotency and returns a dict with the described rows.
+
+        Raises:
+            - `KernelError` when the caller is a persona (`claim_refused`) or admission fails (`admission_refused`).
+        """
         caller = request.state.caller
         if caller.kind == "persona": raise KernelError( "claim_refused", "A persona spawns only with a claim for an approved call.", cause="no_open_approval" )
         replay = find_idempotent_reply( services, request.headers.get( "idempotency-key" ), "POST /personas", body.model_dump() )
@@ -309,6 +474,22 @@ def build_application( services ):
 
     @application.delete( "/personas/{persona_id}", status_code=202 )
     async def dismiss_persona( persona_id: str, request: Request ):
+        """
+        Request asynchronous dismissal of a persona.
+
+        Requires:
+            - `request.state.caller` is an operator.
+            - `persona_id` refers to an existing, non-closed persona with no non-closed reports.
+
+        Ensures:
+            - Updates the registry row state to `dismissing` with dismiss status `requested`.
+            - Schedules `services.begin_dismissal` to run after the reply is sent.
+            - Returns the described persona row.
+
+        Raises:
+            - `KernelError` with code `persona_closed` when the persona is already closed.
+            - `KernelError` with code `persona_has_reports` when the persona has non-closed reports.
+        """
         require_operator( request.state.caller )
         async with services.registry.lock:
             row = find_row( services, persona_id )
@@ -321,6 +502,22 @@ def build_application( services ):
 
     @application.post( "/personas/{persona_id}/respin", status_code=202 )
     async def respin_persona( persona_id: str, body: RespinBody, request: Request ):
+        """
+        Accept a persona respin request and schedule the respin after the reply.
+
+        Requires:
+            - The caller is an operator.
+            - `body.trigger` is a member of `RESPIN_TRIGGERS`.
+            - The persona exists and is neither closed nor in `BLOCKED_FOR_RESPIN`.
+
+        Ensures:
+            - The persona row state is updated to `"respinning"` under the registry lock.
+            - `services.begin_respin` is scheduled to run after the HTTP 202 reply.
+            - Returns the described persona row.
+
+        Raises:
+            - KernelError when the persona is closed or in `BLOCKED_FOR_RESPIN`.
+        """
         require_operator( request.state.caller )
         if body.trigger not in RESPIN_TRIGGERS: fail_invalid( "trigger", body.trigger, f"A trigger is one of {', '.join( RESPIN_TRIGGERS )}." )
         async with services.registry.lock:
@@ -336,6 +533,24 @@ def build_application( services ):
 
     @application.patch( "/personas/{persona_id}", response_model=ROW_OF_RECORD )
     async def patch_persona( persona_id: str, request: Request ):
+        """
+        Apply validated field updates to a persona and return its updated record.
+
+        Updates run under the registry lock. Manager changes reject closed personas, self-assignment, cycles in the reporting tree, and clearing the manager for non-chief-of-staff roles.
+
+        Requires:
+            - `request.state.caller` is set and the request body is a JSON object.
+            - `persona_id` identifies an existing persona.
+
+        Ensures:
+            - Updates `manager_id`, `topic`, or `settings` in the registry, deleting settings set to `None`.
+            - Writes a `fleet.reassigned` kernel record for manager changes.
+            - Writes a `persona.setting` persona record for topic and setting changes.
+            - Returns the updated persona row representation.
+
+        Raises:
+            - KernelError when the request body is not valid JSON or not a JSON object.
+        """
         caller = request.state.caller
         try:
             body = await request.json()
@@ -376,6 +591,26 @@ def build_application( services ):
 
     @application.post( "/personas/{persona_id}/messages" )
     async def send_message( persona_id: str, body: MessageBody, request: Request ):
+        """
+        Deliver an operator message to a persona and return its delivery metadata.
+
+        Clears any active operator hold on the persona before delivery. Marks the message urgent only when requested and the persona is busy.
+
+        Requires:
+            - `request.state.caller` is an operator.
+            - `persona_id` identifies an existing persona row.
+            - `body.channel` is a member of `CHANNELS`.
+
+        Ensures:
+            - Any hold placed by an operator on the persona is cleared.
+            - The message is delivered through `services.deliver`.
+            - Returns a dictionary with `message_id`, `disposition`, and `queued_position`.
+
+        Raises:
+            - An error via `require_operator` when the caller is not an operator.
+            - An error via `find_row` when `persona_id` is not found.
+            - An error via `fail_invalid` when `body.channel` is not in `CHANNELS`.
+        """
         caller = request.state.caller
         require_operator( caller )
         row = find_row( services, persona_id )
@@ -391,6 +626,26 @@ def build_application( services ):
 
     @application.post( "/personas/{persona_id}/interrupt" )
     async def interrupt_persona( persona_id: str, request: Request, body: InterruptBody = InterruptBody(), wait: float = 0.0 ):
+        """
+        Interrupt a busy persona and optionally wait for it to settle.
+
+        When the persona is busy, this endpoint interrupts its active session and records any hold on the registry row. It then polls until the wait expires or the persona leaves the busy and interrupting states.
+
+        Requires:
+            - `request.state.caller` has operator privileges.
+            - `wait` is between 0 and `WAIT_LIMIT_SECONDS` inclusive.
+            - `body.hold_seconds`, when provided, is 0 or greater.
+            - `persona_id` exists in the registry.
+
+        Ensures:
+            - Returns the interrupt decision reply.
+            - Interrupts the active session and updates the registry hold when the persona is busy.
+
+        Raises:
+            - An authorization error when the caller is not an operator.
+            - A validation error when `wait` or `hold_seconds` is out of range.
+            - A not-found error when `persona_id` is absent from the registry.
+        """
         caller = request.state.caller
         require_operator( caller )
         if not 0 <= wait <= WAIT_LIMIT_SECONDS: fail_invalid( "wait", wait, f"The wait is 0 to {WAIT_LIMIT_SECONDS} seconds." )
@@ -411,9 +666,18 @@ def build_application( services ):
 
 def collect_contract_items( document ):
     """
-    Requires: document is an OpenAPI document as `application.openapi()` returns it
-    Ensures: the set of what a caller can rely on, as text: each `METHOD path`, each response status of it, each property of each schema
-             and each value of each enum
+    Collect the public API contract items from an OpenAPI document.
+
+    Requires:
+        - document is an OpenAPI dict as returned by application.openapi().
+
+    Ensures:
+        - returns a set of text items representing what callers can rely on.
+        - includes each HTTP method and path, its response statuses, and its parameters.
+        - includes each schema property and each enum value.
+
+    Raises:
+        - nothing
     """
     items = set()
     for path, operations in document.get( "paths", {} ).items():
@@ -430,6 +694,15 @@ def collect_contract_items( document ):
 
 
 def find_removed_contract_items( committed, generated ):
-    """Ensures: the sorted items the committed contract file holds and the generated document no longer does (Contract-3: a removal
-    fails the suite unless `API_VERSION` has risen)."""
+    """
+    Return sorted contract items present in committed but missing from generated.
+
+    A removal fails the suite unless `API_VERSION` has risen.
+
+    Ensures:
+        - returns a sorted list of items in committed that are absent from generated
+
+    Raises:
+        - nothing
+    """
     return sorted( collect_contract_items( committed ) - collect_contract_items( generated ) )

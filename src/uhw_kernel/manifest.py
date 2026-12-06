@@ -1,16 +1,12 @@
-"""A persona's manifest: load, validate, fill and render (Phase 1 spec, Section 8; launch-per-persona spec, Sections 6 and 7;
-fleet spec, Sections 3 and 13; built-in tools spec, Sections 3 and 6).
+"""
+Load, validate, fill, and render a persona's YAML manifest.
 
-A manifest is a template handed to the spawn route. It carries no `persona_id`: the kernel mints the id (D46), fills
-`{persona_id}` into the template and writes the rendered copy, which gains `persona_id`, `project` and `sender_id`, to
-`personas/<persona_id>/manifest.yaml`. The engine's launch (its line, environment and files) is `launch.py`'s.
-
-What is checked, all at once and naming each field: the role; the engine (the Jetski family only; Claude Code's adapter is
-outside the first MVP); the mode, which must be one `launch_mode.py` has a word for; the billing route the engine can serve
-(`vertex` on Claude alone, `cloud` not yet captured); the built-in tool list, through `builtin_tools.validate_tool_list`; the
-optional fields' shapes. A manifest that names no `native_tools` takes its role's list from the role table.
-
-Reads YAML with PyYAML (the shared virtual environment carries it; the spec's own code names it). No import from lupin.
+A template carries no `persona_id` or `sender_id`. The kernel mints `persona_id`, fills
+`{persona_id}`, and writes the rendered copy to `personas/<persona_id>/manifest.yaml`.
+Validation checks all fields at once: role, engine, mode, billing route, built-in tools,
+and optional shapes. A manifest without `native_tools` uses its role's default tool list.
+Engine launch details belong to `launch.py`. This module parses YAML with PyYAML and
+never imports from lupin.
 """
 import os
 import re
@@ -48,12 +44,20 @@ RENDERED_KEYS = ( "persona_id", "sender_id" )
 
 
 class ManifestError( ValueError ):
-    """A manifest the kernel refuses before admission or launch; the message names every field at fault."""
+    """
+    Manifest rejected by the kernel before admission or launch.
+
+    The message names every field at fault.
+    """
 
 
 @dataclass
 class Manifest:
-    """One manifest, a template or a rendered copy. `persona_id` and `sender_id` are None in a template."""
+    """
+    One manifest, a template or a rendered copy.
+
+    `persona_id` and `sender_id` are None in a template.
+    """
     role               : str
     engine             : str
     model              : str
@@ -81,14 +85,18 @@ ADMITTED_KEYS = tuple( item.name for item in fields( Manifest ) )
 
 def build_role_tools( role, engine ):
     """
+    Return the built-in tool names for a role and engine.
+
     Requires:
-        - role is one of ROLES; engine is one of ENGINES
+        - role is a supported role.
+        - engine is a supported engine.
 
     Ensures:
-        - returns the role's built-in tools for that engine as a new list: the role table's row, without `invoke_subagent`
-          on AGY (D39); never `manage_task`
+        - returns a new list of built-in tools from the role table.
+        - omits `invoke_subagent` on AGY and never includes `manage_task`.
+
     Raises:
-        - ManifestError for a role or an engine outside the tables
+        - ManifestError when role or engine is not in the supported tables.
     """
     if role not in ROLE_TOOLS: raise ManifestError( f"role: {role!r} is not one of {', '.join( ROLES )}" )
     if engine not in ENGINES: raise ManifestError( f"engine: {engine!r} is not one of {', '.join( ENGINES )}" )
@@ -101,21 +109,33 @@ def get_native_tools( manifest ):
 
 
 def get_mcp_role( manifest ):
-    """Ensures: the role whose tool-server exposure the persona gets: `mcp_role`, or the role itself."""
+    """
+    Return the role whose tool-server exposure the persona receives.
+
+    Ensures:
+        - returns `manifest.mcp_role` when it is not None, otherwise `manifest.role`
+
+    Raises:
+        - nothing
+    """
     return manifest.mcp_role if manifest.mcp_role is not None else manifest.role
 
 
 def parse_manifest( text, rendered=False ):
     """
+    Parse YAML manifest text into a Manifest and validate its keys.
+
     Requires:
-        - text is YAML; rendered is True for a copy the kernel wrote (it may carry `persona_id` and `sender_id`)
+        - text is a YAML string representing a mapping
+        - rendered is True when parsing a kernel-written copy that may carry `persona_id` and `sender_id`
 
     Ensures:
-        - returns a Manifest with every key the text names; nothing is validated here but the keys: a missing required
-          key, an unknown key, and `persona_id` or `sender_id` in a template are refused, all at once
+        - returns a Manifest populated with every key in text
+        - validates only the keys, reporting missing required keys, unknown keys, and template-forbidden keys together
 
     Raises:
-        - ManifestError for text that is not YAML or not a mapping, or for the key faults above
+        - ManifestError when text is invalid YAML or not a mapping
+        - ManifestError when required keys are missing, unknown keys appear, or `persona_id` or `sender_id` appear in a template
     """
     try:
         document = yaml.safe_load( text )
@@ -154,7 +174,15 @@ def check_text_field( faults, name, value, optional=False ):
 
 
 def check_billing( faults, manifest ):
-    """Ensures: a fault naming the route and the engine when the engine cannot serve the billing route (fleet spec, Section 13)."""
+    """
+    Validate that the manifest engine can serve the configured billing route.
+
+    Ensures:
+        - Appends a fault naming the billing route and engine when the route is invalid or unsupported.
+
+    Raises:
+        - nothing
+    """
     if manifest.billing not in BILLING:
         faults.append( f"billing: {manifest.billing!r} is not one of {', '.join( BILLING )}" )
     elif manifest.billing == "vertex" and manifest.engine != "claude":
@@ -164,7 +192,16 @@ def check_billing( faults, manifest ):
 
 
 def check_inbox( faults, inbox ):
-    """Ensures: a fault unless inbox is None or `{ rider: { prepend?, append?, rider_version? } }` of strings."""
+    """
+    Validate the optional manifest inbox mapping and record any faults.
+
+    Ensures:
+        - Appends a fault unless `inbox` is `None` or a mapping with at most a `rider` key.
+        - When `rider` is present and not `None`, appends a fault unless it maps `prepend`, `append`, or `rider_version` to strings.
+
+    Raises:
+        - nothing
+    """
     if inbox is None: return
     if not isinstance( inbox, dict ) or set( inbox ) - { "rider" }:
         faults.append( "inbox: only `rider` is admitted" )
@@ -228,8 +265,14 @@ def validate_manifest( manifest ):
 
 def find_role_mismatch( body_role, manifest_role ):
     """
-    A whole manifest handed over beside a role (control API contract spec, amendment of 2026-12-04, row 199, ruling 6).
-    Ensures: None when the body's role is the manifest's; else the `detail` of the 422 `invalid_value` refusal
+    Return the 422 refusal detail when body and manifest roles differ.
+
+    Ensures:
+        - Returns None when `body_role` equals `manifest_role`.
+        - Returns the `detail` dict for a 422 `invalid_value` refusal otherwise.
+
+    Raises:
+        - nothing
     """
     if body_role == manifest_role: return None
     return { "field": "role", "rule": "manifest_role", "value": body_role, "manifest_role": manifest_role }
@@ -237,15 +280,19 @@ def find_role_mismatch( body_role, manifest_role ):
 
 def find_fallback_pool_fault( model, fallback_model, find_pool ):
     """
-    The fallback model's pool (row 199, ruling 7). Applied at admission and at `PATCH`, where the meter's placing of models is at hand;
-    it is called from there in Phase 2, with the fallback itself (Quota-8).
+    Check whether a model and its fallback share the same pool.
+
+    Applied at admission and at `PATCH`, where the meter's model placement is available.
 
     Requires:
-        - find_pool( model ) returns the pool a model draws on, or None when the engine's lists do not place it
+        - `find_pool(model)` returns the pool a model draws on, or `None` if unplaced.
 
     Ensures:
-        - None when there is no fallback, or when either model is unplaced (the unplaced-model warning already tells it)
-        - else, when both draw on one pool, the `detail` of the 422 `invalid_value` refusal, naming the pool
+        - Returns `None` when there is no fallback, either model is unplaced, or their pools differ.
+        - Returns the 422 `invalid_value` refusal `detail` dict naming the shared pool when both draw on one pool.
+
+    Raises:
+        - nothing
     """
     if not fallback_model: return None
     pool, fallback_pool = find_pool( model ), find_pool( fallback_model )
@@ -269,20 +316,38 @@ def apply_overrides( template, overrides ):
 
 
 def fill_text( text, persona_id ):
-    """Ensures: every `{persona_id}` in the text is the id; any other brace is left alone (instructions may hold code)."""
+    """
+    Replace `{persona_id}` placeholders in text with the given persona ID.
+
+    Other braces are left untouched because instructions may contain code.
+
+    Ensures:
+        - Every `{persona_id}` in a string `text` is replaced with `persona_id`.
+        - Any other brace in `text` is left unchanged.
+        - Non-string `text` values are returned unchanged.
+
+    Raises:
+        - nothing
+    """
     return text.replace( PERSONA_ID_PLACEHOLDER, persona_id ) if isinstance( text, str ) else text
 
 
 def fill_template( manifest, persona_id, project, sender_id ):
     """
+    Fill a manifest template with persona identifiers and resolved tool settings.
+
     Requires:
-        - manifest validates; persona_id is eight hex digits; project and sender_id are the registry row's
+        - `manifest` passes validation.
+        - `persona_id` is eight hex digits.
+        - `project` and `sender_id` match the registry entry.
 
     Ensures:
-        - returns a new Manifest whose `workspace`, `instructions`, `brief` and rider texts have `{persona_id}` filled, whose
-          `native_tools` and `mcp_role` are resolved, and which carries `persona_id`, `project` and `sender_id`
+        - Returns a new Manifest with `{persona_id}` filled in `workspace`, `instructions`, `brief`, `rules`, and rider texts.
+        - Resolves `native_tools` and `mcp_role`.
+        - Carries `persona_id`, `sender_id`, and `project`, keeping `manifest.project` when `project` is None.
+
     Raises:
-        - ManifestError when the manifest does not validate or the id is not eight hex digits
+        - ManifestError when `manifest` fails validation or `persona_id` is not eight hex digits.
     """
     validate_manifest( manifest )
     if not PERSONA_ID_PATTERN.match( persona_id ): raise ManifestError( f"persona_id: {persona_id!r} is not eight hex digits" )
@@ -298,12 +363,32 @@ def fill_template( manifest, persona_id, project, sender_id ):
 
 
 def render_manifest_text( manifest ):
-    """Ensures: the YAML of the manifest in its field order, every field present (a None is written `null`), unicode kept."""
+    """
+    Render a manifest as YAML text.
+
+    Ensures:
+        - Returns the manifest serialized as YAML in its field order.
+        - Every field is present, with None written as `null`.
+        - Unicode characters are preserved.
+
+    Raises:
+        - nothing
+    """
     return yaml.safe_dump( { item.name: getattr( manifest, item.name ) for item in fields( Manifest ) }, sort_keys=False, allow_unicode=True )
 
 
 def get_persona_directory( kernel_home, persona_id ):
-    """Ensures: `<kernel_home>/personas/<persona_id>`, the folder of the persona's manifest, prompt record and inbox ledger."""
+    """
+    Return the directory path for a persona.
+
+    This folder holds the persona's manifest, prompt record, and inbox ledger.
+
+    Ensures:
+        - returns `<kernel_home>/personas/<persona_id>`
+
+    Raises:
+        - nothing
+    """
     return os.path.join( kernel_home, "personas", persona_id )
 
 

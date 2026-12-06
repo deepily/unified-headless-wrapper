@@ -1,14 +1,7 @@
 """
-engine_account_host.py: the engine account on the host: the usage meter read at the kernel's interval, a sign-in lapse
-recorded and carried to the human, the token file's mode, and the credit switches turned off at the start (sign-in and quota
-spec, Sections 3, 4, 5 and 9, and its amendments of 2026-11-23: every meter read is the sign-in check).
+Manage the host engine account, usage meter reads, sign-in lapses, and engine files.
 
-`engine_account.py` is the pure half (what a meter reply means, what admission and a turn decide); this module is the half
-that runs `agy`, reads and writes the two small files the engine keeps, and says what it did. Every process, clock, sleep and
-writer is handed in, so a test drives it on a fake `agy` with no network. Standard library only.
-
-Not here: the quota exhaustion seen on a live turn, the pool block cards and the reserve (Kernel-5), and the engines whose
-`read_meter()` returns None (Jetski and Claude Code, until their adapters implement it).
+While `engine_account.py` holds the pure state logic, this module runs `agy`, updates token permissions and credit switches, and logs events. Every meter read also checks sign-in state and posts an alert card on a lapse. Processes, clocks, sleep, and writers are injected so tests run without a network. This module uses only the standard library and excludes live-turn exhaustion, pool block cards, and reserve handling.
 """
 
 import asyncio
@@ -34,7 +27,11 @@ TOKEN_FOLDER_MODE     = 0o700
 
 @dataclass
 class MeterRead:
-    """One run of the meter: the parsed reply (None when it was not JSON), the engine's model list, how it ended."""
+    """
+    Result of one run of the meter.
+
+    Holds the parsed reply, the engine's model list, the read duration, and how the run ended. `reply` is None when the output was not JSON.
+    """
     reply           : object
     model_list_text : str
     read_seconds    : float
@@ -65,12 +62,18 @@ def is_usage_answer( reply ):
 
 def read_usage_meter( run=run_process, clock=time.monotonic ):
     """
+    Read the usage meter and, on a usage answer, the engine's model list.
+
     Requires:
-        - run is a function( command, timeout_seconds ) -> ( exit code or None, standard output )
+        - run accepts (command, timeout_seconds) and returns (exit code or None, standard output).
 
     Ensures:
-        - runs the meter, then the engine's model list, each inside the read's own time limit (zero tokens)
-        - returns a MeterRead whose `reply` is the parsed JSON, or None when the output was not JSON
+        - Runs the meter command, then the model list command if the reply is a usage answer.
+        - Each command runs within the read's own time limit (zero tokens).
+        - Returns a MeterRead with parsed JSON in reply, or None if the output was not valid JSON.
+
+    Raises:
+        - nothing
     """
     started = clock()
     code, text = run( METER_COMMAND, METER_READ_LIMIT_SECONDS )
@@ -84,17 +87,29 @@ def read_usage_meter( run=run_process, clock=time.monotonic ):
 
 class AccountMonitor:
     """
-    One engine's account on this host: reads the meter, keeps the `EngineAccount`, writes `engine.meter` and `engine.login`,
-    and posts the lapse's card, at most once for each lapse and once for each `kernel engine login remind hours` after it.
+    Monitors one engine account on this host.
+
+    Reads the usage meter, updates the `EngineAccount`, and writes `engine.meter` and `engine.login` records. Posts a lapse card once per lapse, then at most once per remind interval.
     """
 
     def __init__( self, account, meter_seconds, remind_hours, host_name, account_name, write_record, post_card,
                   list_held_personas=lambda: [], run=run_process, clock=time.time, sleep=time.sleep ):
         """
+        Initialize the host with account settings, callbacks, and injectable helpers.
+
         Requires:
-            - account is an `engine_account.EngineAccount`; the two numbers are the settings, whole and positive
-            - write_record( kind, data ) writes to the kernel's log; post_card( card ) posts one card to the human
-            - list_held_personas() answers the ids held in `login_held`; run, clock and sleep are injectable
+            - account is an `engine_account.EngineAccount`.
+            - meter_seconds and remind_hours are positive whole numbers.
+            - write_record( kind, data ) writes to the kernel's log.
+            - post_card( card ) posts one card to the human.
+            - list_held_personas() returns the IDs held in `login_held`.
+            - run, clock, and sleep are injectable callables.
+
+        Ensures:
+            - remind_seconds is set to remind_hours * 3600 and last_card_at is None.
+
+        Raises:
+            - nothing
         """
         self.account            = account
         self.meter_seconds      = meter_seconds
@@ -111,14 +126,18 @@ class AccountMonitor:
 
     def poll( self ):
         """
-        One meter read; a failed read is retried once after five seconds before `lapsed` is declared.
+        Read the usage meter, retrying once after five seconds before declaring `lapsed`.
 
         Ensures:
-            - on a usage answer: the account holds the buckets and the model placement, one `engine.meter` record for each
-              bucket, and `engine.login { state: ok }` once, when the state changes
-            - otherwise: the account's login is `lapsed`, `engine.login { state: lapsed }` once, and one card carrying the
-              command to sign in, repeated at most once for each remind interval while the lapse lasts
-            - returns True when the sign-in is good
+            - on a usage answer, updates account buckets and model placement
+            - on a usage answer, writes one `engine.meter` record per bucket
+            - on a usage answer, writes `engine.login { state: ok }` once when state changes
+            - on failure, marks login `lapsed` and writes `engine.login { state: lapsed }` once
+            - on failure, posts a sign-in card at most once per remind interval while lapsed
+            - returns True when sign-in is good, False otherwise
+
+        Raises:
+            - nothing
         """
         read = read_usage_meter( self.run )
         if not is_usage_answer( read.reply ):
@@ -143,12 +162,30 @@ class AccountMonitor:
         return False
 
     def build_lapse_card( self ):
-        """Ensures: the one card of a lapse: the sentence of the spec, with the command to run, at urgent alert level (row 106)."""
+        """
+        Build the urgent alert card for a lapsed sign-in.
+
+        Ensures:
+            - Returns a dict with keys `message`, `priority`, and `type`.
+            - `message` names the host, account, and command to re-authenticate.
+            - `priority` is `urgent` and `type` is `alert`.
+
+        Raises:
+            - nothing
+        """
         return { "message": ( f"AGY's sign-in on {self.host_name} has lapsed; run GEMINI_FORCE_FILE_STORAGE=true agy "
                               f"as {self.account_name} and sign in." ), "priority": "urgent", "type": "alert" }
 
     def build_status( self, overage ):
-        """Ensures: the `engine_account` object of `GET /status`: { login, buckets, blocked_until, overage }."""
+        """
+        Build the `engine_account` payload for `GET /status`.
+
+        Ensures:
+            - Returns a dict with keys `login`, `buckets`, `blocked_until`, and `overage`.
+
+        Raises:
+            - nothing
+        """
         return { "login": self.account.login,
                  "buckets": [ { "pool": bucket.pool, "window": bucket.window, "remaining_fraction": bucket.remaining_fraction,
                                 "reset_time": bucket.reset_time } for bucket in self.account.buckets ],
@@ -174,19 +211,20 @@ def fix_token_modes( home, write_record ):
 
 def apply_overage_setting( home, overage, write_record ):
     """
-    Write the two credit switches to match `kernel engine overage` (Section 9): both true for `allow`, both false for `never`.
+    Write both credit switches to true for `allow` or false for `never`.
 
     Requires:
-        - overage is `never` or `allow`, as `engine_account_settings.parse_overage` returned it
+        - `overage` is `never` or `allow`, as `engine_account_settings.parse_overage` returns it
 
     Ensures:
-        - each engine settings file that exists, and the folder's own `settings.json` even when it holds neither key, ends
-          with both switches matching; one `engine.overage { found, set }` for each file written, `found` holding the value
-          each switch had (None when absent); a file already matching is not rewritten and writes no record
+        - each existing engine settings file ends with both switches matching `overage`
+        - the folder's own `settings.json` is updated even when it holds neither key
         - the shared `~/.gemini/config/config.json` is written only when it exists and holds either key
+        - a file already matching is not rewritten and writes no record
+        - each written file emits one `engine.overage` record with `found` (prior values, None when absent) and `set`
 
     Raises:
-        - ValueError for a word that is neither
+        - ValueError when `overage` is neither `never` nor `allow`
     """
     if overage not in ( "never", "allow" ): raise ValueError( f"overage is never or allow, not {overage!r}" )
     wanted = overage == "allow"
@@ -206,16 +244,20 @@ def apply_overage_setting( home, overage, write_record ):
 
 async def run_meter_loop( monitor, get_overage, home, write_record, stop, sleep=asyncio.sleep ):
     """
-    The task that reads the meter at the kernel's interval and keeps the credit switches as the setting says.
+    Poll the meter on the kernel interval and enforce the overage credit setting.
 
     Requires:
-        - monitor is the AccountMonitor; get_overage() answers the word in force (`never` or `allow`)
-        - write_record( kind, data ) writes to the kernel's log; stop is an asyncio.Event; sleep is injectable
+        - monitor is the AccountMonitor, and get_overage() returns `never` or `allow`.
+        - write_record(kind, data) writes to the kernel log, and stop is an asyncio.Event.
+        - sleep is injectable.
 
     Ensures:
-        - polls the meter, then writes the credit switches again if a later read found them changed (an `engine.overage`
-          record, alert level), then waits `kernel engine meter seconds` or until stop is set
-        - a read that raises does not end the task: its class and text go to standard error and the loop goes on
+        - Polls the meter and reapplies the credit switches when changed, logging an alert-level `engine.overage` record.
+        - Waits for `monitor.meter_seconds` or until stop is set.
+        - Logs any read exception's class and text to standard error and continues the loop.
+
+    Raises:
+        - nothing
     """
     while not stop.is_set():
         try:

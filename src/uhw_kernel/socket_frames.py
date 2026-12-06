@@ -1,14 +1,13 @@
-"""Which frames a persona's inbound socket takes, and as what.
+"""
+Classify and filter frames arriving on a persona's inbound socket.
 
-Rulings of 2026-12-01 (rows 176 and 182 of "Outstanding actions"), over the broadcasts ruling of 2026-11-10:
-  one filter stands for the socket. It takes the answer event, and a queue update for a registered persona that is
-  a titled action, a human's or a peer's message, or carries an admitted payload kind; it passes over every other
-  frame. A persona's own reply returns on its socket, because the reply carries the persona's identifier, and is
-  passed over here: its kind is `task` and it carries no admitted payload kind.
-  The notification's kind is read from `type` and, when that is absent or empty, from `notification_type`.
-  Nothing is written to the log for a frame passed over.
-
-The standard library only. This file replaces `admit` of the broadcasts spec's reference file.
+One filter stands for the socket. It accepts the answer event and qualifying
+queue updates for a registered persona. A qualifying update is a titled action,
+a human or peer message, or carries an admitted payload kind. Every other frame
+is ignored without logging. A persona's own reply returns on its socket with
+kind `task` and no admitted payload, so it is ignored. The notification kind is
+read from `type`, falling back to `notification_type` when absent or empty. Uses
+the standard library only.
 """
 
 ANSWER_EVENT           = "notification_responded"
@@ -20,14 +19,21 @@ ADMITTED_PAYLOAD_KINDS = ( "dm_grade", )
 
 def read_frame_kind( event, data, registered_ids, admitted_payload_kinds=ADMITTED_PAYLOAD_KINDS ):
     """
-    Requires: event is the frame's event name; data is the frame's data; registered_ids holds the identifiers of
-              the personas the kernel runs
-    Ensures : "answer" for the answer event. For a queue update whose notification carries a registered persona's
-              identifier as `job_id`: "action" when its title begins `action:`; else "message" when its kind is a
-              human's message, the kind read from `type` and, when that is absent or empty, from
-              `notification_type`; else its `payload.kind` when that is admitted (today "dm_grade"). None for
-              every other frame, a persona's own reply among them, and for a frame that cannot be read.
-              Never raises
+    Classify a socket frame into a kernel-handled kind or return None.
+
+    Requires:
+        - `event` is the frame's event name and `data` is its payload.
+        - `registered_ids` holds the identifiers of the personas the kernel runs.
+
+    Ensures:
+        - Returns `"answer"` for the answer event.
+        - For a queue update with a registered persona's `job_id`, returns `"action"` when `title` starts with `action:`.
+        - Otherwise returns `"message"` when `type`, or `notification_type` if absent or empty, indicates a human message.
+        - Otherwise returns `payload.kind` when it is in `admitted_payload_kinds`.
+        - Returns `None` for all other frames, including a persona's own reply and unreadable frames.
+
+    Raises:
+        - nothing
     """
     if event == ANSWER_EVENT: return "answer"
     if event != QUEUE_EVENT or not isinstance( data, dict ): return None
@@ -45,6 +51,13 @@ def read_frame_kind( event, data, registered_ids, admitted_payload_kinds=ADMITTE
 
 def takes_frame( event, data, registered_ids ):
     """
-    Ensures : True when `read_frame_kind` names a kind for the frame, False when the frame is passed over
+    Return whether `read_frame_kind` names a kind for the frame.
+
+    Ensures:
+        - Returns True when `read_frame_kind` names a kind for the frame.
+        - Returns False when the frame is passed over.
+
+    Raises:
+        - nothing
     """
     return read_frame_kind( event, data, registered_ids ) is not None

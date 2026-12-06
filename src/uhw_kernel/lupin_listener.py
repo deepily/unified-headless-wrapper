@@ -1,28 +1,7 @@
 """
-Lupin's WebSocket listener class, copied (row 217 of "Outstanding actions", ruling 1; row 210, part 4).
+Async WebSocket listener for Lupin's event queue.
 
-Copied from lupin `src/cosa/agents/utils/proxy_agents/base_listener.py` at commit b5658619c1, the last commit to touch it
-(lupin's deployed tree was then at 82493c4c0e). It connects to Lupin's WebSocket, signs in, subscribes to events, hands each
-event to a callback and reconnects with a capped, jittered backoff. At the relocation this file is deleted and lupin's original
-imported. Nothing but `lupin_compat.py` imports this file.
-
-The copy differs from the original in four ways, and in what the fourth makes necessary, and no other:
-
-  1  its imports: `websockets` as the original has it; the kernel's sender and sign-in module in place of `requests`, and the
-     figures from `lupin_listener_figures.py` (no default host and port: the address is `kernel lupin url`)
-  2  the give-up limit is lifted: the kernel never stops trying, where the original stops after 10 attempts in a row. The
-     exponent of the backoff stops growing at EXPONENT_LIMIT, since the original's `2.0 ** attempt` overflows after 1024
-     attempts and a loop with no limit reaches that
-  3  the lines that print the sign-in's address (the banner's `Email` line and the debug line of `_login`) and the token are
-     left out
-  4  `_login` posts through the kernel's shared sender (`lupin_sender.py`), bounded by `kernel lupin post timeout seconds`, and is a
-     coroutine: the original's `requests.post` waits on the event loop's thread. What follows from it: the listener holds no
-     address or password (the original keeps both as fields); it is given `read_credentials`, which reads the file at each sign-in
-     (row 210, part 2), `send`, the sender bound to the key and the time limit, and `gate`, the kernel's one `SignInGate`
-     (part 5); a refusal is told once to `_handle_sign_in_refusal`, a hook that does nothing here
-
-Renamed under the project's naming rule (old beside new): `_ws` -> `_socket`; `_next_delay` -> `_get_next_delay`; the locals `ws`,
-`jwt_token`, `uri`, `auth_msg`, `e` -> `socket`, `access_token`, `address`, `auth_message`, `problem`.
+Connects to Lupin's WebSocket, signs in, subscribes to events, and dispatches each event to a callback. Reconnects indefinitely with capped, jittered backoff. Holds no address or password; reads credentials on each sign-in, posts through the shared sender, and coordinates refusals through `SignInGate`. Omits sign-in addresses and tokens from log output. Only `lupin_compat.py` imports this module.
 """
 
 import asyncio
@@ -41,11 +20,17 @@ EXPONENT_LIMIT = 16        # 2.0 ** 16 is far past RECONNECT_MAX_DELAY / RECONNE
 
 def build_socket_address( url, session_id ):
     """
+    Build the WebSocket queue address for a listener session.
+
     Requires:
-        - url is `kernel lupin url`, an http or https address; session_id is the listener's name
+        - `url` is `kernel lupin url`, an http or https address
+        - `session_id` is the listener's name
 
     Ensures:
         - returns the WebSocket address of that session's queue: `ws://` for http, `wss://` for https
+
+    Raises:
+        - nothing
     """
     base = url.rstrip( "/" )
     base = "wss://" + base[ len( "https://" ): ] if base.startswith( "https://" ) else "ws://" + base[ len( "http://" ): ]
@@ -79,10 +64,16 @@ class BaseWebSocketListener:
     def __init__( self, session_id, on_event, subscribed_events, url, read_credentials, send, gate, debug=False, verbose=False,
                   connect=websockets.connect, sleep=asyncio.sleep ):
         """
+        Store listener parameters without opening a connection.
+
+        The connect and sleep callables are injectable for tests.
+
         Ensures:
-            - Stores connection parameters; holds no address and no password
-            - Does not connect (call run() to start)
-            - connect( address ) and sleep( seconds ) are for tests
+            - Connection parameters are stored without holding an address or password.
+            - No network connection is opened until run() is called.
+
+        Raises:
+            - nothing
         """
         self.session_id        = session_id
         self.on_event          = on_event
@@ -122,7 +113,14 @@ class BaseWebSocketListener:
         pass
 
     async def _handle_sign_in_refusal( self, http_status ):
-        """Hook fired once for a run of refusals, when `gate` closes (row 210, part 5). The default does nothing."""
+        """
+        Hook fired once for a run of refusals when `gate` closes.
+
+        The default implementation does nothing.
+
+        Raises:
+            - nothing
+        """
         pass
 
     def _get_next_delay( self ):

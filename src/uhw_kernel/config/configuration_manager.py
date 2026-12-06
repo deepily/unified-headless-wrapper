@@ -1,3 +1,10 @@
+"""
+Load and manage INI application configuration through a singleton manager.
+
+Provides ConfigurationManager for reading INI files with block inheritance,
+environment or CLI overrides, and splainer definitions. Also defines the
+singleton decorator and MissingConfigKeyError for absent or blank required keys.
+"""
 import configparser
 import os
 import json
@@ -39,6 +46,18 @@ def singleton( cls: type ) -> Callable[..., Any]:
     
     def wrapper( *args: Any, **kwargs: Any ) -> Any:
         
+        """
+        Return the cached singleton instance for the wrapped class, creating it if needed.
+
+        Passing `_reset_singleton=True` removes the cached instance before lookup. That keyword argument is consumed before forwarding arguments to the class constructor.
+
+        Ensures:
+            - Returns the singleton instance stored for the wrapped class.
+            - Creates and caches a new instance when none exists or after a reset.
+
+        Raises:
+            - nothing
+        """
         # Check for the special _reset_singleton flag for testing
         if kwargs.pop( "_reset_singleton", False ):
             if cls in instances:

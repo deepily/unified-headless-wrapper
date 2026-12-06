@@ -1,9 +1,9 @@
-"""Built-in tools of the Jetski-family engines: the per-engine table, the launch check, the gate's
-handling of the background-task tool and of an unknown tool, and the vetting comparison (D74, T14).
+"""
+Built-in tool tables, launch checks, and gate handling for Jetski-family engines.
 
-Dependency-free. Measured on AGY 1.5.9 and Jetski 2026.11.13 (capture C17, 2026-11-16).
-The argument names of the background-task tool were read from a hook payload on both engines
-(Tools-6, 2026-11-16). As confirmed on 2026-11-18 (row 54 of "Outstanding actions").
+Covers the per-engine tool table, persona tool-list validation, and vetting comparison.
+Also shapes background-task calls and records unknown tools for the gate.
+This module is dependency-free.
 """
 import re
 
@@ -45,10 +45,16 @@ def validate_tool_list( engine, names ):
     """
     Check a role's built-in tool list before it is written into a persona definition.
 
-    Requires: engine in ENGINES; names is a list of strings
-    Ensures: returns the list unchanged when every name is a current, grantable name, once
-    Raises: ToolListError naming every fault: a retired name with its current name, a retired
-            no-op, a tool that is never granted, a duplicate, an unknown name
+    Requires:
+        - engine is a supported engine.
+        - names is a list of strings.
+
+    Ensures:
+        - Returns a copy of names when every name is current, grantable, and unique.
+
+    Raises:
+        - ToolListError when engine is unknown.
+        - ToolListError listing every fault found in names: retired aliases, retired no-ops, ungranted tools, duplicates, or unknown names.
     """
     if engine not in ENGINES: raise ToolListError( f"unknown engine: {engine}" )
     faults = []
@@ -68,10 +74,19 @@ def validate_tool_list( engine, names ):
 
 def list_expected_tools( granted ):
     """
-    The tools a persona should report having: those granted, and each ungranted arrival whose first half is granted.
+    Return the tools a persona should report having.
 
-    Requires: granted is an iterable of current names
-    Ensures: returns a frozenset; manage_task is in it exactly when run_command is granted
+    Includes every granted tool and each ungranted arrival whose companion is granted.
+
+    Requires:
+        - granted is an iterable of current tool names.
+
+    Ensures:
+        - returns a frozenset of tool names.
+        - manage_task is included if and only if run_command is granted.
+
+    Raises:
+        - nothing
     """
     granted = frozenset( granted )
     return granted | frozenset( tool for tool in ARRIVES_UNGRANTED if COMPANION_OF[ tool ] in granted )
@@ -79,16 +94,32 @@ def list_expected_tools( granted ):
 
 def is_known_to_gate( engine, name ):
     """
-    Whether the gate has a shape for a built-in tool name on this engine (ruling 5).
+    Return whether the gate has a shape for a built-in tool name on this engine.
 
-    Requires: engine in ENGINES
-    Ensures: True for current grantable names, their retired aliases, the ungranted arrivals and the tool-server call
+    Requires:
+        - engine is a supported engine name.
+
+    Ensures:
+        - Returns True for current grantable names, retired aliases, ungranted arrivals, and the tool-server call.
+
+    Raises:
+        - nothing
     """
     return name in GRANTABLE or name in RETIRED_ALIAS or name in ARRIVES_UNGRANTED or name == TOOL_SERVER_CALL
 
 
 def get_canonical_name( name ):
-    """The current name for a call the hook reports under a retired alias; any other name unchanged."""
+    """
+    Return the current name for a retired alias, or the given name unchanged.
+
+    Resolves a call name that the hook reports under a retired alias.
+
+    Ensures:
+        - returns the mapped current name if name is in RETIRED_ALIAS, otherwise returns name
+
+    Raises:
+        - nothing
+    """
     return RETIRED_ALIAS.get( name, name )
 
 
@@ -96,13 +127,20 @@ def build_gate_shapes( engine, name, arguments ):
     """
     Turn one built-in call into the common shapes the gate's rules read.
 
-    Requires: engine in ENGINES; arguments is a dict
-    Ensures: returns ( "deny", reason ) for a tool the gate does not know (ruling 5)
-    Ensures: returns ( "shapes", [ ... ] ) otherwise; for the background-task tool the list holds
-             task{action, task_id} and, for send_input, shell_input{task_id, command} whose command
-             is the text sent, to be judged by the command-line rules (ruling 3); a kill carries
-             task_kill{task_id} for the process rule (ruling 2)
-    Ensures: an action outside the four known ones is denied
+    Requires:
+        - engine is a known engine.
+        - arguments is a dict.
+
+    Ensures:
+        - Returns ("deny", reason) for an unknown tool or an unknown manage_task action.
+        - Returns ("shapes", shapes) for known calls.
+        - Non-task tools produce one builtin shape with the canonical tool name and arguments.
+        - manage_task produces a task shape with action and task_id.
+        - send_input adds a shell_input shape with the input text for command-line rules.
+        - kill adds a task_kill shape for the process rule.
+
+    Raises:
+        - nothing
     """
     if not is_known_to_gate( engine, name ):
         return ( "deny", f"built-in tool not in the {engine} table: {name}" )
@@ -123,12 +161,20 @@ def build_gate_shapes( engine, name, arguments ):
 
 def find_unknown( engine, name, arguments ):
     """
-    What, if anything, the gate does not know in one built-in call.
+    Report what the gate does not know in one built-in call.
 
-    Requires: engine in ENGINES; arguments is a dict
-    Ensures: returns None when the gate can shape the call
-    Ensures: returns ( tool, "" ) for a tool the gate does not know
-    Ensures: returns ( "manage_task", action ) for an action outside the known ones; a missing action is ""
+    Requires:
+        - engine is a supported engine name.
+        - arguments is a dict.
+
+    Ensures:
+        - Returns None when the gate can shape the call.
+        - Returns (name, "") when the gate does not know the tool.
+        - Returns ("manage_task", action) for an unknown manage_task action.
+        - Uses "" as the action when the action argument is missing.
+
+    Raises:
+        - nothing
     """
     if not is_known_to_gate( engine, name ): return ( name, "" )
     if get_canonical_name( name ) == "manage_task" and arguments.get( TASK_ACTION ) not in TASK_ACTIONS:
@@ -138,11 +184,18 @@ def find_unknown( engine, name, arguments ):
 
 def note_unknown( version_entry, tool, action="" ):
     """
-    Remember, on an engine version's entry in the vetted-versions file, that a tool or an action was refused as unknown.
+    Record that a tool or action was refused as unknown on a version entry.
 
-    Requires: version_entry is the dict held for one ( engine, engine_version ); the caller writes the file
-    Ensures: returns True the first time this ( tool, action ) is noted on the entry, and records it there
-    Ensures: returns False every later time, so the record and the notice are written once and survive a restart
+    Requires:
+        - version_entry is the dict for one (engine, engine_version) in the vetted-versions file.
+        - The caller writes the updated file to disk.
+
+    Ensures:
+        - Returns True and appends [tool, action] on the first call for this pair.
+        - Returns False on subsequent calls so the record and notice are written once.
+
+    Raises:
+        - nothing
     """
     seen = version_entry.setdefault( UNKNOWN_TOOLS_SEEN, [] )
     pair = [ tool, action ]
@@ -153,9 +206,16 @@ def note_unknown( version_entry, tool, action="" ):
 
 def build_unknown_tool_record( engine, engine_version, tool, action, persona_id ):
     """
-    The payload of gate.unknown_tool, written to the kernel's log the first time note_unknown returns True.
+    Build the gate.unknown_tool payload for the kernel log.
 
-    Ensures: action is "" when a whole tool is unknown; persona_id names the persona that met it first
+    Written to the kernel log the first time note_unknown returns True.
+
+    Ensures:
+        - action is "" when a whole tool is unknown.
+        - persona_id names the persona that met it first.
+
+    Raises:
+        - nothing
     """
     return { "engine": engine, "engine_version": engine_version, "tool": tool, "action": action, "persona_id": persona_id }
 
@@ -170,13 +230,21 @@ def find_names_in_reply( reply ):
 
 def compare_vetting_reply( granted, reply ):
     """
-    Compare the tools a model says it has with the tools it was given (ruling 6).
+    Compare the tools a model reports against the tools it was granted.
 
-    Requires: granted is the tool list the vetting launch wrote; reply is the model's answer to VETTING_PROMPT
-    Ensures: verdict "refuse" when a core tool that was granted is missing, or the reply names no tool at all
-    Ensures: verdict "admit" otherwise, with not_delivered (granted, absent), unexpected (present,
-             neither granted nor a known ungranted arrival) and told (what the persona is told it has)
-    Ensures: the tool-server call, which the vetting run itself uses, is never in unexpected
+    Requires:
+        - granted is the tool list written by the vetting launch.
+        - reply is the model's answer to the vetting prompt.
+
+    Ensures:
+        - Returns verdict "refuse" if the reply names no tool or a granted core tool is missing.
+        - Returns verdict "admit" otherwise.
+        - not_delivered lists expected tools absent from the reply.
+        - unexpected lists reported tools neither expected nor the vetting tool-server call.
+        - told lists granted tools that the reply also reports, or an empty list on refusal.
+
+    Raises:
+        - nothing
     """
     expected = list_expected_tools( granted )
     reported = { get_canonical_name( name ) for name in find_names_in_reply( reply ) }

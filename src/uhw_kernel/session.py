@@ -1,15 +1,7 @@
-"""Session: one engine process of one persona, its frame pump, its queue and its state table (Phase 1 spec, Section 6).
+"""
+Manage one persona's engine process, frame pump, message queue, and state table.
 
-One `Session` owns one persona's process. It spawns the engine, decides the launch once (started, refused, silent or
-waiting), pumps the frames and the standard error through the session log, queues what arrives while a turn runs and
-writes it as one envelope at the result, interrupts by signal and respawns on the same conversation, watches for a held
-or quiet turn, and measures context pressure from the usage of each model call.
-
-At each result the reply is shaped by the pyramid (`parse_pyramid`, then `finalize_pyramid`), written down as `voice.result`,
-posted to Lupin through `post_reply` and its answer written down as `voice.posted` (phase 4, Section D). What is not built
-here: the idle row's turn-end decision (a later stage). Settings arrive in `SessionSettings`; every collaborator (the log, the writers, the envelope builder) is
-handed in through `SessionCollaborators`, so this module imports nothing from lupin and reads no file of settings.
-Standard library only.
+One `Session` spawns the engine and decides the launch outcome once (started, refused, silent, or waiting). It pumps frames and stderr through the session log and queues messages arriving during a turn. Queued messages are written as one envelope when the turn finishes. The session handles signal interrupts, conversation respawns, held or quiet turn watches, and context pressure measurement. At each result, it shapes the reply with `parse_pyramid` and `finalize_pyramid`, logs `voice.result`, posts via `post_reply`, and logs `voice.posted`. Configuration arrives in `SessionSettings` and dependencies in `SessionCollaborators`. This module imports nothing from Lupin and reads no settings files.
 """
 import asyncio
 import json
@@ -47,9 +39,9 @@ POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is th
 @dataclass
 class SessionIdentity:
     """
-    Who this session is for. `persona_id` and `manager_id` are what `manager_advice.advise_manager` reads. The persona's name is
-    not held: `name` computes it from `voice_persona` and `role` under the settings `read_settings()` gives at that moment
-    (control API contract spec, amendment of 2026-12-04, row 199, ruling 2).
+    Identity of the persona this session serves.
+
+    `manager_advice.advise_manager` reads `persona_id` and `manager_id`. The `name` property computes the persona's display name on demand from `voice_persona`, `role`, and the settings returned by `read_settings()`.
     """
     persona_id         : str
     role               : str
@@ -69,13 +61,25 @@ class SessionIdentity:
 
     @property
     def name( self ):
-        """Ensures: the persona's display name for a line written now (`persona_name.get_display_name`)."""
+        """
+        Return the persona's display name for a line written now.
+
+        Ensures:
+            - Returns the display name resolved via `persona_name.get_display_name`.
+
+        Raises:
+            - nothing
+        """
         return get_display_name( self.voice_persona, self.role, self.read_settings() if self.read_settings is not None else None )
 
 
 @dataclass( frozen=True )
 class PressureSettings:
-    """Context exhaustion spec, Sections 4 and 5. Every value comes from the kernel's settings and the persona's manifest."""
+    """
+    Context-exhaustion pressure settings for a session.
+
+    Every value comes from the kernel's settings and the persona's manifest.
+    """
     context_windows         : dict          # context_window_lookup.build_table()
     class_boundary_tokens   : int           # `kernel context pressure class boundary tokens`
     notice_ratio            : dict          # { "1m": float, "200k": float }
@@ -88,7 +92,9 @@ class PressureSettings:
 
 @dataclass( frozen=True )
 class VoiceOutSettings:
-    """The three arguments of `pyramid.finalize_pyramid` the kernel's start resolves (voice-out spec, Sections 4 and 5; row 216, ruling 14)."""
+    """
+    The three `pyramid.finalize_pyramid` arguments resolved at kernel start.
+    """
     lupin_root                 : str | None    # `LUPIN_ROOT`, under which `io/tmp` and `io/write-ups` hold the documents
     documents_enabled          : bool          # what `kernel voice out documents` resolved to at the start
     spill_threshold_characters : int           # `kernel voice out abstract spill characters`
@@ -99,7 +105,11 @@ VOICE_OUT_DOCUMENTS_OFF = VoiceOutSettings( None, False, 1 )      # no document 
 
 @dataclass( frozen=True )
 class SessionSettings:
-    """What the session reads from the kernel's settings and the manifest; no value has a default here but `voice_out`, whose None is documents off."""
+    """
+    Configuration values the session reads from kernel settings and the manifest.
+
+    Only `voice_out` has a default, where `None` means voice output is off.
+    """
     held_turn_seconds       : int           # `kernel watch held turn seconds`
     held_turn_action        : str           # the manifest's `watch.held_turn_action`: advise | interrupt
     interrupt_exit_seconds  : int           # `kernel interrupt exit seconds`
@@ -112,29 +122,24 @@ class SessionSettings:
 @dataclass
 class SessionCollaborators:
     """
-    What the session is handed.
+    External dependencies and callbacks injected into a session.
 
-    log:                object with `append( kind, data, turn_id=None, durable=False )` returning an awaitable (a SessionLog)
-    clock:              object with `time()` and `monotonic()`
-    inbox:              the persona's `inbox.Inbox`: the one queue, the ledger and the envelope's grammar
-    build_launch:       `( conversation_id ) -> launch.Launch`: `engine_argv` (the engine's own line, whose first word the snap check reads),
-                        `command` (that line inside the persona's scope when a memory cap is set) and `environment`
-    zone:               the application's `ZoneInfo` (`app timezone`): every clock the session writes or hands a builder is on it
-    write_block:        `( manager_id, block, wakes )`, queues a block that is not urgent in a manager's inbox
-    post_card:          `( card, *, persona_id, level, word )`, posts one card to the human; the keywords are what the source
-                        knows of the card, written into its `advice.undelivered` if it is not delivered (`card_poster.CardPoster`)
-    write_record:       `( name, fields )`, writes one record to the kernel's log (`advice.undelivered`)
-    write_row:          `( fields )`, updates the persona's registry row
-    post_alert:         `( text )`, posts an alert naming the persona (a resume mismatch, a crash)
-    get_rider:          optional `() -> dict | None`, the rider (`prepend`, `append`, `rider_version`) of the next envelope
-    send_receipt:       optional `( messages )` (may be a coroutine), the receipt that follows the ledger and the log's sync
-    request_respin:     optional `( persona_id, trigger )`, the re-spin handshake's door
-    read_kills_at_engine_end: optional `( process )`, called the instant that engine process has ended: reads its scope's
-                        `memory.events` once, by path, and tells a rise no other reader told (host capacity spec, row 206)
-    is_kill_told:       optional `( process ) -> bool`, whether a memory kill of that process's launch has been told
-    post_reply:         optional `async ( message, abstract ) -> ( status, reply )`, the reply's post to Lupin with the URL, the key,
-                        the owner's address, the persona's sender and the time limit bound in (`notifications.build_reply_poster`);
-                        None posts nothing and writes no `voice.posted`
+    - log: SessionLog-like object with append(kind, data, turn_id=None, durable=False) returning an awaitable.
+    - clock: object providing time() and monotonic().
+    - inbox: persona inbox.Inbox providing the queue, ledger, and envelope grammar.
+    - build_launch: (conversation_id) -> launch.Launch with engine_argv, scoped command when memory-capped, and environment.
+    - zone: application ZoneInfo used for every clock the session writes or passes to builders.
+    - write_block: (manager_id, block, wakes) queuing a non-urgent block in a manager's inbox.
+    - post_card: (card, *, persona_id, level, word) posting a card via card_poster.CardPoster. Keywords populate advice.undelivered if delivery fails.
+    - write_record: (name, fields) writing one record to the kernel log (advice.undelivered).
+    - write_row: (fields) updating the persona's registry row.
+    - post_alert: (text) posting an alert naming the persona for a resume mismatch or crash.
+    - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
+    - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
+    - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
+    - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
+    - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
+    - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     """
     log                      : object
     clock                    : object
@@ -156,15 +161,34 @@ class SessionCollaborators:
 
 def compute_occupancy( usage ):
     """
-    Requires: usage is the `usage` dictionary of an `agent_response` DONE step (Jetski family)
-    Ensures: the prompt size of that model call, `input_tokens + cache_read_tokens`, never a cumulative figure; a missing
-             `cache_read_tokens` is zero cached tokens
+    Return the prompt token count for a single model call.
+
+    Requires:
+        - `usage` is the usage dictionary from a completed `agent_response` step (Jetski family).
+        - `usage` contains an `input_tokens` key.
+
+    Ensures:
+        - Returns `input_tokens + cache_read_tokens` for that call, never a cumulative total.
+        - Treats a missing `cache_read_tokens` key as zero.
+
+    Raises:
+        - KeyError when `input_tokens` is missing from `usage`.
     """
     return usage[ "input_tokens" ] + usage.get( "cache_read_tokens", 0 )
 
 
 def select_pressure_lines( ceiling_tokens, settings ):
-    """Ensures: ( notice ratio, respin ratio ) for a window of that ceiling: the class by the boundary, the manifest's respin ratio first."""
+    """
+    Return the notice and respin ratios for a window ceiling.
+
+    Ensures:
+        - Returns a `(notice_ratio, respin_ratio)` tuple for the window size class.
+        - Uses size class `"1m"` when `ceiling_tokens` meets or exceeds `settings.class_boundary_tokens`, otherwise `"200k"`.
+        - Prefers `settings.respin_ratio_override` when set, otherwise `settings.respin_ratio` for that class.
+
+    Raises:
+        - nothing
+    """
     size_class = "1m" if ceiling_tokens >= settings.class_boundary_tokens else "200k"
     respin     = settings.respin_ratio_override if settings.respin_ratio_override else settings.respin_ratio[ size_class ]
     return settings.notice_ratio[ size_class ], respin
@@ -176,9 +200,22 @@ class Session:
     def __init__( self, identity, settings, collaborators, turn_count=0, tick_seconds=TICK_SECONDS,
                   stop_term_seconds=STOP_TERM_SECONDS, stop_kill_seconds=STOP_KILL_SECONDS ):
         """
-        Requires: identity is a SessionIdentity, settings a SessionSettings, collaborators a SessionCollaborators;
-                  turn_count is the persona's turn counter as the registry row holds it; tick_seconds, stop_term_seconds and
-                  stop_kill_seconds are the spec's fixed numbers (0.5, 10, 5), given here so a test can shorten them
+        Initialise an idle session with its identity, settings and collaborators.
+
+        The timing parameters default to the fixed values (0.5, 10, 5) and are exposed so tests can shorten them.
+
+        Requires:
+            - identity is a SessionIdentity.
+            - settings is a SessionSettings.
+            - collaborators is a SessionCollaborators.
+            - turn_count is the persona's turn counter from the registry row.
+
+        Ensures:
+            - The session starts in SessionState.idle with no running process.
+            - Launch state is reset and reading begins a new launch.
+
+        Raises:
+            - nothing
         """
         self.identity          = identity
         self.settings          = settings
@@ -255,18 +292,48 @@ class Session:
         return self.get_now().strftime( "%H:%M:%S" )
 
     def advise( self, advice ):
-        """Ensures: the manager gets a block (not urgent) and the human a card, through the writers the session was handed."""
+        """
+        Send advice to the manager and human through the session's writers.
+
+        Ensures:
+            - The manager receives a non-urgent block through the session's block writer.
+            - The human receives a card through the session's card writer.
+
+        Raises:
+            - nothing
+        """
         return manager_advice.advise_manager( self.identity, advice.level, advice.word, advice.body, hhmmss=self.get_clock_words(),
                                               write_block=self.collab.write_block, post_card=self.collab.post_card,
                                               write_record=self.collab.write_record )
 
     def build_kernel_message( self, text ):
-        """Requires: text is a finished block (`lifecycle.build_kernel_block`), which the inbox returns as it stands.
-        Ensures: a `kernel` inbound message for this persona, not urgent."""
+        """
+        Build a non-urgent kernel inbound message for this persona.
+
+        Requires:
+            - `text` is a finished block from `lifecycle.build_kernel_block`, returned as it stands by the inbox.
+
+        Ensures:
+            - returns a non-urgent `kernel` `InboundMessage` for this persona.
+
+        Raises:
+            - nothing
+        """
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
 
     def describe_open_call( self ):
-        """Ensures: the oldest open tool call as `{ call_id, tool, age_seconds }`, or None when no call is open (computed at read time; the registry is not written per tool event)."""
+        """
+        Return a summary of the oldest open tool call, or None if none is open.
+
+        Age is computed at read time from the monotonic clock. The registry is not written per tool event.
+
+        Ensures:
+            - returns a dict with call_id, tool, and age_seconds when a call is open
+            - returns None when no tool call is open
+
+        Raises:
+            - nothing
+        """
         if not self.open_calls: return None
         call_id, ( tool, opened ) = next( iter( self.open_calls.items() ) )
         return { "call_id": call_id, "tool": tool, "age_seconds": int( self.collab.clock.monotonic() - opened ) }
@@ -279,22 +346,35 @@ class Session:
 
     async def start( self ):
         """
-        Ensures: the engine is launched and the launch decided; the watch is running.
-        Returns: the launch outcome (STARTED, REFUSED or SILENT)
-        Raises: RuntimeError for a snap binary (D34)
+        Start the turn watch and launch the engine.
+
+        Ensures:
+            - the turn watch task is running
+            - the engine is launched and returns a started, refused, or silent outcome
+
+        Raises:
+            - RuntimeError when the binary is a snap binary
         """
         self.monitor_task = asyncio.create_task( self.watch_turn() )
         return await self.launch( "start" )
 
     async def launch( self, reason ):
         """
-        Requires: no process is running and the launch is not blocked
+        Spawn the session process and return its launch outcome.
+
+        Requires:
+            - No process is running and launch is not blocked.
+
         Ensures:
-            - the process is spawned in its own process group and `session.spawned` is written
-            - the launch is decided once, by `launch_outcome.decide_launch_outcome` (the first answer that is not waiting
-              stands): started leaves the state idle (then busy if a message waits); refused or silent ends the process,
-              writes `session.launch_refused` or `session.launch_silent` (never both), tells the manager and blocks the launch
-        Returns: the outcome
+            - The process runs in its own process group and `session.spawned` is recorded.
+            - Launch outcome is decided once by `launch_outcome.decide_launch_outcome`.
+            - A started launch leaves the state idle, or closed on a resume mismatch.
+            - A refused or silent launch ends the process and blocks further launches.
+            - A failed launch writes either `session.launch_refused` or `session.launch_silent` and notifies the manager.
+            - Returns the launch outcome.
+
+        Raises:
+            - nothing
         """
         launch  = self.collab.build_launch( self.conversation_id )
         command = launch.command
@@ -326,8 +406,17 @@ class Session:
         return outcome
 
     async def await_launch_outcome( self ):
-        """Ensures: the first outcome that is not WAITING: started, refused (the process ended without an opening frame, or the
-        frame's permission word is refused) or silent (the launch clock ran out)."""
+        """
+        Wait for and return the first decided launch outcome.
+
+        Ensures:
+            - returns started, refused, or silent once the outcome is no longer waiting
+            - returns refused when the process exits without an opening frame or permission is refused
+            - returns silent when the launch opening clock expires
+
+        Raises:
+            - nothing
+        """
         limit = self.settings.launch_opening_seconds
         while True:
             elapsed = self.collab.clock.monotonic() - self.launched_at
@@ -339,7 +428,19 @@ class Session:
             self.launch_signal.clear()
 
     async def decide_failed_launch( self, outcome ):
-        """Ensures: one record, one line to the manager, the process ended, no crash counted, the launch blocked until `allow_launch()`."""
+        """
+        Record a failed launch, end the process, and update session state.
+
+        Ensures:
+            - Kills the process group and clears `self.process`.
+            - Writes one durable launch-failure record and sends one advice line to the manager.
+            - Does not count the failure as a crash.
+            - Closes a new session after writing a failed spawn row.
+            - Sets an existing session to idle, records deferral, and blocks launch until `allow_launch()`.
+
+        Raises:
+            - nothing
+        """
         name   = self.identity.name
         reason = launch_outcome.get_reason( outcome )
         if outcome == launch_outcome.REFUSED:
@@ -374,9 +475,16 @@ class Session:
 
     async def allow_launch( self ):
         """
-        Ensures: a session whose launch was refused or silent no longer holds that fact, and the next pass starts its engine for the
-                 kept message; called on a session that holds no such deferral it starts no engine and writes no record
-        Returns: True when a deferral was lifted
+        Clear a launch deferral and start the engine if a message is queued.
+
+        Ensures:
+            - Clears the launch deferral when one is held.
+            - Starts the engine for the queued message if no process is running.
+            - Starts no engine and writes no record when no deferral is held.
+            - Returns True when a deferral was lifted and False otherwise.
+
+        Raises:
+            - nothing
         """
         if self.launch_blocked is None: return False
         self.launch_blocked = None
@@ -385,7 +493,16 @@ class Session:
         return True
 
     async def start_for_queue( self ):
-        """Ensures: the engine is launched for the messages that wait and, once started, they are written as one turn."""
+        """
+        Launch the engine for queued messages and write them as one turn.
+
+        Ensures:
+            - The engine is launched for waiting messages.
+            - If launch succeeds while the session is idle with queued messages, they are written as one turn.
+
+        Raises:
+            - nothing
+        """
         outcome = await self.launch( "message" )
         if outcome == launch_outcome.STARTED and self.state == SessionState.idle and self.collab.inbox.queue:
             await self.write_next_turn()
@@ -394,17 +511,24 @@ class Session:
 
     async def deliver( self, message, via="live" ):
         """
-        Requires: message is an InboundMessage; via is `live` or `pull`
-        Ensures (the state table, Phase 1 spec Section 6; the one queue is the inbox's):
-            - a notification the inbox has seen is dropped and `inbox.duplicate` written
-            - idle: write a turn and go busy (the engine is launched first when none runs)
-            - busy or awaiting_human, not urgent: queue (this family takes no input mid-turn)
-            - busy, urgent: SIGINT to the process group, go interrupting; the inbox puts it ahead of every other message that is
-              not urgent and behind earlier urgent ones
-            - interrupting, respawning: queued
-            - closed: nothing is written; the message is queued
-            - a refused or silent launch not yet allowed: the message is kept at the head of the queue
-        Returns: DISPOSITION_WRITTEN, DISPOSITION_QUEUED, DISPOSITION_DEFERRED or DISPOSITION_DUPLICATE
+        Deliver an inbound message to the session and return its disposition.
+
+        Requires:
+            - `message` is an `InboundMessage`.
+            - `via` is `"live"` or `"pull"`.
+
+        Ensures:
+            - Duplicate notifications are dropped, `inbox.duplicate` is written, and `DISPOSITION_DUPLICATE` is returned.
+            - When idle, launches the engine if needed, writes a turn, and enters busy.
+            - When busy or awaiting_human and not urgent, queues the message.
+            - When busy and urgent, sends SIGINT to the process group and enters interrupting.
+            - Urgent messages are placed ahead of non-urgent messages and behind earlier urgent ones.
+            - When interrupting, respawning, or closed, queues the message without writing a turn.
+            - When a launch is blocked, keeps the message at the queue head and returns `DISPOSITION_DEFERRED`.
+            - Returns `DISPOSITION_WRITTEN`, `DISPOSITION_QUEUED`, `DISPOSITION_DEFERRED`, or `DISPOSITION_DUPLICATE`.
+
+        Raises:
+            - nothing
         """
         if not self.collab.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
         if self.state == SessionState.closed: return DISPOSITION_QUEUED
@@ -421,13 +545,17 @@ class Session:
 
     async def write_next_turn( self, interrupted_tool=None ):
         """
+        Write the queued inbox messages to the engine as a single turn.
+
         Ensures:
-            - everything the inbox holds is written to the engine as one envelope (one turn) and the state is busy
-            - order: stdin write, then the ledger append (`Inbox.acknowledge`), then the wait for the log's sync of every
-              `inbox.written`, then the receipt; the messages are kept in `in_flight` until the result
-            - a write that fails (a broken pipe) puts the messages back at the head of the inbox's queue, acknowledges nothing, and
-              does not go busy
-        Returns: True when a turn was written
+            - returns True when a turn was written and False otherwise
+            - writes all inbox messages as one envelope and sets the state to busy
+            - keeps the sent messages in `in_flight` until the result arrives
+            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, then receipt
+            - on `BrokenPipeError` or `ConnectionResetError`, requeues messages at the head, acknowledges nothing, and does not go busy
+
+        Raises:
+            - nothing
         """
         inbox = self.collab.inbox
         rider = self.collab.get_rider() if self.collab.get_rider is not None else None
@@ -474,7 +602,22 @@ class Session:
             if isinstance( frame, dict ): await self.handle_frame( frame, len( line ) )
 
     async def pump_standard_error( self, process ):
-        """Reads the engine's stderr line by line into `engine.stderr` records, capped per minute (log spec, Section 5.4)."""
+        """
+        Read the engine's stderr line by line into `engine.stderr` records.
+
+        Lines beyond the per-minute limit are counted as dropped.
+
+        Requires:
+            - `process.stderr` is an async stream with `readline()`.
+
+        Ensures:
+            - Records up to `self.settings.stderr_lines_per_minute` lines per 60-second window.
+            - Keeps recent decoded lines in `self.standard_error`.
+            - Flushes the stderr window when the stream ends.
+
+        Raises:
+            - nothing
+        """
         while True:
             try:    raw = await process.stderr.readline()
             except ValueError: continue
@@ -498,8 +641,18 @@ class Session:
             self.stderr_dropped = 0
 
     async def watch_process( self, process, pumps ):
-        """Waits for the process and both pumps; then marks the launch's exit and handles an exit nobody asked for. The scope's
-        kill count is read the instant the process has ended, before the pumps drain: the scope may be gone a second later."""
+        """
+        Wait for the process and pumps, record the exit, and handle unexpected exits.
+
+        Reads the scope's kill count as soon as the process ends, before the pumps drain. The scope may be gone a second later.
+
+        Ensures:
+            - Sets `exited`, `exit_code`, `exit_event`, and `launch_signal` when `process` is still the active process.
+            - Calls `handle_exit()` when the exit is unexpected and the session is neither interrupting nor stopping.
+
+        Raises:
+            - nothing
+        """
         await process.wait()
         if self.collab.read_kills_at_engine_end is not None: self.collab.read_kills_at_engine_end( process )
         await asyncio.gather( *pumps, return_exceptions=True )
@@ -513,15 +666,34 @@ class Session:
         await self.handle_exit()
 
     async def record_exit( self, expected ):
-        """Ensures: `session.exited { code, signal, expected }`, a negative exit code being the signal that ended the process."""
+        """
+        Record a durable `session.exited` event with the process exit status.
+
+        Ensures:
+            - Records `session.exited` durably with `code`, `signal`, and `expected` fields.
+            - Maps a negative `self.exit_code` to a positive `signal` and sets `code` to `None`.
+
+        Raises:
+            - nothing
+        """
         code = self.exit_code
         await self.record( "session.exited", { "code": code if code is not None and code >= 0 else None,
                                                "signal": -code if code is not None and code < 0 else None, "expected": expected }, durable=True )
 
     async def handle_exit( self ):
-        """A process that ended on its own after its launch started: `session.exited`, and, when a turn was open with no result,
-        `session.crashed`, the row's crash fields, and a crash block at the head of the inbox's queue, which opens the next turn
-        with the message the crash cut (the kernel repeats the text and never re-runs the turn)."""
+        """
+        Record an unrequested process exit and recover if a turn was open.
+
+        When a turn was open with no result, requeues a crash block at the head of the inbox. The kernel repeats the interrupted text on the next turn and never re-runs the turn.
+
+        Ensures:
+            - Records `session.exited` for the process.
+            - When crashed, records `session.crashed`, posts an alert, requeues a crash block, and writes crash fields.
+            - Clears `in_flight`, `process`, and `open_calls`, then sets state to `SessionState.idle`.
+
+        Raises:
+            - nothing
+        """
         in_turn = self.state in ( SessionState.busy, SessionState.awaiting_human )
         crashed = in_turn and not self.last_result_frame
         await self.record_exit( False )
@@ -603,7 +775,21 @@ class Session:
             await self.handle_result( event )
 
     async def handle_opening_frame( self, event, frame ):
-        """The `init` frame: a refused permission word is no opening frame; a resumed conversation is checked; else the persona is ready."""
+        """
+        Handle the `init` frame for permissions, resume checks, and launch readiness.
+
+        Returns immediately if `launch_outcome` is already decided or `saw_opening_frame` is set.
+        A permission-refused frame records `permission_sentence` and signals launch without marking `saw_opening_frame`.
+        A resume mismatch records `session.resume_mismatch`, posts an alert, and flags `mismatch_close` unless `on_resume_mismatch` is `"continue"`.
+
+        Ensures:
+            - Sets `launch_signal` after processing an unhandled `init` frame.
+            - Updates `conversation_id` when `event.conversation_id` is present and `mismatch_close` is false.
+            - Sets `saw_opening_frame` when the frame is not refused for permission.
+
+        Raises:
+            - nothing
+        """
         if launch_outcome.is_decided( self.launch_outcome ) or self.saw_opening_frame: return
         if launch_mode.is_refused_for_permission( frame ):
             self.permission_sentence = launch_mode.build_permission_sentence( frame )
@@ -620,7 +806,19 @@ class Session:
         self.launch_signal.set()
 
     async def handle_result( self, event ):
-        """The result frame: the reply shaped, written down and posted (`voice_out`), then idle, and the queue written as the next turn."""
+        """
+        Handle a result frame, post the reply, return to idle, and start any queued turn.
+
+        Ensures:
+            - Clears `in_flight` and `open_calls`, and sets `last_result_frame` to `True`.
+            - Records `conversation_id`, `result_error`, and unmeasured pressure when applicable.
+            - Returns early if the launch outcome is undecided or the session is interrupting.
+            - Posts the reply via `voice_out` when `event.status` is in `POSTED_RESULTS`.
+            - Transitions the session to `SessionState.idle` and writes the next queued turn if present.
+
+        Raises:
+            - nothing
+        """
         self.last_result_frame = True
         self.in_flight = []
         self.open_calls.clear()
@@ -639,10 +837,18 @@ class Session:
 
     def finalize_reply( self, reply ):
         """
-        Requires: reply is a ResponsePyramid from `parse_pyramid`
-        Ensures : ( the pyramid after `finalize_pyramid` under the session's `voice_out`, the abstract's length after `redact()`
-                  and before the spill ); a document that cannot be written leaves the reply as documents off would, its cause
-                  on standard error
+        Finalize a reply pyramid under the session's voice_out settings.
+
+        Requires:
+            - `reply` is a `ResponsePyramid` produced by `parse_pyramid`.
+
+        Ensures:
+            - Returns `(pyramid, abstract_chars)` after `finalize_pyramid`.
+            - `abstract_chars` is the length of `redact(reply.abstract)` before spill, or 0.
+            - On `OSError` writing a document, logs to stderr and falls back to documents off.
+
+        Raises:
+            - nothing
         """
         voice          = self.settings.voice_out if self.settings.voice_out is not None else VOICE_OUT_DOCUMENTS_OFF
         abstract_chars = len( redact( reply.abstract ) ) if reply.abstract is not None else 0
@@ -658,10 +864,19 @@ class Session:
 
     async def voice_out( self, text ):
         """
-        Requires: text is the result's final response, or an empty text
-        Ensures : the reply repaired and finalized; one `voice.result`; then, when `post_reply` is set, one post to Lupin and one
-                  `voice.posted` holding its answer as given. A failed post (no answer, an answer outside 200 to 299, or a
-                  refusal of its fields) raises nothing and is not sent again
+        Finalize the reply, record `voice.result`, and post to Lupin when configured.
+
+        Requires:
+            - `text` is the result's final response, or an empty string.
+
+        Ensures:
+            - The reply is repaired and finalized, and one `voice.result` event is recorded.
+            - When `post_reply` is set, one post is sent to Lupin.
+            - One `voice.posted` event is recorded with the answer as given.
+            - A failed post (no answer, status outside 200 to 299, or refused fields) is not sent again.
+
+        Raises:
+            - nothing
         """
         reply, abstract_chars = self.finalize_reply( pyramid.parse_pyramid( text ) )
         rider = self.collab.get_rider is not None and self.collab.get_rider() is not None
@@ -680,11 +895,19 @@ class Session:
 
     async def report_model( self, name, source ):
         """
-        Requires: name is a model name read from `source`, one of reported_model.SOURCES (a hook payload's `modelName`, say)
-        Ensures: only the engine's own report counts (`is_report`); the first one is held for the launch and written as
-                 `session.model_reported`, a later other name as `session.model_changed`; a first name with no row writes
-                 `pressure.window_unknown` once
-        Raises: ValueError for an engine or a source outside reported_model's tables (a fault in the caller's code)
+        Record a model name reported by the session's engine.
+
+        Requires:
+            - `name` is a model name read from `source`, one of `reported_model.SOURCES`.
+
+        Ensures:
+            - Only reports from the session's own engine count via `reported_model.is_report`.
+            - The first reported name is held for the launch and recorded as `session.model_reported`.
+            - A later different name is recorded as `session.model_changed`.
+            - A first name with no context-window row records `pressure.window_unknown` once.
+
+        Raises:
+            - ValueError when the engine or `source` is outside `reported_model`'s tables.
         """
         if not reported_model.is_report( self.identity.engine, source ): return
         self.reading, found = reported_model.read_report( self.reading, name )
@@ -699,13 +922,20 @@ class Session:
 
     async def assess_pressure( self, usage ):
         """
-        Requires: usage is the `usage` of an `agent_response` DONE step
-        Ensures (context exhaustion spec, Section 5):
-            - the persona's `pressure` row is { ratio, status, measured_at }; `unknown` with a null ratio before the engine has
-              reported its model and for a model with no row
-            - one `watch.pressure` per upward crossing of each line; at the respin line the manager gets its line and, under
-              action `respin`, `respin.requested { trigger: pressure }` is written and the door is told
-            - a drop of more than the configured fraction with no respawn between two model calls is an implicit compaction
+        Assess context pressure from step usage and trigger alerts or respin.
+
+        Requires:
+            - `usage` is the usage payload from a completed `agent_response` step.
+
+        Ensures:
+            - Writes the persona `pressure` row with `ratio`, `status`, and `measured_at`.
+            - Sets `status` to `unknown` and `ratio` to null when no context window row exists.
+            - Records one `watch.pressure` event per upward crossing of the notice and respin lines.
+            - At the respin line, advises the manager and requests a respin when configured.
+            - Treats a drop beyond `compaction_drop_fraction` without a recent respawn as implicit compaction.
+
+        Raises:
+            - nothing
         """
         settings = self.settings.pressure
         row      = find_context_window( settings.context_windows, self.identity.engine, self.reading.model )
@@ -735,8 +965,19 @@ class Session:
             self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, action ) )
 
     async def handle_compaction( self, before, after, explicit, stall_seconds ):
-        """Ensures: `watch.compacted`, the lines re-armed, a `kernel` memento request queued for the next envelope, the manager told,
-        and an interrupt only where the manifest says `compaction_action: interrupt`."""
+        """
+        Record a compaction event, re-arm thresholds, and notify the session and manager.
+
+        Ensures:
+            - Records a `watch.compacted` event with token counts, explicit flag, and stall duration.
+            - Clears crossed threshold markers to re-arm them.
+            - Queues a `kernel` memento request for the next envelope.
+            - Advises the manager of the compaction.
+            - Interrupts a busy session when `compaction_action` is `interrupt`.
+
+        Raises:
+            - nothing
+        """
         await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
         self.crossed.clear()
         self.collab.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
@@ -747,7 +988,19 @@ class Session:
     # ------------------------------------------------------------------ the watch of a held or quiet turn
 
     async def watch_turn( self ):
-        """Looks at a busy turn every tick: a call open with nothing from the engine for the threshold, or a quiet turn with no call."""
+        """
+        Monitor a busy turn each tick for held calls or quiet stalls.
+
+        Checks for an open call or a quiet turn with no engine frames past the held-turn threshold. Advises once per stall and interrupts if configured.
+
+        Ensures:
+            - Each held open call is recorded and advised at most once.
+            - A quiet turn with no open call is recorded and advised at most once.
+            - Interrupts the turn when the configured action is interrupt.
+
+        Raises:
+            - nothing
+        """
         while not self.stopping and self.state != SessionState.closed:
             await asyncio.sleep( self.tick_seconds )
             if self.state != SessionState.busy or self.last_frame_at is None: continue
@@ -771,7 +1024,16 @@ class Session:
     # ------------------------------------------------------------------ interrupt, then respawn
 
     def end_process_group_now( self, signal_number ):
-        """Ensures: the signal goes to the engine's process group; a group that is gone is not an error."""
+        """
+        Send a signal to the engine's process group.
+
+        Ensures:
+            - The signal is sent to the process group when a process is running.
+            - A missing or inaccessible process group is ignored.
+
+        Raises:
+            - nothing
+        """
         if self.process is None: return
         try:    os.killpg( self.process.pid, signal_number )          # start_new_session=True: the group id is the process id
         except ( ProcessLookupError, PermissionError ): pass
@@ -785,13 +1047,20 @@ class Session:
 
     async def interrupt( self, cause, actor=None, hold_seconds=None, reason="" ):
         """
-        Requires: the state is busy
-        Ensures: `session.interrupt { cause, open_call_id }` is written (with `actor` and `hold_seconds` when the operator asked), SIGINT goes to
-                 the process group, the state is interrupting, and the exit of the process is watched (`interrupt_exit.decide_interrupting_step`)
-                 until the engine has exited or been killed at `kernel interrupt exit seconds`; then one `session.interrupt_exit` and the respawn
-                 on the same conversation
-                 an operator's interrupt queues its own `kernel` block, which opens the next turn: `[kernel HH:MM:SS] Your previous turn was
-                 interrupted by the operator during the tool call <tool>.` and the reason when one was given
+        Interrupt the busy session, signal its process group, and watch for exit.
+
+        Requires:
+            - The session state is `busy` and a process is running; otherwise this is a no-op.
+
+        Ensures:
+            - Records `session.interrupt` with `cause`, `open_call_id`, and optional `actor` and `hold_seconds`.
+            - For an operator interrupt, requeues a `kernel` message naming the interrupted tool and `reason`.
+            - Moves the state to `interrupting` and sends SIGINT to the process group.
+            - Starts a task to watch process exit via `interrupt_exit.decide_interrupting_step` until exit or timeout kill.
+            - Records one `session.interrupt_exit` and respawns on the same conversation once the engine exits.
+
+        Raises:
+            - nothing
         """
         if self.state != SessionState.busy or self.process is None: return
         open_call = next( iter( self.open_calls ), None )
@@ -830,8 +1099,16 @@ class Session:
             return
 
     async def respawn( self ):
-        """Ensures: the engine is launched again with `--conversation <id>`, the resume checked, and the queue written as one turn whose
-        envelope names the tool call that was cut."""
+        """
+        Relaunch the engine after process exit and flush queued messages.
+
+        Ensures:
+            - The engine is launched again with `--conversation <id>` and the resume is checked.
+            - Queued non-kernel messages are written as one turn whose envelope names the cut tool call.
+
+        Raises:
+            - nothing
+        """
         self.respawn_attempts += 1
         await self.set_state( SessionState.respawning, "process exit" )
         await self.record( "session.respawn", { "conversation_id": self.conversation_id, "attempt": self.respawn_attempts }, durable=True )
@@ -846,12 +1123,20 @@ class Session:
 
     async def stop( self, by="cli", drain_seconds=0 ):
         """
-        Ensures (kernel lifecycle spec, Section 4):
-            - a busy engine is given `drain_seconds` to write its result frame; an idle one is closed at once
-            - stdin is closed, SIGTERM follows after STOP_TERM_SECONDS and SIGKILL after STOP_KILL_SECONDS more
-            - `session.exited { expected: true }` and `session.stopped { by, grace_seconds_used }` are written and the state is closed
-        Returns: how the stop ended, `drained` (the engine ended on its own, a busy one after its result), `cut` (a busy engine did not
-                 finish in `drain_seconds`) or `killed` (SIGKILL was needed): the word `StopSequence` counts for `kernel.stopped`
+        Stop the session process, record its shutdown, and close the session.
+
+        Ensures:
+            - A busy engine gets `drain_seconds` to finish; an idle one closes at once.
+            - Stdin is closed, then SIGTERM follows after `stop_term_seconds` and SIGKILL after `stop_kill_seconds`.
+            - Writes `session.exited` with `expected: true` and `session.stopped` with `by` and `grace_seconds_used`.
+            - Sets the session state to closed and cancels any running interrupt or monitor task.
+            - Returns `"drained"`, `"cut"`, or `"killed"` for `StopSequence` to count in `kernel.stopped`.
+            - `"drained"` means the engine exited on its own, or after finishing its result.
+            - `"cut"` means a busy engine did not finish within `drain_seconds`.
+            - `"killed"` means SIGKILL was required to end the process group.
+
+        Raises:
+            - nothing
         """
         started, outcome = self.collab.clock.monotonic(), "drained"
         self.stopping = True

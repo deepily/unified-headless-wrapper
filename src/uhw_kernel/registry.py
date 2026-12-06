@@ -1,10 +1,7 @@
-"""The registry: one row for each persona, kept as JSON with a schema version, and admission under its lock.
+"""
+Persona registry stored as versioned JSON, with admission under the registry lock.
 
-Phase 1 spec, Section 7 and its amendments (row 155: the row holds the asked-for model and the reported one); control API
-contract spec, Section 10.3 (the row of record); kernel lifecycle spec, Section 5 step 3 (the file is migrated forward only
-and the file as found is kept); fleet spec, Section 5 (admission runs under the registry lock together with the creation of
-the admitted rows in state `provisioning`, and writes `fleet.admitted` or `fleet.refused`). The owner of admission under the
-lock is this module (the plan's open decision 7, ruled 2026-12-01). Standard library only.
+Each row records one persona, including both its asked-for model and its reported model. The file migrates forward only, keeping the original file as found. This module owns admission under the registry lock. Admission creates admitted rows in state `provisioning` under that lock and writes `fleet.admitted` or `fleet.refused`. Standard library only.
 """
 import asyncio
 import hashlib
@@ -34,42 +31,76 @@ SENDER_LOCAL_PARTS = { "agy": "agy", "jetski": "jetski" }   # stable identifier 
 
 
 class RegistryError( Exception ):
-    """The registry file cannot be used (a schema newer than the kernel's, or no way to migrate): the start is refused, exit 78."""
+    """
+    Raised when the registry file cannot be used.
+
+    This happens when the file uses a schema newer than the kernel's or cannot be migrated. Startup is refused with exit code 78.
+    """
 
 
 class AdmissionRefusal( Exception ):
-    """A spawn the admission checks refused. `message` is one sentence, `detail` the contract's `detail` with its `check`."""
+    """
+    A spawn refused by the admission checks.
+
+    `message` is one sentence, and `detail` holds the contract's `detail` with its `check`.
+    """
 
     def __init__( self, message, detail ):
+        """
+        Initialize the instance with a message and detail.
+
+        Ensures:
+            - self.message and self.detail are set to the given values.
+            - The superclass is initialized with message.
+
+        Raises:
+            - nothing
+        """
         super().__init__( message )
         self.message = message
         self.detail  = detail
 
     @property
     def retryable( self ):
-        """Ensures: True for an exhausted allowance or a lapsed sign-in (the contract's two retryable refusals)."""
+        """
+        Report whether this refusal is retryable.
+
+        Ensures:
+            - Returns True for an exhausted allowance or a lapsed sign-in.
+
+        Raises:
+            - nothing
+        """
         return self.detail[ "check" ] in RETRYABLE_CHECKS
 
 
 def build_sender_id( engine, project, persona_id ):
     """
-    The persona's sender, as the stable identifier spec's function gives it (row 216, ruling 4): the engine's own word, never `agy.cli`.
+    Build a persona's stable sender identifier.
+
+    Uses the engine's own word from `SENDER_LOCAL_PARTS`, never `agy.cli`.
 
     Requires:
-        - engine is one of SENDER_LOCAL_PARTS; project is the row's project; persona_id its eight hex characters
+        - `engine` is a key in `SENDER_LOCAL_PARTS`.
+        - `project` is the persona's project.
+        - `persona_id` is the persona's eight hex characters.
 
     Ensures:
-        - returns `<engine's word>@<project>.deepily.ai#<persona_id>`, the form `reply_post.build_reply_query` takes
+        - Returns `<engine's word>@<project>.deepily.ai#<persona_id>`, the form `reply_post.build_reply_query` takes.
 
     Raises:
-        - KeyError for an engine with no word
+        - `KeyError` when `engine` is not in `SENDER_LOCAL_PARTS`.
     """
     return f"{SENDER_LOCAL_PARTS[ engine ]}@{project}.deepily.ai#{persona_id}"
 
 
 @dataclass
 class PersonaRow:
-    """One persona (control API contract spec, Section 10.3). `model` is the name the launch asked for, as the manifest wrote it."""
+    """
+    Registry record for one persona.
+
+    `model` holds the name the launch requested, as written in the manifest.
+    """
     persona_id          : str
     role                : str
     engine              : str
@@ -131,19 +162,33 @@ SCHEMA_PINS = { 1: "470dd4db0cf347a6" }
 
 
 def digest_fields( stored_fields ):
-    """Ensures: one short digest of the set of stored field names, whatever their order (sixteen hexadecimal characters)."""
+    """
+    Return a 16-character hexadecimal digest of the stored field names.
+
+    Ensures:
+        - Returns the first 16 hexadecimal characters of the SHA-256 digest of the sorted field names.
+        - The digest is independent of the input order of stored_fields.
+
+    Raises:
+        - nothing
+    """
     return hashlib.sha256( "\n".join( sorted( stored_fields ) ).encode( "utf-8" ) ).hexdigest()[ :16 ]
 
 
 def find_schema_pin_fault( schema_version, stored_fields, pins, migrations ):
     """
+    Return a fault message if the schema version lacks a matching pin or prior migration.
+
     Requires:
-        - pins maps each schema number ever released to the digest of its stored fields
-        - migrations is the set of schema numbers a migration carries forward by one
+        - pins maps each released schema number to the digest of its stored fields.
+        - migrations is the set of schema numbers carried forward by one.
 
     Ensures:
-        - None when the kernel's number is pinned to the fields it stores and every older number has its migration
-        - else one sentence saying what to do
+        - Returns None when schema_version is pinned to stored_fields and every older pinned version has a migration.
+        - Otherwise returns one sentence describing the fix.
+
+    Raises:
+        - nothing
     """
     found = digest_fields( stored_fields )
     if schema_version not in pins:
@@ -158,10 +203,18 @@ def find_schema_pin_fault( schema_version, stored_fields, pins, migrations ):
 
 def classify_refusal( refusal, census ):
     """
-    Requires: refusal is what `admission.admit` returned for a refusing check (a sentence, or the dict of check 5);
-              census is { requested, live, managers, size_cap, batch_cap, skeleton_crew }
-    Ensures: ( message, detail ): the sentence a caller is given verbatim and the contract's `detail`, whose `check` is one of
-             skeleton_crew, batch_cap, fleet_cap, host_capacity, engine_quota or engine_login
+    Classify an admission refusal into a caller message and a structured detail dict.
+
+    Requires:
+        - `refusal` is a refusal string or dict returned by `admission.admit`.
+        - `census` is a dict with keys `requested`, `live`, `managers`, `size_cap`, `batch_cap`, and `skeleton_crew`.
+
+    Ensures:
+        - Returns `(message, detail)` with the caller message and contract detail dict.
+        - `detail["check"]` is one of `skeleton_crew`, `batch_cap`, `fleet_cap`, `host_capacity`, `engine_quota`, or `engine_login`.
+
+    Raises:
+        - nothing
     """
     if isinstance( refusal, dict ):
         message = ( "The engine's sign-in has lapsed, so nothing is admitted until a person signs in again." if refusal[ "check" ] == "engine_login"
@@ -177,15 +230,29 @@ def classify_refusal( refusal, census ):
 
 
 class Registry:
-    """The registry file and its lock. The kernel is the only writer; every change is flushed at once, atomically."""
+    """
+    Manage the registry file and its lock.
+
+    The kernel is the only writer. Every change is flushed at once, atomically.
+    """
 
     def __init__( self, path, schema_version=SCHEMA_VERSION, migrations=None, clock=time ):
         """
+        Initialize the registry with its path, schema version, migrations, and clock.
+
         Requires:
-            - path is the full path of `registry.json`
-            - schema_version is the kernel's; migrations maps a schema number to the function that carries a document of that number
-              forward by one (`{ schema_version, rows }` in, the same out)
-            - clock has `time()`
+            - `path` is the full path of `registry.json`.
+            - `schema_version` is the kernel's schema version.
+            - `migrations` maps a schema number to a step function. Each function takes `{ schema_version, rows }` and returns the next version.
+            - `clock` provides a `time()` method.
+
+        Ensures:
+            - `self.path` is a `Path`, `self.rows` is empty, and `self.migrated_from` is `None`.
+            - `self.migrations` defaults to an empty dictionary when `migrations` is `None`.
+            - `self.lock` is initialized as an `asyncio.Lock`.
+
+        Raises:
+            - nothing
         """
         self.path           = Path( path )
         self.schema_version = schema_version
@@ -199,12 +266,19 @@ class Registry:
 
     def load( self ):
         """
+        Load the registry from disk, migrating older schemas forward if needed.
+
         Ensures:
-            - an absent file is an empty registry
-            - a file of the kernel's schema is read as it stands
-            - an older schema is migrated forward one number at a time, the file as found is kept as `registry.json.v<old>`, the new
-              file is written, and `migrated_from` holds the old number
-        Raises: RegistryError for a schema newer than the kernel's, a migration that is missing, or a file that is not a registry
+            - An absent file yields an empty registry and returns None.
+            - A file matching the kernel's schema is read as it stands.
+            - Older schemas migrate forward one version at a time and flush to disk.
+            - Before migration, the original file is copied to `<name>.v<old>`.
+            - `migrated_from` holds the old schema version and is returned when migrated.
+
+        Raises:
+            - RegistryError when the file is not a valid registry.
+            - RegistryError when the file schema is newer than the kernel's schema.
+            - RegistryError when a required schema migration is missing.
         """
         if not self.path.exists():
             self.rows = {}
@@ -231,7 +305,17 @@ class Registry:
         return self.migrated_from
 
     def build_row( self, stored ):
-        """Ensures: a PersonaRow from a stored dictionary; a key the kernel does not know is refused (a downgrade is not read quietly)."""
+        """
+        Build a PersonaRow from a stored dictionary.
+
+        Unknown keys are refused so a downgrade is not read quietly.
+
+        Ensures:
+            - Returns a PersonaRow constructed from stored.
+
+        Raises:
+            - RegistryError when stored contains keys unknown to the kernel or cannot build a PersonaRow.
+        """
         unknown = sorted( set( stored ) - set( ROW_FIELDS ) )
         if unknown: raise RegistryError( f"a row holds fields this kernel does not know: {', '.join( unknown )}" )
         try:
@@ -240,7 +324,16 @@ class Registry:
             raise RegistryError( f"a row cannot be read: {error}" )
 
     def flush( self ):
-        """Ensures: the whole registry is written to a temporary file in the same folder and renamed over the file."""
+        """
+        Write the registry to disk via a temporary file and rename.
+
+        Ensures:
+            - Parent directories are created if missing.
+            - The whole registry is written to a temporary file in the same folder, synced, and renamed over the target file.
+
+        Raises:
+            - OSError when directory creation, writing, syncing, or replacing the file fails.
+        """
         self.path.parent.mkdir( parents=True, exist_ok=True )
         document = { "schema_version": self.schema_version, "rows": [ asdict( row ) for row in self.rows.values() ] }
         with tempfile.NamedTemporaryFile( "w", encoding="utf-8", dir=self.path.parent, prefix=".registry-", delete=False ) as temporary:
@@ -252,7 +345,15 @@ class Registry:
     # ------------------------------------------------------------------ rows
 
     def mint_persona_id( self ):
-        """Ensures: eight lowercase hex characters (D46) that no row holds."""
+        """
+        Generate a unique persona ID not held by any row.
+
+        Ensures:
+            - returns eight lowercase hex characters not present in `self.rows`
+
+        Raises:
+            - nothing
+        """
         while True:
             candidate = secrets.token_hex( 4 )
             if candidate not in self.rows: return candidate
@@ -263,7 +364,15 @@ class Registry:
 
     def list_rows( self, manager_id=None, subtree=False ):
         """
-        Ensures: every row, oldest first; with `manager_id`, the rows it manages, and with `subtree` too, theirs and so on down
+        Return registry rows, optionally filtered to a manager or its subtree.
+
+        Ensures:
+            - Returns all rows in insertion order (oldest first) when `manager_id` is None.
+            - Returns direct reports of `manager_id` when `subtree` is False.
+            - Returns all descendants of `manager_id` breadth-first when `subtree` is True.
+
+        Raises:
+            - nothing
         """
         rows = list( self.rows.values() )
         if manager_id is None: return rows
@@ -277,11 +386,19 @@ class Registry:
 
     def update_row( self, persona_id, changes ):
         """
-        Requires: changes maps field names of a row to values
-        Ensures: the fields are set, `updated_at` moves, `state` stays in STATES, and the registry is flushed; a flush that fails puts every
-                 field back as it was before the error is raised
-        Raises: KeyError for an unknown persona; ValueError for a field no row has, a state outside STATES, a spawn status outside SPAWN_STATUSES
-                or a spawn reason outside SPAWN_REASONS
+        Modify a persona row, flush the registry, and return the modified row.
+
+        Requires:
+            - changes maps valid row field names to new values.
+
+        Ensures:
+            - Listed fields are set and updated_at moves to the current clock time.
+            - The registry is flushed to storage.
+            - A failed flush restores every modified field before the error is raised.
+
+        Raises:
+            - KeyError when persona_id is not in the registry.
+            - ValueError when a field name, state, spawn status, or spawn reason is invalid.
         """
         row     = self.rows[ persona_id ]
         unknown = sorted( set( changes ) - set( ROW_FIELDS ) )
@@ -302,35 +419,54 @@ class Registry:
         return row
 
     def build_row_writer( self, persona_id ):
-        """Ensures: the `write_row( fields )` a Session is handed for this persona: it updates this row."""
+        """
+        Return a `write_row` callback bound to a persona's registry row.
+
+        Ensures:
+            - returns a callable that a Session uses to update this persona's row via `update_row`
+
+        Raises:
+            - nothing
+        """
         return lambda changes: self.update_row( persona_id, changes )
 
     # ------------------------------------------------------------------ admission under the lock
 
     def count_census( self ):
-        """Ensures: ( live rows, managers among them ): a row not `closed` is live, hibernated and provisioning ones included."""
+        """
+        Count live rows and managers among them.
+
+        Any row whose state is not `closed` counts as live, including hibernated and provisioning rows.
+
+        Ensures:
+            - returns a tuple of (live row count, manager count among live rows)
+
+        Raises:
+            - nothing
+        """
         live = [ row for row in self.rows.values() if row.state != "closed" ]
         return len( live ), sum( row.role in MANAGER_ROLES for row in live )
 
     async def admit_spawn( self, requests, reader, actor, write_record, build_capacity=None, build_quota=None ):
         """
+        Admit a spawn batch under the registry lock and create its provisioning rows.
+
         Requires:
-            - requests is a non-empty list of dictionaries holding the fields a row needs that the kernel does not mint: role, engine,
-              model, project, workspace, and optionally any other field of a row; a `sender_id` a request carries is replaced
-            - reader has `get_current()` returning the admission configuration (raising ConfigurationError for a refused settings file)
-            - actor names who asked; write_record( name, fields ) writes one record to the kernel's log
-            - build_capacity and build_quota are None, or functions of ( the configuration just read, requests ) that return the contexts of checks 4 and 5
-              (the engine and model asked for are in the requests; one batch asks for one of each)
-              (the memory table and the quota policy are in that configuration, so they can only be built inside the lock)
+            - `requests` is a non-empty list of dicts with role, engine, model, project, and workspace.
+            - Any `sender_id` in a request is overwritten with a newly minted sender ID.
+            - `reader.get_current()` returns the admission configuration or raises `ConfigurationError`.
+            - `actor` names the requester, and `write_record(name, fields)` logs one kernel record.
+            - `build_capacity` and `build_quota` are None or callables of `(config, requests)` returning check contexts.
+
         Ensures:
-            - under the registry lock: the settings are read, the five checks run, and, when the batch is admitted, one row for each
-              request is created in state `provisioning` with a minted id and its sender (`build_sender_id`) and flushed, and
-              `fleet.admitted` is written
-            - a refused batch creates no row and writes `fleet.refused`, whose fields are { requested, live, managers, size_cap,
-              batch_cap, skeleton_crew, actor, refusal }
-            - returns the new rows
-        Raises: AdmissionRefusal, carrying the sentence and the `detail` with its `check`, for a refused batch (a bad settings key
-                is the check `configuration`)
+            - Reads settings and runs all admission checks under the registry lock.
+            - On admission, creates one `provisioning` row per request with minted persona and sender IDs.
+            - Flushes the new rows, writes `fleet.admitted`, and returns the created rows.
+            - Rolls back created rows if flushing fails.
+            - On refusal, creates no rows and writes `fleet.refused` with census and refusal details.
+
+        Raises:
+            - AdmissionRefusal when configuration loading fails or any admission check refuses the batch.
         """
         async with self.lock:
             live, managers = self.count_census()

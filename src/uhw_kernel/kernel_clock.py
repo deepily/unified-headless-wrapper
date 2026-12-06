@@ -1,18 +1,12 @@
 """
-The kernel's one clock (row 249 of "Outstanding actions", rulings 4 and 5).
+Kernel clock utilities using the application's configured timezone.
 
-Every time the kernel reads, writes or shows is a time in the application's zone, the setting `app timezone` (lupin's
-`lupin-app.ini`; an IANA name such as `America/New_York`, which follows summer time; no default in code). UTC is used only to
-make a local time. A count of seconds since the epoch names an instant, not a time of day, and is what the kernel keeps.
-
-  get_zone                 the application's zone, from the settings in force
-  get_now                  the present time there
-  read_seconds             a time Lupin or the kernel wrote, as seconds since the epoch; with no offset it is local time
-  read_moment              the same time as an aware datetime in the application's zone
-  format_time              seconds since the epoch, written as local time with its offset, to the second
-  find_stray_clock_reads   the lines of a source file that read a clock or a written time without this module
-
-Disposable: at the relocation lupin's own utilities replace it (`cosa.config.app_timezone.get_app_timezone`, `cosa.utils.util`).
+Every time the kernel reads, writes, or shows uses the `app timezone` setting.
+This setting comes from `lupin-app.ini` as an IANA zone name like `America/New_York`.
+It follows summer time and has no default in code.
+UTC is used only to make a local time.
+The kernel stores instants as seconds since the epoch.
+At relocation, `cosa.config.app_timezone.get_app_timezone` and `cosa.utils.util` replace this module.
 """
 import re
 import time

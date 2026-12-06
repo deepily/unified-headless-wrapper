@@ -1,15 +1,7 @@
 """
-capacity.py: host capacity (D60): the fourth admission check, the per-persona memory lines, host pressure, and the cgroup
-reader. Pure except `CgroupReader`, whose file reads are injectable. Standard library only.
+Host capacity admission, per-persona memory lines, host pressure, and cgroup reading.
 
-Reference code of the host capacity spec, Section 10, brought under the amendments that follow it:
-  - `EngineMemory` is the tables module's (`heap_mib` is `heap_mebibytes`), and `build_launch_environment` of
-    `launch_environment.py` replaces `engine_environment` (2026-11-23, row 61)
-  - `HostConfig` holds no default for any setting: each is required and bounded (2026-11-24, row 142), and `host_class`
-    is one of development, test, production
-  - `decide_uncapped_disposition` asks `requires_every_safeguard` and never compares the class word itself (2026-11-28,
-    row 145; the host-capacity spec's `uncapped_disposition` is brought under it as it is copied, row 109)
-The names are brought under the naming rule; every old name beside its new one is in `BUILD.md`.
+Every component is pure except CgroupReader, whose file reads are injectable. The module uses only the standard library and internal kernel modules. HostConfig holds no defaults; every setting is required and bounded, with host_class set to development, test, or production. Uncapped disposition checks requires_every_safeguard to avoid comparing host class names directly.
 """
 
 from dataclasses import dataclass, field
@@ -38,7 +30,11 @@ def format_gibibytes( byte_count ):
 
 @dataclass( frozen=True )
 class HostConfig:
-    """Every field but `total_bytes` is a required kernel setting; the code holds no default for any of them."""
+    """
+    Host capacity configuration for kernel memory and hibernation settings.
+
+    Every field except `total_bytes` is a required kernel setting. No field has a default.
+    """
     total_bytes                          : int
     host_class                           : str
     host_reserve_ratio                   : float
@@ -53,7 +49,16 @@ class HostConfig:
 
     @property
     def budget_bytes( self ):
-        """Ensures: the memory budget, the total less the larger of the floor and the reserve ratio of the total."""
+        """
+        Return the available memory budget in bytes.
+
+        Ensures:
+            - Returns total bytes minus the larger of the reserve floor and the reserve ratio share.
+            - Clamps the result to at least zero.
+
+        Raises:
+            - nothing
+        """
         reserve = max( self.host_reserve_floor_bytes, int( self.total_bytes * self.host_reserve_ratio ) )
         return max( 0, self.total_bytes - reserve )
 
@@ -96,14 +101,20 @@ def count_fitting( engine, rows, host, table ):
 
 def check_capacity( requested, engine, rows, host, table ):
     """
-    The fourth admission check: None admits, a string refuses (verbatim to the caller). A wake is the same check with
-    requested 1.
+    Check host capacity for a batch, returning None to admit or a refusal string.
+
+    This is the fourth admission check; the refusal string goes verbatim to the caller. A wake uses the same check with requested set to 1.
 
     Requires:
-        - requested is a positive whole number, table has a row for the engine
+        - requested is a positive whole number
+        - table has a row for the engine
 
     Ensures:
-        - returns None when the batch fits, else the sentence naming budget, committed, running, fit and requested
+        - returns None when the batch fits
+        - otherwise returns a message naming budget, committed, running, fit, and requested
+
+    Raises:
+        - nothing
     """
     running   = get_running_rows( rows )
     committed = sum_committed_bytes( rows, table )
@@ -120,7 +131,11 @@ def check_capacity( requested, engine, rows, host, table ):
 
 @dataclass
 class MemoryLines:
-    """One per persona. Mirrors D57's lines: once per upward crossing, re-armed below notice."""
+    """
+    Tracks memory threshold crossings for a single persona.
+
+    Each threshold fires once per upward crossing. Both thresholds re-arm when usage drops below the notice ratio.
+    """
     notice_seen : bool = False
     respin_seen : bool = False
     respins_at  : list = field( default_factory=list )   # epoch seconds of memory re-spins
@@ -171,6 +186,11 @@ def get_memory_status( current_bytes, cap_bytes, capped, host ):
 
 @dataclass
 class HostPressure:
+    """
+    Tracks host memory and stall pressure state with hysteresis.
+
+    Enters pressure when memory ratio or pressure stall reaches its threshold, and clears once both drop below their rearm limits. Selects the shorter idle hibernation timeout while under pressure.
+    """
     under_pressure : bool = False
 
     def evaluate( self, slice_current_bytes, pressure_stall_average_60, host ):
@@ -201,8 +221,19 @@ class CgroupReader:
 
     def __init__( self, scope_path, read=None ):
         """
+        Initialize the scope path, file reader, and peak counter.
+
         Requires:
-            - scope_path is the persona's scope folder; read is None or a function path -> text or None
+            - scope_path is the persona's scope folder
+            - read is None or a callable mapping a path to text or None
+
+        Ensures:
+            - self.path is set to scope_path
+            - self.read uses read if given, otherwise self._read_file
+            - self.peak is initialized to 0
+
+        Raises:
+            - nothing
         """
         self.path = scope_path
         self.read = read or self._read_file
@@ -226,12 +257,17 @@ class CgroupReader:
 
     def sample( self ):
         """
-        One sample: ( current, anon, peak, oom_kill_count ); the peak is kept here where the kernel lacks memory.peak.
+        Read one memory sample as (current, anon, peak, oom_kill_count).
+
+        Tracks peak locally when the kernel lacks `memory.peak`.
 
         Ensures:
-            - returns None when the scope has vanished mid-pass: skipped, never reported at zero
-            - the kill count is the scope's `oom_kill` as read, or None when `memory.events` could not be read; the kills already
-              told are counted by the launch's `memory_kill_watch.KillCount`, not here (row 206)
+            - returns None when the scope has vanished mid-pass, so it is skipped instead of reported as zero
+            - returns the raw `oom_kill` count from `memory.events`, or None when that file cannot be read
+            - leaves tracking of already-reported kills to the launch's `memory_kill_watch.KillCount`
+
+        Raises:
+            - nothing
         """
         current_text = self.read( f"{self.path}/memory.current" )
         if current_text is None: return None
@@ -248,10 +284,15 @@ class CgroupReader:
 
 def build_scope_command( persona_id, cap_bytes, engine_arguments ):
     """
-    The per-persona scope (D60 part 7). No MemoryHigh: deliberate.
+    Build the systemd-run scope command for a persona engine process.
+
+    Sets MemoryMax and disables swap without setting MemoryHigh.
 
     Ensures:
-        - returns the systemd-run command that wraps the engine's own arguments
+        - returns the systemd-run argument list wrapping engine_arguments
+
+    Raises:
+        - nothing
     """
     return [ "systemd-run", "--user", "--scope", "--quiet", "--collect",
              "-p", "MemoryAccounting=yes", "-p", f"MemoryMax={cap_bytes}", "-p", "MemorySwapMax=0",
@@ -259,19 +300,29 @@ def build_scope_command( persona_id, cap_bytes, engine_arguments ):
 
 
 def build_slice_command( budget_bytes ):
-    """Ensures: returns the command that bounds the fleet's slice at the budget; it names no unit the kernel does not own."""
+    """
+    Build the systemctl command that bounds the fleet slice at the given memory budget.
+
+    Ensures:
+        - returns the argv list for systemctl --user set-property on lupin-personas.slice
+        - sets MemoryMax to budget_bytes and MemorySwapMax to zero
+        - names only units owned by the kernel
+
+    Raises:
+        - nothing
+    """
     return [ "systemctl", "--user", "set-property", "lupin-personas.slice", f"MemoryMax={budget_bytes}", "MemorySwapMax=0" ]
 
 
 def decide_uncapped_disposition( host_class, reason ):
     """
-    A host where no scope can be made (D60 part 8).
+    Decide whether to refuse or start uncapped when no scope can be made.
 
     Ensures:
-        - returns "refuse" where the host class requires every safeguard (production), else "start_uncapped"
+        - returns "refuse" when the host class requires every safeguard (production), else "start_uncapped"
 
     Raises:
-        - ConfigurationError for a word that is no host class
+        - ConfigurationError when host_class is not a valid host class
     """
     return "refuse" if requires_every_safeguard( host_class ) else "start_uncapped"
 
@@ -280,15 +331,20 @@ def decide_uncapped_disposition( host_class, reason ):
 
 def build_oom_killed_record( last_current_bytes, peak_bytes, cap_bytes, slice_bound, killer="cgroup" ):
     """
-    The fields of `session.oom_killed` (log spec catalogue; host capacity spec, Section 8). The persona host calls this
-    when any of the three readers of row 206 (the watch, the engine's end, the sampler) is the first to read a rise.
+    Build the payload dict for a `session.oom_killed` event.
+
+    Called by the persona host when the watch, the engine's end, or the sampler first reads a rise.
 
     Requires:
-        - the three byte counts are those of the persona's last sample; slice_bound is True when the slice, not the
-          scope, was the constraint; killer is "cgroup" or "oomd"
+        - the three byte counts come from the persona's last sample
+        - slice_bound is True when the slice was the constraint
+        - killer is "cgroup" or "oomd"
 
     Ensures:
-        - returns { last_current_bytes, peak_bytes, cap_bytes, slice_bound, killer }
+        - returns a dict with keys last_current_bytes, peak_bytes, cap_bytes, slice_bound, and killer
+
+    Raises:
+        - nothing
     """
     return { "last_current_bytes": last_current_bytes, "peak_bytes": peak_bytes, "cap_bytes": cap_bytes,
              "slice_bound": slice_bound, "killer": killer }
@@ -296,19 +352,24 @@ def build_oom_killed_record( last_current_bytes, peak_bytes, cap_bytes, slice_bo
 
 def report_oom_kill( persona, record_fields, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record, settings=None ):
     """
-    One kill, told once: the durable `session.oom_killed` record, then the manager's alert block and Rick's card (host
-    capacity spec, amendment of 2026-11-21, row 107). Phase 3's sampler calls this.
+    Record an OOM kill, alert the manager, and post a card.
+
+    Writes a durable `session.oom_killed` record, then alerts the manager and posts a card for Rick.
 
     Requires:
-        - persona has `persona_id`, `manager_id`, `voice_persona` and `role`; record_fields is `build_oom_killed_record`'s answer
-        - settings are lupin's settings in force, from which the persona's name is computed (`persona_name.get_name_of`), or None
-        - write_persona_record( persona_id, kind, data ) writes to the persona's own log, where `session.oom_killed` belongs;
-          write_kernel_record( kind, data ) writes to the kernel's log, where `advice.undelivered` belongs (seam A4)
-        - write_block and post_card are those `manager_advice.advise_manager` takes
+        - `persona` has `persona_id`, `manager_id`, `voice_persona`, and `role`.
+        - `record_fields` is the output of `build_oom_killed_record`.
+        - `settings` is the active lupin settings for `persona_name.get_name_of`, or None.
+        - `write_persona_record(persona_id, kind, data)` writes to the persona's log for `session.oom_killed`.
+        - `write_kernel_record(kind, data)` writes to the kernel's log for `advice.undelivered`.
+        - `write_block` and `post_card` match the callables expected by `manager_advice.advise_manager`.
 
     Ensures:
-        - one record, then one block to the manager when there is one (asking for its wake: it is an alert) and one card
-        - returns whether a manager was told
+        - Writes one `session.oom_killed` record, then sends one alert block to the manager when present and posts one card.
+        - Returns whether a manager was notified.
+
+    Raises:
+        - nothing
     """
     write_persona_record( persona.persona_id, "session.oom_killed", record_fields )
     advice = build_kill_advice( get_name_of( persona, settings ) )

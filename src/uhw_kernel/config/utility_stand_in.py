@@ -1,12 +1,7 @@
 """
-The stand-in for the four calls the copied ConfigurationManager makes on lupin's `cosa.utils.util`.
+Stand-in for the four `cosa.utils.util` calls made by the copied ConfigurationManager.
 
-The copy of lupin's `configuration_manager.py` stays verbatim and begins `import cosa.utils.util as du`. The
-package registers this module in `sys.modules` under that name before the copy is imported, so no `cosa` folder
-exists and the copy is untouched. Both are dropped at the move into lupin (turn-end policy spec, ruling 10 and the
-amendment of 2026-11-29, row 150).
-
-The function names are lupin's own, because the copy calls them by those names.
+The copied `configuration_manager.py` stays verbatim and runs `import cosa.utils.util as du`. This package registers the module in `sys.modules` under that name before importing the copy. No `cosa` folder is needed, and the copied file stays untouched. The function names match lupin's own because the copy calls them by those names. Both this module and the copy are removed when moving into lupin.
 """
 
 import os
@@ -19,11 +14,16 @@ ENVIRONMENT_VARIABLE = "LUPIN_ROOT"
 
 def get_project_root():
     """
-    Answers as lupin's own does: the variable LUPIN_ROOT. The kernel reads and checks the variable itself before it
-    builds its reader (`read_lupin_root`), so the fallback below is lupin's own and is not reached by the kernel.
+    Return the project root from `LUPIN_ROOT` or the default fallback path.
+
+    Mirrors lupin's own helper. The kernel validates `LUPIN_ROOT` via `read_lupin_root` before building its reader, so the kernel never reaches the fallback.
 
     Ensures:
-        - returns the value of LUPIN_ROOT, or lupin's own fallback "/var/lupin" with the same warning
+        - returns the value of `LUPIN_ROOT` when set in the environment
+        - prints a warning and returns `"/var/lupin"` when `LUPIN_ROOT` is unset
+
+    Raises:
+        - nothing
     """
     if ENVIRONMENT_VARIABLE in os.environ: return os.environ[ ENVIRONMENT_VARIABLE ]
     path = "/var/lupin"
@@ -81,16 +81,16 @@ def register_stand_in():
     """
     Register this module as `cosa.utils.util` in `sys.modules`.
 
-    Empty `cosa` and `cosa.utils` parents are made only when no `cosa` is loaded. Where one is already loaded (a
-    development host whose interpreter preloads lupin's package), it is left as it is: the copy's
-    `import cosa.utils.util as du` finds this module in `sys.modules` all the same.
+    Empty `cosa` and `cosa.utils` parents are created only when `cosa` is not loaded.
+    If `cosa` is already loaded, such as on a host that preloads lupin's package, it is left untouched.
+    Importing `cosa.utils.util` still resolves to this module in `sys.modules`.
 
     Ensures:
-        - `import cosa.utils.util as name` answers this module
+        - `import cosa.utils.util as name` resolves to this module
         - a second call changes nothing
 
     Raises:
-        - RuntimeError if lupin's own `cosa.utils.util` is already loaded: the stand-in would replace it for its other users
+        - RuntimeError when lupin's own `cosa.utils.util` is already loaded, since the stand-in would replace it for other users
     """
     present = sys.modules.get( REGISTERED_NAME )
     if present is sys.modules[ __name__ ]: return

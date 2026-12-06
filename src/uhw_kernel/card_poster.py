@@ -1,31 +1,7 @@
 """
-card_poster.py: the card's post (D4 of the plan of stage 2, phase 4, Section D).
+Post kernel cards to Lupin and record undelivered outcomes.
 
-Every card the kernel hands the human goes through `CardPoster.post_card( card, *, persona_id, level, word )`, the one writer the
-four card sources are handed: the manager advice (`manager_advice.advise_manager`, and the kill report that reaches the human
-through it), the persona host's alerts (`persona_host.post_alert_of`) and the engine account's lapse card
-(`engine_account_host.AccountMonitor`). The request is built by `card_post.build_card_request`, sent by the shared sender (D7,
-`lupin_sender.send_request_in_thread`) and read by `card_post.is_posted`: a card counts as posted only when Lupin answers from 200
-to 299 and says `delivered` is true (row 175, ruling 1). Any other outcome, no answer included, writes one `advice.undelivered`
-and nothing is sent again.
-
-The record keeps the shape the context exhaustion spec rules (row 108, ruling 13; `manager_advice.build_undelivered_fields`):
-`{ persona_id, level, word, channel, error }`, `channel` being `card`. Since the post now ends after `advise_manager` has
-returned, the source hands its `persona_id`, `level` and `word` with the card, and the poster writes them; a source that has
-none (the lapse card; the alert has no word) leaves them None. Lupin's answer is added beside them as `http_status` and `status`
-(row 175, "What follows": the status word in the record; the field names are the builder's).
-
-The backlog (row 216, ruling 12): a card handed over before the kernel serves is held on `pending`, the start's
-`state.pending_cards`, as `( card, context )`; `begin_serving` posts each of them once, and from then the list stays empty,
-every card going straight to the post. While the shared sender's time limit is not named (`sender_timeout_seconds` None, the
-plan's "Lupin's side", row 5), the kernel does not begin serving cards and nothing posts; at the stop each card still held writes
-one `advice.undelivered` (`abandon_pending`), so no card leaves without a record.
-
-`post_card` never raises and never blocks: it schedules the post on the kernel's event loop, from that loop or from a worker
-thread (the meter's poll runs in one). A manager's block is written by `advise_manager` before the card is handed over, so a card
-that fails takes nothing from the block.
-
-Nothing from lupin is imported.
+`CardPoster.post_card` is the single writer for all human-facing cards from manager advice, persona alerts, and account lapse notices. It builds requests with `card_post.build_card_request`, sends them via `lupin_sender.send_request_in_thread`, and checks replies with `card_post.is_posted`. A card succeeds only when Lupin returns HTTP 200 to 299 with `delivered` true. Any other outcome writes one `advice.undelivered` record with `http_status` and `status` fields, and never retries. Cards received before `begin_serving` wait in `pending` until serving starts. If `timeout_seconds` is None, serving never starts and `abandon_pending` logs each held card as undelivered at shutdown. `post_card` never raises or blocks, and schedules delivery on the kernel event loop from any thread. This module imports nothing from `lupin`.
 """
 
 import asyncio
@@ -40,17 +16,28 @@ NOT_POSTED_ERROR = "not posted before the kernel stopped: the shared sender's ti
 
 
 class CardPoster:
-    """The one card writer of a kernel. `pending` holds `( card, context )` for each card handed over before `begin_serving`."""
+    """
+    The one card writer of a kernel.
+
+    `pending` holds `( card, context )` for each card handed over before `begin_serving`.
+    """
 
     def __init__( self, lupin_url, owner_address, key, pending, send=send_request_in_thread ):
         """
+        Initialize a card poster that holds cards until `begin_serving` is called.
+
         Requires:
-            - lupin_url is `kernel lupin url`; owner_address what `card_post.read_owner_address` returned; key the fleet key
-            - pending is the start's `state.pending_cards`, a list
-            - send is `lupin_sender.send_request_in_thread` or a stand-in with its arguments ( address, headers, method, timeout_seconds )
+            - `lupin_url` is the kernel lupin URL.
+            - `owner_address` is the value returned by `card_post.read_owner_address`.
+            - `key` is the fleet key.
+            - `pending` is the `state.pending_cards` list from startup.
+            - `send` is `lupin_sender.send_request_in_thread` or a callable accepting `(address, headers, method, timeout_seconds)`.
 
         Ensures:
-            - a poster that holds every card on `pending` until `begin_serving` is called
+            - Every card is held on `pending` until `begin_serving` is called.
+
+        Raises:
+            - nothing
         """
         self.lupin_url       = lupin_url
         self.owner_address   = owner_address
@@ -96,16 +83,20 @@ class CardPoster:
 
     def begin_serving( self, write_record, timeout_seconds ):
         """
-        The serve step begins (row 216, ruling 12). Called from the kernel's event loop.
+        Start serving pending and future cards from the kernel's event loop.
 
         Requires:
-            - write_record( kind, data ) writes to the kernel's log
-            - timeout_seconds is the shared sender's time limit, a positive number, or None while its setting is not named
+            - Called from the kernel's running event loop.
+            - write_record(kind, data) writes to the kernel's log.
+            - timeout_seconds is a positive number for the shared sender's time limit, or None when unset.
 
         Ensures:
-            - with timeout_seconds None: the cards stay on `pending` and nothing posts; returns False
-            - otherwise every card on `pending` is posted once, in order, `pending` is emptied, and every later card goes straight
-              to the post; returns True
+            - When timeout_seconds is None, cards stay on pending, nothing posts, and returns False.
+            - Otherwise, posts every pending card once in order, clears pending, and returns True.
+            - After returning True, every later card is posted immediately.
+
+        Raises:
+            - nothing
         """
         if timeout_seconds is None: return False
         self.write_record    = write_record
@@ -158,13 +149,20 @@ class CardPoster:
 
     def write_undelivered( self, write_record, context, http_status, status, error ):
         """
+        Write one advice.undelivered record for a card to the kernel log.
+
         Requires:
-            - write_record( kind, data ) writes to the kernel's log; context holds persona_id, level and word
-            - http_status is Lupin's status code or None; status is Lupin's `status` word or None
+            - write_record(kind, data) writes to the kernel log.
+            - context holds persona_id, level, and word.
+            - http_status is Lupin's status code or None.
+            - status is Lupin's status word or None.
 
         Ensures:
-            - writes one `advice.undelivered` { persona_id, level, word, channel: "card", error, http_status, status }; the card's
-              message is never written
+            - Writes one `advice.undelivered` record with persona_id, level, word, channel set to "card", error, http_status, and status.
+            - The card's message is never written.
+
+        Raises:
+            - nothing
         """
         fields = build_undelivered_fields( context[ "persona_id" ], context[ "level" ], context[ "word" ], CARD_CHANNEL, error )
         write_record( UNDELIVERED, { **fields, "http_status": http_status, "status": status } )
@@ -187,7 +185,12 @@ class CardPoster:
 
     async def wait_for_posts( self ):
         """
+        Wait until every scheduled post has ended.
+
         Ensures:
-            - returns once every post scheduled so far has ended (the kernel's stop, and tests)
+            - returns once every post scheduled so far has ended, as used on kernel stop and in tests
+
+        Raises:
+            - nothing
         """
         while self.tasks: await asyncio.gather( *list( self.tasks ), return_exceptions=True )

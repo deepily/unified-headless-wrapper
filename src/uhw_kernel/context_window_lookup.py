@@ -1,7 +1,7 @@
-"""Which row of the context windows table a persona reads: the one under the name its engine reports (row 149, ruling 4).
+"""
+Look up a persona's context window row from the model name its engine reports.
 
-The table is the eight rows of the context exhaustion spec as amended on 2026-11-29: the retired fast Gemini model is
-withdrawn (ruling 1) and Fable 5.2, High, is added on agy and jetski (ruling 3). Dependency-free.
+The default table defines eight engine and model rows. This module is dependency-free.
 """
 import collections
 import re
@@ -21,24 +21,69 @@ DEFAULT_ROWS = (
 
 
 def normalize_model_name( name ):
-    """Ensures: lowercase; a hyphen for each colon, equals sign or run of spaces (turn-end policy spec, row 57)."""
+    """
+    Normalize a model name to lowercase with hyphen separators.
+
+    Requires:
+        - name is a string
+
+    Ensures:
+        - leading and trailing whitespace is stripped
+        - the result is lowercase
+        - each run of colons, equals signs, or whitespace becomes a single hyphen
+
+    Raises:
+        - nothing
+    """
     return re.sub( r"[:=\s]+", "-", name.strip().lower() )
 
 
 def build_table( rows=DEFAULT_ROWS ):
+    """
+    Build a lookup dictionary mapping (engine, model) pairs to ContextWindow values.
+
+    Requires:
+        - Each item in rows unpacks into (engine, model, window, ceiling).
+
+    Ensures:
+        - Returns a dict mapping (engine, model) to ContextWindow(window, ceiling).
+
+    Raises:
+        - nothing
+    """
     return { ( engine, model ): ContextWindow( window, ceiling ) for engine, model, window, ceiling in rows }
 
 
 def find_context_window( table, engine, reported_model ):
-    """Requires: reported_model is the model name of the engine's first report after this launch, or None before it.
-    Ensures: the row under the reported name, normalized; None before the first report and for a name with no row.
-    The manifest's `model:` line is never consulted: it is what the engine is asked for, not what it runs."""
+    """
+    Look up the context window row for an engine and its reported model.
+
+    The manifest `model:` line is never consulted. That field names the requested model, whereas this lookup uses the running model.
+
+    Requires:
+        - reported_model is the model name from the engine's first report after launch, or None before it.
+
+    Ensures:
+        - Returns the matching row for the engine and normalized model name.
+        - Returns None when reported_model is None or no matching row exists.
+
+    Raises:
+        - nothing
+    """
     if reported_model is None:
         return None
     return table.get( ( engine, normalize_model_name( reported_model ) ) )
 
 
 def should_narrate_unknown_window( table, engine, reported_model ):
-    """Ensures: True once the engine has reported a name and the name has no row (`pressure.window_unknown`);
-    False before the first report, when there is no usage to measure either."""
+    """
+    Return whether to narrate `pressure.window_unknown` for a reported model.
+
+    Ensures:
+        - Returns True when `reported_model` is set and has no row in `table`.
+        - Returns False before the first report, when there is no usage to measure.
+
+    Raises:
+        - nothing
+    """
     return reported_model is not None and find_context_window( table, engine, reported_model ) is None

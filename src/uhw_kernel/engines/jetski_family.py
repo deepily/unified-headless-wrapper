@@ -1,12 +1,7 @@
-"""The Jetski family's adapter: AGY and Jetski, one engine schema (Phase 1 spec, Section 5).
+"""
+Adapter for the Jetski engine family, covering AGY and Jetski under one schema.
 
-Holds the launch line, the user frame, the interrupt, the frame parser and the tool tables. Extends the prototype's
-`JetskiFamily.parse` and frame handling in `src/lupin_headless.py`; names follow the naming rule (a verb in every
-function name, no abbreviations). Standard library only; nothing is imported from lupin.
-
-Amendments applied: the mode word is the engine's own (row 165, through `launch_mode.build_mode_arguments`); a model
-name is passed on as a report only when `reported_model.is_report( engine, source )` is true, never from the opening
-frame (rows 155 and 158).
+Provides launch line building, user frames, interrupt handling, frame parsing, and tool tables. Uses only the standard library and `uhw_kernel`, with no imports from `lupin`. Mode arguments come from `launch_mode.build_mode_arguments`. Model names are reported only when `reported_model.is_report` returns true, never from the opening frame.
 """
 import shutil
 import signal
@@ -57,16 +52,20 @@ ARGUMENT_KEYS = {
 
 def build_launch_line( binary, model, role, conversation_id=None, mode="auto" ):
     """
+    Build the launch command line for an agy or jetski engine.
+
     Requires:
-        - binary is "agy" or "jetski"
-        - mode is a manifest mode `launch_mode` knows for that binary (only "auto" today)
-        - role names <workspace>/.agents/agents/<role>.md
+        - binary is "agy" or "jetski".
+        - mode is a manifest mode that launch_mode knows for binary.
+        - role names <workspace>/.agents/agents/<role>.md.
+
     Ensures:
-        - returns the launch line as a list of words; --agent is always present and the mode words are the engine's own
-        - AGY carries --print-timeout 0; Jetski carries --use_ls_chrome_devtools_mcp=false
-        - --conversation is present only when conversation_id is given
+        - returns the launch line as a list of words with --agent and engine mode arguments.
+        - includes --print-timeout 0 for agy and --use_ls_chrome_devtools_mcp=false for jetski.
+        - includes --conversation only when conversation_id is given.
+
     Raises:
-        - ValueError for a binary or a mode the kernel does not launch
+        - ValueError when binary or mode is not supported.
     """
     if binary not in BINARIES: raise ValueError( f"unknown binary {binary!r}: build_launch_line knows {', '.join( BINARIES )}" )
     command = [ binary, "--input-format", "stream-json", "--output-format", "stream-json",
@@ -84,29 +83,73 @@ def build_user_frame( text ):
 
 
 def build_interrupt_frame( request_number ):
-    """Ensures: None. This family has no interrupt frame; the session sends INTERRUPT_SIGNAL to the process group.
-    request_number is not read: it keeps the interface the engines share (a control frame carries a request number)."""
+    """
+    Return None because this engine family has no interrupt frame.
+
+    The session interrupts work by sending `INTERRUPT_SIGNAL` to the process group. The `request_number` parameter is unused; it matches the shared engine interface where control frames carry a request number.
+
+    Ensures:
+        - returns None
+
+    Raises:
+        - nothing
+    """
     return None
 
 
 def is_snap_binary( binary ):
-    """Ensures: True when the binary resolves under /snap/ (D34), False when it resolves elsewhere or not at all."""
+    """
+    Check whether a binary resolves under /snap/.
+
+    Ensures:
+        - Returns True when binary resolves to a path starting with /snap/.
+        - Returns False when binary resolves elsewhere or is not found.
+
+    Raises:
+        - nothing
+    """
     path = shutil.which( binary )
     return path is not None and path.startswith( "/snap/" )
 
 
 def refuse_snap_binary( binary ):
-    """Raises: RuntimeError when the binary is a snap install (D34), so the spawn is refused."""
+    """
+    Refuse to spawn a binary that resolves to a snap install.
+
+    Raises:
+        - RuntimeError when the binary resolves to a snap install.
+    """
     if is_snap_binary( binary ): raise RuntimeError( f"refusing to spawn {binary!r}: it resolves to a snap install ({shutil.which( binary )})" )
 
 
 def find_text_path( event_kind ):
-    """Ensures: the list of keys that reaches the display text in a frame of that event kind, or None for a kind with none."""
+    """
+    Return the key path to display text for an event kind.
+
+    Ensures:
+        - Returns the list of keys reaching display text in that event kind's frame.
+        - Returns None when the event kind has no display text path.
+
+    Raises:
+        - nothing
+    """
     return TEXT_PATHS.get( event_kind )
 
 
 def get_call_id( frame ):
-    """Ensures: the id of the tool call a `step_update` frame belongs to (its step index, as text), or None for a frame without one."""
+    """
+    Return the tool call ID for a step_update frame, or None.
+
+    Requires:
+        - `frame` is a mapping.
+
+    Ensures:
+        - Returns the stringified `step_index` from `frame["step_update"]` when present.
+        - Returns `None` when `step_update` is not a dict or lacks `step_index`.
+
+    Raises:
+        - nothing
+    """
     update = frame.get( "step_update" )
     index  = update.get( "step_index" ) if isinstance( update, dict ) else None
     return None if index is None else str( index )
@@ -114,15 +157,23 @@ def get_call_id( frame ):
 
 def parse_frame( frame ):
     """
-    Requires: frame is one parsed JSON line of the engine's stdout
+    Translate one parsed JSON stdout frame into zero or more EngineEvent objects.
+
+    Requires:
+        - frame is a dict parsed from one JSON line of the engine's stdout.
+
     Ensures:
-        - yields zero or more EngineEvent
-        - init: the conversation id only; the frame's `model` is never read (it echoes the launch's spelling)
-        - text: a text_delta, including the tail on a DONE frame
-        - tool_start on ACTIVE, tool_end on any other state of a tool step
-        - usage: one per agent_response DONE step that carries usage; result.usage is cumulative and is never used
-        - compacted: one per checkpoint step
-        - result: status success | error | interrupted; conversation_id None when the frame carries an empty one
+        - yields zero or more EngineEvent objects.
+        - init: yields conversation_id only and ignores the frame's model field.
+        - text: yields text_delta whenever present, including the tail on a completed step.
+        - tool_start on active tool steps, and tool_end on any other tool step state.
+        - usage: yields one event per completed agent_response step carrying usage.
+        - result.usage is cumulative and is never emitted.
+        - compacted: yields one event per checkpoint step.
+        - result: maps status to success, error, or interrupted, and maps empty conversation_id to None.
+
+    Raises:
+        - nothing
     """
     kind = frame.get( "event" )
     if kind == "init":
@@ -149,11 +200,19 @@ def parse_frame( frame ):
 
 def map_tool_call( tool_name, arguments, workspace=None ):
     """
-    Requires: arguments is the dictionary of the call's arguments, in the engine's own keys
+    Map an engine tool call to the common tool name and argument keys.
+
+    Requires:
+        - arguments is a dict of the call's arguments using engine keys.
+
     Ensures:
-        - returns { "tool": common name, "arguments": common keys } for a name in TOOL_NAMES; a key the call lacks is None
-        - shell's cwd is the workspace when the call carries none (Jetski)
-        - any other name returns { "tool": "other", "arguments": { "name": tool_name, "args": arguments } }
+        - Returns {"tool": common_name, "arguments": mapped_args} when tool_name is in TOOL_NAMES.
+        - Missing argument keys map to None.
+        - Shell calls default cwd to workspace when the call omits it.
+        - Unknown tool names return {"tool": "other", "arguments": {"name": tool_name, "args": arguments}}.
+
+    Raises:
+        - nothing
     """
     common = TOOL_NAMES.get( tool_name )
     if common is None:
@@ -166,6 +225,13 @@ def map_tool_call( tool_name, arguments, workspace=None ):
 
 
 def is_model_report( engine, source ):
-    """Ensures: True only when a model name read from `source` is the engine's own report (never the opening frame).
-    Raises: ValueError for an engine or a source outside reported_model's tables."""
+    """
+    Check whether a model name from `source` is the engine's own report.
+
+    Ensures:
+        - Returns True only when `source` carries the engine's own report, never the opening frame.
+
+    Raises:
+        - ValueError when `engine` or `source` is outside `reported_model`'s tables.
+    """
     return reported_model.is_report( engine, source )

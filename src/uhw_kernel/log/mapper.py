@@ -1,9 +1,9 @@
 """
-Kernel log record -> display block. Pure: the standard library and the kernel's own `outbound_rules` only.
+Map kernel log records to display blocks.
 
-One envelope in, one block or nothing out (console spec, Section 3; log spec, Section 8.3).
-The caller owns the bounded call_id -> tool index. A kernel block has role "kernel",
-kind "kernel", a name equal to the record's kind, and a level.
+Each call takes one log envelope and returns one block or None.
+The caller owns the bounded call_id to tool index.
+A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.
 """
 
 import json
@@ -22,33 +22,48 @@ INFO   = "info"
 
 def _level_of_pressure( data ):
     """
+    Return the log level for a pressure event payload.
+
     Requires:
         - data is a dict
 
     Ensures:
-        - returns ALERT for the re-spin line, NOTICE for any other line
+        - returns the alert level for the "respin" line, and the notice level for any other line
+
+    Raises:
+        - nothing
     """
     return ALERT if data.get( "line" ) == "respin" else NOTICE
 
 
 def _level_of_exit( data ):
     """
+    Return the log level for an exit event.
+
     Requires:
         - data is a dict
 
     Ensures:
-        - returns INFO for an expected exit, ALERT for an unexpected one
+        - returns the info level for an expected exit, or the alert level otherwise
+
+    Raises:
+        - nothing
     """
     return INFO if data.get( "expected" ) else ALERT
 
 
 def _level_of_voice_result( data ):
     """
+    Return the notice level when a voice result needs repair.
+
     Requires:
         - data is a dict
 
     Ensures:
-        - returns NOTICE when the result needs repair, else None (the record is skipped)
+        - returns the notice level when the result needs repair, else None (the record is skipped)
+
+    Raises:
+        - nothing
     """
     return NOTICE if data.get( "needs_repair" ) else None
 

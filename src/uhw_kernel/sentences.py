@@ -1,17 +1,11 @@
 """
-sentences.py: the count of a reply's spoken sentences, `voice.result`'s `spoken_sentences` (voice-out spec, Section 7).
+Count spoken sentences in a reply for voice.result's spoken_sentences field.
 
-A port, with no import from lupin (D45), of the DM tutor's counter (lupin `src/cosa/agents/dm_tutor/sentences.py`,
-`count_sentences` and the rule it stands on). One rule decides every case:
-
-    A sentence is a unit that carries a claim. Anything that asserts nothing is structure, and is not counted.
-
-So a table row, a fenced or inline code span, a heading, a horizontal rule and a line that is nothing but a pointer (a path,
-a link, an address, a bare row id) count nothing; a bullet with prose counts; a prose line with no full stop counts as one.
-Periods that end no sentence (abbreviations, decimals, versions, a file name, an ellipsis) are masked before counting.
-
-Not ported, because they belong to the DM path and no reply carries them: the tutor's canned postscript and its "condensed in
-transit" notice, which the reference counts as structure; and the pointer restore of a rewrite. Standard library only.
+A sentence is a unit that carries a claim, while structural elements count nothing.
+Tables, code spans, headings, horizontal rules, and pointer-only lines are ignored.
+Bullets and quotes with prose count, and a prose line without terminal punctuation counts as one.
+Abbreviations, decimals, versions, file names, and ellipses are masked before counting.
+This module uses only the Python standard library.
 """
 
 import re
@@ -55,12 +49,17 @@ SENTENCE_END = re.compile( r"[.!?]+(?=\s|$)" )
 
 def mask_full_stops( text ):
     """
+    Replace non-sentence-ending periods with the mask character.
+
     Requires:
         - text is a string
 
     Ensures:
-        - returns text of the same length, each period that ends no sentence replaced by MASK: abbreviations, decimals,
-          versions, file names and ellipses
+        - returns a string of the same length as text
+        - replaces periods in abbreviations, decimals, versions, file names and ellipses with the mask character
+
+    Raises:
+        - nothing
     """
     for abbreviation in ABBREVIATIONS:
         text = text.replace( abbreviation, abbreviation.replace( ".", MASK ) )

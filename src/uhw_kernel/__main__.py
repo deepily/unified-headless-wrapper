@@ -1,21 +1,11 @@
 """
-The kernel's start (kernel lifecycle spec, Section 5, steps 1 and 2 and the record of step 8; Phase 1 spec, amendments of
-2026-11-23 to 2026-11-30).
+Start the kernel, run startup checks, and map runtime settings.
 
-`run_start_checks` is every refusal the start can make, in order, and nothing on disk changes when one is made:
+`run_start_checks` runs every startup refusal check in order without modifying disk on refusal. It reads `LUPIN_ROOT` and `LUPIN_CONFIG_MGR_CLI_ARGS` to build Lupin's settings reader. Next, it reads all bounded kernel settings, loads the key file, and checks the documents folders. It then requests the effective approver map from Lupin through `lupin_client.py`. Finally, it checks credentials, the owner file, account privileges, and the settings digest.
 
-    1  both variables read (`LUPIN_ROOT`, `LUPIN_CONFIG_MGR_CLI_ARGS`); lupin's settings reader built from them
-    2  every kernel setting read, each required and bounded; the key read from its file; the documents folders checked
-       under `kernel voice out documents` (Phase 1 spec, amendment of 2026-12-02, row 216, ruling 14)
-    3  one request to Lupin through `lupin_client.py` (the effective approver map)
-    4  the credential checks, the owner file, the account's privilege, the settings' digest
+A refusal exits with code 78 and writes one sentence to standard error. A refused setting also prints its splainer line. Systemd restarts the service on other failures, and the unit never retries exit code 78. `map_runtime_settings` converts the settings into what each module receives. `serve` is the seam for runtime services, and `main` stops there.
 
-A refusal ends the start with exit code 78, one sentence on standard error (a refused setting is followed by its splainer
-line), and is not retried: systemd restarts the service and the unit never retries a 78. `map_runtime_settings` turns the
-settings into what each module is handed. The later steps of Section 5 (the registry, the socket, the descriptor store, the
-sockets to Lupin) are other rows; `serve` is the seam where they plug in, and `main` stops there until they do.
-
-Nothing from lupin is imported. The standard library and this package only.
+This module imports only the standard library and this package, never Lupin.
 """
 
 import asyncio
@@ -65,7 +55,11 @@ DOCUMENTS_OFF_KIND = "voice.documents_off"
 
 
 class StartEnded( Exception ):
-    """The start ends here; `exit_code` is the code and the text is what the operator reads on standard error."""
+    """
+    Signal that startup ends here.
+
+    The `exit_code` attribute holds the exit code. The exception text is what the operator reads on standard error.
+    """
     exit_code = EXIT_CONFIGURATION_REFUSED
 
 
@@ -75,15 +69,20 @@ class StartRefused( StartEnded ):
 
 
 class StartFailed( StartEnded ):
-    """No usable answer from Lupin: exit code 1, which the unit retries (five starts, five seconds apart)."""
+    """
+    Signals that Lupin returned no usable answer.
+
+    Exits with code 1, which the unit retries (five starts, five seconds apart).
+    """
     exit_code = EXIT_START_FAILED
 
 
 @dataclass
 class RuntimeSettings:
     """
-    What each module is handed, from the 51 kernel settings and the tables (integration review, section C). No value here has
-    a default: every one is a setting that passed its bounds.
+    Validated runtime settings handed to each module.
+
+    Derived from the kernel settings and tables. No field has a default; every value is a setting that passed its bounds.
     """
     log_settings               : LogSettings
     host_config                : HostConfig
@@ -102,13 +101,16 @@ class RuntimeSettings:
 
     def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
         """
+        Build the SessionSettings for one persona from kernel and manifest values.
+
         Requires:
-            - the four arguments are the persona's manifest values: `watch.held_turn_action`, `pressure.action`,
-              `pressure.respin_ratio` (or None) and `pressure.compaction_action`
+            - the four arguments are the persona's manifest values: `watch.held_turn_action`, `pressure.action`, `pressure.respin_ratio` (or None), and `pressure.compaction_action`
 
         Ensures:
-            - returns the SessionSettings of one persona: the kernel's four numbers and context pressure, the manifest's four words,
-              and the documents settings the start resolved (`voice_out`)
+            - returns a SessionSettings combining the kernel's four numbers, context pressure, manifest values, and resolved `voice_out`
+
+        Raises:
+            - nothing
         """
         pressure = PressureSettings( self.context_windows, self.context_pressure.class_boundary_tokens,
                                      self.context_pressure.notice_ratio, self.context_pressure.respin_ratio,
@@ -129,18 +131,24 @@ class RuntimeSettings:
 @dataclass( frozen=True )
 class DocumentsSettings:
     """
-    How a persona's documents are handled for this run, settled once at the start (row 216, rulings 13 and 14).
+    Document handling settings for a persona's run, settled once at the start.
 
-    mode             : "write" (documents are written under the Lupin root) or "off" (the block stays on the card)
-    spill_characters : `kernel voice out abstract spill characters`
-    record           : the data of the one `voice.documents_off` record to write at the start, or None
+    `mode` is `"write"` to write documents under the Lupin root, or `"off"` to keep the block on the card. `spill_characters` holds the `kernel voice out abstract spill characters` threshold. `record` holds the `voice.documents_off` record data to write at the start, or None.
     """
     mode             : str
     spill_characters : int
     record           : object = None
 
     def are_written( self ):
-        """Ensures: True when documents are written to files this run: `finalize_pyramid`'s `documents_enabled`."""
+        """
+        Return whether documents are written to files this run.
+
+        Ensures:
+            - True when `self.mode` is `"write"`, matching `finalize_pyramid`'s `documents_enabled`.
+
+        Raises:
+            - nothing
+        """
         return self.mode == "write"
 
     def build_voice_out( self, root ):
@@ -156,12 +164,18 @@ class DocumentsSettings:
 
 def check_documents_folders( root, can_write=os.access ):
     """
+    Return True when the required document folders under root exist and are writable.
+
     Requires:
-        - root is the Lupin root, as `read_lupin_root` returned it; can_write is os.access or a stand-in (tests)
+        - root is the Lupin root path returned by `read_lupin_root`.
+        - can_write is `os.access` or a test stand-in with the same signature.
 
     Ensures:
-        - returns True when `io/tmp` and `io/write-ups` under root both exist as folders this account can create files in
-        - looks at nothing else and changes nothing
+        - returns True when `io/tmp` and `io/write-ups` under root exist as writable directories.
+        - inspects nothing else and makes no changes.
+
+    Raises:
+        - nothing
     """
     for folder in DOCUMENT_FOLDERS.values():
         path = os.path.join( root, folder )
@@ -171,21 +185,21 @@ def check_documents_folders( root, can_write=os.access ):
 
 def resolve_documents_at_start( values, root, lines, check_folders=check_documents_folders ):
     """
-    The documents start check (row 216, ruling 14): the folders are checked once, and what follows depends on the word.
+    Resolve document settings at startup, checking folders once when required.
 
     Requires:
-        - values is what `read_kernel_settings` returned; root the Lupin root; lines the splainer's lines
-        - check_folders( root ) -> bool is `check_documents_folders` or a stand-in (tests)
+        - values is the dict returned by `read_kernel_settings`; root is the Lupin root; lines are the splainer's lines
+        - check_folders( root ) -> bool is `check_documents_folders` or a test stand-in
 
     Ensures:
         - `off`: nothing is checked, mode off, no record
         - `upload`: nothing is checked, mode off, one record with reason `upload_unavailable`
         - `write` or `auto` on writable folders: mode write, no record
         - `auto` on folders missing or not writable: mode off, one record with reason `folders_unwritable`
-        - returns the DocumentsSettings; the record's data is { "configured": <the word>, "reason": <the reason> }
+        - returns DocumentsSettings with record `{ "configured": <word>, "reason": <reason> }` when a record is present
 
     Raises:
-        - StartRefused (exit code 78), with the setting's splainer line, for `write` on folders missing or not writable
+        - StartRefused (exit code 78), with the setting's splainer line, when `write` finds folders missing or not writable
     """
     word       = values[ DOCUMENTS_SETTING ]
     resolution = resolve_documents( word, lambda: check_folders( root ) )
@@ -201,7 +215,11 @@ def resolve_documents_at_start( values, root, lines, check_folders=check_documen
 
 @dataclass
 class StartState:
-    """What the start knows when every refusal has been passed. The key is held for the notification client and is never printed."""
+    """
+    What the start knows when every refusal has been passed.
+
+    The key is held for the notification client and is never printed.
+    """
     root                : str
     settings_block      : str
     manager             : object
@@ -224,10 +242,15 @@ class StartState:
 
     def build_started_fields( self, home ):
         """
+        Build the initial fields for the `kernel.started` event.
+
+        Later startup steps add `slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, and `schema_migrated_from`.
+
         Ensures:
-            - returns the fields of `kernel.started` this part of the start knows: version, host, settings_sha256,
-              settings_block, persona_account_privileged and the invariants checked; the later steps add their own
-              (`slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, `schema_migrated_from`)
+            - returns a dict with `version`, `host`, `settings_sha256`, `settings_block`, `persona_account_privileged`, and `invariants`
+
+        Raises:
+            - nothing
         """
         return { "version": KERNEL_VERSION, "host": socket.gethostname(), "settings_sha256": self.settings_sha256,
                  "settings_block": self.settings_block, "persona_account_privileged": self.account_privileged,
@@ -266,11 +289,18 @@ def read_total_memory_bytes( path="/proc/meminfo" ):
 
 def detect_privileged_account( run=subprocess.run, group_names=None ):
     """
+    Report whether the account has passwordless sudo or docker group membership.
+
     Requires:
-        - run is subprocess.run or a stand-in; group_names is the account's group names, or None for the process's own
+        - run is subprocess.run or a compatible callable.
+        - group_names is an iterable of group names, or None to use the current process groups.
 
     Ensures:
-        - returns True when the account has passwordless `sudo` or is in the `docker` group (credential exposure spec, D50)
+        - returns True when the account is in the docker group or has passwordless sudo.
+        - returns False when run raises OSError or subprocess.TimeoutExpired.
+
+    Raises:
+        - nothing
     """
     if group_names is None:
         group_names = [ grp.getgrgid( identifier ).gr_name for identifier in os.getgroups() ]
@@ -283,15 +313,21 @@ def detect_privileged_account( run=subprocess.run, group_names=None ):
 
 def map_runtime_settings( values, admission, context_windows, context_pressure, total_memory_bytes, voice_out ):
     """
+    Build RuntimeSettings from kernel values, admission config, and host memory.
+
     Requires:
-        - values is what `read_kernel_settings` returned; admission an AdmissionConfiguration (reserve ratio and floor,
-          the three memory settings); context_windows and context_pressure what the tables' loaders returned
-        - total_memory_bytes is the host's, from `read_total_memory_bytes`
-        - voice_out is the VoiceOutSettings the documents start check resolved
+        - `values` is what `read_kernel_settings` returned.
+        - `admission` is an `AdmissionConfiguration` with reserve and memory settings.
+        - `context_windows` and `context_pressure` come from their table loaders.
+        - `total_memory_bytes` is the host memory from `read_total_memory_bytes`.
+        - `voice_out` is the `VoiceOutSettings` resolved by the documents start check.
 
     Ensures:
-        - returns the RuntimeSettings; `HostConfig` takes four sources: the admission's reserve ratio and floor, the memory
-          settings' notice, respin and window, `kernel host class`, the two pressure settings and the idle clocks
+        - Returns a `RuntimeSettings` with log, host, lifecycle, context, and voice settings.
+        - `HostConfig` combines admission reserve and memory settings with host class, pressure, and idle clocks.
+
+    Raises:
+        - nothing
     """
     host = HostConfig( total_memory_bytes, values[ "kernel host class" ], admission.settings.host_reserve_ratio,
                        admission.settings.host_reserve_floor_bytes, values[ "kernel host pressure ratio" ],
@@ -398,9 +434,15 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
 
 def bind_slice( budget_bytes, run=subprocess.run ):
     """
+    Bound `lupin-personas.slice` at the given byte budget.
+
     Ensures:
-        - runs the command that bounds `lupin-personas.slice` at the budget (host capacity spec, Section 3)
-        - returns True when it succeeded: `kernel.started`'s `slice_bound`
+        - runs the command from `build_slice_command(budget_bytes)` with a 30-second timeout
+        - returns True when the command exits with status 0 (`kernel.started`'s `slice_bound`)
+        - returns False on a non-zero exit, `OSError`, or `subprocess.TimeoutExpired`
+
+    Raises:
+        - nothing
     """
     try:
         return run( build_slice_command( budget_bytes ), capture_output=True, stdin=subprocess.DEVNULL, timeout=30 ).returncode == 0
@@ -410,18 +452,22 @@ def bind_slice( budget_bytes, run=subprocess.run ):
 
 def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep=time.sleep ):
     """
-    The engine account at the start (sign-in and quota spec, Sections 3, 5 and 9): the token file's mode tightened, the
-    credit switches written to match `kernel engine overage`, and the first meter read, which is also the sign-in check.
-    A lapsed sign-in is a condition the kernel manages and never a refusal of the start.
+    Prepare the engine account and run the initial meter poll at startup.
+
+    Tightens token file permissions, applies the overage setting, and checks sign-in via the first poll. A lapsed sign-in is handled by the kernel and does not block startup.
 
     Requires:
-        - state is what `run_start_checks` returned; run, clock and sleep are the meter's process, clock and sleep
+        - `state` is the value returned by `run_start_checks`.
+        - `run`, `clock`, and `sleep` are the meter's process runner, clock, and sleep callables.
 
     Ensures:
-        - sets `state.card_poster`, the kernel's one card writer, and `state.monitor` (the AccountMonitor the meter task polls),
-          whose cards go to that writer: before the serve step they wait on `state.pending_cards`, which the serve step posts
-          (row 216, ruling 12)
-        - returns the records to write, in order, to the kernel's log
+        - sets `state.card_poster` as the kernel's single card writer.
+        - sets `state.monitor` to the `AccountMonitor` polled by the meter task, routing its cards to `state.card_poster`.
+        - queues pre-serve cards in `state.pending_cards` for the serve step to post.
+        - returns the records to write in order to the kernel's log.
+
+    Raises:
+        - nothing
     """
     records = []
     write   = lambda kind, data: records.append( ( kind, data ) )
@@ -437,13 +483,19 @@ def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep
 
 async def write_started( state, home, later_fields, preceding_records=() ):
     """
+    Write preceding records and a durable kernel.started event to the kernel log.
+
     Requires:
-        - state is what `run_start_checks` returned; later_fields are the fields of the later steps
+        - `state` is the result of `run_start_checks`
+        - `later_fields` holds the fields from later startup steps
 
     Ensures:
-        - opens the kernel's log under `<home>/.lupin/kernel/log/`, writes the preceding records (the engine account's), then
-          `kernel.started` (durable), and closes it
-        - returns the fields written
+        - opens the kernel log under `<home>/.lupin/kernel/log/` and closes it after writing
+        - appends each entry in `preceding_records` (such as engine account records) first
+        - appends `kernel.started` durably with the merged startup fields and returns those fields
+
+    Raises:
+        - nothing
     """
     log    = SessionLog( Path( home ) / ".lupin" / "kernel" / "log", None, state.runtime.log_settings )
     fields = { **state.build_started_fields( home ), **later_fields }
@@ -494,13 +546,19 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
 
 def run_service( start=None, entry_points=None ):
     """
+    Start the kernel service in the current user's home directory.
+
     Requires:
-        - start and entry_points are None (the real `main` and `kernel_service.build_entry_points`) or injected (testing)
+        - start is None (uses `main`) or a callable matching `main`.
+        - entry_points is None (uses `build_entry_points`) or a callable returning `(prepare, serve)`.
 
     Ensures:
-        - the kernel starts in the account's own home and, once `kernel.started` is written, serves until it is stopped:
-          `main` with the registry, socket and reattach step and the service loop wired, never the bare start
-        - returns `main`'s exit code
+        - Resolves the account's home directory and builds the `prepare` and `serve` entry points.
+        - Calls `start` with `home`, `prepare`, and `serve` wired to run until stopped.
+        - Returns the exit code from `start`.
+
+    Raises:
+        - nothing
     """
     start        = main if start is None else start
     entry_points = build_entry_points if entry_points is None else entry_points

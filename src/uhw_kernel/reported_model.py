@@ -1,20 +1,11 @@
-"""Which model name a session holds: the one of the engine's first report after a launch, read once (row 153, ruling 1;
-row 155; row 158).
+"""
+Track the engine-reported model name for a session launch.
 
-A later report naming another model does not change the name held, so it does not change the row of the context windows
-table the session reads; the kernel writes one `session.model_changed` record for each other name in a launch and
-narrates nothing. A name in angle brackets (`<synthetic>`) is one an engine writes on messages it composes itself: it is
-no model and is passed over.
+A session holds the first model name an engine reports after launch. Later reports with a different name leave the held name and context window row unchanged. Each new later name emits one `session.model_changed` record and narrates nothing. Names in angle brackets, such as `<synthetic>`, are placeholders and are ignored.
 
-Two names exist for a session's model (row 155). The asked-for name is the manifest's `model:` line, known before the
-launch; it is what `session.spawned` holds as `model_requested` and what every field named `model` holds. The reported
-name is the engine's own, read here; the kernel writes it once for each launch as `session.model_reported` and keeps it
-on the registry row as `reported_model`. An engine's opening frame echoes the asked-for name as the launch spelled it,
-so it is not a report.
+Sessions track two model names: requested and reported. The requested name comes from the manifest's `model:` line, stored as `model_requested` on `session.spawned` and in every `model` field. The reported name comes from the engine, recorded once per launch as `session.model_reported` and stored as `reported_model` on the registry row. An opening frame echoes the requested name and is never a report.
 
-Which of an engine's writings is its report is asked of `is_report`, which is closed on both sides (row 158): an engine
-`REPORT_SOURCES` does not hold, or a source `SOURCES` does not hold, is refused with a ValueError naming the word, so a
-misspelling fails the first test that meets it and never passes every report over in silence. Dependency-free.
+The `is_report` function checks both `REPORT_SOURCES` and `SOURCES`, raising `ValueError` for unknown engines or sources. This module is dependency-free.
 """
 import collections
 import re
@@ -33,7 +24,19 @@ ModelReading.__doc__ = "model: the name held, None from the launch until the fir
 
 
 def normalize_model_name( name ):
-    """Ensures: lowercase; a hyphen for each colon, equals sign or run of spaces (turn-end policy spec, row 57)."""
+    """
+    Return a lowercase model name with separators replaced by hyphens.
+
+    Requires:
+        - `name` is a string.
+
+    Ensures:
+        - Result is stripped of leading and trailing whitespace and lowercased.
+        - Each run of colons, equals signs, or whitespace becomes a single hyphen.
+
+    Raises:
+        - nothing
+    """
     return re.sub( r"[:=\s]+", "-", name.strip().lower() )
 
 
@@ -44,9 +47,21 @@ def is_placeholder_name( name ):
 
 
 def is_report( engine, source ):
-    """Requires: engine is one REPORT_SOURCES holds; source is one of SOURCES, where the model name was read.
-    Ensures: True only for the one source in which that engine gives its own name. An opening frame is never a report.
-    Raises: ValueError naming the word, for an engine or a source outside the two tables."""
+    """
+    Return whether a source is where the engine reports its own model name.
+
+    An opening frame is never a report.
+
+    Requires:
+        - engine is a known engine string.
+        - source is a known source string where the model name was read.
+
+    Ensures:
+        - Returns True only for the single source where that engine gives its own name.
+
+    Raises:
+        - ValueError naming the invalid value when engine or source is unknown.
+    """
     if not isinstance( engine, str ) or engine not in REPORT_SOURCES:
         raise ValueError( f"unknown engine {engine!r}: is_report knows {', '.join( sorted( REPORT_SOURCES ) )}" )
     if not isinstance( source, str ) or source not in SOURCES:
@@ -60,11 +75,24 @@ def begin_launch():
 
 
 def read_report( reading, reported_model ):
-    """Requires: reported_model is the model name one engine report carries, or None when it carries none.
-    Ensures: ( reading, record ). The first name reported is held for the launch and returns one record,
-    ( MODEL_REPORTED, { "model" } ). A later report naming another model leaves the name held as it was and returns one
-    record, ( MODEL_CHANGED, { "from", "to" } ), the first time that name is seen; record is None otherwise. Nothing
-    here is narrated."""
+    """
+    Record a reported model name and emit any resulting model event.
+
+    Nothing here is narrated.
+
+    Requires:
+        - reported_model is a model name from an engine report, or None.
+
+    Ensures:
+        - Returns (reading, record) with the updated reading and optional event record.
+        - Blank, None, or placeholder names leave reading unchanged and return None as the record.
+        - The first valid name is normalized, held for the launch, and returns (MODEL_REPORTED, {"model": name}).
+        - A later unseen name leaves the held model unchanged and returns (MODEL_CHANGED, {"from": held, "to": name}).
+        - Repeated names leave reading unchanged and return None as the record.
+
+    Raises:
+        - nothing
+    """
     if reported_model is None or not reported_model.strip() or is_placeholder_name( reported_model ):
         return reading, None
     name = normalize_model_name( reported_model )

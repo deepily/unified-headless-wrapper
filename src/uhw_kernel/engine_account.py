@@ -1,27 +1,18 @@
 """
-engine_account.py: what the kernel knows about the vendor account a fleet of engines shares.
+Pure model of vendor account quota state and admission decisions for an engine fleet.
 
-Pure: no process, no clock, no file. The Jetski-family adapter supplies four reads (the usage
-meter's JSON, the engine's list of models, a turn's error text, the sign-in probe's exit) and this
-module turns them into facts and decisions. Unknown never refuses.
+This module has no process, clock, or file I/O. It turns four Jetski-family adapter reads
+into account facts and decisions: meter JSON, model list, error text, and sign-in probe
+exit. Unknown state never refuses admission.
 
-Ruled 2026-11-23 (row 21 of "Outstanding actions", under D68, engine sign-in and quota):
-  1   every group the meter reports is a pool, keyed by the meter's name in lower case with underscores;
-      the module holds no table of group names
-  2   a model's pool is found by joining the engine's list of models with the meter's list of each group's
-      models; a model in no group is unknown, admits, and is noted once
-  3   every clock the meter reports for a pool is checked against one floor
-  4   the floor is 0.15
-  5   the reserve is 0.25 of the pool's lowest clock
-  6   a pool's name in words comes from configuration, and is otherwise the meter's name without a trailing "Models"
-  7   the sentence that refuses a spawn always names the clock in words
-  8   a refill six or more days away carries its date (`deferred_wake.format_reset_time`)
-
-The version of 2026-11-11 held three group names and two clock names from the public record of an older
-engine; given the meter of 2026-11-23 it returned nothing, and nothing is unknown, which admits.
-
-Depends on `deferred_wake.py` for the form of a time. `read_pool_names` is not here: `engine_account_settings.load_pool_names`
-replaces it (sign-in and quota spec, amendment of 2026-11-23, rows 124 and 125, ruling 10).
+Every reported meter group becomes a pool keyed by its lower-case underscored name, with no
+hardcoded group table. A model's pool joins the engine model list with each group's model
+list. Unplaced models admit and are noted once. Every clock for a pool is checked against a
+0.15 floor, with a reserve of 0.25 of the lowest clock. Pool display names come from
+configuration or default to the meter name without a trailing "Models". Refusal messages
+name the clock in words, and refills six or more days away include a date via
+`deferred_wake.format_reset_time`. Pool name loading lives in
+`engine_account_settings.load_pool_names`.
 """
 
 import math
@@ -35,8 +26,14 @@ from uhw_kernel.deferred_wake import format_reset_time
 
 def get_pool_key( group_name ):
     """
-    Ensures: the pool's key in records and configuration: the meter's group name in lower case,
-             every run of other characters an underscore ("Third-Party Models" -> "third_party_models")
+    Return the normalized pool key for a meter group name.
+
+    Ensures:
+        - returns the pool key used in records and configuration
+        - lowercases group_name, replaces non-alphanumeric runs with underscores, and strips outer underscores (for example, "Third-Party Models" becomes "third_party_models")
+
+    Raises:
+        - nothing
     """
     return re.sub( r"[^a-z0-9]+", "_", str( group_name ).strip().lower() ).strip( "_" )
 
@@ -44,6 +41,11 @@ def get_pool_key( group_name ):
 
 @dataclass
 class Bucket:
+    """
+    Quota snapshot for one pool and meter window.
+
+    The window field holds the clock string as printed by the meter, such as "20h", "5h", or "weekly". The reset_time field holds the raw string printed by the engine; the kernel parses it at the edge.
+    """
     pool               : str
     window             : str              # the clock, as the meter prints it: "20h", "5h", "weekly"
     remaining_fraction : float
@@ -61,9 +63,18 @@ def is_fraction( value ):
 
 def parse_usage( reply ):
     """
-    Requires: reply is the parsed JSON of `agy -p "/usage" --output-format json`
-    Ensures : returns a list of Bucket, one for every clock of every group the meter reports,
-              empty when the reply is not a usage answer; a clock with no name or no number is skipped
+    Extract usage buckets from a parsed meter reply.
+
+    Requires:
+        - reply is the parsed JSON of `agy -p "/usage" --output-format json`.
+
+    Ensures:
+        - Returns a list of Bucket, one per clock across all reported groups.
+        - Returns an empty list when reply is not a usage answer.
+        - Skips any clock without a non-empty name or a valid fraction.
+
+    Raises:
+        - nothing
     """
     buckets = []
     for group in get_groups( reply ):
@@ -81,8 +92,14 @@ GROUP_MODELS_PATTERN = re.compile( r"^\s*Models within this group:\s*(.+?)\s*$" 
 
 def parse_group_models( reply ):
     """
-    Ensures: a model's display name -> the pool key of the group whose description lists it;
-             a group whose description has another form lists nothing
+    Map model display names to pool keys from group descriptions in the reply.
+
+    Ensures:
+        - Each listed model display name maps to the pool key of its group.
+        - Groups whose descriptions do not match the expected pattern contribute no entries.
+
+    Raises:
+        - nothing
     """
     placed = {}
     for group in get_groups( reply ):
@@ -94,8 +111,17 @@ def parse_group_models( reply ):
 
 def parse_model_list( text ):
     """
-    Requires: text is what `agy models` prints: one model on a line, identifier, a tab, display name
-    Ensures : identifier -> display name; a line with no tab is skipped
+    Parse tab-separated `agy models` output into an identifier-to-name dictionary.
+
+    Requires:
+        - `text` is `agy models` output with one model per line: identifier, tab, display name.
+
+    Ensures:
+        - Returns a dict mapping each stripped identifier to its stripped display name.
+        - Skips lines without a tab or with an empty identifier or display name.
+
+    Raises:
+        - nothing
     """
     models = {}
     for line in ( text or "" ).splitlines():
@@ -123,12 +149,20 @@ def parse_reset_seconds( error_text ):
 
 def classify_error( error_text, response="", saw_new_error_step=True ):
     """
-    Requires: error_text is a result's `error`, an error step's text, or a stderr line
-              response is the result's `response` for the same turn
-              saw_new_error_step is False when the turn's own steps held no error
-    Ensures : returns ( kind, reset_seconds ); kind is one of
-              login_lapsed, quota_exhausted, rate_limited, unavailable, refused_429, stale_error, other
-              only quota_exhausted carries reset_seconds, and only it may block a pool
+    Classify an error message into a kind and optional reset delay.
+
+    Requires:
+        - error_text is a result error, an error step's text, or a stderr line.
+        - response is the result response for the same turn.
+        - saw_new_error_step is False when the turn's own steps held no error.
+
+    Ensures:
+        - Returns a (kind, reset_seconds) tuple.
+        - kind is one of login_lapsed, quota_exhausted, rate_limited, unavailable, refused_429, stale_error, or other.
+        - Only quota_exhausted carries a non-None reset_seconds, and only it may block a pool.
+
+    Raises:
+        - nothing
     """
     text = error_text or ""
     if not text.strip(): return ( "other", None )
@@ -157,7 +191,17 @@ class EngineAccount:
     unplaced_models : set   = field( default_factory=set )  # models found in no group, each noted once
 
     def read_meter( self, reply, model_list_text, now ):
-        """Ensures: the account holds what one read of the meter and of the engine's list of models says."""
+        """
+        Populate the account from one meter reply and the engine's model list.
+
+        Ensures:
+            - `self.buckets` and `self.sampled_at` hold the parsed usage and `now`.
+            - `self.group_names` holds the parsed group names from `reply`.
+            - `self.pool_by_model` maps each listed model to its pool.
+
+        Raises:
+            - nothing
+        """
         self.buckets, self.sampled_at = parse_usage( reply ), now
         self.group_names   = parse_group_names( reply )
         self.pool_by_model = place_models( parse_model_list( model_list_text ), parse_group_models( reply ) )
@@ -173,7 +217,15 @@ class EngineAccount:
         return True
 
     def get_remaining_fraction( self, pool, window ):
-        """Ensures: the fraction left on one clock of a pool, or None when the meter reports no such clock."""
+        """
+        Return the remaining fraction for a pool and window.
+
+        Ensures:
+            - returns the fraction left on the matching clock of the pool, or None when the meter reports no such clock
+
+        Raises:
+            - nothing
+        """
         for bucket in self.buckets:
             if bucket.pool == pool and bucket.window == window: return bucket.remaining_fraction
         return None
@@ -189,15 +241,48 @@ class EngineAccount:
         return until if until is not None and until > now else None
 
     def note_exhaustion( self, pool, reset_seconds, now ):
+        """
+        Record a pool exhaustion cooldown without shortening an existing block.
+
+        Requires:
+            - pool is hashable
+            - reset_seconds and now are numeric values in compatible time units
+
+        Ensures:
+            - self.blocked_until[pool] is set to at least now + reset_seconds
+            - an existing later deadline for pool is preserved
+
+        Raises:
+            - nothing
+        """
         self.blocked_until[ pool ] = max( self.blocked_until.get( pool, 0 ), now + reset_seconds )
 
     def note_refused_429( self, persona_id ):
-        """Ensures: returns True when this is the second in a row for the persona (raise the alert once)"""
+        """
+        Record a refused 429 for a persona and report whether to raise an alert.
+
+        Ensures:
+            - Increments bare_429_count for persona_id by one.
+            - Returns True only on the second consecutive refused 429 so the alert fires once.
+
+        Raises:
+            - nothing
+        """
         count = self.bare_429_count.get( persona_id, 0 ) + 1
         self.bare_429_count[ persona_id ] = count
         return count == 2
 
     def note_good_turn( self, persona_id ):
+        """
+        Clear the bare 429 count for a persona.
+
+        Ensures:
+            - persona_id is absent from self.bare_429_count.
+            - Missing entries are ignored without error.
+
+        Raises:
+            - nothing
+        """
         self.bare_429_count.pop( persona_id, None )
 
 # ---- decisions ---------------------------------------------------------------------------------
@@ -205,9 +290,9 @@ class EngineAccount:
 @dataclass
 class QuotaPolicy:
     """
-    Built from `QuotaSettings` (`config/quota_settings.py`), whose four fields carry these names; the four settings
-    are required and the code holds no second copy (sign-in and quota spec, amendment of 2026-11-23, rows 122 and 22).
-    `sample_max_age` is given `AccountTimings.meter_max_age_seconds`; its default stands.
+    Quota thresholds and reserve rules built from `QuotaSettings`.
+
+    The four required fields match `QuotaSettings` in `config/quota_settings.py`, with no second copy in code. `sample_max_age` is populated from `AccountTimings.meter_max_age_seconds`, and its default stands.
     """
     spawn_floor    : float
     reserve        : float
@@ -217,15 +302,21 @@ class QuotaPolicy:
 
 def check_admission( account, policy, model_id, now, is_wake=False ):
     """
-    Check 5 of admission (after skeleton crew, batch cap, fleet cap, host capacity).
+    Check engine account login and quota admission for a spawn or wake.
 
-    Ensures: returns None to admit, or a refusal dict { check, pool, reason, retry_after_seconds, ... }
-             login lapsed refuses a spawn and a wake alike
-             a model the engine's lists do not place admits (unknown never refuses)
-             a blocked pool refuses a spawn and defers a wake
-             a low meter refuses a spawn only, when any clock of the pool is under the one floor,
-             and names the clock with the least left; a wake is never refused for a low meter
-             a missing or stale meter admits
+    Runs after skeleton crew, batch cap, fleet cap, and host capacity checks.
+
+    Ensures:
+        - Returns None to admit, or a refusal dict with check, reason, and retry_after_seconds.
+        - A lapsed login refuses both spawns and wakes.
+        - A model not placed in any pool is admitted.
+        - A blocked pool refuses spawns and defers wakes with retry_after_seconds set.
+        - A missing or stale meter sample is admitted.
+        - A low meter refuses spawns when any pool bucket is below spawn_floor, naming the lowest bucket.
+        - A wake is never refused for a low meter.
+
+    Raises:
+        - nothing
     """
     if account.login == "lapsed":
         return { "check": "engine_login", "reason": "login_lapsed", "retry_after_seconds": None }
@@ -245,13 +336,17 @@ def check_admission( account, policy, model_id, now, is_wake=False ):
 
 def gate_turn( account, policy, role, model_id, now ):
     """
-    Whether a persona may start a new turn now.
+    Decide whether a persona may start a new turn now.
 
-    Ensures: returns ( decision, reason ); decision is "start", "defer" or "would_defer"
-             a blocked pool or a lapsed login defers every role
-             when the pool's lowest clock is under the reserve only reserved roles start;
-             in observe mode the rest start too and the kernel logs would_defer
-             a model the engine's lists do not place starts
+    Ensures:
+        - Returns (decision, reason), where decision is "start", "defer", or "would_defer".
+        - A lapsed login or blocked pool defers every role.
+        - A model outside the engine's lists starts immediately.
+        - When the pool's lowest clock is under the reserve, only reserved roles start.
+        - In observe mode, non-reserved roles return "would_defer" so they still start.
+
+    Raises:
+        - nothing
     """
     if account.login == "lapsed": return ( "defer", "login_lapsed" )
     pool = account.find_pool( model_id )
@@ -270,8 +365,14 @@ HOUR_WORDS = ( "one", "two", "three", "four", "five", "six", "seven", "eight", "
 
 def name_clock( window ):
     """
-    Ensures: the clock in words: "20h" -> "twenty-hour", "5h" -> "five-hour" (whole hours from 1 to 24),
-             "weekly" as it is, and a label this rule does not know as the meter prints it ("36h")
+    Format a clock window label as words when it is a whole-hour count from 1 to 24.
+
+    Ensures:
+        - Converts whole hours from 1 to 24 (such as "5h" or "20h") to hyphenated words ("five-hour", "twenty-hour").
+        - Returns any other label unchanged, such as "weekly" or "36h".
+
+    Raises:
+        - nothing
     """
     match = re.fullmatch( r"(\d+)h", window )
     if match and 1 <= int( match.group( 1 ) ) <= len( HOUR_WORDS ): return f"{HOUR_WORDS[ int( match.group( 1 ) ) - 1 ]}-hour"
@@ -279,8 +380,15 @@ def name_clock( window ):
 
 def get_pool_name( pool, group_name, pool_names ):
     """
-    Ensures: the vendor or family name a sentence says before "token buffet": the configured name,
-             else the meter's name for the group without a trailing "Models", else the key with spaces
+    Return the vendor or family name used before "token buffet".
+
+    Ensures:
+        - returns the configured name from `pool_names` when present
+        - otherwise returns `group_name` stripped of any trailing "Models" when non-empty
+        - otherwise returns `pool` with underscores replaced by spaces
+
+    Raises:
+        - nothing
     """
     if pool_names.get( pool ): return pool_names[ pool ]
     if group_name and group_name.strip(): return re.sub( r"\s+Models$", "", group_name.strip() )
@@ -288,8 +396,19 @@ def get_pool_name( pool, group_name, pool_names ):
 
 def build_refusal_sentence( pool_name, window, remaining_fraction, floor, reset_time, now ):
     """
-    Requires: reset_time is a datetime in `app timezone` or None; now is the present time in the same zone
-    Ensures : the one sentence a refused spawn carries; the percentage left is rounded down, so it never reads as the floor
+    Build the refusal sentence carried by a refused spawn.
+
+    Requires:
+        - `reset_time` is a datetime in `app timezone` or None.
+        - `now` is the present time in the same timezone.
+
+    Ensures:
+        - Returns the one sentence a refused spawn carries.
+        - Rounds the remaining percentage down so it never reads as the floor.
+        - Appends the refill time when `reset_time` is not None.
+
+    Raises:
+        - nothing
     """
     left     = math.floor( remaining_fraction * 100 + 1e-9 )
     sentence = f"the {pool_name} token buffet has {left}% of its {name_clock( window )} allowance left, under the {floor * 100:g}% floor"

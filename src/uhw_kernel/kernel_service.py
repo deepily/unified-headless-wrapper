@@ -1,15 +1,9 @@
 """
-The kernel's serving half (kernel lifecycle spec, Section 5, steps 3 and 5 to 9; Section 3, the reattach plan).
+Prepare and run the kernel's serving lifecycle and control API.
 
-`prepare_service` runs before `kernel.started` is written and gathers what that record's later fields hold: the registry loaded
-(a schema newer than the kernel's is a refusal), the one-kernel-per-host check on the socket (a live kernel is a refusal, a dead
-file is removed), the descriptor store read, and the reattach plan applied. `serve_kernel` runs after it: the control API on the
-socket (mode 0600), `READY=1`, the watchdog task, the meter task, and the two stops (SIGTERM, and SIGUSR1 for a restart).
+`prepare_service` runs before `kernel.started` is written. It loads the registry, claims the socket, reads the descriptor store, and applies the reattach plan. A newer registry schema or a live kernel on the socket causes a refusal; a dead socket file is removed. `serve_kernel` runs next, serving the control API on the mode 0600 socket and emitting `READY=1`. It runs the watchdog and meter tasks and handles SIGTERM and SIGUSR1 for restarts.
 
-Engines are started, delivered to, dismissed, re-spun and adopted by `persona_host.PersonaHost`; serving adopts each row the plan marks
-`reattach` once the socket is up. Not here (later rows): one WebSocket per persona to Lupin, the job table.
-
-Nothing from lupin is imported. The standard library, uvicorn and this package only.
+`persona_host.PersonaHost` manages engines, and serving adopts each `reattach` row once the socket is up. This module imports nothing from lupin, using only the standard library, uvicorn, and this package.
 """
 
 import asyncio
@@ -47,7 +41,11 @@ class ServiceRefused( Exception ):
 
 @dataclass
 class ServiceContext:
-    """What `prepare_service` hands `serve_kernel`: the registry, the socket path and the figures of `kernel.started`."""
+    """
+    Context handed from `prepare_service` to `serve_kernel`.
+
+    Holds the registry, socket path, and figures of `kernel.started`.
+    """
     registry       : object
     socket_path    : str
     log_directory  : str
@@ -64,11 +62,17 @@ def get_kernel_directory( home ):
 
 def probe_kernel( path, timeout=PROBE_SECONDS ):
     """
+    Probe a kernel Unix socket with `GET /health` and return its process ID.
+
     Requires:
         - path is the socket file of a kernel
+
     Ensures:
-        - returns the process id a live kernel on the socket answers `GET /health` with (0 when it answers without one)
-        - returns None when nothing answers: the file is a dead one
+        - returns the process ID from the live kernel response, or 0 if absent or invalid
+        - returns None when the socket does not answer
+
+    Raises:
+        - nothing
     """
     try:
         with socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ) as connection:
@@ -87,12 +91,14 @@ def probe_kernel( path, timeout=PROBE_SECONDS ):
 
 def claim_socket( path, probe=probe_kernel ):
     """
-    One kernel per host (Section 5, step 2).
+    Ensure only one kernel claims the socket path, removing any stale socket file.
 
     Ensures:
-        - an absent file is nothing to do; a file nothing answers on is removed
+        - an absent path is left untouched
+        - a stale socket file with no answering kernel is removed
+
     Raises:
-        - ServiceRefused naming the other kernel's process when one answers
+        - ServiceRefused when another kernel answers on the path, naming its process if known
     """
     if not os.path.exists( path ): return
     other = probe( path )
@@ -104,9 +110,14 @@ def claim_socket( path, probe=probe_kernel ):
 
 def read_previous_run( log_directory ):
     """
+    Return the newest kernel.stopping record from the log directory.
+
     Ensures:
-        - returns { stopped_at, reason } from the newest `kernel.stopping` record in the kernel's log, or None when the log holds none
-          (a first start, or a stop that left no record)
+        - returns a dict with `stopped_at` and `reason` from the newest `kernel.stopping` record
+        - returns None when no record exists, such as on a first start or an unrecorded stop
+
+    Raises:
+        - nothing
     """
     for segment in sorted( Path( log_directory ).glob( "*.jsonl" ), reverse=True ):
         found = None
@@ -132,16 +143,19 @@ def is_process_alive( process_id ):
 
 def apply_start_plan( registry, store, alive=is_process_alive ):
     """
-    Section 5, step 6: the reattach plan applied.
+    Apply the reattach plan to inherited descriptors and registry rows.
 
     Requires:
-        - registry is loaded; store is a DescriptorStore
+        - registry is loaded and store is a DescriptorStore.
 
     Ensures:
-        - every non-closed row the plan marks `resume_pending` that had a process is set `process_id: None`, `resume_reason: kernel_restart`;
-          stray descriptors are closed; a row marked `reattach` is left as it is for `serve_kernel` to adopt (a failed adoption makes it
-          `resume_pending` there)
-        - returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ] }
+        - Rows marked `resume_pending` with a process get `process_id: None` and `resume_reason: kernel_restart`.
+        - Stray descriptors are closed.
+        - Rows marked `reattach` stay unchanged for `serve_kernel` to adopt; failed adoption marks them `resume_pending` there.
+        - Returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ] }.
+
+    Raises:
+        - nothing
     """
     inherited       = store.read_inherited()
     plan, stray     = plan_reattach( registry.list_rows(), inherited, alive )
@@ -160,16 +174,21 @@ def apply_start_plan( registry, store, alive=is_process_alive ):
 
 def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive ):
     """
-    Section 5, steps 3, 5 (the claim) and 6.
+    Load the registry, claim the socket, and apply the start plan.
 
     Requires:
-        - state is what `run_start_checks` returned; home is the kernel account's home
+        - state is the result of run_start_checks.
+        - home is the kernel account's home directory.
+
     Ensures:
-        - returns the ServiceContext; its `later_fields` are `previous_run`, `reattached`, `resume_pending`, `crash_looping` and
-          `schema_migrated_from`, the counts being what the plan found
+        - Returns a ServiceContext with the loaded registry, socket path, and start plan.
+        - later_fields holds previous_run, reattached, resume_pending, crash_looping, and schema_migrated_from.
+        - Counts in later_fields reflect what the start plan found.
+
     Raises:
-        - ServiceRefused for a registry the kernel cannot read or migrate, a live kernel on the socket, or a missing or unknown
-          `app timezone` (checked first, before anything on disk is touched)
+        - ServiceRefused when app timezone is missing or unknown, checked before touching disk.
+        - ServiceRefused when the registry cannot be read or migrated.
+        - ServiceRefused when a live kernel already holds the socket.
     """
     try:
         zone = get_zone( state.pairs )
@@ -197,8 +216,13 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
 
 def build_services( state, fields, context, write_kernel_record, host, state_name="starting" ):
     """
+    Build the KernelServices backing the control API.
+
     Ensures:
-        - returns the KernelServices the control API is built from, its engine work done by `host` (a `PersonaHost`)
+        - returns a KernelServices whose engine operations delegate to `host` (a `PersonaHost`)
+
+    Raises:
+        - nothing
     """
     figures = lambda: { "kernel": { "version": fields[ "version" ], "process_id": os.getpid(), "started_at": context.started_at,
                                     "settings_sha256": state.settings_sha256, "settings_changed_since_start": False,
@@ -218,7 +242,16 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
 
 
 async def ping_watchdog( store, stop ):
-    """Ensures: `WATCHDOG=1` goes to systemd at half the watchdog interval until stop is set; nothing when the unit sets no watchdog."""
+    """
+    Send watchdog keepalives to systemd until stop is set.
+
+    Ensures:
+        - Sends `WATCHDOG=1` via `store.sender` at half the `WATCHDOG_USEC` interval until `stop` is set.
+        - Returns immediately without sending when `WATCHDOG_USEC` is unset or non-positive.
+
+    Raises:
+        - ValueError when `WATCHDOG_USEC` is not an integer.
+    """
     microseconds = int( os.environ.get( "WATCHDOG_USEC", "0" ) or 0 )
     if microseconds <= 0: return
     while not stop.is_set():
@@ -228,23 +261,29 @@ async def ping_watchdog( store, stop ):
 
 async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
     """
-    Section 5, steps 5, 9 and the stops of Section 4.
+    Serve the kernel control API until a stop signal or server failure.
 
     Requires:
-        - state, fields and context are those of the start; `notify_ready`, when given, replaces the `READY=1` datagram (a test); `host` is
-          the PersonaHost, built here from the start's own figures when not given (a test passes one on fakes)
-        - `state.card_poster` is the kernel's one card writer (`card_poster.CardPoster`); sender_timeout_seconds is the shared sender's
-          time limit for the cards and the replies, None while planning has not named its setting (the plan's "Lupin's side", row 5)
+        - `state`, `fields`, and `context` hold the initialized kernel startup state.
+        - `notify_ready`, when given, replaces the default `READY=1` datagram notification.
+        - `host`, when given, replaces the `PersonaHost` built from startup state.
+        - `state.card_poster` is the kernel's `CardPoster` instance.
+        - `sender_timeout_seconds` is the shared sender timeout, or `None` to defer posting.
+
     Ensures:
-        - as the serve step begins, the cards queued before it (`state.pending_cards`) are posted once and every later card goes
-          straight to the post (row 216, ruling 12); with sender_timeout_seconds None nothing posts and the cards stay queued
-        - the posts under way are awaited before the kernel's log is closed, and each card still queued then writes one
-          `advice.undelivered`
-        - the API is on the socket at mode 0600 and the state is `ready` before `READY=1` is sent
-        - an API server that ends on its own writes `kernel.stopping { reason: crashed }`, flushes the registry, removes the socket and raises
-          its error (or a RuntimeError), so the process exits 1 and the unit restarts it
-        - SIGTERM writes `kernel.stopping { reason: stop }` and `kernel.stopped`, SIGUSR1 `kernel.stopping { reason: restart }`; both
-          flush the registry, remove the socket file and return; the engines are not touched
+        - When `sender_timeout_seconds` is set, queued cards post once and later cards post immediately.
+        - When `sender_timeout_seconds` is `None`, no cards post and queued cards stay queued.
+        - The API socket has mode `0600` and state `ready` before `READY=1` is sent.
+        - In-flight card posts finish before the log closes.
+        - Each card still queued at shutdown logs one `advice.undelivered` entry.
+        - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
+        - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
+        - Every shutdown path flushes the registry and removes the socket file.
+        - Returns `"stop"` or `"restart"` after a signal-driven shutdown.
+
+    Raises:
+        - `Exception` when the control API server exits on its own with an error.
+        - `RuntimeError` when the control API server exits on its own without an error.
     """
     log = SessionLog( context.log_directory, None, state.runtime.log_settings )
     await log.start()
@@ -306,18 +345,49 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
 
 def build_entry_points( home ):
     """
+    Build the prepare and serve entry points for the kernel service.
+
     Ensures:
-        - returns ( prepare, serve ) for `main`: prepare( state, home ) -> the later fields of `kernel.started`; serve( state, fields )
-          runs the kernel until a stop, every post bounded by `kernel lupin post timeout seconds` (row 222), which the start read
-          with the other kernel settings (`kernel_settings.read_kernel_settings`). A ServiceRefused from prepare is `main`'s exit 78.
+        - returns a `(prepare, serve)` pair for `main`.
+        - `prepare(state, home_directory)` prepares the service and returns the later fields of `kernel.started`.
+        - `serve(state, fields)` runs the kernel until it stops.
+        - each post is bounded by `kernel lupin post timeout seconds`, read via `kernel_settings.read_kernel_settings`.
+        - a `ServiceRefused` from `prepare` maps to exit code 78 in `main`.
+
+    Raises:
+        - nothing
     """
     held = {}
 
     def prepare( state, home_directory ):
+        """
+        Prepare the service context, store it in held, and return its later fields.
+
+        Ensures:
+            - `held["context"]` holds the context returned by `prepare_service`.
+            - Returns the `later_fields` attribute of the stored context.
+
+        Raises:
+            - nothing
+        """
         held[ "context" ] = prepare_service( state, home_directory )
         return held[ "context" ].later_fields
 
     def serve( state, fields ):
+        """
+        Run the kernel service on a new asyncio event loop.
+
+        Requires:
+            - `held` contains a `"context"` entry.
+            - `state.values` contains the configured post timeout.
+
+        Ensures:
+            - `serve_kernel` executes to completion with the held context, home, and sender timeout.
+
+        Raises:
+            - `KeyError` when `held` lacks `"context"` or `state.values` lacks the timeout.
+            - Any exception propagated from `serve_kernel` or `asyncio.run`.
+        """
         asyncio.run( serve_kernel( state, fields, held[ "context" ], home, sender_timeout_seconds=state.values[ POST_TIMEOUT ] ) )
 
     return prepare, serve

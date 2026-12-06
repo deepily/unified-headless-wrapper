@@ -1,24 +1,13 @@
-"""Where lupin's checkout is on this host, and which of its settings files the kernel reads: two variables, read
-by the kernel before it builds its settings reader.
+"""
+Read and validate lupin's root and launch variables before loading settings.
 
-Ruled 2026-11-29 (row 150, ruling 7): the setting `kernel lupin root` is withdrawn. The root is stated once, by
-the variable every part of lupin already reads (`cosa.utils.util.get_project_root`), which the kernel's service
-unit sets. The reader finds lupin's two settings files under it; a persona's documents (io/tmp, io/write-ups) and
-the tool server's interpreter and import path come from the same value.
-
-Ruled 2026-11-29 (row 154): the root is taken as the variable holds it, since the reader's own answer for the
-root is the variable as held; a value the reader could not use is refused here. The launch variable, lupin's own,
-is read here first, so a start without it, or with one word of its three (an unquoted line of a service unit), is
-refused in the kernel's words and not in a `KeyError`.
-
-Ruled 2026-11-29 (row 157): a word with nothing after its `=` is refused in a reason of its own, since the word
-is on the line and the cure is not the cure for a missing one (lupin's preflight keeps the two apart for the same
-reason). The block's name, as lupin's settings file writes it, goes into the kernel's start record.
-
-Lupin's own function answers `/var/lupin` when the root's variable is unset, which is right inside lupin's
-container and wrong for a kernel on a host. The kernel refuses to start instead, so that answer is never reached.
-
-Dependency-free but for the error every kernel setting is refused with.
+The kernel reads `LUPIN_ROOT` and `LUPIN_CONFIG_MGR_CLI_ARGS` at startup, before
+constructing its settings reader. `LUPIN_ROOT` locates lupin's checkout, settings
+files, persona documents, and the tool server's interpreter and import path. Unset
+or invalid values raise `ConfigurationError` immediately instead of falling back
+to lupin's `/var/lupin` container default. Launch words are validated as held so
+missing or empty assignments report clear errors before the reader runs. This
+module depends only on `ConfigurationError`.
 """
 import os
 
@@ -31,11 +20,19 @@ UNIT_LINES      = { ROOT_VARIABLE: f"Environment={ROOT_VARIABLE}=…", LAUNCH_VA
 
 def read_lupin_root( environment, is_folder=os.path.isdir ):
     """
-    Requires: environment maps variable names to their values (`os.environ` at the kernel's start)
-    Ensures : the full path of lupin's checkout, as the variable holds it, without a closing slash
-    Raises  : ConfigurationError, its key the variable's name, when the variable is unset, blank, not a full
-              path, or names no folder. No space is dropped: a space before the value makes it no full path, a
-              space after it no folder, as it would for lupin's own reader
+    Read and validate the lupin checkout root path from the environment.
+
+    Leading and trailing spaces are kept to match lupin's own reader. A leading space fails the absolute path check, and a trailing space fails the folder check.
+
+    Requires:
+        - environment maps variable names to their values, such as os.environ at kernel start.
+
+    Ensures:
+        - Returns the absolute path to lupin's checkout without a trailing slash, or "/" for root.
+
+    Raises:
+        - ConfigurationError with the variable name as its key when the variable is unset or blank.
+        - ConfigurationError when the value is not an absolute path or does not name an existing folder.
     """
     if ROOT_VARIABLE not in environment:
         raise ConfigurationError( ROOT_VARIABLE, "missing: the variable is required" )
@@ -50,12 +47,21 @@ def read_lupin_root( environment, is_folder=os.path.isdir ):
 
 def read_launch_words( environment ):
     """
-    Requires: environment maps variable names to their values
-    Ensures : the launch variable's three words by name, each as held (`config_block_id` still with `+` for its
-              space). Words beyond the three are lupin's overrides and are left to the reader
-    Raises  : ConfigurationError, its key the variable's name, when the variable is unset, blank, lacks one of
-              its three words, or holds one with nothing after its `=`. A missing word is reported before an
-              empty one. No file and no block is looked at: the reader refuses those, by path and by name
+    Read the three required words from the launch environment variable.
+
+    Extra words are lupin's overrides and are left to the reader. No file or block is inspected here.
+
+    Requires:
+        - `environment` maps variable names to their values.
+
+    Ensures:
+        - Returns the launch variable's three words by name, each as held.
+        - Preserves `+` for spaces in `config_block_id`.
+
+    Raises:
+        - `ConfigurationError` keyed by the variable's name when unset or blank.
+        - `ConfigurationError` when any required word is missing or empty after `=`.
+        - Reports a missing word before an empty one.
     """
     if LAUNCH_VARIABLE not in environment:
         raise ConfigurationError( LAUNCH_VARIABLE, "missing: the variable is required" )
@@ -74,13 +80,35 @@ def read_launch_words( environment ):
 
 def get_settings_block( words ):
     """
-    Requires: words is what `read_launch_words` returned
-    Ensures : the block's name as lupin's settings file writes it (`Lupin: Testing`), for `kernel.started`'s
-              field `settings_block`. The reader decodes the plus sign the same way
+    Decode the lupin settings block name from launch words.
+
+    The decoded name matches lupin's settings file format, such as `Lupin: Testing`, for the `kernel.started` field `settings_block`. The reader decodes the plus sign the same way.
+
+    Requires:
+        - `words` is the mapping returned by `read_launch_words`.
+
+    Ensures:
+        - Returns `words["config_block_id"]` with every `+` replaced by a space.
+
+    Raises:
+        - nothing
     """
     return words[ "config_block_id" ].replace( "+", " " )
 
 def build_launch_refusal_text( error ):
-    """Ensures: what the operator reads at a refused start. A variable has no splainer line, so the sentence says
-    where the variable is set instead, in the form the unit's line takes."""
+    """
+    Build the operator message shown when kernel launch is refused.
+
+    A variable has no splainer line, so the message names where it is set instead.
+    It formats the location as the service unit line or the shell.
+
+    Requires:
+        - `error` has `key` and `reason` attributes, with `error.key` in `UNIT_LINES`.
+
+    Ensures:
+        - Returns a two-line string with the key, reason, and where to set the variable.
+
+    Raises:
+        - KeyError when `error.key` is not in `UNIT_LINES`.
+    """
     return f"{error.key}: {error.reason}\nSet it where the kernel is launched: the service unit's `{UNIT_LINES[ error.key ]}` line, or the shell."

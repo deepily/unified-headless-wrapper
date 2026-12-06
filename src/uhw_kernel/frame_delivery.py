@@ -1,18 +1,11 @@
-"""What the kernel does with a frame that arrives on a persona's socket, and the receipt of an answer (Phase 1 spec, Section 9
-"Inbound"; the amendments for rows 182, 212 and 217; stage 2 plan, Section E).
+"""
+Deliver inbound persona socket frames and acknowledge received answers.
 
-  deliver_frame                  the one function the socket hands every frame to: filter, route, write once, run as a turn
-  build_message_from_frame       a frame taken, as the keyword arguments of `InboundMessage`
-  build_receipt_sender           the session's `send_receipt`: acknowledges each answer to Lupin after the ledger write
+`deliver_frame` filters, routes, and delivers each frame as a turn. `build_message_from_frame` converts an accepted frame into `InboundMessage` keyword arguments. `build_receipt_sender` builds the callback that acknowledges answers to Lupin after the ledger write.
 
-A frame passed over (`socket_frames.read_frame_kind` says None) writes nothing, begins no turn and adds nothing to the ledger. An
-`action` or a `dm_grade` is taken by the filter and has no use yet (broadcasts and grades are phase 5 and 6's): it too writes nothing
-and begins no turn. A persona's socket takes only frames whose `job_id` is that persona's own, so a frame for another persona is
-passed over here, where the listener's `accepted_ids` check stood. A live answer names no asker (Lupin writes none into it) and
-is taken on the socket it arrived on; one that does name an asker must name this persona (row 239, ruling 2).
+Frames rejected by `socket_frames.read_frame_kind` write nothing, start no turn, and skip the ledger. `action` and `dm_grade` frames also write nothing and start no turn. Each persona's socket only accepts frames matching its own `job_id`. A live answer with no asker is accepted on its arrival socket; one naming an asker must match this persona.
 
-Nothing here imports from lupin. Never raises: a failure is told on standard error and the frame is lost to the live path only; the
-next connect's catch-up pulls what the ledger does not hold.
+Nothing here imports from `lupin`. Delivery never raises; errors log to standard error and the next connect's catch-up recovers missed ledger entries.
 """
 import sys
 
@@ -38,13 +31,18 @@ def read_frame_text( value ):
 
 def read_answer_data( event_data ):
     """
+    Extract the answer fields dictionary from an answer event frame.
+
     Requires:
-        - event_data is the frame of the answer event: `{ "type": "notification_responded", "data": {…}, "job_id"?: … }`, with the
-          fields in `data` or, as the running listener also reads them, at the top
+        - event_data is a dictionary representing an answer event frame.
+        - Answer fields live under the `data` key or at the top level.
 
     Ensures:
-        - returns the dictionary of the answer's fields: `data` when it is a dictionary, else the frame itself; the asker's
-          `job_id` is read from `data` and then from the top, as lupin's listener does
+        - Returns a shallow copy of `data` when it is a dictionary, else a copy of `event_data`.
+        - Copies a string `job_id` from the top level when `data` lacks one.
+
+    Raises:
+        - nothing
     """
     inner = event_data.get( "data" ) if isinstance( event_data, dict ) else None
     data  = dict( inner ) if isinstance( inner, dict ) else dict( event_data )
@@ -54,19 +52,24 @@ def read_answer_data( event_data ):
 
 def build_message_from_frame( kind, event_data, persona_id, now, zone ):
     """
+    Build keyword arguments for an InboundMessage from a live socket frame.
+
     Requires:
-        - kind is what `read_frame_kind` returned for the frame: `message` or `answer` (the others have no message)
-        - persona_id is the persona whose socket the frame arrived on
-        - zone is the application's ZoneInfo: a time of Lupin's with no offset is local time there
+        - `kind` is `message` or `answer`, as returned by `read_frame_kind`.
+        - `persona_id` identifies the persona whose socket received the frame.
+        - `zone` is the application `ZoneInfo` used to interpret offset-naive timestamps from Lupin.
 
     Ensures:
-        - returns the keyword arguments of `InboundMessage`, or None when the frame has nothing to write: no id, or a blank text,
-          or an answer `socket_admission.takes_live_answer` passes over (one that names another asker; one that names none is
-          taken, the socket it arrived on being the evidence: row 239, ruling 2)
-        - `message` of a peer (`direction` `ai_to_ai`): kind `dm`, the sender's name and identifier, message and thread; any other
-          `message`: kind `voice` on channel `web`, urgent for priority `urgent` or a text that begins `!`, the text verbatim
-        - `answer`: kind `answer`, the notification's id and the answer; the question's text is not in the live frame and is
-          written as `UNSENT_QUESTION`; `received_at` is Lupin's own time for the answer when the frame carries one
+        - returns keyword arguments for `InboundMessage`, or `None` when the frame carries nothing to write.
+        - returns `None` when the id is missing, the text is blank, or `takes_live_answer` rejects the answer.
+        - `takes_live_answer` rejects answers naming another asker, while accepting answers that name none.
+        - `message` frames with `direction` `ai_to_ai` produce kind `dm` with sender, message, and thread fields.
+        - other `message` frames produce kind `voice` on `web`, marked urgent for urgent priority or a `!` prefix.
+        - `answer` frames produce kind `answer` with `question` set to `UNSENT_QUESTION`.
+        - for `answer` frames, `received_at` uses the frame timestamp when present, falling back to `now`.
+
+    Raises:
+        - nothing
     """
     if kind == "answer":
         data = read_answer_data( event_data )
@@ -99,16 +102,22 @@ def build_message_from_frame( kind, event_data, persona_id, now, zone ):
 
 async def deliver_frame( host, persona_id, event_type, event_data ):
     """
+    Deliver one parsed socket frame to a persona if the filter accepts it.
+
     Requires:
-        - host is the `PersonaHost`: its `registry`, `clock` and `deliver( row, message )`
-        - persona_id is the persona whose socket read the frame; event_type is the frame's `type`; event_data the frame, parsed
+        - `host` is the `PersonaHost` with `registry`, `clock`, `get_zone`, and `deliver( row, message )`.
+        - `persona_id` is the persona whose socket read the frame.
+        - `event_type` is the frame's `type` and `event_data` is the parsed frame.
 
     Ensures:
-        - a frame the filter passes over writes nothing, begins no turn and adds nothing to the ledger; returns None
-        - an `action` or a `dm_grade` is taken and has no use yet: nothing is written; returns its word
-        - a message or an answer for the persona is handed to `host.deliver` once (the inbox drops an id the ledger has seen), where
-          it is written to the inbox and runs as a turn, the reply posted as any reply is; returns its word (`message`, `answer`)
-        - never raises: a failure is told on standard error by its type alone (a frame's text may be in the message) and None is returned
+        - Returns `None` without writing, starting a turn, or updating the ledger when filtered out.
+        - Returns the kind word without writing for `action` or `dm_grade` frames.
+        - Hands a `message` or `answer` frame to `host.deliver` and returns its kind word.
+        - `host.deliver` writes the frame to the inbox (dropping seen IDs) and runs a turn.
+        - Logs only the exception type to standard error on failure and returns `None`.
+
+    Raises:
+        - nothing
     """
     try:
         kind = read_frame_kind( event_type, event_data, [ persona_id ] ) if isinstance( persona_id, str ) else None
@@ -126,16 +135,36 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
 
 def build_receipt_sender( lupin_url, key, timeout_seconds, send=send_request_in_thread ):
     """
+    Build a coroutine that sends Lupin acknowledgements for answer messages.
+
     Requires:
-        - lupin_url is `kernel lupin url`; key the fleet key; timeout_seconds the shared sender's time limit
-        - send is `lupin_sender.send_request_in_thread` or a stand-in of its shape, taking `body=`
+        - lupin_url is the kernel Lupin URL, key is the fleet key, and timeout_seconds is the sender time limit.
+        - send matches `lupin_sender.send_request_in_thread` and accepts `body=`.
 
     Ensures:
-        - returns `send_receipt( messages )`, a coroutine function the session awaits after the ledger write and the log's sync
-          (row 212, ruling 5): one acknowledgement to Lupin for each message of kind `answer`, in order, and nothing for any other kind
-        - a failed acknowledgement writes nothing, raises nothing and is not tried again: the ledger stops the duplicate
+        - returns `send_receipt( messages )`, a coroutine the session awaits after the ledger write and log sync.
+        - sends one acknowledgement to Lupin for each `answer` message in order, skipping all other kinds.
+        - a failed acknowledgement logs to stderr, raises nothing, and is not retried because the ledger prevents duplicates.
+
+    Raises:
+        - nothing
     """
     async def send_receipt( messages ):
+        """
+        Send an acknowledgement request for each answer message.
+
+        Non-answer messages are skipped. Failures are logged to stderr and do not stop remaining messages.
+
+        Requires:
+            - messages is an iterable of message objects with a kind attribute and, for answers, a notification_id attribute.
+
+        Ensures:
+            - One POST acknowledgement request is attempted per answer message.
+            - Any exception during a request is caught and its type name is printed to stderr.
+
+        Raises:
+            - nothing
+        """
         for message in messages:
             if message.kind != "answer": continue
             try:

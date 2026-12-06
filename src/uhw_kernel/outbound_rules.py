@@ -1,9 +1,7 @@
 """
-Row 216 (2026-12-02): the small rules ruled before phase 4's outbound part. Standard library only.
+Outbound rules for console levels, document startup checks, and test VM restarts.
 
-Copied from the Phase 1 spec's amendment of 2026-12-02 (row 216), "Reference implementation", with only
-the layout brought under the house style. The console levels feed `log/mapper.py` (rulings 10 and 11);
-`resolve_documents` is the documents start check (ruling 14); the restart rules serve the test VM (rulings 2 and 3).
+Uses the standard library only. The console levels feed `log/mapper.py`. `resolve_documents` runs the documents startup check, and the restart rules serve the test VM.
 """
 
 ALERT  = "alert"
@@ -20,12 +18,17 @@ MAXIMUM_RERUNS     = 1
 
 def get_level_of_voice_posted( data ):
     """
+    Return the level for a `voice.posted` record based on its HTTP status.
+
     Requires:
-        - data is the `voice.posted` record's data, a dict
+        - `data` is a dict holding the `voice.posted` record's data.
 
     Ensures:
-        - returns INFO when Lupin answered the post (`http_status` a whole number from 200 to 299)
-        - returns NOTICE for a post that failed: no answer, or an answer outside 200 to 299
+        - returns the info level when Lupin answered the post (`http_status` is an int from 200 to 299, excluding bools).
+        - returns the notice level when the post failed (no answer, or an answer outside 200 to 299).
+
+    Raises:
+        - nothing
     """
     status   = data.get( "http_status" )
     answered = isinstance( status, int ) and not isinstance( status, bool ) and 200 <= status <= 299
@@ -34,19 +37,22 @@ def get_level_of_voice_posted( data ):
 
 def resolve_documents( word, check_folders ):
     """
+    Resolve the outbound documents mode from the configured word and folder check.
+
     Requires:
         - word is the value of `kernel voice out documents`
-        - check_folders is called with nothing and returns True when both documents folders exist and can be written to
+        - check_folders takes no arguments and returns True when both documents folders exist and are writable
 
     Ensures:
-        - returns { "mode": "write" | "off", "refused": bool, "reason": None | UPLOAD_UNAVAILABLE | FOLDERS_UNWRITABLE }
-        - `off` and `upload` never call check_folders; `upload` runs `off` with a reason, until Lupin's upload door exists
-        - `write` on folders that cannot be written to is refused: the kernel does not start
-        - `auto` on such folders runs `off` with a reason
-        - a reason that is not None is written once at the start, as one record
+        - returns a dict with keys `mode` ("write" or "off"), `refused` (bool), and `reason` (None, UPLOAD_UNAVAILABLE, or FOLDERS_UNWRITABLE)
+        - `off` and `upload` never call check_folders
+        - `upload` returns `off` with UPLOAD_UNAVAILABLE until Lupin's upload door exists
+        - `write` on unwritable folders is refused, so the kernel does not start
+        - `auto` on unwritable folders returns `off` with FOLDERS_UNWRITABLE
+        - a non-None reason is written once at the start as one record
 
     Raises:
-        - ValueError for a word outside DOCUMENT_WORDS
+        - ValueError when word is outside DOCUMENT_WORDS
     """
     if word not in DOCUMENT_WORDS: raise ValueError( f"kernel voice out documents is one of {', '.join( DOCUMENT_WORDS )}" )
     if word == "off":    return { "mode": "off", "refused": False, "reason": None }

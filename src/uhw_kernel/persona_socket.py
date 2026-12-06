@@ -1,22 +1,12 @@
 """
-persona_socket.py: a persona's one WebSocket to Lupin, and the set of them the persona host holds (the plan of stage 2, Section E,
-E1 and E4; the Phase 1 spec's amendments for rows 217, 210 and 212).
+WebSocket client for each persona's Lupin connection and the host's socket collection.
 
-One `PersonaSocket` for each persona, all tasks of the kernel's one event loop: the listener name Lupin routes a persona's
-messages to is `lupin_compat.LISTENER_PREFIX` and the persona's id. It is lupin's listener class, copied, with the kernel's sign-in:
-
-  at each connect   the sign-in (`socket_sign_in`) through the shared sender; one `SignInGate` for every socket; a refusal closes the
-                    gate, writes `socket.sign_in_refused` and posts one card to the human
-  reconnect         the copied class's schedule, for ever; `socket.connected` at each accepted connect (`attempt`, `down_seconds`),
-                    `socket.dropped` when a connection that was accepted ends (`reason`, `held_seconds`)
-  catch-up          from the connect hook, as a task beside the receive loop, ended when the socket drops: the owed answers
-                    (paged, the persona's own taken), the direct messages (asked for once), each request retried on
-                    `get_retry_wait` until it answers, one `socket.catch_up_failed` for each failure, then `Inbox.catch_up`
-                    and one `socket.caught_up`
-  every frame       handed to `deliver( persona_id, event_type, event_data )`, whose failure is caught and written as one word
-
-`PersonaSockets` holds them: `start` for a row the host adopts at serve and for a spawn once it is ready, `end` at a dismissal,
-`close` at the kernel's stop. No record, line or card holds an address, a password, a token or a message's content.
+Each persona runs one `PersonaSocket` on the kernel's event loop, using `lupin_compat.LISTENER_PREFIX` plus its ID as the listener name.
+Connections sign in through a shared `SignInGate`, log `socket.connected` and `socket.dropped`, and run a background catch-up task for answers and direct messages.
+A sign-in refusal closes the gate, writes `socket.sign_in_refused`, and posts an alert card to the human.
+Incoming frames are passed to `deliver`, and handler failures are caught and logged without stopping the socket.
+`PersonaSockets` starts sockets for adopted or spawned personas, ends them on dismissal, and closes them at shutdown.
+No record, log line, or card ever contains an address, password, token, or message content.
 """
 import asyncio
 import contextlib
@@ -40,20 +30,13 @@ REFUSED_WORD = "sign_in_refused"          # the word of the refusal's card, as `
 @dataclass
 class SocketCollaborators:
     """
-    What every persona's socket is given, once, by the persona host.
+    Collaborators passed once to each persona socket by the persona host.
 
-    url, key              `kernel lupin url` and the fleet key; the key goes in a header and into no sentence
-    timeout_seconds       `kernel lupin post timeout seconds`: bounds every request, the sign-in included
-    section               `kernel lupin sign in section`, named in the refusal's card
-    read_credentials()    `socket_sign_in.read_sign_in` on the file as it is now: ( ( address, password ), None ) or ( None, sentence )
-    gate                  the kernel's one `SignInGate`
-    write_record( persona_id, kind, data )   one record to the persona's log
-    post_card( card, *, persona_id, level, word )   one card to the human
-    get_inbox( persona_id )   the persona's `Inbox` as it is now, or None when it has no session
-    deliver( persona_id, event_type, event_data )   awaitable: the frame's hand-off (`PersonaHost.deliver_frame`)
-    deliver_pulled( persona_id, message )   awaitable: a caught-up message through the host's own delivery, as a live one goes (María, 2026-12-04)
-    send                  awaitable( address, headers, method, timeout_seconds, body=None ) -> ( status, reply ); the shared sender's
-    clock                 a monotonic clock: `time.monotonic()`; sleep awaitable( seconds ); both for tests
+    `url` and `key` hold the Lupin URL and fleet key, which is sent only in headers.
+    `timeout_seconds` bounds every request, including sign-in, and `section` names the sign-in section for refusal cards.
+    `read_credentials`, `gate`, `write_record`, `post_card`, and `get_inbox` connect the socket to sign-in, logging, cards, and inbox state.
+    `deliver` and `deliver_pulled` are awaitables that hand live frames and caught-up messages to host delivery.
+    `send`, `clock`, and `sleep` default to the shared sender, `time.monotonic`, and `asyncio.sleep`, and can be overridden in tests.
     """
     url              : str
     key              : str = field( repr=False )                # the fleet key: never in a repr, a traceback or an assertion's explanation
@@ -73,11 +56,29 @@ class SocketCollaborators:
 
 
 class PersonaSocket( BaseWebSocketListener ):
-    """One persona's socket. Requires: voice_name is the persona's voice name, or None for a persona with no voice."""
+    """
+    Manage one persona's WebSocket connection, event delivery, and catch-up.
+
+    Pass the persona's voice name as voice_name, or None when the persona has no voice.
+    """
 
     LOG_PREFIX = "[Socket]"
 
     def __init__( self, persona_id, voice_name, collaborators ):
+        """
+        Initialize the persona socket and configure its base listener.
+
+        Requires:
+            - `collaborators` provides `url`, `read_credentials`, `gate`, `sleep`, and `connect`.
+
+        Ensures:
+            - Stores `persona_id`, `voice_name`, and `collaborators` on the instance.
+            - Resets connection counters, timestamps, and catch-up state to their initial values.
+            - Passes `LISTENER_PREFIX + persona_id`, `SUBSCRIBED_EVENTS`, and `collaborators.connect` when set to `super().__init__`.
+
+        Raises:
+            - nothing
+        """
         self.persona_id    = persona_id
         self.voice_name    = voice_name
         self.collab        = collaborators
@@ -93,19 +94,47 @@ class PersonaSocket( BaseWebSocketListener ):
     # ---------------------------------------------------------------- the copied class's seams
 
     async def send_sign_in( self, address, body ):
-        """Ensures: one POST with a JSON body through the shared sender, bounded by the post timeout; ( status, reply ), never raising."""
+        """
+        Send a sign-in JSON POST through the shared sender.
+
+        Ensures:
+            - Sends one POST request with a JSON body, bounded by the post timeout.
+            - Returns a (status, reply) pair.
+
+        Raises:
+            - nothing
+        """
         headers = { KEY_HEADER: self.collab.key, "Content-Type": "application/json" }
         return await self.collab.send( address, headers, "POST", self.collab.timeout_seconds, body=body )
 
     def write_socket_record( self, kind, **fields ):
-        """Ensures: the record of a socket's life, its fields checked, goes to this persona's log; a failure to write it is not raised."""
+        """
+        Build and write a socket lifecycle record to this persona's log.
+
+        Ensures:
+            - Validates fields via `build_socket_record` and writes the record to `self.collab`.
+            - Logs any write or validation error instead of propagating it.
+
+        Raises:
+            - nothing
+        """
         try:
             self.collab.write_record( self.persona_id, kind, build_socket_record( kind, **fields ) )
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: cannot write {kind}: {type( problem ).__name__}" )
 
     async def _handle_sign_in_refusal( self, http_status ):
-        """Ensures: one `socket.sign_in_refused` and one card to the human (priority high, type alert); the card holds no address."""
+        """
+        Record a sign-in refusal and alert the human.
+
+        Ensures:
+            - Writes one `socket.sign_in_refused` record with the HTTP status.
+            - Posts one high-priority alert card to the human without an address.
+            - Logs the error type if posting the card fails.
+
+        Raises:
+            - nothing
+        """
         self.write_socket_record( "socket.sign_in_refused", http_status=http_status )
         try:
             self.collab.post_card( build_human_card( ALERT, build_refusal_card( self.collab.section, http_status ) ),
@@ -114,7 +143,16 @@ class PersonaSocket( BaseWebSocketListener ):
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: cannot post the refusal's card: {type( problem ).__name__}" )
 
     async def handle_event( self, event_type, event_data ):
-        """Ensures: the frame goes to `deliver`; anything it raises is logged as its class's name and the socket carries on."""
+        """
+        Forward an event frame to `self.collab.deliver` and log any raised exception.
+
+        Ensures:
+            - The event is passed to `self.collab.deliver` with `self.persona_id`.
+            - Any raised exception is logged by its class name without stopping the socket.
+
+        Raises:
+            - nothing
+        """
         try:
             await self.collab.deliver( self.persona_id, event_type, event_data )
         except Exception as problem:
@@ -124,10 +162,17 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def _connect_and_listen( self ):
         """
+        Connect and listen via the parent class, recording drop telemetry on exit.
+
         Ensures:
-            - what the copied class does, then, whichever way the connection ends: its catch-up is ended, and when the connection had
-              been accepted and the socket was not stopped, `socket.dropped` is written with `reason` (the exception's class name,
-              or `closed`) and `held_seconds`
+            - Calls `self.end_catch_up()` when the connection ends for any reason.
+            - Clears `self.connected_at` if a connection had been accepted.
+            - Writes a `socket.dropped` record with `reason` and `held_seconds` if accepted and still running.
+            - Uses the exception class name (or `closed`) as `reason`.
+
+        Raises:
+            - `asyncio.CancelledError` when the task is cancelled.
+            - `Exception` when the parent connection loop fails.
         """
         reason = "closed"
         try:
@@ -147,7 +192,17 @@ class PersonaSocket( BaseWebSocketListener ):
                     self.write_socket_record( "socket.dropped", reason=reason, held_seconds=round( held, 1 ) )
 
     async def _on_connected( self ):
-        """Ensures: `socket.connected` is written, and the catch-up begins as a task beside the receive loop."""
+        """
+        Record a new connection and start the catch-up task.
+
+        Ensures:
+            - `self.connects` is incremented, `self.connected_at` is updated, and `self.dropped_at` is cleared.
+            - A `socket.connected` record is written with the attempt count and downtime.
+            - `self.catch_up_task` starts `self.run_catch_up()` beside the receive loop.
+
+        Raises:
+            - nothing
+        """
         now                = self.collab.clock()
         down               = None if self.dropped_at is None else round( now - self.dropped_at, 1 )
         self.connects     += 1
@@ -158,9 +213,21 @@ class PersonaSocket( BaseWebSocketListener ):
 
     def resume_catch_up( self ):
         """
-        Requires: called on the kernel's event loop, once the persona has a session again
-        Ensures : when this connect's catch-up was skipped for want of a session and the socket is connected, the catch-up is run
-                  now, as a task; True when it was started. A persona woken after the kernel's start is thus caught up once
+        Start a deferred catch-up task once the persona has a session again.
+
+        A persona woken after the kernel starts is caught up once.
+
+        Requires:
+            - Called on the kernel's event loop.
+            - The persona has an active session again.
+
+        Ensures:
+            - Schedules `run_catch_up` as a task if catch-up is owed and the socket is connected.
+            - Clears `catch_up_owed` and returns True when the task is started.
+            - Returns False if no catch-up is owed, the socket is disconnected, or a task is running.
+
+        Raises:
+            - nothing
         """
         if not self.catch_up_owed or self.connected_at is None: return False
         if self.catch_up_task is not None and not self.catch_up_task.done(): return False
@@ -177,13 +244,18 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def run_catch_up( self ):
         """
+        Pull and deliver missed answers and direct messages for this persona.
+
         Ensures:
-            - the answers owed to this persona's voice name are fetched a page at a time and its own taken; the direct messages are asked
-              for once unless the ledger holds no cursor; the two requests run together, each retried until it answers
-            - each caught-up message goes through the host's delivery as a live one does (it wakes an idle persona, or queues behind a busy
-              turn; the ledger stops a duplicate), the answers first; then one `socket.caught_up { answers, direct_messages, queued, cut }`
-              where `queued` counts the messages that were new
-            - a fault outside the requests is logged by its class's name and ends the catch-up; nothing is raised
+            - If no inbox exists, sets `catch_up_owed`, records `socket.catch_up_failed`, and returns.
+            - Answers and direct messages are fetched concurrently, with each request retried until it answers.
+            - Seeds the ledger direct-message cursor when it is absent.
+            - Caught-up messages are delivered through host delivery, answers first, deduplicated by the ledger.
+            - Records one `socket.caught_up` event with counts of answers, direct messages, new queued messages, and cut status.
+            - Non-cancellation exceptions are logged by class name and end the catch-up.
+
+        Raises:
+            - asyncio.CancelledError when the task is cancelled.
         """
         try:
             inbox = self.collab.get_inbox( self.persona_id )
@@ -203,10 +275,16 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def deliver_caught_up( self, inbox, messages ):
         """
+        Deliver unseen caught-up messages via the collaborator and return how many were new.
+
         Ensures:
-            - each message the inbox has not seen and does not hold is handed to `deliver_pulled`; one that fails is logged by its class's
-              name and the rest still go
-            - returns how many were new
+            - Each message not seen or held by `inbox` is handed to `deliver_pulled`.
+            - A delivery failure is logged by exception class name without stopping remaining messages.
+            - Duplicate messages are recorded as `inbox.duplicate` with failures suppressed.
+            - Returns the count of new messages.
+
+        Raises:
+            - nothing
         """
         new = 0
         for message in messages:
@@ -222,13 +300,20 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def ask( self, pull, build_request, read ):
         """
+        Send a GET request and retry with jittered backoff until it succeeds.
+
         Requires:
-            - pull is `answers` or `direct_messages`; build_request() returns ( address, headers ); read( status, reply ) returns the
-              result or None for a request that failed
+            - `pull` is `answers` or `direct_messages`.
+            - `build_request()` returns `(address, headers)`.
+            - `read(status, reply)` returns the result, or `None` when the request failed.
 
         Ensures:
-            - the request is sent until it answers; each failure writes one `socket.catch_up_failed` and waits `get_retry_wait`,
-              shortened at random by up to half as the copied class's waits are
+            - Repeats the request until `read` returns a non-`None` result.
+            - Each failed attempt writes one `socket.catch_up_failed` record.
+            - Each failed attempt sleeps for `get_retry_wait(attempt)`, randomly shortened by up to `RECONNECT_JITTER_FRACTION`.
+
+        Raises:
+            - nothing
         """
         attempt = 0
         while True:
@@ -242,9 +327,16 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def pull_answers( self, inbox ):
         """
+        Fetch the persona's own answers as `InboundMessage` items.
+
         Ensures:
-            - the persona's own answers as `InboundMessage`s; a persona with no voice name asks nothing; a page that is full is followed
-              by the page after its last item's time, until a short page; an item that cannot be read is left
+            - returns the persona's own answers as `InboundMessage` instances
+            - returns an empty list without querying when the persona has no voice name
+            - follows full pages using the next cursor until a short page or repeated cursor
+            - skips any item that cannot be read
+
+        Raises:
+            - nothing
         """
         if not self.voice_name: return []
         taken, since = [], inbox.ledger.answers_cursor
@@ -263,9 +355,15 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def pull_direct_messages( self, inbox ):
         """
+        Fetch direct messages for the persona since the inbox cursor.
+
         Ensures:
-            - returns ( the persona's direct messages as `InboundMessage`s, cut ), asked for once; with no ledger cursor nothing is
-              asked ( [], False ), since `Inbox.catch_up` seeds the cursor
+            - queries once and returns `(messages, cut)` with `InboundMessage` items
+            - returns `([], False)` without querying when the cursor is `None`, since `Inbox.catch_up` seeds it
+            - skips malformed items that fail message construction
+
+        Raises:
+            - nothing
         """
         since = inbox.ledger.dm_cursor
         if since is None: return [], False
@@ -284,6 +382,16 @@ class PersonaSockets:
     """The sockets of one kernel, one for each persona, held by the persona host."""
 
     def __init__( self, collaborators ):
+        """
+        Initialize the instance with collaborators and an empty socket map.
+
+        Ensures:
+            - `self.collaborators` holds the provided `collaborators`.
+            - `self.sockets` is an empty dict mapping `persona_id` to `(PersonaSocket, task)` tuples.
+
+        Raises:
+            - nothing
+        """
         self.collaborators = collaborators
         self.sockets       = {}             # persona_id -> ( PersonaSocket, its task )
 
@@ -293,8 +401,17 @@ class PersonaSockets:
 
     def start( self, persona_id, voice_name ):
         """
-        Requires: called on the kernel's event loop
-        Ensures : the persona's socket runs as a task, for ever, until `end`; True when it was started, False when it was held already
+        Start a persona's socket as a background task on the event loop.
+
+        Requires:
+            - Called on the kernel's event loop.
+
+        Ensures:
+            - The persona's socket runs as a task until `end` is called.
+            - Returns True when started, or False when already held.
+
+        Raises:
+            - nothing
         """
         if persona_id in self.sockets: return False
         socket = PersonaSocket( persona_id, voice_name, self.collaborators )
@@ -302,12 +419,31 @@ class PersonaSockets:
         return True
 
     def resume_catch_up( self, persona_id ):
-        """Ensures: the persona's socket, if held, runs a catch-up it skipped for want of a session (`PersonaSocket.resume_catch_up`); True when one started."""
+        """
+        Resume a skipped catch-up on the held socket for a persona.
+
+        Ensures:
+            - If a socket is held for `persona_id`, calls `PersonaSocket.resume_catch_up` to run a catch-up skipped for want of a session.
+            - Returns True when a catch-up started, and False otherwise.
+
+        Raises:
+            - nothing
+        """
         held = self.sockets.get( persona_id )
         return held is not None and held[ 0 ].resume_catch_up()
 
     async def end( self, persona_id ):
-        """Ensures: the persona's socket is closed and its task ended; True when it was held. Raises nothing."""
+        """
+        Close the persona's socket and end its task.
+
+        Ensures:
+            - The persona's socket is stopped and its catch-up is ended.
+            - The persona's task is cancelled and awaited.
+            - Returns True when the persona was held, and False otherwise.
+
+        Raises:
+            - nothing
+        """
         held = self.sockets.pop( persona_id, None )
         if held is None: return False
         socket, task = held

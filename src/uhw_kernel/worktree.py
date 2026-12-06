@@ -1,11 +1,11 @@
-"""One private working tree for each persona, outside every repository (fleet spec, Section 6; D59 part 3).
+"""
+Manage one private git working tree per persona outside every repository.
 
-It replaces lupin's `cosa/utils/seat_worktree.py` (`provision_seat_worktree`) and `scripts/provision-seat-worktree.sh`, which the
-fleet spec puts on the deletion list. The tree is `<worktree_root>/<repository>/<persona_id>`, made detached at the main
-checkout's `HEAD` and locked `lupin-persona:<persona_id>`. It outlives the process: a re-spin, a hibernation and an engine change
-keep it; only a dismissal touches it. Runs before provisioning. Standard library only; the main checkout's working tree is never touched.
-
-Reference code of the fleet spec's Section 6, copied and renamed: `_git` is `run_git`.
+Each tree lives at `<worktree_root>/<repository>/<persona_id>`, detached at the main
+checkout's `HEAD` and locked as `lupin-persona:<persona_id>`. The tree outlives the
+process across re-spins, hibernation, and engine changes; only dismissal removes it.
+This module runs before provisioning, uses the standard library only, and never modifies
+the main checkout's working tree.
 """
 import os
 import re
@@ -22,12 +22,31 @@ LEVEL_ALERT        = "alert"
 
 
 def run_git( directory, *arguments ):
-    """Ensures: the finished `git -C <directory> <arguments>` with its text output captured; never raises for a failing command."""
+    """
+    Run git in the given directory and return the completed process.
+
+    Ensures:
+        - Returns the completed process for `git -C <directory> <arguments>` with text output captured.
+        - Does not raise on a non-zero exit status.
+
+    Raises:
+        - nothing
+    """
     return subprocess.run( [ "git", "-C", str( directory ), *arguments ], capture_output=True, text=True )
 
 
 def remove_empty_folders( folder, stop ):
-    """Ensures: `folder` and each parent below `stop` is removed while it is empty; nothing else is touched."""
+    """
+    Remove `folder` and its empty parent directories below `stop`.
+
+    Ensures:
+        - `folder` and each empty parent below `stop` is removed.
+        - Stops at the first non-empty or unremovable directory.
+        - `stop` and directories outside `stop` are not touched.
+
+    Raises:
+        - nothing
+    """
     folder, stop = Path( folder ), Path( stop )
     while folder != stop and stop in folder.parents:
         try:    folder.rmdir()
@@ -37,20 +56,24 @@ def remove_empty_folders( folder, stop ):
 
 def create_worktree( main, worktree_root, persona_id, setup=() ):
     """
+    Create or reuse a locked git worktree for a persona and run its setup commands.
+
     Requires:
-        - main is a git main checkout (a Path); worktree_root is a full path (a Path), `~` already expanded
-        - persona_id is eight hex digits (the persona's id)
-        - setup is a sequence of shell commands, the project's `worktree_setup:` (they run in the tree)
+        - `main` is a Path to a git main checkout; `worktree_root` is an expanded Path.
+        - `persona_id` is an eight-digit hex string.
+        - `setup` is a sequence of shell commands to run in the worktree.
 
     Ensures:
-        - returns `{ path, status: created | reused | refused, reason?, base_commit?, setup: [ { command, exit_code } ] }`
-        - never raises; the main checkout's working tree is untouched
-        - created: the tree is `<worktree_root>/<repository>/<persona_id>`, detached at the main checkout's `HEAD` and locked
-          `lupin-persona:<persona_id>`; its `base_commit` is that `HEAD`
-        - reused: a tree already listed for this repository at that path is kept and locked again (already locked is no failure)
-        - refused: a path that exists and is no tree of this repository, a failed `git worktree add`, or an id that is not
-          eight hex digits; a refused tree leaves nothing behind, not even a folder this call made
-        - each setup step's exit code is recorded; a failing step does not fail the tree (the caller writes it at alert)
+        - Returns a dict with `path`, `status` (`created`, `reused`, or `refused`), `setup`, and optional `reason` and `base_commit`.
+        - Leaves the main checkout's working tree untouched.
+        - On `created`, detaches `<worktree_root>/<repository>/<persona_id>` at main's `HEAD`, locks it as `lupin-persona:<persona_id>`, and sets `base_commit` to that `HEAD`.
+        - On `reused`, keeps an existing worktree of this repository at that path and locks it again.
+        - Refuses on an invalid `persona_id`, an occupied non-worktree path, or a failed `git worktree add`.
+        - On `refused`, leaves nothing behind, including folders created during this call.
+        - Records each setup command's exit code as `{command, exit_code}` without failing the worktree on nonzero exits.
+
+    Raises:
+        - nothing
     """
     main, worktree_root = Path( main ), Path( worktree_root )
     if not PERSONA_ID_PATTERN.match( str( persona_id ) ):
@@ -89,5 +112,17 @@ def find_record_level( result ):
 
 
 def build_record_fields( result ):
-    """Ensures: the fields of `provision.worktree`: `{ path, status, base_commit, setup }`, the commit None for a refused tree."""
+    """
+    Build the field dict for a `provision.worktree` record.
+
+    Requires:
+        - `result` is a mapping containing `path`, `status`, and `setup`.
+
+    Ensures:
+        - Returns a dict with keys `path`, `status`, `base_commit`, and `setup`.
+        - Sets `base_commit` to `None` when absent, such as for a refused tree.
+
+    Raises:
+        - KeyError when `result` lacks `path`, `status`, or `setup`.
+    """
     return { "path": result[ "path" ], "status": result[ "status" ], "base_commit": result.get( "base_commit" ), "setup": result[ "setup" ] }

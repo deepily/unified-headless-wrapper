@@ -1,21 +1,12 @@
 """
-lupin_sender.py: the shared sender (D7 of the plan of stage 2, phase 4, Section D; the plan's Stages 1 and 2 of that section).
+Send single HTTP GET or POST requests to Lupin and return status-reply pairs.
 
-One function sends one HTTP request to Lupin: a POST with no body (the reply's post, D1, and the card's post, D4) or a GET (the
-inbound catch-up's two fetchers, E4), with the fleet key in the `X-API-Key` header and a time limit. It never raises. What it
-gives back is the pair that `reply_post.read_answer` and `card_post.is_posted` read:
-
-    any HTTP answer, from 200 to 299 or not       ( status, reply )   the status of a non-2xx and its body read from `HTTPError`
-    an answer whose body is not JSON              ( status, None )
-    no answer: refused, too slow, cut mid-read    ( None, None )
-
-`reply` is the answer's body read as JSON. The model is `lupin_client.read_approver_accounts` (an injected `open_url`, a time
-limit, each failure mapped), except that this sender keeps the status and the body of a non-2xx answer, so that Card-2's 404 and
-`voice.posted`'s `http_status` survive. `send_request_in_thread` awaits the same function off the event loop
-(`asyncio.to_thread`), so that a post waiting on its time limit does not freeze every persona's session in the kernel's one process.
-
-The time limit's setting is for planning to name (the plan's "Lupin's side", row 5); until it is named, each caller passes
-`timeout_seconds`. Nothing from lupin is imported. The key is sent and never written into a sentence.
+`send_request` sends one request with `X-API-Key` and a caller-supplied timeout.
+It returns `(status, reply)` for any HTTP response, including non-2xx
+`HTTPError` bodies parsed as JSON. Non-JSON bodies yield `(status, None)`, and
+network or timeout errors yield `(None, None)`. `send_request_in_thread` runs
+`send_request` via `asyncio.to_thread` to keep the event loop responsive. This
+module imports nothing from Lupin and never logs the API key.
 """
 
 import asyncio
@@ -32,29 +23,23 @@ NO_ANSWER      = ( None, None )
 
 def send_request( address, headers, method, timeout_seconds, open_url=urllib.request.urlopen, body=None ):
     """
-    Send one request to Lupin and give back its status and its reply, never raising.
+    Send one HTTP request to Lupin and return its status and parsed JSON reply.
 
     Requires:
-        - address is the full address with its query string, as `card_post.build_card_request` or
-          `reply_post.build_reply_request` returned it (or a fetcher's GET address)
-        - headers is the dict those functions returned beside the address; it holds `X-API-Key`
-        - method is `GET` or `POST`; timeout_seconds is a positive number
-        - open_url is a function( request, timeout ) -> response, for tests
-        - body is None, or a JSON-serializable object sent as the request's JSON body with a POST: only the acknowledgement of an
-          answer carries one (row 212, ruling 5), and its headers say `Content-Type: application/json`
+        - address is the full URL with its query string.
+        - headers is a dict containing `X-API-Key`.
+        - method is `GET` or `POST`, and timeout_seconds is a positive number.
+        - open_url is a callable taking (request, timeout) and returning a response.
+        - body is None or a JSON-serializable object for POST requests. When set, headers include `Content-Type: application/json`.
 
     Ensures:
-        - sends one request, with the body when one is given, and never sends it again
-        - returns ( status, reply ) for any HTTP answer, from 200 to 299 or not: for a non-2xx, the status and the body are those
-          of the `urllib.error.HTTPError`; reply is the body read as JSON, or None when it cannot be read or is not JSON
-        - returns ( None, None ) when no answer came: the connection refused or not made, no answer within timeout_seconds, the
-          connection reset or cut while the answer was read, or a broken answer (a bad status line)
-        - raises nothing
+        - sends the request once without retrying.
+        - returns (status, reply) for any HTTP response, including non-2xx errors from `urllib.error.HTTPError`.
+        - reply is the decoded JSON body, or None if unreadable or not valid JSON.
+        - returns (None, None) on network errors, timeouts, connection resets, or malformed responses.
 
     Raises:
-        - ValueError, before anything is sent, for a method that is neither GET nor POST, headers without `X-API-Key`, or a body
-          with a GET
-          (a caller's mistake, not a failure of the post)
+        - ValueError before sending if method is not `GET` or `POST`, headers lacks `X-API-Key`, or body is given with `GET`.
     """
     if method not in SENDER_METHODS:
         raise ValueError( f"the shared sender sends {' or '.join( SENDER_METHODS )}, not {method!r}" )

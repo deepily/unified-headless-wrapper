@@ -1,13 +1,12 @@
-"""A launch the engine refuses, a launch that stays silent, a turn that goes quiet, a launch not yet measured.
+"""
+Classify engine launch outcomes, quiet turns, and unmeasured launches.
 
-Rows 156 and 163 of "Outstanding actions", ruled 2026-11-29. Pure functions; the session task calls them.
-The lines to a manager are not built here: `manager_advice.py` builds a new persona's and the quiet turn's, and
-`deferred_wake.py` an existing persona's (row 163, ruling 5). Depends on `deferred_wake.py` for the two reasons.
-
-What was measured (AGY 1.5.20, test VM, 2026-11-29): a launch under a model name the engine does not list writes no
-opening frame, writes one `result` frame with `status: ERROR` and the reason in `error`, repeats the reason on
-standard error, and ends by itself in under a second with exit code 1. A launch under a listed name writes its
-opening frame in under a second, before any input. Every launch writes a warning line to standard error first.
+The session task calls these pure functions. Manager messages are built in
+`manager_advice.py` for new personas and quiet turns, and in `deferred_wake.py` for
+existing personas. Depends on `deferred_wake.py` for the two failure reasons. An
+unlisted model writes no opening frame, emits an error `result` frame, repeats it on
+standard error, and exits with code 1. A listed model writes its opening frame before
+any input. Every launch writes a warning line to standard error first.
 """
 from uhw_kernel.deferred_wake import ENGINE_REFUSED, ENGINE_SILENT     # the reason on `spawn: { status: failed }` and on `session.resume_deferred`
 
@@ -28,14 +27,23 @@ ERROR_PREFIX   = "error: "
 
 def decide_launch_outcome( saw_opening_frame, exited, seconds_since_launch, opening_seconds ):
     """
-    Requires: saw_opening_frame is True once the engine's opening frame (`init`) has been read;
-              exited is True once the process has ended; opening_seconds is `kernel launch opening seconds`;
-              the launch is not yet decided (`is_decided`): the first answer that is not WAITING stands, and the
-              question is not asked of that launch again
-    Ensures:  STARTED once the opening frame has arrived, whatever follows;
-              REFUSED when the process ended without one, whatever else it wrote (a `result` frame included);
-              SILENT when the clock has run out with the process alive and no opening frame;
-              WAITING otherwise
+    Decide the launch outcome for an undecided engine launch.
+
+    Requires:
+        - `saw_opening_frame` is True once the engine's opening `init` frame has been read.
+        - `exited` is True once the process has ended.
+        - `opening_seconds` is the kernel launch opening timeout in seconds.
+        - The launch is not yet decided (`is_decided`).
+        - The first non-waiting outcome stands, and the launch is not checked again.
+
+    Ensures:
+        - Returns the started outcome once the opening frame arrives, whatever follows.
+        - Returns the refused outcome when the process ends without an opening frame, even after a `result` frame.
+        - Returns the silent outcome when the timeout expires with the process alive and no opening frame.
+        - Returns the waiting outcome otherwise.
+
+    Raises:
+        - nothing
     """
     if saw_opening_frame: return STARTED
     if exited: return REFUSED
@@ -45,9 +53,15 @@ def decide_launch_outcome( saw_opening_frame, exited, seconds_since_launch, open
 
 def is_decided( outcome ):
     """
-    Ensures: True for STARTED, REFUSED and SILENT. A decided launch keeps its outcome: asked again after the kernel
-             has ended a silent process, `decide_launch_outcome` would answer REFUSED, so it is not asked again
-    Raises:  ValueError for a word that is no outcome
+    Return whether a launch outcome is decided.
+
+    A decided launch keeps its outcome. Calling `decide_launch_outcome` again after the kernel ends a silent process would return a refused outcome. Decided launches are therefore not asked again.
+
+    Ensures:
+        - Returns True for started, refused, and silent outcomes, and False for waiting.
+
+    Raises:
+        - ValueError when `outcome` is not a known launch outcome.
     """
     if outcome not in OUTCOMES: raise ValueError( f"outcome is {', '.join( OUTCOMES[ :-1 ] )} or {OUTCOMES[ -1 ]}, not {outcome!r}" )
     return outcome != WAITING
@@ -55,13 +69,21 @@ def is_decided( outcome ):
 
 def read_engine_sentence( result_error, standard_error_lines ):
     """
-    Requires: result_error is the `error` of the `result` frame the engine wrote, or None;
-              standard_error_lines are the lines of text the engine wrote to standard error, oldest first
-    Ensures:  the engine's reason as one line: the result's `error` when it is text and not blank (an `error` that
-              is not text is passed over); else the first line of standard error that opens `error: `, in either
-              case, without that word; else the last line of standard error that is not blank; else NO_SENTENCE.
-              Whitespace runs become one space; a double quote becomes a single one, since the sentence is quoted;
-              cut at SENTENCE_LIMIT characters, the last three then dots
+    Extract a single-line reason from an engine result error or standard error.
+
+    Requires:
+        - `result_error` is the `error` field from the engine's `result` frame, or `None`.
+        - `standard_error_lines` holds the engine's standard error lines, oldest first.
+
+    Ensures:
+        - Returns `result_error` when it is non-blank text, ignoring non-string values.
+        - Otherwise returns the first line starting with `error: ` (case-insensitive), without that prefix.
+        - Otherwise returns the last non-blank standard error line, or `NO_SENTENCE` if none exists.
+        - Collapses whitespace runs to single spaces and replaces double quotes with single quotes.
+        - Truncates results longer than `SENTENCE_LIMIT` characters, replacing the last three with `...`.
+
+    Raises:
+        - nothing
     """
     sentence = result_error.strip() if isinstance( result_error, str ) else ""
     if not sentence:
@@ -75,14 +97,37 @@ def read_engine_sentence( result_error, standard_error_lines ):
 
 
 def get_reason( outcome ):
-    """Ensures: the reason the registry row and the record carry, which is also the cause `deferred_wake.py` words."""
+    """
+    Map a launch outcome to its engine reason string.
+
+    The returned reason is carried by the registry row, the record, and the deferred-wake cause.
+
+    Requires:
+        - `outcome` is `REFUSED` or `SILENT`.
+
+    Ensures:
+        - returns `ENGINE_REFUSED` for `REFUSED` and `ENGINE_SILENT` for `SILENT`.
+
+    Raises:
+        - ValueError when `outcome` is neither `REFUSED` nor `SILENT`.
+    """
     if outcome == REFUSED: return ENGINE_REFUSED
     if outcome == SILENT:  return ENGINE_SILENT
     raise ValueError( f"outcome is {REFUSED} or {SILENT}, not {outcome!r}" )
 
 
 def is_retried( outcome ):
-    """Ensures: False for both. The kernel launches again only once the session's `allow_launch()` has been called."""
+    """
+    Return whether a launch outcome is retried.
+
+    The kernel launches again only after the session's `allow_launch()` is called.
+
+    Ensures:
+        - False for both outcomes
+
+    Raises:
+        - nothing
+    """
     get_reason( outcome )
     return False
 
@@ -95,12 +140,21 @@ def is_counted_as_crash( outcome ):
 
 def is_quiet_turn( busy, has_open_call, seconds_since_last_frame, held_turn_seconds, already_advised ):
     """
-    Requires: busy is True in state `busy` only (never `awaiting_human`); has_open_call is True while a tool call
-              is open, which the held-turn watch as first written covers; seconds_since_last_frame counts from the
-              newest frame of any kind, or from the turn's start when the turn has had none
-    Ensures:  True when the turn is busy, no tool call is open, nothing has come from the engine for
-              `kernel watch held turn seconds`, and this turn has not been advised on. The advisory then states
-              seconds_since_last_frame (`manager_advice.build_quiet_turn_advice`), and the record carries it as `age_seconds`
+    Return whether a busy turn has gone quiet long enough to advise.
+
+    When this returns True, `manager_advice.build_quiet_turn_advice` reports `seconds_since_last_frame`, and the record stores it as `age_seconds`.
+
+    Requires:
+        - `busy` is True only in state `busy`, never in `awaiting_human`.
+        - `has_open_call` is True while a tool call is open.
+        - `seconds_since_last_frame` counts from the newest frame, or from turn start if none arrived.
+
+    Ensures:
+        - Returns True when busy, no tool call is open, `seconds_since_last_frame` reaches `held_turn_seconds`, and `already_advised` is False.
+        - Returns False otherwise.
+
+    Raises:
+        - nothing
     """
     if not busy or has_open_call or already_advised: return False
     return seconds_since_last_frame >= held_turn_seconds
@@ -108,8 +162,17 @@ def is_quiet_turn( busy, has_open_call, seconds_since_last_frame, held_turn_seco
 
 def is_unmeasured( turn_ended, usage_arrived, reported_model, already_recorded ):
     """
-    Requires: reported_model is the row's `reported_model`, None until the engine's first report of this launch
-    Ensures:  True once for each launch: at the end of the first turn in which usage arrived and no model name did.
-              The launch is healthy; `pressure.unmeasured` is written and no one is told
+    Report whether a launch ended a turn with usage and no reported model.
+
+    The launch is healthy; `pressure.unmeasured` is written and no one is told.
+
+    Requires:
+        - `reported_model` is the row's `reported_model`, `None` until the engine's first report of this launch.
+
+    Ensures:
+        - Returns `True` once per launch, at the end of the first turn with usage and no model name.
+
+    Raises:
+        - nothing
     """
     return bool( turn_ended and usage_arrived and reported_model is None and not already_recorded )

@@ -1,27 +1,9 @@
 """
-kernel_settings.py: the kernel's single settings, each required and bounded, read once at the kernel's start.
+Validate the kernel's required, bounded settings read once at startup.
 
-Ruling of 2026-11-24 (row 142 of "Outstanding actions"; recorded under D62, turn-end policy, part 10). Fifty-one settings
-(fifty, and `kernel launch opening seconds` of row 156) that earlier specs wrote with a value in a configuration block, or with a default in their words, are required: the
-kernel refuses to start when one is absent or blank, naming it, and when one is outside its bound. Their values live
-in the baseline block of lupin's settings file; this module holds none. `kernel host class` is the one exception to
-the baseline block: each of lupin's host blocks states it, so that no host runs without its safeguards by omission.
+Every setting in `SETTINGS` is required and holds no default in this module. Values live in Lupin's settings file, with `kernel host class` set per host block. Missing, blank, or out-of-bounds values raise `ConfigurationError(key, reason)`. Settings are checked in `SETTINGS` order, reporting the first failure. Cross-setting relations are checked after every single setting passes. Callers pair each error with the setting's splainer line via `configuration_splainer.build_refusal_text`.
 
-Amended 2026-11-28 (row 145): the working trees' folder has `~` expanded here and is a full path once expanded; a
-kind written twice, and an empty item in the list of kinds, are refused; a list of legal words is printed as
-`true, false`; the host's class answers `requires_every_safeguard`.
-
-Not read here: the tables and the settings read again at an admission (`configuration_tables.py`,
-`configuration_reread.py`), the sign-in and quota settings (`engine_account_settings.py`, `quota_settings.py`),
-Lupin's address and key file (`lupin_connection.py`), and the five `kernel grant …` settings, which no ruling covers
-until the grant is built.
-
-`pairs` maps every setting's name to its text, as lupin's ConfigurationManager holds the current block. Every failure
-is a `ConfigurationError( key, reason )`; where it is reported, the setting's splainer line is joined to it
-(`configuration_splainer.build_refusal_text`). The first bad setting met, in the order of `SETTINGS`, is the one named;
-the relations between two settings are checked after every single setting has passed.
-
-Dependency-free beyond `configuration_tables.ConfigurationError`.
+The `pairs` mapping holds each setting's text from Lupin's ConfigurationManager. Worktree paths expand `~` and must be absolute. Payload kind lists reject duplicates and empty entries. Tables, re-read settings, sign-in, quota, Lupin connection, and grant settings live in other modules.
 """
 import os
 import re
@@ -43,7 +25,11 @@ WHOLE_NUMBER = re.compile( r"[0-9]+" )
 
 @dataclass( frozen=True )
 class Setting:
-    """One required setting. kind: whole | ratio | switch | word | path | sentence | kinds | section."""
+    """
+    One required setting.
+
+    Supported kinds are whole, ratio, switch, word, path, sentence, kinds, and section.
+    """
     name  : str
     kind  : str
     least : int   = None      # whole: the smallest value allowed
@@ -144,7 +130,15 @@ SETTINGS = (
 )
 
 def get_present_value( pairs, key ):
-    """Ensures: the setting's text, stripped. Raises: ConfigurationError when the setting is absent or blank."""
+    """
+    Return the stripped text for a required setting.
+
+    Ensures:
+        - Returns the setting's text, stripped of surrounding whitespace.
+
+    Raises:
+        - ConfigurationError when the setting is absent or blank.
+    """
     if key not in pairs:
         raise ConfigurationError( key, "missing: the key is required" )
     value = str( pairs[ key ] ).strip()
@@ -189,7 +183,21 @@ def parse_ratio( setting, value ):
     return number
 
 def parse_switch( setting, value ):
-    """Lupin's own reader takes every word but `true` for false and says nothing; the kernel refuses the others."""
+    """
+    Parse a boolean switch setting, rejecting values other than true or false.
+
+    Lupin's own reader treats any word other than `true` as false without raising an error. The kernel rejects all other values.
+
+    Requires:
+        - `value` is a string.
+        - `setting` has a `name` attribute.
+
+    Ensures:
+        - Returns `True` when `value.lower()` is `"true"`, and `False` when it is `"false"`.
+
+    Raises:
+        - `ConfigurationError` when `value.lower()` is neither `"true"` nor `"false"`.
+    """
     word = value.lower()
     if word not in ( "true", "false" ):
         raise ConfigurationError( setting.name, f"not one of the following values [true, false]: {value!r}" )
@@ -209,7 +217,15 @@ def parse_word( setting, value ):
     return word
 
 def parse_path( setting, value ):
-    """Ensures: the path with `~` expanded to the account's home folder, as the key file's is. Raises: when it is not then a full path."""
+    """
+    Expand `~` in `value` and verify that the resulting path is absolute.
+
+    Ensures:
+        - Returns the path with `~` expanded to the account's home folder.
+
+    Raises:
+        - ConfigurationError when the expanded path is not a full path.
+    """
     path = os.path.expanduser( value )
     if not os.path.isabs( path ):
         raise ConfigurationError( setting.name, f"not a full path once `~` is expanded: {path!r}" )
@@ -248,11 +264,13 @@ def parse_kinds( setting, value ):
 
 def parse_section( setting, value ):
     """
+    Validate and return a `~/.lupin/config` section name.
+
     Ensures:
-        - returns the name of a section of `~/.lupin/config`: lowercase letters, digits and single hyphens (row 210, detail 2)
+        - returns `value` when it contains only lowercase letters, digits, and single hyphens
 
     Raises:
-        - ConfigurationError naming the setting
+        - ConfigurationError naming the setting when `value` is not a valid section name
     """
     if not SECTION_FORM.fullmatch( value ):
         raise ConfigurationError( setting.name, f"not a section's name (lowercase letters, digits and single hyphens): {value!r}" )
@@ -264,7 +282,18 @@ PARSERS = MappingProxyType( {
 } )
 
 def check_relations( values ):
-    """The three bounds that name a second setting. Raises: ConfigurationError naming the setting that is bounded."""
+    """
+    Verify the three bounds that relate two kernel settings.
+
+    Requires:
+        - `values` contains the six keys checked by the cross-setting bounds.
+
+    Ensures:
+        - All three cross-setting bounds hold when the call returns.
+
+    Raises:
+        - ConfigurationError when any of the three bounds fails, naming the bounded setting.
+    """
     if values[ "kernel log persona max megabytes" ] < 2 * values[ "kernel log segment max megabytes" ]:
         raise ConfigurationError( "kernel log persona max megabytes", "below twice `kernel log segment max megabytes`: the two newest segments are always kept" )
     if not values[ "kernel host pressure rearm" ] < values[ "kernel host pressure ratio" ]:
@@ -274,11 +303,18 @@ def check_relations( values ):
 
 def read_kernel_settings( pairs ):
     """
-    Requires: pairs maps every setting's name to its text
-    Ensures : a read-only mapping from each name in SETTINGS to its value: an int, a float, a bool, a lowercase word,
-              a full path with `~` expanded, a sentence, or a tuple of kinds
-    Raises  : ConfigurationError for the first setting that is absent, blank or outside its bound, then for the
-              first relation between two settings that does not hold
+    Parse and validate kernel settings from text pairs into a read-only mapping.
+
+    Requires:
+        - pairs maps each declared setting's name to its text value.
+
+    Ensures:
+        - Returns a read-only mapping from each setting name to its parsed value.
+        - Values are ints, floats, bools, lowercase words, full paths with `~` expanded, sentences, or tuples of kinds.
+
+    Raises:
+        - ConfigurationError for the first setting that is absent, blank, or outside its bound.
+        - ConfigurationError for the first relation between two settings that does not hold, checked after all settings parse.
     """
     values = {}
     for setting in SETTINGS:
@@ -288,12 +324,17 @@ def read_kernel_settings( pairs ):
 
 def requires_every_safeguard( host_class ):
     """
-    Ensures: True on a production host, False on a development or a test host. The one question the host's class
-             answers in the four places that read it, each a safeguard found missing: the gate cannot be reached, so a
-             tool call is refused (True) or allowed; the persona account is privileged, or other accounts can read
-             process memory, so the start is refused (True) or the fact is recorded; a persona's memory cannot be
-             capped, so the persona is refused (True) or starts uncapped.
-    Raises : ConfigurationError for a word that is no class
+    Return whether a host class requires every safeguard.
+
+    When True, missing safeguards refuse tool calls, persona starts, or uncapped personas.
+    Those safeguards are a reachable gate, non-privileged accounts, unreadable memory, and memory caps.
+    When False, those cases allow the call, record the finding, or start uncapped.
+
+    Ensures:
+        - Returns True for a production host and False for a development or test host.
+
+    Raises:
+        - ConfigurationError when host_class is not a recognized host class.
     """
     if host_class not in HOST_CLASSES:
         raise ConfigurationError( HOST_CLASS, f"not one of the following values [{', '.join( HOST_CLASSES )}]: {host_class!r}" )

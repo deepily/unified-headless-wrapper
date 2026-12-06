@@ -1,21 +1,10 @@
 """
-turn_end.py: the turn-end policy (D62, T15). Standard library only.
+Pure turn-end policy for owed-work checks, holds, decisions, and poke rendering.
 
-Copied whole from the turn-end policy spec, Section 11, in phase 4 and connected to nothing: the connection is
-phase 6's, with the task store's read (Phase 1 spec, amendment of 2026-12-02, row 216, ruling 6). Names are brought
-under the house rule; the list, old beside new, is in the seat's report and `BUILD.md`.
-
-Pure functions; the kernel wires them to the queue, the registry row, the task store, the ticket store, the
-engine's stdin, the log and the scheduler.
-
-Four jobs:
-  1. the owed-work verdict   : evaluate_owed
-  2. the hold                : declare_hold, does_hold_cover, is_hold_live
-  3. the turn-end decision   : decide_turn_end  (the one pure rule)
-  4. the poke                : render_poke_block, render_idle_report_block
-
-The rule runs twice: when a turn ends with an empty queue, and every `recheck_seconds` while the persona is idle.
-It never reads a file.
+Uses only the standard library and never reads files. The kernel wires these functions to
+the queue, registry row, task and ticket stores, engine stdin, log, and scheduler. The
+rule runs when a turn ends with an empty queue, and every `recheck_seconds` while the
+persona is idle.
 """
 
 from dataclasses import dataclass, field
@@ -33,6 +22,11 @@ CAP_REACHED  = "cap_reached"     # owed, not covered, the tick's one poke alread
 # Owed work.
 @dataclass
 class OwedItem:
+    """
+    Record of a single item owed at turn end.
+
+    The kind field is one of task, report, ticket, or verification. The id field holds the store row id, persona_id, ticket id, or the report's persona_id. The text field holds one line for the poke body.
+    """
     kind : str          # task | report | ticket | verification
     id   : str          # store row id, persona_id, ticket id, or the report's persona_id
     text : str = ""     # one line for the poke body
@@ -40,6 +34,11 @@ class OwedItem:
 
 @dataclass
 class OwedVerdict:
+    """
+    Turn-end verdict for owed items and open sweep state.
+
+    When `unknown` is True, a source failed and the verdict must not be read as nothing owed. When `sweep` is set, it holds a `(reviewed, total)` pair for an open sweep.
+    """
     items   : list            = field( default_factory=list )
     unknown : bool            = False   # a source failed; never read as "nothing owed"
     sweep   : Optional[tuple] = None    # ( reviewed, total ) when the store says a sweep is open
@@ -86,6 +85,11 @@ def evaluate_owed( task_rows, reports, tickets, last_look_in, now, verify_after_
 # The hold (decision 3).
 @dataclass
 class Hold:
+    """
+    Record of a turn-end hold and its expiry time.
+
+    `until` uses the kernel clock in epoch seconds. `covers` holds `(kind, id)` pairs populated by the kernel at declaration. An empty `covers` set covers nothing.
+    """
     reason   : str
     until    : float                    # kernel clock, epoch seconds
     awaiting : str       = "none"
@@ -94,19 +98,19 @@ class Hold:
 
 def declare_hold( reason, ttl_seconds, now, owed_now, covers=None, awaiting="none", maximum_seconds=14400 ):
     """
-    `hold( reason, ttl_seconds, awaiting, covers )` through the gate. The kernel stamps `until` from its own clock.
+    Create a Hold through the gate and stamp `until` from the kernel clock.
 
     Requires:
         - reason is a non-blank string
-        - ttl_seconds is a positive number (the wire name of the kernel verb's argument, D62)
+        - ttl_seconds is a positive number
         - owed_now is the OwedVerdict as it stands at declaration
 
     Ensures:
         - returns a Hold whose `until` is now plus ttl_seconds, capped at maximum_seconds
-        - `covers` defaults to the owed set as it stands at declaration (Rick, decision 3)
+        - `covers` defaults to the owed set as it stands at declaration
 
     Raises:
-        - ValueError for a blank reason or a ttl_seconds that is not a positive number
+        - ValueError when reason is blank or ttl_seconds is not a positive number
     """
     if not ( reason and reason.strip() ):
         raise ValueError( "a hold needs a reason" )
@@ -130,13 +134,18 @@ def is_hold_live( hold, now ):
 
 def does_hold_cover( hold, item ):
     """
-    A ticket that is due and a verification debt poke through any hold (the obligation override).
+    Return whether a hold covers an owed item.
+
+    Due tickets and verification debt poke through any hold under the obligation override.
 
     Requires:
         - hold is a Hold; item is an OwedItem
 
     Ensures:
-        - returns False for a ticket or a verification item; otherwise True when ( kind, id ) is in the hold's covers
+        - returns False for a ticket or verification item; otherwise True when (item.kind, item.id) is in hold.covers
+
+    Raises:
+        - nothing
     """
     if item.kind in ( "ticket", "verification" ):
         return False
@@ -146,6 +155,9 @@ def does_hold_cover( hold, item ):
 # The decision (decisions 1, 4, 7, 8).
 @dataclass
 class TurnEndState:
+    """
+    State snapshot at the end of a turn.
+    """
     queue_length    : int
     verdict         : OwedVerdict
     hold            : Optional[Hold]
@@ -157,6 +169,9 @@ class TurnEndState:
 
 @dataclass
 class Decision:
+    """
+    Turn-end decision holding the outcome, uncovered items, and log data.
+    """
     outcome   : str
     uncovered : list = field( default_factory=list )
     log       : dict = field( default_factory=dict )
@@ -164,16 +179,23 @@ class Decision:
 
 def decide_turn_end( state ):
     """
-    One pure rule, run at turn end with an empty queue and on every idle tick.
+    Decide the next action at turn end or on an idle tick.
+
+    Evaluates one pure rule against the queue, verdict, hold, and poke limits.
 
     Requires:
         - state is a TurnEndState
 
     Ensures:
-        - returns START_QUEUED while a message waits, whatever is owed
-        - returns UNKNOWN when a store failed and nothing is known to be owed
-        - returns NOT_OWED when nothing is owed, HONORED when a live hold covers every owed item
-        - returns CAP_REACHED when pokes are off or the tick's cap is spent, otherwise POKE with the uncovered items
+        - returns a start-queued decision while a message waits, whatever is owed
+        - returns an unknown decision when a store failed and nothing is known to be owed
+        - returns a not-owed decision when nothing is owed
+        - returns an honored decision when a live hold covers every owed item
+        - returns a cap-reached decision when pokes are off or the tick's cap is spent
+        - otherwise returns a poke decision with the uncovered owed items
+
+    Raises:
+        - nothing
     """
     if state.queue_length > 0:
         return Decision( START_QUEUED )
@@ -208,13 +230,18 @@ def is_stalled( poke_history, stalled_after=3 ):
 
 def is_hibernation_allowed( decision ):
     """
-    D59's clock runs only when nothing uncovered is owed (decision 8: a backlog is not nap time).
+    Return whether hibernation is allowed for a turn-end decision.
+
+    Hibernation is allowed only when nothing uncovered is owed.
 
     Requires:
         - decision is a Decision
 
     Ensures:
-        - returns True for NOT_OWED and HONORED only
+        - returns True only when the outcome is not owed or honored
+
+    Raises:
+        - nothing
     """
     return decision.outcome in ( NOT_OWED, HONORED )
 
@@ -222,15 +249,21 @@ def is_hibernation_allowed( decision ):
 # The blocks (decisions 1, 6).
 def render_poke_block( clock_time, uncovered, goal_line="", sweep=None, hold=None ):
     """
-    `[kernel HH:MM:SS poke owed N]`: the owed specifics, the sweep count, the hold it pokes through, and the
-    role's goal line (kept on every poke by Rick's ruling of 2026-11-10; off by a switch).
+    Render a kernel poke block listing uncovered owed items.
+
+    Starts with a `[kernel HH:MM:SS poke owed N]` header, then lists each owed item.
+    Includes the board sweep count, the bypassed hold reason, and the role's goal line when provided.
 
     Requires:
         - clock_time is the kernel clock as HH:MM:SS
         - uncovered is a list of OwedItem
 
     Ensures:
-        - returns the block's text, one line for each uncovered item; a line that would parse as a header is indented
+        - returns the block text with one line per uncovered item
+        - indents any line that would parse as a header
+
+    Raises:
+        - nothing
     """
     lines  = [ f"[kernel {clock_time} poke owed {len( uncovered )}]", "Do not stop yet. You still owe:" ]
     lines += [ f"- {item.text}" for item in uncovered ]

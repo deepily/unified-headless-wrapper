@@ -1,16 +1,15 @@
 """
-lupin_client.py: the kernel's first HTTP request to Lupin (open decision 6a, ruled 2026-12-01; the Phase 1 spec's amendment of
-2026-12-01, row 188; credential exposure spec, Section 4.4; exit-criteria and switch-over spec, amendment of 2026-11-23).
+Send the kernel's startup HTTP request to Lupin for approver accounts.
 
-One request, `GET /api/tasks/approval-settings`, with the fleet key in the `X-API-Key` header, waiting no longer than
-`kernel lupin start request timeout seconds` (read by `lupin_connection.read_start_request_timeout`). Lupin answers `{ "approver_accounts": { "value": { login: persona }, "source": ... }, ... }`;
-the map under `value` feeds `check_credential_invariants`. How a start fails (the unit carries `RestartPreventExitStatus=78`):
+Sends one `GET /api/tasks/approval-settings` request with the fleet key in the
+`X-API-Key` header. The timeout comes from `lupin_connection.read_start_request_timeout`.
+The returned `approver_accounts.value` map feeds `check_credential_invariants`.
 
-    the connection is refused or cannot be made, a broken answer      LupinUnreachable   exit code 1, the unit starts the kernel again
-    no answer within the setting's seconds                            LupinUnreachable   exit code 1
-    an answer but 200, or a 200 that holds no approver map            LupinRefused       exit code 78, not retried
+Connection errors, timeouts, and broken responses raise `LupinUnreachable`, causing
+exit code 1 so the unit retries. Non-200 responses or missing approver maps raise
+`LupinRefused`, causing exit code 78 so the unit stops retrying.
 
-Nothing from lupin is imported. The key is sent and never written into a sentence.
+Nothing from `lupin` is imported. The key is never written into error messages.
 """
 
 import http.client
@@ -27,28 +26,39 @@ NOT_ADMITTED_STATUSES   = ( 401, 403 )
 
 
 class LupinUnreachable( Exception ):
-    """No usable answer came: refused, cut, broken or too slow. The start fails with exit code 1 and the unit retries it."""
+    """
+    Raised when no usable answer arrives: refused, cut, broken, or too slow.
+
+    The start fails with exit code 1 and the unit retries it.
+    """
 
 
 class LupinRefused( Exception ):
-    """Lupin answered, and the answer cannot be used. The start is refused with exit code 78 and is not retried."""
+    """
+    Lupin answered, and the answer cannot be used.
+
+    The start is refused with exit code 78 and is not retried.
+    """
 
 
 def read_approver_accounts( lupin_url, key, key_file, timeout_seconds, open_url=urllib.request.urlopen ):
     """
+    Fetch the approver accounts map from Lupin via a single GET request.
+
     Requires:
-        - lupin_url is `LupinConnection.url`; key is what `read_lupin_key` returned; key_file is `kernel lupin key file` as written
-        - timeout_seconds is `read_start_request_timeout`'s answer; open_url is a function( request, timeout ) -> response, for tests
+        - lupin_url is `LupinConnection.url` and key is returned by `read_lupin_key`.
+        - key_file is `kernel lupin key file` as written.
+        - timeout_seconds is returned by `read_start_request_timeout`.
+        - open_url is a callable `(request, timeout) -> response`, for tests.
 
     Ensures:
-        - returns the map under the answer's `approver_accounts.value`, as a dict
-        - sends one GET and no body; never retries
+        - returns the `approver_accounts.value` map from the response as a dict.
+        - sends one GET request with no body and never retries.
 
     Raises:
-        - LupinUnreachable when the connection is refused or cannot be made, when no answer comes within timeout_seconds, or
-          when the answer is broken (`http.client.HTTPException`: a cut body, a bad status line)
-        - LupinRefused when the status is not 200 (for 401 and 403 the sentence adds that the key is not admitted), or when the
-          200 does not hold `approver_accounts.value` as an object
+        - LupinUnreachable when the connection fails, times out within timeout_seconds, or returns a broken HTTP response.
+        - LupinRefused when the status is not 200 (for 401 and 403, the message notes the key is not admitted).
+        - LupinRefused when a 200 response does not hold `approver_accounts.value` as an object.
     """
     address = lupin_url.rstrip( "/" ) + APPROVAL_SETTINGS_PATH
     request = urllib.request.Request( address, headers={ KEY_HEADER: key }, method="GET" )
@@ -79,9 +89,15 @@ def read_approver_accounts( lupin_url, key, key_file, timeout_seconds, open_url=
 
 def build_status_sentence( lupin_url, status, key_file ):
     """
+    Build the status sentence for a non-200 Lupin response.
+
     Ensures:
-        - returns the sentence for an answer but 200: the server, the status and the route; for 401 and 403 only, followed by
-          `: the key in <key file> is not admitted`; the key itself is never written
+        - returns a sentence with the Lupin URL, HTTP status, and approval settings route
+        - appends `: the key in <key_file> is not admitted` for 401 and 403 statuses
+        - never includes the key contents
+
+    Raises:
+        - nothing
     """
     sentence = f"Lupin at {lupin_url} answered {status} to GET {APPROVAL_SETTINGS_PATH}"
     return sentence + ( f": the key in {key_file} is not admitted" if status in NOT_ADMITTED_STATUSES else "" )

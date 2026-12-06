@@ -1,12 +1,7 @@
-"""SessionLog: the one writer for each log directory (log spec, Sections 3 to 6; credential exposure spec, Section 4.5).
+"""
+Single-writer JSONL log for each log directory.
 
-One JSON object per line, UTF-8, `\\n` terminated, keys in the order timestamp, monotonic, sequence, persona_id,
-turn_id, kind, data. Segments are files named `{yyyy.mm.dd-HHMMSS}.jsonl` (UTC) and are created, appended to and ended
-by this class and by nothing else. Every line passes through `redact()` (from `redaction.py`, which neither this module
-nor `pyramid.py` imports from the other) and engine records pass through the size cap. Standard library only.
-
-The writer does not read settings itself: its caller hands it `LogSettings`, whose values come from the kernel's
-settings reader. No value has a default here.
+Each line is a UTF-8, newline-terminated JSON object. Keys appear in order: timestamp, monotonic, sequence, persona_id, turn_id, kind, data. Segment files are named `{yyyy.mm.dd-HHMMSS}.jsonl` in UTC. Only `SessionLog` creates, appends to, and ends segment files. Every line passes through `redact()` from `uhw_kernel.redaction`, and engine records pass through the size cap. This module uses the standard library only. Callers supply `LogSettings` from the kernel settings reader; this module defines no defaults.
 """
 import asyncio
 import hashlib
@@ -63,7 +58,11 @@ CATALOGUE = frozenset( {
 
 @dataclass( frozen=True )
 class LogSettings:
-    """The writer's two settings, both required; the caller reads them from the kernel's settings (no default here)."""
+    """
+    Required settings for the log writer.
+
+    Both fields are required and have no defaults. The caller reads them from the kernel's settings.
+    """
     segment_max_megabytes : int      # `kernel log segment max megabytes`
     frame_max_kilobytes   : int      # `kernel log frame max kilobytes`
 
@@ -79,7 +78,16 @@ def format_timestamp( seconds ):
 
 
 def redact_strings( value ):
-    """Ensures: value with `redact()` applied to every string in it, nested ones included (keys are left as they are)."""
+    """
+    Apply `redact()` to every string in a value, including nested lists and dicts.
+
+    Ensures:
+        - applies `redact()` to `value` if it is a string, and recursively to list items and dict values
+        - leaves dictionary keys and non-string values unchanged
+
+    Raises:
+        - nothing
+    """
     if isinstance( value, str ):  return redact( value )
     if isinstance( value, list ): return [ redact_strings( item ) for item in value ]
     if isinstance( value, dict ): return { key: redact_strings( item ) for key, item in value.items() }
@@ -87,7 +95,18 @@ def redact_strings( value ):
 
 
 def find_largest_string( value, path=() ):
-    """Ensures: ( path of keys and indexes, byte length ) of the longest string inside value, or ( None, -1 ) when none."""
+    """
+    Find the longest string by byte length inside a nested value.
+
+    Recurses into dicts and lists, appending each key or index to path.
+
+    Ensures:
+        - Returns (path, byte_length) for the longest string found, measured in UTF-8 bytes.
+        - Returns (None, -1) when value contains no strings.
+
+    Raises:
+        - nothing
+    """
     if isinstance( value, str ):
         return path, len( value.encode() )
     best = ( None, -1 )
@@ -100,13 +119,22 @@ def find_largest_string( value, path=() ):
 
 def cap_data( data, cap_bytes ):
     """
+    Cap a JSON-serializable dictionary to fit within a byte limit.
+
     Requires:
-        - data is a JSON-serializable dictionary; cap_bytes is a positive integer
+        - data is a JSON-serializable dictionary.
+        - cap_bytes is a positive integer.
+
     Ensures:
-        - returns data unchanged when its serialization fits in cap_bytes
-        - otherwise returns a copy whose longest string is replaced by its first and its last quarter of the cap
-          joined by TRUNCATION_MARKER, with `truncated` = { original_bytes, sha256, field } added, `field` being the
-          list of keys that reaches the string and the numbers taken from the string as it was
+        - Returns data unchanged when its JSON serialization fits within cap_bytes.
+        - Returns data unchanged when it contains no strings to truncate.
+        - Otherwise returns a copy with its longest string truncated.
+        - The truncated string keeps the first and last quarter of cap_bytes, joined by `TRUNCATION_MARKER`.
+        - The copy adds a `truncated` entry with `original_bytes`, `sha256`, and `field`.
+        - `field` holds the key path to the string, and the metadata reflects the original string.
+
+    Raises:
+        - nothing
     """
     if len( json.dumps( data, ensure_ascii=False, separators=( ",", ":" ) ).encode() ) <= cap_bytes:
         return data
@@ -128,8 +156,19 @@ def cap_data( data, cap_bytes ):
 
 def read_last_sequence( segment_paths ):
     """
-    Requires: segment_paths is the segments of one log directory, oldest first
-    Ensures: the sequence of the last complete, parsable line of the newest segment that holds one; 0 when none does
+    Read the last sequence number from a log directory's segments.
+
+    Scans segments from newest to oldest and stops at incomplete trailing lines.
+
+    Requires:
+        - segment_paths lists the segments of one log directory, oldest first.
+
+    Ensures:
+        - Returns the highest sequence from the newest segment with a complete, parsable line.
+        - Returns 0 when no segment holds a valid line.
+
+    Raises:
+        - OSError when a segment file cannot be opened.
     """
     for path in reversed( segment_paths ):
         last = 0
@@ -143,16 +182,29 @@ def read_last_sequence( segment_paths ):
 
 
 class SessionLog:
-    """One writer per log directory. The only code path that creates, appends to or ends a segment."""
+    """
+    Single writer for a log directory.
+
+    The only code path that creates, appends to, or ends a segment.
+    """
 
     def __init__( self, directory, persona_id, settings, clock=time, identity=None ):
         """
+        Initialize the session log in a closed state.
+
         Requires:
-            - directory is a path to the log directory (it is created if absent)
-            - persona_id is the eight-hex persona id, or None for the kernel's log
-            - settings is a LogSettings
-            - clock has `time()` (seconds since the epoch) and `monotonic()`
-            - identity is a dictionary with kernel_version, engine, engine_version and model for `log.segment`, or None
+            - directory is a path to the log directory, created if absent
+            - persona_id is the eight-hex persona ID, or None for the kernel log
+            - settings is a LogSettings instance
+            - clock provides time() in seconds since the epoch and monotonic()
+            - identity is a dict with kernel_version, engine, engine_version, and model for log.segment, or None
+
+        Ensures:
+            - the log starts closed with sequence 0 and no open segment
+            - identity defaults to an empty dict when None is passed
+
+        Raises:
+            - nothing
         """
         self.directory     = Path( directory )
         self.persona_id    = persona_id
@@ -170,10 +222,15 @@ class SessionLog:
 
     async def start( self ):
         """
+        Open a new log segment and start the background draining task.
+
         Ensures:
             - the directory exists; `sequence` continues from the newest segment's last complete line
             - a new segment is open whose first line is `log.segment` with reason `start`
             - the draining task is running
+
+        Raises:
+            - nothing
         """
         self.directory.mkdir( parents=True, exist_ok=True )
         self.queue  = asyncio.Queue()
@@ -184,9 +241,19 @@ class SessionLog:
 
     def append( self, kind, data, turn_id=None, durable=False ):
         """
-        Requires: start() has run; kind is `owner.event` or `owner.noun.event`, lowercase ASCII and underscores
-        Ensures: the record is queued; the returned future resolves after flush, or after fsync for a durable record
-        Raises: RuntimeError before start() or after close(); ValueError for a kind of the wrong shape
+        Queue a session log record and return a future for its write completion.
+
+        Requires:
+            - `start()` has been called and `close()` has not.
+            - `kind` matches `owner.event` or `owner.noun.event` in lowercase ASCII and underscores.
+
+        Ensures:
+            - The record is placed on the write queue.
+            - The returned future resolves after flush, or after fsync when `durable` is true.
+
+        Raises:
+            - RuntimeError when called before `start()` or after `close()`.
+            - ValueError when `kind` does not match the required shape.
         """
         if self.closed: raise RuntimeError( "append() called on a SessionLog that is not started or is closed" )
         if not KIND_SHAPE.match( kind ): raise ValueError( f"kind {kind!r} is not owner.event or owner.noun.event in lowercase" )
@@ -195,7 +262,17 @@ class SessionLog:
         return future
 
     async def close( self ):
-        """Ensures: the queue is drained, the last segment synced and closed, and no further append is accepted."""
+        """
+        Drain the write queue, sync and close the active segment, and mark the log closed.
+
+        Ensures:
+            - The queue is drained and the background writer task has finished.
+            - The active segment file is flushed, synced to disk, and closed.
+            - No further appends are accepted.
+
+        Raises:
+            - nothing
+        """
         if self.closed: return
         self.closed = True
         self.queue.put_nowait( None )
@@ -206,11 +283,28 @@ class SessionLog:
         self.segment_file = None
 
     def list_segments( self ):
-        """Ensures: the segment paths of this directory, oldest first (the names sort chronologically)."""
+        """
+        Return the segment paths in this directory, oldest first.
+
+        Ensures:
+            - returns matching segment paths sorted chronologically by name
+
+        Raises:
+            - nothing
+        """
         return sorted( self.directory.glob( "*" + SEGMENT_SUFFIX ) )
 
     def build_segment_path( self, now ):
-        """Ensures: a path for a segment started at `now` that does not exist and sorts after every existing one."""
+        """
+        Build a segment path starting at `now` that sorts after every existing segment.
+
+        Ensures:
+            - returned path does not exist on disk
+            - returned path name sorts after every existing segment in `self.directory`
+
+        Raises:
+            - nothing
+        """
         existing = self.list_segments()
         seconds  = int( now )
         while True:
@@ -219,7 +313,17 @@ class SessionLog:
             seconds += 1
 
     def open_segment( self, reason ):
-        """Ensures: a new segment is open and its `log.segment` line is the first line, synced; the previous one is closed."""
+        """
+        Open a new log segment and close any active segment.
+
+        Ensures:
+            - Any previous segment file is flushed, synced, and closed.
+            - A new segment file is open with a synced `log.segment` header line.
+            - The parent directory is synced to persist the new file entry.
+
+        Raises:
+            - OSError when opening, writing, or syncing the segment or directory fails.
+        """
         now      = self.clock.time()
         previous = self.list_segments()
         if self.segment_file is not None:
@@ -242,7 +346,17 @@ class SessionLog:
         finally: os.close( directory_descriptor )
 
     def build_line( self, kind, data, turn_id ):
-        """Ensures: the next envelope as one redacted, `\\n`-terminated line of bytes; `sequence` is advanced by one."""
+        """
+        Build the next session log envelope as a redacted, newline-terminated line of bytes.
+
+        Ensures:
+            - Returns one redacted, newline-terminated UTF-8 JSON line of bytes.
+            - Advances `self.sequence` by one.
+            - Caps `data` to `frame_max_kilobytes` when `kind` is in `CAPPED_KINDS`.
+
+        Raises:
+            - nothing
+        """
         data = redact_strings( data )
         if kind in CAPPED_KINDS: data = cap_data( data, self.settings.frame_max_kilobytes * 1024 )
         self.sequence += 1
@@ -257,13 +371,34 @@ class SessionLog:
         self.segment_bytes += len( line )
 
     def is_roll_due( self ):
-        """Ensures: the reason a segment must be rolled before the next record (`size` or `day`), or None."""
+        """
+        Return the reason a segment must roll before the next record, or None.
+
+        Ensures:
+            - Returns `"size"` if `self.segment_bytes` reaches or exceeds the configured megabyte limit.
+            - Returns `"day"` if the current UTC date differs from `self.segment_date`.
+            - Returns `None` if neither condition holds.
+
+        Raises:
+            - nothing
+        """
         if self.segment_bytes >= self.settings.segment_max_megabytes * 1024 * 1024: return "size"
         if datetime.fromtimestamp( self.clock.time(), timezone.utc ).date() != self.segment_date: return "day"
         return None
 
     async def drain( self ):
-        """Writes queued records in order; one fsync for a batch that holds a durable record; then resolves its futures."""
+        """
+        Writes queued records in order and resolves their futures.
+
+        Each batch runs one fsync if it holds a durable record. A None sentinel stops the loop after the current batch.
+
+        Ensures:
+            - Every queued record is written, flushed, and resolved in arrival order.
+            - Write and fsync failures are delivered to the affected futures.
+
+        Raises:
+            - nothing
+        """
         finished = False
         while not finished:
             batch = [ await self.queue.get() ]

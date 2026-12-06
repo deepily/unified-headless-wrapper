@@ -1,15 +1,10 @@
 # launch_mode.py
-"""The mode word the kernel passes to an engine, and the permission word the engine answers with.
+"""
+Map manifest modes to engine launch words and check engine permission words.
 
-Row 165 of "Outstanding actions", ruled 2026-11-30; its details by row 170, the same day: the permission word is
-trimmed before it is compared. Pure functions; the launch renderer and the session task call them. The renderer's
-table of admitted modes is built from this file's two tables.
-
-What was measured (AGY 1.5.20, test VM, 2026-11-30, `src/captures/t11_mode_fallback_probe.py`): `--mode auto` is
-answered "not available for this account; continuing in the default mode"; `--mode accept-edits` draws no warning;
-under `--dangerously-skip-permissions` the opening frame's `init.permission_mode` is `always-proceed` and a persona's
-tool calls pass whatever the mode word; without the flag and under the tool permission `strict` the frame says
-`strict`, the first tool call is denied, and the turn ends `SUCCESS` with an empty reply.
+These pure functions are called by the launch renderer and the session task.
+The renderer builds its table of admitted modes from this module's two tables.
+Permission words from opening frames are trimmed before comparison.
 """
 MANIFEST_MODES = ( "auto", )            # the kernel's word in a manifest: runs unattended, the gate decides (D47)
 
@@ -24,8 +19,15 @@ UNATTENDED = "always-proceed"           # the permission word of an engine that 
 
 def get_engine_mode_word( engine, manifest_mode ):
     """
-    Ensures: the word that follows `--mode` on that engine's launch line, or None for an engine with no such flag
-    Raises:  ValueError for an engine the kernel does not launch, or a mode no manifest may carry
+    Return the launch-line mode word for an engine and manifest mode.
+
+    Ensures:
+        - Returns the word following `--mode` on the engine's launch line.
+        - Returns None for an engine without a `--mode` flag.
+
+    Raises:
+        - ValueError when `engine` is not launched by the kernel.
+        - ValueError when `manifest_mode` is not a valid manifest mode.
     """
     if engine not in ENGINE_MODE_WORDS:
         raise ValueError( f"unknown engine {engine!r}: get_engine_mode_word knows {', '.join( sorted( ENGINE_MODE_WORDS ) )}" )
@@ -35,16 +37,32 @@ def get_engine_mode_word( engine, manifest_mode ):
 
 
 def build_mode_arguments( engine, manifest_mode ):
-    """Ensures: the launch line's words for the mode: `[ "--mode", word ]`, or `[]` for an engine with no such flag."""
+    """
+    Build the launch mode arguments for an engine.
+
+    Ensures:
+        - returns `[ "--mode", word ]` when the engine supports a mode flag, or `[]` otherwise
+
+    Raises:
+        - nothing
+    """
     word = get_engine_mode_word( engine, manifest_mode )
     return [] if word is None else [ "--mode", word ]
 
 
 def read_permission_word( opening_frame ):
     """
-    Requires: opening_frame is the engine's opening frame as parsed, or anything else
-    Ensures:  the text at `init.permission_mode` with the whitespace around it removed, or None when the frame
-              carries no such text (no `init`, no such key, a value that is not text, a blank)
+    Extract the stripped `init.permission_mode` text from an opening frame.
+
+    Requires:
+        - `opening_frame` is the parsed opening frame dict, or any other value.
+
+    Ensures:
+        - Returns the stripped string at `init.permission_mode` when present and non-blank.
+        - Returns `None` when `opening_frame` or `init` is not a dict, the key is missing, or the value is not a non-blank string.
+
+    Raises:
+        - nothing
     """
     init = opening_frame.get( "init" ) if isinstance( opening_frame, dict ) else None
     word = init.get( "permission_mode" ) if isinstance( init, dict ) else None
@@ -53,10 +71,16 @@ def read_permission_word( opening_frame ):
 
 def is_refused_for_permission( opening_frame ):
     """
-    Ensures: True when the frame names a permission word and it is not UNATTENDED, letter for letter once trimmed:
-             the session decides the launch refused on reading it, does not take the frame for an opening frame, and
-             ends the process. False when the word is UNATTENDED, and
-             False when the frame names none: an engine that says nothing of permissions is not refused for it
+    Report whether an opening frame refuses launch due to its permission word.
+
+    When True, the session treats the launch as refused, rejects the frame, and ends the process. An engine stating no permission word is not refused.
+
+    Ensures:
+        - True when the frame names a trimmed permission word other than unattended.
+        - False when the permission word is unattended or the frame names none.
+
+    Raises:
+        - nothing
     """
     word = read_permission_word( opening_frame )
     return word is not None and word != UNATTENDED
@@ -64,10 +88,19 @@ def is_refused_for_permission( opening_frame ):
 
 def build_permission_sentence( opening_frame ):
     """
-    Requires: is_refused_for_permission( opening_frame )
-    Ensures:  the kernel's sentence, which stands where the engine's would in `session.launch_refused` and in the
-              line to a manager; one line, no double quote, the word cut at 40 characters
-    Raises:   ValueError for a frame that is not refused
+    Build the kernel's refusal sentence for a permission-refused opening frame.
+
+    This sentence stands in for the engine's message in `session.launch_refused` and in the line to a manager.
+
+    Requires:
+        - `is_refused_for_permission(opening_frame)` is true.
+
+    Ensures:
+        - Returns a single-line sentence containing no double quotes.
+        - Collapses whitespace in the permission word and truncates it to 40 characters.
+
+    Raises:
+        - ValueError when `opening_frame` is not refused for its permission word.
     """
     if not is_refused_for_permission( opening_frame ):
         raise ValueError( "a frame that is not refused for its permission word has no such sentence" )

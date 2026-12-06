@@ -1,16 +1,10 @@
-"""Where Lupin is and which key file the kernel sends: two required settings, and the key read from its file.
+"""
+Load Lupin connection settings and read the kernel's key from its file.
 
-Rulings of 2026-11-23 (rows 129, 9 and 16 of "Outstanding actions"), decisions 1 and 2, and of 2026-11-24 (rows 133
-and 136), decisions 8 to 13:
-  8   the two constants that hold the settings' names are the settings' own words: LUPIN_URL, LUPIN_KEY_FILE
-  9   the address is `http` or `https` and a host; a port is optional and, when written, a whole number from 1 to
-      65535; the host is lowered in case; nothing follows the port; every malformed address is refused by the setting's
-      name, and an address that holds an `@` is never repeated in a refusal
-  10  `~` is expanded in the key file's path, which must then be a full path
-  11  the file holds one key with no white space inside it; a byte-order mark and the white space around it are removed
-  12  the words of each refusal
-  13  both settings are read once, at the kernel's start
-The standard library and `configuration_tables.py` only.
+Reads `LUPIN_URL`, `LUPIN_KEY_FILE`, and `START_REQUEST_TIMEOUT` once at kernel start.
+Validates `http` or `https` addresses with optional ports, never echoing addresses containing `@` in errors.
+Expands `~` to an absolute key-file path and strips any byte-order mark and surrounding whitespace from the key.
+Depends only on the standard library and `configuration_tables.py`.
 """
 import os
 import re
@@ -33,13 +27,22 @@ class LupinConnection:
 
 def load_lupin_connection( pairs ):
     """
-    Requires: pairs maps each kernel key to its value as text (lupin's reader has already expanded `$NAME` in it)
-    Ensures : the server's address as scheme, host in lower case and the port when one was written, with nothing
-              after it; and the key file's full path, `~` expanded
-    Raises  : ConfigurationError, naming the key, when either is missing (neither has a default, so no kernel reaches
-              a server by omission); when the address holds an `@`, is not `http` or `https` with a host, has a port
-              that is not a whole number from 1 to 65535, or carries anything after the port; when the path is blank
-              or is not a full path once `~` is expanded. The kernel does not start
+    Load and validate the Lupin server address and key file path.
+
+    Requires:
+        - `pairs` maps each kernel key to its text value, with `$NAME` already expanded.
+
+    Ensures:
+        - Returns a `LupinConnection` with the normalized server address and expanded key file path.
+        - The address has the scheme, lowercase host, and optional port, with nothing after it.
+        - The key file path is absolute with `~` expanded.
+
+    Raises:
+        - ConfigurationError naming the key when either key is missing; neither has a default.
+        - ConfigurationError when the address contains `@` or is not `http` or `https` with a host.
+        - ConfigurationError when the port is not an integer from 1 to 65535.
+        - ConfigurationError when the address carries anything after the port.
+        - ConfigurationError when the key file path is blank or not absolute after `~` expansion.
     """
     url = get_required_value( pairs, LUPIN_URL ).strip()
     if "@" in url:
@@ -68,10 +71,17 @@ def load_lupin_connection( pairs ):
 
 def read_lupin_key( connection ):
     """
-    Ensures: the key, with a byte-order mark and the white space around it removed; it is returned and never logged
-    Raises : ConfigurationError, naming the key-file key and the path (never the file's content), when the file
-             cannot be read, holds nothing, or holds white space or a control character inside the key (two lines,
-             a space): the request header that carries the key cannot. The kernel does not start
+    Read and validate the Lupin key from the connection's key file.
+
+    The key is returned and never logged. Error messages name the key-file setting and path, never the file content.
+
+    Ensures:
+        - Returns the key with any leading byte-order mark and surrounding whitespace removed.
+
+    Raises:
+        - ConfigurationError when the file cannot be read or decoded.
+        - ConfigurationError when the file is empty.
+        - ConfigurationError when the key contains internal whitespace or control characters, which the request header cannot carry.
     """
     try:
         with open( connection.key_file, encoding="utf-8-sig" ) as handle:

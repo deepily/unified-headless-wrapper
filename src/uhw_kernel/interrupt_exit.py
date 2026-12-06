@@ -1,12 +1,12 @@
-"""D73 reference: the bound on an interrupted engine's exit, and the protocol-interrupt probe.
+"""
+Bound on an interrupted engine's exit and the protocol-interrupt probe.
 
-Dependency-free. Two rules:
-  1. After the interrupt signal, an engine has `kernel interrupt exit seconds` (30) to exit. Past that the
-     kernel kills its process group and starts it again on the same conversation. Either way one
-     `session.interrupt_exit` record carries the seconds from signal to exit.
-  2. The check on each new engine version sends one protocol-interrupt message with no turn in flight and
-     classifies the answer. A change of answer is one notice. The adapter's interrupt route never changes
-     because of it.
+Dependency-free. After an interrupt signal, an engine has `kernel interrupt exit seconds`
+(30) to exit. Past that limit, the kernel kills its process group and restarts it on the
+same conversation. Either way, one `session.interrupt_exit` record carries the seconds
+from signal to exit. On each new engine version, a probe sends one protocol-interrupt
+message with no turn in flight and classifies the answer. A changed answer emits one
+notice. The adapter's interrupt route never changes because of it.
 """
 
 INTERRUPT_EXIT_SECONDS = 30                     # kernel interrupt exit seconds
@@ -44,7 +44,17 @@ def build_interrupt_exit_record( signal_at, exit_at, forced, open_call_id = None
 
 
 def counts_as_crash( forced ):
-    """A forced exit after an interrupt is the kernel's own act: it never moves the crash-loop count."""
+    """
+    Report that an interrupt exit never increments the crash-loop count.
+
+    A forced exit after an interrupt is the kernel's own act.
+
+    Ensures:
+        - Always returns False regardless of whether the exit was forced.
+
+    Raises:
+        - nothing
+    """
     return False
 
 
@@ -69,8 +79,17 @@ def vetting_passes( answer ):
 
 
 def build_capability_notice( binary, version, previous, current ):
-    """One line for the operator when the answer differs from the last vetted version's, else None.
-    A first reading (previous None) is a notice only when it is not the refusal the design assumes."""
+    """
+    Build a one-line operator notice when the interrupt answer changes.
+
+    Ensures:
+        - returns None when current matches previous
+        - returns None on a first reading when current is the expected refusal
+        - returns a notice string naming binary, version, previous, and current otherwise
+
+    Raises:
+        - nothing
+    """
     if previous == current or ( previous is None and current == REFUSED ):
         return None
     return ( f"{binary} {version} answers the protocol interrupt as '{current}' (was '{previous or 'never read'}'). "

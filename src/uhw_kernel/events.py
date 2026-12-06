@@ -1,10 +1,11 @@
-"""The four types every module of the kernel shares (Phase 1 spec, Section 4; framework Section 4).
+"""
+The four data types shared by every module in the kernel.
 
-`EngineEvent` is the prototype's `Ev`, renamed; its `session` field is `conversation_id`. `InboundMessage` carries what
-reaches a persona's inbox (inbox envelope spec, Section 3.6). `ResponsePyramid` is the spoken, abstract and document
-split of a reply (voice out spec). `SessionState` is the state machine's closed set of states.
-
-Standard library only.
+`EngineEvent` represents one normalized event from an engine's output stream.
+`InboundMessage` carries a message delivered to a persona's inbox.
+`ResponsePyramid` splits a reply into spoken, abstract, and document layers.
+`SessionState` defines the closed set of states for an engine session.
+This module depends on the standard library only.
 """
 from dataclasses import dataclass, field
 from enum import Enum
@@ -15,14 +16,16 @@ class EngineEvent:
     """
     One normalized event of an engine's output stream.
 
-    kind: init | text | tool_start | tool_end | usage | compacted | result
-        usage:     one per model call, from the agent_response DONE step, never the cumulative result.usage;
-                   occupancy = input_tokens + cache_read_tokens (D57)
-        compacted: lifted from a `checkpoint` step (Jetski family) or `compact_boundary` (Claude) (D57)
-    text:            a delta, a tool name, or the final response
-    conversation_id: the engine's conversation id, when the frame carries one
-    status:          result only: success | error | interrupted
-    raw:             the frame, step or usage dictionary the event was lifted from
+    Valid `kind` values are `init`, `text`, `tool_start`, `tool_end`, `usage`,
+    `compacted`, and `result`. A `usage` event fires once per model call from the
+    `agent_response` done step, never from cumulative `result.usage`. Token
+    occupancy equals `input_tokens + cache_read_tokens`. A `compacted` event comes
+    from a `checkpoint` step (Jetski family) or `compact_boundary` (Claude). The
+    `text` field holds a delta, a tool name, or the final response. The
+    `conversation_id` field holds the engine's conversation ID when the frame
+    carries one. The `status` field applies to `result` events only: `success`,
+    `error`, or `interrupted`. The `raw` field holds the frame, step, or usage
+    dictionary the event was lifted from.
     """
     kind            : str
     text            : str        = ""
@@ -33,7 +36,9 @@ class EngineEvent:
 
 @dataclass
 class InboundMessage:
-    """One message for a persona (D52; inbox envelope spec, Section 3.6). Replaces the earlier `source` field."""
+    """
+    Inbox envelope for one message addressed to a persona.
+    """
     persona_id        : str
     notification_id   : str
     kind              : str                    # voice | dm | answer | kernel | broadcast (D61)
@@ -57,17 +62,14 @@ class InboundMessage:
 @dataclass
 class ResponsePyramid:
     """
-    A reply split in three layers (framework Section 4; voice out spec, Sections 3 to 6 and 8).
+    A reply split into spoken, abstract, and document layers.
 
-    spoken:          the spoken lines, in order (the parser's lines; "a line is one sentence that makes a claim")
-    abstract:        the card's text; None when the reply has none
-    document:        the long form; None when there is none
-    document_mode:   None | transient | persistent (the model's, or transient when spilled with no document)
-    After parsing (D53):
-    needs_repair:    True when any repair code fired
-    repair_reasons:  the codes that fired, in the voice out spec's Section 6.2 order
-    abstract_spilled: True when the abstract was spilled to a document (Section 5)
-    document_path:   relative to the Lupin root; None until a document is written
+    The spoken list holds ordered spoken lines, each one sentence making a claim.
+    The abstract field holds card text, and document holds the long form; either is None when absent.
+    The document_mode field is None, transient, or persistent, becoming transient when an abstract spills without a document.
+    After parsing, needs_repair is True if any repair code fired, and repair_reasons lists those codes in spec order.
+    The abstract_spilled flag is True when the abstract spilled to a document.
+    The document_path field is relative to the Lupin root, or None until written.
     """
     spoken           : list[ str ]
     abstract         : str | None       = None

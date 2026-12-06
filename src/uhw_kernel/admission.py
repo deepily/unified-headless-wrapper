@@ -1,9 +1,7 @@
 """
-admission.py: the ordered admission checks, pure, and the deferred wake that a refused admission leads to (D59,
-fleet spec Section 5; host capacity spec Sections 2 and 10; sign-in and quota spec, Section 6 and its amendments).
+Ordered pure admission checks and deferred wake handling for refused admissions.
 
-Each check returns a refusal or None; nothing here reads a file or a clock. The settings the checks decide on come from
-`config/configuration_reread.py`, read again when the file has changed, so that `admit` is handed one frozen record.
+Each check returns a refusal or None without reading files or a clock. `config/configuration_reread.py` reloads settings when the file changes and hands `admit` one frozen record.
 """
 
 from dataclasses import dataclass
@@ -19,7 +17,9 @@ MANAGER_ROLES = ( "chief_of_staff", "manager" )
 
 @dataclass( frozen=True )
 class CapacityContext:
-    """The inputs of check 4: the engine asked for, the host's figures and the engines' memory table."""
+    """
+    Inputs for the capacity check: requested engine, host figures, and memory table.
+    """
     engine : str
     host   : object
     table  : dict
@@ -37,18 +37,23 @@ class QuotaContext:
 
 def admit( requested, rows, config, capacity=None, quota=None ):
     """
-    The five admission checks, in order. Run under the registry lock together with the creation of the admitted rows.
+    Run the five admission checks in order.
+
+    Call under the registry lock together with the creation of the admitted rows.
 
     Requires:
         - requested is a positive whole number; each row has `state`, `role` and `engine`
         - config is the frozen `AdmissionSettings` of the reader's current configuration
-        - capacity is None or a CapacityContext (check 4); quota is None or a QuotaContext (check 5)
+        - capacity is None or a CapacityContext; quota is None or a QuotaContext
 
     Ensures:
         - returns None when the batch is admitted
         - returns the sentence of the first refusing check among skeleton crew, per-call cap, fleet cap and host capacity
-        - returns the refusal dict of `engine_account.check_admission` when check 5 refuses
+        - returns the refusal dict of `engine_account.check_admission` when the quota check refuses
         - counts every row not closed: hibernated, provisioning, dismissing and respinning included
+
+    Raises:
+        - nothing
     """
     live     = [ row for row in rows if row.state != "closed" ]
     managers = sum( row.role in MANAGER_ROLES for row in live )
@@ -67,17 +72,19 @@ def admit( requested, rows, config, capacity=None, quota=None ):
 
 def build_resume_deferred_record( reason, **fields ):
     """
-    The fields of `session.resume_deferred` (log spec catalogue): { reason: host_capacity, fit }, { reason: configuration,
-    key }, { reason: engine_login } or { reason: engine_quota, pool, blocked_until }. Phase 3's wake path calls this.
+    Build a `session.resume_deferred` log record for a deferred wake.
+
+    Valid shapes are { reason: host_capacity, fit }, { reason: configuration, key }, and { reason: engine_login }. Engine quota records use { reason: engine_quota, pool, blocked_until }. The wake path calls this helper.
 
     Requires:
-        - reason is one of deferred_wake's causes; fields are the cause's own fields, no others
+        - reason is one of deferred_wake's causes
+        - fields contains only the fields for that cause
 
     Ensures:
         - returns { reason, **fields }
 
     Raises:
-        - ValueError for a cause the module does not know
+        - ValueError when reason is unknown to the module
     """
     check_reason( reason )
     return { "reason": reason, **fields }
@@ -85,30 +92,28 @@ def build_resume_deferred_record( reason, **fields ):
 
 def defer_wake( persona, reason, record_fields, personas, find_cause, *, hhmmss, write_block, post_card, write_persona_record, write_kernel_record, settings=None, **advice_details ):
     """
-    A wake that admission refused: one `session.resume_deferred` record, then the manager's block and Rick's card. Where
-    the line is an alert it asks for the hibernated manager's wake, and that wake is deferred in turn when `find_cause`
-    says so, level by level, up to a persona that is awake (context exhaustion spec, amendment of 2026-11-21, row 108,
-    ruling 11). Phase 3's wake path calls this.
+    Defer a persona's wake, notify the manager, and cascade alerts up hibernated managers.
+
+    Writes one `session.resume_deferred` record, then delivers the manager's block and Rick's card. When the advice is an alert and the manager is hibernated, it checks `find_cause` and defers that manager in turn. The walk stops at an awake persona, a missing manager, or a cycle.
 
     Requires:
-        - record_fields are the cause's own fields of the record (`fit`, `key`, ...); advice_details are the cause's own
-          arguments of `build_deferral_advice` (`key`, `pool_name`, ...)
-        - persona and each of `personas` (persona_id -> row) have `persona_id`, `voice_persona`, `role`, `manager_id` and `state`; each
-          one's name is computed under `settings`, lupin's settings in force or None (`persona_name.get_name_of`)
-        - find_cause( persona ) answers ( reason, record_fields, advice_details ) for a persona whose wake is deferred
-          for the same reason, or None
-        - write_persona_record( persona_id, kind, data ) writes to that persona's own log (the deferral's record is the
-          persona's, durable, and the walk up the chain writes the manager's record to the manager's log); write_kernel_record(
-          kind, data ) writes to the kernel's log, where `advice.undelivered` belongs (integration review, seam A4)
-        - write_block and post_card are those `manager_advice.advise_manager` takes
+        - `record_fields` holds the cause-specific record fields.
+        - `advice_details` holds the cause-specific keyword arguments for `build_deferral_advice`.
+        - `persona` and values in `personas` (`persona_id` -> row) expose `persona_id`, `voice_persona`, `role`, `manager_id`, and `state`.
+        - `settings` is Lupin's active settings or `None`, used by `persona_name.get_name_of`.
+        - `find_cause(persona)` returns `(reason, record_fields, advice_details)` for a deferred manager, or `None`.
+        - `write_persona_record(persona_id, kind, data)` writes durable records to that persona's log.
+        - `write_kernel_record(kind, data)` writes `advice.undelivered` records to the kernel's log.
+        - `write_block` and `post_card` match the callbacks expected by `manager_advice.advise_manager`.
 
     Ensures:
-        - one record and one advice for each persona whose wake is deferred; none for a manager an info line leaves asleep
-        - never raises into the wake path for a block or card that could not be delivered
-        - returns the persona ids whose wake was deferred, the first persona's first
+        - Writes one record and sends one advice for each deferred persona.
+        - Leaves a hibernated manager asleep when the advice level is not an alert.
+        - Does not raise into the wake path if a block or card cannot be delivered.
+        - Returns the deferred persona IDs in order, starting with the initial persona.
 
     Raises:
-        - ValueError for a cause the module does not know, before anything is written
+        - ValueError when `reason` is unknown, before anything is written.
     """
     deferred = []
     reason_now, fields, details = reason, record_fields, advice_details
