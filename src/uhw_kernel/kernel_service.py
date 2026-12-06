@@ -168,8 +168,13 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
         - returns the ServiceContext; its `later_fields` are `previous_run`, `reattached`, `resume_pending`, `crash_looping` and
           `schema_migrated_from`, the counts being what the plan found
     Raises:
-        - ServiceRefused for a registry the kernel cannot read or migrate, or a live kernel on the socket
+        - ServiceRefused for a registry the kernel cannot read or migrate, a live kernel on the socket, or a missing or unknown
+          `app timezone` (checked first, before anything on disk is touched)
     """
+    try:
+        zone = get_zone( state.pairs )
+    except KernelError as error:
+        raise ServiceRefused( error.message ) from error
     directory     = get_kernel_directory( home )
     socket_path   = os.path.join( directory, SOCKET_NAME )
     log_directory = os.path.join( directory, "log" )
@@ -187,7 +192,7 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     later = { "previous_run": read_previous_run( log_directory ), "reattached": len( plan[ "reattach" ] ),
               "resume_pending": len( plan[ "resume_pending" ] ), "crash_looping": plan[ "crash_looping" ],
               "schema_migrated_from": registry.migrated_from }
-    return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), get_zone( state.pairs ) ) )
+    return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ) )
 
 
 def build_services( state, fields, context, write_kernel_record, host, state_name="starting" ):

@@ -174,3 +174,15 @@ def test_off_starts_with_no_record_and_never_looks_at_the_folders( tmp_path ):
         code, served = start_main( root, check_folders=fail_if_called )
         assert code == 0 and served[ 0 ].documents.mode == "off"
         assert [ line for line in read_log( root[ "home" ] ) if line[ "kind" ] == DOCUMENTS_OFF_KIND ] == []
+
+
+def test_a_start_without_an_app_timezone_exits_78_names_the_setting_and_touches_nothing( tmp_path ):
+    from uhw_kernel.kernel_service import prepare_service
+    for edit in ( None, "Washington" ):
+        with FakeLupin() as lupin:
+            root   = build_start_root( tmp_path / str( edit ), lupin.url, edits={ "app timezone": edit } )
+            errors = []
+            code, served = start_main( root, errors, prepare=prepare_service )
+            assert code == 78 and served == []
+            assert "app timezone" in "".join( errors ) and "Traceback" not in "".join( errors )
+            assert not ( Path( root[ "home" ] ) / ".lupin/kernel" ).exists()
