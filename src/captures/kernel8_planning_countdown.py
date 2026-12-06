@@ -139,6 +139,11 @@ STAGES = [
         ( 242, 'Rick', "confirm the eight details the row 239 amendment set without a click (the tests' voice name; an empty asker; no check of the accounts at the start; a socket for each row not closed at the serve; the names)" ),
         ( 246, 'a session, then the builder', "send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered" ),
         ( 241, 'a session, then Rick', "say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty" ),
+        ( 247, 'a session, then the builder', "send the builder the note that tells it what was ruled on a direct message to a kernel persona, over the bridge after the push" ),
+        ( 248, 'Rick', "confirm the four details the row 241 amendment set without a click (the test's name; how an identifier and a name are matched; no ten-minute rule for a roster row)" ),
+        ( 249, 'a session, then Rick', "rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then" ),
+        ( 250, 'a session', "read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick" ),
+        ( 251, 'a session, then Rick', "say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),

@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**27 of 108 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 239: the builder's three questions from Inbox-7's first runs are ruled, five decisions for five and a sixth on the accounts; an account in Lupin for each engine's address is made on the test VM and measured, so nothing of planning's holds Kernel-4 red; before Kernel-4 there stand row 237 (Rick's confirmation of six details).
+**30 of 113 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 241: Lupin learns a kernel persona as a recipient of direct messages at the Move clock, by the roster reader already ruled, and a new test, Inbox-8, proves it in Phase 2; four decisions for four. **Kernel-4's acceptance tests pass on the test VM** by the builder's entry of 2026-12-05 15:12 (row 239 built at `894725c`: 31 passed, 1 skipped, 1 expected failure).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Owed to the builder now (12 of 25 left)**
@@ -134,7 +134,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4 (5 of 15 left)**
+**Before Kernel-4 (8 of 20 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -149,8 +149,13 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
 - [ ] **Row 240** · Rick · look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)
 - [ ] **Row 242** · Rick · confirm the eight details the row 239 amendment set without a click (the tests' voice name; an empty asker; no check of the accounts at the start; a socket for each row not closed at the serve; the names)
-- [ ] **Row 246** · a session, then the builder · send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered
-- [ ] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
+- [x] **Row 246** · a session, then the builder · send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered
+- [x] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
+- [ ] **Row 247** · a session, then the builder · send the builder the note that tells it what was ruled on a direct message to a kernel persona, over the bridge after the push
+- [ ] **Row 248** · Rick · confirm the four details the row 241 amendment set without a click (the test's name; how an identifier and a name are matched; no ten-minute rule for a roster row)
+- [ ] **Row 249** · a session, then Rick · rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then
+- [ ] **Row 250** · a session · read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick
+- [ ] **Row 251** · a session, then Rick · say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake
 
 **Before Kernel-5 (7 of 7 left)**
 

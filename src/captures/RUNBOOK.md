@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 241: how a direct message reaches a kernel persona (ruled 2026-12-05). Nothing to run; the note for the builder
+
+Nothing here is Rick's to run. Lupin learns a kernel persona as a recipient at the Move clock, by the roster reader (the exit-criteria spec's amendment of 2026-12-05 for row 241); Inbox-8 proves it in Phase 2.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the commit, row 247):
+
+> Planning for María, row 241 ruled (how a direct message reaches a kernel persona; three for three, and a fourth on the states) and pushed: pull, then read the last section of the exit-criteria spec, dated 2026-12-05, row 241, and the section of the same date that ends the inbox envelope spec. Nothing of yours changes now. (1) Lupin learns a kernel persona as a recipient at the Move clock, by its roster reader; the kernel writes no session file and registers nothing. (2) Your catch-up's request for direct messages stands as built; its empty list is correct until then. (3) A new test, Inbox-8, proves the arrival in Phase 2; it is not Kernel-4's. (4) Every persona not closed is a recipient, the rule of holds_socket. From your entry of 15:12: question 1 (a test cannot stamp a voice name on a question) is row 249 and gets a session; do not write a session file for it meanwhile. Question 2 (the catch-up run after the wake, 7e45f43) is row 250, planning's to read and confirm. Question 3 (the accounts for project default) is recorded on row 244. Sam's finding on a row left provisioning is row 251. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ) only if something here is wrong.
+
 ## Row 239: the engines' accounts in Lupin, zero tokens (ruled 2026-12-05). Made and measured on the test VM; owed on every other host and after a rebuild of the test database (row 244)
 
 ```bash
