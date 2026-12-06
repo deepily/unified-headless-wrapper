@@ -79,7 +79,7 @@ def read_engine_sentence( result_error, standard_error_lines ):
         - Returns `result_error` when it is non-blank text, ignoring non-string values.
         - Otherwise returns the first line starting with `error: ` (case-insensitive), without that prefix.
         - Otherwise returns the last non-blank standard error line, or `NO_SENTENCE` if none exists.
-        - Collapses whitespace runs to single spaces and replaces double quotes with single quotes.
+        - Collapses whitespace runs to single spaces and replaces double quotes with single quotes, since the sentence is quoted.
         - Truncates results longer than `SENTENCE_LIMIT` characters, replacing the last three with `...`.
 
     Raises:

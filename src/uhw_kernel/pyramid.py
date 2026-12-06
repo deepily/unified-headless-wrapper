@@ -4,7 +4,9 @@ Split assistant replies into spoken, abstract, and document sections.
 Parses marker lines, enforces shape rules, and repairs replies mechanically without a model.
 Handles abstract spill, document naming, and atomic file writes using only the standard library.
 Text written to documents or cards passes through `redact()` from `uhw_kernel.redaction`.
-Callers pass kernel settings as parameters, with no defaults defined here.
+Neither this module nor `session_log.py` imports the other.
+Callers read `kernel lupin root`, `kernel voice out documents`, and `kernel voice out abstract spill characters` and pass them as parameters.
+No defaults for those settings are defined here.
 """
 import os
 import re

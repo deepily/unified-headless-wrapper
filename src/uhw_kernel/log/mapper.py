@@ -1,6 +1,7 @@
 """
 Map kernel log records to display blocks.
 
+Pure: no side effects or I/O, using only the standard library, `outbound_rules`, and `socket_catch_up`.
 Each call takes one log envelope and returns one block or None.
 The caller owns the bounded call_id to tool index.
 A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.

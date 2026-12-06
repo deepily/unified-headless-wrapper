@@ -178,7 +178,8 @@ def check_billing( faults, manifest ):
     Validate that the manifest engine can serve the configured billing route.
 
     Ensures:
-        - Appends a fault naming the billing route and engine when the route is invalid or unsupported.
+        - Appends a fault naming the invalid route and valid options when the route is unknown.
+        - Appends a fault naming the billing route and engine when the engine cannot serve the route.
 
     Raises:
         - nothing

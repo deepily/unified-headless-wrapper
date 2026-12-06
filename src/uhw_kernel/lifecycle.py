@@ -51,7 +51,7 @@ class DescriptorStore:
 
         Ensures:
             - Returns `{}` when `LISTEN_PID` does not match the current process ID.
-            - Maps each inherited descriptor, numbered from 3, to its name from `LISTEN_FDNAMES` or `fd<n>`.
+            - Maps each name from `LISTEN_FDNAMES` or `fd<n>` to its inherited descriptor, numbered from 3.
 
         Raises:
             - ValueError when `LISTEN_FDS` is not an integer.

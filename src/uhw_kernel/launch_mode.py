@@ -76,8 +76,8 @@ def is_refused_for_permission( opening_frame ):
     When True, the session treats the launch as refused, rejects the frame, and ends the process. An engine stating no permission word is not refused.
 
     Ensures:
-        - True when the frame names a trimmed permission word other than unattended.
-        - False when the permission word is unattended or the frame names none.
+        - True when the frame names a trimmed permission word not matching `UNATTENDED` letter for letter.
+        - False when the permission word matches `UNATTENDED` letter for letter or the frame names none.
 
     Raises:
         - nothing

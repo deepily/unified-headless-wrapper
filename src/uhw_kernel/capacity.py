@@ -189,7 +189,7 @@ class HostPressure:
     """
     Tracks host memory and stall pressure state with hysteresis.
 
-    Enters pressure when memory ratio or pressure stall reaches its threshold, and clears once both drop below their rearm limits. Selects the shorter idle hibernation timeout while under pressure.
+    Enters pressure when memory ratio or pressure stall reaches its threshold. Clears once memory ratio drops below its rearm limit and pressure stall drops below its threshold. Selects the shorter idle hibernation timeout while under pressure.
     """
     under_pressure : bool = False
 

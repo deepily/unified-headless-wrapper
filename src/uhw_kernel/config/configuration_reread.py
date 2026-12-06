@@ -181,7 +181,7 @@ class AdmissionConfigurationReader:
     """
     Caches admission configuration and reloads it when the config file changes.
 
-    `get_current()` returns the cached configuration while the file identity matches the last good read. When the identity changes, it calls `manager.init()` and reloads, caching any `ConfigurationError` for that identity so `init()` is not repeated. Each file change is read once, and the last good configuration stays in hand. `announce()` returns the spoken line once per refused file state, then `None`. Constructor failures raise `ConfigurationError` and stop startup; `get_current()` raises it to refuse admission (`detail.check: configuration`), and `init()` errors propagate uncaught. Call `get_current()` inside the registry lock before the first check.
+    The constructor requires an already-built `manager` and the kernel's `engines` and `roles` names. `launch_overrides` must be the `cli_args` `manager` was built with, or `None`. `get_current()` returns the cached configuration while the file identity matches the last good read. When the identity changes, it calls `manager.init()` and reloads, caching any `ConfigurationError` for that identity so `init()` is not repeated. Each file change is read once, and the last good configuration stays in hand. `announce()` returns the spoken line once per refused file state, then `None`. Constructor failures raise `ConfigurationError` and stop startup; `get_current()` raises it to refuse admission (`detail.check: configuration`), and `init()` errors propagate uncaught. Call `get_current()` inside the registry lock before the first check.
     """
     def __init__( self, manager, engines, roles, launch_overrides=None ):
         """

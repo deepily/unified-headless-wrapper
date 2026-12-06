@@ -1,10 +1,11 @@
 """
 Socket lifecycle record builders and HTTP catch-up helpers for a persona.
 
-Uses the standard library only and opens no connections. Each `build_` function returns
-request inputs for `lupin_sender.py`. Each `read_` function parses the `(status, reply)`
-tuple that the sender returns. Catch-up orchestration, including first-run rules and
-duplicate checks, lives in `Inbox.catch_up`.
+Uses the standard library only and opens no connections. Request builders return inputs
+for `lupin_sender.py`, and `build_socket_record` returns a validated socket-record
+payload dict. Each `read_` function parses the `(status, reply)` tuple that the sender
+returns. Catch-up orchestration, including first-run rules and duplicate checks, lives in
+`Inbox.catch_up`.
 """
 from urllib.parse import urlencode
 
@@ -59,11 +60,14 @@ def build_socket_record( kind, **fields ):
 
     Ensures:
         - returns a dict with keys in the kind's defined order
+        - values are restricted to primitives and short words: no content, address or credential
         - reason and pull values are non-empty words of at most 40 characters without spaces
+        - for socket.catch_up_failed, pull is one of the allowed pull values
         - all other values are numbers, booleans, or None
 
     Raises:
         - ValueError when kind is unknown, fields do not match, or any value fails validation
+        - ValueError when kind is socket.catch_up_failed and pull is not an allowed pull value
     """
     if kind not in SOCKET_FIELDS: raise ValueError( f"{kind!r} is not a record kind of a socket's life" )
     names = SOCKET_FIELDS[ kind ]

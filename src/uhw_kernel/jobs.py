@@ -198,11 +198,11 @@ def write_last_run( path, last_run ):
     Atomically write last-run timestamps to a JSON file.
 
     Requires:
-        - `last_run` maps job names to datetime objects with an `isoformat` method.
+        - `last_run` maps job names to timezone-aware datetime objects with an `isoformat` method.
 
     Ensures:
         - Parent directories of `path` exist.
-        - `path` holds a JSON object mapping each job name to its ISO 8601 timestamp.
+        - `path` holds a JSON object mapping each job name to its ISO 8601 timestamp with an offset.
         - Data is written to a temporary sibling file, flushed, synced, and renamed into place.
 
     Raises:

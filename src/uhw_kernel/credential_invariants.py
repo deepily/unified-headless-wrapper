@@ -1,7 +1,7 @@
 """
 Run credential checks at every kernel start before starting the first persona.
 
-The owner address comes from `kernel lupin owner file`, already read by `card_post.read_owner_address`. Mode checks cover three fixed paths: the credential folder, the service-login file, and the file named by `kernel lupin key file`. The `home` argument is the kernel account's home folder, or a temporary folder in tests.
+The owner address comes from `kernel lupin owner file`, already read by `card_post.read_owner_address`. Mode checks cover three fixed paths: the credential folder, the service-login file, and the file named by `kernel lupin key file`. The `home` argument is the kernel account's home folder, or a temporary folder in tests. This module uses the standard library only, with no third-party dependencies.
 """
 import configparser
 import os

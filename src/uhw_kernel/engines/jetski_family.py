@@ -164,7 +164,7 @@ def parse_frame( frame ):
 
     Ensures:
         - yields zero or more EngineEvent objects.
-        - init: yields conversation_id only and ignores the frame's model field.
+        - init: yields conversation_id only and ignores the frame's model field, which only echoes the launch's spelling.
         - text: yields text_delta whenever present, including the tail on a completed step.
         - tool_start on active tool steps, and tool_end on any other tool step state.
         - usage: yields one event per completed agent_response step carrying usage.

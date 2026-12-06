@@ -453,10 +453,13 @@ class Registry:
 
         Requires:
             - `requests` is a non-empty list of dicts with role, engine, model, project, and workspace.
+            - Each batch requests a single engine and model and may include optional `PersonaRow` fields passed to `PersonaRow(...)`.
             - Any `sender_id` in a request is overwritten with a newly minted sender ID.
             - `reader.get_current()` returns the admission configuration or raises `ConfigurationError`.
             - `actor` names the requester, and `write_record(name, fields)` logs one kernel record.
             - `build_capacity` and `build_quota` are None or callables of `(config, requests)` returning check contexts.
+            - They are callbacks because the memory table and quota policy come from configuration read inside the lock.
+            - Their contexts can therefore only be built inside the lock.
 
         Ensures:
             - Reads settings and runs all admission checks under the registry lock.
@@ -467,6 +470,7 @@ class Registry:
 
         Raises:
             - AdmissionRefusal when configuration loading fails or any admission check refuses the batch.
+            - The exception carries a message and a `detail` with its `check` (`configuration` for configuration errors).
         """
         async with self.lock:
             live, managers = self.count_census()

@@ -278,6 +278,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
+        - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
         - Every shutdown path flushes the registry and removes the socket file.
         - Returns `"stop"` or `"restart"` after a signal-driven shutdown.
 

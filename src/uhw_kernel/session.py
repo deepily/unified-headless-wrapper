@@ -871,12 +871,11 @@ class Session:
 
         Ensures:
             - The reply is repaired and finalized, and one `voice.result` event is recorded.
-            - When `post_reply` is set, one post is sent to Lupin.
-            - One `voice.posted` event is recorded with the answer as given.
-            - A failed post (no answer, status outside 200 to 299, or refused fields) is not sent again.
+            - When `post_reply` is set, one post is sent to Lupin and one `voice.posted` event is recorded with the answer as given.
+            - A failed post (no answer, status outside 200 to 299, or refused fields) raises nothing and is not sent again.
 
         Raises:
-            - nothing
+            - Exceptions from `post_reply` are caught; exceptions from other calls propagate.
         """
         reply, abstract_chars = self.finalize_reply( pyramid.parse_pyramid( text ) )
         rider = self.collab.get_rider is not None and self.collab.get_rider() is not None

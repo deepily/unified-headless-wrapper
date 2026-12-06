@@ -114,7 +114,7 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         - Returns the kind word without writing for `action` or `dm_grade` frames.
         - Hands a `message` or `answer` frame to `host.deliver` and returns its kind word.
         - `host.deliver` writes the frame to the inbox (dropping seen IDs) and runs a turn.
-        - Logs only the exception type to standard error on failure and returns `None`.
+        - Logs only the exception type to standard error on failure (a frame's text may be in the message) and returns `None`.
 
     Raises:
         - nothing

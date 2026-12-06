@@ -34,8 +34,12 @@ class SocketCollaborators:
 
     `url` and `key` hold the Lupin URL and fleet key, which is sent only in headers.
     `timeout_seconds` bounds every request, including sign-in, and `section` names the sign-in section for refusal cards.
-    `read_credentials`, `gate`, `write_record`, `post_card`, and `get_inbox` connect the socket to sign-in, logging, cards, and inbox state.
-    `deliver` and `deliver_pulled` are awaitables that hand live frames and caught-up messages to host delivery.
+    `gate` is the kernel's `SignInGate`.
+    `read_credentials()` returns `((address, password), None)` or `(None, sentence)`.
+    `write_record(persona_id, kind, data)` logs a persona record, and `post_card(card, *, persona_id, level, word)` posts a card.
+    `get_inbox(persona_id)` returns the persona's `Inbox` or `None` when it has no session.
+    `deliver(persona_id, event_type, event_data)` and `deliver_pulled(persona_id, message)` are awaitables that hand live frames and caught-up messages to host delivery.
+    `send(address, headers, method, timeout_seconds, body=None)` is an awaitable returning `(status, reply)`.
     `send`, `clock`, and `sleep` default to the shared sender, `time.monotonic`, and `asyncio.sleep`, and can be overridden in tests.
     """
     url              : str
