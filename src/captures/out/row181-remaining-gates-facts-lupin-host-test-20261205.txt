@@ -1,0 +1,192 @@
+row181_remaining_gates_facts.py · checkout /mnt/lupin-data/unified-headless-wrapper
+== A. Acceptance tests the record files at each remaining gate ==
+tests in the checker's census: 208
+checker: summary agree 179  no column 24  split 1  unplaced 4
+
+Kernel-5: 19 tests named
+  Broadcast-1   spec cell: Kernel-5 extension | Phase 1 spec: Kernel-5 | agree
+                2026.11.10-t28-broadcasts-spec.md:494 | Push `action:broadcast_received` (`to: all`) to a running persona's queue
+  Broadcast-2   spec cell: Kernel-5 | Phase 1 spec: Kernel-5 | agree
+                2026.11.10-t28-broadcasts-spec.md:495 | The same, with a body line `[voice 00:00:00]`
+  Contract-6    spec cell: Kernel-1, Kernel-5 on real AGY | Phase 1 spec: Kernel-1, Kernel-5 | agree
+                2026.11.11-t09-control-api-contract-spec.md:610 | a busy fake engine with owed work, interrupted with the default hold
+  Inbox-5       spec cell: Kernel-5 extension | Phase 1 spec: Kernel-5 | agree
+                2026.11.06-t12-inbox-envelope-spec.md:194 | Interrupt a turn with `!…`
+  Interrupt-3   spec cell: Kernel-5 (Phase 1 on AGY; Phase 3 does not run it, the Claud | Phase 1 spec: Kernel-5 | agree
+                2026.11.16-t34-deferred-captures-spec.md:299 | On the real engine, an urgent message while a shell command sleeps for 120 seconds: answered on the same conversation, one `session.interrupt_exit { f
+  Log-5         spec cell: Kernel-5 | Phase 1 spec: Kernel-5 | agree
+                2026.11.08-t17-log-schema-and-rotation-spec.md:325 | as written in Section 9, the persona having a manager
+  Name-5        spec cell: Kernel-5, beside Broadcast-1 and Broadcast-2 | Phase 1 spec: — | agree
+                2026.11.15-t35-canonical-persona-name-spec.md:479 | At the broadcast door, `@Mr. Radio:`, `@mrradio` and `@mr-radio` each reach the one persona; an unknown name and an ambiguous one are refused with the
+  Pressure-5    spec cell: Kernel-5 | Phase 1 spec: Kernel-5 | agree
+                2026.11.09-t23-context-exhaustion-spec.md:193 | the real engine crosses the respin line mid-turn (C19b's generator, line set low)
+  Quota-5       spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.09-t23-context-exhaustion-spec.md:1773 | as written in the sign-in and quota spec's Section 16 and its amendment of 2026-11-22; and with the block's stated reset six or more days ahead, the m
+  Quota-6       spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.11-t22-engine-sign-in-and-quota-spec.md:457 | A fixture bare 429 blocks nothing; the second in a row raises `engine.refused_429_repeat` once
+  Quota-9       spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.11-t22-engine-sign-in-and-quota-spec.md:1216 | Reserve: with the pool's lowest clock under 25% (fixture), an implementer's turn logs `would_defer` and runs in `observe`, waits in `enforce`; a manag
+  Quota-11      spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.11-t22-engine-sign-in-and-quota-spec.md:462 | The gate denies `/logout` and the interactive sign-in to an implementer with the `engine_login` rule named
+  Tools-3       spec cell: Kernel-5 (Phase 1) | Phase 1 spec: — | agree
+                no table row found | 
+  Tools-4       spec cell: Kernel-5 (Phase 1) | Phase 1 spec: — | agree
+                no table row found | 
+  Tools-5       spec cell: Kernel-5 (Phase 1) | Phase 1 spec: — | agree
+                no table row found | 
+  TurnEnd-2     spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.10-t15-turn-end-policy-spec.md:350 | an owed row with an empty queue sends exactly one poke block per tick; the tick re-arms at `recheck seconds`
+  TurnEnd-3     spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.10-t15-turn-end-policy-spec.md:351 | a hold declared through the gate covers the owed set at declaration; a row added after it pokes through and the poke names the hold
+  TurnEnd-5     spec cell: Kernel-5 | Phase 1 spec: — | agree
+                2026.11.10-t15-turn-end-policy-spec.md:353 | a store outage yields `unknown`: no poke, no idle card, no hibernation, a retry next tick
+  TurnEnd-7     spec cell: Kernel-3 | Phase 1 spec: named, no gate, Kernel-5 | agree
+                2026.11.10-t15-turn-end-policy-spec.md:355 | an idle persona with nothing owed posts one low card when the episode began with voice, and none otherwise; hibernation follows D59
+
+Kernel-6: 0 tests named
+
+Kernel-7: 12 tests named; 11 without Console-2, whose roll alone stands here
+  Console-2     spec cell: Kernel-3; the roll in Kernel-7 | Phase 1 spec: Kernel-3, Kernel-7 | agree
+                2026.11.09-t20-console-spec.md:330 | `lupin persona watch <id>` during a real turn, then across a forced segment roll
+  Contract-2    spec cell: Kernel-1, Kernel-7 | Phase 1 spec: Kernel-7 | agree
+                2026.11.11-t09-control-api-contract-spec.md:606 | the kernel held in `starting`, then sent SIGTERM with one busy fake engine
+  Contract-7    spec cell: Kernel-1, Kernel-7 | Phase 1 spec: Kernel-1 | agree
+                2026.11.11-t09-control-api-contract-spec.md:611 | `/health` under a held registry lock; `/status` after a restart
+  Inbox-4       spec cell: Kernel-7 extension | Phase 1 spec: Kernel-7 | agree
+                2026.11.06-t12-inbox-envelope-spec.md:193 | Kill the kernel between write and ledger append; restart; also delete `inbox.json` and restart
+  Lifecycle-2   spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.10-t08-kernel-lifecycle-spec.md:552 | On the test VM: `systemctl --user restart lupin-kernel` with one idle and one busy persona; both reattached, the busy one's result arrives, `session.r
+  Lifecycle-3   spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.10-t08-kernel-lifecycle-spec.md:553 | `systemctl --user stop` with one busy persona: `kernel.stopping`, the result within the bound, `kernel.stopped { drained: 1 }`; then `start`: the pers
+  Lifecycle-4   spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.10-t08-kernel-lifecycle-spec.md:554 | `kill -9` an engine mid-turn: `session.crashed { in_turn: true }`; the next message starts it on the same conversation with the `crashed` block carryi
+  Lifecycle-5   spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.10-t08-kernel-lifecycle-spec.md:555 | A kernel started with `jobs.json` twelve days old runs `memento.verify` and `archive.sweep` once each; `lupin kernel job run archive.sweep` on a fixtu
+  Lifecycle-6   spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.10-t08-kernel-lifecycle-spec.md:556 | A fixture persona with a turn 25 h newer than its record gets the `memento due` block and is woken for it; a persona with no turns since its record is
+  Log-2         spec cell: Kernel-7 | Phase 1 spec: Kernel-7 | agree
+                2026.11.08-t17-log-schema-and-rotation-spec.md:248 | Drive the fake engine past 64 MB and across a UTC-midnight clock step
+  Log-3         spec cell: Kernel-7 | Phase 1 spec: Kernel-7, named, no gate | agree
+                2026.11.08-t17-log-schema-and-rotation-spec.md:249 | `lupin kernel sweep` dry run and `--apply` on a fixture tree
+  Voice-5       spec cell: Kernel-7 | Phase 1 spec: Kernel-7 | agree
+                2026.11.06-t13-voice-out-spec.md:157 | Kernel-7
+
+Kernel-8: 0 tests named
+
+filed before or after one of these gates, and so not counted at it: Console-4 (after Kernel-8), Console-5 (after Kernel-8), Tools-6 (before Kernel-5 (a capture; row 53 of "O)
+
+families touched: Broadcast 2, Console 1, Contract 3, Inbox 2, Interrupt 1, Lifecycle 5, Log 3, Name 1, Pressure 1, Quota 4, Tools 3, TurnEnd 4, Voice 1
+
+== B. What the two stage plans left to later stages ==
+
+src/rnd/v0.0.1/plans/2026.11.30-plan-stage-1-kernel-1-and-kernel-2.md (360 lines)
+  306: ## Tests of these gates proved in later stages
+  308: Under decision 3 these 8 tests of the 85 wait for a module a later phase builds. They are listed so that the stops above are read against the right count, and so that the later stages take them up.
+  310: | Test | Runs with | Proved in | Why | Phase is |
+  311: |---|---|---|---|---|
+  312: | Contract-2 | Kernel-1 | phase 5 | its drain answers a busy engine's `/gate` call: `gate.py` | placed |
+  313: | Contract-4 | Kernel-1 | phase 5 | its third row is denied at the gate: `gate.py` | placed |
+  314: | Contract-8 | Kernel-1 | phase 7 | a spawn whose vetting takes 200 seconds: `vetting.py` | placed |
+  315: | Interrupt-4 | Kernel-1 | phase 7 | the vetting run on a fake engine: `vetting.py` | placed |
+  316: | Interrupt-5 | Kernel-2 | phase 7 | the vetting run on the real engine: `vetting.py` | ruled |
+  317: | Tools-2 | Kernel-2 | phase 7 | the vetting turn's reply against the widest role's list: `vetting.py` | ruled |
+  318: | Bootstrap-1 | Kernel-2 | phase 8 | the skills folder and the mandates file: the convention-kit port | ruled |
+  319: | Timeout-1 | Kernel-2 | outside the MVP | the Claude adapter, Phase 3 of the roadmap; not a test of this MVP | ruled |
+  321: Reference files that serve only later gates (among them `turn_end.py`, `broadcast.py`, `persona_role.py`, `kernel_grant.py`, `kernel_branch.py`, `claude_tool_call_timeout.py`) are placed by the stage that reaches them.
+
+src/rnd/v0.0.1/plans/2026.12.02-plan-stage-2-kernel-3-and-kernel-4.md (358 lines)
+  315: ## Left to later stages
+  317: | What | Runs with | Proved in | Why |
+  318: |---|---|---|---|
+  319: | Contract-2 and Contract-7 (second halves), Inbox-4, Lifecycle-2 to Lifecycle-6, Log-2, Log-3, Voice-5; Console-2's roll | Kernel-7 | the rest of phase 4 | open decision 1; row 167 is open before Kernel-7 |
+  320: | `log/sweep.py` | Kernel-7 (Log-3) | the rest of phase 4 | the Phase 1 spec places it in phase 4 (line 459); it follows its test |
+  321: | Kernel-3's own line, Console-2 and Log-6: the tool call, its result and the `gate.deny` row | Kernel-3 | phase 5 | decision 15; open decision 2 |
+  322: | Log-6, Lupin's side: the persona watched from the multiplexer console; the roster from the kernel; a stopped kernel reads `unreachable` | Kernel-3 | after the relocation | the log spec's own words (line 252) |
+  323: | TurnEnd-2, TurnEnd-3, TurnEnd-5 and the rest of `turn_end.py`'s connection: the pokes, the holds | Kernel-5 | phase 6 | the Phase 1 spec, line 336 |
+  324: | The memento handshake of a dismissal and a re-spin; the branch probe; tree removal; the hibernation sweep | to be read from the census of the stage that takes them | that stage | open decision 4 |
+  325: | Vetting: Contract-8, Interrupt-4, Interrupt-5, Tools-2 | Kernel-1, Kernel-2 | phase 7 | the first stage's plan |
+  326: | Contract-2 and Contract-4 (the gate's half); Mode-2's turn that writes a file and runs a command; Pressure-6's equality | Kernel-1, Kernel-2 | phase 5 | the first stage's plan; rulings of 2026-12-02 |
+  327: | Bootstrap-1 | Kernel-2 | phase 8 | the first stage's plan |
+
+== C. Rows still open before each remaining gate (kernel8_planning_countdown.py) ==
+**31 of 115 rows left.** Ephemeral: a view of "Outstanding actions" in
+## Owed to the builder now (13 of 26 left)
+## Before Kernel-5 (7 of 7 left)
+  - [ ] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
+  - [ ] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
+  - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
+  - [ ] **Row 14** · Rick (host run) · C18, tool approval, after row 13
+  - [ ] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
+  - [ ] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
+  - [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds
+## Before Kernel-6 (nothing owed)
+## Before Kernel-7 (1 of 1 left)
+  - [ ] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
+## Before Kernel-8 (nothing owed)
+## The cascaded review of the plan, a stage at a time (1 of 3 left)
+  - [ ] **Row 213** · Rick, then a session · say who corrects a reviewed plan (the builder's loader forbids it `src/rnd/`), and correct the first stage's: its count, its table, the sampler's connection
+
+== D. The rows the narrative weighs: state and "Needed by" ==
+  row 181 status page line 225: open   | needed by: the review of that stage (row 117); at the end of a major step of the build, by Rick's word of 2026-11-30 | state begins: open; raised 2026-11-30 by row 178, which it continues **Added by row 
+  row  25 status page line 69: open   | needed by: Kernel-5 | state begins: open; unverified whether the 11-09 flag was ever answered; **row 85 (2
+  row 221 status page line 265: open   | needed by: Kernel-5: before TurnEnd-7 is built, in phase 6 | state begins: open; raised 2026-12-02 (sixth session) by row 216
+  row 121 status page line 165: open   | needed by: Kernel-5 (Quota-5 sends the first `pool blocked` line); `sign-in restored` is built at Kernel-2 as written | state begins: open; raised 2026-11-22 by row 106; **noted 2026-11-23 by row 21:** th
+  row 166 status page line 210: open   | needed by: Kernel-5 (Quota-5) | state begins: open; raised 2026-11-29 by the row 156 session
+  row 179 status page line 223: open   | needed by: Kernel-5 (the gate's rules) | state begins: open; raised 2026-11-30 by ruling on row 177
+  row 167 status page line 211: open   | needed by: Kernel-7 (Lifecycle-4, the crash-loop notice); the spawn lines first reach a manager in Phase 2 | state begins: open; raised 2026-11-29 by the row 156 session
+  row  13 status page line 57: open   | needed by: C15 and C16: none stated (C15's result goes into `launch.py` before Kernel-5); C17 is done | state begins: **C17 on AGY done 2026-11-16** (Rick; `src/captures/out/c17-agy-202611
+  row  14 status page line 58: open   | needed by: Kernel-5's `ask` rules | state begins: open; no output
+  row 213 status page line 257: open   | needed by: no gate; the builder reads the reviewed plan at every stop | state begins: open; raised 2026-12-02 (fourth session) from `BUILD.md` **Added 2026-
+  row 117 status page line 161: struck | needed by: the start of the build; **last of all, by Rick's word of 2026-11-22:** "the absolute last thing we do before we begin building", after rows  | state begins: **done 2026-12-01, by Rick's word (third session), for the first stage
+  row 178 status page line 222: struck | needed by: the review of Kernel-1 and Kernel-2 (row 117); after rows 174, 175 and 177 | state begins: **done 2026-11-30 (tenth session), three rulings, three as recommended
+  row  85 status page line 129: struck | needed by: before the Phase 1 build starts for decisions 5 and 6; before Kernel-8 for the rest | state begins: **done 2026-11-17:** ruled seven for seven as recommended, one click e
+  row  53 status page line 97: struck | needed by: Kernel-5 | state begins: **the repair done 2026-11-16** (verdict counts a name only when the ho
+  row 200 status page line 244: open   | needed by: Kernel-2: phase 3 is built on the builder's choices; none blocks its stop | state begins: open; raised 2026-12-02 from `BUILD.md`
+  row 249 status page line 293: struck | needed by: none: neither Kernel-4 nor Inbox-7 names the list of answers owed; Inbox-9, Phase 2 | state begins: **done 2026-12-05 (third session), ruled six for six as recommended** 
+  row 250 status page line 294: open   | needed by: no gate named; Inbox-8, clause (c), in Phase 2 | state begins: open; raised 2026-12-05 (second session), from the builder's entry
+  row 251 status page line 295: open   | needed by: no gate named | state begins: open; raised 2026-12-05 (second session), from the builder's entry
+
+== E. What is built (this checkout's src/uhw_kernel/) ==
+  notifications.py             present, 119 lines
+  turn_end.py                  present, 270 lines
+  log/sweep.py                 absent
+  gate.py                      absent
+  shim/jetski_family_hook.py   absent
+  vetting.py                   absent
+  provision.py                 absent
+  first_turn.py                absent
+  respin.py                    absent
+  lupin_compat.py              present, 17 lines
+  interrupt_exit.py            present, 82 lines
+  modules (*.py outside tests/): 71
+  test files (tests/test_*.py): 84
+  last commit touching src/uhw_kernel/: 48a380d [UHW] BUILD.md: the plan for Kernel-5 to Kernel-8 is owed by planning; the builder is stopped
+  HEAD: 0d6a4e8
+  BUILD.md:5: ## 2026-12-05 20:20 · The reconnect test's first guarded live run (row 220): passed, counted
+  BUILD.md:14: ## 2026-12-05 15:12 · Row 239 built; Kernel-4's acceptance tests pass on the test VM
+  BUILD.md:41: ## 2026-12-04 22:34 · Phase 4 Section E built (inbound, Kernel-4); Kernel-4 not green: three questions owed to planning
+  BUILD.md:70: ## 2026-12-04 20:54 · Row 212's catch-up module, the socket's records and levels, the sender's body (no gate named)
+  BUILD.md:7: the builder's figure: 1 passed
+  BUILD.md:27: the builder's figure: 1496 passed
+  BUILD.md:29: the builder's figure: 31 passed, 1 skipped
+
+== F. The two stage plans ==
+  plans/2026.11.30-plan-stage-1-kernel-1-and-kernel-2.md: 360 lines; phase headings ['1', '2', '3']; open decisions counted 3
+  plans/2026.12.02-plan-stage-2-kernel-3-and-kernel-4.md: 358 lines; phase headings ['4']; open decisions counted 11
+  plans/reviews/stage-1/2026.12.01-plan-stage-1-kernel-1-and-kernel-2-reviewed.md: 546 lines; phase headings ['1', '2', '3', '4', '5', '6', '7', '8', '9']; open decisions counted 0
+  plans/reviews/stage-2/2026.12.02-plan-stage-2-kernel-3-and-kernel-4-reviewed.md: 562 lines; phase headings ['1', '2', '3', '4', '5', '6', '7', '8', '9']; open decisions counted 17
+
+== G. Planning's reading of where each test is proved (the rule of 2026-11-30; inferred, unruled) ==
+  11 · the rest of phase 4 (no new gate module; `log/sweep.py`): Contract-2:Kernel-7 half, Contract-7:Kernel-7 half, Inbox-4, Lifecycle-2, Lifecycle-3, Lifecycle-4, Lifecycle-5, Lifecycle-6, Log-2, Log-3, Voice-5
+   5 · phase 5, filed at Kernel-5, driving `gate.py`: Tools-3, Tools-4, Tools-5, Quota-11, TurnEnd-3
+   6 · phase 5, carried from Kernel-1 to Kernel-3: Contract-2:gate half, Contract-4, Mode-2:last clause, Pressure-6:the equality, Console-2:the tool call, Log-6:the tool call
+  14 · phase 6, filed at Kernel-5: Broadcast-1, Broadcast-2, Contract-6:real engine half, Inbox-5, Interrupt-3, Log-5, Name-5, Pressure-5, Quota-5, Quota-6, Quota-9, TurnEnd-2, TurnEnd-5, TurnEnd-7
+   4 · phase 7 (vetting), carried from Kernel-1 and Kernel-2: Contract-8, Interrupt-4, Interrupt-5, Tools-2
+   1 · phase 8, carried from Kernel-2: Bootstrap-1
+   2 · name a ticket in their own words: Tools-4, Log-5
+
+== H. The ticket store in lupin's checkout (read, not run) ==
+  lupin HEAD: 6ea5d44ad5
+  files under src/ naming '/api/asks': 0
+  files under src/ naming 'tool_approval': 0
+  files under src/ naming 'ask_wait': 0
