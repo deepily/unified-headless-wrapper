@@ -2,6 +2,26 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-05 22:10 · Row 249 built: one clock, local time, the owed-route test renamed Inbox-9 (no gate named)
+
+**Planning's `d897648` and `0d6a4e8` merged.** Built by a builder seat (Tiffany) at `029253c` and `afaec31`, reviewed by a reviewer seat (Sam, `io/tmp/2026.12.05-review-029253c.md`, two rounds, the second clean); the seat's report is `io/tmp/2026.12.05-report-row249.md`. Merged at `afaec31`.
+
+| Ruling or detail | Built |
+|---|---|
+| 3 | `test_inbox_7_the_owed_route_…` is `test_inbox_9_the_owed_route_…`, still strict xfail, its reason exactly detail 8's |
+| 5 | `read_seconds( text, zone )`: a time with no offset is local time in `app timezone`; `test_a_time_without_an_offset_is_read_as_utc` became `…_is_read_as_local_time` |
+| 6 | `kernel_clock.py` and its sixteen tests copied; `read_moment` added (an aware datetime, detail 6). Through it: `socket_catch_up` (its own `read_seconds` removed), `inbox.parse_cursor` and `format_cursor`, `jobs.read_last_run`, `restart_guard.parse_instant`, the kernel's start time, and `PersonaHost.get_zone`. The zone is passed as a new argument to the readers that needed one (the list is in the seat's report). A test applies `find_stray_clock_reads` to every file of the package but the clock and the tests, and finds nothing |
+| Detail 7 | `app timezone` is in force where the start time is written (`prepare_service` reads it from the same pairs the persona host reads); proved by the unit tests and by the test VM run below |
+| Detail 9 | a missing, blank or unknown `app timezone` is a refused start, **exit 78**, naming the setting (`ServiceRefused`), resolved first so nothing is written; Sam's finding on `029253c`, fixed at `afaec31` with a test that fails on the old code |
+| Kept | `restart_guard.parse_instant` still refuses a time with no offset: it reads files the kernel wrote with one, and its contract says so |
+
+**Tests.** Unit tier at `afaec31` (run on a clean archive of the commit): **1520 passed**, 34 deselected (1501 before; the sixteen, `read_moment`'s test, the package test, the refused start). **Test VM at `afaec31`, all but the restart test** (log `io/tmp/maria-testvm-regression-afaec31.log`, 6 min): **31 passed, 1 skipped** (Voice-2's viewer clause, postponed), **1 xfailed, strict** (`test_inbox_9_the_owed_route_…`, counted with Phase 2). The same as at `894725c`: every kernel this run started wrote its start time through the clock.
+
+### Owed to planning
+1. **A code-reuse lookup in each review stage.** Rick, 2026-12-05 evening: the kernel build has no support for reuse, and no review asks, by a tool, whether code already exists in this repo. Proposed (decision row `287fd7d3`): each stage's review runs a reuse lookup for every module it names, and the plan records each as reused, extended or new, and why; the plan for Kernel-5 to Kernel-8 would be the first to carry it. The builder's companion rows wait for Rick's approval: `9a9e95a1` (an index and lookup), `64400a4c` (docstrings for the 67 undocumented functions and classes of the kernel's own code, by Rick's AGY documentation job once it reaches the test VM), `d71a6032` (the docstring hooks).
+
+**Renamed.** None but the test names above. **New:** `kernel_clock.py` (`get_zone`, `get_now`, `read_seconds`, `read_moment`, `format_time`, `find_stray_clock_reads`, `ZONE_SETTING`, `STRAY_READS`). **Rows finished:** 249 (built). **Gates.** None.
+
 ## 2026-12-05 20:20 · The reconnect test's first guarded live run (row 220): passed, counted
 
 **Run once at `894725c`** on Rick's word (log `io/tmp/maria-testvm-reconnect-894725c.log`): **1 passed**, 26 s. The guard found port 8000 idle at once (`waited_seconds` 0), restarted `lupin-rest-test` at 20:18:56 US East Coast, and `judge_restart` counted the run as its own (`counted` true, no cause): the container's start time moved to just after the command, its creation time and the deploy stamp did not. The persona's socket wrote `socket.dropped` and then `socket.connected` with **`down_seconds` 17.7**. Lupin's own idle check answered 2 just after the restart and 0 at the end. **Port 8000 restarted once**, at that moment, by this test.
