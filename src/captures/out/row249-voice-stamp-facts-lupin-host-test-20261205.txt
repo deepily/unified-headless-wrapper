@@ -1,0 +1,58 @@
+row 249 · the voice name on a kernel persona's question · 2026-12-05 20:19 EST · lupin-host-test
+this repository 929d568 · lupin 6ea5d44ad5 · the builder's clone 3fc0a9f
+
+== 1. Lupin's lookup of a sender's voice name (notifications.py)
+-- where it comes from (the import):
+39:    from lupin_cli.claude_code.hooks.lib.session_bridge import get_voice_persona as _bridge_get_voice_persona
+41:    _bridge_get_voice_persona = None
+-- the lookup:
+68:def _voice_persona_for_sender_id( resolved_sender_id ):
+-- its callers, outside its own definition and comments: 4
+1417:                    _voice_persona_for_sender_id, resolved_sender_id
+1513:            voice_persona_payload = await asyncio.to_thread( _voice_persona_for_sender_id, resolved_sender_id )
+1593:        voice_persona_payload = await asyncio.to_thread( _voice_persona_for_sender_id, resolved_sender_id )
+2535:                    row[ "voice_persona" ] = _voice_persona_for_sender_id( n.sender_id )
+-- the stamp on a question that wants an answer:
+1594:        sender_persona = voice_persona_payload.get( "name" ) if voice_persona_payload else None
+1602:            print( f"[NOTIFY] ⚠️ response-required ask has NO voice persona (sender_id={resolved_send
+
+== 2. What the door takes on the request (POST /api/notify)
+-- the signature is lines 1069 to 1096; parameters read from the query: 23
+-- of them, those whose name holds 'persona' or 'voice': 0
+message type direction priority target_user response_requested response_type timeout_seconds response_default human_only title sender_id response_options abstract job_id queue_name suppress_ding progress_group_id prediction_hint_override display_qualifier_widget session_name idempotency_key persist 
+
+== 3. The list of answers owed
+2587:    "/notifications/answers-owed",
+676:            Notification.sender_persona == sender_persona,
+-- the creation time it returns, and the column it reads:
+2380:        "created_at" : n.created_at.isoformat() if n.created_at else None,
+2493:        "created_at"         : n.created_at.isoformat() if n.created_at else None,
+2580:        "created_at"           : n.created_at.isoformat() if n.created_at else None,
+3079:        "created_at"    : n.created_at.isoformat() if n.created_at else None,
+618+:     created_at: Mapped[datetime] = mapped_column(
+618+:         DateTime( timezone=True ),
+
+== 4. The session file the lookup reads
+218:    Bridge files are written by hooks on the host and named cc-{host pid}.json. Inside a Docker container those host pids are invisible.
+812:        - Skips bridge files whose PID is dead, unless check_pid is False or host pids cannot be trusted (inside a container); the live scan is `i
+884:        - Skips bridge files whose PID is dead, unless host pids cannot be trusted (inside a container)
+2045:        - Skips bridge files whose PID is dead
+-- session files on this host now: 2; of them holding a voice name: 0
+
+== 5. The kernel's side
+-- what the catch-up reads of an owed answer (socket_catch_up.py), by field:
+   responded_at: 4 lines; created_at: 0 lines (lines 120 to 175, the answers' half)
+99:def build_answers_request( lupin_url, voice_name, persona_id, since, key ):
+110:    query = { "persona": voice_name, "session_hash8": persona_id, "limit": ANSWERS_LIMIT }
+-- the test held on the test VM:
+349:@pytest.mark.xfail( strict=True, reason="owed to planning: Lupin's door stamps a question's sender_persona only from
+351:def test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
+-- the builder's facts file (io/tmp/p4e-inbox7-host-facts.json):
+{
+  "created_at_carries_an_offset": null,
+  "live_answer_names_owed_items_id": true,
+  "owed_route_returned_the_ask": false,
+  "reconnect_down_seconds": "not caused: port 8000 did not restart during the run",
+  "responded_at_carries_an_offset": true,
+  "voice_name_asked": "test persona"
+}

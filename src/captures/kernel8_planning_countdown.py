@@ -144,6 +144,8 @@ STAGES = [
         ( 249, 'a session, then Rick', "rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then" ),
         ( 250, 'a session', "read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick" ),
         ( 251, 'a session, then Rick', "say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake" ),
+        ( 252, 'a session, then the builder', "send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push" ),
+        ( 253, 'Rick', "confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),

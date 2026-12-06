@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**30 of 113 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 241: Lupin learns a kernel persona as a recipient of direct messages at the Move clock, by the roster reader already ruled, and a new test, Inbox-8, proves it in Phase 2; four decisions for four. **Kernel-4's acceptance tests pass on the test VM** by the builder's entry of 2026-12-05 15:12 (row 239 built at `894725c`: 31 passed, 1 skipped, 1 expected failure).
+**31 of 115 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 249: a kernel persona's question gets its voice name in Lupin at the Move clock, by the roster reader already ruled, and a new test, Inbox-9, proves it in Phase 2; the owed route's expected failure is counted with Phase 2 and no longer stands beside Kernel-4; every time in the kernel is local time in `app timezone` through one clock module, `kernel_clock.py`, and a time with no offset is local time, never UTC; six decisions for six. **Kernel-4's acceptance tests pass on the test VM** by the builder's entry of 2026-12-05 15:12 (row 239 built at `894725c`: 31 passed, 1 skipped, 1 expected failure).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **Owed to the builder now (12 of 25 left)**
@@ -134,7 +134,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4 (8 of 20 left)**
+**Before Kernel-4 (9 of 22 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -153,9 +153,11 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
 - [ ] **Row 247** · a session, then the builder · send the builder the note that tells it what was ruled on a direct message to a kernel persona, over the bridge after the push
 - [ ] **Row 248** · Rick · confirm the four details the row 241 amendment set without a click (the test's name; how an identifier and a name are matched; no ten-minute rule for a roster row)
-- [ ] **Row 249** · a session, then Rick · rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then
+- [x] **Row 249** · a session, then Rick · rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then
 - [ ] **Row 250** · a session · read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick
 - [ ] **Row 251** · a session, then Rick · say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake
+- [ ] **Row 252** · a session, then the builder · send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push
+- [ ] **Row 253** · Rick · confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)
 
 **Before Kernel-5 (7 of 7 left)**
 

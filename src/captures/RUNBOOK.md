@@ -1,5 +1,21 @@
 # Capture runbook
 
+## Row 249: the voice name on a kernel persona's question, and the kernel's clock (ruled 2026-12-05). Nothing owed to run; the note for the builder; a ticket for lupin (row 254)
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && bash src/captures/row249_voice_stamp_facts.sh    # zero tokens; reads the two checkouts and the builder's clone, asks no server
+```
+
+Run 2026-12-05 at 20:19 (US East Coast), before the narrative was written: `src/captures/out/row249-voice-stamp-facts-lupin-host-test-20261205.txt`. It holds every line number and count the narrative states. Nothing here is Rick's to run; the ticket below is his to paste.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the commit, row 252):
+
+> Planning for María, row 249 ruled (your question 1 of 2026-12-05 15:12, the voice name on a question; and how the kernel deals with time) and pushed: pull, then read the last section of the Phase 1 spec, dated 2026-12-05, row 249, and the sections of the same date that end the inbox envelope spec and the exit-criteria spec. (1) Your reading of Lupin's door was right. A kernel persona's question gets its voice name at the Move clock, by Lupin's roster reader, and by nothing before: no session file, no parameter on the door. (2) A new test, Inbox-9, proves it in Phase 2. (3) The words "and stamps its question with the same name" are withdrawn from ruling 3 of row 239. Your test of the owed route stays a strict expected failure, counted with Phase 2 and no longer beside Kernel-4; detail 8 of the amendment gives its new name and reason. (5) Rick's rule: every time is local time in `app timezone`, and UTC is used only to make a local time. A time with no offset is local time, never UTC: this reverses detail 6 of row 235 and its test. (6) One clock module, kernel_clock.py, sixteen tests, in the amendment; socket_catch_up.py lines 94 and 95, inbox.py line 60, jobs.py line 163, restart_guard.py line 81 and the start time at kernel_service.py line 190 go through it, and a test of yours applies find_stray_clock_reads to the package. (7) Lupin's stored times leaving as UTC is a ticket for lupin, nothing of yours. Nine details set without a click are row 253, Rick's to confirm; the work is yours to place in the task store. Rows 250 and 251 are not yet read. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
+**The ticket for lupin** (row 254; pasted by Rick to the persona on the development server):
+
+> A ticket for lupin, from UHW planning (row 254 of its "Outstanding actions"; ruled by Rick on 2026-12-05). Rick's rule: Lupin's services send local times, in `app timezone`, and UTC is used only to make a local time. By reading at `6ea5d44ad5`, the notification routes do not follow it for stored times: the database connections are opened with `-c timezone=utc` (`src/cosa/rest/db/database.py`, lines 196, 206 and 221), the columns are `DateTime( timezone=True )` (`postgres_models.py`, lines 618 and 628), and the routes write them with a bare `.isoformat()` (`src/cosa/rest/routers/notifications.py`, lines 2380, 2493, 2579, 2580 and 3079; `routers/dm.py`, line 3402), so `created_at` and `responded_at` leave as UTC with `+00:00`, while the same answers' `timestamp` is local (`get_local_timestamp`, `notifications.py`, line 453). Asked: (1) confirm or correct the reading with one value of each as a route returns it; (2) send stored times as local time with their offset, converted where they are written out, the database left as it is. Nothing in the kernel waits on it: the kernel converts whatever offset arrives.
+
 ## Row 241: how a direct message reaches a kernel persona (ruled 2026-12-05). Nothing to run; the note for the builder
 
 Nothing here is Rick's to run. Lupin learns a kernel persona as a recipient at the Move clock, by the roster reader (the exit-criteria spec's amendment of 2026-12-05 for row 241); Inbox-8 proves it in Phase 2.
