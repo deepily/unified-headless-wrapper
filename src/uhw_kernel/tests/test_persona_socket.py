@@ -1240,6 +1240,43 @@ def test_the_hosts_delivery_asks_for_the_skipped_catch_up_only_when_it_woke_the_
     run( go() )
 
 
+def test_a_wake_that_raises_resumes_no_catch_up( tmp_path ):
+    """
+    Verify that a wake that raises does not run the owed catch-up.
+
+    Row 250, finding a: the catch-up found no session and wrote one more socket.catch_up_failed.
+
+    Ensures:
+        - The wake's fault reaches the caller and resume_catch_up is never asked.
+
+    Raises:
+        - AssertionError when the catch-up is asked or the fault is swallowed.
+    """
+    from uhw_kernel.registry import PersonaRow
+
+    async def go():
+        """
+        Deliver to a hibernated persona whose wake raises, then check no catch-up was asked.
+
+        Raises:
+            - AssertionError when resume_catch_up is called or no RuntimeError reaches the caller.
+        """
+        kit   = build_kit( tmp_path, FakeLupin( [], signed_in() ) )
+        asked = []
+        kit.host.sockets = types.SimpleNamespace( resume_catch_up=lambda persona_id: asked.append( persona_id ) )
+
+        async def wake_session( row ):
+            """Raises: RuntimeError, a wake that fails."""
+            raise RuntimeError( "the wake failed" )
+        kit.host.wake_session = wake_session
+        row = PersonaRow( "aaaa0002", "chief_of_staff", "agy", "fable-5.2-high", "default", "agy@default.deepily.ai#aaaa0002", str( tmp_path ), state="hibernated" )
+        kit.registry.rows[ row.persona_id ] = row
+        with pytest.raises( RuntimeError ):
+            await kit.host.deliver( row, object() )
+        assert asked == []
+    run( go() )
+
+
 def test_a_message_that_waits_on_a_dismissal_finds_the_persona_closed_and_wakes_nothing( tmp_path ):
     """
     Verify that a message arriving during dismissal finds the persona closed.

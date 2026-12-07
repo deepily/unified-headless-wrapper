@@ -477,5 +477,72 @@ class Afterwards( unittest.TestCase ):
         self.assertEqual( guard.judge_restart( self.before, self.restart, again, self.command ), ( False, guard.VOID_OTHER_RESTART, None ) )
 
 
+class Unreadable( unittest.TestCase ):
+
+    """
+    Verify the fourth cause, a reading taken after the restart that could not be read.
+
+    The cases are those of the kernel spec's reference for this cause, on this module's readings.
+    """
+    before   = guard.Reading( created=at( 84 ), started=at( 86 ), stamp=STAMP_LINE )
+    restart  = guard.Reading( created=at( 84 ), started=at( 5003 ), stamp=STAMP_LINE )
+    blank    = guard.Reading( created=None, started=None, stamp=None )
+    command  = at( 5000 )
+
+    def test_four_causes_each_its_own_sentence( self ):
+        """
+        Verify there are four causes, each a different sentence, the new one worded as ruled.
+
+        Raises:
+            - AssertionError when the causes are not four distinct sentences or the new one's words differ.
+        """
+        self.assertEqual( len( set( guard.VOID_CAUSES ) ), 4 )
+        self.assertEqual( guard.VOID_UNREADABLE, "the stamp or the container could not be read after the restart" )
+
+    def test_an_unreadable_last_or_middle_reading_is_not_a_deploy( self ):
+        """
+        Verify a blank reading at the end or after the restart is unreadable, not a deploy.
+
+        Raises:
+            - AssertionError when either judgement differs from the unreadable cause.
+        """
+        self.assertEqual( guard.judge_restart( self.before, self.restart, self.blank, self.command ), ( False, guard.VOID_UNREADABLE, None ) )
+        self.assertEqual( guard.judge_restart( self.before, self.blank, self.restart, self.command ), ( False, guard.VOID_UNREADABLE, None ) )
+
+    def test_one_missing_field_is_unreadable( self ):
+        """
+        Verify a reading missing any one of its three values is unreadable, in either place.
+
+        Raises:
+            - AssertionError when a partial reading is judged readable or given another cause.
+        """
+        for field in ( "created", "started", "stamp" ):
+            partial = self.restart._replace( **{ field: None } )
+            self.assertFalse( guard.is_readable( partial ), field )
+            self.assertEqual( guard.judge_restart( self.before, self.restart, partial, self.command )[ 1 ], guard.VOID_UNREADABLE, field )
+            self.assertEqual( guard.judge_restart( self.before, partial, self.restart, self.command )[ 1 ], guard.VOID_UNREADABLE, field )
+
+    def test_unreadable_is_said_first_even_beside_a_deploy( self ):
+        """
+        Verify the unreadable cause is checked before the comparison for a deploy.
+
+        Raises:
+            - AssertionError when a deploy is named instead.
+        """
+        deployed = guard.Reading( created=at( 9500 ), started=at( 9510 ), stamp="b 940" )
+        self.assertEqual( guard.judge_restart( self.before, deployed, self.blank, self.command )[ 1 ], guard.VOID_UNREADABLE )
+
+    def test_a_run_not_counted_names_no_start_time( self ):
+        """
+        Verify a run not counted, for any cause, names no start time.
+
+        Raises:
+            - AssertionError when a start time is returned for a run not counted.
+        """
+        again = self.restart._replace( started=at( 6000 ) )
+        for after, end in ( ( self.blank, self.blank ), ( self.before, self.before ), ( self.restart, again ) ):
+            self.assertIsNone( guard.judge_restart( self.before, after, end, self.command )[ 2 ] )
+
+
 if __name__ == "__main__":
     unittest.main()

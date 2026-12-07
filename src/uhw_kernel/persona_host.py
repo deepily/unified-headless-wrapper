@@ -498,7 +498,7 @@ class PersonaHost:
             - Starts the session, updates the row state, starts the socket, and records the process.
             - A started engine leaves the row `idle` with its `process_id` and conversation.
             - A refused or silent engine records a failed spawn via the session.
-            - Any other exception fails this child alone and records the reason on its row.
+            - Any other exception fails this child alone, ends the socket it started, and records the reason on its row.
 
         Raises:
             - nothing
@@ -520,6 +520,7 @@ class PersonaHost:
             await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
             await self.stop_session( row, "spawn_failed" )
+            await self.end_socket( row.persona_id )                     # a socket started before the fault is ended with its row (row f598ed71)
             await self.fail_provision( row, "engine_refused", f"{type( error ).__name__}: {error}" )
 
     # ------------------------------------------------------------------ sessions
@@ -998,7 +999,7 @@ class PersonaHost:
 
         Ensures:
             - The message is handed to the persona's session, which is woken first when absent.
-            - Waking a session also resumes any catch-up the persona's socket skipped at connect.
+            - Waking a session also resumes any catch-up the persona's socket skipped at connect; a wake that raises resumes none.
             - Returns the inbox queue length after hand-over, giving the message's queued position when waiting.
 
         Raises:
@@ -1014,7 +1015,7 @@ class PersonaHost:
                 if woken: session = await self.wake_session( row )
                 await session.deliver( message, via )
             finally:
-                if woken: self.resume_catch_up( row.persona_id )                           # a catch-up skipped at connect, for want of a session
+                if woken and session is not None: self.resume_catch_up( row.persona_id )   # a catch-up skipped at connect, for want of a session; a wake that raised leaves none to run it (row 250, finding a)
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
 

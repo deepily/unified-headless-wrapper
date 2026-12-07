@@ -1928,6 +1928,54 @@ def test_a_fault_of_any_kind_in_a_spawn_fails_that_child_and_never_leaves_it_pro
     run( go() )
 
 
+def test_a_fault_after_the_socket_starts_in_a_spawn_ends_the_socket_it_started( tmp_path ):
+    """
+    Verify that a spawn fault after the persona's socket starts ends that socket.
+
+    Before the fix, the fault path closed the row and left the socket running with no row behind it.
+
+    Ensures:
+        - The socket started for the persona is ended once, and the row is closed as a failed spawn.
+
+    Raises:
+        - AssertionError when the socket is not ended or the row is not closed.
+    """
+    async def go():
+        """
+        Spawn with record_process raising after the socket started; check the socket ended.
+
+        Ensures:
+            - `end_socket` is called with the persona's id, after `start_socket`.
+
+        Raises:
+            - AssertionError when the calls or the row do not match.
+        """
+        kit   = Kit( tmp_path )
+        calls = []
+
+        def start_socket( row ):
+            """Ensures: records the start and reports a socket started."""
+            calls.append( ( "start", row.persona_id ) )
+            return True
+
+        async def end_socket( persona_id ):
+            """Ensures: records the end and reports a socket held."""
+            calls.append( ( "end", persona_id ) )
+            return True
+
+        async def record_process( persona_id, session ):
+            """Raises: RuntimeError, a fault after the socket has started."""
+            raise RuntimeError( "fault after the socket started" )
+        kit.host.start_socket, kit.host.end_socket, kit.host.record_process = start_socket, end_socket, record_process
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        row = kit.registry.get_row( persona_id )
+        assert calls == [ ( "start", persona_id ), ( "end", persona_id ) ]
+        assert row.state == "closed" and row.spawn[ "status" ] == "failed" and "RuntimeError" in row.spawn[ "detail" ]
+    run( go() )
+
+
 def test_a_fault_in_a_dismissal_or_a_respin_never_leaves_the_row_dismissing_or_respinning( tmp_path ):
     """
     Verify failed dismissal and respin return the persona row to idle.

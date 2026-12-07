@@ -33,9 +33,11 @@ HOLD_DEPLOY_TO_COME   = "a deploy has moved the code and the server is still to 
 HOLD_DEPLOY_SETTLING  = "the server was started too recently and a deploy may still be checking it"
 HOLD_UNREADABLE       = "the stamp or the container could not be read"
 
+VOID_UNREADABLE       = "the stamp or the container could not be read after the restart"
 VOID_DEPLOY           = "a deploy landed during the test"
 VOID_NO_RESTART       = "the test's restart did not take"
 VOID_OTHER_RESTART    = "someone else restarted the server during the test"
+VOID_CAUSES           = ( VOID_UNREADABLE, VOID_DEPLOY, VOID_NO_RESTART, VOID_OTHER_RESTART )
 
 Reading = namedtuple( "Reading", [ "created", "started", "stamp" ] )
 
@@ -198,6 +200,19 @@ def wait_until_clear( ask, sleep, step_seconds=WAIT_STEP_SECONDS, limit_seconds=
         waited += step_seconds
 
 
+def is_readable( reading ):
+    """
+    Say whether a reading holds all three of its values.
+
+    Ensures:
+        - True when the reading holds its creation time, its start time and its stamp; False when any is None
+
+    Raises:
+        - nothing
+    """
+    return reading.created is not None and reading.started is not None and reading.stamp is not None
+
+
 def judge_restart( before, after_restart, at_end, commanded ):
     """
     Say, afterwards, whether the one restart the test saw was its own.
@@ -208,6 +223,8 @@ def judge_restart( before, after_restart, at_end, commanded ):
         - commanded is the moment the test issued its restart command
 
     Ensures:
+        - returns ( False, VOID_UNREADABLE, None ) when either reading taken after the restart could not be read,
+          whatever else is true
         - returns ( True, None, after_restart.started ) when the creation time and the stamp are the same in
           all three readings, the start time moved to a time at or after commanded, and did not move again;
           the third value is the start time the test records for its restart
@@ -216,6 +233,7 @@ def judge_restart( before, after_restart, at_end, commanded ):
         - returns ( False, VOID_OTHER_RESTART, None ) when the start time moved again by the end
         - a run that is not counted is reported as not run, with the sentence
     """
+    if not ( is_readable( after_restart ) and is_readable( at_end ) ): return False, VOID_UNREADABLE, None
     if not ( before.created == after_restart.created == at_end.created ): return False, VOID_DEPLOY, None
     if not ( before.stamp == after_restart.stamp == at_end.stamp ): return False, VOID_DEPLOY, None
     if after_restart.started == before.started or after_restart.started < commanded: return False, VOID_NO_RESTART, None
