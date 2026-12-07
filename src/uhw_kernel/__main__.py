@@ -32,6 +32,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_setti
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
 from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreachable, read_approver_accounts
@@ -497,7 +498,7 @@ async def write_started( state, home, later_fields, preceding_records=() ):
     Raises:
         - nothing
     """
-    log    = SessionLog( Path( home ) / ".lupin" / "kernel" / "log", None, state.runtime.log_settings )
+    log    = SessionLog( Path( home ) / ".lupin" / "kernel" / "log", None, state.runtime.log_settings, zone=get_zone( state.pairs ) )
     fields = { **state.build_started_fields( home ), **later_fields }
     await log.start()
     for kind, data in preceding_records: log.append( kind, data )

@@ -9,9 +9,8 @@ import json
 import os
 import re
 import time
-from datetime import datetime
 
-from uhw_kernel.kernel_clock import format_time, read_seconds
+from uhw_kernel.kernel_clock import format_time, get_now, read_seconds
 
 LEDGER_CAPACITY = 500
 KINDS           = ( "voice", "dm", "answer", "kernel", "broadcast" )
@@ -48,7 +47,7 @@ def is_same_day( first_seconds, second_seconds, zone ):
     Raises:
         - nothing
     """
-    return datetime.fromtimestamp( first_seconds, zone ).date() == datetime.fromtimestamp( second_seconds, zone ).date()
+    return get_now( zone, first_seconds ).date() == get_now( zone, second_seconds ).date()
 
 
 def format_clock( seconds, zone, with_date ):
@@ -64,7 +63,7 @@ def format_clock( seconds, zone, with_date ):
     Raises:
         - nothing
     """
-    return datetime.fromtimestamp( seconds, zone ).strftime( DATE_AND_TIME if with_date else TIME_ONLY )
+    return get_now( zone, seconds ).strftime( DATE_AND_TIME if with_date else TIME_ONLY )
 
 
 def format_cursor( seconds, zone ):

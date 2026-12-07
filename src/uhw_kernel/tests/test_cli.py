@@ -8,6 +8,7 @@ import re
 import threading
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 import uvicorn
@@ -412,7 +413,8 @@ def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path ):
         Raises:
             - nothing
         """
-        log = SessionLog( log_dir, "a1b2c3d4", LogSettings( 64, 1024 ), identity={ "kernel_version": "0.1", "engine": "agy", "engine_version": "1", "model": "m" } )
+        log = SessionLog( log_dir, "a1b2c3d4", LogSettings( 64, 1024 ), identity={ "kernel_version": "0.1", "engine": "agy", "engine_version": "1", "model": "m" },
+                          zone=ZoneInfo( "America/New_York" ) )
         await log.start()
         await log.append( "engine.stdin", { "raw": { "event": "user", "message": { "role": "user", "content": "hello there" } }, "bytes": 10, "text_at": [ "message", "content" ] } )
         await log.append( "engine.frame", { "event_kind": "result", "raw": { "event": "result", "result": { "status": "SUCCESS", "response": "hi back" } }, "bytes": 5, "text_at": [ "result", "response" ] } )

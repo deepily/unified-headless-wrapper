@@ -12,7 +12,7 @@ import secrets
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import pytest
@@ -20,6 +20,7 @@ import pytest
 from uhw_kernel.cli import call_kernel
 from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.kernel_settings import SETTINGS
+from uhw_kernel.kernel_clock import read_seconds
 from uhw_kernel.card_post import LUPIN_OWNER_FILE
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_configuration_manager import build_manager, read_pairs
@@ -33,6 +34,7 @@ INSTALLER       = PACKAGE_FOLDER / "install-lupin-kernel.sh"
 UNIT_NAME       = "lupin-kernel.service"
 UNIT_FILE       = Path( os.environ.get( "XDG_CONFIG_HOME", os.path.expanduser( "~/.config" ) ) ) / "systemd" / "user" / UNIT_NAME
 KERNEL_LOG      = KERNEL_HOME / "log"
+LOG_ZONE        = ZoneInfo( "America/New_York" )         # the test VM's `app timezone`; every log line carries its own offset
 SOCKET_PATH     = KERNEL_HOME / "kernel.sock"
 RECORD_SECONDS  = 30
 START_SECONDS   = 120
@@ -55,22 +57,25 @@ print( json.dumps( { "status": response.status, "body": json.loads( response.rea
 """
 
 
-def get_utc_now():
+def get_now_seconds():
     """
-    Return the current UTC time formatted like log envelope timestamps.
+    Return the present instant as seconds since the epoch, for comparing with a log line's time.
 
     Ensures:
-        - returns an ISO 8601 UTC string with microsecond precision and a trailing `Z` for comparing with `timestamp`
+        - returns time.time()
 
     Raises:
         - nothing
     """
-    return datetime.now( timezone.utc ).strftime( "%Y-%m-%dT%H:%M:%S.%fZ" )
+    return time.time()
 
 
 def find_kernel_records_since( kind, since ):
     """
-    Return kernel log record payloads of `kind` stamped at or after `since`.
+    Return kernel log record payloads of `kind` stamped at or after the instant `since`.
+
+    Each line's time is read as the instant it names, whatever its offset, so a local line and an older `Z` line compare
+    correctly; they are never compared as text.
 
     Ensures:
         - Returns the `data` of each matching record from the kernel log, oldest first.
@@ -78,7 +83,8 @@ def find_kernel_records_since( kind, since ):
     Raises:
         - nothing
     """
-    return [ envelope[ "data" ] for envelope in read_envelopes( KERNEL_LOG ) if envelope[ "kind" ] == kind and envelope[ "timestamp" ] >= since ]
+    return [ envelope[ "data" ] for envelope in read_envelopes( KERNEL_LOG )
+             if envelope[ "kind" ] == kind and read_seconds( envelope[ "timestamp" ], LOG_ZONE ) >= since ]
 
 
 def wait_for_kernel_records( kind, since, accept, seconds ):
@@ -148,7 +154,7 @@ def test_contract_5_a_real_scope_calling_an_operator_only_route_with_no_headers_
     """
     persona_id = secrets.token_hex( 4 )
     scope_unit = f"lupin-persona-{persona_id}"
-    since      = get_utc_now()
+    since      = get_now_seconds()
 
     status, body = call_bare( "GET", "/status", scope_unit )
     assert status == 403 and body[ "error" ][ "code" ] == "operator_only", ( status, body )
@@ -192,7 +198,7 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
         installed = subprocess.run( [ "bash", str( INSTALLER ), "Lupin: Testing", sys.executable ], capture_output=True, text=True, env=environment, timeout=60 )
         assert installed.returncode == 0, installed.stderr
         assert 'config_block_id=Lupin:+Testing"' in UNIT_FILE.read_text( encoding="utf-8" )
-        since = get_utc_now()
+        since = get_now_seconds()
         run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
         started = wait_for_kernel_records( "kernel.started", since, lambda data: True, RECORD_SECONDS )
         assert started, f"no kernel.started since {since}: {run_user_systemctl( 'status', UNIT_NAME, '--no-pager', check=False ).stdout[ -2000: ]}"

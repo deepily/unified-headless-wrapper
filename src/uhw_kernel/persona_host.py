@@ -19,7 +19,6 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, fields, replace
-from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -33,7 +32,7 @@ from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.frame_delivery import build_receipt_sender
-from uhw_kernel.kernel_clock import get_zone
+from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.lifecycle import build_descriptor_names
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
@@ -545,7 +544,7 @@ class PersonaHost:
             row = replace( row, engine_version=version )
         identity  = { "kernel_version": self.kernel_version, "engine": row.engine,
                       "engine_version": row.engine_version or "", "model": row.model }
-        log       = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity )
+        log       = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity, zone=self.get_zone() )
         await log.start()
         self.logs[ row.persona_id ] = log
         self.registry.update_row( row.persona_id, { "log_dir": os.path.join( directory, "log" ) } )
@@ -816,7 +815,7 @@ class PersonaHost:
         cap = self.state.admission_reader.configuration.memory[ row.engine ].cap_bytes
         current, peak = launch.last_sample if launch.last_sample is not None else ( None, None )
         report_oom_kill( row, build_oom_killed_record( current, peak, cap, slice_bound=False ),
-                         hhmmss=datetime.fromtimestamp( self.clock.time(), self.get_zone() ).strftime( "%H:%M:%S" ),
+                         hhmmss=get_now( self.get_zone(), self.clock.time() ).strftime( "%H:%M:%S" ),
                          write_block=self.write_block, post_card=self.post_card,
                          write_persona_record=self.write_persona_record, write_kernel_record=self.write_kernel_record, settings=self.read_settings() )
 

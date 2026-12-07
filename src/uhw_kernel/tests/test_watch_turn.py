@@ -10,7 +10,7 @@ from uhw_kernel import session as session_module
 from uhw_kernel.events import SessionState
 from uhw_kernel.log import mapper
 from uhw_kernel.session_log import LogSettings, SessionLog
-from uhw_kernel.tests.test_session import Harness, wait_until
+from uhw_kernel.tests.test_session import ZONE, Harness, wait_until
 from uhw_kernel.watch import read_records, watch
 
 # The kinds the mapper reads for a turn without a tool (Log-6's kernel side): the envelope, the frames, the state changes.
@@ -48,7 +48,7 @@ def run_one_turn( tmp_path, monkeypatch, text ):
         """
         harness = Harness( tmp_path )
         message = harness.message( text )
-        log     = SessionLog( folder, "a1b2c3d4", LogSettings( 64, 1024 ) )
+        log     = SessionLog( folder, "a1b2c3d4", LogSettings( 64, 1024 ), zone=ZONE )
         await log.start()
         harness.log = harness.session.collab.log = log                                  # the session's and the inbox's records alike
         await harness.session.start()

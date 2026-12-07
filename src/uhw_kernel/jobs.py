@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, time as time_of_day_type
 from zoneinfo import ZoneInfo
 
-from uhw_kernel.kernel_clock import read_moment
+from uhw_kernel.kernel_clock import format_precise_time, read_moment
 
 TICK_SECONDS = 30
 
@@ -193,16 +193,18 @@ def read_last_run( path, zone ):
     return { name: read_moment( stamp, zone ) for name, stamp in document.items() }
 
 
-def write_last_run( path, last_run ):
+def write_last_run( path, last_run, zone ):
     """
     Atomically write last-run timestamps to a JSON file.
 
     Requires:
-        - `last_run` maps job names to timezone-aware datetime objects with an `isoformat` method.
+        - `last_run` maps job names to timezone-aware datetime objects.
+        - `zone` is the application's ZoneInfo.
 
     Ensures:
         - Parent directories of `path` exist.
-        - `path` holds a JSON object mapping each job name to its ISO 8601 timestamp with an offset.
+        - `path` holds a JSON object mapping each job name to its local time in `zone`, with its offset, written by
+          `kernel_clock.format_precise_time`.
         - Data is written to a temporary sibling file, flushed, synced, and renamed into place.
 
     Raises:
@@ -211,7 +213,7 @@ def write_last_run( path, last_run ):
     os.makedirs( os.path.dirname( path ), exist_ok=True )
     temporary = path + ".tmp"
     with open( temporary, "w", encoding="utf-8" ) as handle:
-        json.dump( { name: stamp.isoformat() for name, stamp in last_run.items() }, handle )
+        json.dump( { name: format_precise_time( stamp.timestamp(), zone ) for name, stamp in last_run.items() }, handle )
         handle.flush()
         os.fsync( handle.fileno() )
     os.replace( temporary, path )

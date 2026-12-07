@@ -1,13 +1,15 @@
 """
 Kernel lifecycle primitives for restarts, shutdowns, and crash handling.
 
-Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and stop sequencing. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes. Uses the standard library only.
+Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and stop sequencing. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library and the kernel's clock module.
 """
 import array
 import os
 import socket
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import timedelta
+
+from uhw_kernel import kernel_clock
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
 
@@ -329,5 +331,5 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
     for row in rows:
         if row.state == "closed" or not row.last_turn_at: continue
         record = newest_record_at.get( row.persona_id )
-        if record is None or datetime.fromtimestamp( row.last_turn_at, record.tzinfo ) - record > limit: due.append( row.persona_id )
+        if record is None or kernel_clock.get_now( record.tzinfo, row.last_turn_at ) - record > limit: due.append( row.persona_id )
     return due

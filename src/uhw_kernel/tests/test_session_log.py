@@ -5,13 +5,15 @@ import asyncio
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from uhw_kernel import session_log
+from uhw_kernel.kernel_clock import read_seconds
 from uhw_kernel.session_log import CATALOGUE, LogSettings, SessionLog, cap_data, is_durable_kind
 
+ZONE         = ZoneInfo( "America/New_York" )
 SETTINGS     = LogSettings( segment_max_megabytes=1, frame_max_kilobytes=1024 )
 IDENTITY     = { "kernel_version": "0.1", "engine": "agy", "engine_version": "1.5.20", "model": "fable-5.2-high" }
 FLEET_KEY    = "ck_live_" + "a1B2_-" * 12
@@ -22,23 +24,23 @@ class FakeClock:
     """
     Deterministic test clock providing controllable wall time and monotonic ticks.
 
-    Wall time starts at a UTC ISO timestamp and advances only via step(). Each monotonic() call increments an internal counter by 0.001 seconds.
+    Wall time starts at a local time in ZONE and advances only via step(). Each monotonic() call increments an internal counter by 0.001 seconds.
     """
     def __init__( self, start="2026-12-01T12:00:00" ):
         """
-        Initialize the clock from an ISO timestamp in UTC.
+        Initialize the clock from an ISO timestamp read as local time in ZONE.
 
         Requires:
-            - start is a valid ISO timestamp string.
+            - start is a valid ISO timestamp string with no offset.
 
         Ensures:
-            - self.now holds the UTC POSIX timestamp for start.
+            - self.now holds the POSIX timestamp of start in ZONE.
             - self.ticks is set to 0.0.
 
         Raises:
             - ValueError when start is not a valid ISO timestamp string.
         """
-        self.now   = datetime.fromisoformat( start ).replace( tzinfo=timezone.utc ).timestamp()
+        self.now   = read_seconds( start, ZONE )
         self.ticks = 0.0
     def time( self ):
         """
@@ -139,7 +141,7 @@ def open_log( directory, clock=None, settings=SETTINGS ):
     Raises:
         - nothing
     """
-    return SessionLog( directory, "a1b2c3d4", settings, clock=clock if clock is not None else FakeClock(), identity=IDENTITY )
+    return SessionLog( directory, "a1b2c3d4", settings, clock=clock if clock is not None else FakeClock(), identity=IDENTITY, zone=ZONE )
 
 
 # ---------------------------------------------------------------- Log-1
@@ -155,7 +157,7 @@ def test_log_1_envelope_has_the_seven_fields_in_order_and_typed( tmp_path ):
 
     Ensures:
         - Every record has keys matching the expected envelope keys in order.
-        - Timestamps match UTC microsecond format, monotonic is float, sequence is int, and data is dict.
+        - Timestamps are local time in the zone with their offset, to the microsecond; monotonic is float, sequence is int, and data is dict.
         - Persona ID, turn IDs, and sequential numbering match the written events, and each event kind is in the catalogue.
 
     Raises:
@@ -182,7 +184,8 @@ def test_log_1_envelope_has_the_seven_fields_in_order_and_typed( tmp_path ):
     records = read_records( tmp_path )
     for record in records:
         assert list( record ) == ENVELOPE_KEYS
-        assert re.fullmatch( r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z", record[ "timestamp" ] )
+        assert re.fullmatch( r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}[+-]\d\d:\d\d", record[ "timestamp" ] )
+        assert record[ "timestamp" ] == "2026-12-01T12:00:00.000000-05:00"                # local time in the zone, its offset kept
         assert isinstance( record[ "monotonic" ], float ) and isinstance( record[ "sequence" ], int )
         assert record[ "persona_id" ] == "a1b2c3d4" and isinstance( record[ "data" ], dict )
         assert record[ "kind" ] in CATALOGUE
@@ -249,7 +252,7 @@ def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and
 
         Ensures:
             - Opens and starts the session log, then appends one `voice.result` and two `session.state` events.
-            - Triggers a size-based segment roll and advances `clock` by 120 seconds into the next UTC day for a day-based roll.
+            - Triggers a size-based segment roll and advances `clock` by 120 seconds into the next local day for a day-based roll.
             - Closes the session log before returning.
 
         Raises:
@@ -259,7 +262,7 @@ def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and
         await log.start()
         await log.append( "voice.result", { "text": "x" * ( 1024 * 1024 + 10 ) } )      # not capped; fills the segment
         await log.append( "session.state", { "from": "a", "to": "b", "reason": "r" } )  # rolls first: size
-        clock.step( 120 )                                                                # into the next UTC day
+        clock.step( 120 )                                                                # into the next local day
         await log.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )  # rolls first: day
         await log.close()
     async def second_run():
@@ -288,9 +291,9 @@ def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and
     assert [ record[ "data" ][ "first_sequence" ] for record in segments ] == [ record[ "sequence" ] for record in segments ]
 
 
-def test_log_1_segment_names_are_utc_and_sort_chronologically_even_within_one_second( tmp_path ):
+def test_log_1_segment_names_are_local_and_sort_chronologically_even_within_one_second( tmp_path ):
     """
-    Verify that log segments use UTC timestamp names and chain chronologically.
+    Verify that log segments are named by the local clock and chain chronologically.
 
     Opens and closes three logs against a fake clock within the same second to confirm unique filenames and sequential previous_segment links.
 
@@ -298,7 +301,7 @@ def test_log_1_segment_names_are_utc_and_sort_chronologically_even_within_one_se
         - tmp_path is a writable temporary directory.
 
     Ensures:
-        - Three distinct JSONL segment files are created with UTC timestamp names.
+        - Three distinct JSONL segment files are created, named by local time in the zone.
         - Each segment's previous_segment field links to the prior segment name.
 
     Raises:
@@ -324,6 +327,85 @@ def test_log_1_segment_names_are_utc_and_sort_chronologically_even_within_one_se
     assert len( set( names ) ) == 3 and names[ 0 ].startswith( "2026.12.01-1200" )
     assert [ record[ "data" ][ "previous_segment" ] for record in read_records( tmp_path ) ] == [ None ] + names[ :-1 ]
     assert all( re.fullmatch( r"2026\.12\.01-\d{6}\.jsonl", name ) for name in names )
+
+
+def test_log_1_a_segment_rolls_at_the_local_day_not_the_utc_day( tmp_path ):
+    """
+    Verify that the day roll follows the local date: UTC midnight rolls nothing, local midnight rolls once.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - crossing 00:00 UTC at 19:00 local writes no day roll
+        - crossing local midnight writes one, and the new segment is named by the local date
+        - every line's time is local with the winter offset
+
+    Raises:
+        - AssertionError when a roll, a name or an offset differs
+    """
+    clock = FakeClock( "2026-12-01T18:59:00" )                           # 23:59 UTC
+    async def go():
+        """
+        Append across UTC midnight, then across local midnight, then close the log.
+
+        Ensures:
+            - the log is started, written three times, and closed
+
+        Raises:
+            - nothing
+        """
+        log = open_log( tmp_path, clock )
+        await log.start()
+        clock.step( 120 )                                                # 19:01 local, 00:01 UTC: same local day
+        await log.append( "session.state", { "from": "a", "to": "b", "reason": "r" } )
+        clock.step( 5 * 3600 )                                           # 00:01 local on 2026-12-02
+        await log.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )
+        await log.close()
+    run( go() )
+    records = read_records( tmp_path )
+    assert [ record[ "data" ][ "reason" ] for record in records if record[ "kind" ] == "log.segment" ] == [ "start", "day" ]
+    assert [ path.name[ :10 ] for path in sorted( tmp_path.glob( "*.jsonl" ) ) ] == [ "2026.12.01", "2026.12.02" ]
+    assert all( record[ "timestamp" ].endswith( "-05:00" ) for record in records )
+
+
+def test_log_1_a_line_written_before_the_change_with_z_is_still_read_as_its_instant( tmp_path ):
+    """
+    Verify that an old segment whose lines end in Z is read and continued, the sequence unbroken.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - a log started after an old UTC segment continues its sequence
+        - the old line's time and the new line's time compare as instants, not as text
+
+    Raises:
+        - AssertionError when the sequence or the instant comparison differs
+    """
+    old = tmp_path / "2026.12.01-170000.jsonl"
+    old.write_text( json.dumps( { "timestamp": "2026-12-01T17:00:00.000000Z", "monotonic": 1.0, "sequence": 7, "persona_id": "a1b2c3d4",
+                                  "turn_id": None, "kind": "session.state", "data": { "from": "a", "to": "b", "reason": "r" } } ) + "\n" )
+    async def go():
+        """
+        Start a log over the old segment, append one line, and close it.
+
+        Ensures:
+            - the log is started, written once, and closed
+
+        Raises:
+            - nothing
+        """
+        log = open_log( tmp_path, FakeClock( "2026-12-01T12:30:00" ) )   # 17:30 UTC, after the old line
+        await log.start()
+        await log.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )
+        await log.close()
+    run( go() )
+    records = read_records( tmp_path )
+    assert [ record[ "sequence" ] for record in records ] == [ 7, 8, 9 ]
+    first, last = records[ 0 ][ "timestamp" ], records[ -1 ][ "timestamp" ]
+    assert first > last                                                  # as text the old line sorts later
+    assert read_seconds( first, ZONE ) < read_seconds( last, ZONE )      # as instants it is earlier
 
 
 def test_log_1_a_line_cut_short_by_a_crash_does_not_stop_the_sequence( tmp_path ):
@@ -436,7 +518,7 @@ def test_log_1_the_kernel_log_has_a_null_persona_id( tmp_path ):
         Raises:
             - nothing
         """
-        log = SessionLog( tmp_path, None, SETTINGS, clock=FakeClock() )
+        log = SessionLog( tmp_path, None, SETTINGS, clock=FakeClock(), zone=ZONE )
         await log.start()
         await log.append( "kernel.started", { "version": "0.1" } )
         await log.close()

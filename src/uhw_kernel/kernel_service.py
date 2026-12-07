@@ -286,7 +286,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - `Exception` when the control API server exits on its own with an error.
         - `RuntimeError` when the control API server exits on its own without an error.
     """
-    log = SessionLog( context.log_directory, None, state.runtime.log_settings )
+    log = SessionLog( context.log_directory, None, state.runtime.log_settings, zone=get_zone( state.pairs ) )
     await log.start()
     write      = lambda kind, data: log.append( kind, data )
     state.card_poster.begin_serving( write, sender_timeout_seconds )

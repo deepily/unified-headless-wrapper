@@ -10,9 +10,8 @@ import signal
 import sys
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
-from uhw_kernel import deferred_wake, interrupt_exit, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
+from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
@@ -285,7 +284,7 @@ class Session:
 
     def get_now( self ):
         """Ensures: the present time as an aware datetime in the application's zone."""
-        return datetime.fromtimestamp( self.collab.clock.time(), self.collab.zone )
+        return kernel_clock.get_now( self.collab.zone, self.collab.clock.time() )
 
     def get_clock_words( self ):
         """Ensures: the `HH:MM:SS` of a manager's block head."""
@@ -852,7 +851,7 @@ class Session:
         """
         voice          = self.settings.voice_out if self.settings.voice_out is not None else VOICE_OUT_DOCUMENTS_OFF
         abstract_chars = len( redact( reply.abstract ) ) if reply.abstract is not None else 0
-        today          = datetime.fromtimestamp( self.collab.clock.time(), self.collab.zone ).date()
+        today          = kernel_clock.get_now( self.collab.zone, self.collab.clock.time() ).date()
         kept           = ( reply.abstract, reply.document, reply.document_mode )
         try:
             return pyramid.finalize_pyramid( reply, self.identity.persona_id, voice.lupin_root, voice.documents_enabled,

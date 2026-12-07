@@ -769,9 +769,10 @@ def test_the_last_run_table_round_trips_with_offsets_and_a_missing_file_is_a_fir
     path = str( tmp_path / "kernel" / "jobs.json" )
     assert read_last_run( path, NEW_YORK ) == {}
     table = { "memento.verify": at( "2026-11-10 03:31:00" ), "log.sweep": datetime( 2026, 11, 10, 9, 0, tzinfo=timezone.utc ) }
-    write_last_run( path, table )
+    write_last_run( path, table, NEW_YORK )
     assert read_last_run( path, NEW_YORK ) == table
-    assert json.load( open( path ) )[ "memento.verify" ] == "2026-11-10T03:31:00-05:00"
+    assert json.load( open( path ) )[ "memento.verify" ] == "2026-11-10T03:31:00.000000-05:00"
+    assert json.load( open( path ) )[ "log.sweep" ] == "2026-11-10T04:00:00.000000-05:00"          # a UTC time is written as local time
     assert os.listdir( os.path.dirname( path ) ) == [ "jobs.json" ]
 
 
@@ -811,11 +812,11 @@ def test_a_kernel_down_for_twelve_days_runs_each_due_job_once_from_the_persisted
         - AssertionError when any scheduler result or persisted timestamp does not match
     """
     path   = str( tmp_path / "jobs.json" )
-    write_last_run( path, { "memento.verify": at( "2026-10-29 03:30:00" ), "archive.sweep": at( "2026-10-29 04:00:00" ) } )
+    write_last_run( path, { "memento.verify": at( "2026-10-29 03:30:00" ), "archive.sweep": at( "2026-10-29 04:00:00" ) }, NEW_YORK )
     ran    = []
     names  = [ "memento.verify", "archive.sweep", "log.sweep", "tree.sweep", "usage.rollup" ]
     jobs   = build_default_jobs( NEW_YORK, { name: ( lambda now, name=name: ran.append( name ) or {} ) for name in names }, True, True )
-    scheduler = Scheduler( jobs, read_last_run( path, NEW_YORK ), save_last_run=lambda table: write_last_run( path, table ) )
+    scheduler = Scheduler( jobs, read_last_run( path, NEW_YORK ), save_last_run=lambda table: write_last_run( path, table, NEW_YORK ) )
     now    = at( "2026-11-10 05:00:00" )
     assert sorted( scheduler.tick( now ) ) == sorted( names )
     assert sorted( ran ) == sorted( names )

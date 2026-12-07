@@ -4,7 +4,7 @@ Kernel clock utilities using the application's configured timezone.
 Every time the kernel reads, writes, or shows uses the `app timezone` setting.
 This setting comes from `lupin-app.ini` as an IANA zone name like `America/New_York`.
 It follows summer time and has no default in code.
-UTC is used only to make a local time.
+UTC is only read: a time another program stamped with `Z`, or an old log line, is taken as its instant and shown as local time.
 The kernel stores instants as seconds since the epoch.
 At relocation, `cosa.config.app_timezone.get_app_timezone` and `cosa.utils.util` replace this module.
 """
@@ -17,7 +17,7 @@ from uhw_kernel.control_api import KernelError
 
 ZONE_SETTING = "app timezone"
 STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(",
-                 r"\.fromtimestamp\(\s*[^,()]+\)" )
+                 r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"ZoneInfo\(\s*[\"']UTC[\"']", r"%[A-Za-z]Z[\"']" )
 
 
 def get_zone( pairs ):
@@ -94,6 +94,23 @@ def format_time( seconds, zone ):
     return get_now( zone, seconds ).isoformat( timespec="seconds" )
 
 
+def format_precise_time( seconds, zone ):
+    """
+    Return an instant as local time in the application's zone, to the microsecond.
+
+    Requires:
+        - seconds is seconds since the epoch; zone is the application's ZoneInfo
+
+    Ensures:
+        - returns RFC 3339 local time with its offset and six fractional digits (`2026-12-06T21:05:26.123456-05:00`)
+        - the offset tells apart the two instants of the hour that summer time repeats
+
+    Raises:
+        - nothing
+    """
+    return get_now( zone, seconds ).isoformat( timespec="microseconds" )
+
+
 def find_stray_clock_reads( source ):
     """
     Requires:
@@ -102,6 +119,12 @@ def find_stray_clock_reads( source ):
     Ensures:
         - returns ( line number, line ) for every line that reads the host's clock as a time of day, takes the host's zone, or reads
           a written time by itself; an empty list for a file that keeps to this module. `time.time()` is no stray read
+        - a time of day made from seconds by hand, even with a zone given, is a stray read: it goes through get_now
+        - any explicit UTC read or write is a stray read: `timezone.utc`, `utcfromtimestamp`, `ZoneInfo( "UTC" )`, and a
+          format whose text ends in a literal `Z`
+
+    Raises:
+        - nothing
     """
     return [ ( number, line.strip() ) for number, line in enumerate( source.splitlines(), 1 )
              if not line.lstrip().startswith( "#" ) and any( re.search( pattern, line ) for pattern in STRAY_READS ) ]

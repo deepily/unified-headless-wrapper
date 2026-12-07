@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import uhw_kernel
 from uhw_kernel.control_api import KernelError
-from uhw_kernel.kernel_clock import ZONE_SETTING, find_stray_clock_reads, format_time, get_now, get_zone, read_moment, read_seconds
+from uhw_kernel.kernel_clock import ZONE_SETTING, find_stray_clock_reads, format_precise_time, format_time, get_now, get_zone, read_moment, read_seconds
 
 EAST = ZoneInfo( "America/New_York" )
 
@@ -206,6 +206,26 @@ class ATimeWritten( unittest.TestCase ):
         for seconds in ( 0, 1793988185, 1782921600 ):
             self.assertEqual( read_seconds( format_time( seconds, EAST ), EAST ), seconds )
 
+    def test_a_precise_time_is_local_to_the_microsecond_with_its_offset( self ):
+        """
+        Verify that format_precise_time writes local time with its offset and six fractional digits.
+
+        Ensures:
+            - winter and summer instants carry -05:00 and -04:00
+            - the two instants of the repeated autumn hour differ in their offset
+            - each text reads back as the same instant
+
+        Raises:
+            - AssertionError when a text or a round trip differs
+        """
+        self.assertEqual( format_precise_time( 1796609126.123456, EAST ), "2026-12-06T21:05:26.123456-05:00" )
+        self.assertEqual( format_precise_time( 1782921600.5, EAST ), "2026-07-01T12:00:00.500000-04:00" )
+        first, second = 1793511000, 1793514600                         # 2026-11-01 01:30 EDT, then 01:30 EST
+        self.assertEqual( ( format_precise_time( first, EAST )[ 11:16 ], format_precise_time( second, EAST )[ 11:16 ] ), ( "01:30", "01:30" ) )
+        self.assertEqual( ( format_precise_time( first, EAST )[ -6: ], format_precise_time( second, EAST )[ -6: ] ), ( "-04:00", "-05:00" ) )
+        for seconds in ( first, second, 1796609126.123456 ):
+            self.assertAlmostEqual( read_seconds( format_precise_time( seconds, EAST ), EAST ), seconds, places=6 )
+
 
 class ThePresent( unittest.TestCase ):
 
@@ -275,6 +295,24 @@ class StrayClockReads( unittest.TestCase ):
                               "parts   = time.localtime()" ] )
         self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1, 2, 3, 4, 5 ] )
 
+    def test_an_explicit_utc_read_or_write_and_a_zone_given_by_hand_are_found( self ):
+        """
+        Verify that every explicit UTC form, and a time of day made by hand with a zone, is a stray read.
+
+        Ensures:
+            - each of the six sample lines is reported, by line number
+
+        Raises:
+            - AssertionError when any line goes unreported
+        """
+        source = "\n".join( [ "stamp = datetime.fromtimestamp( seconds, timezone.utc )",
+                              "text  = moment.strftime( \"%Y-%m-%dT%H:%M:%S.%fZ\" )",
+                              "stamp = datetime.utcfromtimestamp( seconds )",
+                              "zone  = ZoneInfo( \"UTC\" )",
+                              "local = datetime.fromtimestamp( seconds, zone )",
+                              "day   = moment.astimezone( timezone.utc ).date()" ] )
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1, 2, 3, 4, 5, 6 ] )
+
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
         Verify that safe time calls and comments are ignored by find_stray_clock_reads.
@@ -288,7 +326,7 @@ class StrayClockReads( unittest.TestCase ):
             - AssertionError when find_stray_clock_reads reports any stray clock read.
         """
         source = "\n".join( [ "now = time.time()",
-                              "local = datetime.fromtimestamp( seconds, zone )",
+                              "local = get_now( zone, seconds )",
                               "local = last.astimezone( self.zone )",
                               "# datetime.now() was here",
                               "moment = read_seconds( text, zone )" ] )

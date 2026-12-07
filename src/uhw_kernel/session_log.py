@@ -1,7 +1,7 @@
 """
 Single-writer JSONL log for each log directory.
 
-Each line is a UTF-8, newline-terminated JSON object. Keys appear in order: timestamp, monotonic, sequence, persona_id, turn_id, kind, data. Segment files are named `{yyyy.mm.dd-HHMMSS}.jsonl` in UTC. Only `SessionLog` creates, appends to, and ends segment files. Every line passes through `redact()` from `uhw_kernel.redaction`, and engine records pass through the size cap. This module uses the standard library only. Callers supply `LogSettings` from the kernel settings reader; this module defines no defaults.
+Each line is a UTF-8, newline-terminated JSON object. Keys appear in order: timestamp, monotonic, sequence, persona_id, turn_id, kind, data. Every time is local time in `app timezone`, made by `kernel_clock`: a line's timestamp carries its offset to the microsecond, segment files are named `{yyyy.mm.dd-HHMMSS}.jsonl` by the local clock, and a segment rolls at the local day. Only `SessionLog` creates, appends to, and ends segment files. Every line passes through `redact()` from `uhw_kernel.redaction`, and engine records pass through the size cap. This module uses the standard library and the kernel's clock module. Callers supply `LogSettings` from the kernel settings reader; this module defines no defaults.
 """
 import asyncio
 import hashlib
@@ -10,9 +10,9 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 
+from uhw_kernel.kernel_clock import format_precise_time, get_now
 from uhw_kernel.redaction import redact
 
 SCHEMA_VERSION      = 1
@@ -72,9 +72,6 @@ def is_durable_kind( kind ):
     return kind in DURABLE_KINDS or kind.split( "." )[ 0 ] in DURABLE_OWNERS
 
 
-def format_timestamp( seconds ):
-    """Ensures: UTC, RFC 3339, microseconds, `Z`, for the given seconds since the epoch."""
-    return datetime.fromtimestamp( seconds, timezone.utc ).strftime( "%Y-%m-%dT%H:%M:%S.%fZ" )
 
 
 def redact_strings( value ):
@@ -188,7 +185,7 @@ class SessionLog:
     The only code path that creates, appends to, or ends a segment.
     """
 
-    def __init__( self, directory, persona_id, settings, clock=time, identity=None ):
+    def __init__( self, directory, persona_id, settings, clock=time, identity=None, *, zone ):
         """
         Initialize the session log in a closed state.
 
@@ -198,6 +195,7 @@ class SessionLog:
             - settings is a LogSettings instance
             - clock provides time() in seconds since the epoch and monotonic()
             - identity is a dict with kernel_version, engine, engine_version, and model for log.segment, or None
+            - zone is the application's ZoneInfo (`app timezone`); every time the log writes is local time in it
 
         Ensures:
             - the log starts closed with sequence 0 and no open segment
@@ -210,6 +208,7 @@ class SessionLog:
         self.persona_id    = persona_id
         self.settings      = settings
         self.clock         = clock
+        self.zone          = zone
         self.identity      = identity if identity is not None else {}
         self.sequence      = 0
         self.queue         = None
@@ -308,7 +307,7 @@ class SessionLog:
         existing = self.list_segments()
         seconds  = int( now )
         while True:
-            path = self.directory / ( datetime.fromtimestamp( seconds, timezone.utc ).strftime( SEGMENT_NAME_FORMAT ) + SEGMENT_SUFFIX )
+            path = self.directory / ( get_now( self.zone, seconds ).strftime( SEGMENT_NAME_FORMAT ) + SEGMENT_SUFFIX )
             if not path.exists() and ( not existing or path.name > existing[ -1 ].name ): return path
             seconds += 1
 
@@ -332,7 +331,7 @@ class SessionLog:
             self.segment_file.close()
         self.segment_path  = self.build_segment_path( now )
         self.segment_file  = open( self.segment_path, "ab" )
-        self.segment_date  = datetime.fromtimestamp( now, timezone.utc ).date()
+        self.segment_date  = get_now( self.zone, now ).date()
         self.segment_bytes = 0
         data = { "schema_version": SCHEMA_VERSION, "kernel_version": self.identity.get( "kernel_version" ),
                  "engine": self.identity.get( "engine" ), "engine_version": self.identity.get( "engine_version" ),
@@ -360,7 +359,7 @@ class SessionLog:
         data = redact_strings( data )
         if kind in CAPPED_KINDS: data = cap_data( data, self.settings.frame_max_kilobytes * 1024 )
         self.sequence += 1
-        envelope = { "timestamp": format_timestamp( self.clock.time() ), "monotonic": self.clock.monotonic(),
+        envelope = { "timestamp": format_precise_time( self.clock.time(), self.zone ), "monotonic": self.clock.monotonic(),
                      "sequence": self.sequence, "persona_id": self.persona_id, "turn_id": turn_id, "kind": kind, "data": data }
         line = json.dumps( envelope, ensure_ascii=False, separators=( ",", ":" ) )
         return ( redact( line ) + "\n" ).encode()
@@ -376,14 +375,14 @@ class SessionLog:
 
         Ensures:
             - Returns `"size"` if `self.segment_bytes` reaches or exceeds the configured megabyte limit.
-            - Returns `"day"` if the current UTC date differs from `self.segment_date`.
+            - Returns `"day"` if the current local date in `self.zone` differs from `self.segment_date`.
             - Returns `None` if neither condition holds.
 
         Raises:
             - nothing
         """
         if self.segment_bytes >= self.settings.segment_max_megabytes * 1024 * 1024: return "size"
-        if datetime.fromtimestamp( self.clock.time(), timezone.utc ).date() != self.segment_date: return "day"
+        if get_now( self.zone, self.clock.time() ).date() != self.segment_date: return "day"
         return None
 
     async def drain( self ):
