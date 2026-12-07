@@ -85,7 +85,7 @@ class KernelServices:
     - Callable resolve_requests(body: SpawnBody) -> [dict] returns validated child row fields and raises KernelError on refusal.
     - Async callable provision(row, request) handles post-reply worktree, voice, vetting, and engine start.
     - Async callables begin_dismissal(row) and begin_respin(row, trigger) run after the reply.
-    - Callable can_fit_wake(row) -> bool checks whether host capacity allows waking one persona.
+    - Callable has_room_to_wake(row) -> bool checks whether the host has room to wake one persona (was `can_fit_wake`).
     - Async callable deliver(row, message) -> queued_position delivers a message or wakes the persona.
     - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
     - Callable read_settings() -> dict returns active lupin settings for computed row names, or None.
@@ -106,7 +106,7 @@ class KernelServices:
     provision              : object
     begin_dismissal        : object
     begin_respin           : object
-    can_fit_wake           : object
+    has_room_to_wake       : object
     deliver                : object
     describe_status        : object
     interrupt_hold_seconds : int
@@ -615,7 +615,7 @@ def build_application( services ):
         require_operator( caller )
         row = find_row( services, persona_id )
         if body.channel not in CHANNELS: fail_invalid( "channel", body.channel, f"A channel is {' or '.join( CHANNELS )}." )
-        disposition = decide_send_disposition( row, body.text, services.can_fit_wake( row ) )
+        disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ) )
         if row.hold is not None and row.hold.get( "by" ) == "operator":                  # the next human message lifts the operator's hold
             services.registry.update_row( persona_id, { "hold": None } )
         message_id = uuid.uuid4().hex

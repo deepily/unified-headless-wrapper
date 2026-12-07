@@ -44,7 +44,7 @@ CATALOGUE = frozenset( {
     "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
     "pressure.window_unknown", "pressure.unmeasured", "memory.sample", "memory.uncapped",
     "host.memory", "host.pressure",
-    "vetting.capability", "vetting.tools", "registry.written", "advice.undelivered",
+    "vetting.capability", "vetting.tools", "registry.written", "registry.row_settled", "advice.undelivered",
     "turn_end.verdict", "turn_end.poke", "turn_end.cap_reached", "turn_end.poke_suppressed", "turn_end.hold",
     "turn_end.release", "turn_end.looked_in", "turn_end.stalled", "turn_end.idle_card",
     # added by the integration review (B1): kinds the built modules write that Section 4 and its amendments name elsewhere
