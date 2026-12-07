@@ -59,7 +59,7 @@ print( json.dumps( { "status": response.status, "body": json.loads( response.rea
 
 def get_present_seconds():
     """
-    Return the present instant as seconds since the epoch, for comparing with a log line's time.
+    Return the present instant as epoch seconds, to compare with a log line's time.
 
     Ensures:
         - returns the instant of the kernel clock's present time in the log zone
@@ -74,8 +74,8 @@ def find_kernel_records_since( kind, since ):
     """
     Return kernel log record payloads of `kind` stamped at or after the instant `since`.
 
-    Each line's time is read as the instant it names, whatever its offset, so a local line and an older `Z` line compare
-    correctly; they are never compared as text.
+    Each line's time is read as the instant it names, whatever its offset.
+    So a local line and an older `Z` line compare correctly, and never as text.
 
     Ensures:
         - Returns the `data` of each matching record from the kernel log, oldest first.

@@ -146,6 +146,8 @@ def make_interpreter( path, missing=None, old_websockets=False ):
 
 def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None, prepare=None, prefix=None ):
     """
+    Run the installer in a temporary folder with stand-in commands.
+
     Requires:
         - arguments are the installer's own
         - prefix is None or the start of the temporary working folder's name
@@ -281,9 +283,9 @@ class TestInstaller( unittest.TestCase ):
 
     def test_a_path_holding_a_run_of_underscores_is_not_mistaken_for_a_placeholder( self ):
         """
-        Verify the installer accepts a working folder whose name holds four underscores in a row.
+        Verify the installer accepts a folder name with four underscores in a row.
 
-        The temporary folder names Python makes can hold such a run by chance; that once failed the test above (row 05efe419).
+        The temporary folder names Python makes can hold such a run by chance; that once failed the test above.
 
         Ensures:
             - Exit code is 0 and the unit is written.
