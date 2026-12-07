@@ -412,7 +412,7 @@ def test_log_1_a_line_written_before_the_change_with_z_is_still_read_as_its_inst
 
 def test_log_1_a_local_segment_opened_over_an_old_utc_named_one_sorts_after_it( tmp_path ):
     """
-    Verify the name advance when the newest old segment was named in UTC and is ahead of the local clock by name.
+    Verify a new segment sorts after an old UTC-named one that is ahead by name.
 
     Requires:
         - tmp_path is a writable temporary directory.
@@ -453,7 +453,7 @@ def test_log_1_a_local_segment_opened_over_an_old_utc_named_one_sorts_after_it( 
 
 def test_log_1_the_autumn_day_has_25_hours_one_day_roll_and_two_distinct_1_30s( tmp_path ):
     """
-    Verify 2026-11-01, when 01:00 to 02:00 happens twice: one roll at local midnight and two ordered segments for the two 01:30s.
+    Verify the autumn day with a repeated hour: one roll, two ordered segments at 01:30.
 
     Requires:
         - tmp_path is a writable temporary directory.

@@ -671,7 +671,7 @@ def test_a_missing_or_unparseable_ledger_is_rebuilt_from_the_log( tmp_path, cont
 
 def test_a_rebuild_keeps_the_later_instant_of_a_local_microsecond_line_and_an_older_z_line( tmp_path ):
     """
-    Verify that the rebuilt cursors keep the later instant, not the later text, across offsets and `Z`.
+    Verify that rebuilt cursors keep the later instant, not the later text.
 
     Requires:
         - tmp_path is a writable temporary directory.

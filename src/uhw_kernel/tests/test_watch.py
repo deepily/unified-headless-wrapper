@@ -34,7 +34,7 @@ EXPECTED_EVERYTHING = [
 
 
 def make_record( clock, kind, data ):
-    """Ensures: returns a log envelope line stamped with the local time `clock`, as the writer stamps it."""
+    """Ensures: returns a log envelope line stamped with local time `clock`."""
     return json.dumps( { "timestamp": f"2026-12-01T{clock}.000000-05:00", "kind": kind, "data": data } ) + "\n"
 
 
@@ -454,7 +454,7 @@ def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is
 
 def test_a_line_written_before_the_change_with_z_shows_the_local_hour():
     """
-    Verify that render shows the instant of a `Z` line as local time, and a local line as it was written.
+    Verify that render shows a `Z` line at the local hour and a local line as written.
 
     Ensures:
         - a line stamped 17:04:03Z shows 12:04:03 in the winter zone
@@ -509,7 +509,7 @@ def test_the_zone_is_read_from_the_settings_and_the_banner_goes_to_standard_erro
 
 def test_a_missing_or_unknown_zone_is_refused_not_guessed( tmp_path ):
     """
-    Verify watch.read_zone refuses settings with no `app timezone` and with a name that is no zone.
+    Verify watch.read_zone refuses a missing `app timezone` and an unknown zone name.
 
     Requires:
         - tmp_path is a writable temporary directory.
