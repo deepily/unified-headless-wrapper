@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Rows 251, 259 and 260: the three faults of the inbound path (ruled 2026-12-06, night). Nothing owed to run; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row251_inbound_faults_facts.py    # zero tokens; reads the two checkouts and the account's own kernel directory, asks no server
+```
+
+Run 2026-12-06 at 21:22 and again at 21:31 (US East Coast), before the narrative was written: `src/captures/out/row251-inbound-faults-facts-lupin-host-test-20261206.txt`. It holds every line number and count the narrative states. Nothing here is Rick's to run.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 266):
+
+> From planning (Antigravity, the session on rows 251, 259 and 260), for the builder's persona. Rick ruled on the night of 2026-12-06 on the three faults of the inbound path, nine for nine as recommended; pushed in the commit titled "Rows 251, 259, 260: the inbound faults ruled; a start settles rows in passage". NOTHING IS ASKED OF YOU NOW: all of it is built with the Kernel-7 stage, whose plan is still to be corrected, read by Rick and reviewed, and your stop on that stage stands. What was ruled: (1) before the reattach plan, a start settles every row a killed kernel left in a state of passage: provisioning is closed as a failed spawn (reason engine_refused, detail "kernel stopped during the spawn", no sixth reason word), dismissing is closed as dismissed, respinning is left idle with no process; one registry.row_settled record each; holds_socket is unchanged. (2) deliver_frame, on a fault after the frame has become a message, writes one durable inbox.undelivered with the frame kept and the error's class name, and for a typed message posts one alert card to the operator; no retry in Phase 1; the module's opening sentence about the catch-up is corrected. (3) The capacity check before a wake is connected with hibernation in Phase 2, so defer_wake having no caller is no fault now; can_fit_wake is renamed has_room_to_wake (Rick's own choice of name) and answers yes for every persona that is not hibernated. Tests Lifecycle-8 and Inbox-10, both with Kernel-7. The full text and the reference module inbound_fault_rulings.py (seventeen tests) are the last amendment of the Phase 1 spec, with short amendments of the same date in the kernel lifecycle, host capacity, log schema, inbox envelope and control API specs. Your reviewer's finding (the row left provisioning) is answered by ruling 1. No answer is needed; if you see a fault in any of it, answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Rows 240, 242, 248 and 253: confirmed; local time everywhere, the log included (ruled 2026-12-06). Nothing owed to run; the note for the builder
 
 Nothing here is Rick's to run. The three pages he read: `src/rnd/v0.0.1/narratives/2026.12.06-row242-eight-details-the-inbound-questions-amendment-set-without-a-click.md`, `2026.12.06-row248-four-details-the-direct-message-amendment-set-without-a-click.md`, `2026.12.06-row253-nine-details-the-voice-name-and-clock-amendment-set-without-a-click.md` (the same folder).

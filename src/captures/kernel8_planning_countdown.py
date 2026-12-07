@@ -42,6 +42,7 @@ STAGES = [
         ( 258, 'a session, then the builder', "send the builder the note that tells it what was ruled on the plan for Kernel-5 to Kernel-8, over the bridge after the push" ),
         ( 261, 'a session, then the builder', "send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included" ),
         ( 262, 'the builder, then a session', "the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning" ),
+        ( 266, 'a session, then the builder', "send the builder the note that tells it what was ruled on the three faults of the inbound path (nothing asked of it now; built with the Kernel-7 stage), over the bridge after the push" ),
         ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
         ( 209, 'a session, then Rick', "answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines" ),
         ( 214, 'a session, then Rick', "answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made" ),
@@ -166,6 +167,8 @@ STAGES = [
     ] ),
     ( "Before Kernel-7", [
         ( 167, 'a session, then Rick', 'the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)' ),
+        ( 263, 'Rick', "confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)" ),
+        ( 264, 'a session, then Rick', "say what finds an engine started for a new persona whose row the kernel was killed before naming; the start that closes the row does not look for it" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),
