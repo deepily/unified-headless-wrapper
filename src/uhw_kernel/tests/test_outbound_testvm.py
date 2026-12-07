@@ -15,6 +15,7 @@ import pytest
 from uhw_kernel import notifications, pyramid, reply_post
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.engines import jetski_family as adapter
+from uhw_kernel.kernel_clock import get_now
 from uhw_kernel.log import mapper
 from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.redaction import redact
