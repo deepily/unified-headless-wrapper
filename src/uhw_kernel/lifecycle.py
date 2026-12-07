@@ -13,6 +13,18 @@ from uhw_kernel import kernel_clock
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
 
+PROVISIONING   = "provisioning"
+DISMISSING     = "dismissing"
+RESPINNING     = "respinning"
+IDLE           = "idle"
+CLOSED         = "closed"
+PASSAGE_STATES = ( PROVISIONING, DISMISSING, RESPINNING )     # the states a living kernel never leaves a row in (decision 28)
+SPAWN_REASON   = "engine_refused"                              # one of the closed set of five; no sixth word (ruling 1)
+SPAWN_DETAIL   = "kernel stopped during the spawn"
+DISMISSED      = "dismissed"
+SETTLED_KIND   = "registry.row_settled"                        # one record for each row a start settles, in the kernel's log
+STOPPED_WORD   = "killed"                                      # how a living engine of a settled row is ended: never drained
+
 
 class DescriptorStore:
     """Park and recover engine pipes with systemd's per-service descriptor store.
@@ -115,13 +127,99 @@ def plan_reattach( rows, inherited, alive ):
         if row.state == "closed": continue
         names = build_descriptor_names( row.persona_id )
         have  = all( name in inherited for name in names )
-        if row.process_id and alive( row.process_id ) and have:
+        if is_engine_living( row.process_id, row.process_id is not None and alive( row.process_id ), have ):
             plan[ row.persona_id ] = "reattach"
             used.update( names )
         else:
             plan[ row.persona_id ] = "resume_pending"
     stray = [ descriptor for name, descriptor in inherited.items() if name not in used ]
     return plan, stray
+
+
+def is_engine_living( process_id, process_exists, pipes_handed_back ):
+    """
+    Whether a row names an engine the start may take back or kill.
+
+    The reattach plan's one test of a living engine, used again by the settling of rows in passage.
+
+    Requires:
+        - process_id is the row's, or None; process_exists says whether a process of that number exists now
+        - pipes_handed_back says whether all three of the row's descriptors came back from the descriptor store
+
+    Ensures:
+        - True only when the row names a process, that process exists, and its three pipes were handed back
+        - a process number alone is never living: after a reboot it may be any process (row 263, detail 2)
+
+    Raises:
+        - nothing
+    """
+    return process_id is not None and bool( process_exists ) and bool( pipes_handed_back )
+
+
+def build_failed_spawn_fields( now, reason, detail=None ):
+    """
+    Return the fields that close a row as a failed spawn.
+
+    Written by the spawn's own fault and by a start that finds the row `provisioning`, so the two are one shape.
+
+    Requires:
+        - now is the kernel clock's time in epoch seconds; reason is one of the closed set of five spawn reasons; detail is text or None
+
+    Ensures:
+        - returns the row's fields: `closed`, `closed_at` now, `closed_reason` "spawn failed: <reason>", no process, and `spawn`
+          `{ status: failed, reason }` with `detail` only when one is given
+
+    Raises:
+        - nothing
+    """
+    return { "state": CLOSED, "closed_at": now, "closed_reason": f"spawn failed: {reason}", "process_id": None,
+             "spawn": { "status": "failed", "reason": reason, **( { "detail": detail } if detail else {} ) } }
+
+
+def build_dismissed_fields( now, stopped ):
+    """
+    Return the fields that close a row as dismissed.
+
+    Written by a dismissal and by a start that finds the row `dismissing`, so the two are one shape.
+
+    Requires:
+        - now is the kernel clock's time in epoch seconds; stopped is the word for how the engine was ended, or None for no engine
+
+    Ensures:
+        - returns the row's fields: `closed`, `closed_at` now, `closed_reason` dismissed, no process, `dismiss { status: done, stop }`
+
+    Raises:
+        - nothing
+    """
+    return { "state": CLOSED, "closed_at": now, "closed_reason": DISMISSED, "process_id": None, "dismiss": { "status": "done", "stop": stopped } }
+
+
+def settle_row_in_passage( state, conversation_id, now, stopped ):
+    """
+    Decide what a start does with one row in a state of passage (decision 28).
+
+    Runs after the descriptor store is read and before the reattach plan is applied.
+
+    Requires:
+        - state is the row's state as the registry holds it; conversation_id is the row's, or None
+        - now is the kernel clock's time in epoch seconds; stopped is `STOPPED_WORD` for a living engine the start killed, or None
+
+    Ensures:
+        - returns None for a row in no state of passage: the start's plan takes it as it always has
+        - else returns ( fields, record ): the fields the row is updated with, and the payload of one `registry.row_settled`
+          without its `persona_id`
+        - `provisioning`: closed as a failed spawn, the reason `engine_refused` with the detail `SPAWN_DETAIL`
+        - `dismissing`: closed as dismissed, `dismiss.status` done
+        - `respinning`: idle with no process; the conversation is left as found, and the record says whether one was kept
+        - every settled row has `process_id` None, so the plan that follows reattaches none of them
+
+    Raises:
+        - nothing
+    """
+    if state not in PASSAGE_STATES: return None
+    if state == PROVISIONING: return build_failed_spawn_fields( now, SPAWN_REASON, SPAWN_DETAIL ), { "found": state, "left": CLOSED, "engine_stopped": stopped }
+    if state == DISMISSING:   return build_dismissed_fields( now, stopped ), { "found": state, "left": CLOSED, "engine_stopped": stopped }
+    return { "state": IDLE, "process_id": None }, { "found": state, "left": IDLE, "engine_stopped": stopped, "conversation_kept": conversation_id is not None }
 
 
 def discard_partial_line( buffer ):

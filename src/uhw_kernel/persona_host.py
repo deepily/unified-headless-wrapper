@@ -24,7 +24,7 @@ from pathlib import Path
 import yaml
 
 from uhw_kernel.admission import CapacityContext, QuotaContext
-from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, get_memory_status, report_oom_kill
+from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import KernelError
@@ -34,7 +34,7 @@ from uhw_kernel.events import InboundMessage
 from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
-from uhw_kernel.lifecycle import build_descriptor_names
+from uhw_kernel.lifecycle import build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
@@ -475,15 +475,15 @@ class PersonaHost:
         Mark a persona row closed with a failed spawn status and reason.
 
         Ensures:
-            - The registry row is closed with `closed_at` set to the current clock time.
+            - The registry row is closed with `closed_at` set to the current clock time and no process.
             - The row's `closed_reason` records the spawn failure reason.
             - The row's `spawn` field records status "failed", `reason`, and `detail` if provided.
+            - The fields are `build_failed_spawn_fields`', the same a start writes for a row it finds `provisioning`.
 
         Raises:
             - nothing
         """
-        self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": f"spawn failed: {reason}",
-                                                    "spawn": { "status": "failed", "reason": reason, **( { "detail": detail } if detail else {} ) } } )
+        self.registry.update_row( row.persona_id, build_failed_spawn_fields( self.clock.time(), reason, detail ) )
 
     async def provision( self, row, request ):
         """
@@ -1047,21 +1047,22 @@ class PersonaHost:
         """
         return self.sockets is not None and self.sockets.resume_catch_up( persona_id )
 
-    def can_fit_wake( self, row ):
+    def has_room_to_wake( self, row ):
         """
-        Check whether the persona can wake within the current memory budget.
+        Whether the host has room to wake the persona; the method was `can_fit_wake`.
+
+        The send route words its reply by it (decision 30).
 
         Ensures:
-            - Returns True when the persona already has a process.
-            - Returns True when at least one more instance of its engine fits the memory budget.
+            - True when the persona has a process, and for every persona that is not hibernated: its reservation is already counted
+            - for a hibernated persona, True when at least one more engine of its kind fits the memory budget
+            - the budget is read only for a hibernated persona with no process
 
         Raises:
             - nothing
         """
-        from uhw_kernel.capacity import count_fitting
-        if row.process_id is not None: return True
-        configuration = self.state.admission_reader.get_current()
-        return count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, configuration.memory ) >= 1
+        count = lambda: count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, self.state.admission_reader.get_current().memory )
+        return has_room_to_wake( row.process_id, row.state, count )
 
     # ------------------------------------------------------------------ the sockets (E1, E4)
 
@@ -1236,8 +1237,7 @@ class PersonaHost:
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
                 outcome = await self.stop_session( row, "dismissal" )
-                self.registry.update_row( row.persona_id, { "state": "closed", "closed_at": self.clock.time(), "closed_reason": "dismissed", "process_id": None,
-                                                            "dismiss": { "status": "done", "stop": outcome } } )
+                self.registry.update_row( row.persona_id, build_dismissed_fields( self.clock.time(), outcome ) )   # the same fields a start writes for a row it finds `dismissing`
             await self.end_socket( row.persona_id )
         except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
             self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )

@@ -11,7 +11,8 @@ from uhw_kernel.manager_advice import advise_manager, build_kill_advice
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
 from uhw_kernel.persona_name import get_name_of
 
-GIBIBYTE = 1024 ** 3
+GIBIBYTE             = 1024 ** 3
+HIBERNATED_STATE     = "hibernated"   # the one state whose persona has given up its room (decision 30)
 PRESSURE_STALL_LIMIT = 25      # `some avg60` of the pressure-stall file, in percent: the spec's fixed number, not a setting
 
 
@@ -85,6 +86,27 @@ def sum_committed_bytes( rows, table ):
         - returns the reserve bytes of every running row, summed
     """
     return sum( table[ row.engine ].reserve_bytes for row in get_running_rows( rows ) )
+
+
+def has_room_to_wake( process_id, state, count_fitting_engines ):
+    """
+    Whether the host has room to wake one persona; the method was `can_fit_wake`.
+
+    The host capacity spec's fourth admission check, as decision 30 leaves it until hibernation is connected.
+
+    Requires:
+        - count_fitting_engines is a call with no arguments that returns how many more engines of the persona's kind fit the budget
+
+    Ensures:
+        - True for a persona with a process: nothing is started
+        - True for a persona that is not hibernated: its reservation is already counted, and the budget is not asked
+        - for a hibernated persona, True when at least one more fits
+
+    Raises:
+        - nothing
+    """
+    if process_id is not None or state != HIBERNATED_STATE: return True
+    return count_fitting_engines() >= 1
 
 
 def count_fitting( engine, rows, host, table ):

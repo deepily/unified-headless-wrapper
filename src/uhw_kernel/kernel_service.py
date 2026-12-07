@@ -23,7 +23,8 @@ from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
-from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names, plan_reattach
+from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
+                                   settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
 from uhw_kernel.session_log import SessionLog
@@ -145,23 +146,78 @@ def is_process_alive( process_id ):
     return True
 
 
-def apply_start_plan( registry, store, alive=is_process_alive ):
+def kill_engine( process_id ):
     """
-    Apply the reattach plan to inherited descriptors and registry rows.
+    End a living engine a start settles, at once and with no drain (decision 28, detail 2).
+
+    Requires:
+        - process_id names an engine `is_engine_living` judged living: its process exists and its three pipes were handed back
+
+    Ensures:
+        - SIGKILL goes to the engine's process group (the engine is started in a session of its own), else to the process alone
+        - a process already gone, or not the kernel's to signal, is ignored
+
+    Raises:
+        - nothing
+    """
+    try:
+        os.killpg( process_id, signal.SIGKILL )
+    except ( ProcessLookupError, PermissionError ):
+        with contextlib.suppress( ProcessLookupError, PermissionError ): os.kill( process_id, signal.SIGKILL )
+
+
+def settle_rows_in_passage( registry, inherited, now, alive=is_process_alive, kill=kill_engine ):
+    """
+    Settle every row a killed kernel left `provisioning`, `dismissing` or `respinning`.
+
+    Decision 28, as the kernel lifecycle spec's Section 5 places it: after the descriptor store is read, before the reattach plan.
+
+    Requires:
+        - registry is loaded; inherited is { name: descriptor } as the descriptor store handed it back; now is epoch seconds
+
+    Ensures:
+        - each such row is updated with `settle_row_in_passage`'s fields; a living engine it names (by `is_engine_living`, the reattach
+          plan's own test) is killed first and the record and `dismiss.stop` read `killed`; a process number alone is never killed
+        - returns one `registry.row_settled` payload for each settled row, `persona_id` first, in the registry's order
+        - rows in no state of passage are untouched
+
+    Raises:
+        - nothing
+    """
+    settled = []
+    for row in registry.list_rows():
+        if row.state not in PASSAGE_STATES: continue
+        handed  = all( name in inherited for name in build_descriptor_names( row.persona_id ) )
+        living  = is_engine_living( row.process_id, row.process_id is not None and alive( row.process_id ), handed )
+        if living: kill( row.process_id )
+        fields, record = settle_row_in_passage( row.state, row.conversation_id, now, STOPPED_WORD if living else None )
+        registry.update_row( row.persona_id, fields )
+        settled.append( { "persona_id": row.persona_id, **record } )
+    return settled
+
+
+def apply_start_plan( registry, store, alive=is_process_alive, kill=kill_engine, now=None ):
+    """
+    Read the descriptor store, settle the rows in passage, then apply the reattach plan.
+
+    The plan runs on the rows as settled, so it reattaches none of them.
 
     Requires:
         - registry is loaded and store is a DescriptorStore.
+        - now is epoch seconds for the settled rows' `closed_at`, or None for the host's time now.
 
     Ensures:
+        - Rows found `provisioning`, `dismissing` or `respinning` are settled first (`settle_rows_in_passage`), so none is reattached.
         - Rows marked `resume_pending` with a process get `process_id: None` and `resume_reason: kernel_restart`.
-        - Stray descriptors are closed.
+        - Stray descriptors are closed, a settled row's among them.
         - Rows marked `reattach` stay unchanged for `serve_kernel` to adopt; failed adoption marks them `resume_pending` there.
-        - Returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ] }.
+        - Returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ], settled: [ payloads ] }.
 
     Raises:
         - nothing
     """
     inherited       = store.read_inherited()
+    settled         = settle_rows_in_passage( registry, inherited, time.time() if now is None else now, alive, kill )
     plan, stray     = plan_reattach( registry.list_rows(), inherited, alive )
     reattach, pending = {}, []
     for persona_id, decision in plan.items():
@@ -173,7 +229,7 @@ def apply_start_plan( registry, store, alive=is_process_alive ):
     for descriptor in stray:
         with contextlib.suppress( OSError ): os.close( descriptor )
     return { "reattach": reattach, "resume_pending": pending,
-             "crash_looping": [ row.persona_id for row in registry.list_rows() if row.crash_looping ] }
+             "crash_looping": [ row.persona_id for row in registry.list_rows() if row.crash_looping ], "settled": settled }
 
 
 def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive ):
@@ -240,7 +296,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
         write_kernel_record=write_kernel_record, write_persona_record=host.write_persona_record,
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
-        begin_respin=host.begin_respin, can_fit_wake=host.can_fit_wake, deliver=host.deliver, describe_status=figures,
+        begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings )
 
@@ -280,6 +336,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - The API socket has mode `0600` and state `ready` before `READY=1` is sent.
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
+        - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
         - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
         - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
@@ -293,6 +350,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     log = SessionLog( context.log_directory, None, state.runtime.log_settings, zone=get_zone( state.pairs ) )
     await log.start()
     write      = lambda kind, data: log.append( kind, data )
+    for record in context.plan[ "settled" ]: write( SETTLED_KIND, record )               # carried from the start's preparation to the log, once it is open
     state.card_poster.begin_serving( write, sender_timeout_seconds )
     host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
                              sender_timeout_seconds=sender_timeout_seconds ) if host is None else host

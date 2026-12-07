@@ -2202,3 +2202,138 @@ def test_a_spawned_rows_name_is_computed_from_its_voice_and_the_row_stores_none(
     assert "name" not in requests[ 0 ]
     kit.host.state.pairs[ "cc session voice persona maria display name" ] = "María"
     assert kit.host.read_settings()[ "cc session voice persona maria display name" ] == "María"
+
+
+# ---- decision 28 and decision 30 (Lifecycle-8, on the fakes)
+
+class FakeSockets:
+    """A stand-in for the personas' sockets that records which persona was given one."""
+
+    def __init__( self ):
+        """Ensures: no socket started."""
+        self.started = []
+
+    def start( self, persona_id, voice_persona ):
+        """Ensures: the persona is recorded as holding a socket; returns True."""
+        self.started.append( persona_id )
+        return True
+
+    def resume_catch_up( self, persona_id ):
+        """Ensures: no catch-up is run; returns False."""
+        return False
+
+
+def plant_row( kit, persona_id, state, conversation_id=None, manifest=True ):
+    """
+    Plant a registry row left by a killed kernel, with its tree and, when asked, its manifest.
+
+    Ensures:
+        - the row is in `kit.registry` in `state`, with no process; its tree exists; its manifest is beside its log when `manifest`
+
+    Raises:
+        - nothing
+    """
+    from uhw_kernel.manifest import fill_template, parse_manifest
+    directory = kit.tmp_path / "trees" / "main" / persona_id
+    directory.mkdir( parents=True )
+    row = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ), state=state, conversation_id=conversation_id )
+    kit.registry.rows[ persona_id ] = row
+    if manifest: write_rendered_manifest( kit.host.get_persona_directory( persona_id ), fill_template( parse_manifest( FIXTURE.read_text() ), persona_id, "default", row.sender_id ) )
+
+
+def test_lifecycle_8_a_start_settles_the_rows_in_passage_and_the_send_route_on_a_full_host_answers_waking( tmp_path ):
+    """
+    Lifecycle-8 on the fakes: five rows left in passage, then the send route on a full host.
+
+    Ensures:
+        - both `provisioning` rows (with and without a manifest) close as failed spawns, `engine_refused`, the ruled detail
+        - the `dismissing` row closes as dismissed; both `respinning` rows are idle with no process
+        - five `registry.row_settled` payloads, the two re-spins differing in `conversation_kept`
+        - no socket is started for a closed row
+        - on a host whose budget is full, the send route answers `waking` for each `respinning` row, and a message wakes each,
+          the one that named a conversation into it
+
+    Raises:
+        - AssertionError when a row, a payload, a socket or a reply differs
+    """
+    async def go():
+        """Ensures: the scenario of Lifecycle-8, every engine stopped at the end."""
+        from uhw_kernel.kernel_service import apply_start_plan
+        kit = Kit( tmp_path )
+        plant_row( kit, "aaaa0001", "provisioning", manifest=False )
+        plant_row( kit, "aaaa0002", "provisioning" )
+        plant_row( kit, "aaaa0003", "dismissing", conversation_id="c0ffee03" )
+        plant_row( kit, "aaaa0004", "respinning", conversation_id="c0ffee04" )
+        plant_row( kit, "aaaa0005", "respinning" )
+        plan = apply_start_plan( kit.registry, kit.store, now=kit.host.clock.time() )
+        for persona_id in ( "aaaa0001", "aaaa0002" ):
+            row = kit.registry.get_row( persona_id )
+            assert ( row.state, row.closed_reason ) == ( "closed", "spawn failed: engine_refused" )
+            assert row.spawn == { "status": "failed", "reason": "engine_refused", "detail": "kernel stopped during the spawn" }
+        assert ( kit.registry.get_row( "aaaa0003" ).state, kit.registry.get_row( "aaaa0003" ).closed_reason ) == ( "closed", "dismissed" )
+        assert all( ( kit.registry.get_row( persona_id ).state, kit.registry.get_row( persona_id ).process_id ) == ( "idle", None ) for persona_id in ( "aaaa0004", "aaaa0005" ) )
+        assert len( plan[ "settled" ] ) == 5
+        assert [ record[ "conversation_kept" ] for record in plan[ "settled" ] if record[ "found" ] == "respinning" ] == [ True, False ]
+        sockets = FakeSockets()
+        kit.host.sockets, kit.host.sender_timeout_seconds = sockets, 5
+        kit.host.get_sockets = lambda: sockets
+        assert sorted( kit.host.start_open_sockets() ) == [ "aaaa0004", "aaaa0005" ] and sorted( sockets.started ) == [ "aaaa0004", "aaaa0005" ]
+        kit.host.sockets, kit.host.sender_timeout_seconds = None, None
+        kit.host.state.runtime.host_config.budget_bytes = 0                     # a full host: no more engine fits
+        async with kit.client() as client:
+            for persona_id in ( "aaaa0004", "aaaa0005" ):
+                reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "back after the restart", "channel": "operator" } )
+                assert reply.status_code == 200 and reply.json()[ "disposition" ] == "waking", reply.text
+                session = kit.host.sessions[ persona_id ]
+                await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+            assert kit.host.sessions[ "aaaa0004" ].conversation_id == "c0ffee04"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_has_room_to_wake_asks_the_budget_only_for_a_hibernated_persona( tmp_path ):
+    """
+    Verify the host's `has_room_to_wake` (was `can_fit_wake`) on a full host.
+
+    Ensures:
+        - an idle row with no process has room on a full host; a hibernated one has none, and has room once the budget allows one more
+
+    Raises:
+        - AssertionError when an answer differs
+    """
+    kit = Kit( tmp_path )
+    plant_row( kit, "aaaa0001", "idle", manifest=False )
+    plant_row( kit, "aaaa0002", "hibernated", manifest=False )
+    kit.host.state.runtime.host_config.budget_bytes = 0
+    assert kit.host.has_room_to_wake( kit.registry.get_row( "aaaa0001" ) ) is True
+    assert kit.host.has_room_to_wake( kit.registry.get_row( "aaaa0002" ) ) is False
+    kit.host.state.runtime.host_config.budget_bytes = 10 ** 12
+    assert kit.host.has_room_to_wake( kit.registry.get_row( "aaaa0002" ) ) is True
+
+
+def test_a_settled_row_equals_what_the_built_failed_spawn_and_dismissal_write( tmp_path ):
+    """
+    Verify the start's settling and the living kernel's closings write one shape each.
+
+    Ensures:
+        - a `provisioning` row closed by `fail_provision( row, "engine_refused", <ruled detail> )` equals one the start settles
+        - a `dismissing` row closed by `begin_dismissal` with no engine equals one the start settles with no living engine
+        - `persona_id` and `closed_at` aside
+
+    Raises:
+        - AssertionError when a field differs
+    """
+    async def go():
+        """Ensures: each pair of rows compared."""
+        from uhw_kernel.kernel_service import settle_rows_in_passage
+        from uhw_kernel.lifecycle import SPAWN_DETAIL
+        kit = Kit( tmp_path )
+        for persona_id, state in ( ( "aaaa0001", "provisioning" ), ( "aaaa0002", "provisioning" ), ( "aaaa0003", "dismissing" ), ( "aaaa0004", "dismissing" ) ):
+            plant_row( kit, persona_id, state, manifest=False )
+        await kit.host.fail_provision( kit.registry.get_row( "aaaa0001" ), "engine_refused", SPAWN_DETAIL )
+        await kit.host.begin_dismissal( kit.registry.get_row( "aaaa0003" ) )
+        settle_rows_in_passage( kit.registry, {}, kit.host.clock.time() )
+        shape = lambda persona_id: { key: value for key, value in dataclasses.asdict( kit.registry.get_row( persona_id ) ).items() if key not in ( "persona_id", "closed_at", "updated_at", "workspace" ) }
+        assert shape( "aaaa0001" ) == shape( "aaaa0002" ) and shape( "aaaa0001" )[ "state" ] == "closed"
+        assert shape( "aaaa0003" ) == shape( "aaaa0004" ) and shape( "aaaa0003" )[ "dismiss" ] == { "status": "done", "stop": None }
+    run( go() )

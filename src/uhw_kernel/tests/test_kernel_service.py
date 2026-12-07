@@ -21,7 +21,7 @@ from uhw_kernel import kernel_service
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.kernel_service import ( ServiceRefused, apply_start_plan, claim_socket, prepare_service, probe_kernel, read_previous_run,
                                         serve_kernel )
-from uhw_kernel.lifecycle import DescriptorStore
+from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
 from uhw_kernel.tests.test_api import FakeReader
@@ -74,7 +74,7 @@ def build_row( persona_id, **changes ):
     Raises:
         - TypeError when changes contains unknown or duplicate keyword arguments for PersonaRow.
     """
-    return PersonaRow( persona_id, "implementer", "agy", "m", "uhw", "agy.cli@uhw.deepily.ai", "/w", state="idle", **changes )
+    return PersonaRow( persona_id, "implementer", "agy", "m", "uhw", "agy.cli@uhw.deepily.ai", "/w", **{ "state": "idle", **changes } )
 
 
 def build_store( environment=None ):
@@ -223,6 +223,162 @@ def test_a_row_with_a_live_process_and_its_three_descriptors_is_left_for_serving
     result = apply_start_plan( registry, store, alive=lambda process_id: True )
     assert result[ "resume_pending" ] == [] and registry.get_row( "aaaa0001" ).process_id == 999
     assert result[ "reattach" ] == { "aaaa0001": { "persona-aaaa0001-in": 3, "persona-aaaa0001-out": 4, "persona-aaaa0001-err": 5 } }
+
+
+def build_handed_store( persona_ids ):
+    """
+    Build a stand-in descriptor store that hands back three real pipe ends for each persona.
+
+    Ensures:
+        - returns ( store, ends ): `store.read_inherited()` gives { name: descriptor } for each persona's three names; ends lists them
+
+    Raises:
+        - OSError when the pipes cannot be made
+    """
+    handed = {}
+    for persona_id in persona_ids:
+        for name in build_descriptor_names( persona_id ):
+            reading, writing = os.pipe()
+            os.close( writing )
+            handed[ name ] = reading
+    return types.SimpleNamespace( read_inherited=lambda: dict( handed ) ), list( handed.values() )
+
+
+def is_descriptor_open( descriptor ):
+    """Ensures: whether the descriptor is still open in this process."""
+    try:
+        os.fstat( descriptor )
+    except OSError:
+        return False
+    return True
+
+
+def test_a_start_settles_every_row_in_passage_before_the_plan_and_kills_only_a_living_engine( tmp_path ):
+    """
+    Verify decision 28: rows in passage are settled first, and only a living engine is killed.
+
+    Ensures:
+        - two `provisioning` rows close as failed spawns, the `dismissing` rows close as dismissed, the `respinning` rows are idle
+        - the `dismissing` row with a live process and its three pipes is killed and reads `killed`; one with a process number alone is
+          not killed and reads null
+        - no settled row is reattached, and the pipes of the killed engine are closed as stray
+        - one settled payload is returned for each, and an idle row is left to the plan
+
+    Raises:
+        - AssertionError when a row, a kill or a payload differs
+    """
+    registry = Registry( tmp_path / "registry.json" )
+    registry.rows = { "aaaa0001": build_row( "aaaa0001", state="provisioning" ),
+                      "aaaa0002": build_row( "aaaa0002", state="provisioning", process_id=777 ),
+                      "aaaa0003": build_row( "aaaa0003", state="dismissing", process_id=888, conversation_id="c-3" ),
+                      "aaaa0004": build_row( "aaaa0004", state="dismissing", process_id=999 ),
+                      "aaaa0005": build_row( "aaaa0005", state="respinning", conversation_id="c-5" ),
+                      "aaaa0006": build_row( "aaaa0006", state="respinning", process_id=555 ),
+                      "aaaa0007": build_row( "aaaa0007", conversation_id="c-7" ) }
+    store, ends = build_handed_store( [ "aaaa0003" ] )
+    killed      = []
+    plan        = apply_start_plan( registry, store, alive=lambda process_id: True, kill=killed.append, now=50.0 )
+    assert killed == [ 888 ]                                                    # a process number alone (777, 999, 555) is never killed
+    for persona_id in ( "aaaa0001", "aaaa0002" ):
+        row = registry.get_row( persona_id )
+        assert ( row.state, row.closed_at, row.closed_reason, row.process_id ) == ( "closed", 50.0, "spawn failed: engine_refused", None )
+        assert row.spawn == { "status": "failed", "reason": "engine_refused", "detail": "kernel stopped during the spawn" }
+    assert [ registry.get_row( persona_id ).dismiss for persona_id in ( "aaaa0003", "aaaa0004" ) ] == [ { "status": "done", "stop": "killed" }, { "status": "done", "stop": None } ]
+    assert all( registry.get_row( persona_id ).closed_reason == "dismissed" for persona_id in ( "aaaa0003", "aaaa0004" ) )
+    assert [ ( registry.get_row( persona_id ).state, registry.get_row( persona_id ).process_id ) for persona_id in ( "aaaa0005", "aaaa0006" ) ] == [ ( "idle", None ) ] * 2
+    assert registry.get_row( "aaaa0005" ).conversation_id == "c-5"              # left as found
+    assert plan[ "reattach" ] == {} and sorted( plan[ "resume_pending" ] ) == [ "aaaa0005", "aaaa0006", "aaaa0007" ]
+    assert not any( is_descriptor_open( descriptor ) for descriptor in ends )
+    assert plan[ "settled" ] == [
+        { "persona_id": "aaaa0001", "found": "provisioning", "left": "closed", "engine_stopped": None },
+        { "persona_id": "aaaa0002", "found": "provisioning", "left": "closed", "engine_stopped": None },
+        { "persona_id": "aaaa0003", "found": "dismissing", "left": "closed", "engine_stopped": "killed" },
+        { "persona_id": "aaaa0004", "found": "dismissing", "left": "closed", "engine_stopped": None },
+        { "persona_id": "aaaa0005", "found": "respinning", "left": "idle", "engine_stopped": None, "conversation_kept": True },
+        { "persona_id": "aaaa0006", "found": "respinning", "left": "idle", "engine_stopped": None, "conversation_kept": False } ]
+    assert registry.get_row( "aaaa0007" ).state == "idle" and registry.get_row( "aaaa0007" ).conversation_id == "c-7"
+
+
+def test_a_living_engine_of_a_settled_row_is_really_killed( tmp_path ):
+    """
+    Verify the default kill ends a real process group the settling judges living.
+
+    Ensures:
+        - a child started in a session of its own, named by a `respinning` row with its three pipes handed back, is ended by SIGKILL
+
+    Raises:
+        - AssertionError when the child outlives the start
+    """
+    import subprocess
+    import sys
+    child    = subprocess.Popen( [ sys.executable, "-c", "import time; time.sleep( 60 )" ], start_new_session=True )
+    registry = Registry( tmp_path / "registry.json" )
+    registry.rows = { "aaaa0001": build_row( "aaaa0001", state="respinning", process_id=child.pid ) }
+    store, _ = build_handed_store( [ "aaaa0001" ] )
+    try:
+        plan = apply_start_plan( registry, store )
+        assert child.wait( timeout=10 ) == -signal.SIGKILL
+        assert plan[ "settled" ][ 0 ][ "engine_stopped" ] == "killed"
+    finally:
+        if child.poll() is None: child.kill()
+
+
+def test_the_start_carries_one_row_settled_record_to_the_kernel_log_once_it_is_open():
+    """
+    Verify the settled rows' records reach the serving kernel's log, one for each.
+
+    Ensures:
+        - a start on a registry with a `provisioning` and a `respinning` row writes two `registry.row_settled`, in the registry's order
+        - the registry on disk holds the rows as settled before the serving begins
+
+    Raises:
+        - AssertionError when the records or the rows differ
+    """
+    home      = tempfile.mkdtemp()
+    directory = Path( home ) / ".lupin" / "kernel"
+    directory.mkdir( parents=True )
+    planted   = Registry( directory / "registry.json" )
+    planted.rows = { "aaaa0001": build_row( "aaaa0001", state="provisioning" ), "aaaa0002": build_row( "aaaa0002", state="respinning", conversation_id="c-2" ) }
+    planted.flush()
+    store, _ = build_store()
+    context  = prepare_service( build_state(), home, store=store )
+    stored   = Registry( directory / "registry.json" )
+    stored.load()
+    assert ( stored.get_row( "aaaa0001" ).state, stored.get_row( "aaaa0002" ).state ) == ( "closed", "idle" )
+    asyncio.run( run_until_stopped( context, home ) )
+    settled = [ record[ "data" ] for record in read_kernel_log( context ) if record[ "kind" ] == "registry.row_settled" ]
+    assert [ ( data[ "persona_id" ], data[ "found" ], data[ "left" ] ) for data in settled ] == [ ( "aaaa0001", "provisioning", "closed" ), ( "aaaa0002", "respinning", "idle" ) ]
+    assert settled[ 1 ][ "conversation_kept" ] is True and "conversation_kept" not in settled[ 0 ]
+
+
+async def run_until_stopped( context, home ):
+    """
+    Serve the kernel with a stand-in host until it is ready, then stop it with SIGUSR1.
+
+    Ensures:
+        - `serve_kernel` has returned `"restart"`, its log closed
+
+    Raises:
+        - AssertionError when the kernel does not return `"restart"`
+    """
+    ready  = asyncio.Event()
+
+    async def wait_for_stop( stop ):
+        """Ensures: returns once the kernel's stop is set."""
+        await stop.wait()
+
+    async def close_sockets():
+        """Ensures: nothing; the stand-in host holds no socket."""
+
+    unused = lambda *arguments: None
+    host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
+                                    resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
+                                    start_open_sockets=lambda: [] )
+    task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
+    await asyncio.wait_for( ready.wait(), 10 )
+    os.kill( os.getpid(), signal.SIGUSR1 )
+    assert await asyncio.wait_for( task, 10 ) == "restart"
 
 
 def test_a_registry_newer_than_the_kernel_is_a_refusal( tmp_path ):
@@ -510,7 +666,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
 
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
-                                    begin_dismissal=unused, begin_respin=unused, can_fit_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
+                                    begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
                                     run_memory_sampler=run_memory_sampler, close_sockets=close_sockets,
                                     start_open_sockets=lambda: order.append( "sockets" ) )
 

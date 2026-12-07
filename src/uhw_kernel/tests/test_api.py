@@ -68,7 +68,7 @@ class FakeReader:
 class Harness:
     """The services of the API, over a real registry, with the work after a reply recorded."""
 
-    def __init__( self, tmp_path, state="ready", size_cap=14, can_fit=True, provision_seconds=0.0, fault=False ):
+    def __init__( self, tmp_path, state="ready", size_cap=14, has_room=True, provision_seconds=0.0, fault=False ):
         """
         Initialize the test harness with a registry, kernel services, and application.
 
@@ -86,7 +86,7 @@ class Harness:
         """
         self.kernel_records, self.persona_records = [], []
         self.provisioned, self.dismissed, self.respun, self.delivered = [], [], [], []
-        self.can_fit, self.provision_seconds, self.fault = can_fit, provision_seconds, fault
+        self.has_room, self.provision_seconds, self.fault = has_room, provision_seconds, fault
         self.registry = Registry( tmp_path / "registry.json" )
         self.sessions = {}
         self.services = KernelServices(
@@ -94,7 +94,7 @@ class Harness:
             registry=self.registry, sessions=self.sessions, reader=FakeReader( size_cap ),
             write_kernel_record=lambda kind, data: self.write_kernel( kind, data ), write_persona_record=lambda persona_id, kind, data: self.write_persona( persona_id, kind, data ),
             resolve_requests=self.resolve_requests, provision=self.provision, begin_dismissal=self.begin_dismissal, begin_respin=self.begin_respin,
-            can_fit_wake=lambda row: self.can_fit, deliver=self.deliver, describe_status=self.describe_status,
+            has_room_to_wake=lambda row: self.has_room, deliver=self.deliver, describe_status=self.describe_status,
             interrupt_hold_seconds=900, idempotency_minutes=10 )
         self.application = build_application( self.services )
 
@@ -1111,7 +1111,7 @@ def test_contract_10_a_send_to_each_row_of_the_table_says_where_it_went_and_lose
         harness.add_row( "gone0000", state="closed", closed_at=7.0, closed_reason="dismissed" )
         async with harness.client() as client:
             replies = { name: await client.post( f"/personas/{name}/messages", json={ "text": f"to {name}" } ) for name in ( "run00000", "que00000", "wak00000", "loop0000" ) }
-            harness.can_fit = False
+            harness.has_room = False
             deferred = await client.post( "/personas/wak00000/messages", json={ "text": "no room", "channel": "console" } )
             closed   = await client.post( "/personas/gone0000/messages", json={ "text": "hello" } )
             channel  = await client.post( "/personas/run00000/messages", json={ "text": "x", "channel": "fax" } )
