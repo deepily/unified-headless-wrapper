@@ -40,6 +40,8 @@ STAGES = [
         ( 204, 'Rick, then the builder', "paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3" ),
         ( 257, 'a session, then Rick', "say whether each stage of the cascaded review runs a code-reuse lookup for every module the plan names; the plan for Kernel-5 to Kernel-8 would be the first to carry it" ),
         ( 258, 'a session, then the builder', "send the builder the note that tells it what was ruled on the plan for Kernel-5 to Kernel-8, over the bridge after the push" ),
+        ( 261, 'a session, then the builder', "send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included" ),
+        ( 262, 'the builder, then a session', "the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning" ),
         ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
         ( 209, 'a session, then Rick', "answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines" ),
         ( 214, 'a session, then Rick', "answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made" ),
@@ -149,6 +151,8 @@ STAGES = [
         ( 251, 'a session, then Rick', "say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake" ),
         ( 252, 'a session, then the builder', "send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push" ),
         ( 253, 'Rick', "confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)" ),
+        ( 259, 'a session, then Rick', "a message that arrives on a socket for a persona whose wake fails is dropped with no record: rule its record, and whether it is tried again" ),
+        ( 260, 'a session, then Rick', "no capacity check stands before a wake, where the row 239 narrative said it decides: say where it stands" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),
