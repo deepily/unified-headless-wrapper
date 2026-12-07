@@ -507,6 +507,26 @@ def test_the_zone_is_read_from_the_settings_and_the_banner_goes_to_standard_erro
     assert capsys.readouterr().out == ""
 
 
+def test_an_unset_launch_variable_is_read_as_the_installed_units_value( tmp_path ):
+    """
+    Verify watch.read_zone uses the unit's launch value when the variable is unset.
+
+    Ensures:
+        - with the variable removed, the zone of `app timezone` is returned, as with it set
+        - the default equals the unit template's value with the installer's block filled in
+
+    Raises:
+        - AssertionError when the zone differs or the default and the unit disagree
+    """
+    from pathlib import Path
+    from uhw_kernel.lupin_root import DEFAULT_LAUNCH, LAUNCH_VARIABLE
+    root        = build_start_root( tmp_path, "http://127.0.0.1:1", edits={ "app timezone": "America/New_York" } )
+    environment = { key: value for key, value in root[ "environment" ].items() if key != LAUNCH_VARIABLE }
+    assert watch.read_zone( environment, reset_singleton=True ) == ZONE
+    unit = ( Path( watch.__file__ ).parent / "lupin-kernel.service" ).read_text( encoding="utf-8" )
+    assert f'Environment="{LAUNCH_VARIABLE}={DEFAULT_LAUNCH.replace( "Lupin:+Testing", "__SETTINGS_BLOCK__" )}"' in unit
+
+
 def test_a_missing_or_unknown_zone_is_refused_not_guessed( tmp_path ):
     """
     Verify watch.read_zone refuses a missing `app timezone` and an unknown zone name.

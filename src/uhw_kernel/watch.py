@@ -15,6 +15,7 @@ from pathlib import Path
 
 from uhw_kernel.kernel_clock import get_now, get_zone, read_seconds
 from uhw_kernel.log.mapper import map_record, is_visible
+from uhw_kernel.lupin_root import DEFAULT_LAUNCH, LAUNCH_VARIABLE
 
 COLOUR = { "info": "\033[2m", "notice": "\033[33m", "alert": "\033[1;31m" }
 
@@ -187,6 +188,8 @@ def read_zone( environment=None, reset_singleton=False ):
 
     Ensures:
         - returns the ZoneInfo that `get_zone` reads from the settings in force
+        - an unset launch variable is read as the installed unit's value, so a watch from a plain shell reads the kernel's settings
+        - a launch variable that is set, blank included, is used as it is
         - the settings reader's banner goes to standard error, so standard output holds the log view alone
 
     Raises:
@@ -194,7 +197,8 @@ def read_zone( environment=None, reset_singleton=False ):
         - KernelError `internal_error` when `app timezone` is absent or names no zone
     """
     from uhw_kernel.__main__ import build_settings_reader, read_launch_words, read_lupin_root
-    environment = os.environ if environment is None else environment
+    environment = dict( os.environ if environment is None else environment )
+    environment.setdefault( LAUNCH_VARIABLE, DEFAULT_LAUNCH )
     root        = read_lupin_root( environment )
     with contextlib.redirect_stdout( sys.stderr ):
         manager = build_settings_reader( environment, root, read_launch_words( environment ), reset_singleton )
