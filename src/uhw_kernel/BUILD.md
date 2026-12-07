@@ -2,6 +2,14 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 16:05 · The stage 3 plan's cascaded review closed (no gate named)
+
+Rick's word of 15:05. The reviewed plan, its task list and the handoff are in `src/rnd/v0.0.1/plans/reviews/stage-3/`; read `2026.12.07-cascade-revision-handoff.md` first. Six sections, three stages each, 105 findings (1 foundational, now open decision 12, Rick's), every decision left unruled for planning and Rick. The stub manifest validates clean (39 rows to import, 9 phases); its import waits on Rick's word.
+
+**A defect in the builder's code, found by the review (H-R1):** the send route answers `held_crash_looping` and still calls `services.deliver`, which starts the engine (`api.py` 618 to 623). Not fixed now: the reviewed plan's H2 fixes it through the session's `launch_blocked`, and it is built there.
+
+**Tests.** None run; no code changed. **Renamed.** None. **Rows finished.** None. **Gates.** None.
+
 ## 2026-12-07 15:45 · Row 271 built: the watch shows each line's own time and reads no settings; every command refuses in one line (no gate named)
 
 Rick's ruling on row 268 (the console spec's amendment of 2026-12-07, `watch_clock.py`). Built by a builder seat (Mr. Radio) at `ae6d41b`, merged at `9b9986c`; the test VM's Console-2 test fixed by María at `9b12a96`. Report: `.scratch/row271/report.md`.

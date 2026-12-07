@@ -1,0 +1,1005 @@
+{
+    "plan_ref": "src/rnd/v0.0.1/plans/reviews/stage-3/2026.12.06-plan-stage-3-kernel-7-reviewed.md",
+    "project": "unified-headless-wrapper-builder",
+    "prefix": "UHW",
+    "plan_name": "Kernel MVP: K7",
+    "correlation_key": "epic:uhw-kernel-mvp",
+    "owner_persona": "maria",
+    "phases": [
+        {
+            "phase": 1,
+            "name": "Types, adapter, pyramid, session log",
+            "steps": [
+                {
+                    "key": "ph1-spec-amendment",
+                    "name": "Planning amends the Phase 1 spec for the rulings",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "Amendment committed in the planning clone; t19_mvp_phase_modules_check.py --check passes",
+                    "owner_role": "planning",
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a1",
+                    "name": "events.py: the four types",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "A1 unit tests and Naming-1 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a2",
+                    "name": "engines/jetski_family.py: the adapter",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "A2 unit tests, reported_model.py and launch_mode.py tests pass",
+                    "owner_role": "builder",
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a3",
+                    "name": "pyramid.py: the response pyramid",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Voice-1 passes; later clauses named for phase 4",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "a8"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a4",
+                    "name": "session_log.py: the writer",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Log-1 and Log-4 pass",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "a8"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a5",
+                    "name": "log/mapper.py and watch.py",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Console-1 and Console-3 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a6",
+                    "name": "The settings readers",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Tables-1/2/3/5, TurnEnd-8, Splainer-1, Settings-1 to 3, Quota-14 pass",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "a9"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a7",
+                    "name": "Naming rule: no Claude Code name outside the allow-list",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Naming-1 passes",
+                    "owner_role": "builder",
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a8",
+                    "name": "redaction.py: redact() and its seven shapes",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Redaction-1 passes (the plan's own test)",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph1-spec-amendment"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "a9",
+                    "name": "config copy and its cosa stand-in",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Configuration-copy-1 passes (the plan's own test)",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph1-spec-amendment"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "ph1-stop",
+                    "name": "Rick's stop after phase 1",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "pytest tests/ exits 0: 18 tests and module unit tests; BUILD.md; Rick's go",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "a1",
+                        "a2",
+                        "a3",
+                        "a4",
+                        "a5",
+                        "a6",
+                        "a7",
+                        "a8",
+                        "a9",
+                        "ph1-spec-amendment"
+                    ],
+                    "done_receipt": "8f9d486 (phase 1 built; stop reached 2026-12-01)"
+                }
+            ]
+        },
+        {
+            "phase": 2,
+            "name": "Session, inbox, pure checks",
+            "steps": [
+                {
+                    "key": "b1",
+                    "name": "session.py: process, pump, queue, state table",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "State-table unit tests, Interrupt-1 and Interrupt-2 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b2",
+                    "name": "The launch decision: four outcomes",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Launch-1 (phase 2 clauses) and launch_outcome.py tests pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b3",
+                    "name": "The context pressure detector",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Pressure-1 to Pressure-3 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b4",
+                    "name": "inbox.py: envelope, ledger, catch-up",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Inbox-1 to Inbox-3 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b5",
+                    "name": "lifecycle.py and jobs.py",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Lifecycle-1 and its unit tests pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b6",
+                    "name": "admission.py and the settings re-read",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Fleet-1 and Reread-1 to Reread-6 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "b7",
+                    "name": "capacity.py: memory and pressure",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Capacity tests of phase 2 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                },
+                {
+                    "key": "ph2-stop",
+                    "name": "Rick's stop after phase 2",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "pytest tests/ exits 0: 42 record tests plus 2 plan tests; BUILD.md; Rick's go",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b1",
+                        "b2",
+                        "b3",
+                        "b4",
+                        "b5",
+                        "b6",
+                        "b7"
+                    ],
+                    "done_receipt": "75c91da (phase 2 built; stop reached 2026-12-01)"
+                }
+            ]
+        },
+        {
+            "phase": 3,
+            "name": "Registry, manifest, launch, API, CLI",
+            "steps": [
+                {
+                    "key": "c1",
+                    "name": "registry.py, admission under the lock",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Registry tests and Registry-admission-1 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c2",
+                    "name": "manifest.py: load, validate, render",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Manifest tests of phase 3 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c3",
+                    "name": "launch.py: line, environment, files",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Launch tests of phase 3 pass",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c4",
+                    "name": "api.py: the control API",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Contract tests of phase 3 pass, Name-1 as the spec states it",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c5",
+                    "name": "cli.py: kernel and persona commands",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Kernel-2 pass line of Phase 1 spec line 286 holds",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c6",
+                    "name": "worktree.py: one tree per persona",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Fleet-2 passes on the test VM",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c7",
+                    "name": "__main__.py: the kernel's start",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Settings-5, Credential-1, Connection-1 and the start refusals pass",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "c10"
+                    ],
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c8",
+                    "name": "install-lupin-kernel.sh and the unit template",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Settings-7 and Lifecycle-7 pass on the test VM",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c9",
+                    "name": "The engine account on the host",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Quota tests of phase 3 pass on the test VM",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c10",
+                    "name": "lupin_client.py: the first HTTP request",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Lupin-request-1 passes (the plan's own test)",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph1-spec-amendment"
+                    ],
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "c11",
+                    "name": "Chief-of-staff manifest fixture (fable-5.2-high)",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Fixture written, listed in BUILD.md; Kernel-2 spawns it",
+                    "owner_role": "builder",
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                },
+                {
+                    "key": "ph3-stop",
+                    "name": "Rick's stop after phase 3",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "Fakes green and 21 of 24 Kernel-2 tests pass on the test VM; BUILD.md; Rick's go",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "c1",
+                        "c2",
+                        "c3",
+                        "c4",
+                        "c5",
+                        "c6",
+                        "c7",
+                        "c8",
+                        "c9",
+                        "c10",
+                        "c11"
+                    ],
+                    "done_receipt": "c0337ff (phase 3 stop; Rick's go 2026-12-02 14:13)"
+                }
+            ]
+        },
+        {
+            "phase": 4,
+            "name": "Notifications, out then in",
+            "steps": [
+                {
+                    "key": "ph4-rulings-d",
+                    "name": "Planning rules Section D's open decisions and runs its probes",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "owner_role": "planning",
+                    "acceptance": "Open decisions 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 16 and 17 ruled in the specs; probes 1, 2, 6, 9 and probe 8's post half in; Lupin's side rows 1 to 5 met with their check commands; the console levels of voice.posted and advice.undelivered spelled (open decision 5 or row 197)",
+                    "depends_on": [
+                        "ph4-probe8-word"
+                    ],
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "ph4-probe8-word",
+                    "name": "Rick's word to restart port 8000 for probe 8",
+                    "item_class": "decision",
+                    "priority": "P2",
+                    "owner_role": "operator",
+                    "gate_class": "operator",
+                    "acceptance": "Rick says yes or no to a test restarting port 8000; recorded in the plan's probe 8 row",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d7",
+                    "name": "The shared sender (POST and GET, off the loop)",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph4-rulings-d"
+                    ],
+                    "acceptance": "D7's unit tests on the fakes pass: 2xx and non-2xx give ( status, reply ); refused, timeout and reset give ( None, None )",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d1",
+                    "name": "notifications.py outbound: the reply's post and voice.posted",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "d7"
+                    ],
+                    "acceptance": "Voice-6 (reply_post.py's twenty tests and both test VM cases); senders carry #persona_id; Kernel-3's own line's reply clause",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d2",
+                    "name": "Documents: written, linked, never deleted",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "d1"
+                    ],
+                    "acceptance": "Voice-2 and Voice-3 pass; a unit test for each word of kernel voice out documents as open decision 12 rules",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d3",
+                    "name": "Repaired replies from the session to the post",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "d1"
+                    ],
+                    "acceptance": "Voice-4: each of the seven malformed fixtures posts its expected spoken text exactly",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d4",
+                    "name": "Cards posted from all four sources",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "d7"
+                    ],
+                    "acceptance": "Card-2 on the test VM (connected, nobody connected, 404); one unit test for each of the four card sources; the pending-cards backlog as open decision 13 rules",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d5",
+                    "name": "lupin_compat.py: the listener prefix",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph4-rulings-d"
+                    ],
+                    "acceptance": "Naming-1 passes with the prefix in lupin_compat.py; the dismissal's two calls as open decision 4 rules",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "d6",
+                    "name": "The watch and the log during a real turn",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "d1"
+                    ],
+                    "acceptance": "Console-2 and Log-6, the clauses without a tool call; every frame read equals the log's engine.frame records",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "ph4-rulings-e",
+                    "name": "Planning rules Section E's open decisions and runs its probes",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "owner_role": "planning",
+                    "acceptance": "Open decisions 5, 9, 10, 14 and 15 ruled, with the records and reference modules; probes 3, 4, 5 and 7 in, naming the target field and received_at",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e1",
+                    "name": "One socket for each persona: connect, sign in, keep alive",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph4-rulings-e",
+                        "d1",
+                        "d2",
+                        "d3",
+                        "d4",
+                        "d5",
+                        "d6",
+                        "d7"
+                    ],
+                    "acceptance": "E1's unit tests on a fake server, one for each protocol outcome; /status socket counts follow connect and drop; Kernel-4's own line",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e2",
+                    "name": "socket_frames.py: frames taken and passed over",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "e1"
+                    ],
+                    "acceptance": "Inbox-7: socket_frames.py's thirteen tests; on the test VM the reply's own frame is counted and passed over",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e3",
+                    "name": "A taken message routed, written once, run as a turn",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "e2"
+                    ],
+                    "acceptance": "Kernel-4's own line; the two-persona routing unit test",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e4",
+                    "name": "Reconnect and catch-up through the shared sender",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "e1",
+                        "d7"
+                    ],
+                    "acceptance": "E4's unit tests (any close reconnects; never gives up; fetchers never raise and leave the cursors; limit; full page); the stop's E4 line",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e5",
+                    "name": "turn_end.py copied; TurnEnd-1's first half",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "ph4-rulings-d"
+                    ],
+                    "acceptance": "turn_end.py's nine tests pass; TurnEnd-1's first half on the existing branch; TurnEnd-7 as open decision 11 rules; may start before Section E's gate, since copying turn_end.py needs no socket (the plan says so)",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "e6",
+                    "name": "A reply while nobody is connected reaches the socket",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "e2",
+                        "d1"
+                    ],
+                    "acceptance": "Inbox-7 on the test VM: cc-listener, delivered true, its own frame passed over",
+                    "done_receipt": "44dc643 (Kernel-3 and Kernel-4 green; BUILD.md, entry of 2026-12-05 20:20: stage 2 owes nothing more)"
+                },
+                {
+                    "key": "ph4-k7-rulings",
+                    "name": "Planning rules Kernel-7's open decisions and details",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "owner_role": "planning",
+                    "acceptance": "Open decisions 1 to 4 and 6 to 15, open sub-questions 2 to 8 and the sixteen details ruled or confirmed in the specs, with notes to the builder; Rick's items by his two decision rows below",
+                    "depends_on": [
+                        "ph4-k7-rick",
+                        "ph4-k7-od12"
+                    ]
+                },
+                {
+                    "key": "ph4-k7-rick",
+                    "name": "Rick's rulings on the Kernel-7 items marked his",
+                    "item_class": "decision",
+                    "priority": "P2",
+                    "owner_role": "operator",
+                    "acceptance": "Rick rules open decisions 6 and 9, open decision 4's sweeps under its fallback, and open sub-questions 2 to 8; recorded for planning's amendments",
+                    "gate_class": "operator"
+                },
+                {
+                    "key": "ph4-k7-od12",
+                    "name": "Rick's word on open decision 12: test persona trees",
+                    "item_class": "decision",
+                    "priority": "P2",
+                    "owner_role": "operator",
+                    "acceptance": "Rick rules a, a', b or c; recorded in the Phase 1 spec; the test VM tests that spawn a persona wait on it",
+                    "gate_class": "operator"
+                },
+                {
+                    "key": "ph4-k7-rows",
+                    "name": "Planning rules the open rows that hold back clauses",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "owner_role": "planning",
+                    "acceptance": "Rows 167 (H3, I4), 197 (the levels), 201 item 4 (G2's waits), 214 item 1 (G1), 225 item 3 (F4) ruled with notes, or their clauses listed as owed in BUILD.md; row 264 ruled before the stop"
+                },
+                {
+                    "key": "ph4-k7-lupin-side",
+                    "name": "Lupin's side: the settings check, and the memento switch if ruled",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "lupin implementer",
+                    "acceptance": "t15_kernel_settings_for_lupin_files.py --check prints 0 faults; row 5 of 'Before the build: Lupin's side' met if open sub-question 7 is ruled a",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "ph4-k7-probe-scripts",
+                    "name": "Planning writes the probe scripts the builder runs",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "planning",
+                    "acceptance": "Scripts for probes 4 and 5, 7 and 11 (and 1 and 2 if open decision 11 is ruled b) committed beside src/captures/; each touches no server but port 8000's door",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "ph4-k7-probes",
+                    "name": "The builder runs the probes",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Probes 1 to 7 and 9 to 11 in BUILD.md as open decision 11 rules (probe 8 not owed under 7a), each EXECUTOR: AI; planning copies the results into the plan",
+                    "depends_on": [
+                        "ph4-k7-rulings",
+                        "ph4-k7-probe-scripts"
+                    ]
+                },
+                {
+                    "key": "f1",
+                    "name": "Log-2's first half: segments by size and local midnight",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Log-2's first half on a settings copy (segment 1 MB, detail 17): two log.segment records naming their predecessors, reasons size and day",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "f2",
+                    "name": "Console-2's roll: the reworked watch across a forced roll",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Console-2's roll: watch() in the everything view prints lines 1 to N exactly, none missing or twice",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "f3",
+                    "name": "log/sweep.py: the listing, the classifier and the sweep",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "The sweep's unit tests on a fixture tree from registry rows: the age boundary pair, the two newest kept, cap, closed whole, kernel log with persona_id null, one log.swept per row",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "f4",
+                    "name": "Voice-5 on the fakes: fifteen fields, no zero pass",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Voice-5's fakes half: each fake engine at least one voice.result, records equal result frames, exactly fifteen keys; its real-engine half at the stop",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "g0",
+                    "name": "Lifecycle-2's test run first, against the kernel as built",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Under open decision 11a: Lifecycle-2 run under the unit with a real engine before Section G changes, with probes 9 and 10; BUILD.md entry; planning corrects Section G",
+                    "depends_on": [
+                        "ph4-k7-rulings",
+                        "ph4-k7-od12"
+                    ]
+                },
+                {
+                    "key": "g1",
+                    "name": "The restart under the unit: both engines taken back",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-2 on the test VM: kernel.stopping { restart, busy: 1 }, two session.reattached, the busy result posted, kernel.started { reattached: 2 }",
+                    "depends_on": [
+                        "g0"
+                    ]
+                },
+                {
+                    "key": "g2",
+                    "name": "The plain stop: one bound, the spec's waits, inside the budget",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-3's stop clauses (drained, cut, killed on the fakes) with the sequencer open decision 15 rules and the budget of open sub-question 3",
+                    "depends_on": [
+                        "g0",
+                        "ph4-k7-rows"
+                    ]
+                },
+                {
+                    "key": "g3",
+                    "name": "The return after a plain stop: the restarted block",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-3: resume_reason written at the stop; session.resumed { kernel_restart } at the opening frame; the envelope opens with the restarted block",
+                    "depends_on": [
+                        "g2"
+                    ]
+                },
+                {
+                    "key": "g4",
+                    "name": "A start settles rows in passage; has_room_to_wake",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-8 on the fakes, the reference module's twenty-three tests, the settled rows equal to the built closings; can_fit_wake renamed in BUILD.md",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "g5",
+                    "name": "The state stopping: served during the drain, poster after it",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Contract-2's second half: starting, ready, stopping read from /health; the interrupt served; the stop card posted, not abandoned; a frame in the drain starts no session",
+                    "depends_on": [
+                        "g2"
+                    ]
+                },
+                {
+                    "key": "g7",
+                    "name": "The cards of a stop and a start",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "A unit test for each card and each reason open decision 14 rules; Lifecycle-3's card clause if open decision 9 is ruled a",
+                    "depends_on": [
+                        "g5"
+                    ]
+                },
+                {
+                    "key": "h1",
+                    "name": "One crash: the return on the same conversation",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-4's first two clauses: session.crashed { in_turn, signal: 9 }, session.resumed { crash }, the crash block, the turn not run again; the block rebuilt after a kernel restart",
+                    "depends_on": [
+                        "g3"
+                    ]
+                },
+                {
+                    "key": "h2",
+                    "name": "The crash guard connected; the held launch",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-4's loop: three kills in a turn give crash_looping; the send is queued and starts no process; holds keyed by cause",
+                    "depends_on": [
+                        "h1"
+                    ]
+                },
+                {
+                    "key": "h3",
+                    "name": "The crash-loop notice",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-4's 'the manager told once' with row 167's words; notified typed as open sub-question 4 rules; cards counted as sub-question 6 rules",
+                    "depends_on": [
+                        "h2",
+                        "ph4-k7-rows"
+                    ]
+                },
+                {
+                    "key": "i1",
+                    "name": "The job table connected and ticked",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-5's catch-up on a settings copy: one job.started for each job of the table as open decision 8 rules (five under 8a) and none more at the next tick; actions off the event loop",
+                    "depends_on": [
+                        "g1"
+                    ]
+                },
+                {
+                    "key": "i2",
+                    "name": "The job routes and commands",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "GET /jobs and POST /jobs/{name}/run; lupin kernel jobs and job run, waiting for job.finished; refusals exit 3 and 1",
+                    "depends_on": [
+                        "i1"
+                    ]
+                },
+                {
+                    "key": "i3",
+                    "name": "The memento verify's action",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-6 on the fakes: the due persona told and woken through write_block, due_since in epoch seconds, notified asserted; no root gives ok false",
+                    "depends_on": [
+                        "i1"
+                    ]
+                },
+                {
+                    "key": "i4",
+                    "name": "The second day's block to the manager",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "I4's unit test, three cases, with due_told_at; row 167's words and open sub-question 4",
+                    "depends_on": [
+                        "i3",
+                        "ph4-k7-rows"
+                    ]
+                },
+                {
+                    "key": "i5",
+                    "name": "The archive sweep's action",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Lifecycle-5's forced archive.sweep on a planted tree: only the expired files gone, the boundary pair held",
+                    "depends_on": [
+                        "i2",
+                        "f3"
+                    ]
+                },
+                {
+                    "key": "i6",
+                    "name": "The sweep connected: the job and lupin kernel sweep",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Log-3 by the command line on a live kernel on a temporary home, dry and applied, as open decision 13 rules",
+                    "depends_on": [
+                        "i2",
+                        "f3"
+                    ]
+                },
+                {
+                    "key": "j1",
+                    "name": "A kernel killed between write and ledger",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Inbox-4 and Kernel-7's kill clause as open decision 6 rules: one inbox.written and two envelopes counted by the launcher across the runs",
+                    "depends_on": [
+                        "g1"
+                    ]
+                },
+                {
+                    "key": "j2",
+                    "name": "A deleted ledger rebuilt",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Inbox-4's inbox.rebuilt at the persona's wake; nothing older than the recovered cursor pulled",
+                    "depends_on": [
+                        "j1"
+                    ]
+                },
+                {
+                    "key": "j3",
+                    "name": "The reconnect's catch-up on Inbox-7's restart",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "As open decision 7 rules (under 7a, test_reconnect_testvm.py extended): socket.caught_up (or catch_up_failed) with a live engine across the restart; read twice in BUILD.md",
+                    "depends_on": [
+                        "ph4-k7-rulings",
+                        "ph4-k7-od12"
+                    ]
+                },
+                {
+                    "key": "j4",
+                    "name": "A message that cannot be delivered is recorded and told",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Inbox-10 on the fakes; inbox.undelivered in CATALOGUE and DURABLE_KINDS; advice.undelivered when the card fails; open sub-question 8 as ruled",
+                    "depends_on": [
+                        "ph4-k7-rulings"
+                    ]
+                },
+                {
+                    "key": "k1",
+                    "name": "The figures of /status after a restart",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "owner_role": "builder",
+                    "acceptance": "Contract-7's second half: every key of 10.2 as amended, jobs from describe_jobs, oomd read at the start, count_sockets; the two unit tests for crash_looping and schema_migrated_from",
+                    "depends_on": [
+                        "g1",
+                        "h2",
+                        "i1"
+                    ]
+                },
+                {
+                    "key": "ph4-stop",
+                    "name": "Rick's stop after phase 4",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "owner_role": "operator",
+                    "acceptance": "Every line of the plan's 'The stop, by name' green clause by clause in BUILD.md (stage 2's and stage 3's), Voice-5's real-engine half included; Rick's go",
+                    "depends_on": [
+                        "ph4-rulings-d",
+                        "ph4-probe8-word",
+                        "d7",
+                        "d1",
+                        "d2",
+                        "d3",
+                        "d4",
+                        "d5",
+                        "d6",
+                        "ph4-rulings-e",
+                        "e1",
+                        "e2",
+                        "e3",
+                        "e4",
+                        "e5",
+                        "e6",
+                        "ph4-k7-rows",
+                        "ph4-k7-lupin-side",
+                        "ph4-k7-probes",
+                        "f1",
+                        "f2",
+                        "f3",
+                        "f4",
+                        "g0",
+                        "g1",
+                        "g2",
+                        "g3",
+                        "g4",
+                        "g5",
+                        "g7",
+                        "h1",
+                        "h2",
+                        "h3",
+                        "i1",
+                        "i2",
+                        "i3",
+                        "i4",
+                        "i5",
+                        "i6",
+                        "j1",
+                        "j2",
+                        "j3",
+                        "j4",
+                        "k1"
+                    ],
+                    "gate_class": "operator"
+                }
+            ]
+        },
+        {
+            "phase": 5,
+            "name": "The gate and the shim",
+            "steps": [],
+            "expand_trigger": "Phase 4 closes"
+        },
+        {
+            "phase": 6,
+            "name": "Interrupt and resume, real engine",
+            "steps": [],
+            "expand_trigger": "Phase 5 closes"
+        },
+        {
+            "phase": 7,
+            "name": "Vetting",
+            "steps": [],
+            "expand_trigger": "Phase 6 closes"
+        },
+        {
+            "phase": 8,
+            "name": "The convention-kit port",
+            "steps": [],
+            "expand_trigger": "Phase 7 closes"
+        },
+        {
+            "phase": 9,
+            "name": "The relocation",
+            "steps": [],
+            "expand_trigger": "Phase 8 closes"
+        }
+    ]
+}
