@@ -181,6 +181,7 @@ STAGES = [
         ( 278, 'Rick', "confirm the seven values the row 277 amendments set without a click (the order of the start card's tests, the unit's result file, two constants of the stop's budget, the sweep of an unregistered folder, the dry run's answers)" ),
         ( 279, "Rick, then Lupin's implementer", 'set `kernel job memento verify enabled` to false in Lupin\'s settings until phase 8 (Rick, 2026-12-07)' ),
         ( 281, 'a session, then the builder', 'send the builder the note on rows 277 and 276: the review\'s open items are ruled and the reviewed plan is corrected' ),
+        ( 282, 'a session, then Rick if it is a choice', "answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),

@@ -1,0 +1,42 @@
+# row 278: the facts under the seven values the row 277 amendments set without a click
+host: lupin-host-test · 2026-12-07 23:05:55 UTC
+
+## the unit template
+lupin-kernel.service:12: Restart=on-failure
+lupin-kernel.service:13: RestartSec=5
+lupin-kernel.service:14: RestartPreventExitStatus=78
+lupin-kernel.service:17: WatchdogSec=60
+lupin-kernel.service:19: RestartKillSignal=SIGUSR1
+lupin-kernel.service:20: TimeoutStopSec=230
+
+## what the build reads of the previous run, and the reasons it writes in kernel.stopping
+kernel_service.py:4: `prepare_service` runs before `kernel.started` is written. It loads the registry, claims the socket, reads the descriptor store, and applies the reatt
+kernel_service.py:47: Holds the registry, socket path, and figures of `kernel.started`.
+kernel_service.py:111: def read_previous_run( log_directory, zone ):
+kernel_service.py:113: Return the newest kernel.stopping record from the log directory.
+kernel_service.py:283: - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
+kernel_service.py:284: - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
+kernel_service.py:285: - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
+kernel_service.py:307: loop.add_signal_handler( number, lambda reason=reason: ( reasons.append( reason ), stop.set() ) )
+kernel_service.py:323: if crashed: reasons.append( "crashed" )
+kernel_service.py:357: - `prepare(state, home_directory)` prepares the service and returns the later fields of `kernel.started`.
+
+## a forced run of a job that is already running, as built
+jobs.py:126: - a job already running writes `job.skipped { name, reason: running }` and returns None
+jobs.py:132: self.write_record( "job.skipped", { "name": name, "reason": "running" } )
+api.py:90: - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
+api.py:376: Return the current status snapshot for the kernel, host, fleet, sockets, and jobs.
+api.py:382: - Returns a dictionary with kernel, start, host, fleet, sockets, and jobs sections.
+api.py:399: "host": figures[ "host" ], "fleet": fleet, "sockets": figures[ "sockets" ], "jobs": figures[ "jobs" ] }
+control_api.py:24: "respawn_blocked"         : ( 409, False ), "state_conflict"      : ( 409, False ),
+
+## lupin's settings
+lupin-app.ini:3016: kernel job memento verify enabled                               = true
+lupin-app.ini:3020: kernel log retain minutes                                       = 20160
+lupin-app.ini:3038: kernel stop drain seconds                                       = 180
+lupin-app.ini:3039: kernel stop grace seconds                                       = 10
+
+## the kernel's home on this host (/home/admin_rickruiz_altostrat_com/.lupin/kernel)
+registry rows: 22 · folders under personas/: 40 · folders no row names: 18
+of those: newest file between 4.8 and 5.3 days old · holding no file at all: 0 · holding files but no segment: 0
+other entries beside registry.json: ['log', 'personas', 'registry.json', 'worktrees']

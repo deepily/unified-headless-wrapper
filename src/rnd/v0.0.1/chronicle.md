@@ -1610,3 +1610,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The page; a reference module of 12 tests; amendments to the kernel lifecycle, log, control API, inbox envelope and Phase 1 specs, which also hold Rick's eleven rulings of the afternoon; the reviewed plan, corrected by planning with paragraphs that open "As ruled"; the framework's row; the note for the builder. Seven values were set without a click (row 278).
 
 **Process.** The handoff said the correction of the reviewed plan waited on a ruling of who corrects one; the status page showed it ruled five days earlier, which saved a question. The reviewed text was not rewritten line by line: the rulings stand at the head of each section and govern, a form chosen for the budget and stated in the plan's first paragraph. The inbox listener had again given up unseen; a listener that counts to ten and stops is found only at an opening.
+
+## 2026-12-07 · Row 278, the values the Kernel-7 amendments set without a click → eight for eight; three with an addition found in the build
+
+**Asked.** Rick opened a new chat at 18:02 (US East Coast) with the row's title: confirm the seven values, and the six names, that the afternoon's amendments on the review of the Kernel-7 plan had set without a question.
+
+**Read.** This repository at `deaa541`, the afternoon's record still uncommitted in it, the pushed branch eleven commits ahead; lupin's checkout at `c55da768634`. The three amendments' paragraphs and the reference module; in the build, the reader of the previous run, the reasons the kernel writes when it stops, the scheduler's handling of a job already running, and the unit's template; lupin's settings; the kernel's folder on the test VM, by a zero-token script; the builder's entry of 17:58.
+
+**Found.** The build's reader of the previous run takes the newest "stopping" record in the log folder, whichever run wrote it, so a crash after a clean stop would be reported as a stop once the start's card reads it. The build writes a third stopping reason, `crashed`, which the amendment had not listed. A folder with no file has no newest file to age. The route that forces a job has one answer in the spec, 202, while the scheduler would silently skip a job already running. On the test VM 18 of 40 persona folders are named by no registry row. The two ten-second constants leave ten seconds between today's settings and the unit's limit.
+
+**Ruled.** Eight for eight as recommended, in one message at 18:38: five values and the six names as set, three with an addition.
+
+**Written.** The page; three short amendments (kernel lifecycle, log, control API); the note for the builder, which names its reader; row 282 for the builder's four questions from its first wave. Before the confirmations, on Rick's word, the afternoon's record was committed and pushed (`1299b24`) and its note sent.
+
+**Process.** The afternoon's session had closed with its commit message shown and no word given, and the builder had meanwhile built a first wave on what did not depend on it; the opening pull refused, which is how the unpushed record was found. The question went to Rick before the page was read, not after. Reading the build, and not only the amendment, found all three additions: a "confirm as written" row is still a grounding row.

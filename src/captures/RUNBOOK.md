@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 278: the values the amendments on the Kernel-7 review set without a click (confirmed 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row278_unclicked_values_facts.py    # zero tokens; reads the build, lupin's settings file and the kernel's folder on this host; starts no kernel
+```
+
+Run 2026-12-07 at 18:05 (US East Coast), before the page was written: `src/captures/out/row278-unclicked-values-facts-lupin-host-test-20261207.txt`. 18 of 40 folders under `personas/` are named by no registry row; the build's reader of the previous run takes the newest `kernel.stopping` of any run.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. Rick confirmed on 2026-12-07 at 18:38 US East Coast the values the amendments on the Kernel-7 review had set without a click (row 278), eight for eight as planning recommended; pushed in the commit titled "Row 278: seven values of the Kernel-7 amendments confirmed, three with additions". Five stand exactly as written, and so do the six names of the reference module: the file stop-result beside registry.json, removed once read; the card's wait at the stop, at most 10 seconds, and the margin, 10 seconds, both constants; the dry run's answer. Three stand with an addition, each in a short amendment of this row. (1) Kernel lifecycle spec: a kernel.stopping record is the previous run's only when it was written after that run's kernel.started, and any reason other than stop or restart, your crashed included, is read as no clean stop. Your read_previous_run in kernel_service.py returns the newest kernel.stopping in the whole log folder and reads no kernel.started; after a clean stop, a start and a crash it would say stop. It is yours to correct with the start's card. (2) Log spec: a folder no registry row names that holds no file at all is aged by its own modification time. (3) Control API spec: a forced run of a job that is already running is refused, 409 state_conflict, for every job on POST /jobs/{name}/run, not the sweep alone; the scheduler's job.skipped stays for a due run that finds the job running. Your five questions of the 17:58 entry: the fifth (the log-roll test at 1 MB) was ruled this afternoon, item 4 of the log spec's amendment for row 277; the other four are row 282 of planning's list and are not yet answered, so build on your readings as the entry states them. The full text: the three specs' amendments headed "row 278", and the RUNBOOK's top block. No answer is needed.
+
 ## Row 277: what the review of the Kernel-7 plan left to planning (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash
