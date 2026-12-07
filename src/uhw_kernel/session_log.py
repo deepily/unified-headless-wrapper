@@ -150,6 +150,25 @@ def cap_data( data, cap_bytes ):
     return copy
 
 
+def list_segment_paths( directory ):
+    """
+    List one log directory's segments, oldest first.
+
+    The one listing of segments: the writer and the sweep both call it. Segment names sort chronologically (log spec, Section 6.1).
+
+    Requires:
+        - directory is a path to a log directory; it may be missing
+
+    Ensures:
+        - returns the paths whose names end in `SEGMENT_SUFFIX`, sorted by name
+        - returns an empty list when the directory is missing
+
+    Raises:
+        - nothing
+    """
+    return sorted( Path( directory ).glob( "*" + SEGMENT_SUFFIX ) )
+
+
 def read_last_sequence( segment_paths ):
     """
     Read the last sequence number from a log directory's segments.
@@ -290,7 +309,7 @@ class SessionLog:
         Raises:
             - nothing
         """
-        return sorted( self.directory.glob( "*" + SEGMENT_SUFFIX ) )
+        return list_segment_paths( self.directory )
 
     def build_segment_path( self, now ):
         """

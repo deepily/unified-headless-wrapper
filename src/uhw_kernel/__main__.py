@@ -35,6 +35,7 @@ from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting
 from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
+from uhw_kernel.log.sweep import SweepSettings, build_sweep_settings
 from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreachable, read_approver_accounts
 from uhw_kernel.lupin_connection import LUPIN_KEY_FILE, load_lupin_connection, read_lupin_key, read_start_request_timeout
 from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_refusal_text, get_settings_block, read_launch_words,
@@ -99,6 +100,7 @@ class RuntimeSettings:
     context_windows            : dict
     context_pressure           : object
     voice_out                  : VoiceOutSettings
+    sweep_settings             : SweepSettings      # the log sweep's two settings, read here once (Kernel-7 plan, F3)
 
     def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
         """
@@ -324,7 +326,7 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
         - `voice_out` is the `VoiceOutSettings` resolved by the documents start check.
 
     Ensures:
-        - Returns a `RuntimeSettings` with log, host, lifecycle, context, and voice settings.
+        - Returns a `RuntimeSettings` with log, host, lifecycle, context, voice, and sweep settings.
         - `HostConfig` combines admission reserve and memory settings with host class, pressure, and idle clocks.
 
     Raises:
@@ -340,7 +342,8 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
                             values[ "kernel crash loop count" ], values[ "kernel crash loop minutes" ],
                             values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
                             values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
-                            values[ "kernel log stderr lines per minute" ], context_windows, context_pressure, voice_out )
+                            values[ "kernel log stderr lines per minute" ], context_windows, context_pressure, voice_out,
+                            build_sweep_settings( values ) )
 
 
 def build_settings_reader( environment, root, words, reset_singleton=False ):
