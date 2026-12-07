@@ -1,12 +1,11 @@
 """
-Log-2's first half and Console-2's roll: the log's roll driven by a fake engine, and the watch following across it.
+Log-2's first half and Console-2's roll, on the scripted engine and a real session log.
 
-Both tests run turns on the scripted engine through a real `SessionLog`, built from a copy of the kernel's settings with
-`kernel log segment max megabytes` at 1, its lowest bound, and `kernel log persona max megabytes` at 2, the least the start
-accepts (Kernel-7 plan, detail 17). Log-2 (F1) drives the log past the segment size and across a local midnight and reads the
-chain of the two new segments. Console-2's roll (F2) follows the log with `watch()` while a size roll is forced and reads the
-numbered texts back, none missing and none twice. Log-2's second half, Lupin's tailer, is proved after the relocation (open
-decision 3). No test here touches a server.
+Both tests read the log's settings from a copy of the baseline settings. The copy sets `kernel log segment max megabytes` to 1,
+its lowest bound. It sets `kernel log persona max megabytes` to 2, the least the start accepts (Kernel-7 plan, detail 17).
+The Log-2 test drives the log past the segment size and across a local midnight, then reads the chain of the two new segments.
+The Console-2 test follows the log with `watch()` while a size roll is forced, then reads the numbered texts back.
+Log-2's second half, Lupin's tailer, is proved after the relocation (open decision 3). No test here touches a server.
 """
 import asyncio
 import configparser
@@ -34,7 +33,7 @@ FOLLOW_SECONDS  = 30
 
 def read_settings_copy():
     """
-    Read the log's settings from a copy of the baseline settings with the segment at 1 MB and the persona cap at 2 MB.
+    Read the log's settings from a baseline copy: segment at 1 MB, persona cap at 2 MB.
 
     Requires:
         - `fixtures/kernel_settings_baseline.ini` beside this file holds a `Lupin: Baseline` section
@@ -56,7 +55,7 @@ def read_settings_copy():
 
 def build_numbered_message( number ):
     """
-    Build an inbound message that asks the scripted engine for the text `line <number>`, padded to fill the segment.
+    Build a padded message that asks the scripted engine for the text `line <number>`.
 
     Ensures:
         - the text opens with the directive `number:<number>`, followed by padding that holds no digit
@@ -91,7 +90,7 @@ async def run_numbered_turns( harness, numbers, clock=None, step_before=None ):
 
 def open_harness_log( tmp_path, folder, clock ):
     """
-    Build a scripted-engine harness whose session and inbox write to one real `SessionLog`.
+    Build a scripted-engine harness and the real `SessionLog` it will write to.
 
     Ensures:
         - returns ( harness, log ); the log is built from the settings copy and is not yet started
@@ -111,7 +110,7 @@ def count_numbered_rows( printed ):
 
 def read_segment_lines( folder ):
     """
-    Ensures: returns { segment name: [ parsed records ] } for every segment in `folder`, in name order.
+    Ensures: returns { segment name: [ its records ] } for each segment in `folder`, by name.
     """
     return { path.name: [ json.loads( line ) for line in path.read_text().splitlines() ]
              for path in sorted( folder.glob( "*" + SEGMENT_SUFFIX ) ) }
@@ -119,7 +118,7 @@ def read_segment_lines( folder ):
 
 def test_log_2_a_fake_engine_past_the_segment_size_and_across_a_local_midnight_leaves_two_chained_segments( tmp_path ):
     """
-    Log-2, its first half (Kernel-7 plan, F1): the size roll and the day roll on a fake engine, each segment naming the one before.
+    Log-2, first half: a size roll and a day roll on a fake engine, each naming the last.
 
     Requires:
         - tmp_path is a writable directory
@@ -169,7 +168,7 @@ def test_log_2_a_fake_engine_past_the_segment_size_and_across_a_local_midnight_l
 
 def test_console_2_the_watch_following_a_live_log_prints_every_numbered_text_once_across_a_forced_roll( tmp_path ):
     """
-    Console-2, the roll (Kernel-7 plan, F2; the stop table's line): `watch()` follows the log while a size roll is forced.
+    Console-2, the roll: `watch()` follows the log while a size roll is forced.
 
     Requires:
         - tmp_path is a writable directory
