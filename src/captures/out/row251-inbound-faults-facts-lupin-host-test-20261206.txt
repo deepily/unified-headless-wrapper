@@ -1,0 +1,86 @@
+rows 251, 259 and 260 · the inbound faults · 2026-12-06 21:24 EST · lupin-host-test
+this repository 133e7f9 · lupin 97cb8b055f · the builder's clone 2477dd7
+the builder's clone is 6 commit(s) ahead of the pushed branch; in src/uhw_kernel: 166 files changed, 30748 insertions(+), 3146 deletions(-)
+every line number below is of this repository's copy of the kernel, the pushed branch
+
+== 1. The registry's states, and which hold a socket (row 251)
+-- registry.py:25: 10 states: provisioning, idle, busy, awaiting_human, interrupting, respawning, respinning, dismissing, hibernated, closed
+-- socket_admission.py:66 to 71, holds_socket; its return line:
+     71: return state != CLOSED
+-- states for which it answers True: 9 of 10: provisioning, idle, busy, awaiting_human, interrupting, respawning, respinning, dismissing, hibernated
+-- where a row's state is written `provisioning`, `hibernated`, `dismissing`, `respinning` (outside the tests, code lines only):
+     provisioning: 0 line(s)
+     hibernated: 0 line(s)
+     dismissing: 1 line(s)
+       api.py:318: services.registry.update_row( persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )
+     respinning: 2 line(s)
+       api.py:331: services.registry.update_row( persona_id, { "state": "respinning" } )
+       persona_host.py:857: self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+-- a new row's state is the record's own default: registry.py:83: state               : str         = "provisioning"
+-- persona_host.py:360 to 388, provision: the manifest is written at line 378, the engine started at line 382, the row's state written at line 383
+-- persona_host.py:783 to 791, start_open_sockets; called at kernel_service.py:270
+-- lifecycle.py:63 to 86, plan_reattach; lines of it that name a state other than `closed`: 0
+
+== 2. A wake that fails, and what the socket's path does with the message (row 259)
+-- persona_host.py:697 to 703, wake_session; it loads the manifest at line 701
+-- persona_host.py:705 to 727, deliver; the wake is line 722; no `except` in it: True
+-- frame_delivery.py:100 to 124, deliver_frame; its `except` and what follows:
+     122: except Exception as error:                                                    # a frame never ends the socket's reader
+     123: print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}", file=sys.stderr )
+     124: return None
+-- lines of frame_delivery.py that write a record (`write_persona_record`, `write_kernel_record`, `.record(`): 0
+-- lines of frame_delivery.py that print to standard error: 2
+-- the same hand-over on the two other paths into `deliver`:
+     the catch-up: persona_host.py:766 to 768, deliver_pulled (a fault is raised to the catch-up)
+     the control API: api.py:389 (a fault is raised to the route's caller)
+-- what the catch-up fetches (persona_socket.py: the one line that asks, and every `pull_` method of the file):
+     195: ( answers, ( direct_messages, cut ) ) = await asyncio.gather( self.pull_answers( inbox ), self.pull_direct_messages( inbox ) )
+     243: async def pull_answers( self, inbox ):
+     264: async def pull_direct_messages( self, inbox ):
+-- Lupin's answer to the web client when a listener's socket took the message (notifications.py):
+     1442: if dispatch_result[ "listener_delivered" ]:
+     1448: _update_notification_state_sync, db_notification_id, "delivered"
+     1456: "status"             : "delivered_via_listener",
+
+== 3. The checks before a wake (row 260)
+-- can_fit_wake: called 1 time(s) outside the tests; named without a call 2 time(s); lines in the tests 2
+     call   api.py:383: disposition = decide_send_disposition( row, body.text, services.can_fit_wake( row ) )
+     named  api.py:109: can_fit_wake           : object
+     named  kernel_service.py:215: begin_respin=host.begin_respin, can_fit_wake=host.can_fit_wake, deliver=host.deliver, describe_status=figures,
+-- defer_wake: called 0 time(s) outside the tests; named without a call 0 time(s); lines in the tests 6
+-- count_fitting: called 2 time(s) outside the tests; named without a call 1 time(s); lines in the tests 3
+     call   capacity.py:112: fit       = count_fitting( engine, rows, host, table )
+     call   persona_host.py:742: return count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, configuration.memory ) >= 1
+     named  persona_host.py:739: from uhw_kernel.capacity import count_fitting
+-- check_admission: called 1 time(s) outside the tests; named without a call 1 time(s); lines in the tests 19
+     call   admission.py:63: lambda: None if quota is None else check_admission( quota.account, quota.policy, quota.model_id, quota.now, quota.is_wake ),
+     named  admission.py:13: from uhw_kernel.engine_account import check_admission
+-- build_resume_deferred_record: called 1 time(s) outside the tests; named without a call 0 time(s); lines in the tests 4
+     call   admission.py:117: write_persona_record( persona.persona_id, "session.resume_deferred", build_resume_deferred_record( reason_now, **fields ) )
+-- build_deferred_wake_record: called 0 time(s) outside the tests; named without a call 0 time(s); lines in the tests 6
+-- gate_turn: called 0 time(s) outside the tests; named without a call 0 time(s); lines in the tests 9
+-- allow_launch: called 0 time(s) outside the tests; named without a call 0 time(s); lines in the tests 2
+-- calls that pass `is_wake` (outside the tests):
+     admission.py:35: is_wake  : bool = False
+     admission.py:63: lambda: None if quota is None else check_admission( quota.account, quota.policy, quota.model_id, quota.now, quota.is_wake ),
+     engine_account.py:218: def check_admission( account, policy, model_id, now, is_wake=False ):
+     engine_account.py:237: if is_wake: return None
+     4 line(s)
+-- every writer of `session.resume_deferred` outside the tests, with the reason it writes:
+     admission.py:117: write_persona_record( persona.persona_id, "session.resume_deferred", build_resume_deferred_record( reason_now, **fields ) )
+     persona_host.py:854: self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_after_dismissal", "error": None } )
+     persona_host.py:867: self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
+     persona_host.py:887: self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "adopt_failed", "error": str( error ) } )
+     session.py:366: await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
+-- control_api.py:181 to 189, decide_send_disposition; the send route, api.py:383 (the word) and api.py:389 (the delivery); lines between them that test the word: 0
+
+== 4. The account's own registry on this host (/home/admin_rickruiz_altostrat_com/.lupin/kernel/registry.json)
+-- last written 2026-12-05 22:07 EST; 10 row(s)
+-- by state: closed 7, dismissing 3
+-- not closed: 3; each would be given a socket at the next start. Of them:
+     e41c424a  state dismissing     spawn spawned      manifest yes  process none
+     d5bf5c71  state dismissing     spawn spawned      manifest yes  process none
+     211314c5  state dismissing     spawn spawned      manifest yes  process none
+-- not closed and with no rendered manifest (a wake of it raises): 0
+-- kernel processes running now: 0
+-- the unit `lupin-kernel` under this account: Failed to get unit file state for lupin-kernel.service: No such file or directory
