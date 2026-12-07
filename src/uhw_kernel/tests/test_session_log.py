@@ -24,17 +24,17 @@ class FakeClock:
     """
     Deterministic test clock providing controllable wall time and monotonic ticks.
 
-    Wall time starts at a local time in ZONE and advances only via step(). Each monotonic() call increments an internal counter by 0.001 seconds.
+    Wall time starts at a local time in the test zone and advances only via step(). Each monotonic() call increments an internal counter by 0.001 seconds.
     """
     def __init__( self, start="2026-12-01T12:00:00" ):
         """
-        Initialize the clock from an ISO timestamp read as local time in ZONE.
+        Initialize the clock from an ISO timestamp read as local time in the test zone.
 
         Requires:
             - start is a valid ISO timestamp string with no offset.
 
         Ensures:
-            - self.now holds the POSIX timestamp of start in ZONE.
+            - self.now holds the POSIX timestamp of start in the test zone.
             - self.ticks is set to 0.0.
 
         Raises:
@@ -331,7 +331,7 @@ def test_log_1_segment_names_are_local_and_sort_chronologically_even_within_one_
 
 def test_log_1_a_segment_rolls_at_the_local_day_not_the_utc_day( tmp_path ):
     """
-    Verify that the day roll follows the local date: UTC midnight rolls nothing, local midnight rolls once.
+    Verify that the day roll follows the local date, not UTC.
 
     Requires:
         - tmp_path is a writable temporary directory.
@@ -371,7 +371,7 @@ def test_log_1_a_segment_rolls_at_the_local_day_not_the_utc_day( tmp_path ):
 
 def test_log_1_a_line_written_before_the_change_with_z_is_still_read_as_its_instant( tmp_path ):
     """
-    Verify that an old segment whose lines end in Z is read and continued, the sequence unbroken.
+    Verify that an old segment with Z-stamped lines is read and continued.
 
     Requires:
         - tmp_path is a writable temporary directory.

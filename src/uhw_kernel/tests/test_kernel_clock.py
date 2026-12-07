@@ -208,7 +208,7 @@ class ATimeWritten( unittest.TestCase ):
 
     def test_a_precise_time_is_local_to_the_microsecond_with_its_offset( self ):
         """
-        Verify that format_precise_time writes local time with its offset and six fractional digits.
+        Verify that format_precise_time writes local time, its offset and six decimals.
 
         Ensures:
             - winter and summer instants carry -05:00 and -04:00
@@ -297,7 +297,7 @@ class StrayClockReads( unittest.TestCase ):
 
     def test_an_explicit_utc_read_or_write_and_a_zone_given_by_hand_are_found( self ):
         """
-        Verify that every explicit UTC form, and a time of day made by hand with a zone, is a stray read.
+        Verify that an explicit UTC form, or a hand-made zoned time of day, is a stray read.
 
         Ensures:
             - each of the six sample lines is reported, by line number

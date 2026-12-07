@@ -4,7 +4,7 @@ Kernel clock utilities using the application's configured timezone.
 Every time the kernel reads, writes, or shows uses the `app timezone` setting.
 This setting comes from `lupin-app.ini` as an IANA zone name like `America/New_York`.
 It follows summer time and has no default in code.
-UTC is only read: a time another program stamped with `Z`, or an old log line, is taken as its instant and shown as local time.
+UTC is only read. A time another program stamped with `Z`, or an old log line, is taken as its instant. It is then shown as local time.
 The kernel stores instants as seconds since the epoch.
 At relocation, `cosa.config.app_timezone.get_app_timezone` and `cosa.utils.util` replace this module.
 """

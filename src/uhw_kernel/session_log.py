@@ -1,7 +1,7 @@
 """
 Single-writer JSONL log for each log directory.
 
-Each line is a UTF-8, newline-terminated JSON object. Keys appear in order: timestamp, monotonic, sequence, persona_id, turn_id, kind, data. Every time is local time in `app timezone`, made by `kernel_clock`: a line's timestamp carries its offset to the microsecond, segment files are named `{yyyy.mm.dd-HHMMSS}.jsonl` by the local clock, and a segment rolls at the local day. Only `SessionLog` creates, appends to, and ends segment files. Every line passes through `redact()` from `uhw_kernel.redaction`, and engine records pass through the size cap. This module uses the standard library and the kernel's clock module. Callers supply `LogSettings` from the kernel settings reader; this module defines no defaults.
+Each line is a UTF-8, newline-terminated JSON object. Keys appear in order: timestamp, monotonic, sequence, persona_id, turn_id, kind, data. Every time is local time in `app timezone`, made by `kernel_clock`. A line's timestamp carries its offset to the microsecond. Segment files are named `{yyyy.mm.dd-HHMMSS}.jsonl` by the local clock. A segment rolls at the local day. Only `SessionLog` creates, appends to, and ends segment files. Every line passes through `redact()` from `uhw_kernel.redaction`, and engine records pass through the size cap. This module uses the standard library and the kernel's clock module. Callers supply `LogSettings` from the kernel settings reader; this module defines no defaults.
 """
 import asyncio
 import hashlib
