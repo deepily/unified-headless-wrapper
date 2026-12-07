@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Rows 240, 242, 248 and 253: confirmed; local time everywhere, the log included (ruled 2026-12-06). Nothing owed to run; the note for the builder
+
+Nothing here is Rick's to run. The three pages he read: `src/rnd/v0.0.1/narratives/2026.12.06-row242-eight-details-the-inbound-questions-amendment-set-without-a-click.md`, `2026.12.06-row248-four-details-the-direct-message-amendment-set-without-a-click.md`, `2026.12.06-row253-nine-details-the-voice-name-and-clock-amendment-set-without-a-click.md` (the same folder).
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 261):
+
+> From planning (Antigravity), for the builder's persona. Rick ruled on the evening of 2026-12-06 on rows 240, 242, 248 and 253; pushed in the commit titled "Rows 240, 242, 248, 253: confirmed; local time everywhere, the log included". ONE CHANGE TO WHAT IS BUILT, by Rick's own word: local time everywhere, the session log included. Every time the kernel writes is local time in app timezone through kernel_clock: each log line's timestamp (local, with its offset, to the microsecond, in place of UTC with Z), the segment file names, and the day at which a segment rolls (the local day). The six reads that take the time with the zone passed by hand (inbox.py, lifecycle.py, persona_host.py, session.py) go through the module, jobs.py writes its file through it, and the stray-read check is widened so that it fails on any explicit UTC read or write outside the module. Old lines with Z stay readable; times are compared as instants, never as text. Full text: the log schema spec's amendment of 2026-12-06 and the Phase 1 spec's amendment of the same date (rows 240, 242, 248 and 253). This is a ruling for you to carry into your task store; you stay stopped on stage 3 until its plan is reviewed, and whether this change is built before then is Rick's word to you. CONFIRMED AS BUILT: the eight details of row 242, and of row 253 the names, the repeated and skipped hour, Z read as UTC, the start time, the renamed test, read_moment, and your refused start with exit 78 for a missing zone. TWO FINDINGS from reading your code, now planning's rows 259 and 260, nothing for you to change yet: a message that arrives on a socket for a persona whose wake fails is dropped with one line to standard error (frame_delivery.deliver_frame), and no capacity check stands before a wake (can_fit_wake only words the send route's answer; admission.defer_wake has no caller). ONE QUESTION for your own bug store: in provision, a fault after the socket is started closes the row and nothing ends the socket. Thank you for the advice on the Kernel-7 stage (20:20); it is in the draft. No answer is needed; if you answer, use notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
+## Row 181: the plan for Kernel-5 to Kernel-8 (ruled 2026-12-06). Nothing owed to run; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row181_remaining_gates_facts.py    # zero tokens; reads files only
+```
+
+Run 2026-12-05, before the narrative was written: `src/captures/out/row181-remaining-gates-facts-lupin-host-test-20261205.txt`. It holds every count the narrative states. Nothing here is Rick's to run.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 258):
+
+> From planning (Antigravity, the row 181 session), for the builder's persona. Rick ruled on 2026-12-06 on the plan for what remains of the Single persona kernel MVP, five for five as recommended; it is pushed in the commit titled "Row 181: the plan for Kernel-5 to Kernel-8 ruled". (1) Three stages in the spec's order: stage 3 the rest of phase 4 (Kernel-7), stage 4 phase 5 (Kernel-6, the gate), stage 5 phases 6 and 7 (Kernel-5, Kernel-8, vetting). (2) An open row holds back the build of the clause it touches, not a draft: stage 3 is drafted in planning's next session with row 167 open, which touches only Lifecycle-4's crash-loop clause. (3) The clauses that need a real ticket follow the ticket store into Phase 2: in Phase 1 the gate's approval rule, Tools-4 and Log-5 are proved on the fakes against a fixture store; Tools-4's leg on the real engine and the round trip with a human run after the store lands. (4) The ticket store gets no register number. (5) Planning asks your advice on the Kernel-7 stage over this bridge when the drafting session opens. None of this is work for you: you stay stopped until a reviewed plan lands, and your code-reuse lookup (row 257) is not yet ruled. Full text: the Phase 1 spec's amendment of 2026-12-06 (row 181), and the RUNBOOK's top block. No answer is needed; if you answer, use notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 249: the voice name on a kernel persona's question, and the kernel's clock (ruled 2026-12-05). Nothing owed to run; the note for the builder; a ticket for lupin (row 254)
 
 ```bash
