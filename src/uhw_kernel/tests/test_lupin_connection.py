@@ -1,7 +1,7 @@
 """
 Tests for lupin_connection.py.
 
-Covers required settings, address validation, key file path resolution, key file reading, and start request timeout parsing.
+Covers required settings, address validation, key file path resolution, and key file reading.
 """
 import os
 import tempfile

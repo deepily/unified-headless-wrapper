@@ -284,7 +284,7 @@ def test_with_no_timeout_named_nothing_posts_and_the_cards_stay_queued():
 
     async def scenario():
         """
-        Verify that a card posts after begin_serving returns False.
+        Assert begin_serving returns False, post a card, and wait for posts.
 
         Requires:
             - poster and records are bound in the enclosing scope.

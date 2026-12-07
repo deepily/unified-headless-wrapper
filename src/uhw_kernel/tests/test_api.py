@@ -1237,7 +1237,7 @@ def test_contract_6_interrupting_without_a_hold_and_interrupting_what_is_not_bus
     Verify interrupt handling for non-busy personas, zero holds, and invalid requests.
 
     Ensures:
-        - Idle and dismissing personas return interrupted as False without creating a hold.
+        - Idle and dismissing personas return interrupted as False, and the idle persona creates no hold.
         - Closed personas return HTTP 409 with error code persona_closed.
         - Negative hold_seconds and out-of-range wait parameters return HTTP 422.
         - Persona-authenticated callers receive HTTP 403.

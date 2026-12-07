@@ -156,7 +156,7 @@ def test_log_1_envelope_has_the_seven_fields_in_order_and_typed( tmp_path ):
     Ensures:
         - Every record has keys matching the expected envelope keys in order.
         - Timestamps match UTC microsecond format, monotonic is float, sequence is int, and data is dict.
-        - Persona ID, event kind, turn IDs, and sequential numbering match the written events.
+        - Persona ID, turn IDs, and sequential numbering match the written events, and each event kind is in the catalogue.
 
     Raises:
         - AssertionError when any envelope field, type, or value check fails.

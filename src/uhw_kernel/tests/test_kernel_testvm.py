@@ -199,7 +199,7 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
     """
     Verify a tool-free turn leaves pressure unknown and logs one pressure.unmeasured.
 
-    AGY reports its model only around a tool call, so a tool-free turn stays unmeasured. The test sends a single-word prompt that triggers no tool calls.
+    AGY reports its model only around a tool call, so a tool-free turn stays unmeasured. The test asks for a single-word reply and triggers no tool calls.
 
     Ensures:
         - after spawning, `pressure` is `{ ratio: null, status: unknown }` and `reported_model` is null

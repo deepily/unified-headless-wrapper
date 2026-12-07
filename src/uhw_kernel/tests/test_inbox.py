@@ -181,7 +181,7 @@ def make_inbox( tmp_path, clock=None ):
         - tmp_path is a pathlib.Path for a writable temporary directory.
 
     Ensures:
-        - Returns an (Inbox, RecordBox) tuple wired to the same clock and ledger.
+        - Returns an (Inbox, RecordBox) tuple with the Inbox writing to the RecordBox and sharing the clock with its ledger.
 
     Raises:
         - nothing
@@ -688,7 +688,7 @@ def test_the_rebuild_stops_at_500_ids_and_reads_no_further():
 
         Ensures:
             - Appends each index from 0 to 599 to `read` before yielding its record.
-            - Yields dicts with `kind` `"inbox.written"`, `timestamp` `"t"`, and `notification_id` values from `"id599"` down to `"id0"`.
+            - Yields dicts with `kind` `"inbox.written"`, `timestamp` `"t"`, and `data["notification_id"]` values from `"id599"` down to `"id0"`.
 
         Raises:
             - nothing

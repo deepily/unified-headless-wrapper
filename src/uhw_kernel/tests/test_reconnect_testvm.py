@@ -1,7 +1,7 @@
 """
 Verify persona socket reconnect on the test VM when port 8000 restarts.
 
-Marked `testvm`, this test is deselected by default and runs one at a time. It restarts port 8000 through `restart_guard.py` after waiting for idle state and no active deploy. The run counts only when `judge_restart` confirms the restart was its own; otherwise it skips via `pytest.skip`. It verifies `socket.dropped` and `socket.connected` with `down_seconds` in the persona log, and prints guard readings as JSON without credentials. The test account kernel signs in via the `lupin` section of `~/.lupin/config` and never touches port 7999.
+Marked `testvm`, this test is deselected by default and runs one at a time. It restarts port 8000 through `restart_guard.py` after waiting for idle state and no active deploy. The run counts only when `judge_restart` confirms the restart was its own; otherwise it skips via `pytest.skip`. This test must not be wrapped in `run_with_one_rerun` because a rerun would issue a second server restart. It verifies `socket.dropped` and `socket.connected` with `down_seconds` in the persona log, and prints guard readings as JSON without credentials. The test account kernel signs in via the `lupin` section of `~/.lupin/config` and never touches port 7999.
 """
 import json
 import time

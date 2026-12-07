@@ -23,10 +23,11 @@ class ToolList( unittest.TestCase ):
         Verify that current built-in tool names pass validation for agy and jetski.
 
         Ensures:
-            - Returns None when validate_tool_list accepts the agy and jetski tool lists unchanged.
+            - Returns None when validate_tool_list returns the agy list unchanged and keeps 'invoke_subagent' at index 2 for jetski.
 
         Raises:
-            - AssertionError when validate_tool_list alters or rejects the expected tool names.
+            - AssertionError when validate_tool_list alters the agy list or the jetski element at index 2.
+            - Propagates any exception raised by validate_tool_list if validation rejects a tool list.
         """
         names = [ "run_command", "read_file", "write_file", "edit_file", "search_web" ]
         self.assertEqual( validate_tool_list( "agy", names ), names )
@@ -516,7 +517,8 @@ class Confirmed( unittest.TestCase ):
         Verify that an ungranted tool is reported as unexpected while still admitted.
 
         Ensures:
-            - `compare_vetting_reply` returns an admit verdict and lists the ungranted tool under `unexpected` for both wide and narrow tool sets.
+            - For the wide tool set, `compare_vetting_reply` returns an admit verdict and lists the ungranted tool under `unexpected`.
+            - For the narrow tool set, `compare_vetting_reply` lists the ungranted tool under `unexpected`.
 
         Raises:
             - AssertionError when the verdict or unexpected tool list differs from expected values.

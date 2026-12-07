@@ -893,16 +893,16 @@ def test_the_back_off_is_one_second_again_once_the_sign_in_is_accepted( tmp_path
 
 def test_the_key_is_in_no_repr_of_the_collaborators( tmp_path ):
     """
-    Verify collaborator repr strings omit the key value and key attribute.
+    Verify collaborator repr strings omit the key and collaborators repr omits key=.
 
     Requires:
         - tmp_path is a writable temporary directory path.
 
     Ensures:
-        - Neither collaborator repr contains the key or a key= field.
+        - Neither collaborator repr contains the key, and harness.collaborators repr omits key=.
 
     Raises:
-        - AssertionError when any collaborator repr exposes the key or key= field.
+        - AssertionError when either repr contains the key or harness.collaborators repr contains key=.
     """
     harness = Harness( tmp_path, FakeLupin() )
     assert KEY not in repr( harness.collaborators ) and KEY not in repr( harness.socket.collab ) and "key=" not in repr( harness.collaborators )

@@ -242,7 +242,7 @@ class TheMeterIsReadAsItComes( unittest.TestCase ):
         Verify `get_pool_key` normalizes meter names to lowercase snake case.
 
         Ensures:
-            - Hyphens, spaces, and surrounding whitespace are normalized to underscores in lowercase.
+            - Surrounding whitespace is stripped, and internal hyphens and spaces become underscores in lowercase.
 
         Raises:
             - AssertionError when any normalized key does not match the expected value.

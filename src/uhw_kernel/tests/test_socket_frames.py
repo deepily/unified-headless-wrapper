@@ -192,11 +192,11 @@ class WhatTheSocketPassesOver( unittest.TestCase ):
         """
         Verify kind_of returns None when job_id is missing or not a registered persona.
 
-        Checks unknown strings, empty strings, None, integers, lists, and omitted job_id values against both message and topic frames.
+        Checks unknown strings, empty strings, None, integers, and lists against both message and topic frames. Also checks an omitted job_id against a message frame.
 
         Ensures:
             - kind_of returns None for unregistered or invalid job_id values.
-            - kind_of returns None when job_id is omitted.
+            - kind_of returns None when job_id is omitted on a message frame.
 
         Raises:
             - AssertionError when kind_of returns a non-None value.

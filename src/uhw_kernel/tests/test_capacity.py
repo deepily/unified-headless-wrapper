@@ -176,7 +176,7 @@ def test_capacity_2_the_notice_line_then_the_respin_line_and_the_rearm():
 
     Ensures:
         - MemoryLines.evaluate returns expected line and action tuples across crossings.
-        - MemoryLines.rearm permits later respin triggers and returns advise on the third.
+        - MemoryLines.rearm permits later respin triggers, and MemoryLines.evaluate returns ('respin', 'advise') on the third.
         - get_memory_status returns respin, notice, ok, uncapped, and unknown as expected.
 
     Raises:
@@ -480,8 +480,8 @@ def test_the_third_respin_is_advise_only_inside_the_window_and_a_respin_exactly_
     Verify respin window boundary excludes respins that are exactly one window old.
 
     Ensures:
-        - `MemoryLines.evaluate` returns `"advise"` when two prior respins fall inside the window.
-        - `MemoryLines.evaluate` returns `"respin"` when the oldest respin is exactly one window old.
+        - `MemoryLines.evaluate(...)[ 1 ]` is `"advise"` when two prior respins fall inside the window.
+        - `MemoryLines.evaluate(...)[ 1 ]` is `"respin"` when the oldest respin is exactly one window old.
 
     Raises:
         - nothing

@@ -283,7 +283,7 @@ class TheLinesAreBuiltByTheModulesThatHoldThem( unittest.TestCase ):
         Verify refused launch advice uses a fallback phrase when the engine gives no reason.
 
         Ensures:
-            - Asserts the refused launch advice body for `"Ada"` ends with `"the engine gave no reason"` when `read_engine_sentence( None, [] )` is used.
+            - Asserts exact equality for `"Ada"` with `read_engine_sentence( None, [] )`. The expected advice body is `'Ada did not start: its engine refused the launch. The engine said: "the engine gave no reason".'`.
 
         Raises:
             - AssertionError when the advice body does not match the expected fallback message.

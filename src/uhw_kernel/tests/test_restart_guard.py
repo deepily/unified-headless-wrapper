@@ -369,7 +369,7 @@ class Waiting( unittest.TestCase ):
         Feeds 9 deploy-to-come holds, 30 deploy-settling holds, and one clear poll to `run_wait`.
 
         Ensures:
-            - `run_wait` returns `(True, [], 390)` after the hold sequence clears.
+            - `result` unpacked from `self.run_wait` equals `(True, [], 390)` after the hold sequence clears.
 
         Raises:
             - nothing

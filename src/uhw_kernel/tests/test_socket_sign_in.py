@@ -72,7 +72,7 @@ class ReadSignIn( unittest.TestCase ):
 
     def test_a_section_with_no_sign_in_is_refused( self ):
         """
-        Verify read_sign_in returns None for a section without sign-in settings.
+        Verify read_sign_in returns None as its first element for a section without sign-in.
 
         Ensures:
             - The first element returned by read_sign_in for the testing section is None.

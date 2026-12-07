@@ -180,7 +180,7 @@ def test_quota_2_a_failed_read_is_retried_once_after_five_seconds_and_then_the_l
         - The poll returns False after one retry delay.
         - The account login state becomes "lapsed" and an "engine.login" record is emitted.
         - An urgent alert card is recorded in the sink.
-        - Admission checks refuse both spawn and wake requests with "engine_login" and "login_lapsed".
+        - Spawn admission is refused with "engine_login" and "login_lapsed", and wake admission fails the "engine_login" check.
 
     Raises:
         - AssertionError when any assertion fails.

@@ -80,7 +80,8 @@ class TheFourTimingKeysAreRequiredAndBounded( unittest.TestCase ):
             - The value 60 is accepted and stored as 60.
 
         Raises:
-            - AssertionError when an invalid value is accepted, the error key mismatches, or 60 is rejected.
+            - AssertionError when an invalid value is accepted, the error key mismatches, or the returned meter_seconds is not 60.
+            - ConfigurationError when "60" is rejected by load_account_timings.
         """
         for bad in ( "59", "0", "-300", "300.0", "five minutes", "" ):
             with self.assertRaises( ConfigurationError ) as caught: load_account_timings( change( TIMINGS, **{ METER_SECONDS: bad } ) )

@@ -541,7 +541,8 @@ def test_each_answer_is_acknowledged_once_with_its_id_in_a_json_body_and_no_othe
     Ensures:
         - Each answer message produces one POST with its notification_id in the JSON body.
         - Non-answer messages (voice and dm) are ignored by the receipt sender.
-        - Every request targets the answers-owed ack endpoint with timeout 10 and the X-API-Key header.
+        - Every request targets the answers-owed ack endpoint with timeout 10.
+        - The first request includes the X-API-Key header.
 
     Raises:
         - AssertionError when any receipt call or payload check fails.
@@ -673,7 +674,6 @@ def test_an_answer_that_was_never_written_is_not_acknowledged( tmp_path ):
         Ensures:
             - The answer message with notification ID "a9" is queued in the inbox.
             - No receipt is sent through the fake sender.
-            - The session returns to idle and stops cleanly.
 
         Raises:
             - AssertionError when a receipt is sent or the answer is not queued.

@@ -2,7 +2,7 @@
 Fake Lupin HTTP server for testing kernel startup.
 
 It listens on an ephemeral loopback port in a background thread and serves scripted responses for `GET /api/tasks/approval-settings`.
-The 200 response matches Lupin's shape, nesting `approver_accounts` under `value` and `source`.
+The 200 response matches Lupin's shape, placing `value` and `source` inside `approver_accounts`.
 Modes cover `ok`, `unauthorized`, `forbidden`, `error`, `empty`, `flat`, `slow`, `cut`, and `garbage` responses.
 Each request's method, path, and headers are recorded so tests can inspect what was sent.
 """

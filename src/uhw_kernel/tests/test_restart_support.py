@@ -197,7 +197,7 @@ def test_a_reading_goes_to_the_judge_as_the_guards_three_fields():
     Verify that support.to_reading maps a host reading to a guard.Reading.
 
     Ensures:
-        - The returned guard.Reading matches the reading's created, started, and stamp fields.
+        - The returned guard.Reading matches the reading's created and started fields and uses the module stamp constant.
 
     Raises:
         - AssertionError when the converted reading differs from the expected guard.Reading.

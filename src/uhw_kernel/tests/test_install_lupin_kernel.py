@@ -381,7 +381,7 @@ class TestInstaller( unittest.TestCase ):
 
         Ensures:
             - The installer exits with status 1, writes no unit file, and makes no calls.
-            - The error output names the outdated websockets version and suggests a fix.
+            - The error output names the interpreter, notes websockets is older than 15.0.1, and suggests a fix.
 
         Raises:
             - AssertionError when the exit code, side effects, or error message do not match expectations.

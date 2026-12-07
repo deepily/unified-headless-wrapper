@@ -1,7 +1,7 @@
 """
 Unit tests for launch.py, covering launch arguments, environment, and generated files.
 
-Covers per-engine mode arguments and heap variables, which apply to Jetski and are refused on AGY and Claude Code. Also tests prompt layers, agent definitions, hook entries, spawn environment, launch files, scope wrapping, and engine snap checks.
+Covers per-engine mode arguments, giving AGY `--mode accept-edits`, Jetski `--mode auto`, and Claude Code an empty mode list. Checks that heap variables are passed on Jetski and omitted on AGY and Claude Code. Also tests prompt layers, agent definitions, hook entries, spawn environment, launch files, scope wrapping, and engine snap checks.
 """
 import configparser
 import hashlib

@@ -238,7 +238,7 @@ def test_the_view_rule():
         - Info and delta blocks appear only in the everything view.
 
     Raises:
-        - AssertionError when mapper.is_visible returns an unexpected visibility list.
+        - AssertionError when the views where mapper.is_visible is true do not match the expected list.
     """
     text    = { "kind": "text", "role": "assistant", "text": "a" }
     delta   = { **text, "name": "delta" }

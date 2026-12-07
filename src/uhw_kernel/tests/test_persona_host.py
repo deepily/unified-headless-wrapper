@@ -1455,7 +1455,7 @@ def test_a_persona_with_no_session_is_woken_from_its_rendered_manifest_and_its_s
 
         Ensures:
             - The HTTP message post returns status 200.
-            - The restarted session completes turn 1 with the original conversation ID and a new process ID.
+            - The restarted session completes turn 1 with the original conversation ID and a non-null registry process ID.
             - All kit sessions are stopped before returning.
 
         Raises:

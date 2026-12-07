@@ -1346,7 +1346,7 @@ def test_pressure_2_advise_sends_one_alert_and_requests_no_respin( tmp_path ):
 
 def test_pressure_3_an_explicit_compaction_and_an_implicit_one_each_ask_for_a_memento_and_tell_the_manager( tmp_path ):
     """
-    Verify implicit and explicit compactions request a memento and notify the manager.
+    Verify implicit compaction notice and memento prompt, plus explicit compaction logging.
 
     Triggers an implicit compaction via a token drop, then an explicit compaction via checkpoint. Checks both record watch.compacted events without respawning the session.
 

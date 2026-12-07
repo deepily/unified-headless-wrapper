@@ -64,7 +64,8 @@ def post_one_card( state, owner_address, level ):
         - Runs `advise_manager` for a synthetic persona with a manager.
         - Posts the card through a serving `CardPoster` using the shared sender.
         - Bounds the post by `POST_TIMEOUT` from `state.values`.
-        - Returns a dict with keys `sent`, `blocks`, `records`, and `told`.
+        - Returns a dict with `sent` as `(query, status, reply)` tuples and `blocks` as `(manager_id, block, wakes)` tuples.
+        - Includes `records` as `(kind, data)` tuples and `told` as whether the manager's block was written.
 
     Raises:
         - `ServerConnectionLost` when any card post receives no reply.
