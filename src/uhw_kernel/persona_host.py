@@ -373,13 +373,14 @@ class PersonaHost:
         Ensures:
             - Appends the record to the persona's own log when it is open.
             - Writes the record to the kernel log with `persona_id` added otherwise.
+            - Returns what the writer returns (the log's future for its write), so a caller may wait for this one write.
 
         Raises:
             - nothing
         """
         log = self.logs.get( persona_id )
-        if log is not None and not log.closed: log.append( kind, data )
-        else: self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
+        if log is not None and not log.closed: return log.append( kind, data )
+        return self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
 
     def build_capacity( self, configuration, requests ):
         """

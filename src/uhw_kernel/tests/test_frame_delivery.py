@@ -371,22 +371,22 @@ def test_an_answer_value_that_is_a_dictionary_is_read_by_its_value():
     assert host.delivered[ 0 ][ 1 ].text == "no"
 
 
-def test_a_host_that_raises_is_told_on_standard_error_and_the_frame_returns_none( capsys ):
+def test_a_host_that_raises_never_raises_out_and_its_text_stays_off_standard_error( capsys ):
     """
-    Verify deliver returns None and logs only the exception type when a host raises.
+    Verify deliver returns None when a host raises, and prints no frame text.
 
-    Standard error must omit the exception message because it may contain frame text.
+    The host here cannot even take the undelivered record. A fault after the frame is a message is recorded, not printed.
+    The tests of the undelivered record are below. Standard error carries a class name alone.
 
     Ensures:
         - deliver returns None when the host raises.
-        - Standard error includes the exception type name and omits the exception message.
+        - Standard error omits the exception message.
 
     Raises:
         - AssertionError when any assertion fails.
     """
     assert deliver( FakeHost( fail=True ), make_update() ) is None
-    told = capsys.readouterr().err
-    assert "RuntimeError" in told and "SECRET-MARKER" not in told                  # the type alone: a frame's text may be in the message
+    assert "SECRET-MARKER" not in capsys.readouterr().err                          # the type alone: a frame's text may be in the message
 
 
 # ---------------------------------------------------------------- E3: on the real host, a frame runs as a turn, once
@@ -843,5 +843,322 @@ def test_a_sessions_written_answer_is_acknowledged_through_its_receipt( tmp_path
             assert await deliver_frame( kit.host, persona_id, frame[ "type" ], frame ) == "answer"
             await wait_until( lambda: sender.calls )
             assert sender.calls[ 0 ][ 3 ] == { "notification_id": "a-host-1" }
+            await kit.stop_all()
+    run( go() )
+
+
+# ---------------------------------------------------------------- a message that cannot be delivered is recorded and told (Inbox-10)
+
+from uhw_kernel.card_poster import CardPoster                                           # noqa: E402
+from uhw_kernel.frame_delivery import CARD_LEVEL, CARD_WORD, TYPED_KIND, UNDELIVERED_KIND, build_undelivered_card, build_undelivered_record, tells_operator   # noqa: E402
+from uhw_kernel.session_log import CATALOGUE, DURABLE_KINDS, is_durable_kind            # noqa: E402
+
+CARD_WORDS = "Your message did not reach {name}. Send it again once {name} is repaired."
+
+
+def test_the_record_kind_is_in_the_catalogue_and_durable():
+    """
+    Verify that `inbox.undelivered` is a catalogued kind and a durable one.
+
+    Raises:
+        - AssertionError when the kind is missing from either set.
+    """
+    assert UNDELIVERED_KIND == "inbox.undelivered" and TYPED_KIND == "voice"
+    assert UNDELIVERED_KIND in CATALOGUE and UNDELIVERED_KIND in DURABLE_KINDS and is_durable_kind( UNDELIVERED_KIND )
+
+
+def test_the_record_keeps_the_frame_and_names_the_error_by_its_class():
+    """
+    Verify the record's six fields: the frame kept, the error's class name and never its text.
+
+    Raises:
+        - AssertionError when a field is wrong.
+    """
+    raw    = { "id": "n-1", "message": "the words a person typed" }
+    record = build_undelivered_record( "n-1", "voice", "web", 0, raw, FileNotFoundError( "/secret/path the words a person typed" ) )
+    assert record == { "notification_id": "n-1", "kind": "voice", "channel": "web", "urgent": False, "raw": raw, "error": "FileNotFoundError" }
+    assert sorted( build_undelivered_record( "n-2", "answer", None, False, {}, ValueError() ) ) == sorted( [ "notification_id", "kind", "channel", "urgent", "raw", "error" ] )
+
+
+def test_only_a_typed_message_is_told():
+    """Ensures: `tells_operator` is true for `voice` alone."""
+    assert tells_operator( "voice" )
+    for kind in ( "answer", "dm", "kernel", "broadcast", None ): assert not tells_operator( kind ), kind
+
+
+def test_the_card_is_spoken_names_the_persona_twice_and_names_no_cause():
+    """
+    Verify the card: an alert, in the confirmed words, with the word `undelivered`.
+
+    A missing or blank name is refused.
+
+    Raises:
+        - AssertionError when the card or the refusal is wrong.
+    """
+    level, body = build_undelivered_card( " Ada " )
+    assert ( level, CARD_LEVEL, CARD_WORD ) == ( "alert", "alert", "undelivered" )
+    assert body == CARD_WORDS.format( name="Ada" ) and "woken" not in body
+    for name in ( None, "", "  ", 7 ):
+        with pytest.raises( ValueError ): build_undelivered_card( name )
+
+
+class RecordingHost( FakeHost ):
+    """A FakeHost whose delivery can raise, with what the undelivered path reads of a host."""
+    def __init__( self, error=None, write_error=None ):
+        """
+        Initialize the stand-in with empty lists and the faults to raise.
+
+        Ensures:
+            - `records`, `cards` and `discarded` are empty lists; `deliver` raises `error` when one is given
+            - `write_persona_record` raises `write_error` when one is given
+
+        Raises:
+            - nothing
+        """
+        super().__init__()
+        self.error       = error
+        self.write_error = write_error
+        self.records     = []
+        self.cards       = []
+        self.discarded   = []
+        self.inbox       = types.SimpleNamespace( discard=lambda identifier: self.discarded.append( identifier ) or True )
+        self.registry    = types.SimpleNamespace( get_row=lambda persona_id: types.SimpleNamespace( persona_id=persona_id, voice_persona="ada", role="chief_of_staff" ) )
+
+    async def deliver( self, row, message ):
+        """Raises: `self.error` when one is given; otherwise records the delivery as FakeHost does."""
+        if self.error is not None: raise self.error
+        return await super().deliver( row, message )
+
+    def get_inbox( self, persona_id ):
+        """Ensures: the one stand-in inbox."""
+        return self.inbox
+
+    def read_settings( self ):
+        """Ensures: no settings, so the display name is computed from the key."""
+        return {}
+
+    def write_persona_record( self, persona_id, kind, data ):
+        """Ensures: the record is kept; raises `write_error` when one is given."""
+        if self.write_error is not None: raise self.write_error
+        self.records.append( ( persona_id, kind, data ) )
+
+    def write_kernel_record( self, kind, data ):
+        """Ensures: the record is kept, as the kernel's log would."""
+        self.records.append( ( None, kind, data ) )
+
+    def post_card( self, card, **context ):
+        """Ensures: the card and its context are kept."""
+        self.cards.append( ( card, context ) )
+
+
+def make_dm_frame():
+    """Ensures: a direct message frame from a peer, for the test persona."""
+    return make_update( id="n-dm-1", message="The diff is ready.", direction="ai_to_ai", sender_id=f"agy@lupin.deepily.ai#{OTHER}", sender_persona="bob" )
+
+
+def test_a_fault_after_the_frame_is_a_message_writes_one_record_and_tells_a_typed_message_once( capsys ):
+    """
+    Verify the undelivered path on a stand-in host, for three kinds of message.
+
+    Each fault after the frame became a message leaves one `inbox.undelivered`. It names the fault's class, never its text.
+    One card goes, for the typed message alone. Nothing reaches standard error.
+
+    Raises:
+        - AssertionError when a record, a card, or standard error is not as stated.
+    """
+    host = RecordingHost( error=RuntimeError( "the host is down: frame text SECRET-MARKER" ) )
+    for frame in ( make_update( id="n-v-1", message="SECRET-WORDS typed" ), make_answer_frame(), make_dm_frame() ):
+        assert deliver( host, frame ) is None
+    kinds = [ ( persona_id, kind, data[ "kind" ], data[ "error" ] ) for persona_id, kind, data in host.records ]
+    assert kinds == [ ( PERSONA, "inbox.undelivered", "voice", "RuntimeError" ), ( PERSONA, "inbox.undelivered", "answer", "RuntimeError" ),
+                      ( PERSONA, "inbox.undelivered", "dm", "RuntimeError" ) ]
+    assert host.records[ 0 ][ 2 ][ "raw" ][ "message" ] == "SECRET-WORDS typed"                       # the frame is kept
+    assert all( "SECRET-MARKER" not in repr( data ) for _, _, data in host.records )
+    assert host.cards == [ ( { "message": CARD_WORDS.format( name="Ada" ), "priority": "high", "type": "alert" },
+                             { "persona_id": PERSONA, "level": "alert", "word": "undelivered" } ) ]
+    assert host.discarded == [ "n-v-1", ASKED, "n-dm-1" ]                                           # each taken off the queue (8a)
+    assert capsys.readouterr().err == ""
+
+
+def test_a_fault_before_the_frame_is_a_message_stays_a_line_on_standard_error( capsys, monkeypatch ):
+    """
+    Verify that a fault while the frame is read writes no record and posts no card.
+
+    Standard error names the fault's class alone.
+
+    Raises:
+        - AssertionError when a record, a card, or the frame's text appears.
+    """
+    def refuse( *arguments ):
+        """Raises: KeyError, always."""
+        raise KeyError( "SECRET-MARKER" )
+    monkeypatch.setattr( frame_delivery, "build_message_from_frame", refuse )
+    host = RecordingHost()
+    assert deliver( host, make_update() ) is None
+    assert host.records == [] and host.cards == [] and host.discarded == []
+    told = capsys.readouterr().err
+    assert "KeyError" in told and "SECRET-MARKER" not in told
+
+
+def test_a_record_that_cannot_be_written_is_told_on_standard_error_and_the_card_still_goes( capsys ):
+    """
+    Verify that a record that cannot be written is told on standard error by its class alone.
+
+    The card still goes, and the reader goes on.
+
+    Raises:
+        - AssertionError when standard error or the cards are wrong.
+    """
+    host = RecordingHost( error=RuntimeError( "x" ), write_error=OSError( "SECRET-MARKER" ) )
+    assert deliver( host, make_update() ) is None
+    told = capsys.readouterr().err
+    assert "OSError" in told and "SECRET-MARKER" not in told
+    assert len( host.cards ) == 1
+
+
+def test_a_card_that_cannot_be_built_leaves_one_advice_undelivered( capsys ):
+    """
+    Verify that a card that cannot be built leaves one `advice.undelivered` for the card.
+
+    Raises:
+        - AssertionError when the records or the cards are wrong.
+    """
+    host = RecordingHost( error=RuntimeError( "x" ) )
+    host.registry = types.SimpleNamespace( get_row=lambda persona_id: types.SimpleNamespace( persona_id=persona_id, voice_persona=None, role="  " ) )
+    assert deliver( host, make_update() ) is None
+    assert [ kind for _, kind, _ in host.records ] == [ "inbox.undelivered", "advice.undelivered" ]
+    assert host.records[ 1 ][ 2 ][ "channel" ] == "card" and host.records[ 1 ][ 2 ][ "word" ] == "undelivered"
+    assert host.cards == []
+
+
+def stop_and_break_the_wake( kit, persona_id, woken, resumed ):
+    """
+    Make the next wake of `persona_id` raise, and count the catch-ups resumed.
+
+    Ensures:
+        - `kit.host.wake_session` raises RuntimeError, after appending the persona to `woken`
+        - `kit.host.resume_catch_up` appends to `resumed` and returns False
+
+    Raises:
+        - nothing
+    """
+    async def refuse( row ):
+        """Raises: RuntimeError, after counting the wake."""
+        woken.append( row.persona_id )
+        raise RuntimeError( "the engine will not start: SECRET-MARKER" )
+    kit.host.wake_session    = refuse
+    kit.host.resume_catch_up = lambda persona: resumed.append( persona ) or False
+
+
+def test_inbox_10_a_wake_that_raises_leaves_three_records_one_card_and_nothing_begun( tmp_path ):
+    """
+    Verify Inbox-10 on the fakes: a wake that raises, then three messages of three kinds.
+
+    A typed message, an answer and a direct message arrive on the persona's socket.
+
+    Ensures:
+        - three `inbox.undelivered`, each with the frame and the fault's class name and none with its text
+        - one card, for the typed message, at priority `high`, in the confirmed words
+        - the socket's reader goes on (each frame returns, none raises); no turn is begun; the ledger gains nothing
+        - no catch-up request follows the raising wake
+
+    Raises:
+        - AssertionError when any clause fails.
+    """
+    async def go():
+        """Ensures: the clauses above hold on one host."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.stop_all()
+            kit.registry.update_row( persona_id, { "state": "idle", "process_id": None } )      # an open persona with no session: the next message wakes it
+            assert persona_id not in kit.host.sessions
+            woken, resumed = [], []
+            stop_and_break_the_wake( kit, persona_id, woken, resumed )
+            launches, before = kit.launches, len( kit.records )
+            frames = [ make_update( persona=persona_id, id="n-v-10", message="SECRET-WORDS typed" ),
+                       make_answer_frame( persona=persona_id ),
+                       make_update( persona=persona_id, id="n-dm-10", message="The diff is ready.", direction="ai_to_ai",
+                                    sender_id=f"agy@lupin.deepily.ai#{OTHER}", sender_persona="bob" ) ]
+            for frame in frames: assert await deliver_frame( kit.host, persona_id, frame[ "type" ], frame ) is None
+            records = [ data for kind, data in kit.records[ before: ] if kind == "inbox.undelivered" ]
+            assert [ ( data[ "persona_id" ], data[ "kind" ], data[ "error" ] ) for data in records ] == \
+                   [ ( persona_id, "voice", "RuntimeError" ), ( persona_id, "answer", "RuntimeError" ), ( persona_id, "dm", "RuntimeError" ) ]
+            assert records[ 0 ][ "raw" ][ "message" ] == "SECRET-WORDS typed" and records[ 0 ][ "channel" ] == "web"
+            assert all( "SECRET-MARKER" not in repr( data ) for data in records )
+            assert len( kit.cards ) == 1 and kit.cards[ 0 ][ "priority" ] == "high" and kit.cards[ 0 ][ "type" ] == "alert"
+            assert kit.cards[ 0 ][ "message" ].startswith( "Your message did not reach " )
+            assert woken == [ persona_id ] * 3 and resumed == []
+            assert kit.launches == launches and persona_id not in kit.host.sessions
+            ledger = tmp_path / "kernel" / "personas" / persona_id / "inbox.json"
+            assert not ledger.exists() or not any( identifier in ledger.read_text() for identifier in ( "n-v-10", ASKED, "n-dm-10" ) )
+    run( go() )
+
+
+def test_a_card_whose_post_is_refused_leaves_one_advice_undelivered_and_the_reader_goes_on( tmp_path ):
+    """
+    Verify that a card refused by Lupin leaves one `advice.undelivered` on the card channel.
+
+    Lupin answers 400. Each typed message leaves one `inbox.undelivered` and one `advice.undelivered` with the card's word.
+    The next frame is still handled.
+
+    Raises:
+        - AssertionError when the records are not as stated.
+    """
+    async def go():
+        """Ensures: two refused cards are counted on one host."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.stop_all()
+            kit.registry.update_row( persona_id, { "state": "idle", "process_id": None } )
+            stop_and_break_the_wake( kit, persona_id, [], [] )
+            async def refuse( address, headers, method, timeout_seconds ):
+                """Ensures: Lupin's refusal, a 400."""
+                return 400, { "status": "refused" }
+            poster = CardPoster( "http://localhost:8000", "owner@example.com", "key", [], send=refuse )
+            poster.begin_serving( kit.write_record, 5 )
+            kit.host.post_card = poster.post_card
+            before = len( kit.records )
+            for identifier in ( "n-v-a", "n-v-b" ):
+                assert await deliver_frame( kit.host, persona_id, UPDATE, make_update( persona=persona_id, id=identifier ) ) is None
+            await poster.wait_for_posts()
+            kinds = [ ( kind, data.get( "channel" ), data.get( "word" ) ) for kind, data in kit.records[ before: ] ]
+            assert kinds.count( ( "advice.undelivered", "card", "undelivered" ) ) == 2
+            assert [ kind for kind, _, _ in kinds ].count( "inbox.undelivered" ) == 2
+    run( go() )
+
+
+def test_a_fault_after_the_message_is_queued_takes_it_off_the_queue( tmp_path ):
+    """
+    Verify that a fault after the message is queued takes it off the queue.
+
+    This is open sub-question 8a of the Kernel-7 plan. The fault comes from writing the next turn, after `inbox.receive`.
+    The message is taken off when `inbox.undelivered` is written, so it is not delivered later.
+
+    Raises:
+        - AssertionError when the message stays queued or no record is written.
+    """
+    async def go():
+        """Ensures: the queued message is recorded and gone, on one host."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: session.state.value == "idle" )
+            async def refuse( interrupted_tool=None ):
+                """Raises: BrokenPipeError, always."""
+                raise BrokenPipeError( "SECRET-MARKER" )
+            session.write_next_turn = refuse
+            written = []
+            kit.host.write_persona_record = lambda persona, kind, data: written.append( ( kind, data ) )
+            frame = make_update( persona=persona_id, id="n-queued-1", message="speak to me" )
+            assert await deliver_frame( kit.host, persona_id, UPDATE, frame ) is None
+            assert [ ( kind, data[ "notification_id" ], data[ "error" ] ) for kind, data in written ] == [ ( "inbox.undelivered", "n-queued-1", "BrokenPipeError" ) ]
+            assert session.collab.inbox.queue == [] and not session.collab.inbox.ledger.has_seen( "n-queued-1" )
+            del session.write_next_turn
             await kit.stop_all()
     run( go() )

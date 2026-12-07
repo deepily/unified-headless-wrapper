@@ -893,3 +893,27 @@ def test_the_module_names_the_five_kinds_and_the_cap():
     """
     assert inbox_module.KINDS == ( "voice", "dm", "answer", "kernel", "broadcast" )
     assert inbox_module.LEDGER_CAPACITY == 500
+
+
+def test_a_message_discarded_leaves_the_queue_and_the_ledger_and_writes_nothing( tmp_path ):
+    """
+    Verify that `discard` takes one queued message off the queue and touches nothing else.
+
+    Open sub-question 8a of the Kernel-7 plan: a message recorded as undelivered leaves the queue.
+
+    Ensures:
+        - `discard` returns True for a queued identifier and False for one not queued.
+        - The other queued messages stay in their order; the ledger and the log gain nothing.
+
+    Raises:
+        - AssertionError when the queue, the ledger, or the log is not as expected.
+    """
+    inbox, box = make_inbox( tmp_path )
+    inbox.receive( make_voice(), "live" )
+    inbox.receive( make_dm(), "live" )
+    inbox.receive( make_answer(), "live" )
+    assert inbox.discard( "n2" ) is True
+    assert [ message.notification_id for message in inbox.queue ] == [ "n1", "n3" ]
+    assert inbox.discard( "n2" ) is False and inbox.discard( "never" ) is False
+    assert not inbox.ledger.has_seen( "n2" )
+    assert box.kinds() == [ "inbox.received" ] * 3

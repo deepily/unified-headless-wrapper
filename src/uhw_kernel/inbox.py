@@ -423,6 +423,25 @@ class Inbox:
         """
         self.queue = list( messages ) + self.queue
 
+    def discard( self, notification_id ):
+        """
+        Take one queued message off the queue, unwritten and unacknowledged.
+
+        A message recorded as `inbox.undelivered` after it was queued is taken off. It is then not also delivered later, as
+        the inbox envelope spec's amendment for row 277 rules.
+
+        Ensures:
+            - returns True when a message with `notification_id` was queued, and it no longer is
+            - returns False when none was queued
+            - the ledger and the log are not touched; the other messages keep their order
+
+        Raises:
+            - nothing
+        """
+        kept = [ message for message in self.queue if message.notification_id != notification_id ]
+        found, self.queue = len( kept ) != len( self.queue ), kept
+        return found
+
     def acknowledge( self, messages, turn_id, rider=None ):
         """
         Record acknowledged messages in the ledger and write inbox records to the log.

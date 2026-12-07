@@ -5,13 +5,16 @@ Deliver inbound persona socket frames and acknowledge received answers.
 
 Frames rejected by `socket_frames.read_frame_kind` write nothing, start no turn, and skip the ledger. `action` and `dm_grade` frames also write nothing and start no turn. Each persona's socket only accepts frames matching its own `job_id`. A live answer with no asker is accepted on its arrival socket; one naming an asker must match this persona.
 
-Nothing here imports from `lupin`. Delivery never raises; errors log to standard error and the next connect's catch-up recovers missed ledger entries.
+Nothing here imports from `lupin`. Delivery never raises. A fault before the frame becomes a message logs its class name to standard error. A fault after that leaves one durable `inbox.undelivered` with the frame kept (decision 29). The message is taken off the queue and is not tried again. The next connect's catch-up fetches an answer or a direct message again. A message a person typed is not fetched again, so one card tells the operator.
 """
+import asyncio
 import sys
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.kernel_clock import read_seconds
 from uhw_kernel.lupin_sender import send_request_in_thread
+from uhw_kernel.manager_advice import ALERT, UNDELIVERED, build_human_card, build_undelivered_fields
+from uhw_kernel.persona_name import get_name_of
 from uhw_kernel.socket_admission import takes_live_answer
 from uhw_kernel.socket_catch_up import build_acknowledgement_request, is_acknowledged
 from uhw_kernel.socket_frames import read_frame_kind
@@ -22,6 +25,11 @@ URGENT_PREFIX        = "!"
 UNSENT_QUESTION      = "(Lupin did not send the question's text with this answer.)"
 KINDS_WITHOUT_TURN   = ( "action", "dm_grade" )
 POST_METHOD          = "POST"
+UNDELIVERED_KIND     = "inbox.undelivered"                                  # durable; the persona's log when open, else the kernel's
+TYPED_KIND           = "voice"                                              # `InboundMessage.kind` of a message a person typed
+CARD_LEVEL           = ALERT                                                # `manager_advice.CARD_LEVELS`: priority high (spoken), type alert
+CARD_WORD            = "undelivered"                                        # the word the card's post is given, for `advice.undelivered`
+CARD_CHANNEL         = "card"
 
 
 def read_frame_text( value ):
@@ -100,6 +108,96 @@ def build_message_from_frame( kind, event_data, persona_id, now, zone ):
              "urgent": urgent, "received_at": now, "raw": dict( notification ) }
 
 
+def build_undelivered_record( notification_id, kind, channel, urgent, raw, error ):
+    """
+    Build the payload of `inbox.undelivered`, as the log spec's amendment names it.
+
+    Requires:
+        - the first five are the message's own fields, as `inbox.received` carries them
+        - error is the exception that stopped the delivery
+
+    Ensures:
+        - returns those five and the error's class name, never its text (a frame's words may be in it)
+
+    Raises:
+        - nothing
+    """
+    return { "notification_id": notification_id, "kind": kind, "channel": channel, "urgent": bool( urgent ), "raw": raw,
+             "error": type( error ).__name__ }
+
+
+def tells_operator( kind ):
+    """
+    Tell whether a message not delivered is told to the operator.
+
+    Ensures:
+        - True only for a message a person typed; an answer or a direct message is fetched again by the catch-up
+
+    Raises:
+        - nothing
+    """
+    return kind == TYPED_KIND
+
+
+def build_undelivered_card( name ):
+    """
+    Build the card that tells the operator a typed message was not delivered.
+
+    Requires:
+        - name is the persona's name as a person reads it
+
+    Ensures:
+        - returns ( level, body ) for `manager_advice.build_human_card`: an alert, so the card is spoken
+        - the words name no cause: the record is written for every fault after the frame became a message
+
+    Raises:
+        - ValueError for a name that is missing or blank
+    """
+    if not isinstance( name, str ) or not name.strip(): raise ValueError( "the card names the persona" )
+    name = name.strip()
+    return CARD_LEVEL, f"Your message did not reach {name}. Send it again once {name} is repaired."
+
+
+async def record_undelivered( host, persona_id, message, error ):
+    """
+    Record a message that could not be delivered, and tell a typed one (decision 29).
+
+    Requires:
+        - `host` has `get_inbox`, `write_persona_record`, `write_kernel_record`, `registry`, `read_settings` and `post_card`
+        - `message` is the InboundMessage built from the frame; `error` is the fault that stopped its delivery
+
+    Ensures:
+        - takes the message off the persona's queue when it is there (open sub-question 8a), so it is not delivered later
+        - writes one `inbox.undelivered` through `write_persona_record` and waits for its write; a failed write is told on
+          standard error by its class name alone
+        - for a typed message only, posts one alert card with the word `undelivered`; a card that cannot be built leaves one
+          `advice.undelivered { channel: card }` in the kernel's log, and a post refused by Lupin is counted by the card's post
+        - the message is not tried again
+
+    Raises:
+        - nothing
+    """
+    try:
+        inbox = host.get_inbox( persona_id )
+        if inbox is not None: inbox.discard( message.notification_id )
+        written = host.write_persona_record( persona_id, UNDELIVERED_KIND, build_undelivered_record(
+            message.notification_id, message.kind, message.channel, message.urgent, message.raw, error ) )
+        if asyncio.isfuture( written ): await written
+    except Exception as failure:                                                  # its class alone: a frame's text may be in it
+        print( f"uhw-kernel: the record of a message not delivered to persona {persona_id} was not written: {type( failure ).__name__}", file=sys.stderr )
+    if not tells_operator( message.kind ): return
+    try:
+        level, body = build_undelivered_card( get_name_of( host.registry.get_row( persona_id ), host.read_settings() ) )
+        card        = build_human_card( level, body )
+    except Exception as failure:
+        try:
+            host.write_kernel_record( UNDELIVERED, build_undelivered_fields( persona_id, CARD_LEVEL, CARD_WORD, CARD_CHANNEL, type( failure ).__name__ ) )
+        except Exception as unwritten:
+            print( f"uhw-kernel: a card for persona {persona_id} was not built or recorded: {type( unwritten ).__name__}", file=sys.stderr )
+        return
+    host.post_card( card, persona_id=persona_id, level=level, word=CARD_WORD )
+
+
 async def deliver_frame( host, persona_id, event_type, event_data ):
     """
     Deliver one parsed socket frame to a persona if the filter accepts it.
@@ -114,11 +212,15 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         - Returns the kind word without writing for `action` or `dm_grade` frames.
         - Hands a `message` or `answer` frame to `host.deliver` and returns its kind word.
         - `host.deliver` writes the frame to the inbox (dropping seen IDs) and runs a turn.
-        - Logs only the exception type to standard error on failure (a frame's text may be in the message) and returns `None`.
+        - A fault before the frame is a message logs only the exception type to standard error (a frame's text may be in the
+          message) and returns `None`.
+        - A fault after the frame is a message is handed to `record_undelivered` and returns `None`; nothing is begun,
+          the ledger gains nothing, and the message is not tried again.
 
     Raises:
         - nothing
     """
+    message = None
     try:
         kind = read_frame_kind( event_type, event_data, [ persona_id ] ) if isinstance( persona_id, str ) else None
         if kind is None: return None
@@ -126,10 +228,14 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         if kind == "answer" and not isinstance( event_data, dict ): return None
         fields = build_message_from_frame( kind, event_data, persona_id, host.clock.time(), host.get_zone() )
         if fields is None: return None
-        await host.deliver( host.registry.get_row( persona_id ), InboundMessage( **fields ) )
+        message = InboundMessage( **fields )
+        await host.deliver( host.registry.get_row( persona_id ), message )
         return kind
     except Exception as error:                                                    # a frame never ends the socket's reader
-        print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}", file=sys.stderr )
+        if message is None:
+            print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}", file=sys.stderr )
+            return None
+        await record_undelivered( host, persona_id, message, error )
         return None
 
 
