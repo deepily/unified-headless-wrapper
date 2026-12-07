@@ -1,0 +1,161 @@
+Three unchecked builds, read against the code · lupin-host-test · 2026-12-07T15:53:02+00:00
+this checkout 6f9b1d9; src/uhw_kernel last changed at 6e4d4e5 Merge commit 'de58779' into HEAD
+the builder's clone 6f9b1d9; uncommitted there: M  src/uhw_kernel/BUILD.md
+A  src/uhw_kernel/docs/2026.12.07-code-health-switches-explainer.md
+
+== 1. Kernel-4's figures on the test VM (the builder's logs, read here; no test VM test is run by this script)
+-- maria-testvm-regression-894725c.log · written 2026-12-05T20:07+00:00
+     collected: collected 1535 items / 1502 deselected / 33 selected
+     counted line by line: {'PASSED': 31, 'SKIPPED': 1, 'XFAIL': 1}
+     its own last line: 31 passed, 1 skipped, 1502 deselected, 1 xfailed in 368.57s (0:06:08)
+     reruns named: 0; 'warning' in the last line: False
+-- maria-testvm-regression-afaec31.log · written 2026-12-06T03:10+00:00
+     collected: collected 1554 items / 1521 deselected / 33 selected
+     counted line by line: {'PASSED': 31, 'SKIPPED': 1, 'XFAIL': 1}
+     its own last line: 31 passed, 1 skipped, 1521 deselected, 1 xfailed in 385.54s (0:06:25)
+     reruns named: 0; 'warning' in the last line: False
+-- in the log of 894725c, the lines of the gate (Kernel-4's own, Inbox-7) and the two that did not pass:
+     test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_socket_run_as_a_turn_and_the_reply_is_narrated PASSED [ 15%]
+     test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socket_its_own_frame_is_passed_over_and_the_socket_records_and_host_facts_hold PASSED [ 18%]
+     test_inbox_7_the_humans_message_is_written_once PASSED [ 21%]
+     test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona PASSED [ 24%]
+     test_inbox_7_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at XFAIL [ 27%]
+     test_voice_2_the_viewer_renders_the_transient_document_for_the_signed_in_client SKIPPED [ 54%]
+-- the host facts file: {"created_at_carries_an_offset": null, "live_answer_names_owed_items_id": true, "owed_route_returned_the_ask": false, "reconnect_down_seconds": "not caused: port 8000 did not restart during the run", "responded_at_carries_an_offset": true, "voice_name_asked": "test persona"}
+-- the test VM tests in this checkout (counted in the files, by their marker):
+     test_card_testvm.py: 1
+     test_fleet_testvm.py: 3
+     test_inbound_testvm.py: 5
+     test_kernel_testvm.py: 2
+     test_launch_testvm.py: 2
+     test_outbound_testvm.py: 6
+     test_reconnect_testvm.py: 1
+     test_stop_testvm.py: 4
+     test_testvm.py: 8
+     test_watch_testvm.py: 2
+     together: 34 (the logs select 33 and leave out the restart test, which runs alone under its guard)
+-- changed in src/uhw_kernel since 894725c: 169 files changed, 31922 insertions(+), 3303 deletions(-)
+-- changed in src/uhw_kernel since afaec31: 169 files changed, 31547 insertions(+), 3238 deletions(-)
+     of them, modules outside tests/ changed since afaec31 (the last commit with a test VM log): 70
+     of the Python files, those whose code differs from afaec31 once docstrings and comments are set aside: 11 modules, 15 test files
+       modules: __main__.py, cli.py, inbox.py, jobs.py, kernel_clock.py, kernel_service.py, lifecycle.py, persona_host.py, session.py, session_log.py, watch.py
+       test files: restart_support.py, test_cli.py, test_docstring_gate.py (new), test_inbox.py, test_install_lupin_kernel.py, test_kernel_clock.py, test_kernel_service.py, test_lifecycle.py, test_outbound_testvm.py, test_reconnect_testvm.py, test_session_log.py, test_stop_testvm.py, test_watch.py, test_watch_testvm.py, test_watch_turn.py
+-- a test VM log for any commit after afaec31: none
+
+== 2. The one clock (row 249)
+-- the ruled names present in kernel_clock.py: {'get_zone': True, 'get_now': True, 'read_seconds': True, 'format_time': True, 'find_stray_clock_reads': True, 'ZONE_SETTING': True, 'STRAY_READS': True}
+-- functions the build defines: ['get_zone', 'get_now', 'read_seconds', 'read_moment', 'format_time', 'format_precise_time', 'find_stray_clock_reads']
+-- imports of the clock module: ['import re', 'import time', 'from datetime import datetime', 'from zoneinfo import ZoneInfo, ZoneInfoNotFoundError', 'from uhw_kernel.control_api import KernelError']
+-- the reference's tests in the spec: 16; run against the build's module: 2 failed, 14 passed in 0.34s
+     E       uhw_kernel.control_api.KernelError: ('internal_error', 'The setting `app timezone` is not in force, so no persona can start.')
+     E       AssertionError: Lists differ: [(2, 'local = datetime.fromtimestamp( seconds, zone )')] != []
+     E       
+     E       First list contains 1 additional elements.
+     E       First extra element 0:
+     E       (2, 'local = datetime.fromtimestamp( seconds, zone )')
+     E       
+     E       - [(2, 'local = datetime.fromtimestamp( seconds, zone )')]
+     E       + []
+     FAILED test_reference_clock.py::TheZone::test_no_setting_a_blank_one_or_an_unknown_zone_is_refused
+     FAILED test_reference_clock.py::StrayClockReads::test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not
+-- the build's own tests/test_kernel_clock.py (20 tests): 20 passed in 0.58s
+-- the build's find_stray_clock_reads over 71 modules (not the clock module, not the tests): 0 lines
+-- the same check over the 93 files of tests/, which the build's own test passes over: 31 lines in 5 files
+     tests/test_inbox.py: 1
+     tests/test_kernel_clock.py: 20
+     tests/test_lifecycle.py: 5
+     tests/test_restart_guard.py: 2
+     tests/test_restart_support.py: 3
+-- planning's own patterns, which the build's check does not hold (a time of day from the host's zone by another road, or the letters UTC), over the same modules:
+     inbox.py:95 [line] - Reads `Z` as UTC.
+     kernel_clock.py:7 [line] UTC is only read. A time another program stamped with `Z`, or an old log line, is taken as its instant. It is then shown as local time.
+     kernel_clock.py:20 [line] r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"\bdatetime\.UTC\b",
+     kernel_clock.py:21 [line] r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*($|[),])",                                            # `from datetime import UTC`, `UTC` handed on as a zone
+     kernel_clock.py:22 [line] r"(?i)ZoneInfo\(\s*(key\s*=\s*)?[\"'](Etc/)?(UTC|GMT|Zulu)[\"']", r"\btimezone\(\s*timedelta",
+     kernel_clock.py:64 [line] time in the application's zone, never UTC; in the hour that summer time repeats it is the earlier of the two
+     kernel_clock.py:126 [line] - any explicit UTC read or write is a stray read: `timezone.utc`, `datetime.UTC`, `UTC` imported or handed on as a zone,
+     kernel_clock.py:127 [line] `utcfromtimestamp`, `timezone( timedelta … )`, `ZoneInfo` of UTC, GMT, Zulu or Etc/UTC in any case or by `key=`,
+     lines found: 8 (each read below by eye: code, or words in a docstring or a comment)
+-- the start refuses a missing or unknown `app timezone`:
+     kernel_service.py:198: zone = get_zone( state.pairs )
+     kernel_service.py:293: log = SessionLog( context.log_directory, None, state.runtime.log_settings, zone=get_zone( state.pairs ) )
+     test_documents_start.py:382: def test_a_start_without_an_app_timezone_exits_78_names_the_setting_and_touches_nothing( tmp_path ):
+     test_kernel_clock.py:39: def test_no_setting_a_blank_one_or_an_unknown_zone_is_refused( self ):
+     test_watch.py:510: def test_a_missing_or_unknown_zone_is_refused_not_guessed( tmp_path ):
+-- the owed route's test: named test_inbox_9_…: True; test_inbox_7_the_owed_route gone: True; strict expected failure with the ruled reason, word for word: True
+
+== 3. Local time everywhere, the session log included (row 262)
+-- probe: a record each side of local midnight (23:59:58 and 00:00:02 Eastern): one roll, reason day
+     2026.12.06-235958.jsonl  2026-12-06T23:59:58.000000-05:00  sequence 1  log.segment, reason start
+     2026.12.06-235958.jsonl  2026-12-06T23:59:58.000000-05:00  sequence 2
+     2026.12.07-000002.jsonl  2026-12-07T00:00:02.000000-05:00  sequence 3  log.segment, reason day
+     2026.12.07-000002.jsonl  2026-12-07T00:00:02.000000-05:00  sequence 4
+-- probe: a record each side of UTC midnight (18:59:58 and 19:00:02 Eastern): no roll
+     2026.12.06-185958.jsonl  2026-12-06T18:59:58.000000-05:00  sequence 1  log.segment, reason start
+     2026.12.06-185958.jsonl  2026-12-06T18:59:58.000000-05:00  sequence 2
+     2026.12.06-185958.jsonl  2026-12-06T19:00:02.000000-05:00  sequence 3
+-- probe: the repeated hour of 2026-11-01: 01:30 on summer time, then 01:10 and 01:30 on winter time (40 and 60 minutes later), one segment, the offsets tell them apart
+     2026.11.01-013000.jsonl  2026-11-01T01:30:00.000000-04:00  sequence 1  log.segment, reason start
+     2026.11.01-013000.jsonl  2026-11-01T01:30:00.000000-04:00  sequence 2
+     2026.11.01-013000.jsonl  2026-11-01T01:10:00.000000-05:00  sequence 3
+     2026.11.01-013000.jsonl  2026-11-01T01:30:00.000000-05:00  sequence 4
+-- probe: a log begun at 18:30 Eastern over an old segment named in UTC (2026.12.06-233000, the same instant): the new name sorts after the old, and sequence goes on from 7
+     2026.12.06-233000.jsonl  2026-12-06T23:00:00.000000Z  sequence 7  log.segment, reason start
+     2026.12.06-233001.jsonl  2026-12-06T18:30:05.000000-05:00  sequence 8  log.segment, reason start
+     2026.12.06-233001.jsonl  2026-12-06T18:30:05.000000-05:00  sequence 9
+-- the six reads the ruling names, as they stand (every line of these files that names the clock module or a zone handed on):
+     inbox.py: 5 lines
+        13: from uhw_kernel.kernel_clock import format_time, get_now, read_seconds
+        50: return get_now( zone, first_seconds ).date() == get_now( zone, second_seconds ).date()
+        66: return get_now( zone, seconds ).strftime( DATE_AND_TIME if with_date else TIME_ONLY )
+        82: return format_time( seconds, zone )
+        100: return read_seconds( text, zone )
+     lifecycle.py: 3 lines
+        4: Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and stop sequencing. Also includes the crash guard, crash block,
+        12: from uhw_kernel import kernel_clock
+        334: if record is None or kernel_clock.get_now( record.tzinfo, row.last_turn_at ) - record > limit: due.append( row.persona_id )
+     persona_host.py: 2 lines
+        35: from uhw_kernel.kernel_clock import get_now, get_zone
+        818: hhmmss=get_now( self.get_zone(), self.clock.time() ).strftime( "%H:%M:%S" ),
+     session.py: 7 lines
+        14: from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
+        285: def get_now( self ):
+        287: return kernel_clock.get_now( self.collab.zone, self.collab.clock.time() )
+        291: return self.get_now().strftime( "%H:%M:%S" )
+        707: self.collab.inbox.requeue( [ self.build_kernel_message( build_crash_block( self.get_now(), reason, interrupted ) ) ] )
+        854: today          = kernel_clock.get_now( self.collab.zone, self.collab.clock.time() ).date()
+        981: self.collab.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
+     jobs.py: 5 lines
+        18: from uhw_kernel.kernel_clock import format_precise_time, get_now, read_moment
+        37: local     = get_now( self.zone, last.timestamp() )
+        193: return { name: read_moment( stamp, zone ) for name, stamp in document.items() }
+        207: `kernel_clock.format_precise_time`.
+        216: json.dump( { name: format_precise_time( stamp.timestamp(), zone ) for name, stamp in last_run.items() }, handle )
+-- who calls jobs.write_last_run outside the tests:
+     nobody
+-- the widened check against the four things the ruling names, and a few it does not (one line of source each; True is found):
+     timezone.utc: True
+     utcnow: True
+     utcfromtimestamp: True
+     a format that ends in a literal Z: True
+     time.strftime with the host's zone: False
+     date.today: False
+     datetime.today: False
+     time.ctime: False
+     a zone named by hand: False
+     time.time, which is no stray read: False
+-- `lupin-kernel watch` and the settings (the builder's one thing owed to planning):
+     watch.py:180: def read_zone( environment=None, reset_singleton=False ):
+     watch.py:199: with contextlib.redirect_stdout( sys.stderr ):
+     watch.py:211: watch( get_log_directory( arguments[ 0 ], socket_path ), read_zone(), view=arguments[ 1 ] if len( arguments ) > 1 else "work" )
+     cli.py:308: watch.watch( Path( document[ "log_dir" ] ), watch.read_zone(), view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
+     watch.read_zone in a shell with no variable at all: ConfigurationError: LUPIN_ROOT: missing: the variable is required
+     watch.read_zone in a shell with LUPIN_ROOT alone: ConfigurationError: LUPIN_CONFIG_MGR_CLI_ARGS: missing: the variable is required
+     what cli.py catches anywhere: ['ConnectionResetError, BrokenPipeError, http.client.RemoteDisconnected', 'FileNotFoundError, ConnectionRefusedError', 'Unreachable', 'UsageError']
+-- a time compared as text in the tests of the test VM (the one the builder changed, unrun):
+     test_stop_testvm.py:60: def get_present_seconds():
+     test_stop_testvm.py:73: def find_kernel_records_since( kind, since ):
+     test_stop_testvm.py:87: if envelope[ "kind" ] == kind and read_seconds( envelope[ "timestamp" ], LOG_ZONE ) >= since ]
+
+== The unit tier, run on this checkout with the builder's environment (a separate run, read here)
+-- 1534 passed, 34 deselected in 118.06s (0:01:58)

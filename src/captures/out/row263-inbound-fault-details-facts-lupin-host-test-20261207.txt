@@ -1,0 +1,87 @@
+Row 263, the nine details of the inbound-faults amendment · lupin-host-test · the build as last changed at 6e4d4e5
+
+== Nothing of the amendment is built yet
+-- settle_row_in_passage: 0 files
+-- build_undelivered_record: 0 files
+-- tells_operator: 0 files
+-- build_undelivered_card: 0 files
+-- has_room_to_wake: 0 files
+-- PASSAGE_STATES: 0 files
+-- registry.row_settled: 0 files
+-- inbox.undelivered: 0 files
+-- can_fit_wake: 5 files: api.py, kernel_service.py, persona_host.py, tests/test_api.py, tests/test_kernel_service.py
+
+== Details 1 to 3: the start, the reattach plan, the spawn's order
+-- the plan is applied in the start's preparation, and the kernel's log is opened later, in the serving:
+     kernel_service.py:137: def is_process_alive( process_id ):
+     kernel_service.py:140: os.kill( process_id, 0 )
+     kernel_service.py:179: def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive ):
+     kernel_service.py:213: plan = apply_start_plan( registry, store, alive )
+     kernel_service.py:266: async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
+     kernel_service.py:293: log = SessionLog( context.log_directory, None, state.runtime.log_settings, zone=get_zone( state.pairs ) )
+-- the reattach plan's test of a living engine (a process that exists and all three descriptors handed back):
+     lifecycle.py:117: have  = all( name in inherited for name in names )
+     lifecycle.py:118: if row.process_id and alive( row.process_id ) and have:
+-- the spawn: the engine is started, then the state is written, then the process:
+     persona_host.py:517: if await session.start() == STARTED:
+     persona_host.py:518: self.registry.update_row( row.persona_id, { "state": session.state.value } )
+     persona_host.py:520: await self.record_process( row.persona_id, session )
+     persona_host.py:728: changes = { "process_id": process.pid, "conversation_id": session.conversation_id }
+     persona_host.py:1018: await self.record_process( row.persona_id, session )
+     persona_host.py:1269: await self.record_process( row.persona_id, session )
+-- a dismissal in a living kernel, and the write that makes a row `respinning`:
+     persona_host.py:1236: outcome = await self.stop_session( row, "dismissal" )
+     persona_host.py:1238: "dismiss": { "status": "done", "stop": outcome } } )
+     persona_host.py:1264: self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+-- the record kinds of the family `registry.` in the build today:
+     ['registry.written']
+-- the test VM's registry, as it stands (read only):
+     10 rows; by state: {'closed': 7, 'dismissing': 3}; schema 1
+     e41c424a: dismissing, process_id None, a process of that number exists now: False, conversation named, cgroup_path set
+     d5bf5c71: dismissing, process_id None, a process of that number exists now: False, conversation named, cgroup_path set
+     211314c5: dismissing, process_id None, a process of that number exists now: False, conversation named, cgroup_path set
+     the kernel's unit on this host: inactive
+
+== Details 4 and 5: the record of a message not delivered
+-- where a frame's fault ends today:
+     frame_delivery.py:8: Nothing here imports from `lupin`. Delivery never raises; errors log to standard error and the next connect's catch-up recovers missed ledger entries.
+     frame_delivery.py:127: fields = build_message_from_frame( kind, event_data, persona_id, host.clock.time(), host.get_zone() )
+     frame_delivery.py:129: await host.deliver( host.registry.get_row( persona_id ), InboundMessage( **fields ) )
+     frame_delivery.py:131: except Exception as error:                                                    # a frame never ends the socket's reader
+     frame_delivery.py:132: print( f"uhw-kernel: a frame for persona {persona_id} was not delivered: {type( error ).__name__}", file=sys.stderr )
+     frame_delivery.py:174: except Exception as error:                                            # never the session's concern
+-- the writer the record goes through, and whether it waits for the write:
+     persona_host.py:369: def write_persona_record( self, persona_id, kind, data ):
+     persona_host.py:381: if log is not None and not log.closed: log.append( kind, data )
+     persona_host.py:382: else: self.write_kernel_record( kind, { "persona_id": persona_id, **data } )
+-- the durable kinds today, and what `inbox.received` carries:
+     session_log.py:24: DURABLE_KINDS       = frozenset( { "log.segment", "log.swept", "inbox.written", "gate.deny", "gate.ask" } )
+     session_log.py:25: DURABLE_OWNERS      = frozenset( { "session" } )                       # every `session.` kind is durable
+     inbox.py:302: elif record[ "kind" ] == "inbox.received" and record[ "data" ][ "kind" ] in cursors and cursors[ record[ "data" ][ "kind" ] ] is None:
+     inbox.py:384: self.write_record( "inbox.received", { "notification_id": message.notification_id, "kind": message.kind,
+
+== Detail 6: the card
+     manager_advice.py:15: CARD_LEVELS = { ALERT: ( "high", "alert" ), INFO: ( "low", "info" ) }        # ( priority, type ) suggested on the human's card
+     manager_advice.py:208: def build_human_card( level, body ):
+     card_poster.py:60: def post_card( self, card, *, persona_id=None, level=None, word=None ):
+     card_poster.py:73: context = { "persona_id": persona_id, "level": level, "word": word }
+-- the words other cards to the human carry today (for comparison):
+     session.py:703: self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+     session.py:801: self.collab.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
+     persona_socket.py:27: REFUSED_WORD = "sign_in_refused"          # the word of the refusal's card, as `post_card` takes it
+     persona_socket.py:145: persona_id=self.persona_id, level=ALERT, word=REFUSED_WORD )
+
+== Details 7 and 8: the tests' names and their gates
+-- Lifecycle: the numbers the specs and the framework name: [1, 2, 3, 4, 5, 6, 7, 8]
+-- Inbox: the numbers the specs and the framework name: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+-- Capacity: the numbers the specs and the framework name: [1, 2, 3, 4, 5, 6, 7, 8]
+-- Fleet: the numbers the specs and the framework name: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+-- the acceptance phase check (each test in one phase, in its spec and in the framework's table): exit 0; family Tools: split 4
+     the check's own line for Lifecycle-8: Lifecycle-8 | Kernel-7 | Kernel-7, named, no gate | Phase 1 | agree
+     the check's own line for Inbox-10: Inbox-10 | Kernel-7 | Kernel-7, named, no gate | Phase 1 | agree
+     the check's own line for Capacity-5: Capacity-5 | Kernel-1 | named, no gate, Kernel-1 | Phase 1 | agree
+
+== Detail 9: the reference module, extracted from the spec and run
+-- inbound_fault_rulings.py: 96 lines; functions settle_row_in_passage, build_undelivered_record, tells_operator, build_undelivered_card, has_room_to_wake
+-- test_inbound_fault_rulings.py: 107 lines; 17 tests
+-- run here: Ran 17 tests in 0.001s; OK
