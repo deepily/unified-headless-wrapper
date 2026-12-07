@@ -428,6 +428,32 @@ def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path, monk
     assert lupin( "persona", "watch", "ffffffff", "--no-follow" )[ 0 ] == 1
 
 
+def test_watch_with_no_lupin_settings_refuses_in_one_line_not_a_traceback( kernel, tmp_path, monkeypatch ):
+    """
+    Verify that persona watch from a shell with no Lupin root refuses in one line.
+
+    Ensures:
+        - with `LUPIN_ROOT` and the launch variable unset, watch exits 1 and names `app timezone` and the variable on standard error
+        - an unknown zone, a KernelError, is refused the same way
+
+    Raises:
+        - AssertionError when an exception escapes, or the exit code or message differ
+    """
+    from uhw_kernel.control_api import KernelError
+    kernel.harness.add_row( "a1b2c3d4", log_dir=str( tmp_path / "log" ) )
+    monkeypatch.delenv( "LUPIN_ROOT", raising=False )
+    monkeypatch.delenv( "LUPIN_CONFIG_MGR_CLI_ARGS", raising=False )
+    code, out, err = lupin( "persona", "watch", "a1b2c3d4", "--no-follow" )
+    assert code == 1 and out == "" and "app timezone" in err and "LUPIN_ROOT" in err and "Traceback" not in err
+
+    def refuse():
+        """Raises: KernelError, as for a setting that names no zone."""
+        raise KernelError( "internal_error", "app timezone names no zone." )
+    monkeypatch.setattr( "uhw_kernel.watch.read_zone", refuse )
+    code, out, err = lupin( "persona", "watch", "a1b2c3d4", "--no-follow" )
+    assert code == 1 and "names no zone" in err
+
+
 def test_an_unreachable_kernel_is_exit_3_and_one_that_is_not_ready_too( tmp_path, monkeypatch ):
     """
     Verify that an unreachable or unready kernel causes the CLI to exit with code 3.
