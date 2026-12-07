@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**25 of 124 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-06, night, after rows 237 and 250: **no row stands before Kernel-4 on the countdown.** Rick confirmed the six details of the reconnect test's guard, with a fourth cause for a reading that fails after the restart; planning read the builder's repair of the skipped catch-up and confirms it. **The gate itself is not yet checked by planning:** the builder's figures for Kernel-4 on the test VM (31 passed, 1 skipped, 1 expected failure).
+**24 of 124 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-06, night, after rows 237 and 250: **no row stands before Kernel-4 on the countdown.** Rick confirmed the six details of the reconnect test's guard, with a fourth cause for a reading that fails after the restart; planning read the builder's repair of the skipped catch-up and confirms it. **The gate itself is not yet checked by planning:** the builder's figures for Kernel-4 on the test VM (31 passed, 1 skipped, 1 expected failure).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -50,7 +50,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 | 5 | the tool gate and its shim | Kernel-6 |
 | 6 | interrupt and resume on the real engine | Kernel-5 and Kernel-8 |
 
-#### Owed to the builder now (16 of 32 left)
+#### Owed to the builder now (15 of 32 left)
 
 - [ ] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
@@ -60,7 +60,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 261** · a session, then the builder · send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included
 - [ ] **Row 262** · the builder, then a session · the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning
 - [x] **Row 266** · a session, then the builder · send the builder the note that tells it what was ruled on the three faults of the inbound path (nothing asked of it now; built with the Kernel-7 stage), over the bridge after the push
-- [ ] **Row 267** · a session, then the builder · send the builder the note that tells it what was confirmed on the reconnect test's guard and on its catch-up repair, with three small things for its own store, over the bridge after the push
+- [x] **Row 267** · a session, then the builder · send the builder the note that tells it what was confirmed on the reconnect test's guard and on its catch-up repair, with three small things for its own store, over the bridge after the push
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
 - [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
