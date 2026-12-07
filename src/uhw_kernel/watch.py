@@ -4,6 +4,7 @@ Read-only tail of a persona's log through the mapper for `lupin persona watch`.
 Requires no credential and uses no terminal library.
 """
 
+import contextlib
 import http.client
 import json
 import os
@@ -124,11 +125,13 @@ def render( block, colour, zone ):
     Ensures:
         - returns one display row; coloured by level when colour is True
         - the clock is the instant of block["ts"] in zone, so an old line written with `Z` shows the local hour
+        - a ts that is no ISO 8601 time shows the text at 11 to 19 instead, and the view goes on
 
     Raises:
-        - ValueError when block["ts"] is no ISO 8601 time
+        - nothing
     """
-    clock = get_now( zone, read_seconds( block[ "ts" ], zone ) ).strftime( "%H:%M:%S" )
+    try:    clock = get_now( zone, read_seconds( block[ "ts" ], zone ) ).strftime( "%H:%M:%S" )
+    except ( ValueError, TypeError ): clock = str( block[ "ts" ] )[ 11:19 ]
     if block[ "kind" ] == "kernel":
         row = f"{clock} │ {block[ 'name' ]:<18} {block[ 'text' ]}"
         return f"{COLOUR[ block[ 'level' ] ]}{row}\033[0m" if colour else row
@@ -174,15 +177,17 @@ def watch( directory, zone, view="work", follow=True, out=sys.stdout ):
     flush()
 
 
-def read_zone( environment=None ):
+def read_zone( environment=None, reset_singleton=False ):
     """
     Return the application's zone from the settings the kernel starts with.
 
     Requires:
         - environment is None for os.environ, or a mapping holding the launch variables
+        - reset_singleton is True only in a test that builds the settings reader more than once
 
     Ensures:
         - returns the ZoneInfo that `get_zone` reads from the settings in force
+        - the settings reader's banner goes to standard error, so standard output holds the log view alone
 
     Raises:
         - StartRefused when the settings cannot be read
@@ -191,8 +196,10 @@ def read_zone( environment=None ):
     from uhw_kernel.__main__ import build_settings_reader, read_launch_words, read_lupin_root
     environment = os.environ if environment is None else environment
     root        = read_lupin_root( environment )
-    manager     = build_settings_reader( environment, root, read_launch_words( environment ) )
-    return get_zone( { key: manager.get( key, silent=True ) for key in manager.get_keys() } )
+    with contextlib.redirect_stdout( sys.stderr ):
+        manager = build_settings_reader( environment, root, read_launch_words( environment ), reset_singleton )
+        pairs   = { key: manager.get( key, silent=True ) for key in manager.get_keys() }
+    return get_zone( pairs )
 
 
 def main( arguments ):

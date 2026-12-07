@@ -18,7 +18,7 @@ from uhw_kernel.control_api import KernelError
 ZONE_SETTING = "app timezone"
 STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(",
                  r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"\bdatetime\.UTC\b",
-                 r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*[),]",                                            # `from datetime import UTC`, `UTC` handed on as a zone
+                 r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*($|[),])",                                            # `from datetime import UTC`, `UTC` handed on as a zone
                  r"(?i)ZoneInfo\(\s*(key\s*=\s*)?[\"'](Etc/)?(UTC|GMT|Zulu)[\"']", r"\btimezone\(\s*timedelta",
                  r"%[A-Za-z][\"']?\s*(\+\s*)?[\"']?Z[\"']", r"isoformat\(.*\+\s*[\"']Z[\"']", r"[\"']\+00:00[\"']", r"\{[^}]*:%[^}]*\}Z" )
 

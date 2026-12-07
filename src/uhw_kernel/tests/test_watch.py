@@ -12,7 +12,11 @@ import itertools
 import time
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from uhw_kernel import watch
+from uhw_kernel.control_api import KernelError
+from uhw_kernel.tests.start_support import build_start_root
 
 ZONE         = ZoneInfo( "America/New_York" )
 
@@ -464,3 +468,59 @@ def test_a_line_written_before_the_change_with_z_shows_the_local_hour():
     assert watch.render( block, False, ZONE ).startswith( "12:04:03 " )
     assert watch.render( { **block, "ts": "2026-12-01T12:04:03.250000-05:00" }, False, ZONE ).startswith( "12:04:03 " )
     assert watch.render( { **block, "ts": "2026-07-01T16:04:03Z" }, False, ZONE ).startswith( "12:04:03 " )
+
+
+def test_a_line_with_a_bad_timestamp_prints_the_text_cut_and_the_view_goes_on():
+    """
+    Verify that render does not end the watch for a ts that is no time.
+
+    Ensures:
+        - a ts of `2026-12-01T12:04:xx` shows the characters 11 to 19 of the text
+        - a ts that is not a text shows an empty clock, and no error is raised
+
+    Raises:
+        - AssertionError when a row differs
+    """
+    block = { "ts": "2026-12-01T12:04:xx.000000", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
+    assert watch.render( block, False, ZONE ).startswith( "12:04:xx " )
+    assert watch.render( { **block, "ts": None }, False, ZONE ).startswith( " │ gate.deny" )
+
+
+def test_the_zone_is_read_from_the_settings_and_the_banner_goes_to_standard_error( tmp_path, capsys ):
+    """
+    Verify watch.read_zone on the start-test settings fixture.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+        - capsys captures standard output and standard error.
+
+    Ensures:
+        - returns the zone of `app timezone`
+        - standard output stays empty, so a piped watch holds the log view alone
+
+    Raises:
+        - AssertionError when the zone differs or anything reaches standard output
+    """
+    root = build_start_root( tmp_path, "http://127.0.0.1:1", edits={ "app timezone": "America/New_York" } )
+    zone = watch.read_zone( root[ "environment" ], reset_singleton=True )
+    assert zone == ZONE
+    assert capsys.readouterr().out == ""
+
+
+def test_a_missing_or_unknown_zone_is_refused_not_guessed( tmp_path ):
+    """
+    Verify watch.read_zone refuses settings with no `app timezone` and with a name that is no zone.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - each case raises KernelError `internal_error` naming the setting
+
+    Raises:
+        - AssertionError when a case does not raise
+    """
+    for edit in ( None, "Washington" ):
+        root = build_start_root( tmp_path / str( edit ), "http://127.0.0.1:1", edits={ "app timezone": edit } )
+        with pytest.raises( KernelError ) as refused: watch.read_zone( root[ "environment" ], reset_singleton=True )
+        assert "app timezone" in str( refused.value.message )
