@@ -245,7 +245,7 @@ class StartState:
         """
         Build the initial fields for the `kernel.started` event.
 
-        Later startup steps add `slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, and `schema_migrated_from`.
+        Later startup steps add `slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, `schema_migrated_from`, `boot_id`, and `start_reason`.
 
         Ensures:
             - returns a dict with `version`, `host`, `settings_sha256`, `settings_block`, `persona_account_privileged`, and `invariants`

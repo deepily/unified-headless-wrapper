@@ -157,24 +157,66 @@ def test_probe_kernel_reads_nothing_from_a_path_nobody_listens_on():
     assert probe_kernel( os.path.join( build_socket_directory(), "none.sock" ) ) is None
 
 
+def write_record( path, timestamp, kind, data ):
+    """Ensures: appends one compact JSON log line to path, as `SessionLog` writes it."""
+    with open( path, "a" ) as handle:
+        handle.write( json.dumps( { "timestamp": timestamp, "kind": kind, "data": data }, separators=( ",", ":" ) ) + "\n" )
+
+
+def seed_started_record( log_directory ):
+    """
+    Write a `kernel.started` line into a segment older than any the kernel writes.
+
+    Ensures:
+        - the run that serves next counts as a previous run for the next start
+    """
+    os.makedirs( log_directory, exist_ok=True )
+    write_record( os.path.join( log_directory, "2000.01.01-000000.jsonl" ), "2000-01-01T00:00:00.000000-05:00", "kernel.started", { "boot_id": "a" } )
+
+
 def test_the_previous_run_is_the_newest_stopping_record( tmp_path ):
     """
-    Verify read_previous_run returns the newest kernel.stopping record, its time local.
+    Verify read_previous_run returns the previous run's newest stopping record, in local time.
 
     Requires:
         - tmp_path is an empty writable temporary directory.
 
     Ensures:
-        - read_previous_run returns None for an empty directory.
-        - read_previous_run returns the reason and the local `stopped_at` of the newest stopping record, an old `Z` line included.
+        - read_previous_run returns None for an empty directory, and for a stopping record with no started record before it.
+        - read_previous_run returns the reason and the local `stopped_at` of the newest stopping record after the newest started record,
+          in a newer segment, an old `Z` line included.
 
     Raises:
         - AssertionError when read_previous_run returns an unexpected value.
     """
     assert read_previous_run( tmp_path, ZONE ) is None
-    ( tmp_path / "a.jsonl" ).write_text( json.dumps( { "timestamp": "2026-12-01T10:00:00.000000-05:00", "kind": "kernel.stopping", "data": { "reason": "stop" } }, separators=( ",", ":" ) ) + "\n" )
-    ( tmp_path / "b.jsonl" ).write_text( json.dumps( { "timestamp": "2026-12-01T17:00:00.000000Z", "kind": "kernel.stopping", "data": { "reason": "restart" } }, separators=( ",", ":" ) ) + "\n" )
+    write_record( tmp_path / "a.jsonl", "2026-12-01T09:00:00.000000-05:00", "kernel.stopping", { "reason": "stop" } )
+    assert read_previous_run( tmp_path, ZONE ) is None
+    write_record( tmp_path / "a.jsonl", "2026-12-01T09:30:00.000000-05:00", "kernel.started", {} )
+    write_record( tmp_path / "a.jsonl", "2026-12-01T10:00:00.000000-05:00", "kernel.stopping", { "reason": "stop" } )
+    write_record( tmp_path / "b.jsonl", "2026-12-01T17:00:00.000000Z", "kernel.stopping", { "reason": "restart" } )
     assert read_previous_run( tmp_path, ZONE ) == { "stopped_at": "2026-12-01T12:00:00.000000-05:00", "reason": "restart" }
+
+
+def test_a_stopping_record_of_an_older_run_is_not_the_previous_runs( tmp_path ):
+    """
+    Verify that a clean stop, a start and a crash read as a run with no stop of its own.
+
+    Row 278, sentence 1.
+
+    Ensures:
+        - read_previous_run returns None, not the older run's `stop`
+        - a `crashed` reason written after the previous run's start is reported as written
+
+    Raises:
+        - AssertionError when read_previous_run returns an unexpected value.
+    """
+    write_record( tmp_path / "a.jsonl", "2026-12-01T09:00:00.000000-05:00", "kernel.started", {} )
+    write_record( tmp_path / "a.jsonl", "2026-12-01T10:00:00.000000-05:00", "kernel.stopping", { "reason": "stop" } )
+    write_record( tmp_path / "b.jsonl", "2026-12-01T11:00:00.000000-05:00", "kernel.started", {} )
+    assert read_previous_run( tmp_path, ZONE ) is None
+    write_record( tmp_path / "b.jsonl", "2026-12-01T12:00:00.000000-05:00", "kernel.stopping", { "reason": "crashed" } )
+    assert read_previous_run( tmp_path, ZONE ) == { "stopped_at": "2026-12-01T12:00:00.000000-05:00", "reason": "crashed" }
 
 
 def test_a_row_with_a_process_and_no_descriptors_resumes_and_loses_its_process( tmp_path ):
@@ -259,8 +301,11 @@ def test_prepare_gives_the_later_fields_of_the_started_record( tmp_path ):
         - AssertionError when context.later_fields does not match the expected defaults.
     """
     store, _ = build_store()
-    context = prepare_service( build_state(), str( tmp_path ), store=store )
-    assert context.later_fields == { "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None }
+    boot     = tmp_path / "boot_id"
+    boot.write_text( "0b5e\n" )
+    context = prepare_service( build_state(), str( tmp_path ), store=store, boot_id_path=str( boot ) )
+    assert context.later_fields == { "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
+                                     "boot_id": "0b5e", "start_reason": None }
 
 
 def test_serving_binds_the_socket_at_0600_answers_ready_and_a_restart_stop_removes_it( tmp_path ):
@@ -281,6 +326,7 @@ def test_serving_binds_the_socket_at_0600_answers_ready_and_a_restart_stop_remov
     home  = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
+    seed_started_record( context.log_directory )
     seen = {}
 
     async def scenario():
@@ -324,6 +370,7 @@ def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run()
     home  = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
+    seed_started_record( context.log_directory )
 
     async def scenario():
         """
