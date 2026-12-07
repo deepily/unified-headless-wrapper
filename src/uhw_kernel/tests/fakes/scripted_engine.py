@@ -23,6 +23,7 @@ Directives matched in each user message:
 - `checkpoint`: writes a checkpoint step and a result.
 - `memento_io.py`: replies with no usage.
 - `crash`: exits at once with no result.
+- `number:K`: answers `line K`, one text frame and its result (Log-2 and Console-2's roll number the texts).
 - Other messages return a short reply with small usage and a result.
 """
 import json, os, signal, sys, time, uuid
@@ -46,7 +47,7 @@ def find_directive( text ):
     Scans all whitespace-separated tokens regardless of inbox header or count line position.
 
     Ensures:
-        - Returns the first token in `DIRECTIVES` or starting with `usage:`, `sleep:`, or `malformed:`.
+        - Returns the first token in `DIRECTIVES` or starting with `usage:`, `sleep:`, `malformed:`, or `number:`.
         - Returns `"memento"` if no directive token is found and `"memento_io.py"` appears in `text`.
         - Returns `""` otherwise.
 
@@ -54,7 +55,7 @@ def find_directive( text ):
         - nothing
     """
     for token in text.split():
-        if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:", "malformed:" ) ): return token
+        if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:", "malformed:", "number:" ) ): return token
     return "memento" if "memento_io.py" in text else ""
 
 
@@ -156,6 +157,11 @@ for line in sys.stdin:
     elif word.startswith( "malformed:" ):
         out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": "..." } } )
         result( "SUCCESS", MALFORMED_REPLIES[ word.split( ":", 1 )[ 1 ] ][ 0 ] )
+    elif word.startswith( "number:" ):                   # a numbered text: Log-2 and Console-2's roll read "line K" back
+        text = "line " + word.split( ":", 1 )[ 1 ]
+        out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": text,
+                                                        "usage": { "input_tokens": 100, "output_tokens": 2 } } } )
+        result( "SUCCESS", text )
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )
