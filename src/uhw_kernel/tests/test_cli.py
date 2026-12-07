@@ -421,37 +421,61 @@ def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path, monk
         await log.append( "engine.frame", { "event_kind": "result", "raw": { "event": "result", "result": { "status": "SUCCESS", "response": "hi back" } }, "bytes": 5, "text_at": [ "result", "response" ] } )
         await log.close()
     run( write() )
-    monkeypatch.setattr( "uhw_kernel.watch.read_zone", lambda: ZoneInfo( "America/New_York" ) )
     kernel.harness.add_row( "a1b2c3d4", log_dir=str( log_dir ) )
     code, out, err = lupin( "persona", "watch", "a1b2c3d4", "everything", "--no-follow" )
     assert code == 0 and "hello there" in out and "hi back" in out
     assert lupin( "persona", "watch", "ffffffff", "--no-follow" )[ 0 ] == 1
 
 
-def test_watch_with_no_lupin_settings_refuses_in_one_line_not_a_traceback( kernel, tmp_path, monkeypatch ):
+def test_watch_from_a_shell_with_no_lupin_variables_shows_each_lines_own_clock( kernel, tmp_path, monkeypatch ):
     """
-    Verify that persona watch from a shell with no Lupin root refuses in one line.
+    Verify that persona watch reads no Lupin variable and shows each line's clock (row 268).
 
     Ensures:
-        - with `LUPIN_ROOT` and the launch variable unset, watch exits 1 and names `app timezone` and the variable on standard error
-        - an unknown zone, a KernelError, is refused the same way
+        - with both variables unset, watch exits 0 and prints every row
+        - a line written with an offset shows its own clock, and a line written with `Z` shows its clock followed by `Z`
 
     Raises:
-        - AssertionError when an exception escapes, or the exit code or message differ
+        - AssertionError when the exit code or a row differs
     """
-    from uhw_kernel.control_api import KernelError
-    kernel.harness.add_row( "a1b2c3d4", log_dir=str( tmp_path / "log" ) )
+    log_dir = tmp_path / "log"
+    log_dir.mkdir()
+    lines   = [ { "timestamp": "2026-12-05T23:00:01.000000Z", "kind": "gate.deny", "data": { "rule": "old", "tool": "shell", "call_id": "c0" } },
+                { "timestamp": "2026-12-06T21:05:26.123456-05:00", "kind": "gate.deny", "data": { "rule": "new", "tool": "shell", "call_id": "c1" } } ]
+    ( log_dir / "segment-000001.jsonl" ).write_text( "".join( json.dumps( line ) + "\n" for line in lines ) )
+    kernel.harness.add_row( "a1b2c3d4", log_dir=str( log_dir ) )
     monkeypatch.delenv( "LUPIN_ROOT", raising=False )
     monkeypatch.delenv( "LUPIN_CONFIG_MGR_CLI_ARGS", raising=False )
-    code, out, err = lupin( "persona", "watch", "a1b2c3d4", "--no-follow" )
-    assert code == 1 and out == "" and "app timezone" in err and "LUPIN_ROOT" in err and "Traceback" not in err
+    code, out, err = lupin( "persona", "watch", "a1b2c3d4", "everything", "--no-follow" )
+    assert ( code, err ) == ( 0, "" )
+    assert [ row.split( " " )[ 0 ] for row in out.splitlines() ] == [ "23:00:01Z", "21:05:26" ]
 
-    def refuse():
-        """Raises: KernelError, as for a setting that names no zone."""
-        raise KernelError( "internal_error", "app timezone names no zone." )
-    monkeypatch.setattr( "uhw_kernel.watch.read_zone", refuse )
-    code, out, err = lupin( "persona", "watch", "a1b2c3d4", "--no-follow" )
-    assert code == 1 and "names no zone" in err
+
+def test_a_command_that_lacks_a_variable_or_setting_refuses_in_one_line( monkeypatch ):
+    """
+    Verify that a command lacking a variable or setting refuses in one line (row 268).
+
+    It never ends in a traceback.
+
+    Ensures:
+        - a ConfigurationError met by any persona or kernel command prints `lupin: <its words>` on standard error and exits 1
+        - a refusal of several lines is printed on one line
+
+    Raises:
+        - AssertionError when an exception escapes, or the exit code or line differ
+    """
+    from uhw_kernel.__main__ import StartRefused
+    from uhw_kernel.config.configuration_tables import ConfigurationError
+    def refuse( *arguments, **options ):
+        """Raises: ConfigurationError, as for an unset variable."""
+        raise ConfigurationError( "LUPIN_ROOT", "missing: the variable is required" )
+    monkeypatch.setattr( cli, "call_kernel", refuse )
+    for command in ( ( "kernel", "status" ), ( "persona", "list" ), ( "persona", "stop", "a1b2c3d4" ), ( "persona", "watch", "a1b2c3d4" ) ):
+        assert lupin( *command ) == ( 1, "", "lupin: LUPIN_ROOT: missing: the variable is required\n" ), command
+    def refuse_start():
+        """Raises: StartRefused of two lines, as the start's refusal of a launch variable."""
+        raise StartRefused( "LUPIN_ROOT: missing\nSet it where the kernel is launched." )
+    assert lupin( "kernel", "run", kernel_runner=refuse_start ) == ( 1, "", "lupin: LUPIN_ROOT: missing Set it where the kernel is launched.\n" )
 
 
 def test_an_unreachable_kernel_is_exit_3_and_one_that_is_not_ready_too( tmp_path, monkeypatch ):
