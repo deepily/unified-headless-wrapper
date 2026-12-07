@@ -1,0 +1,54 @@
+Row 167, the older lines to a manager · lupin-host-test · the build as last changed at 44dc643 · lupin at 89727f27658 · 72 modules, 33 files of record
+
+1. The four older lines of the control API spec's Section 11, in the spec and in the build
+   'is ready\\.'          control API spec: 3   build: 0
+   'failed to start'      control API spec: 3   build: 0
+   'is retired\\.'        control API spec: 2   build: 0
+   'was not dismissed'    control API spec: 2   build: 0
+
+2. The crash-loop notice and the memento line of the second day, as the kernel lifecycle spec words them
+     specs/2026.11.10-t08-kernel-lifecycle-spec.md:98: - `CrashGuard.record` (3 within 10 minutes by default): when it fires, `crash_looping: true` on the row, `session.crash_looping`, one notice to the ma
+     specs/2026.11.10-t08-kernel-lifecycle-spec.md:144: - Still due at the next day's run (`due_since` on the row older than one cadence): one `dm` block to its manager, once; the human's card when there is
+
+3. The crash guard in the build: who makes it, who calls it, who writes its record
+     __main__.py:127: def build_crash_guard( self ):
+     __main__.py:129: return CrashGuard( self.crash_loop_count, self.crash_loop_minutes )
+   -> lines that make or call the guard: 2
+   -> lines that write `session.crash_looping`: 0
+   -> lines that set `crash_looping` on a row: 0
+
+4. What a crash in a turn sends today
+     session.py:703: self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+   -> the build: 1
+   -> the framework and the specs: 0
+     session.py:703: self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+     session.py:801: self.collab.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
+   -> lines that call the alert's poster: 2
+     session.py:491: await self.start_for_queue()
+     session.py:537: await self.start_for_queue()
+   -> lines that start an engine for what is queued: 2
+
+5. The two settings of the guard in lupin's settings file
+     lupin-app.ini:2974: kernel crash loop count                                         = 3
+     lupin-app.ini:2975: kernel crash loop minutes                                       = 10
+
+6. The reasons a start fails, and where the build sets each
+     registry.py:24: SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
+   voice_persona_unavailable: set on 0 lines of the build
+     persona_host.py:510: if tree[ "status" ] == STATUS_REFUSED: return await self.fail_provision( row, "worktree_refused", tree.get( "reason" ) )
+   worktree_refused: set on 1 lines of the build
+   engine_vetting_failed: set on 0 lines of the build
+
+7. The head of a manager's block and the words in use
+     manager_advice.py:206: return f"[kernel {hhmmss} {level} {word} {persona_id}]\n{body}"
+   13 constants: ALERT=alert, INFO=info, PRESSURE=pressure, COMPACTED=compacted, HIBERNATED=hibernated, UNMERGED=unmerged, HELD=held, KILLED=killed, DEFERRED=deferred, REFUSED=refused, RESPIN=respin, ADVISE=advise, INTERRUPT=interrupt
+
+8. Lines of the record that send the human's card only when there is no manager, or nothing for an operator's spawn
+     specs/2026.11.10-t08-kernel-lifecycle-spec.md:98: - `CrashGuard.record` (3 within 10 minutes by default): when it fires, `crash_looping: true` on the row, `session.crash_looping`, one notice to the ma
+     specs/2026.11.10-t08-kernel-lifecycle-spec.md:144: - Still due at the next day's run (`due_since` on the row older than one cadence): one `dm` block to its manager, once; the human's card when there is
+     specs/2026.11.11-t09-control-api-contract-spec.md:220: - **The outcome reaches the manager as a `kernel` block**, one per child, queued, never interrupting: `[kernel HH:MM:SS] <voice name> (<role>, <person
+   3 lines
+
+9. The dismissal and the memento job in the build
+   -> lines naming `withheld_no_memento`, `retired` as a status, or the memento-due block: 0
+   -> lines that call `build_unmerged_advice`: 0
