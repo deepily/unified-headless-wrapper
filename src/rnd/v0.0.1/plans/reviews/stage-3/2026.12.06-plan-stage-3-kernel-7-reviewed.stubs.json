@@ -776,7 +776,7 @@
                     "item_class": "task",
                     "priority": "P2",
                     "owner_role": "builder",
-                    "acceptance": "Lifecycle-4's first two clauses: session.crashed { in_turn, signal: 9 }, session.resumed { crash }, the crash block, the turn not run again; the block rebuilt after a kernel restart",
+                    "acceptance": "Lifecycle-4's first two clauses: session.crashed { in_turn, signal: 9 }, session.resumed { crash }, the crash block, the turn not run again; the block rebuilt after a kernel restart; row 167 (amendment of 2026-12-07, rulings 2 and 3): a crash in a turn tells the manager and Rick with alert crashed (build_crash_advice through advise_manager), one event one line by choose_crash_word (no crashed line when the memory kill was already told; the crash that fires the guard sends looping only), the card sentence at session.py line 703 withdrawn; a unit test of each case",
                     "depends_on": [
                         "g3",
                         "ph4-k7-test-clone"
