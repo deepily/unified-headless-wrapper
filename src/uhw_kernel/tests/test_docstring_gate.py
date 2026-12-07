@@ -2,6 +2,8 @@
 Gate the package's docstrings through lupin's docstring linter, run as a subprocess.
 
 The kernel never imports lupin, so the linter runs in an interpreter that has its requirements. A missing docstring is counted here with `ast`, because the linter does not report one.
+
+The overrides `LUPIN_ROOT` and `LUPIN_DOCSTRING_PYTHON` come first, and the default checkout and the known virtual environments follow. So a bogus override does not switch the gate off: the fallbacks keep it running. It skips only when no fallback works either.
 """
 import ast
 import json
@@ -14,6 +16,8 @@ import unittest
 PACKAGE            = pathlib.Path( __file__ ).resolve().parent.parent
 DEFAULT_LUPIN_ROOT = "/mnt/lupin-data/lupin"
 LINTER_RELATIVE    = "src/cosa/repo/doc_lint/docstring_lint.py"
+PROBE_SECONDS      = 60
+LINT_SECONDS       = 300
 LINT_SCRIPT        = """
 import json, pathlib, sys
 sys.path.insert( 0, sys.argv[ 1 ] + "/src" )
@@ -66,6 +70,7 @@ def find_linter_interpreter( lupin_root ):
     Ensures:
         - Tries `LUPIN_DOCSTRING_PYTHON`, then each builder checkout's `.venv-lupin`, then `~/.venv-lupin-mcp`.
         - Returns the first interpreter that imports the linter, or None when none does.
+        - An interpreter whose probe runs longer than PROBE_SECONDS is passed over.
 
     Raises:
         - nothing
@@ -75,9 +80,29 @@ def find_linter_interpreter( lupin_root ):
     candidates += [ str( pathlib.Path.home() / ".venv-lupin-mcp/bin/python" ) ]
     for candidate in candidates:
         if not candidate or not pathlib.Path( candidate ).is_file(): continue
-        probe = subprocess.run( [ candidate, "-c", LINT_SCRIPT.split( "for name" )[ 0 ], lupin_root ], capture_output=True, text=True )
+        try:
+            probe = subprocess.run( [ candidate, "-c", LINT_SCRIPT.split( "for name" )[ 0 ], lupin_root ], capture_output=True, text=True, timeout=PROBE_SECONDS )
+        except subprocess.TimeoutExpired:
+            continue
         if probe.returncode == 0: return candidate
     return None
+
+
+def read_linter_commit( lupin_root ):
+    """
+    Read the commit of the lupin checkout that holds the linter.
+
+    Ensures:
+        - Returns the short commit hash, or `unknown` when git cannot say.
+
+    Raises:
+        - nothing
+    """
+    try:
+        run = subprocess.run( [ "git", "-C", lupin_root, "rev-parse", "--short", "HEAD" ], capture_output=True, text=True, timeout=PROBE_SECONDS )
+    except subprocess.TimeoutExpired:
+        return "unknown"
+    return run.stdout.strip() if run.returncode == 0 and run.stdout.strip() else "unknown"
 
 
 def lint_files( interpreter, lupin_root, paths ):
@@ -92,9 +117,12 @@ def lint_files( interpreter, lupin_root, paths ):
         - Returns a list of strings, one `path:line rule message` for each finding.
 
     Raises:
-        - RuntimeError when the subprocess exits with a failure
+        - RuntimeError when the subprocess exits with a failure or runs longer than LINT_SECONDS
     """
-    run = subprocess.run( [ interpreter, "-c", LINT_SCRIPT, lupin_root, *[ str( path ) for path in paths ] ], capture_output=True, text=True )
+    try:
+        run = subprocess.run( [ interpreter, "-c", LINT_SCRIPT, lupin_root, *[ str( path ) for path in paths ] ], capture_output=True, text=True, timeout=LINT_SECONDS )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError( f"the docstring linter ran longer than {LINT_SECONDS} seconds and was stopped: {error}" ) from error
     if run.returncode != 0: raise RuntimeError( f"the docstring linter failed: {run.stderr.strip()}" )
     return [ f"{found[ 'path' ]}:{found[ 'line' ]} {found[ 'rule' ]} {found[ 'message' ]}" for found in map( json.loads, run.stdout.splitlines() ) ]
 
@@ -171,7 +199,8 @@ class TestDocstringGate( unittest.TestCase ):
         """
         paths    = list_package_files()
         problems = find_missing_docstrings( paths ) + lint_files( self.interpreter, self.lupin_root, paths )
-        self.assertEqual( problems, [], "\n" + "\n".join( problems ) )
+        header   = f"linter from lupin {self.lupin_root} at commit {read_linter_commit( self.lupin_root )}, run by {self.interpreter}"
+        self.assertEqual( problems, [], f"\n{header}\n" + "\n".join( problems ) )
 
     def test_the_gate_reports_a_missing_docstring_and_a_dated_docstring( self ):
         """
