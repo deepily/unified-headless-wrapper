@@ -20,6 +20,7 @@ from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.launch import Launch
+from uhw_kernel.manager_advice import build_crash_advice
 from uhw_kernel.session import ( DISPOSITION_DEFERRED, DISPOSITION_QUEUED, DISPOSITION_WRITTEN, PressureSettings, Session,
                                  SessionCollaborators, SessionIdentity, SessionSettings, compute_occupancy, select_pressure_lines )
 from uhw_kernel.session_log import CATALOGUE
@@ -525,6 +526,9 @@ def test_capacity_3_the_engines_end_reads_the_kill_count_at_once_and_a_crash_aft
             await wait_until( lambda: session.process is None and session.state == SessionState.idle )
             assert ended == [ ( launched, False ) ] and asked == [ launched ]          # read before the crash is recorded, for that launch
             assert harness.log.of( "session.crashed" )[ 0 ][ "oom_killed" ] is told
+            crash_lines = [ block for _, block, _ in harness.blocks if " alert crashed " in block ]
+            assert len( crash_lines ) == ( 0 if told else 1 ) and harness.alerts == []           # one event, one line: a told kill sends no `crashed`
+            assert len( [ card for card in harness.cards if card[ "message" ] == build_crash_advice( "Alpha" ).body ] ) == ( 0 if told else 1 )
     run( go() )
 
 
@@ -539,7 +543,7 @@ def test_state_table_the_engine_is_launched_for_the_first_message_when_none_runs
 
     Ensures:
         - The session returns to idle after the engine crashes with exit code 3.
-        - One alert and two spawn events are recorded across the crash and recovery.
+        - One `alert crashed` block and card, no old alert, and two spawn events are recorded across the crash and recovery.
 
     Raises:
         - AssertionError when any session state, log, alert, or delivery check fails.
@@ -549,7 +553,7 @@ def test_state_table_the_engine_is_launched_for_the_first_message_when_none_runs
         Verify session crash recovery and lazy restart on the next message.
 
         Ensures:
-            - The session logs exit code 3, an in-turn crash, and one alert.
+            - The session logs exit code 3 and an in-turn crash, and sends one `alert crashed` block and card, no old alert.
             - Delivering a follow-up message respawns the session and writes the message.
 
         Raises:
@@ -561,7 +565,9 @@ def test_state_table_the_engine_is_launched_for_the_first_message_when_none_runs
         await session.deliver( harness.message( "crash" ) )
         await wait_until( lambda: session.process is None and session.state == SessionState.idle )
         assert harness.log.of( "session.exited" )[ 0 ][ "code" ] == 3 and harness.log.of( "session.crashed" )[ 0 ][ "in_turn" ] is True
-        assert len( harness.alerts ) == 1
+        assert harness.alerts == []                                                             # the old card sentence is withdrawn (row 167)
+        assert harness.blocks == [ ( "m0000001", "[kernel 12:00:00 alert crashed a1b2c3d4]\n" + build_crash_advice( "Alpha" ).body, True ) ]
+        assert harness.cards == [ { "message": build_crash_advice( "Alpha" ).body, "priority": "high", "type": "alert" } ]
         assert await session.deliver( harness.message( "hello" ) ) == DISPOSITION_WRITTEN       # lazy start
         assert len( harness.log.of( "session.spawned" ) ) == 2
         await wait_until( lambda: session.state == SessionState.idle )

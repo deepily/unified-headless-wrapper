@@ -132,7 +132,7 @@ class SessionCollaborators:
     - post_card: (card, *, persona_id, level, word) posting a card via card_poster.CardPoster. Keywords populate advice.undelivered if delivery fails.
     - write_record: (name, fields) writing one record to the kernel log (advice.undelivered).
     - write_row: (fields) updating the persona's registry row.
-    - post_alert: (text) posting an alert naming the persona for a resume mismatch or crash.
+    - post_alert: (text) posting an alert naming the persona for a resume mismatch.
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
@@ -687,7 +687,8 @@ class Session:
 
         Ensures:
             - Records `session.exited` for the process.
-            - When crashed, records `session.crashed`, posts an alert, requeues a crash block, and writes crash fields.
+            - When crashed, records `session.crashed`, sends the `alert crashed` line to the manager and the human unless the crash's
+              memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
             - Clears `in_flight`, `process`, and `open_calls`, then sets state to `SessionState.idle`.
 
         Raises:
@@ -700,7 +701,8 @@ class Session:
             oom_killed = self.collab.is_kill_told is not None and self.collab.is_kill_told( self.process )     # told by the time the crash is recorded
             await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
-            self.collab.post_alert( f"{self.identity.name}'s engine process ended during a turn." )
+            if manager_advice.choose_crash_word( guard_fired=False, kill_told=oom_killed ) == manager_advice.CRASHED:   # the guard is connected at H2
+                self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collab.clock.time()
             interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"

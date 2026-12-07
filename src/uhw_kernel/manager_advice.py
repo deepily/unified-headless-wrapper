@@ -22,6 +22,9 @@ HELD       = "held"
 KILLED     = "killed"
 DEFERRED   = "deferred"                                                      # built by deferred_wake.py
 REFUSED    = "refused"                                                       # a new persona's launch, refused or silent
+LOOPING    = "looping"                                                       # the crash guard fired: no engine starts until a re-spin or a dismissal
+CRASHED    = "crashed"                                                       # an engine ended in the middle of a turn
+OVERDUE    = "overdue"                                                       # a memento still owed at the next day's check
 
 RESPIN    = "respin"
 ADVISE    = "advise"
@@ -186,6 +189,49 @@ def build_silent_launch_advice( name, opening_seconds ):
 def build_kill_advice( name ):
     """Ensures: the line for a persona whose process was killed for memory."""
     return Advice( ALERT, KILLED, f"{name}'s process was killed for memory. Its row is kept, and it restarts at its next message." )
+
+def build_crash_loop_advice( name, crashes, window_minutes ):
+    """
+    Build the line for a persona whose engine keeps crashing.
+
+    The crash-loop notice, in the kernel lifecycle spec's amendment for row 167.
+
+    Requires:
+        - `crashes` and `window_minutes` are `kernel crash loop count` and `kernel crash loop minutes` in force.
+
+    Ensures:
+        - Returns an alert `Advice` with the word `looping`, both numbers counted in the singular for one.
+
+    Raises:
+        - ValueError when either number is below 1.
+    """
+    if crashes < 1 or window_minutes < 1:
+        raise ValueError( "the guard's count and window are at least 1" )
+    return Advice( ALERT, LOOPING, f"{name}'s engine ended in the middle of a turn {build_count( crashes, 'time' )} in {build_count( window_minutes, 'minute' )}. "
+                                   "It is not started again, and its messages are kept. Re-spin it to start it, or dismiss it." )
+
+def build_crash_advice( name ):
+    """Ensures: the alert line, word `crashed`, for one crash in a turn."""
+    return Advice( ALERT, CRASHED, f"{name}'s engine ended in the middle of a turn. Its row is kept, and it starts again at its next message, which repeats the text it was answering." )
+
+def choose_crash_word( guard_fired, kill_told ):
+    """
+    Choose the one line a crash sends: one event, one line.
+
+    Ensures:
+        - Returns `LOOPING` when this crash fired the guard, whatever its cause.
+        - Returns None when the crash's memory kill was already told: the `killed` line stands for it.
+        - Returns `CRASHED` otherwise.
+
+    Raises:
+        - nothing
+    """
+    if guard_fired: return LOOPING
+    return None if kill_told else CRASHED
+
+def build_overdue_memento_advice( name ):
+    """Ensures: the alert line, word `overdue`, for a memento still owed at the next day's check."""
+    return Advice( ALERT, OVERDUE, f"{name} has done work with no memento: it was asked for one a day ago and has not written it. Ask it again." )
 
 def build_manager_block( hhmmss, persona_id, level, word, body ):
     """
