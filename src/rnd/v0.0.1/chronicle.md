@@ -1554,3 +1554,18 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The page, a script, a reference of eight tests, one amendment, the note for the builder.
 
 **Process.** The countdown's new format did its work within minutes of becoming the default: laid out by the order of building, it showed Rick an order the session had been about to break. The row he had left unanswered for a day was answered in fourteen minutes once it had a page; a list of six details in a table cell had not been something he could rule on, and he said so plainly: a little more context makes an informed decision possible.
+
+## 2026-12-07 · Rows 181 and 263, before the Kernel-7 plan is read → three builds checked; nine details confirmed, two changed; the plan corrected
+
+**Asked.** Rick opened the chat with the plan's title and three instructions from the night before: read the builder's three unchecked builds against the code and say what is found; write a page for the nine details the inbound-faults amendment had set without a question; then correct the draft plan from the four rows ruled or confirmed that night, and hand it over to read.
+
+**Read.** The builder's logs of the fourth gate's runs and its entries, one of them still uncommitted in its clone; the clock module, the session log, the watch and the six reads; the start, the reattach plan, the order of a spawn, the delivery of a frame and the card's post; the draft plan, section by section. This repository at `6f9b1d9`, lupin's checkout at `97cb8b055f`.
+
+**Found.** The builder's figures were true and were of a build two pushes old: no test of the test VM had been run since eleven modules changed. The clock and the local-time log were built as ruled; planning's own probes of a local midnight, of the repeated autumn hour and of a new segment over an old UTC name all came out right. One fault: the watch, which now reads Lupin's settings to learn the zone, ends in a traceback from a plain shell. In the details: the build's only test of a living process from its number is whether some process holds the number, where the reattach plan also asks for the three descriptors; the card said the persona could not be woken, for faults that are not a failed wake; and the window in which a killed kernel leaves an engine no row names is the whole launch.
+
+**Ruled.** Nine for nine as recommended, in one message on reading the page. Seven as set. A living engine is one whose process exists and whose three descriptors were handed back; a number alone is never killed. The card names no cause.
+
+**Written.** The page; two scripts and their outputs; the reference module again, twenty-three tests; three amendments and the framework's row; the plan corrected twice, its line numbers carried to the pushed build; the note for the builder; three rows raised.
+
+**Process.** Checking a build against the code, not against its author's entry, found the two things the entry could not have said: that its figures had aged, and that a change made for one ruling had broken a command nobody had run. The script that carried seventy-three line numbers across a rewrite of every docstring did it by matching the lines' text; six pointed into prose that no longer existed and were placed by hand, and one claim the old docstring had made was replaced by a search that proves it. The draft said "nine kinds" where its own table held thirteen; the number was removed, not repeated. Rick ruled nine details in one sentence, ninety-nine minutes after the page was given: a page with the stakes first and the two changes named is something he can rule on without a walk-through.
+
