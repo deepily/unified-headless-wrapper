@@ -1,15 +1,17 @@
 """
-Tests for the watch views, log segment readers, and kernel socket lookup.
+Tests for the watch views, segment readers, socket lookup, and each line's clock.
 
 Covers the conversation, work, and everything views (3, 6, and 7 rows) across a two-segment fixture. Also exercises segment hops, partial lines, newest-first reading, and socket lookup.
 """
 
+import inspect
 import io
 import json
 import socketserver
 import threading
 import itertools
 import time
+import unittest
 
 import pytest
 
@@ -496,10 +498,66 @@ def test_the_watch_reads_no_settings_and_names_no_settings_block():
     Raises:
         - AssertionError when any of them is still there
     """
-    import inspect
     from uhw_kernel import lupin_root
     assert not hasattr( watch, "read_zone" )
     assert not hasattr( lupin_root, "DEFAULT_BLOCK" ) and not hasattr( lupin_root, "DEFAULT_LAUNCH" )
     assert "zone" not in inspect.signature( watch.render ).parameters and "zone" not in inspect.signature( watch.watch ).parameters
     source = inspect.getsource( watch )
     assert "LUPIN_ROOT" not in source and "LUPIN_CONFIG_MGR_CLI_ARGS" not in source and "LAUNCH_VARIABLE" not in source
+
+
+class TheClockOfALine( unittest.TestCase ):
+    """The clock cut from a line's own `timestamp`."""
+
+    def test_a_line_with_an_offset_gives_its_own_local_clock( self ):
+        """
+        Ensures:
+            - a line with an offset shows the hour, minute and second it carries
+        """
+        self.assertEqual( watch.cut_clock( "2026-12-06T21:05:26.123456-05:00" ), "21:05:26" )
+
+    def test_summer_time_and_winter_time_are_each_shown_as_written( self ):
+        """
+        Ensures:
+            - the repeated hour of the autumn change shows as written under either offset
+        """
+        self.assertEqual( watch.cut_clock( "2026-11-01T01:30:00.000000-04:00" ), "01:30:00" )
+        self.assertEqual( watch.cut_clock( "2026-11-01T01:30:00.000000-05:00" ), "01:30:00" )
+
+    def test_a_line_with_no_fraction_is_read_too( self ):
+        """
+        Ensures:
+            - a timestamp without fractional seconds is cut the same way
+        """
+        self.assertEqual( watch.cut_clock( "2026-12-06T21:05:26-05:00" ), "21:05:26" )
+
+    def test_a_line_written_with_z_is_shown_as_written_and_marked( self ):
+        """
+        Ensures:
+            - a `Z` line shows its clock unconverted, followed by `Z`
+        """
+        self.assertEqual( watch.cut_clock( "2026-12-05T23:00:00.000000Z" ), "23:00:00Z" )
+        self.assertTrue( watch.cut_clock( "2026-12-05T23:00:00Z" ).endswith( watch.UTC_MARK ) )
+
+    def test_a_line_from_another_zone_is_not_converted( self ):
+        """
+        Ensures:
+            - a line written in another zone shows its own clock, not the watcher's
+        """
+        self.assertEqual( watch.cut_clock( "2026-12-06T18:05:26.000000-08:00" ), "18:05:26" )
+
+    def test_what_is_no_time_never_raises( self ):
+        """
+        Ensures:
+            - text that is no time gives its characters 11 to 19; no value raises
+        """
+        self.assertEqual( watch.cut_clock( "not a time at all, but long enough" ), "at all, " )
+        for value in ( None, 7, "", "short" ): self.assertIsInstance( watch.cut_clock( value ), str )
+
+    def test_no_clock_and_no_setting_is_read( self ):
+        """
+        Ensures:
+            - `cut_clock`'s code uses no clock or zone and reads no environment or file
+        """
+        source = inspect.getsource( watch.cut_clock )
+        for word in ( "import time", "datetime", "zoneinfo", "environ", "open(" ): self.assertNotIn( word, source.split( '"""', 2 )[ 2 ], word )

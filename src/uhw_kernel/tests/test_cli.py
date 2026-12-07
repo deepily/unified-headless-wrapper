@@ -1,5 +1,5 @@
 """
-Tests for the command line against a live kernel API over a Unix socket.
+Tests for the command line over a Unix socket, and the one-line refusal (row 268).
 """
 import io
 import json
@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import time
+import unittest
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -644,3 +645,33 @@ def test_the_client_header_names_the_command_line_and_its_contract( kernel ):
     code, out, err = lupin( "persona", "send", "ffffffff", "x" )
     refused = [ data for kind, data in kernel.harness.kernel_records if kind == "api.refused" ][ 0 ]
     assert code == 1 and refused[ "actor" ] == { "kind": "operator", "name": "cli", "identity": "declared" } and refused[ "code" ] == "persona_not_found"
+
+
+class ARefusal( unittest.TestCase ):
+    """The one line a command prints when it lacks what it needs."""
+
+    def test_the_line_names_what_is_missing_and_the_code_is_the_refusals( self ):
+        """
+        Verify the line's words and the refusal's exit code.
+
+        Ensures:
+            - the line carries the error's own words after `lupin: `, and the code is the refusal's
+        """
+        line, code = cli.build_refusal_line( KeyError( "LUPIN_ROOT" ) )
+        self.assertEqual( ( line, code ), ( "lupin: 'LUPIN_ROOT'", cli.EXIT_REFUSED ) )
+        self.assertEqual( cli.build_refusal_line( ValueError( "LUPIN_ROOT: missing: the variable is required" ) )[ 0 ], "lupin: LUPIN_ROOT: missing: the variable is required" )
+
+    def test_the_line_is_one_line( self ):
+        """
+        Ensures:
+            - line breaks in the error's words become single spaces
+        """
+        self.assertNotIn( "\n", cli.build_refusal_line( ValueError( "first\nsecond\n  third" ) )[ 0 ] )
+        self.assertEqual( cli.build_refusal_line( ValueError( "first\nsecond" ) )[ 0 ], "lupin: first second" )
+
+    def test_an_error_with_no_words_is_named_by_its_class( self ):
+        """
+        Ensures:
+            - an error with no words is named by its class
+        """
+        self.assertEqual( cli.build_refusal_line( RuntimeError() )[ 0 ], "lupin: RuntimeError" )

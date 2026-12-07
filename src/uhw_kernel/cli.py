@@ -19,10 +19,11 @@ from uhw_kernel import watch
 from uhw_kernel.__main__ import StartEnded
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.control_api import API_VERSION
-from uhw_kernel.watch_clock import EXIT_REFUSED, build_refusal_line
 
 BUILD            = "0.0.1"
+PROGRAM          = "lupin"
 EXIT_DONE        = 0
+EXIT_REFUSED     = 1                    # the command line's code for a refusal, a kernel's or a missing variable's (row 268)
 EXIT_USAGE       = 2
 EXIT_UNREACHABLE = 3
 VIEWS            = ( "conversation", "work", "everything" )
@@ -42,6 +43,24 @@ class UsageError( Exception ):
 
 class Unreachable( Exception ):
     """The kernel cannot be reached or is not ready; `message` is what the operator reads."""
+
+
+def build_refusal_line( error ):
+    """
+    Return the line printed on standard error when a command lacks something it needs.
+
+    Requires:
+        - error is the exception that named what is missing
+
+    Ensures:
+        - returns ( line, exit code ): `lupin: <the error's own words>` on one line, and the refusal's code
+        - an error with no words is named by its class, so the line is never empty after the colon
+
+    Raises:
+        - nothing
+    """
+    words = " ".join( str( error ).split() )
+    return f"{PROGRAM}: {words or type( error ).__name__}", EXIT_REFUSED
 
 
 def get_socket_path():

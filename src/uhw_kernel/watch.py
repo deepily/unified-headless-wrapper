@@ -7,15 +7,39 @@ Requires no credential and uses no terminal library.
 import http.client
 import json
 import os
+import re
 import socket
 import sys
 import time
 from pathlib import Path
 
 from uhw_kernel.log.mapper import map_record, is_visible
-from uhw_kernel.watch_clock import cut_clock
 
-COLOUR = { "info": "\033[2m", "notice": "\033[33m", "alert": "\033[1;31m" }
+COLOUR      = { "info": "\033[2m", "notice": "\033[33m", "alert": "\033[1;31m" }
+CLOCK_SHAPE = re.compile( r"^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$" )
+UTC_MARK    = "Z"                     # after the clock of a line written before 2026-12-06, so nobody takes it for local time
+
+
+def cut_clock( timestamp ):
+    """
+    Return the clock the watch prints for one line of a log (row 268).
+
+    Requires:
+        - timestamp is the line's `timestamp` (the mapper's `ts`), as the log holds it
+
+    Ensures:
+        - a line written with an offset (every line since the log spec's local-time ruling) gives its own hour, minute
+          and second: the local time the kernel wrote, whatever zone the watcher's shell is in
+        - a line written with `Z` (before that ruling) gives its clock as written, followed by `Z`: it is not converted
+        - anything else gives the eleventh to the nineteenth characters of its text, as the watch did before
+        - reads no clock, setting, file or environment
+
+    Raises:
+        - nothing
+    """
+    found = CLOCK_SHAPE.match( timestamp ) if isinstance( timestamp, str ) else None
+    if found is None: return str( timestamp )[ 11:19 ]
+    return found.group( 1 ) + ( UTC_MARK if found.group( 2 ) == "Z" else "" )
 
 
 class UnixConnection( http.client.HTTPConnection ):
