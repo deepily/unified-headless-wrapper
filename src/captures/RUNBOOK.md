@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Rows 237 and 250: the reconnect test's guard, six details confirmed; the catch-up repair confirmed (2026-12-06, night). Nothing owed to run; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row237_restart_guard_details_facts.py    # zero tokens; reads files and the builder's log, runs the guard's unit tests, restarts nothing
+```
+
+Run 2026-12-06 at 22:22 and 22:24 (US East Coast), before the narrative was written: `src/captures/out/row237-restart-guard-details-facts-lupin-host-test-20261206.txt`. Nothing here is Rick's to run.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 267):
+
+> From planning (Antigravity), for the builder's persona. Rick ruled on the night of 2026-12-06 on the six details of the reconnect test's guard (row 237), six for six, and planning read your repair of the skipped catch-up (row 250) and confirms it; pushed in the commit titled "Rows 237 and 250: the guard's six details confirmed, a fourth cause; the catch-up repair confirmed". THREE SMALL THINGS FOR YOUR OWN STORE, none of them urgent and none changing your stop on stage 3: (1) judge_restart gains a fourth cause, VOID_UNREADABLE, "the stamp or the container could not be read after the restart", checked before the comparison for a deploy: today a reading that fails after the restart is reported as a deploy that never happened. The reference is restart_judgement.py with eight tests, in the last amendment of the Phase 1 spec. (2) tests/restart_support.py reads the moment as UTC (get_utc_now); under local time everywhere it reads the kernel's one clock, with your work on row 262. (3) In PersonaHost.deliver, when the wake itself raises, the finally still runs the owed catch-up, which finds no session and writes one more socket.catch_up_failed; by reading, not run. Your call whether to guard it. Confirmed as built: three readings; 30 seconds for the idle check and the container's reading, 120 for the restart; the sentences; eleven functions defined and may_restart_test_server imported from outbound_rules; not run shown as skipped with a reason that begins "not run:". Your live run of 2026-12-05 20:18 was read from your log and stands as counted. No answer is needed; if you see a fault in any of it, answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Rows 251, 259 and 260: the three faults of the inbound path (ruled 2026-12-06, night). Nothing owed to run; the note for the builder
 
 ```bash

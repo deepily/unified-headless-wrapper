@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**26 of 123 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-06, night, after rows 251, 259 and 260: **the three faults of the inbound path are ruled, nine decisions for nine as recommended.** A start settles every row a killed kernel left in a state of passage, before the reattach plan (`provisioning` closed as a failed spawn, `dismissing` closed as dismissed, `respinning` left `idle`).
+**25 of 124 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-06, night, after rows 237 and 250: **no row stands before Kernel-4 on the countdown.** Rick confirmed the six details of the reconnect test's guard, with a fourth cause for a reading that fails after the restart; planning read the builder's repair of the skipped catch-up and confirms it. **The gate itself is not yet checked by planning:** the builder's figures for Kernel-4 on the test VM (31 passed, 1 skipped, 1 expected failure).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -50,7 +50,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 | 5 | the tool gate and its shim | Kernel-6 |
 | 6 | interrupt and resume on the real engine | Kernel-5 and Kernel-8 |
 
-#### Owed to the builder now (15 of 31 left)
+#### Owed to the builder now (16 of 32 left)
 
 - [ ] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
@@ -60,6 +60,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 261** · a session, then the builder · send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included
 - [ ] **Row 262** · the builder, then a session · the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning
 - [x] **Row 266** · a session, then the builder · send the builder the note that tells it what was ruled on the three faults of the inbound path (nothing asked of it now; built with the Kernel-7 stage), over the bridge after the push
+- [ ] **Row 267** · a session, then the builder · send the builder the note that tells it what was confirmed on the reconnect test's guard and on its catch-up repair, with three small things for its own store, over the bridge after the push
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
 - [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
@@ -153,7 +154,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4, fourth to be built (2 of 24 left)**
+**Before Kernel-4, fourth to be built (0 of 24 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -163,7 +164,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 233** · lupin's implementer, then Rick (a deploy) · `kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**
 - [x] **Row 234** · Rick · confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)
 - [x] **Row 235** · Rick · confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)
-- [ ] **Row 237** · Rick · confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)
+- [x] **Row 237** · Rick · confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)
 - [x] **Row 238** · a session, then the builder · send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed
 - [x] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
 - [x] **Row 240** · Rick · look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)
@@ -173,7 +174,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 247** · a session, then the builder · send the builder the note that tells it what was ruled on a direct message to a kernel persona, over the bridge after the push
 - [x] **Row 248** · Rick · confirm the four details the row 241 amendment set without a click (the test's name; how an identifier and a name are matched; no ten-minute rule for a roster row)
 - [x] **Row 249** · a session, then Rick · rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then
-- [ ] **Row 250** · a session · read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick
+- [x] **Row 250** · a session · read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick
 - [x] **Row 251** · a session, then Rick · say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake
 - [x] **Row 252** · a session, then the builder · send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push
 - [x] **Row 253** · Rick · confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)

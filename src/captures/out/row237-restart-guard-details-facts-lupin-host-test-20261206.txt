@@ -1,0 +1,53 @@
+row 237 · the details of the reconnect test's guard · 2026-12-06 22:23 EST · lupin-host-test · this repository a4d459f
+
+== The amendment's own line
+   1. Three readings, not two: before, when the restart command returns, and at the end. 2. A stamp or a container reading that fails holds the test back (`HOLD_UNREADABLE`). 3. The idle check is given 30 seconds; a check that cannot be run counts as unknown. 4. The sentences of the five holds and the three causes of a run not counted. 5. The names: `restart_guard.py` and its twelve functions. 6. How the test runner shows "not run" is the builder's to choose and to list in `BUILD.md`; the stop's clause is not met by it.
+
+== Detail 1: three readings
+-- the test takes them at test_reconnect_testvm.py lines [70, 73] and from the guard's last asking (line [61]); judged at line [74]
+-- the third is taken after the wait for the second `socket.connected` (line [72]), whether or not it was seen
+
+== Detail 2: an unreadable stamp or container
+-- before the restart: restart_guard.py line [165]
+-- after the restart, a reading that fails gives None for each field (restart_support.py lines [50, 54, 63]); judge_restart compares them first for a deploy: restart_guard.py lines [212, 213]
+-- tried here, a good restart and then the third reading unreadable -> (False, 'a deploy landed during the test')
+-- tried here, the second reading unreadable and the third good -> (False, 'a deploy landed during the test')
+
+== Detail 3: the idle check's 30 seconds
+-- IDLE_CHECK_TIMEOUT_SECONDS = 30 (restart_guard.py); a check that cannot be run returns None (restart_support.py line [31]), and any code but 0 or 1 is `the queue could not be read` (restart_guard.py line [164])
+-- the same 30 seconds is the limit of `docker inspect` (restart_support.py line [24]); `docker restart` is given 120 (line [142]), a figure no ruling names
+
+== Detail 4: the sentences
+-- constants in the reference 16, in the build 16, differing 0
+     HOLD_QUEUE_BUSY        "someone else has a job in flight"
+     HOLD_QUEUE_UNKNOWN     "the queue could not be read"
+     HOLD_DEPLOY_TO_COME    "a deploy has moved the code and the server is still to be replaced"
+     HOLD_DEPLOY_SETTLING   "the server was started too recently and a deploy may still be checking it"
+     HOLD_UNREADABLE        "the stamp or the container could not be read"
+     VOID_DEPLOY            "a deploy landed during the test"
+     VOID_NO_RESTART        "the test's restart did not take"
+     VOID_OTHER_RESTART     "someone else restarted the server during the test"
+
+== Detail 5: the names
+-- functions in the reference 12, defined in the built module 11; in the reference only: ['may_restart_test_server']; in the build only: []
+-- the built module imports it instead: line [19]
+-- functions whose arguments differ from the reference's: ['parse_instant', 'parse_container_reading', 'parse_stamp']
+-- the support module's clock: restart_support.py lines [152]: return datetime.datetime.now( datetime.timezone.utc )
+
+== Detail 6: how the runner shows `not run`
+     test_reconnect_testvm.py:10: run, with the guard's sentences (`pytest.skip( "not run: …" )`: row 219, point 5), never as passed. A run not run is run again once by the manager (ro
+     test_reconnect_testvm.py:63: if not clear: pytest.skip( f"not run: no clear answer in {waited} seconds: " + "; ".join( holds ) )
+     test_reconnect_testvm.py:78: if not counted: pytest.skip( f"not run: {cause}" )
+-- a `docker restart` that does not end with 0 is a failed test, not a run not run: line [69]
+
+== The tests
+-- tests in the reference: 25; in the build: test_restart_guard.py 25, test_restart_support.py 16
+-- run here, on this checkout's copy, with the builder's environment: 41 passed in 0.62s
+
+== The one live run (the builder's log, read here)
+     before         at 20:18:56  idle check 0  created 20:04:54  started 20:04:55  stamped 20:03:34
+     after_restart  at 20:18:56  idle check 2  created 20:04:54  started 20:18:56  stamped 20:03:34
+     at_end         at 20:19:14  idle check 0  created 20:04:54  started 20:18:56  stamped 20:03:34
+     commanded 20:18:56; counted True; cause None; waited 0 seconds
+     the container was 841 seconds old at the asking (the settling time is 300)
+     1 passed in 25.84s

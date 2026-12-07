@@ -1540,3 +1540,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The page; the script; a reference module of seventeen tests; an amendment to the Phase 1 spec and five short ones; two new tests with Kernel-7; a dated note beside the untrue sentence of the earlier page; four new rows, one of them his confirmation of nine details.
 
 **Process.** The question that mattered was his, not the page's: a decision about a method cannot be put to someone who has not been told what the method does, and the page had named it as if it were known. The name he refused had stood in the build and in one spec line unremarked. The recommendation on the capacity check came from reading what the budget counts rather than from the row's own wording, which asked where the check should stand and assumed it should stand somewhere now. One label was written from memory (the inbox envelope's decision number) and was wrong; it was caught on the check before the close, and is the reason labels are read, not recalled.
+
+## 2026-12-06 · Rows 237 and 250, the last two rows before the fourth gate → the guard's six details confirmed, with a fourth cause; the catch-up repair confirmed
+
+**Asked.** Rick, shown the countdown by build phase, saw two rows still standing under the fourth gate while the session proposed to go on to the fifth, and asked whether closing them first was not the proper order. It was. One was his own confirmation, named for closing the day before and never answered; the other was planning's reading of a repair. He asked for a page for the first and for the second to be read meanwhile.
+
+**Read.** The amendment that set the six details and its reference module; the guard as built, its support code and its test; the builder's log of the guard's one live run; the repair's change and the code as it stands.
+
+**Found.** The build matched the ruling almost to the letter: the same sixteen constants, the same sentences, three readings. Two things did not. The detail said twelve functions and the module defines eleven, importing the twelfth from the one place the rule already lived. And a reading that fails after the restart, which the detail did not cover, was reported as a deploy that never happened. The repair was sound.
+
+**Ruled.** Six for six as recommended, in one message; the fourth cause added.
+
+**Written.** The page, a script, a reference of eight tests, one amendment, the note for the builder.
+
+**Process.** The countdown's new format did its work within minutes of becoming the default: laid out by the order of building, it showed Rick an order the session had been about to break. The row he had left unanswered for a day was answered in fourteen minutes once it had a page; a list of six details in a table cell had not been something he could rule on, and he said so plainly: a little more context makes an informed decision possible.
