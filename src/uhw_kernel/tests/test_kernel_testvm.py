@@ -2,7 +2,8 @@
 Test-VM integration tests for the real kernel driven through the command line.
 
 Tests are marked `testvm`, deselected by default (`-m "not testvm"`), and require `agy` signed in with port 8000 serving.
-Each test starts `lupin kernel run` with lupin's real settings and fails rather than skips if the environment is not deployed.
+Each test starts `lupin kernel run` on a local clone of lupin's checkout, with copies of lupin's real settings (open decision 12).
+Each test fails rather than skips if the environment is not deployed.
 The kernel runs in `~/.lupin/kernel` and refuses to start if another kernel already answers on the socket.
 Nothing writes under lupin's checkout, and no GPU is touched.
 """
@@ -21,7 +22,8 @@ import yaml
 
 from uhw_kernel import cli
 from uhw_kernel.engines import jetski_family as adapter
-from uhw_kernel.tests.test_testvm import REAL_ENVIRONMENT, start_on_the_real_files
+from uhw_kernel.tests.lupin_clone import build_clone_environment, clone_lupin_checkout, require_checkout_unchanged
+from uhw_kernel.tests.test_testvm import start_on_the_real_files
 
 pytestmark = pytest.mark.testvm
 
@@ -59,25 +61,46 @@ def read_records( log_directory ):
 
 
 @pytest.fixture
-def kernel():
+def kernel( tmp_path ):
     """
-    Start a local kernel subprocess for the test and stop it on teardown.
+    Start a kernel subprocess on a clone of lupin's checkout and stop it on teardown.
 
     Requires:
         - no kernel is already answering on the socket
 
     Ensures:
+        - starts the kernel with `LUPIN_ROOT` naming a local clone of lupin's checkout under tmp_path, holding copies of lupin's
+          settings and splainer, so its personas' trees and documents land in the test's folder (open decision 12, ruled a)
         - yields the running `lupin kernel run` process once `lupin kernel status` answers
         - stops the process with SIGTERM on teardown, killing it if it does not exit within 30 seconds
+        - at teardown, asserts that lupin's checkout has the status and worktrees it had at the start
 
     Raises:
-        - AssertionError when a kernel already answers on the socket
+        - AssertionError when a kernel already answers on the socket, or when lupin's checkout changed during the test
         - pytest.outcomes.Failed when the process exits early or does not answer in time
     """
     start_on_the_real_files()
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
+    with require_checkout_unchanged():
+        yield from run_kernel_on_clone( clone_lupin_checkout( tmp_path ) )
+
+
+def run_kernel_on_clone( clone ):
+    """
+    Start `lupin kernel run` on the clone, yield its process, and stop it.
+
+    Requires:
+        - clone is the path `clone_lupin_checkout` returned; no kernel answers on the socket.
+
+    Ensures:
+        - yields the running process once `lupin kernel status` answers
+        - stops the process with SIGTERM when resumed, killing it if it does not exit within 30 seconds
+
+    Raises:
+        - pytest.outcomes.Failed when the process exits early or does not answer in time
+    """
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment.update( REAL_ENVIRONMENT, PYTHONPATH=SOURCE_ROOT )
+    environment.update( build_clone_environment( clone ), PYTHONPATH=SOURCE_ROOT )
     process  = subprocess.Popen( [ sys.executable, "-c", "import sys; from uhw_kernel.cli import main; sys.exit( main( [ 'kernel', 'run' ] ) )" ],
                                  env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True )
     deadline = time.monotonic() + START_SECONDS

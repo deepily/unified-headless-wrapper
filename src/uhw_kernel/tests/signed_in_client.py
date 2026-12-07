@@ -27,7 +27,8 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.outbound_rules import decide_rerun
-from uhw_kernel.tests.start_support import ACCOUNT_VARIABLES, LAUNCH_VALUE, LUPIN_CHECKOUT, add_missing_settings, read_real_settings, replace_setting
+from uhw_kernel.tests.lupin_clone import SETTINGS_FILES, clone_lupin_checkout, require_checkout_unchanged
+from uhw_kernel.tests.start_support import ACCOUNT_VARIABLES, LAUNCH_VALUE, add_missing_settings, replace_setting
 from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, run_command
 
 TEST_SERVER_URL       = "http://localhost:8000"         # the destructive-test server; port 7999 is never reached from here
@@ -553,25 +554,23 @@ def build_test_account_root( work, email, edits=None ):
 
     Ensures:
         - Returns a dict with keys `environment`, `root`, `settings_path`, and `owner_file`.
-        - Creates a Lupin root under work with copies of both settings files and `io/tmp` and `io/write-ups`.
+        - Makes the Lupin root a local clone of lupin's checkout under work (`clone_lupin_checkout`), with copies of both settings
+          files, `io/tmp`, `io/write-ups`, and `kernel fleet worktree root` naming `<work>/trees`.
         - Writes email to a mode 0600 owner file and points `kernel lupin owner file` to it.
         - Keeps `kernel lupin url` on port 8000 and `kernel lupin key file` on the real key.
         - Applies edits after setting the URL, key file, and owner file.
-        - Reads the host's owner file and Lupin's checkout without modifying them.
+        - Reads the host's owner file and Lupin's checkout without writing under either.
         - `environment` holds `LUPIN_ROOT` and `LUPIN_CONFIG_MGR_CLI_ARGS` for a kernel started on the copy.
 
     Raises:
         - nothing
     """
     work, edits = Path( work ), edits or {}
-    root        = work / "lupin"
-    ( root / "src/conf" ).mkdir( parents=True )
-    ( root / "io/tmp" ).mkdir( parents=True )
-    ( root / "io/write-ups" ).mkdir()
-    owner_file = work / "kernel-owner-address"
+    root        = clone_lupin_checkout( work )                       # open decision 12, ruled a: a clone, never the deployed tree
+    owner_file  = work / "kernel-owner-address"
     owner_file.write_text( email + "\n" )
     os.chmod( owner_file, 0o600 )
-    ini, splainer = add_missing_settings( *read_real_settings() )
+    ini, splainer = add_missing_settings( *( ( root / relative ).read_text( encoding="utf-8" ) for relative in SETTINGS_FILES ) )
     settings      = { "kernel lupin url": TEST_SERVER_URL, "kernel lupin key file": REAL_KEY_FILE, "kernel lupin owner file": str( owner_file ), **edits }
     for name, value in settings.items():
         ini = replace_setting( ini, name, value )
@@ -593,19 +592,17 @@ SOCKET_VARIABLE      = "LUPIN_KERNEL_SOCKET"
 # The kernel's own start, with one tap: each frame handed to the engine adapter's `parse_frame` (its only caller is the session's
 # `handle_frame`) is appended to a file first, as the fakes' test of the same clause records it in process (`test_watch_turn.py`).
 # The tap reads; it changes no frame and no event.
-# One more test-only change: the persona host cuts each persona's worktree from lupin's checkout (`sys.argv[ 2 ]`), as it does for
-# the earlier test VM tests whose kernel runs with `LUPIN_ROOT` on that checkout, and not from the copy's root, which is no git
-# checkout (seat 3's report, fault 1). The copy still holds the settings and the documents. No `git init` is run anywhere.
-# And the kernel's own folder (socket, registry, personas, its log) is `<sys.argv[ 3 ]>/.lupin/kernel`, a home of the test's own,
+# The persona host cuts each persona's worktree from its default main checkout, `LUPIN_ROOT`, which is the test's own clone of
+# lupin's checkout (open decision 12, ruled a; `lupin_clone.py`), so nothing is written under the deployed tree.
+# And the kernel's own folder (socket, registry, personas, its log) is `<sys.argv[ 2 ]>/.lupin/kernel`, a home of the test's own,
 # never the host's `~/.lupin/kernel` (seat 2's review of e611966, finding 3). Everything else the start reads under the home (the
 # credential files, the engine's sign-in, the key) stays the host's.
 KERNEL_LAUNCH = """
 import json, sys
-from pathlib import Path
 from uhw_kernel.engines import jetski_family as adapter
-from uhw_kernel import persona_host, kernel_service
+from uhw_kernel import kernel_service
 from uhw_kernel import __main__ as start
-kernel_home, find_directory, write_started = sys.argv[ 3 ], kernel_service.get_kernel_directory, start.write_started
+kernel_home, find_directory, write_started = sys.argv[ 2 ], kernel_service.get_kernel_directory, start.write_started
 kernel_service.get_kernel_directory = lambda home: find_directory( kernel_home )
 async def write_started_in_kernel_home( state, home, *arguments, **keywords ):
     return await write_started( state, kernel_home, *arguments, **keywords )
@@ -615,11 +612,6 @@ def parse_frame( frame ):
     tap.write( json.dumps( frame ) + "\\n" )
     return original( frame )
 adapter.parse_frame = parse_frame
-checkout, build_host = Path( sys.argv[ 2 ] ), persona_host.PersonaHost.__init__
-def build_host_on_checkout( self, *arguments, **keywords ):
-    if keywords.get( "find_main_checkout" ) is None: keywords[ "find_main_checkout" ] = lambda project: checkout
-    build_host( self, *arguments, **keywords )
-persona_host.PersonaHost.__init__ = build_host_on_checkout
 from uhw_kernel.cli import main
 sys.exit( main( [ "kernel", "run" ] ) )
 """
@@ -660,9 +652,10 @@ def run_test_account_kernel( work, edits=None ):
         - Fails if a kernel already answers on that socket.
         - Yields `process`, `root`, `email`, `password`, `environment`, `output`, `frames_read`, and `kernel_directory` once `lupin kernel status` answers.
         - Stops the kernel with SIGTERM on exit, kills it after `KERNEL_STOP_SECONDS`, restores `LUPIN_KERNEL_SOCKET`, and removes the kernel home.
+        - On an exit without an exception, asserts that lupin's checkout has the status and worktrees it had before the kernel started.
 
     Raises:
-        - nothing
+        - AssertionError when lupin's checkout changed while the kernel ran.
     """
     email, password = read_test_account()
     wait_for_health()
@@ -673,7 +666,7 @@ def run_test_account_kernel( work, edits=None ):
     held_socket      = os.environ.get( SOCKET_VARIABLE )
     os.environ[ SOCKET_VARIABLE ] = str( kernel_directory / "kernel.sock" )
     try:
-        with start_kernel( work, built, kernel_home ) as kernel:
+        with require_checkout_unchanged(), start_kernel( work, built, kernel_home ) as kernel:
             yield { **kernel, "email": email, "password": password, "kernel_directory": kernel_directory }
     finally:
         if held_socket is None: os.environ.pop( SOCKET_VARIABLE, None )
@@ -705,7 +698,7 @@ def start_kernel( work, built, kernel_home ):
     environment[ SOCKET_VARIABLE ] = os.environ[ SOCKET_VARIABLE ]
     output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
-    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), LUPIN_CHECKOUT, kernel_home ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
+    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), kernel_home ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
     deadline = time.monotonic() + KERNEL_START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
         if process.poll() is not None:

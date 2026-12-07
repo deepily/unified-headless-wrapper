@@ -22,6 +22,7 @@ from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.kernel_settings import SETTINGS
 from uhw_kernel.kernel_clock import get_now, read_seconds
 from uhw_kernel.card_post import LUPIN_OWNER_FILE
+from uhw_kernel.tests.lupin_clone import build_clone_environment, clone_lupin_checkout, describe_state_change, read_checkout_state
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_configuration_manager import build_manager, read_pairs
 from uhw_kernel.tests.test_kernel_testvm import KERNEL_HOME, kernel, read_envelopes, run_command   # noqa: F401 (kernel is a fixture)
@@ -169,11 +170,13 @@ def test_contract_5_a_real_scope_calling_an_operator_only_route_with_no_headers_
     assert status == 200 and body[ "kind" ] == "operator" and body[ "identity" ] == "declared", body
 
 
-def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_started_with_its_settings_block():
+def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_started_with_its_settings_block( tmp_path ):
     """
     Verify the installed unit starts a kernel that logs its settings block.
 
-    Installs the unit rendered by `install-lupin-kernel.sh` for `Lupin: Testing`. Checks that `kernel.started` records `settings_block` as `Lupin: Testing`.
+    Installs the unit rendered by `install-lupin-kernel.sh` for `Lupin: Testing`.
+    The installer runs with `LUPIN_ROOT` naming a local clone of lupin's checkout under tmp_path (open decision 12).
+    Checks that `kernel.started` records `settings_block` as `Lupin: Testing`.
 
     Requires:
         - No `lupin-kernel.service` is installed or loaded in the user manager.
@@ -181,7 +184,7 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
 
     Ensures:
         - The unit is installed, started, stopped, and removed.
-        - The user manager is reloaded, leaving the host as it was.
+        - The user manager is reloaded, leaving the host as it was, and lupin's checkout has the status and worktrees it had.
 
     Raises:
         - AssertionError when a precondition, startup, or cleanup check fails.
@@ -193,7 +196,8 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
 
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment[ "LUPIN_ROOT" ] = LUPIN_CHECKOUT
+    environment[ "LUPIN_ROOT" ] = build_clone_environment( clone_lupin_checkout( tmp_path ) )[ "LUPIN_ROOT" ]
+    checkout_before = read_checkout_state( LUPIN_CHECKOUT )
     try:
         installed = subprocess.run( [ "bash", str( INSTALLER ), "Lupin: Testing", sys.executable ], capture_output=True, text=True, env=environment, timeout=60 )
         assert installed.returncode == 0, installed.stderr
@@ -211,6 +215,8 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
         run_user_systemctl( "reset-failed", UNIT_NAME, check=False )
     assert not UNIT_FILE.exists()
     assert run_user_systemctl( "show", UNIT_NAME, "-p", "LoadState", "--value", check=False ).stdout.strip() == "not-found"
+    change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
+    assert not change, f"the run changed {LUPIN_CHECKOUT}:\n{change}"
 
 
 def test_card_1_with_the_owner_file_as_it_stands_the_kernel_starts( kernel ):
