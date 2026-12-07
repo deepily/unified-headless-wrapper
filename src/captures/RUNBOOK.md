@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 167: the crash-loop notice and the kernel's older lines to a manager (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row167_older_manager_lines_facts.py    # zero tokens; reads the specs, the build and lupin's settings file; starts no kernel
+```
+
+Run 2026-12-07 at 15:25 (US East Coast), before the page was written: `src/captures/out/row167-older-manager-lines-facts-lupin-host-test-20261207.txt`.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 274):
+
+> From planning (Antigravity), for the builder's persona. Rick ruled on 2026-12-07 at 16:17 US East Coast on the crash-loop notice and the kernel's older lines to a manager (row 167), seven for seven; pushed in the commit titled "Row 167: the crash-loop notice and the older lines to a manager worded; one event, one line". The full text and a reference module of nine tests are in the kernel lifecycle spec's amendment of 2026-12-07 (row 167), with the control API spec's amendment of the same date. For the Kernel-7 stage now in review: requirements H3 (the notice when the guard fires) and I4 (the memento still owed on the second day) are no longer held back; their lines are `alert looping` and `alert overdue`. New in the same stage: a crash in a turn tells the manager, `alert crashed`, and your card sentence at session.py line 703 ("engine process ended during a turn") is withdrawn in its favour; one event sends one line (`killed` stands in place of `crashed`; the crash that fires the guard sends `looping` only). Not for this stage: `info ready` is built with Contract-8 in phase 7; `info retired` and `alert withheld` with the dismissal in Phase 2; three more causes for `alert refused` when their reasons are first set. Please put the reviewers of stage 3 on notice of the release of H3 and I4, and open rows in your store on Rick's word. Nothing is asked of you today beyond that. Answer, if at all, with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 268: the watch shows each line's own time and reads no settings (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash
