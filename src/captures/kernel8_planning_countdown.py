@@ -176,6 +176,7 @@ STAGES = [
         ( 273, 'Rick', "confirm the details the amendment for row 167 set without a click (six new words for a manager's lines, the builders' names, the guard's notice sent even after a memory kill was told)" ),
         ( 274, 'a session, then the builder', 'send the builder the note on row 167: the crash-loop notice and the memento line are worded, and the two requirements the Kernel-7 plan held back are released' ),
         ( 276, 'a session', "carry row 167's rulings into the Kernel-7 plan when it is revised after its review" ),
+        ( 277, 'a session, then Rick', "read the cascaded review of the Kernel-7 plan and put to Rick what it leaves unruled (the builder's count: fourteen open decisions, seven sub-questions, sixteen details)" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),
