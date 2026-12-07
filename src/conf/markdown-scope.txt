@@ -1,0 +1,2 @@
+warn src/uhw_kernel/BUILD.md
+record src/uhw_kernel/docs/
