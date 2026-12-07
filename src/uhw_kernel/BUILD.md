@@ -2,6 +2,23 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 15:45 · Row 271 built: the watch shows each line's own time and reads no settings; every command refuses in one line (no gate named)
+
+Rick's ruling on row 268 (the console spec's amendment of 2026-12-07, `watch_clock.py`). Built by a builder seat (Mr. Radio) at `ae6d41b`, merged at `9b9986c`; the test VM's Console-2 test fixed by María at `9b12a96`. Report: `.scratch/row271/report.md`.
+
+| Ruling | Built |
+|---|---|
+| 1. The watch prints each line's own time and reads no settings | `watch.render( block, colour )` and `watch.watch( directory, view, follow, out )` lose their zone; the clock is `watch_clock.cut_clock` of the line's own timestamp; a `Z` line is shown as written with `Z`. `watch.read_zone`, `lupin_root.DEFAULT_BLOCK` and `lupin_root.DEFAULT_LAUNCH` are removed (so `d204feb`'s default and its tests are gone) |
+| 2. A command that lacks something it needs refuses in one line | `cli.main` catches `ConfigurationError` and `StartEnded` and prints `watch_clock.build_refusal_line`'s line, exit 1, for every command; `44dc643`'s watch-only catch is folded into it. A stray `KeyError` is not caught: in `cli.py` it means a malformed kernel answer |
+| The reference | `watch_clock.py` and its ten tests copied as its own module (the brief's choice; the reference says the rules may live with their neighbours). No name renamed |
+
+**Tests.** Unit tier at `9b9986c`, on a clean archive: **1552 passed**, 34 deselected; the four new tests fail on the old code. **Test VM at `9b9986c`, all but the restart test:** 1 failed (Console-2: its test VM test still passed a zone to `watch()`, `TypeError`; the unit tier never loads test VM files), log `io/tmp/maria-testvm-regression-9b9986c.log`. **Test VM at `9b12a96`, all but the restart test** (log `io/tmp/maria-testvm-regression-9b12a96.log`, 6 min 56 s): **31 passed, 1 skipped, 1 xfailed**, no failure.
+
+### Owed to planning
+1. **`build_refusal_line` lives in `watch_clock.py`**, a module named for the watch's clock, and is now the refusal of every command. The stage 3 review's reviewers have raised the name; whether it moves to `cli.py` is planning's to rule.
+
+**New:** `watch_clock.py` (`cut_clock`, `build_refusal_line`, `CLOCK_SHAPE`, `UTC_MARK`, `EXIT_REFUSED`, `PROGRAM`), `tests/test_watch_clock.py`. **Removed:** `watch.read_zone`, `lupin_root.DEFAULT_BLOCK`, `lupin_root.DEFAULT_LAUNCH`. **Renamed** (old → new): `watch.render( block, colour, zone )` → `watch.render( block, colour )`; `watch.watch( directory, zone, view, … )` → `watch.watch( directory, view, … )`. **Rows finished:** 271. **Gates.** None.
+
 ## 2026-12-07 13:10 · The two test VM failures of 6e4d4e5 fixed (row `cb7e2a27`); the test VM green again at `d204feb` (no gate named)
 
 | Failure | Fix |
