@@ -12,6 +12,8 @@ import json
 import time
 from pathlib import Path
 
+from zoneinfo import ZoneInfo
+
 import pytest
 
 from uhw_kernel.engines import jetski_family as adapter
@@ -23,6 +25,7 @@ from uhw_kernel.watch import watch
 
 pytestmark = pytest.mark.testvm
 
+KERNEL_ZONE = "America/New_York"                   # the test VM's `app timezone`
 ASKED_WORDS = "Reply with exactly these four words, Console two watch ready, and do nothing else."
 
 
@@ -122,7 +125,7 @@ def test_console_2_the_watch_during_a_real_turn_prints_the_user_envelope_and_the
         assert_no_tool_was_called( turn )
         said = read_result_text( turn )
         out  = io.StringIO()
-        watch( log_directory, view="conversation", follow=False, out=out )
+        watch( log_directory, ZoneInfo( KERNEL_ZONE ), view="conversation", follow=False, out=out )
         rows = out.getvalue().splitlines()
         user_rows = [ index for index, line in enumerate( rows[ :-1 ] ) if " you: " in line and rows[ index + 1 ] == ASKED_WORDS ]   # the envelope's header, then its body
         first     = said.splitlines()[ 0 ]

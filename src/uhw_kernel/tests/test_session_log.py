@@ -11,6 +11,8 @@ import pytest
 
 from uhw_kernel import session_log
 from uhw_kernel.kernel_clock import read_seconds
+from uhw_kernel.kernel_service import read_previous_run
+from uhw_kernel.watch import read_records_newest_first
 from uhw_kernel.session_log import CATALOGUE, LogSettings, SessionLog, cap_data, is_durable_kind
 
 ZONE         = ZoneInfo( "America/New_York" )
@@ -406,6 +408,100 @@ def test_log_1_a_line_written_before_the_change_with_z_is_still_read_as_its_inst
     first, last = records[ 0 ][ "timestamp" ], records[ -1 ][ "timestamp" ]
     assert first > last                                                  # as text the old line sorts later
     assert read_seconds( first, ZONE ) < read_seconds( last, ZONE )      # as instants it is earlier
+
+
+def test_log_1_a_local_segment_opened_over_an_old_utc_named_one_sorts_after_it( tmp_path ):
+    """
+    Verify the name advance when the newest old segment was named in UTC and is ahead of the local clock by name.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the old segment `2026.12.01-230000.jsonl` (23:00 UTC, 18:00 local) and a clock at 18:30 local give a new name that sorts after it
+        - the sequence continues, the newest lines are read first, and the previous run is shown as local time
+
+    Raises:
+        - AssertionError when the name, the sequence or the reading order differs
+    """
+    old = tmp_path / "2026.12.01-230000.jsonl"
+    old.write_text( "".join( json.dumps( { "timestamp": stamp, "monotonic": 1.0, "sequence": number, "persona_id": "a1b2c3d4", "turn_id": None, "kind": kind,
+                                           "data": data }, separators=( ",", ":" ) ) + "\n" for number, ( stamp, kind, data ) in enumerate( [
+        ( "2026-12-01T22:59:00.000000Z", "session.state", { "from": "a", "to": "b", "reason": "r" } ),
+        ( "2026-12-01T23:00:00.000000Z", "kernel.stopping", { "reason": "stop" } ) ], 7 ) ) )
+    async def go():
+        """
+        Start a log at 18:30 local over the old segment, append one line, and close it.
+
+        Ensures:
+            - the log is started, written once, and closed
+
+        Raises:
+            - nothing
+        """
+        log = open_log( tmp_path, FakeClock( "2026-12-01T18:30:00" ) )
+        await log.start()
+        await log.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )
+        await log.close()
+    run( go() )
+    names = sorted( path.name for path in tmp_path.glob( "*.jsonl" ) )
+    assert len( names ) == 2 and names[ 0 ] == old.name and names[ 1 ] > old.name
+    assert [ record[ "sequence" ] for record in read_records( tmp_path ) ] == [ 7, 8, 9, 10 ]
+    assert [ record[ "sequence" ] for record in read_records_newest_first( tmp_path ) ] == [ 10, 9, 8, 7 ]
+    assert read_previous_run( tmp_path, ZONE ) == { "stopped_at": "2026-12-01T18:00:00.000000-05:00", "reason": "stop" }
+
+
+def test_log_1_the_autumn_day_has_25_hours_one_day_roll_and_two_distinct_1_30s( tmp_path ):
+    """
+    Verify 2026-11-01, when 01:00 to 02:00 happens twice: one roll at local midnight and two ordered segments for the two 01:30s.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the two 01:30 lines carry the offsets -04:00 and -05:00 and are an hour apart as instants
+        - the second 01:30 segment gets the next free name, so the names are distinct and in order
+        - the segment started in the repeated hour rolls once, at local midnight, and not before
+
+    Raises:
+        - AssertionError when an offset, a name or a roll differs
+    """
+    clock = FakeClock( "2026-11-01T00:59:00" )
+    async def go():
+        """
+        Write across the repeated hour and the 25-hour day, restarting the log at each 01:30.
+
+        Ensures:
+            - three logs are started, written and (two of them) closed in order of time
+
+        Raises:
+            - nothing
+        """
+        first = open_log( tmp_path, clock )
+        await first.start()
+        await first.close()
+        clock.now = read_seconds( "2026-11-01T01:30:00-04:00", ZONE )
+        second = open_log( tmp_path, clock )
+        await second.start()
+        await second.append( "session.state", { "from": "a", "to": "b", "reason": "r" } )
+        await second.close()
+        clock.now = read_seconds( "2026-11-01T01:30:00-05:00", ZONE )
+        third = open_log( tmp_path, clock )
+        await third.start()
+        await third.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )
+        clock.now = read_seconds( "2026-11-01T23:59:00-05:00", ZONE )     # 24 hours after midnight began, the day is not over
+        await third.append( "session.state", { "from": "c", "to": "d", "reason": "r" } )
+        clock.now = read_seconds( "2026-11-02T00:00:30-05:00", ZONE )
+        await third.append( "session.state", { "from": "d", "to": "e", "reason": "r" } )
+        await third.close()
+    run( go() )
+    records = read_records( tmp_path )
+    states  = [ record for record in records if record[ "kind" ] == "session.state" ]
+    assert [ record[ "timestamp" ] for record in states[ :2 ] ] == [ "2026-11-01T01:30:00.000000-04:00", "2026-11-01T01:30:00.000000-05:00" ]
+    assert read_seconds( states[ 1 ][ "timestamp" ], ZONE ) - read_seconds( states[ 0 ][ "timestamp" ], ZONE ) == 3600
+    names = sorted( path.name for path in tmp_path.glob( "*.jsonl" ) )
+    assert names[ 1 : 3 ] == [ "2026.11.01-013000.jsonl", "2026.11.01-013001.jsonl" ] and names[ 3 ].startswith( "2026.11.02-0000" )
+    assert [ record[ "data" ][ "reason" ] for record in records if record[ "kind" ] == "log.segment" ] == [ "start", "start", "start", "day" ]
 
 
 def test_log_1_a_line_cut_short_by_a_crash_does_not_stop_the_sequence( tmp_path ):

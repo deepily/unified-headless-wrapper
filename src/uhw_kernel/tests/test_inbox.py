@@ -669,6 +669,30 @@ def test_a_missing_or_unparseable_ledger_is_rebuilt_from_the_log( tmp_path, cont
     assert json.load( open( path ) )[ "acknowledged" ] == [ "n1", "n2", "n3" ]
 
 
+def test_a_rebuild_keeps_the_later_instant_of_a_local_microsecond_line_and_an_older_z_line( tmp_path ):
+    """
+    Verify that the rebuilt cursors keep the later instant, not the later text, across offsets and `Z`.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the local line at 13:03:05.250000-05:00 (18:03:05.25 UTC) wins over an older `Z` line at 18:03:05.000000Z, whose text sorts later
+        - the cursors are the local line's own text, microseconds and offset kept
+
+    Raises:
+        - AssertionError when a cursor is the older instant
+    """
+    records = [ { "kind": "inbox.received", "timestamp": "2026-12-01T13:03:05.250000-05:00", "data": { "kind": "dm" } },
+                { "kind": "inbox.received", "timestamp": "2026-12-01T18:03:05.000000Z", "data": { "kind": "dm" } },
+                { "kind": "inbox.received", "timestamp": "2026-12-01T13:03:05.250000-05:00", "data": { "kind": "answer" } },
+                { "kind": "inbox.received", "timestamp": "2026-12-01T18:03:05.000000Z", "data": { "kind": "answer" } } ]
+    assert records[ 1 ][ "timestamp" ] > records[ 0 ][ "timestamp" ]       # as text the older line is the later one
+    ledger = Ledger( str( tmp_path / "inbox.json" ), ZONE, FakeClock() )
+    ledger.load( lambda: iter( records ) )
+    assert ledger.dm_cursor == "2026-12-01T13:03:05.250000-05:00" and ledger.answers_cursor == "2026-12-01T13:03:05.250000-05:00"
+
+
 def test_the_rebuild_stops_at_500_ids_and_reads_no_further():
     """
     Verify that rebuilding the ledger stops after reading 500 notification IDs.

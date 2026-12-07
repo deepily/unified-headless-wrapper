@@ -300,18 +300,37 @@ class StrayClockReads( unittest.TestCase ):
         Verify that every explicit UTC form, and a time of day made by hand with a zone, is a stray read.
 
         Ensures:
-            - each of the six sample lines is reported, by line number
+            - each sample line is reported, by line number
 
         Raises:
             - AssertionError when any line goes unreported
         """
-        source = "\n".join( [ "stamp = datetime.fromtimestamp( seconds, timezone.utc )",
-                              "text  = moment.strftime( \"%Y-%m-%dT%H:%M:%S.%fZ\" )",
-                              "stamp = datetime.utcfromtimestamp( seconds )",
-                              "zone  = ZoneInfo( \"UTC\" )",
-                              "local = datetime.fromtimestamp( seconds, zone )",
-                              "day   = moment.astimezone( timezone.utc ).date()" ] )
-        self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1, 2, 3, 4, 5, 6 ] )
+        lines = [ "stamp = datetime.fromtimestamp( seconds, timezone.utc )",
+                  "text  = moment.strftime( \"%Y-%m-%dT%H:%M:%S.%fZ\" )",
+                  "stamp = datetime.utcfromtimestamp( seconds )",
+                  "zone  = ZoneInfo( \"UTC\" )",
+                  "local = datetime.fromtimestamp( seconds, zone )",
+                  "day   = moment.astimezone( timezone.utc ).date()",
+                  "zone  = datetime.UTC",
+                  "from datetime import UTC",
+                  "from datetime import datetime, UTC",
+                  "zone  = ZoneInfo( \"utc\" )",
+                  "zone  = ZoneInfo( \"Etc/UTC\" )",
+                  "zone  = ZoneInfo( \"GMT\" )",
+                  "zone  = ZoneInfo( \"Zulu\" )",
+                  "zone  = ZoneInfo( key=\"UTC\" )",
+                  "zone  = ZoneInfo( key = 'etc/utc' )",
+                  "zone  = timezone( timedelta( 0 ) )",
+                  "text  = moment.isoformat() + \"Z\"",
+                  "text  = moment.isoformat( timespec=\"seconds\" ) + 'Z'",
+                  "text  = moment.isoformat().replace( \"+00:00\", \"Z\" )",
+                  "text  = moment.strftime( \"%S.%f\" + \"Z\" )",
+                  "text  = f\"{moment:%H:%M:%S}Z\"",
+                  "stamp = datetime.fromtimestamp( seconds, tz=UTC )",
+                  "stamp = datetime.fromtimestamp( seconds, tz=UTC",
+                  "zone = UTC",
+                  "stamp = moment.astimezone( UTC )" ]
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( "\n".join( lines ) ) ], list( range( 1, len( lines ) + 1 ) ) )
 
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
@@ -329,7 +348,12 @@ class StrayClockReads( unittest.TestCase ):
                               "local = get_now( zone, seconds )",
                               "local = last.astimezone( self.zone )",
                               "# datetime.now() was here",
-                              "moment = read_seconds( text, zone )" ] )
+                              "moment = read_seconds( text, zone )",
+                              "\"\"\"A time with an offset, or a Z, is read as UTC.\"\"\"",
+                              "clock  = get_now( zone ).strftime( \"%H:%M:%S %Z\" )",
+                              "name   = \"app timezone\"; zone = ZoneInfo( name )",
+                              "raise ValueError( \"UTC is no zone of the kernel\" )",
+                              "text   = format_time( seconds, zone )" ] )
         self.assertEqual( find_stray_clock_reads( source ), [] )
 
     def test_no_file_of_the_package_reads_a_clock_by_itself( self ):

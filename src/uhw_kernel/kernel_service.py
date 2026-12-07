@@ -22,7 +22,7 @@ from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
-from uhw_kernel.kernel_clock import format_time, get_zone
+from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names, plan_reattach
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
@@ -108,12 +108,16 @@ def claim_socket( path, probe=probe_kernel ):
     raise ServiceRefused( f"another kernel is already serving {path}" + ( f" (process {other})" if other else "" ) )
 
 
-def read_previous_run( log_directory ):
+def read_previous_run( log_directory, zone ):
     """
     Return the newest kernel.stopping record from the log directory.
 
+    Requires:
+        - zone is the application's ZoneInfo
+
     Ensures:
         - returns a dict with `stopped_at` and `reason` from the newest `kernel.stopping` record
+        - `stopped_at` is local time in zone to the microsecond, also for a line an older kernel wrote with `Z`
         - returns None when no record exists, such as on a first start or an unrecorded stop
 
     Raises:
@@ -125,7 +129,7 @@ def read_previous_run( log_directory ):
             if '"kind":"kernel.stopping"' not in line: continue
             try:    envelope = json.loads( line )
             except ValueError: continue
-            found = { "stopped_at": envelope[ "timestamp" ], "reason": envelope[ "data" ].get( "reason" ) }
+            found = { "stopped_at": format_precise_time( read_seconds( envelope[ "timestamp" ], zone ), zone ), "reason": envelope[ "data" ].get( "reason" ) }
         if found is not None: return found
     return None
 
@@ -208,7 +212,7 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     claim_socket( socket_path, probe )
     plan = apply_start_plan( registry, store, alive )
     registry.flush()
-    later = { "previous_run": read_previous_run( log_directory ), "reattached": len( plan[ "reattach" ] ),
+    later = { "previous_run": read_previous_run( log_directory, zone ), "reattached": len( plan[ "reattach" ] ),
               "resume_pending": len( plan[ "resume_pending" ] ), "crash_looping": plan[ "crash_looping" ],
               "schema_migrated_from": registry.migrated_from }
     return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ) )

@@ -305,7 +305,7 @@ def watch_persona( arguments, out, err ):
     status, document = call_kernel( "GET", f"/personas/{positional[ 0 ]}" )
     if status != 200: print_refusal( status, document, err ); return EXIT_REFUSED
     from pathlib import Path
-    watch.watch( Path( document[ "log_dir" ] ), view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
+    watch.watch( Path( document[ "log_dir" ] ), watch.read_zone(), view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
     return EXIT_DONE
 
 

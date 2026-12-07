@@ -17,7 +17,10 @@ from uhw_kernel.control_api import KernelError
 
 ZONE_SETTING = "app timezone"
 STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(",
-                 r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"ZoneInfo\(\s*[\"']UTC[\"']", r"%[A-Za-z]Z[\"']" )
+                 r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"\bdatetime\.UTC\b",
+                 r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*($|[),])",                                            # `from datetime import UTC`, `UTC` handed on as a zone
+                 r"(?i)ZoneInfo\(\s*(key\s*=\s*)?[\"'](Etc/)?(UTC|GMT|Zulu)[\"']", r"\btimezone\(\s*timedelta",
+                 r"%[A-Za-z][\"']?\s*(\+\s*)?[\"']?Z[\"']", r"isoformat\(.*\+\s*[\"']Z[\"']", r"[\"']\+00:00[\"']", r"\{[^}]*:%[^}]*\}Z" )
 
 
 def get_zone( pairs ):
@@ -120,8 +123,9 @@ def find_stray_clock_reads( source ):
         - returns ( line number, line ) for every line that reads the host's clock as a time of day, takes the host's zone, or reads
           a written time by itself; an empty list for a file that keeps to this module. `time.time()` is no stray read
         - a time of day made from seconds by hand, even with a zone given, is a stray read: it goes through get_now
-        - any explicit UTC read or write is a stray read: `timezone.utc`, `utcfromtimestamp`, `ZoneInfo( "UTC" )`, and a
-          format whose text ends in a literal `Z`
+        - any explicit UTC read or write is a stray read: `timezone.utc`, `datetime.UTC`, `UTC` imported or handed on as a zone,
+          `utcfromtimestamp`, `timezone( timedelta … )`, `ZoneInfo` of UTC, GMT, Zulu or Etc/UTC in any case or by `key=`,
+          `"+00:00"`, and a time format, `isoformat` or f-string field whose text ends in a literal `Z`
 
     Raises:
         - nothing
