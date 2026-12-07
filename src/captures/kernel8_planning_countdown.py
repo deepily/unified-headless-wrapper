@@ -3,7 +3,7 @@
 
 A view, not a record: every row lives in "Outstanding actions" of 00-status.md.
 This script reads that table and ticks a row once the status page strikes it.
-It prints the checklist, one section for each kernel gate. Run at every session's opening and close. Zero tokens.
+It prints the checklist: a legend of the build phases, then one section for each kernel gate, under the build phase that closes it. Run at every session's opening and close. Zero tokens.
 
     python3 src/captures/kernel8_planning_countdown.py            # print the checklist; writes nothing
     python3 src/captures/kernel8_planning_countdown.py --readme   # refresh the countdown in the root README.md
@@ -185,19 +185,80 @@ def read_struck_rows():
     return every, struck
 
 
+# The gate numbers are names, not an order (Rick, 2026-12-06, after row 181): they are the rows of the Phase 1 spec's acceptance
+# table, and the gates are built in the order of its Section 13, which is 1, 2, 3, 4, 7, 6, 5, 8. The checklist opens with this
+# table as its legend and lists the gates under the build phase that closes them, each with its place in the build.
+# ( build phase, what is built, [ gate ] )
+BUILD_ORDER = [
+    ( "1 to 3", "the types, the session and the inbox, the registry, the launch", [ "Kernel-1", "Kernel-2" ] ),
+    ( "4", "notifications, outbound and then inbound", [ "Kernel-3", "Kernel-4", "Kernel-7" ] ),
+    ( "5", "the tool gate and its shim", [ "Kernel-6" ] ),
+    ( "6", "interrupt and resume on the real engine", [ "Kernel-5", "Kernel-8" ] ),
+]
+PLACES = [ "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth" ]
+
+
+def write_gates( gates ):
+    """Return the gates as a phrase: 'Kernel-3, Kernel-4, then Kernel-7'."""
+    return gates[ 0 ] if len( gates ) == 1 else ", ".join( gates[ :-1 ] ) + ( ", then " if len( gates ) > 2 else " and " ) + gates[ -1 ]
+
+
+def build_legend():
+    """Return the lines of the legend: the gates in the order they are built, and the table of build phases."""
+    order = [ gate for _, _, gates in BUILD_ORDER for gate in gates ]
+    assert sorted( order ) == [ f"Kernel-{n}" for n in range( 1, 9 ) ], "BUILD_ORDER must name each gate once"
+    lines = [ "**The gate numbers are names, not an order.** The gates are built in this order: "
+              + ", ".join( gate.split( "-" )[ 1 ] for gate in order ) + ".",
+              "",
+              "| Build phase | What is built | Gates it closes |",
+              "|---|---|---|" ]
+    lines += [ f"| {phase} | {what} | {write_gates( gates )} |" for phase, what, gates in BUILD_ORDER ]
+    return lines
+
+
+def list_sections():
+    """Return [ ( kind, heading, rows ) ] in the order shown: the builder's section, each build phase with its gates, the rest.
+
+    kind is 'phase' for a build phase's heading (rows is None), 'stage' for a gate's rows under it, and 'apart' for a
+    section of rows that stands under no build phase and is headed as a build phase is.
+    """
+    stages = dict( STAGES )
+    placed = { f"Before {gate}" for _, _, gates in BUILD_ORDER for gate in gates }
+    assert placed <= set( stages ), "a gate of BUILD_ORDER has no section in STAGES"
+    sections, place = [], 0
+    first, *others = [ stage for stage, _ in STAGES if stage not in placed ]
+    sections.append( ( "apart", first, stages[ first ] ) )
+    for phase, what, gates in BUILD_ORDER:
+        sections.append( ( "phase", f"Build phase {phase}: {what} (closes {write_gates( gates )})", None ) )
+        for gate in gates:
+            sections.append( ( "stage", f"Before {gate}, {PLACES[ place ]} to be built", stages[ f"Before {gate}" ] ) )
+            place += 1
+    sections += [ ( "apart", stage, stages[ stage ] ) for stage in others ]
+    return sections
+
+
+def write_sections( struck, every, phase_form, stage_form ):
+    """Return the checklist's lines below its head, each heading written by the form given."""
+    lines = []
+    for kind, heading, rows in list_sections():
+        if kind == "phase":
+            lines += [ "", phase_form.format( heading ) ]
+            continue
+        left = sum( 1 for row, _, _ in rows if row not in struck )
+        form = phase_form if kind == "apart" else stage_form
+        lines += [ "", form.format( f"{heading} ({left} of {len( rows )} left)" if rows else f"{heading} (nothing owed)" ) ]
+        if rows:
+            lines.append( "" )
+        for row, who, what in rows:
+            assert row in every, f"row {row} is not in the status page's table"
+            lines.append( f"- [{'x' if row in struck else ' '}] **Row {row}** · {who} · {what}" )
+    return lines
+
+
 def build_checklist():
     every, struck = read_struck_rows()
     total = sum( len( rows ) for _, rows in STAGES )
-    remaining = 0
-    body = []
-    for stage, rows in STAGES:
-        left = sum( 1 for row, _, _ in rows if row not in struck )
-        remaining += left
-        body.append( f"\n## {stage} ({left} of {len( rows )} left)\n" if rows else f"\n## {stage} (nothing owed)" )
-        for row, who, what in rows:
-            assert row in every, f"row {row} is not in the status page's table"
-            box = "x" if row in struck else " "
-            body.append( f"- [{box}] **Row {row}** · {who} · {what}" )
+    remaining = sum( 1 for _, rows in STAGES for row, _, _ in rows if row not in struck )
     head = [
         "# Countdown: planning done for Kernel-1 to Kernel-8",
         "",
@@ -208,12 +269,13 @@ def build_checklist():
         "Not counted: the builder's own rows (27, 34, 35, 55, 109), which need no planning, and the",
         "relocation's rows (86, 88, 89, 100, 102), which follow Kernel-8. A row a later session adds with a",
         "Kernel-1 to Kernel-8 need must be added to `STAGES` by hand.",
-    ]
-    return "\n".join( head + body ), remaining, total
+        "",
+    ] + build_legend()
+    return "\n".join( head + write_sections( struck, every, "## {}", "### {}" ) ), remaining, total
 
 
 def build_readme_block():
-    """Return the countdown as the README shows it: the count, then each stage in bold with its rows."""
+    """Return the countdown as the README shows it: the count, the legend, then each build phase and gate in bold with its rows."""
     every, struck = read_struck_rows()
     stand = re.search( r"^## Where things stand \((.+?)\)", STATUS_PAGE.read_text(), re.M )
     total = sum( len( rows ) for _, rows in STAGES )
@@ -222,13 +284,8 @@ def build_readme_block():
               f"**{remaining} of {total} rows left** before planning is done for Kernel-1 to Kernel-8"
               + ( f" (as of {stand.group( 1 )})." if stand else "." ),
               "A row is a row of \"Outstanding actions\" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list;"
-              " it is ticked here when that page strikes it." ]
-    for stage, rows in STAGES:
-        left = sum( 1 for row, _, _ in rows if row not in struck )
-        lines += [ "", f"**{stage} ({left} of {len( rows )} left)**", "" ] if rows else [ "", f"**{stage} (nothing owed)**" ]
-        for row, who, what in rows:
-            assert row in every, f"row {row} is not in the status page's table"
-            lines.append( f"- [{'x' if row in struck else ' '}] **Row {row}** · {who} · {what}" )
+              " it is ticked here when that page strikes it.", "" ] + build_legend()
+    lines += write_sections( struck, every, "#### {}", "**{}**" )
     return "\n".join( lines + [ "", README_END ] )
 
 
