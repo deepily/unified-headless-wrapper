@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 16:55 · Row `0e152e04`: `watch_clock.py` folded into its neighbours (no gate named)
+
+Row 268's amendment of the console spec: the reference is the rule, kept in the module that holds its neighbours. Built by a builder seat at `fb41dac`, merged by María.
+
+| Moved | From → to |
+|---|---|
+| `build_refusal_line`, `EXIT_REFUSED`, `PROGRAM` | `watch_clock.py` → `cli.py`, beside its other exit codes |
+| `cut_clock`, `CLOCK_SHAPE`, `UTC_MARK` | `watch_clock.py` → `watch.py` |
+| the ten tests | `tests/test_watch_clock.py` → `tests/test_cli.py` and `tests/test_watch.py` |
+
+**Tests.** Unit tier at `fb41dac`, on a clean archive: **1552 passed**, 34 deselected (the same as at `9b9986c`). No reference to `watch_clock` remains in the package or its tests; pyflakes over the test VM files and their helpers finds no undefined name. No test VM run: no behaviour changed.
+
+**This answers item 1 owed to planning in the entry of 15:45:** `build_refusal_line` now lives in `cli.py`. **Removed:** `watch_clock.py`, `tests/test_watch_clock.py`. **Renamed.** None (only the module moved). **Rows finished:** `0e152e04`. **Gates.** None.
+
 ## 2026-12-07 16:05 · The stage 3 plan's cascaded review closed (no gate named)
 
 Rick's word of 15:05. The reviewed plan, its task list and the handoff are in `src/rnd/v0.0.1/plans/reviews/stage-3/`; read `2026.12.07-cascade-revision-handoff.md` first. Six sections, three stages each, 105 findings (1 foundational, now open decision 12, Rick's), every decision left unruled for planning and Rick. The stub manifest validates clean (39 rows to import, 9 phases); its import waits on Rick's word.
