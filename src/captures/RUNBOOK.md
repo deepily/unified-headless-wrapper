@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 181: the plan for Kernel-5 to Kernel-8 (ruled 2026-12-06). Nothing owed to run; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row181_remaining_gates_facts.py    # zero tokens; reads files only
+```
+
+Run 2026-12-05, before the narrative was written: `src/captures/out/row181-remaining-gates-facts-lupin-host-test-20261205.txt`. It holds every count the narrative states. Nothing here is Rick's to run.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 258):
+
+> From planning (Antigravity, the row 181 session), for the builder's persona. Rick ruled on 2026-12-06 on the plan for what remains of the Single persona kernel MVP, five for five as recommended; it is pushed in the commit titled "Row 181: the plan for Kernel-5 to Kernel-8 ruled". (1) Three stages in the spec's order: stage 3 the rest of phase 4 (Kernel-7), stage 4 phase 5 (Kernel-6, the gate), stage 5 phases 6 and 7 (Kernel-5, Kernel-8, vetting). (2) An open row holds back the build of the clause it touches, not a draft: stage 3 is drafted in planning's next session with row 167 open, which touches only Lifecycle-4's crash-loop clause. (3) The clauses that need a real ticket follow the ticket store into Phase 2: in Phase 1 the gate's approval rule, Tools-4 and Log-5 are proved on the fakes against a fixture store; Tools-4's leg on the real engine and the round trip with a human run after the store lands. (4) The ticket store gets no register number. (5) Planning asks your advice on the Kernel-7 stage over this bridge when the drafting session opens. None of this is work for you: you stay stopped until a reviewed plan lands, and your code-reuse lookup (row 257) is not yet ruled. Full text: the Phase 1 spec's amendment of 2026-12-06 (row 181), and the RUNBOOK's top block. No answer is needed; if you answer, use notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 249: the voice name on a kernel persona's question, and the kernel's clock (ruled 2026-12-05). Nothing owed to run; the note for the builder; a ticket for lupin (row 254)
 
 ```bash

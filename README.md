@@ -38,15 +38,16 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**30 of 116 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-05, after row 249: a kernel persona's question gets its voice name in Lupin at the Move clock, by the roster reader already ruled, and a new test, Inbox-9, proves it in Phase 2; the owed route's expected failure is counted with Phase 2 and no longer stands beside Kernel-4; every time in the kernel is local time in `app timezone` through one clock module, `kernel_clock.py`, and a time with no offset is local time, never UTC; six decisions for six. **Kernel-4's acceptance tests pass on the test VM** by the builder's entry of 2026-12-05 15:12 (row 239 built at `894725c`: 31 passed, 1 skipped, 1 expected failure).
+**29 of 116 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-06, after row 181: the plan for what remains, Kernel-5 to Kernel-8, is ruled, five decisions for five as recommended. It goes to the cascaded review in three stages in the spec's order: stage 3 the rest of phase 4 (Kernel-7).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
-**Owed to the builder now (14 of 27 left)**
+**Owed to the builder now (15 of 28 left)**
 
 - [ ] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
 - [ ] **Row 257** · a session, then Rick · say whether each stage of the cascaded review runs a code-reuse lookup for every module the plan names; the plan for Kernel-5 to Kernel-8 would be the first to carry it
+- [ ] **Row 258** · a session, then the builder · send the builder the note that tells it what was ruled on the plan for Kernel-5 to Kernel-8, over the bridge after the push
 - [ ] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
 - [ ] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
 - [ ] **Row 214** · a session, then Rick · answer the builder's three new questions of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): a watch for an adopted engine, what Pressure-6 compares, where the unknown pressure is made
@@ -161,12 +162,11 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 252** · a session, then the builder · send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push
 - [ ] **Row 253** · Rick · confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)
 
-**Before Kernel-5 (7 of 7 left)**
+**Before Kernel-5 (5 of 6 left)**
 
-- [ ] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
+- [x] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [ ] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
 - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
-- [ ] **Row 14** · Rick (host run) · C18, tool approval, after row 13
 - [ ] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
 - [ ] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
 - [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds
