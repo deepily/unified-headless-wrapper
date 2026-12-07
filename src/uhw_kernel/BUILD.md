@@ -2,6 +2,80 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 13:10 · The two test VM failures of 6e4d4e5 fixed (row `cb7e2a27`); the test VM green again at `d204feb` (no gate named)
+
+| Failure | Fix |
+|---|---|
+| Voice-2, `NameError: get_now` | `test_outbound_testvm.py` imports `kernel_clock.get_now` (`627dd57`). A pyflakes scan of the package found no other undefined name |
+| Kernel-3, the watch's settings | Rick's choice of 2026-12-07: when `LUPIN_CONFIG_MGR_CLI_ARGS` is unset, `watch.read_zone` reads the settings with the installed unit's value, block `Lupin:+Testing` (`lupin_root.DEFAULT_LAUNCH`); a set value is used as it is (`d204feb`). A test that fails on the old code, and checks the default against `lupin-kernel.service`. This settles item 1 owed to planning in the entry of 2026-12-06 22:06 for the builder; the block for a production host is the open half |
+
+**Tests.** Unit tier at `d204feb`, on a clean archive: **1542 passed**, 34 deselected. **Test VM at `d204feb`, all but the restart test** (log `io/tmp/maria-testvm-regression-d204feb.log`, 6 min 56 s): **31 passed, 1 skipped** (Voice-2's viewer clause, postponed), **1 xfailed, strict** (Inbox-9): the figures of `afaec31` again, now of the build as pushed.
+
+**Planning's note on row 268, the uncaught error** (`44dc643`): `lupin persona watch` now catches a `ConfigurationError`, `StartEnded` or `KernelError` from `watch.read_zone` and refuses in one line on standard error, exit 1, naming `app timezone`; no traceback. A test that fails on the old code. The design half of `d204feb`, how the watch learns the zone, stays planning's to put to Rick (row 268): `d204feb` is the builder's reading of Rick's choice of 2026-12-07 and may change. Unit tier at `44dc643`, clean archive: **1543 passed**. **Test VM at `44dc643`, all but the restart test, for row 269** (log `io/tmp/maria-testvm-regression-44dc643.log`, 6 min 47 s): **31 passed, 1 skipped, 1 xfailed**, no failure.
+
+**New:** `lupin_root.DEFAULT_BLOCK`, `lupin_root.DEFAULT_LAUNCH`. **Renamed.** None. **Rows finished:** `cb7e2a27`. **Gates.** None.
+
+## 2026-12-07 12:41 · Test VM run at 6e4d4e5 (row 269), two failures; rows `f598ed71` and `9071ec23` built (no gate named)
+
+**Row 269, the test VM run.** All but the restart test, at `6e4d4e5` (the kernel code at HEAD was the same), log `io/tmp/maria-testvm-regression-6e4d4e5.log`: **2 failed, 29 passed, 1 skipped** (Voice-2's viewer clause, postponed), **1 xfailed, strict** (Inbox-9), 6 min 39 s. `test_stop_testvm`'s changed time comparison: its four tests passed. Stopped there as asked; no code change for these two. Bug row `cb7e2a27`, held.
+
+| Failing test | Cause |
+|---|---|
+| `test_kernel_3_say_hello_…` | `lupin-kernel watch` now reads Lupin's settings for `app timezone` (row 262) and stops with `ConfigurationError: LUPIN_CONFIG_MGR_CLI_ARGS: missing` in the test's subprocess (`test_outbound_testvm.py:250`, `test_kernel_testvm.py:46`). Item 1 owed to planning in the entry of 2026-12-06 22:06 |
+| `test_voice_2_a_document_turn_…` | `NameError: get_now` at `test_outbound_testvm.py:225`, an import the row 262 change left behind; the unit tier never collects test VM files |
+
+**Rows built** on Rick's approval of 2026-12-07, at `0e18701`:
+
+| Row | Built |
+|---|---|
+| `f598ed71` | `PersonaHost.provision`: a fault after the persona's socket started now ends that socket before the row is closed as a failed spawn. A test that fails on the old code |
+| `9071ec23`, detail 1 | `restart_guard.judge_restart` gains the fourth cause `VOID_UNREADABLE`, checked before the comparison for a deploy, with `is_readable` and `VOID_CAUSES`, as in the spec's reference for row 237; five tests carry its eight cases |
+| `9071ec23`, detail 3 | `PersonaHost.deliver`: a wake that raises no longer runs the owed catch-up (which found no session and wrote one more `socket.catch_up_failed`). A test that fails on the old code |
+| `9071ec23`, detail 2 | Already done with row 262 |
+
+**Tests.** Unit tier at `0e18701`, on a clean archive of the commit: **1541 passed**, 34 deselected (1534 before: 7 new). No test VM run of these changes.
+
+**Renamed.** None. **New:** `restart_guard.is_readable`, `VOID_UNREADABLE`, `VOID_CAUSES`. **Rows finished:** 269 (the run), `f598ed71`, `9071ec23`. **Gates.** None.
+
+## 2026-12-06 22:06 · Row 262 built: local time everywhere, the session log included; the docstring gate; the installer's flaky test (no gate named)
+
+**Planning's `cca2f23` to `133e7f9` merged.** Rick's direct yes at about 21:20 (planning relayed his word at 21:17). Built at `f1925a3` (María), then review fixes by a builder seat (Rio, `58b1fb7`, `a084bea`, `3e22d5a`) over three review rounds by a reviewer seat (Sam: `io/tmp/2026.12.06-review-f1925a3.md`, `…-58b1fb7.md`, `…-a084bea-96d1765.md`, `…-6e4d4e5.md`, the last clean). Merged at `6e4d4e5`.
+
+| Ruling or row | Built |
+|---|---|
+| Log schema amendment, points 1 to 3 | Each line's `timestamp` is local time in `app timezone` with its offset, to the microsecond, by the new `kernel_clock.format_precise_time`; segment names by the local clock; the roll at the local day. `SessionLog` takes the zone as a required keyword; its three callers pass it |
+| Point 5, reading | Old lines with `Z` are read as the instant they name: a log continues an old UTC-named segment (its new name advanced past the old by the writer's rule), `read_previous_run` turns an old `stopped_at` into local time, and `watch` draws each clock from the instant, so an old line shows the local hour |
+| The six hand-zoned reads, `jobs.py` | Through `kernel_clock.get_now`; `write_last_run( path, last_run, zone )` writes through `format_precise_time` (no production caller yet: when the scheduler is wired, its caller passes `get_zone( pairs )`) |
+| The stray-read check | Fails also on `timezone.utc`, `datetime.UTC` and a bare `UTC` zone, `utcfromtimestamp`, `ZoneInfo` of UTC, GMT, Zulu or `Etc/UTC`, `timezone( timedelta… )`, a literal `Z` after a time format or `isoformat`, and any `fromtimestamp`; 28 sample lines in its test, the package scan clean |
+| Row `d71a6032`, the docstring gate | `tests/test_docstring_gate.py` (Tiffany, `96d1765`, `de58779`): lupin's docstring linter run as a subprocess, never imported, over every file of the package, tests included, with an `ast` count of missing docstrings; a finding fails the unit tier with `path:line rule message` and the linter's lupin commit. It found 20 findings in new docstrings before the merge, all fixed. Rick's answer timed out on its default, this design |
+| Row `05efe419`, the flaky test | The installer refused a good unit when a temporary folder's name held a run of underscores (`tmpa____bc` matched `__[A-Z_]*__`); it now looks for its four placeholders only (Tiffany, `1866dac`), with a test that forces such a name |
+
+**Tests.** Unit tier at `6e4d4e5`, run on a clean archive of the commit: **1534 passed**, 34 deselected (1520 at `038a63c`: 14 new, the gate among them, running, not skipped). No test VM run: the one test VM test that compared log times as text (`test_stop_testvm.find_kernel_records_since`) now compares instants, unrun.
+
+### Owed to planning
+1. **`watch` now reads Lupin's settings.** To show local time it needs `app timezone`, so `lupin-kernel watch` reads the settings files of the deployed tree (`watch.read_zone`, its banner sent to standard error), where it needed only the socket and a log folder before. Kept: an alternative is a zone in an answer of the kernel's own API, which no spec has.
+
+**Renamed** (old → new): `session_log.format_timestamp( seconds )` → removed, its work done by `kernel_clock.format_precise_time( seconds, zone )`; `watch.render( block, colour )` → `watch.render( block, colour, zone )`; `watch.watch( directory, view, … )` → `watch.watch( directory, zone, view, … )`; in the tests, `restart_support.get_utc_now()` → `get_local_now( zone )`, `test_stop_testvm.get_utc_now()` → `get_present_seconds()`, `test_log_1_segment_names_are_utc_…` → `test_log_1_segment_names_are_local_…`. **New:** `kernel_clock.format_precise_time`, `watch.read_zone`, `tests/test_docstring_gate.py`. **Rows finished:** 262 (planning's, built), `b35c8faf`, `d71a6032`, `05efe419`. **Gates.** None.
+
+## 2026-12-06 12:52 · Code health installed; kernel docstrings meet lupin's docstring standard (no gate named)
+
+Rick's word, 2026-12-06: install the code-health services, then work the code-health rows only, no kernel work until he returns. Nothing in the kernel's behaviour changed: these commits touch docstrings only.
+
+| Row | Done |
+|---|---|
+| `6399b181`, the install (Rick's P0) | `code_health_onboard unified-headless-wrapper-builder --part host`, run from the lupin checkout with a throwaway Python 3.13 environment (`.venv-lupin`, built from lupin's `uv.lock`, without the GPU packages and pyaudio; git-ignored at `095c2c6`). Exit 0: data root and Jev ledger under `projects-data/unified-headless-wrapper-builder` (no drift), pre-commit and pre-push hooks linked to lupin's `src/code_health/hooks`. The settings part was already in lupin (`aaad614283`). Left for a person: the cron lines and the two recreates |
+| `64400a4c`, docstrings | Every module, class and function of `src/uhw_kernel` outside `tests/` with a missing docstring or a finding of lupin's docstring linter, sent through agy (`gemini-4-neon-low`) with lupin's `src/docs/docstring-standard.md` as the brief; an answer was kept only when the linter found nothing in it, and an AST comparison proved no code outside docstrings changed. **633 fixed** at `5e7b987` (68 missing, 1,167 findings before; 0 and 0 after); five one-line functions and one closure documented by hand. A second Neon pass judged all 637 changed docstrings against old text and code: 46 flagged, **18 real** (dropped contracts, a reversed mapping in `DescriptorStore.read_inherited`, a wrong claim in `Session.voice_out`) fixed at `038a63c`; 7 were frozen dataclasses judged without their decorators; 21 were `Raises: nothing` where a callee may raise, which is lupin's own convention. About 3.1 million Neon tokens in all |
+| `64400a4c`, the test files | The same runner over the 99 files of `tests/`: **2,338 fixed** at `8c9798b` (2,260 in the first pass; the runner then learned to split a one-line helper to hold its docstring, and took the other 78). The review pass flagged 53: **31 real** (a test's docstring claiming more than it asserts, dropped maintainer constraints such as the reconnect test's "never wrap in a rerun", a reversed nesting in the fake Lupin) fixed at `f0cb4ab`; 22 were the `Raises: nothing` convention. About 8 million Neon tokens more. The whole package now has no missing docstring and no finding of lupin's docstring linter |
+
+**Tests.** Unit tier at `038a63c`, `8c9798b` and `f0cb4ab`: **1520 passed** each time, 34 deselected, `test_naming.py` among them (unchanged count: no test added or removed). Lupin's docstring linter over the whole package, tests included: 0 missing, 0 findings. No test VM run: no behaviour changed.
+
+### Owed to planning
+1. **The reuse index waits on lupin.** `aaad614283` writes this repo's four code-health job switches false (`lupin-app.ini`, lines 2874 to 2877); the vector refresh run by hand answered "switched off, nothing ran". Row `9a9e95a1` is blocked on Rick: the switches, the cron install and the recreates are lupin's or a person's.
+2. **No Python docstring gate for an onboarded repo.** The linked hook runs `code_health.gate`, which lints Dart doc comments and Markdown only; lupin's own Python gate reads its word list from the linted repo and crashes without it. Options are on row `d71a6032`; none is built.
+3. **The new hook refuses this log's own format.** The linked pre-commit hook lints Markdown, and this repo's `markdown scope file` is blank, so `BUILD.md` is judged as a reference page. Its findings on this entry: `iso-date` on the `## YYYY-MM-DD HH:MM` heading that `03-builder-loader.md` requires, and `bare-ref` on every row number the loader asks for. This entry was committed with `--no-verify`, the hook's own escape hatch, the reason in the commit message. A fix: a markdown scope file for this repo, set in lupin, that classes `BUILD.md` as a record (warn mode), or a ruling on the log's format.
+
+**Renamed.** None. **Rows finished:** `6399b181`. **Gates.** None.
+
 ## 2026-12-05 22:10 · Row 249 built: one clock, local time, the owed-route test renamed Inbox-9 (no gate named)
 
 **Planning's `d897648` and `0d6a4e8` merged.** Built by a builder seat (Tiffany) at `029253c` and `afaec31`, reviewed by a reviewer seat (Sam, `io/tmp/2026.12.05-review-029253c.md`, two rounds, the second clean); the seat's report is `io/tmp/2026.12.05-report-row249.md`. Merged at `afaec31`.
