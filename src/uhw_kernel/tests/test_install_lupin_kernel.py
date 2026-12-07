@@ -275,6 +275,7 @@ class TestInstaller( unittest.TestCase ):
         self.assertIn( 'Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=Lupin:+Testing"', lines )
         self.assertIn( "ExecStart=<work>/bin/good-python -m uhw_kernel", lines )
         self.assertIn( "RestartPreventExitStatus=78", lines )
+        self.assertIn( """ExecStopPost=-/bin/sh -c 'echo "$${SERVICE_RESULT}" > "$${HOME}/.lupin/kernel/stop-result"'""", lines )
         self.assertIn( f"WorkingDirectory={PACKAGE.parent}", lines )
         self.assertTrue( any( line.startswith( "Environment=LUPIN_ROOT=" ) and line.endswith( "/lupin" ) for line in lines ) )
         self.assertEqual( calls.splitlines(), [ "systemctl --user daemon-reload", "loginctl enable-linger tester" ] )

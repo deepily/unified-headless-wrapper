@@ -427,8 +427,9 @@ def test_log_1_a_local_segment_opened_over_an_old_utc_named_one_sorts_after_it( 
     old = tmp_path / "2026.12.01-230000.jsonl"
     old.write_text( "".join( json.dumps( { "timestamp": stamp, "monotonic": 1.0, "sequence": number, "persona_id": "a1b2c3d4", "turn_id": None, "kind": kind,
                                            "data": data }, separators=( ",", ":" ) ) + "\n" for number, ( stamp, kind, data ) in enumerate( [
+        ( "2026-12-01T22:00:00.000000Z", "kernel.started", {} ),
         ( "2026-12-01T22:59:00.000000Z", "session.state", { "from": "a", "to": "b", "reason": "r" } ),
-        ( "2026-12-01T23:00:00.000000Z", "kernel.stopping", { "reason": "stop" } ) ], 7 ) ) )
+        ( "2026-12-01T23:00:00.000000Z", "kernel.stopping", { "reason": "stop" } ) ], 6 ) ) )
     async def go():
         """
         Start a log at 18:30 local over the old segment, append one line, and close it.
@@ -446,8 +447,8 @@ def test_log_1_a_local_segment_opened_over_an_old_utc_named_one_sorts_after_it( 
     run( go() )
     names = sorted( path.name for path in tmp_path.glob( "*.jsonl" ) )
     assert len( names ) == 2 and names[ 0 ] == old.name and names[ 1 ] > old.name
-    assert [ record[ "sequence" ] for record in read_records( tmp_path ) ] == [ 7, 8, 9, 10 ]
-    assert [ record[ "sequence" ] for record in read_records_newest_first( tmp_path ) ] == [ 10, 9, 8, 7 ]
+    assert [ record[ "sequence" ] for record in read_records( tmp_path ) ] == [ 6, 7, 8, 9, 10 ]
+    assert [ record[ "sequence" ] for record in read_records_newest_first( tmp_path ) ] == [ 10, 9, 8, 7, 6 ]
     assert read_previous_run( tmp_path, ZONE ) == { "stopped_at": "2026-12-01T18:00:00.000000-05:00", "reason": "stop" }
 
 

@@ -31,6 +31,9 @@ from uhw_kernel.session_log import SessionLog
 
 SOCKET_NAME        = "kernel.sock"
 REGISTRY_NAME      = "registry.json"
+STOP_RESULT_NAME   = "stop-result"                                # the unit's `ExecStopPost=` writes `SERVICE_RESULT` here, beside the registry
+BOOT_ID_PATH       = "/proc/sys/kernel/random/boot_id"
+START_REASONS      = ( "restart", "stop", "crash", "watchdog", "boot" )
 KERNEL_DIRECTORY   = ".lupin/kernel"
 PROBE_SECONDS      = 2.0
 READY_NOTIFICATION = "READY=1\n"
@@ -109,30 +112,161 @@ def claim_socket( path, probe=probe_kernel ):
     raise ServiceRefused( f"another kernel is already serving {path}" + ( f" (process {other})" if other else "" ) )
 
 
+def find_previous_run_records( log_directory ):
+    """
+    Find the previous run's own `kernel.started` and `kernel.stopping` lines in the log.
+
+    The previous run is the one that wrote the log's newest `kernel.started`. A `kernel.stopping` is that run's only when written after
+    that line. An older one is another run's and is not read (row 278, sentence 1).
+
+    Requires:
+        - log_directory is the kernel's log folder; segment names sort in the order they were written
+
+    Ensures:
+        - returns None when the log holds no `kernel.started` (a first start)
+        - otherwise returns { "started": the envelope of the newest `kernel.started`, "stopping": the envelope of the newest
+          `kernel.stopping` written after it, or None when the run left none }
+        - a line that is not JSON, or has no `data` object, is skipped
+
+    Raises:
+        - nothing
+    """
+    stopping_after = None                                         # the newest stopping line in the segments newer than the one being read
+    for segment in sorted( Path( log_directory ).glob( "*.jsonl" ), reverse=True ):
+        started, stopping = None, None
+        for line in segment.read_text( encoding="utf-8", errors="replace" ).splitlines():
+            is_started  = '"kind":"kernel.started"' in line
+            is_stopping = '"kind":"kernel.stopping"' in line
+            if not is_started and not is_stopping: continue
+            try:
+                envelope = json.loads( line )
+            except ValueError:
+                continue
+            if not isinstance( envelope, dict ) or not isinstance( envelope.get( "data" ), dict ): continue
+            if is_started:
+                started, stopping = envelope, None
+            else:
+                stopping = envelope
+        if started is not None:
+            return { "started": started, "stopping": stopping_after if stopping_after is not None else stopping }
+        if stopping_after is None: stopping_after = stopping
+    return None
+
+
 def read_previous_run( log_directory, zone ):
     """
-    Return the newest kernel.stopping record from the log directory.
+    Return the previous run's own `kernel.stopping`, for `kernel.started`'s `previous_run`.
 
     Requires:
         - zone is the application's ZoneInfo
 
     Ensures:
-        - returns a dict with `stopped_at` and `reason` from the newest `kernel.stopping` record
+        - returns a dict with `stopped_at` and `reason` from the newest `kernel.stopping` written after the previous run's `kernel.started`
         - `stopped_at` is local time in zone to the microsecond, also for a line an older kernel wrote with `Z`
-        - returns None when no record exists, such as on a first start or an unrecorded stop
+        - returns None on a first start, and when the previous run left no `kernel.stopping` of its own (an older run's is not read)
 
     Raises:
         - nothing
     """
-    for segment in sorted( Path( log_directory ).glob( "*.jsonl" ), reverse=True ):
-        found = None
-        for line in segment.read_text( encoding="utf-8", errors="replace" ).splitlines():
-            if '"kind":"kernel.stopping"' not in line: continue
-            try:    envelope = json.loads( line )
-            except ValueError: continue
-            found = { "stopped_at": format_precise_time( read_seconds( envelope[ "timestamp" ], zone ), zone ), "reason": envelope[ "data" ].get( "reason" ) }
-        if found is not None: return found
-    return None
+    records = find_previous_run_records( log_directory )
+    if records is None or records[ "stopping" ] is None: return None
+    stopping = records[ "stopping" ]
+    return { "stopped_at": format_precise_time( read_seconds( stopping[ "timestamp" ], zone ), zone ), "reason": stopping[ "data" ].get( "reason" ) }
+
+
+def read_previous_start( log_directory ):
+    """
+    Return what the start's reason needs of the previous run, from that run's own records.
+
+    Requires:
+        - log_directory is the kernel's log folder; segment names sort in the order they were written
+
+    Ensures:
+        - returns None when the log holds no `kernel.started` (a first start)
+        - otherwise returns { "stopping_reason": "stop" or "restart" from the run's own `kernel.stopping`, or None when it left none or
+          wrote any other reason (`crashed` included: no clean stop, row 278, sentence 2),
+          "boot_id": the `boot_id` its `kernel.started` carried, or None when it carried none }
+
+    Raises:
+        - nothing
+    """
+    records = find_previous_run_records( log_directory )
+    if records is None: return None
+    reason = None if records[ "stopping" ] is None else records[ "stopping" ][ "data" ].get( "reason" )
+    return { "stopping_reason": reason if reason in ( "stop", "restart" ) else None, "boot_id": records[ "started" ][ "data" ].get( "boot_id" ) }
+
+
+def read_boot_id( path=BOOT_ID_PATH ):
+    """
+    Read the host's boot identifier.
+
+    Ensures:
+        - returns the host's boot identifier, stripped, for `kernel.started`'s `boot_id`
+        - returns None when the file cannot be read
+
+    Raises:
+        - nothing
+    """
+    try:
+        return Path( path ).read_text( encoding="utf-8" ).strip() or None
+    except ( OSError, UnicodeDecodeError ):
+        return None
+
+
+def read_stop_result( directory ):
+    """
+    Read and remove the word the unit wrote after its last stop.
+
+    Requires:
+        - directory is the kernel's folder, the one that holds `registry.json`
+
+    Ensures:
+        - returns the first line of `stop-result`, stripped (`SERVICE_RESULT`: `success`, `watchdog`, `signal`, ...)
+        - returns None when the file is absent or unreadable
+        - the file is removed whenever it exists, read or not
+
+    Raises:
+        - nothing
+    """
+    path = Path( directory ) / STOP_RESULT_NAME
+    try:
+        word = path.read_text( encoding="utf-8" ).splitlines()[ 0 ].strip()
+    except ( OSError, UnicodeDecodeError, IndexError ):
+        word = None
+    with contextlib.suppress( OSError ): path.unlink()
+    return word
+
+
+def decide_start_reason( previous_run, current_boot_id, stop_result ):
+    """
+    Name why the kernel is starting, for the card of a start that is not the first.
+
+    Copied from `kernel_7_review_rulings.py`, the reference module of the kernel lifecycle spec's amendment for row 277
+    (`src/rnd/v0.0.1/specs/2026.11.10-t08-kernel-lifecycle-spec.md`).
+
+    Requires:
+        - previous_run is None on a first start, else what `read_previous_start` returns: `stopping_reason`
+          ("stop", "restart" or None when the run left no `kernel.stopping`) and `boot_id` (None when the run's `kernel.started` carried none)
+        - stop_result is the word the unit wrote after its last stop, or None
+
+    Ensures:
+        - returns None on a first start; otherwise one of START_REASONS
+        - a changed boot identifier wins over every other fact; a previous run with no `boot_id` is never `boot`
+
+    Raises:
+        - nothing
+    """
+    if previous_run is None:
+        return None
+    previous_boot_id = previous_run[ "boot_id" ]
+    if previous_boot_id is not None and previous_boot_id != current_boot_id:
+        return "boot"
+    stopping_reason = previous_run[ "stopping_reason" ]
+    if stopping_reason in ( "restart", "stop" ):
+        return stopping_reason
+    if stop_result == "watchdog":
+        return "watchdog"
+    return "crash"
 
 
 def is_process_alive( process_id ):
@@ -232,17 +366,20 @@ def apply_start_plan( registry, store, alive=is_process_alive, kill=kill_engine,
              "crash_looping": [ row.persona_id for row in registry.list_rows() if row.crash_looping ], "settled": settled }
 
 
-def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive ):
+def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_process_alive, boot_id_path=BOOT_ID_PATH ):
     """
     Load the registry, claim the socket, and apply the start plan.
 
     Requires:
         - state is the result of run_start_checks.
         - home is the kernel account's home directory.
+        - boot_id_path is the host's boot identifier file (a test passes its own).
 
     Ensures:
         - Returns a ServiceContext with the loaded registry, socket path, and start plan.
-        - later_fields holds previous_run, reattached, resume_pending, crash_looping, and schema_migrated_from.
+        - later_fields holds previous_run, reattached, resume_pending, crash_looping, schema_migrated_from, boot_id and start_reason.
+        - start_reason is `decide_start_reason` of the previous run in the log, this boot identifier and the unit's `stop-result`, which is
+          read and removed after the socket is claimed, so that a refused start leaves it in place.
         - Counts in later_fields reflect what the start plan found.
 
     Raises:
@@ -266,11 +403,14 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     except RegistryError as error:
         raise ServiceRefused( str( error ) )
     claim_socket( socket_path, probe )
+    stop_result = read_stop_result( directory )                      # read and removed only once no refusal can follow
+    boot_id     = read_boot_id( boot_id_path )
     plan = apply_start_plan( registry, store, alive )
     registry.flush()
     later = { "previous_run": read_previous_run( log_directory, zone ), "reattached": len( plan[ "reattach" ] ),
               "resume_pending": len( plan[ "resume_pending" ] ), "crash_looping": plan[ "crash_looping" ],
-              "schema_migrated_from": registry.migrated_from }
+              "schema_migrated_from": registry.migrated_from, "boot_id": boot_id,
+              "start_reason": decide_start_reason( read_previous_start( log_directory ), boot_id, stop_result ) }
     return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ) )
 
 

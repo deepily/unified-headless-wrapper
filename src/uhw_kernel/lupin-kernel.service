@@ -9,6 +9,7 @@ Environment=LUPIN_ROOT=__LUPIN_ROOT__
 Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=__SETTINGS_BLOCK__"
 WorkingDirectory=__KERNEL_SOURCE__
 ExecStart=__PYTHON__ -m uhw_kernel
+ExecStopPost=-/bin/sh -c 'echo "$${SERVICE_RESULT}" > "$${HOME}/.lupin/kernel/stop-result"'
 Restart=on-failure
 RestartSec=5
 RestartPreventExitStatus=78
