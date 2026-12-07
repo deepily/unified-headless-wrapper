@@ -166,6 +166,7 @@ STAGES = [
         ( 121, 'a session, then Rick', 'the sign-in and quota spec\'s older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"' ),
         ( 166, 'a session, then Rick', 'the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)' ),
         ( 179, 'a session, then Rick', 'the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds' ),
+        ( 280, 'a session, at the draft of phase 6', 'say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8' ),
     ] ),
     ( "Before Kernel-6", [
     ] ),
@@ -177,6 +178,9 @@ STAGES = [
         ( 274, 'a session, then the builder', 'send the builder the note on row 167: the crash-loop notice and the memento line are worded, and the two requirements the Kernel-7 plan held back are released' ),
         ( 276, 'a session', "carry row 167's rulings into the Kernel-7 plan when it is revised after its review" ),
         ( 277, 'a session, then Rick', "read the cascaded review of the Kernel-7 plan and put to Rick what it leaves unruled (the builder's count: fourteen open decisions, seven sub-questions, sixteen details)" ),
+        ( 278, 'Rick', "confirm the seven values the row 277 amendments set without a click (the order of the start card's tests, the unit's result file, two constants of the stop's budget, the sweep of an unregistered folder, the dry run's answers)" ),
+        ( 279, "Rick, then Lupin's implementer", 'set `kernel job memento verify enabled` to false in Lupin\'s settings until phase 8 (Rick, 2026-12-07)' ),
+        ( 281, 'a session, then the builder', 'send the builder the note on rows 277 and 276: the review\'s open items are ruled and the reviewed plan is corrected' ),
     ] ),
     ( "Before Kernel-8", [
     ] ),

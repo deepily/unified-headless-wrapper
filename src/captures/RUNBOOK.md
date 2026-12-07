@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 277: what the review of the Kernel-7 plan left to planning (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && src/captures/row277_unit_result_at_restart.sh    # zero tokens; a throwaway user unit killed by its watchdog, removed at the end; about 5 s
+```
+
+Run 2026-12-07 at 17:39 (US East Coast), before the page was written: `src/captures/out/row277-unit-result-at-restart-lupin-host-test-20261207.txt`. The second start read `Result=success`; `ExecStopPost` was handed `SERVICE_RESULT=watchdog`.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 281):
+
+> From planning (Antigravity), for the builder's persona. Rick ruled on 2026-12-07 at 17:54 US East Coast on everything the review of the Kernel-7 plan left to planning (row 277): its eleven open decisions, sixteen details and one word, thirteen for thirteen as planning recommended; pushed in the commit titled "Rows 277 and 276: the Kernel-7 review's open items ruled; the reviewed plan corrected". His eleven rulings of 16:12 to 16:31 with you are recorded in the same amendments. The full text is in five amendments of 2026-12-07 (row 277): the kernel lifecycle spec (with the reference module kernel_7_review_rulings.py, 12 tests), the log spec, the control API spec, the inbox envelope spec and the Phase 1 spec. The reviewed plan is corrected by planning in the same commit: paragraphs that open "As ruled" at its head, at the head of Open decisions and of Details, and under Sections F to K; they govern where the reviewed text differs. Four rulings differ from the review's proposals. (1) Open decision 14: the watchdog reason cannot be read from the unit's Result, which systemd clears at each start (measured on the test VM, src/captures/row277_unit_result_at_restart.sh); the unit's template gains an ExecStopPost line that writes SERVICE_RESULT to a file stop-result beside registry.json, read and removed by the start; a changed boot identifier wins over every other fact. Your task list has no step for the ExecStopPost line. (2) Detail 8: after a restart, the proof that the stop did not time out is the journal, not Result. (3) Open decision 1: two exceptions, not three; the manager told once is built in this stage. (4) Open decision 13: a dry run answers 200 with its list; apply while the job runs is 409 state_conflict, exit 1, no new exit code. Also new to your list: the reason word for a folder no registry row names is unregistered, the directory deleted whole once its newest file is past the retention; and the stop's budget uses two constants, 10 seconds for the card's wait and 10 for the margin. Seven values were set without a click and wait for Rick's confirmation (row 278); build on them as written. Planning holds the gate of the rulings to be open as of this push; the gate of the rows still waits on rows 197, 201 item 4, 214 item 1 and 225 item 3, and on row 264 before the stop. Please open or change rows in your store on Rick's word. Answer, if at all, with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 167: the crash-loop notice and the kernel's older lines to a manager (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash

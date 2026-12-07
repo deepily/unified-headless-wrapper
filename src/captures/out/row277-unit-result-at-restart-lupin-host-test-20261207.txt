@@ -1,0 +1,11 @@
+# row 277: what a restarted unit reads of its own Result after a watchdog kill
+host: lupin-host-test · 2026-12-07 17:39:30 EST · systemd 249
+boot_id: ab2e302e-4dae-4c9b-a398-9ec5cdbaee46
+starts seen: 2
+start 1: Result=success NRestarts=0 ExecMainCode=0 ExecMainStatus=0 
+start 1: environment names from systemd: WATCHDOG_USEC INVOCATION_ID NOTIFY_SOCKET 
+ExecStopPost: SERVICE_RESULT=watchdog EXIT_CODE=dumped EXIT_STATUS=ABRT
+start 2: Result=success NRestarts=1 ExecMainCode=0 ExecMainStatus=0 
+start 2: environment names from systemd: WATCHDOG_USEC INVOCATION_ID NOTIFY_SOCKET 
+from outside, during the second run: Result=success NRestarts=1 
+journal: row277-result-probe-608804.service: Watchdog timeout (limit 2s)!|row277-result-probe-608804.service: Failed with result 'watchdog'.|
