@@ -1,8 +1,7 @@
 """
-D6 on the fakes (Console-2's and Log-6's kernel side, Kernel-3's "the session log holds every frame"): a whole turn of a session
-on the scripted engine, written by the real session log, then `lupin persona watch` over that log. The watch prints the user's
-envelope and the assistant's text in order, from records the mapper already knows; the frames the engine adapter read equal the
-log's `engine.frame` records, by count and order. The same during a real turn on port 8000 is the test VM's (María runs it).
+Tests a scripted session turn written to a real session log and read by watch.
+
+Each test runs one turn on the scripted engine through SessionLog, then inspects the output of watch. The watch output must print the user envelope and assistant text in order from records the mapper knows. The frames read by the engine adapter must match the logged engine.frame records in count and order. Real turns on port 8000 are exercised on the test VM.
 """
 import asyncio
 import io
@@ -20,9 +19,14 @@ TURN_KINDS = ( "engine.stdin", "engine.frame", "session.state" )
 
 def run_one_turn( tmp_path, monkeypatch, text ):
     """
+    Run one turn of `text` through a scripted session backed by a real SessionLog.
+
     Ensures:
-        - runs one turn of `text` through a session on the scripted engine whose log is a real SessionLog under tmp_path/log
-        - returns ( the log folder, the frames the engine adapter was handed, in order )
+        - writes session and inbox records to a real SessionLog under `tmp_path/log`
+        - returns the log folder and the frames handed to the engine adapter, in order
+
+    Raises:
+        - nothing
     """
     read_frames = []
     parse_frame = session_module.adapter.parse_frame
@@ -30,6 +34,18 @@ def run_one_turn( tmp_path, monkeypatch, text ):
     folder = tmp_path / "log"
 
     async def go():
+        """
+        Run one harness turn with a shared session log and close both cleanly.
+
+        Attaches the same `SessionLog` to the harness and its collaboration inbox so both write to `folder`.
+
+        Ensures:
+            - The harness session delivers `text` and reaches `SessionState.idle`.
+            - Both the session and the session log are stopped and closed.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         message = harness.message( text )
         log     = SessionLog( folder, "a1b2c3d4", LogSettings( 64, 1024 ) )
@@ -53,6 +69,20 @@ def print_watch( folder, view ):
 
 
 def test_the_frames_the_adapter_read_equal_the_logs_frame_records_by_count_and_order( tmp_path, monkeypatch ):
+    """
+    Verify adapter-read frames match logged engine.frame records in count and order.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - At least three frames are read during the turn.
+        - Logged engine.frame raw payloads equal the frames read by the adapter.
+
+    Raises:
+        - AssertionError when fewer than three frames are read or logged frames differ.
+    """
     folder, read_frames = run_one_turn( tmp_path, monkeypatch, "hello" )
     logged = [ record[ "data" ][ "raw" ] for record in read_records( folder, follow=False ) if record[ "kind" ] == "engine.frame" ]
     assert len( read_frames ) >= 3                                                       # the opening frame, the text, the result
@@ -60,6 +90,17 @@ def test_the_frames_the_adapter_read_equal_the_logs_frame_records_by_count_and_o
 
 
 def test_the_watch_prints_the_envelope_then_the_text_of_the_turn( tmp_path, monkeypatch ):
+    """
+    Verify that the conversation watch prints the envelope lines and the spoken reply.
+
+    Ensures:
+        - The conversation watch emits three lines for one turn.
+        - The first two lines contain the voice envelope header and the "hello" body.
+        - The third line contains " said: " and ends with the single result frame's text.
+
+    Raises:
+        - AssertionError when the watch output or recorded result frame does not match.
+    """
     folder, _ = run_one_turn( tmp_path, monkeypatch, "hello" )
     rows = print_watch( folder, "conversation" )                                         # the envelope's header and body are two lines
     assert len( rows ) == 3, rows
@@ -70,6 +111,23 @@ def test_the_watch_prints_the_envelope_then_the_text_of_the_turn( tmp_path, monk
 
 
 def test_every_record_of_the_turn_is_one_the_mapper_already_knows( tmp_path, monkeypatch ):
+    """
+    Verify that every turn record kind is emitted and mapped to a display block.
+
+    Runs a single turn and reads all emitted records without following. Checks that engine frames arrive in init, text, and result order.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+        - monkeypatch is a pytest fixture for patching test state.
+
+    Ensures:
+        - Every expected turn record kind appears in the emitted records.
+        - Engine frames appear in init, text, and result order.
+        - Every expected turn record maps to a non-empty block when deltas are enabled.
+
+    Raises:
+        - AssertionError when a turn record is missing, frame order differs, or mapping returns None.
+    """
     folder, _ = run_one_turn( tmp_path, monkeypatch, "hello" )
     records = list( read_records( folder, follow=False ) )
     kinds   = { record[ "kind" ] for record in records }
@@ -83,6 +141,16 @@ def test_every_record_of_the_turn_is_one_the_mapper_already_knows( tmp_path, mon
 
 
 def test_the_everything_view_keeps_the_order_the_log_wrote( tmp_path, monkeypatch ):
+    """
+    Verify the everything watch view preserves log order for init, envelope, and text rows.
+
+    Ensures:
+        - Runs one turn with "hello" and renders the everything watch view.
+        - Asserts engine.init and user envelope rows appear before the spoken text row.
+
+    Raises:
+        - AssertionError when init or envelope rows do not precede the text row.
+    """
     folder, _ = run_one_turn( tmp_path, monkeypatch, "hello" )
     rows    = print_watch( folder, "everything" )
     marks   = [ "envelope" if " you: " in row else "text" if " said: " in row else "init" if "engine.init" in row else None for row in rows ]

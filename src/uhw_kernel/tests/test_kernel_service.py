@@ -1,4 +1,8 @@
-"""The serving half of the start on fakes: the registry, the one-kernel check, the reattach plan, the socket, READY=1 and the two stops."""
+"""
+Tests for the kernel service startup, serving, and shutdown paths using fakes.
+
+Covers the registry, the one-kernel socket check, and the reattach plan. Also verifies socket binding, readiness signaling, and both stop and restart shutdowns.
+"""
 import asyncio
 import json
 import os
@@ -23,6 +27,15 @@ from uhw_kernel.tests.test_api import FakeReader
 
 
 def build_state():
+    """
+    Build a test kernel state namespace with stubbed runtime and card poster.
+
+    Ensures:
+        - Returns a types.SimpleNamespace populated with test defaults, a FakeReader, and a shared pending_cards list.
+
+    Raises:
+        - nothing
+    """
     runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
     pending = []
     return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
@@ -31,24 +44,79 @@ def build_state():
 
 
 def build_fields():
+    """
+    Return a default status-field dictionary for kernel service tests.
+
+    Ensures:
+        - Returns a new dict with default version, invariant, run, migration, and slice fields.
+
+    Raises:
+        - nothing
+    """
     return { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [],
              "schema_migrated_from": None, "slice_bound": True }
 
 
 def build_row( persona_id, **changes ):
+    """
+    Build a PersonaRow fixture with default implementer fields and optional overrides.
+
+    Requires:
+        - persona_id is a valid identifier accepted by PersonaRow.
+        - changes holds keyword arguments accepted by PersonaRow.
+
+    Ensures:
+        - Returns a PersonaRow with default implementer fields, idle state, and applied changes.
+
+    Raises:
+        - TypeError when changes contains unknown or duplicate keyword arguments for PersonaRow.
+    """
     return PersonaRow( persona_id, "implementer", "agy", "m", "uhw", "agy.cli@uhw.deepily.ai", "/w", state="idle", **changes )
 
 
 def build_store( environment=None ):
+    """
+    Build a DescriptorStore with a recording sender and its captured messages list.
+
+    Ensures:
+        - Returns a tuple of `(store, sent)` where `sent` collects `(text, descriptors)` pairs passed to the sender.
+        - Uses an empty dict when `environment` is omitted or falsy.
+
+    Raises:
+        - nothing
+    """
     sent = []
     return DescriptorStore( environment or {}, sender=lambda text, descriptors: sent.append( ( text, descriptors ) ) ), sent
 
 
 def build_socket_directory():
+    """
+    Create a temporary directory for a short socket path.
+
+    Uses tempfile.mkdtemp() so the socket path stays short.
+
+    Ensures:
+        - Returns the path to a newly created temporary directory.
+
+    Raises:
+        - OSError when creating the temporary directory fails.
+    """
     return tempfile.mkdtemp()      # a socket path must stay short
 
 
 def test_a_dead_socket_file_is_removed_and_a_missing_one_is_left_alone():
+    """
+    Verify claim_socket ignores a missing path and removes a dead socket file.
+
+    Uses a stub probe returning None to simulate a stale socket file after creating an empty file at the target path.
+
+    Ensures:
+        - claim_socket succeeds when the socket path does not exist.
+        - claim_socket deletes the file when the probe reports no live listener.
+
+    Raises:
+        - AssertionError when the dead socket file remains on disk.
+    """
     path = os.path.join( build_socket_directory(), "kernel.sock" )
     claim_socket( path )
     Path( path ).write_text( "" )
@@ -57,6 +125,16 @@ def test_a_dead_socket_file_is_removed_and_a_missing_one_is_left_alone():
 
 
 def test_a_live_kernel_on_the_socket_is_a_refusal_naming_its_process():
+    """
+    Verify claiming a socket held by a live process raises ServiceRefused.
+
+    Ensures:
+        - claim_socket raises ServiceRefused naming process 4121 when the probe reports a live holder.
+        - The existing socket file remains on disk after the refusal.
+
+    Raises:
+        - nothing
+    """
     path = os.path.join( build_socket_directory(), "kernel.sock" )
     Path( path ).write_text( "" )
     with pytest.raises( ServiceRefused, match="process 4121" ): claim_socket( path, probe=lambda given: 4121 )
@@ -64,10 +142,32 @@ def test_a_live_kernel_on_the_socket_is_a_refusal_naming_its_process():
 
 
 def test_probe_kernel_reads_nothing_from_a_path_nobody_listens_on():
+    """
+    Verify probe_kernel returns None for an unbound socket path.
+
+    Ensures:
+        - probe_kernel returns None when given a socket path with no listener.
+
+    Raises:
+        - AssertionError when probe_kernel does not return None.
+    """
     assert probe_kernel( os.path.join( build_socket_directory(), "none.sock" ) ) is None
 
 
 def test_the_previous_run_is_the_newest_stopping_record( tmp_path ):
+    """
+    Verify read_previous_run returns the newest kernel.stopping record.
+
+    Requires:
+        - tmp_path is an empty writable temporary directory.
+
+    Ensures:
+        - read_previous_run returns None for an empty directory.
+        - read_previous_run returns the stopped_at and reason fields from the newest stopping record.
+
+    Raises:
+        - AssertionError when read_previous_run returns an unexpected value.
+    """
     assert read_previous_run( tmp_path ) is None
     ( tmp_path / "a.jsonl" ).write_text( json.dumps( { "timestamp": "t1", "kind": "kernel.stopping", "data": { "reason": "stop" } }, separators=( ",", ":" ) ) + "\n" )
     ( tmp_path / "b.jsonl" ).write_text( json.dumps( { "timestamp": "t2", "kind": "kernel.stopping", "data": { "reason": "restart" } }, separators=( ",", ":" ) ) + "\n" )
@@ -75,6 +175,21 @@ def test_the_previous_run_is_the_newest_stopping_record( tmp_path ):
 
 
 def test_a_row_with_a_process_and_no_descriptors_resumes_and_loses_its_process( tmp_path ):
+    """
+    Verify apply_start_plan clears process_id and queues resume when descriptors are absent.
+
+    Requires:
+        - tmp_path is a writable directory provided by pytest.
+
+    Ensures:
+        - All three rows appear in resume_pending and none in reattach.
+        - The row with an alive process loses process_id and sets resume_reason to kernel_restart.
+        - The crash_looping row is reported in crash_looping.
+        - The row without a process keeps resume_reason as None.
+
+    Raises:
+        - nothing
+    """
     registry = Registry( tmp_path / "registry.json" )
     registry.rows = { "aaaa0001": build_row( "aaaa0001", process_id=999 ), "aaaa0002": build_row( "aaaa0002" ), "aaaa0003": build_row( "aaaa0003", crash_looping=True ) }
     store, _ = build_store()
@@ -85,6 +200,19 @@ def test_a_row_with_a_process_and_no_descriptors_resumes_and_loses_its_process( 
 
 
 def test_a_row_with_a_live_process_and_its_three_descriptors_is_left_for_serving_to_adopt( tmp_path ):
+    """
+    Verify that a live row with three descriptors is scheduled for reattachment.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The row keeps its process ID and is omitted from resume_pending.
+        - All three inherited descriptors are mapped under reattach for the row.
+
+    Raises:
+        - AssertionError when the start plan or registry state does not match.
+    """
     registry = Registry( tmp_path / "registry.json" )
     registry.rows = { "aaaa0001": build_row( "aaaa0001", process_id=999 ) }
     environment = { "LISTEN_PID": str( os.getpid() ), "LISTEN_FDS": "3", "LISTEN_FDNAMES": "persona-aaaa0001-in:persona-aaaa0001-out:persona-aaaa0001-err" }
@@ -95,6 +223,18 @@ def test_a_row_with_a_live_process_and_its_three_descriptors_is_left_for_serving
 
 
 def test_a_registry_newer_than_the_kernel_is_a_refusal( tmp_path ):
+    """
+    Verify prepare_service refuses a registry with a schema version newer than the kernel.
+
+    Requires:
+        - `tmp_path` is a writable pytest temporary directory.
+
+    Ensures:
+        - `prepare_service` raises `ServiceRefused` matching "newer than the kernel" when `registry.json` has `schema_version` 99.
+
+    Raises:
+        - nothing
+    """
     directory = tmp_path / ".lupin" / "kernel"
     directory.mkdir( parents=True )
     ( directory / "registry.json" ).write_text( json.dumps( { "schema_version": 99, "rows": [] } ) )
@@ -103,18 +243,53 @@ def test_a_registry_newer_than_the_kernel_is_a_refusal( tmp_path ):
 
 
 def test_prepare_gives_the_later_fields_of_the_started_record( tmp_path ):
+    """
+    Verify prepare_service sets default later_fields on a fresh store.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - context.later_fields matches the expected default dictionary for a fresh run.
+
+    Raises:
+        - AssertionError when context.later_fields does not match the expected defaults.
+    """
     store, _ = build_store()
     context = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields == { "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None }
 
 
 def test_serving_binds_the_socket_at_0600_answers_ready_and_a_restart_stop_removes_it( tmp_path ):
+    """
+    Verify kernel serving binds a 0600 socket, reports ready, and cleans up on restart.
+
+    Starts the kernel service in a temporary directory and queries its health endpoint over the Unix socket.
+    Triggers a restart stop, then checks the socket removal and recorded previous-run reason.
+
+    Ensures:
+        - The Unix socket has mode 0o600 once the service signals readiness.
+        - The health endpoint returns state "ready" over the Unix socket.
+        - Stopping for restart removes the socket and records reason "restart" in the previous run.
+
+    Raises:
+        - AssertionError when socket permissions, readiness, or restart cleanup checks fail.
+    """
     home  = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
     seen = {}
 
     async def scenario():
+        """
+        Run the kernel server, probe its health endpoint, and stop it with a signal.
+
+        Ensures:
+            - Records the socket permission bits, health JSON payload, and shutdown reason in `seen`.
+
+        Raises:
+            - TimeoutError when the kernel server task does not finish within 10 seconds.
+        """
         task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home ) )
         while not os.path.exists( context.socket_path ) or not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
         seen[ "mode" ] = os.stat( context.socket_path ).st_mode & 0o777
@@ -131,11 +306,37 @@ def test_serving_binds_the_socket_at_0600_answers_ready_and_a_restart_stop_remov
 
 
 def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run():
+    """
+    Verify SIGTERM stops the kernel, logs shutdown events, and records the prior run.
+
+    Ensures:
+        - `serve_kernel` returns `"stop"` after receiving `SIGTERM` once ready.
+        - JSONL logs contain `kernel.stopping` and `kernel.stopped` events.
+        - A subsequent `prepare_service` call sees `"stop"` as the previous run reason.
+
+    Raises:
+        - AssertionError when any shutdown outcome, log event, or previous-run check fails.
+        - TimeoutError when `serve_kernel` does not stop within 10 seconds.
+    """
     home  = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
 
     async def scenario():
+        """
+        Run the kernel service until ready, send SIGTERM, and return its result.
+
+        Polls `sent` for a readiness notification before signaling the current process.
+
+        Requires:
+            - enclosing scope provides `build_state`, `build_fields`, `context`, `home`, and `sent`
+
+        Ensures:
+            - returns the result of `serve_kernel` after shutdown
+
+        Raises:
+            - asyncio.TimeoutError when the kernel task does not finish within 10 seconds
+        """
         task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home ) )
         while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
         os.kill( os.getpid(), signal.SIGTERM )
@@ -149,6 +350,20 @@ def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run()
 
 
 def test_the_kernel_directory_is_private_so_the_socket_is_unreachable_before_its_own_mode_is_set( tmp_path ):
+    """
+    Verify prepare_service sets the kernel directory mode to 0o700.
+
+    Checks both an existing world-readable directory and a newly created one.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Both pre-existing and freshly created .lupin/kernel directories have mode 0o700.
+
+    Raises:
+        - nothing
+    """
     directory = tmp_path / ".lupin" / "kernel"
     directory.mkdir( parents=True, mode=0o755 )
     os.chmod( directory, 0o755 )
@@ -161,12 +376,41 @@ def test_the_kernel_directory_is_private_so_the_socket_is_unreachable_before_its
 
 
 def test_an_api_server_that_dies_ends_the_kernel_with_its_error_and_leaves_no_socket( monkeypatch ):
+    """
+    Verify that a crashing API server propagates its error and removes the socket.
+
+    Replaces uvicorn.Server.serve with a stub that creates the socket and raises RuntimeError.
+
+    Requires:
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - serve_kernel raises the RuntimeError from the crashed server.
+        - The Unix domain socket file does not exist after the crash.
+        - The JSONL logs record kernel.stopping with reason crashed and omit kernel.stopped.
+
+    Raises:
+        - AssertionError when any check fails.
+    """
     import uvicorn
     home  = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
 
     async def dying_serve( self, sockets=None ):
+        """
+        Simulate a server that starts and then fails with a runtime error.
+
+        Requires:
+            - `self.config.uds` points to a writable file path.
+
+        Ensures:
+            - Creates or truncates the file at `self.config.uds`.
+            - Sets `self.started` to True before sleeping 0.3 seconds.
+
+        Raises:
+            - RuntimeError always, after the 0.3-second sleep.
+        """
         Path( self.config.uds ).write_text( "" )
         self.started = True
         await asyncio.sleep( 0.3 )
@@ -181,6 +425,18 @@ def test_an_api_server_that_dies_ends_the_kernel_with_its_error_and_leaves_no_so
 
 
 def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_every_session_and_counts_the_outcomes():
+    """
+    Verify reattach adoption order before ready and session teardown on SIGTERM.
+
+    Ensures:
+        - Each planned reattach row is adopted before opening sockets and signalling ready.
+        - The memory sampler starts after the service signals ready.
+        - Sending SIGTERM returns "stop", stops each session, and closes sockets once.
+        - The JSONL log records the cut and drained stop outcome counts.
+
+    Raises:
+        - nothing
+    """
     home    = tempfile.mkdtemp()
     store, sent = build_store()
     context = prepare_service( build_state(), home, store=store )
@@ -189,18 +445,64 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     order, stopped, closed = [], [], []
 
     async def adopt( row, descriptors ):
+        """
+        Record an adopt call in the test call log and return True.
+
+        Requires:
+            - `row` exposes a `persona_id` attribute and `descriptors` is an iterable of comparable items.
+
+        Ensures:
+            - Appends `("adopt", row.persona_id, sorted(descriptors))` to `order` and returns `True`.
+
+        Raises:
+            - nothing
+        """
         order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
         return True
 
     async def stop_for_kernel( row, drain_seconds ):
+        """
+        Record a kernel stop call for a persona row and return a cut outcome.
+
+        Requires:
+            - row exposes a persona_id attribute.
+
+        Ensures:
+            - Appends (row.persona_id, "kernel_stop", drain_seconds) to stopped.
+            - Returns the string "cut".
+
+        Raises:
+            - nothing
+        """
         stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
         return "cut"
 
     async def run_memory_sampler( stop ):
+        """
+        Record the sampler start in order and wait for the stop event.
+
+        Requires:
+            - stop provides an awaitable wait method.
+
+        Ensures:
+            - Appends "sampler" to order before awaiting stop.wait().
+
+        Raises:
+            - nothing
+        """
         order.append( "sampler" )
         await stop.wait()
 
     async def close_sockets():
+        """
+        Record socket closure by appending "sockets" to the closed list.
+
+        Ensures:
+            - "sockets" is appended to closed.
+
+        Raises:
+            - nothing
+        """
         closed.append( "sockets" )
 
     unused = lambda *arguments: None
@@ -210,6 +512,17 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
                                     start_open_sockets=lambda: order.append( "sockets" ) )
 
     async def scenario():
+        """
+        Start the kernel service, send SIGTERM once ready, and return its result.
+
+        Polls the enclosing `order` list every 0.02 seconds until `"ready"` is appended, then signals the current process.
+
+        Ensures:
+            - Returns the result of `serve_kernel` after graceful shutdown.
+
+        Raises:
+            - `asyncio.TimeoutError` when the service does not exit within 10 seconds.
+        """
         task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=lambda: order.append( "ready" ), host=host ) )
         while "ready" not in order: await asyncio.sleep( 0.02 )
         os.kill( os.getpid(), signal.SIGTERM )
@@ -230,10 +543,15 @@ def read_kernel_log( context ):
 
 def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "queued", "delivered": True } ), door_seconds=0.0 ):
     """
+    Serve a kernel on fakes with a queued card and one alert.
+
     Ensures:
-        - serves a kernel on the fakes with one card queued before the serve step, the persona host built by `serve_kernel` itself
-          (its card writer captured), fires one alert through that host after READY, then stops with SIGUSR1
-        - returns ( state, context, the posts the door received, the card writer the persona host was handed )
+        - queues one card before serving and captures the persona host built by `serve_kernel`
+        - fires one alert through that host after the ready notification, then stops with SIGUSR1
+        - returns `(state, context, posted, post_card)` with the door posts and captured card writer
+
+    Raises:
+        - nothing
     """
     home  = tempfile.mkdtemp()
     store, sent = build_store()
@@ -241,6 +559,17 @@ def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "q
     posted, handed = [], {}
 
     async def door( address, headers, method, timeout ):
+        """
+        Simulate an async request, record the call, and return the canned answer.
+
+        Ensures:
+            - Sleeps for `door_seconds` before recording and returning.
+            - Appends `(method, timeout)` to `posted`.
+            - Returns `answer`.
+
+        Raises:
+            - nothing
+        """
         await asyncio.sleep( door_seconds )
         posted.append( ( method, timeout ) )
         return answer
@@ -249,6 +578,17 @@ def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "q
     real_host = kernel_service.PersonaHost
 
     def build_host( state_given, context_given, home_given, write, post_card, **options ):
+        """
+        Build the real host while recording the callback and created host in handed.
+
+        Ensures:
+            - Stores post_card under handed["post_card"].
+            - Stores the created host under handed["host"].
+            - Returns the host produced by real_host.
+
+        Raises:
+            - nothing
+        """
         handed[ "post_card" ] = post_card
         handed[ "host" ]      = real_host( state_given, context_given, home_given, write, post_card, **options )
         return handed[ "host" ]
@@ -256,6 +596,21 @@ def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "q
     context = prepare_service( state, home, store=store )
 
     async def scenario():
+        """
+        Run the kernel service, post an alert, and stop it with `SIGUSR1`.
+
+        Starts `serve_kernel` in a background task and waits for the readiness message in `sent`.
+        Posts an engine-exit alert through `handed["host"]`, then signals the current process.
+
+        Requires:
+            - Enclosing scope provides `state`, `context`, `home`, `sent`, `handed`, and `timeout_seconds`.
+
+        Ensures:
+            - `serve_kernel` finishes within 10 seconds after `SIGUSR1` is sent.
+
+        Raises:
+            - asyncio.TimeoutError when `serve_kernel` does not finish within 10 seconds.
+        """
         task = asyncio.create_task( serve_kernel( state, build_fields(), context, home, sender_timeout_seconds=timeout_seconds ) )
         while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
         handed[ "host" ].post_alert_of( build_row( "a1b2c3d4" ) )( "a1b2c3d4's engine process ended during a turn." )
@@ -267,8 +622,17 @@ def serve_with_cards( monkeypatch, timeout_seconds, answer=( 200, { "status": "q
 
 
 def test_the_serve_step_posts_the_queued_card_once_and_hands_the_persona_host_the_cards_post( monkeypatch ):
-    """Card-2 on the fakes (row 216, ruling 12): the queued card is posted as the serve step begins, the list then stays empty,
-    and the persona host's hook is the card's post: its alert reaches the door too."""
+    """
+    Verify the serve step posts queued cards and passes post_card to the persona host.
+
+    Ensures:
+        - The queued card is posted as the serve step begins and pending_cards stays empty.
+        - The persona host receives card_poster.post_card so its alert reaches the door.
+        - No advice.undelivered entry is written to the kernel log.
+
+    Raises:
+        - nothing
+    """
     state, context, posted, handed = serve_with_cards( monkeypatch, 5 )
     assert handed == state.card_poster.post_card
     assert posted == [ ( "POST", 5 ), ( "POST", 5 ) ] and state.pending_cards == []
@@ -276,6 +640,19 @@ def test_the_serve_step_posts_the_queued_card_once_and_hands_the_persona_host_th
 
 
 def test_with_no_time_limit_named_nothing_posts_and_each_queued_card_leaves_one_record_at_the_stop( monkeypatch ):
+    """
+    Verify that omitting a time limit posts no cards and logs each as undelivered.
+
+    Requires:
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - No cards are posted and pending_cards is empty.
+        - Each queued card writes one advice.undelivered record with its persona_id and channel.
+
+    Raises:
+        - AssertionError when an assertion fails.
+    """
     state, context, posted, handed = serve_with_cards( monkeypatch, None )
     assert posted == [] and state.pending_cards == []
     records = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ]
@@ -283,6 +660,21 @@ def test_with_no_time_limit_named_nothing_posts_and_each_queued_card_leaves_one_
 
 
 def test_the_stop_waits_for_a_post_under_way_and_its_record_reaches_the_log( monkeypatch ):
+    """
+    Verify that stopping waits for an in-flight post and logs its undelivered record.
+
+    Runs the kernel service with five cards, a 0.3 second door window, and a 200 user_not_available response.
+
+    Requires:
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - Exactly two posts are sent before the service stops.
+        - The kernel log contains advice.undelivered records for both persona IDs with status user_not_available.
+
+    Raises:
+        - AssertionError when the post count or logged advice.undelivered records do not match expectations.
+    """
     state, context, posted, handed = serve_with_cards( monkeypatch, 5, answer=( 200, { "status": "user_not_available", "delivered": False } ),
                                                        door_seconds=0.3 )
     assert len( posted ) == 2

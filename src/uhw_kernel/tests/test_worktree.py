@@ -1,5 +1,8 @@
-"""Fleet-2 on a scratch repository (fleet spec, Section 16): the tree at `<root>/<repository>/<id>`, detached and locked, the main
-checkout unchanged; a failing setup step is an alert and the tree stands; an occupied path is refused. Real git, no network."""
+"""
+Tests for worktree creation and cleanup on a scratch git repository.
+
+Uses real git with no network access. Verifies detached and locked trees at `<root>/<repository>/<id>` with the main checkout unchanged. Checks that occupied paths are refused and failing setup steps are reported as alerts while the tree stands.
+"""
 import subprocess
 from pathlib import Path
 
@@ -12,6 +15,19 @@ PERSONA = "ab12cd34"
 
 
 def git( directory, *arguments ):
+    """
+    Run a git command in a directory and return its standard output.
+
+    Requires:
+        - directory is convertible to a string path.
+        - arguments are string arguments for git.
+
+    Ensures:
+        - returns the captured standard output as a string.
+
+    Raises:
+        - subprocess.CalledProcessError when git exits with a non-zero status.
+    """
     return subprocess.run( [ "git", "-C", str( directory ), *arguments ], capture_output=True, text=True, check=True ).stdout
 
 
@@ -30,12 +46,38 @@ def main( tmp_path ):
 
 
 def snapshot( folder ):
-    """Ensures: what Fleet-2 means by the main checkout unchanged: its HEAD, branch, working-tree status and files."""
+    """
+    Capture a checkout's HEAD, branch, working-tree status, and top-level entries.
+
+    Requires:
+        - folder is a Path to a git repository checkout
+
+    Ensures:
+        - returns a tuple of HEAD commit, symbolic branch ref, porcelain status, and sorted entry names
+
+    Raises:
+        - nothing
+    """
     return ( git( folder, "rev-parse", "HEAD" ), git( folder, "symbolic-ref", "HEAD" ), git( folder, "status", "--porcelain" ),
              sorted( path.name for path in folder.iterdir() ) )
 
 
 def test_fleet_2_the_tree_is_made_detached_locked_and_the_main_checkout_is_unchanged( main, tmp_path ):
+    """
+    Verify create_worktree creates a detached, locked worktree and leaves main unchanged.
+
+    Requires:
+        - main is a git repository fixture containing tracked.txt with content "one".
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - create_worktree returns the created path, status, base commit, and empty setup list.
+        - The new worktree is detached and locked with the persona reason.
+        - The main checkout snapshot matches its state before worktree creation.
+
+    Raises:
+        - AssertionError when any worktree or main checkout check fails.
+    """
     before = snapshot( main )
     root   = tmp_path / "trees"
     result = create_worktree( main, root, PERSONA )
@@ -49,6 +91,20 @@ def test_fleet_2_the_tree_is_made_detached_locked_and_the_main_checkout_is_uncha
 
 
 def test_the_tree_is_made_at_the_main_checkouts_head_not_at_an_older_commit( main, tmp_path ):
+    """
+    Verify that a new worktree starts from the main checkout's latest commit.
+
+    Requires:
+        - main is a git repository fixture containing tracked.txt.
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The returned base_commit matches the main checkout's latest commit.
+        - The new worktree contains the updated content of tracked.txt.
+
+    Raises:
+        - nothing
+    """
     ( main / "tracked.txt" ).write_text( "two" )
     git( main, "commit", "-q", "-am", "second" )
     result = create_worktree( main, tmp_path / "trees", PERSONA )
@@ -57,6 +113,19 @@ def test_the_tree_is_made_at_the_main_checkouts_head_not_at_an_older_commit( mai
 
 
 def test_a_second_call_reuses_the_tree_and_keeps_it_locked( main, tmp_path ):
+    """
+    Verify that a second create_worktree call reuses the worktree and preserves its lock.
+
+    Requires:
+        - main is a git repository fixture and tmp_path is a temporary directory.
+
+    Ensures:
+        - The first call returns status "created" and the second returns "reused" with the same base_commit.
+        - The git worktree list reports the worktree as locked for the persona.
+
+    Raises:
+        - AssertionError when the status, base_commit, or lock state does not match.
+    """
     first  = create_worktree( main, tmp_path / "trees", PERSONA )
     second = create_worktree( main, tmp_path / "trees", PERSONA )
     assert ( first[ "status" ], second[ "status" ] ) == ( "created", "reused" ) and second[ "base_commit" ] == first[ "base_commit" ]
@@ -64,12 +133,38 @@ def test_a_second_call_reuses_the_tree_and_keeps_it_locked( main, tmp_path ):
 
 
 def test_two_personas_have_two_trees_of_their_own( main, tmp_path ):
+    """
+    Verify that two personas receive distinct worktree directories.
+
+    Requires:
+        - main is a valid repository fixture and tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Both created worktrees have different paths.
+        - The second worktree directory name matches its persona identifier.
+
+    Raises:
+        - AssertionError when the worktree paths collide or the directory name does not match.
+    """
     first  = create_worktree( main, tmp_path / "trees", PERSONA )
     second = create_worktree( main, tmp_path / "trees", "12345678" )
     assert first[ "path" ] != second[ "path" ] and Path( second[ "path" ] ).name == "12345678"
 
 
 def test_fleet_2_an_occupied_path_is_refused_and_left_as_it_was( main, tmp_path ):
+    """
+    Verify that create_worktree refuses an occupied target path without modifying it.
+
+    Requires:
+        - `main` is a repository fixture and `tmp_path` is a temporary directory.
+
+    Ensures:
+        - `create_worktree` returns a refused status with an alert log level.
+        - Existing files in the target directory remain untouched and setup commands do not run.
+
+    Raises:
+        - AssertionError when any expectation fails.
+    """
     occupied = tmp_path / "trees" / "project" / PERSONA
     occupied.mkdir( parents=True )
     ( occupied / "mine.txt" ).write_text( "keep" )
@@ -80,6 +175,20 @@ def test_fleet_2_an_occupied_path_is_refused_and_left_as_it_was( main, tmp_path 
 
 
 def test_a_refused_add_leaves_nothing_behind_not_even_the_folders_this_call_made( tmp_path ):
+    """
+    Verify create_worktree leaves no directories behind when refused.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Calling create_worktree on a non-repository returns a refused status with a reason.
+        - The refused result has an empty setup list and no base_commit key.
+        - The target worktree root directory does not exist after refusal.
+
+    Raises:
+        - AssertionError when the returned payload or filesystem state mismatches.
+    """
     not_a_repository = tmp_path / "plain"
     not_a_repository.mkdir()
     root   = tmp_path / "trees"
@@ -89,6 +198,19 @@ def test_a_refused_add_leaves_nothing_behind_not_even_the_folders_this_call_made
 
 
 def test_a_refused_add_keeps_a_root_that_was_there_before( tmp_path ):
+    """
+    Verify that a refused worktree add preserves a pre-existing root directory.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The pre-existing root directory and its existing subdirectory remain intact.
+        - No directory is created under the root for the refused plain directory.
+
+    Raises:
+        - AssertionError when the root or its subdirectory is missing, or the refused directory exists.
+    """
     root = tmp_path / "trees"
     ( root / "other" ).mkdir( parents=True )
     plain = tmp_path / "plain"
@@ -98,6 +220,19 @@ def test_a_refused_add_keeps_a_root_that_was_there_before( tmp_path ):
 
 
 def test_a_persona_id_that_is_not_eight_hex_digits_is_refused_before_anything_is_made( main, tmp_path ):
+    """
+    Verify create_worktree refuses invalid persona IDs without creating the trees directory.
+
+    Requires:
+        - main is a valid repository fixture and tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Each malformed persona ID returns a refused status, an eight-hex-digits reason, and no path.
+        - The trees directory under tmp_path is never created.
+
+    Raises:
+        - AssertionError when any invalid persona ID is accepted or the trees directory is created.
+    """
     for bad in ( "ab12cd3", "AB12CD34", "../../etc/x", "ab12cd34/../x", "" ):
         result = create_worktree( main, tmp_path / "trees", bad )
         assert result[ "status" ] == "refused" and "eight hex digits" in result[ "reason" ] and result[ "path" ] is None
@@ -105,6 +240,20 @@ def test_a_persona_id_that_is_not_eight_hex_digits_is_refused_before_anything_is
 
 
 def test_fleet_2_a_failing_setup_step_is_an_alert_and_the_tree_stands_with_every_exit_code( main, tmp_path ):
+    """
+    Verify a failing setup command keeps the worktree, runs all steps, and logs an alert.
+
+    Requires:
+        - main is a git repository fixture and tmp_path is a writable directory.
+
+    Ensures:
+        - create_worktree returns status "created" and records every setup command exit code.
+        - All setup commands run inside the new worktree, leaving main untouched.
+        - The recorded log level for the result is "alert".
+
+    Raises:
+        - AssertionError when any assertion fails.
+    """
     result = create_worktree( main, tmp_path / "trees", PERSONA, setup=[ "touch ran-one.txt", "exit 3", "touch ran-three.txt" ] )
     assert result[ "status" ] == "created"
     assert result[ "setup" ] == [ { "command": "touch ran-one.txt", "exit_code": 0 }, { "command": "exit 3", "exit_code": 3 },
@@ -115,6 +264,19 @@ def test_fleet_2_a_failing_setup_step_is_an_alert_and_the_tree_stands_with_every
 
 
 def test_the_record_is_info_for_a_clean_tree_and_alert_for_a_refusal_and_a_failed_step( main, tmp_path ):
+    """
+    Verify record levels for clean, reused, refused, and failed worktree records.
+
+    Requires:
+        - `main` is a valid repository fixture and `tmp_path` is a writable directory.
+
+    Ensures:
+        - Cleanly created and reused worktrees resolve to the `"info"` record level.
+        - Refused records and records with a non-zero setup exit code resolve to `"alert"`.
+
+    Raises:
+        - AssertionError when `find_record_level` returns an unexpected level.
+    """
     assert find_record_level( create_worktree( main, tmp_path / "a", PERSONA, setup=[ "true" ] ) ) == "info"
     assert find_record_level( create_worktree( main, tmp_path / "a", PERSONA ) ) == "info"            # reused
     assert find_record_level( { "status": "refused", "setup": [] } ) == "alert"
@@ -122,6 +284,19 @@ def test_the_record_is_info_for_a_clean_tree_and_alert_for_a_refusal_and_a_faile
 
 
 def test_the_record_fields_are_path_status_commit_and_steps( main, tmp_path ):
+    """
+    Verify build_record_fields extracts path, status, base_commit, and setup.
+
+    Requires:
+        - main is a valid repository fixture and tmp_path is a writable directory.
+
+    Ensures:
+        - Created worktree results map to path, status, base_commit, and setup fields.
+        - Refused results default base_commit to None and drop extra keys like reason.
+
+    Raises:
+        - AssertionError when build_record_fields returns unexpected keys or values.
+    """
     result = create_worktree( main, tmp_path / "trees", PERSONA, setup=[ "true" ] )
     assert build_record_fields( result ) == { "path": result[ "path" ], "status": "created", "base_commit": result[ "base_commit" ], "setup": result[ "setup" ] }
     refused = { "path": "/p", "status": "refused", "reason": "r", "setup": [] }
@@ -129,6 +304,19 @@ def test_the_record_fields_are_path_status_commit_and_steps( main, tmp_path ):
 
 
 def test_empty_folders_are_removed_up_to_the_stop_and_no_further( tmp_path ):
+    """
+    Verify remove_empty_folders stops at the stop directory or a non-empty parent.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Empty nested directories are removed while the stop directory remains.
+        - Pruning stops at any ancestor directory that still contains files.
+
+    Raises:
+        - AssertionError when remove_empty_folders removes too much or leaves empty folders behind.
+    """
     ( tmp_path / "keep" / "a" / "b" ).mkdir( parents=True )
     remove_empty_folders( tmp_path / "keep" / "a" / "b", tmp_path / "keep" )
     assert ( tmp_path / "keep" ).exists() and not ( tmp_path / "keep" / "a" ).exists()
@@ -139,10 +327,32 @@ def test_empty_folders_are_removed_up_to_the_stop_and_no_further( tmp_path ):
 
 
 def test_the_persona_id_pattern_is_eight_lowercase_hex_digits():
+    """
+    Verify that the persona ID regex matches eight lowercase hexadecimal digits.
+
+    Ensures:
+        - `worktree.PERSONA_ID_PATTERN.pattern` equals `r"^[0-9a-f]{8}$"`.
+
+    Raises:
+        - AssertionError when the pattern does not equal `r"^[0-9a-f]{8}$"`.
+    """
     assert worktree.PERSONA_ID_PATTERN.pattern == r"^[0-9a-f]{8}$"
 
 
 def test_empty_folders_are_never_removed_when_the_stop_is_not_above_them( tmp_path ):
+    """
+    Verify remove_empty_folders preserves folders when the stop path is not an ancestor.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Empty folders remain when the stop path is a sibling directory.
+        - Empty folders remain when the stop path equals the starting folder.
+
+    Raises:
+        - AssertionError when either call deletes the starting folder.
+    """
     ( tmp_path / "one" / "two" ).mkdir( parents=True )
     ( tmp_path / "elsewhere" ).mkdir()
     remove_empty_folders( tmp_path / "one" / "two", tmp_path / "elsewhere" )

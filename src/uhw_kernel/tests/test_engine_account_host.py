@@ -1,7 +1,7 @@
 """
-Quota-2, Quota-3 and Quota-7 on a fake `agy` (sign-in and quota spec, Sections 3 to 5 and 9, and its amendments of
-2026-11-23): the meter read at the kernel's interval, a sign-in lapse recorded and carried to the human, the credit switches
-turned off at the start. The same three on the test VM run behind the `testvm` marker (tests/test_testvm.py).
+Tests host-side engine account monitoring and credit switches using a fake agy.
+
+Covers meter polling at the kernel's interval, recording and alerting on sign-in lapses, and setting credit switches. The same checks run on the test VM behind the `testvm` marker in `tests/test_testvm.py`.
 """
 import json
 import os
@@ -17,12 +17,44 @@ from uhw_kernel.tests.test_engine_account import MODELS_TODAY, build_policy, usa
 
 
 class FakeAgy:
-    """A scripted `agy`: each call of the meter answers the next outcome ( reply or None for a failed run )."""
+    """
+    Scripted `agy` stub that returns queued outcomes for meter calls.
+
+    Each meter call returns the next outcome as a reply, or fails when the outcome is None.
+    """
 
     def __init__( self, outcomes ):
+        """
+        Store the queued outcomes and initialize an empty call log.
+
+        Requires:
+            - `outcomes` is an iterable.
+
+        Ensures:
+            - `self.outcomes` is a list copied from `outcomes`.
+            - `self.calls` is an empty list.
+
+        Raises:
+            - nothing
+        """
         self.outcomes, self.calls = list( outcomes ), []
 
     def __call__( self, command, timeout_seconds ):
+        """
+        Record a command invocation and return the next scripted response.
+
+        Requires:
+            - `self.outcomes` is non-empty when `command` matches `METER_COMMAND`.
+
+        Ensures:
+            - Appends `(tuple(command), timeout_seconds)` to `self.calls`.
+            - Pops the next outcome from `self.outcomes` for `METER_COMMAND`, keeping the last one for later calls.
+            - Returns `(0, json.dumps(outcome))` when the outcome is not None, or `(1, "")` when it is None.
+            - Returns `(0, MODELS_TODAY)` when `command` matches `MODELS_COMMAND`.
+
+        Raises:
+            - `AssertionError` when `command` matches neither `METER_COMMAND` nor `MODELS_COMMAND`.
+        """
         self.calls.append( ( tuple( command ), timeout_seconds ) )
         if tuple( command ) == METER_COMMAND:
             outcome = self.outcomes.pop( 0 ) if len( self.outcomes ) > 1 else self.outcomes[ 0 ]
@@ -32,21 +64,86 @@ class FakeAgy:
 
 
 class Sink:
+    """
+    Test double that records written records, posted cards, and sleep durations in memory.
+
+    Stores calls as `(kind, data)` tuples in `records`, cards in `cards`, and durations in `sleeps`.
+    """
     def __init__( self ):
+        """
+        Initialize empty lists for records, cards, and sleeps.
+
+        Ensures:
+            - `self.records`, `self.cards`, and `self.sleeps` are initialized as empty lists.
+
+        Raises:
+            - nothing
+        """
         self.records, self.cards, self.sleeps = [], [], []
 
-    def write_record( self, kind, data ): self.records.append( ( kind, data ) )
-    def post_card( self, card ):          self.cards.append( card )
-    def sleep( self, seconds ):           self.sleeps.append( seconds )
+    def write_record( self, kind, data ):
+        """
+        Append a record tuple to self.records.
+
+        Ensures:
+            - A (kind, data) tuple is appended to self.records.
+
+        Raises:
+            - nothing
+        """
+        self.records.append( ( kind, data ) )
+    def post_card( self, card ):
+        """
+        Append a posted card to the recorded cards list.
+
+        Ensures:
+            - `card` is appended to `self.cards`.
+
+        Raises:
+            - nothing
+        """
+        self.cards.append( card )
+    def sleep( self, seconds ):
+        """
+        Record a requested sleep duration without blocking.
+
+        Ensures:
+            - Appends `seconds` to `self.sleeps`.
+
+        Raises:
+            - nothing
+        """
+        self.sleeps.append( seconds )
 
 
 def build_monitor( outcomes, sink, clock, remind_hours=6 ):
-    """Ensures: a monitor on a fake agy with the given scripted outcomes and a clock the test moves."""
+    """
+    Build an AccountMonitor wired to FakeAgy and a test-controlled clock.
+
+    Ensures:
+        - returns an AccountMonitor with scripted FakeAgy outcomes, sink callbacks, and a clock read from clock[0].
+
+    Raises:
+        - nothing
+    """
     return AccountMonitor( EngineAccount(), 300, remind_hours, "lupin-host-test", "tester", sink.write_record, sink.post_card,
                            run=FakeAgy( outcomes ), clock=lambda: clock[ 0 ], sleep=sink.sleep )
 
 
 def test_quota_3_each_meter_read_is_one_record_for_each_bucket_and_the_account_matches_the_meter():
+    """
+    Verify that a meter poll emits six bucket records and matches account status.
+
+    Polls a monitor with one usage snapshot and inspects the emitted meter and login records. Checks that the account maps models to pools and reports six buckets in status.
+
+    Ensures:
+        - Six `engine.meter` records are emitted with all required fields.
+        - The `third_party_models` pool reports the expected remaining fraction and model mapping.
+        - Status reports `ok` login, `never` overage, and six buckets alongside one `engine.login` record.
+
+    Raises:
+        - AssertionError when any meter record, pool mapping, login record, or status check fails.
+    """
     sink, clock = Sink(), [ 1000.0 ]
     monitor     = build_monitor( [ usage_today( third_party_models=0.40 ) ], sink, clock )
     assert monitor.poll() is True
@@ -60,6 +157,15 @@ def test_quota_3_each_meter_read_is_one_record_for_each_bucket_and_the_account_m
 
 
 def test_the_first_good_read_reports_the_login_once_and_a_second_read_reports_it_no_more():
+    """
+    Verify that polling twice emits the engine.login record only once.
+
+    Ensures:
+        - Two polls after a good read record one ok file-store engine.login event with no held personas.
+
+    Raises:
+        - AssertionError when the recorded engine.login events differ from the single expected payload.
+    """
     sink, clock = Sink(), [ 1000.0 ]
     monitor     = build_monitor( [ usage_today() ], sink, clock )
     monitor.poll(); monitor.poll()
@@ -67,6 +173,18 @@ def test_the_first_good_read_reports_the_login_once_and_a_second_read_reports_it
 
 
 def test_quota_2_a_failed_read_is_retried_once_after_five_seconds_and_then_the_lapse_is_recorded_and_carried():
+    """
+    Verify that a failed read retries once, records a login lapse, and blocks admission.
+
+    Ensures:
+        - The poll returns False after one retry delay.
+        - The account login state becomes "lapsed" and an "engine.login" record is emitted.
+        - An urgent alert card is recorded in the sink.
+        - Admission checks refuse both spawn and wake requests with "engine_login" and "login_lapsed".
+
+    Raises:
+        - AssertionError when any assertion fails.
+    """
     sink, clock = Sink(), [ 1000.0 ]
     monitor     = build_monitor( [ None ], sink, clock )
     assert monitor.poll() is False
@@ -81,12 +199,33 @@ def test_quota_2_a_failed_read_is_retried_once_after_five_seconds_and_then_the_l
 
 
 def test_quota_2_a_read_that_fails_once_and_then_answers_is_no_lapse():
+    """
+    Verify that a failed read followed by valid usage does not trigger a login lapse.
+
+    Ensures:
+        - Polling returns True when the second read returns usage data.
+        - Account login stays ok and no cards are emitted to the sink.
+
+    Raises:
+        - AssertionError when polling fails, login changes, or a card is emitted.
+    """
     sink, clock = Sink(), [ 1000.0 ]
     monitor     = build_monitor( [ None, usage_today() ], sink, clock )
     assert monitor.poll() is True and monitor.account.login == "ok" and sink.cards == []
 
 
 def test_quota_2_the_card_is_repeated_at_most_once_for_each_remind_interval_and_a_good_read_lifts_the_hold():
+    """
+    Verify reminder cards repeat once per interval and a good poll clears the hold.
+
+    Ensures:
+        - Repeated failed polls emit one card at 0s and one at six hours.
+        - The `engine.login` event records `lapsed` once across the failed polls.
+        - A subsequent successful poll returns True, records `ok`, and resets `last_card_at` to None.
+
+    Raises:
+        - AssertionError when card counts, login state records, poll result, or `last_card_at` differ.
+    """
     sink, clock = Sink(), [ 0.0 ]
     outcomes    = [ None, None, None, None, None, None, usage_today() ]
     monitor     = build_monitor( [ None ], sink, clock, remind_hours=6 )
@@ -103,6 +242,16 @@ def test_quota_2_the_card_is_repeated_at_most_once_for_each_remind_interval_and_
 
 
 def test_a_reply_that_is_not_a_usage_answer_counts_as_a_failed_read():
+    """
+    Verify that non-usage replies fail validation and cause monitor polling to return False.
+
+    Ensures:
+        - is_usage_answer accepts a valid usage reply and rejects help replies, None, lists, and malformed commands.
+        - Polling a monitor that receives a non-usage reply returns False.
+
+    Raises:
+        - AssertionError when any assertion fails.
+    """
     assert is_usage_answer( usage_today() ) and not is_usage_answer( { "command": { "name": "help" } } ) and not is_usage_answer( None )
     assert not is_usage_answer( [ ] ) and not is_usage_answer( { "command": "usage" } )
     sink, clock = Sink(), [ 1.0 ]
@@ -110,6 +259,16 @@ def test_a_reply_that_is_not_a_usage_answer_counts_as_a_failed_read():
 
 
 def test_the_meter_is_read_inside_its_own_time_limit_and_the_models_only_after_a_usage_answer():
+    """
+    Verify usage meter timing, 60-second command limits, and conditional model listing.
+
+    Ensures:
+        - A successful meter read records elapsed clock seconds and runs both commands with 60-second limits.
+        - A failed meter read returns empty model text and skips the models command.
+
+    Raises:
+        - AssertionError when read_usage_meter violates timing, timeout, or command ordering expectations.
+    """
     agy = FakeAgy( [ usage_today() ] )
     read = read_usage_meter( agy, clock=iter( [ 10.0, 12.5 ] ).__next__ )
     assert read.exit_code == 0 and read.read_seconds == 2.5 and read.model_list_text == MODELS_TODAY
@@ -119,7 +278,16 @@ def test_the_meter_is_read_inside_its_own_time_limit_and_the_models_only_after_a
 
 
 def make_home( tmp_path, token_mode=0o644, folder_mode=0o755, settings=None, shared=None ):
-    """Ensures: a home folder holding the engine's token file and settings (and the shared config when given)."""
+    """
+    Create a temporary home directory populated with the engine token and settings.
+
+    Ensures:
+        - Returns a home directory containing the token file and settings JSON with the requested permissions.
+        - Writes the shared config file when `shared` is provided.
+
+    Raises:
+        - nothing
+    """
     home   = tmp_path / "home"
     folder = home / TOKEN_FOLDER
     folder.mkdir( parents=True )
@@ -134,6 +302,20 @@ def make_home( tmp_path, token_mode=0o644, folder_mode=0o755, settings=None, sha
 
 
 def test_the_token_file_and_its_folder_are_tightened_and_each_change_is_recorded(tmp_path):
+    """
+    Verify fix_token_modes tightens token permissions and records each mode change.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The token file mode is tightened to 0o600 and its folder mode to 0o700.
+        - Each mode change emits an engine.login.mode_fixed record with old and new modes.
+        - A second call to fix_token_modes emits no records when modes are already tight.
+
+    Raises:
+        - AssertionError when any permission or recorded event check fails.
+    """
     home, sink = make_home( tmp_path ), Sink()
     fix_token_modes( str( home ), sink.write_record )
     assert stat.S_IMODE( os.stat( home / TOKEN_FILE ).st_mode ) == 0o600
@@ -146,6 +328,19 @@ def test_the_token_file_and_its_folder_are_tightened_and_each_change_is_recorded
 
 
 def test_a_tighter_mode_than_asked_is_left_alone_and_a_missing_file_is_skipped(tmp_path):
+    """
+    Verify that tighter file modes stay unchanged and missing paths are skipped.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - fix_token_modes leaves a 0o400 token file unchanged and emits no records.
+        - fix_token_modes completes without error when given a missing directory.
+
+    Raises:
+        - AssertionError when the token file mode changes or any record is written.
+    """
     home, sink = make_home( tmp_path, token_mode=0o400, folder_mode=0o500 ), Sink()
     fix_token_modes( str( home ), sink.write_record )
     assert sink.records == [] and stat.S_IMODE( os.stat( home / TOKEN_FILE ).st_mode ) == 0o400
@@ -154,6 +349,21 @@ def test_a_tighter_mode_than_asked_is_left_alone_and_a_missing_file_is_skipped(t
 
 @pytest.mark.parametrize( "overage, start, wanted", [ ( "never", True, False ), ( "never", None, False ), ( "allow", False, True ) ] )
 def test_quota_7_the_credit_switches_match_the_overage_setting_and_the_record_says_what_was_found( tmp_path, overage, start, wanted ):
+    """
+    Verify apply_overage_setting updates credit switches and logs found and set values.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+        - `overage`, `start`, and `wanted` form a valid parametrized case.
+
+    Ensures:
+        - `useG1Credits` and `useAiCredits` in `settings.json` match `wanted`.
+        - Existing unrelated keys such as `model` remain unchanged in `settings.json`.
+        - One `engine.overage` record reports the initial `found` and updated `set` switch values.
+
+    Raises:
+        - `AssertionError` when the written settings or emitted record do not match expectations.
+    """
     settings = { "model": "x", **( {} if start is None else { "useG1Credits": start, "useAiCredits": start } ) }
     home, sink = make_home( tmp_path, settings=settings ), Sink()
     apply_overage_setting( str( home ), overage, sink.write_record )
@@ -163,6 +373,19 @@ def test_quota_7_the_credit_switches_match_the_overage_setting_and_the_record_sa
 
 
 def test_quota_7_a_file_that_already_matches_is_not_rewritten_and_writes_no_record(tmp_path):
+    """
+    Verify apply_overage_setting leaves matching settings untouched and emits no record.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - settings.json modification time is unchanged when its flags already match "never".
+        - No record is written to the sink.
+
+    Raises:
+        - AssertionError when settings.json is rewritten or a record is emitted.
+    """
     home, sink = make_home( tmp_path, settings={ "useG1Credits": False, "useAiCredits": False } ), Sink()
     before = os.stat( home / TOKEN_FOLDER / "settings.json" ).st_mtime_ns
     apply_overage_setting( str( home ), "never", sink.write_record )
@@ -170,6 +393,20 @@ def test_quota_7_a_file_that_already_matches_is_not_rewritten_and_writes_no_reco
 
 
 def test_quota_7_the_shared_config_is_written_only_when_it_holds_a_switch(tmp_path):
+    """
+    Verify apply_overage_setting updates the shared config only when it holds a switch.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Shared config with useAiCredits has useG1Credits and useAiCredits set to False while other keys stay intact.
+        - Two records are written to the sink when the shared config is updated.
+        - Shared config without credit switches remains unchanged.
+
+    Raises:
+        - AssertionError when any overage setting or record count check fails.
+    """
     home, sink = make_home( tmp_path, shared={ "useAiCredits": True, "other": 1 } ), Sink()
     apply_overage_setting( str( home ), "never", sink.write_record )
     shared = json.loads( ( home / ".gemini/config/config.json" ).read_text() )
@@ -181,11 +418,39 @@ def test_quota_7_the_shared_config_is_written_only_when_it_holds_a_switch(tmp_pa
 
 
 def test_an_overage_word_that_is_neither_is_refused(tmp_path):
+    """
+    Verify apply_overage_setting rejects an invalid overage setting word.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+
+    Ensures:
+        - apply_overage_setting raises ValueError for the word "sometimes".
+
+    Raises:
+        - nothing
+    """
     with pytest.raises( ValueError ):
         apply_overage_setting( str( make_home( tmp_path ) ), "sometimes", Sink().write_record )
 
 
 def test_the_meter_task_polls_at_its_interval_keeps_the_switches_and_outlives_a_failed_read( tmp_path ):
+    """
+    Verify `run_meter_loop` keeps polling after a failed read and re-enforces settings.
+
+    Injects a runtime error on the second poll and re-enables `useG1Credits` on the third.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - The loop completes at least five polls before stopping.
+        - Both credit switches in `settings.json` are restored to false.
+        - Exactly one `engine.overage` record is written to the sink.
+
+    Raises:
+        - nothing
+    """
     import asyncio
     from uhw_kernel.engine_account_host import run_meter_loop
 
@@ -195,6 +460,17 @@ def test_the_meter_task_polls_at_its_interval_keeps_the_switches_and_outlives_a_
     original          = monitor.poll
 
     def poll():
+        """
+        Simulate a transient read failure and a settings flip before calling original.
+
+        Ensures:
+            - Appends a marker to polls on every call.
+            - Rewrites settings.json with useG1Credits enabled on the third call.
+            - Returns the result of original().
+
+        Raises:
+            - RuntimeError on the second call to simulate a failed read.
+        """
         polls.append( 1 )
         if len( polls ) == 2: raise RuntimeError( "one bad read" )
         if len( polls ) == 3:                                                            # the switch turns itself back on between reads
@@ -204,6 +480,16 @@ def test_the_meter_task_polls_at_its_interval_keeps_the_switches_and_outlives_a_
     monitor.poll = poll
 
     async def drive():
+        """
+        Run the meter loop until five polls complete, then stop it.
+
+        Ensures:
+            - `polls` contains at least five entries when this coroutine returns.
+            - The background `run_meter_loop` task has exited after `stop` is set.
+
+        Raises:
+            - nothing
+        """
         stop = asyncio.Event()
         task = asyncio.create_task( run_meter_loop( monitor, lambda: "never", str( home ), sink.write_record, stop ) )
         while len( polls ) < 5: await asyncio.sleep( 0.01 )

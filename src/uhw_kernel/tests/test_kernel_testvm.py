@@ -1,9 +1,10 @@
-"""Kernel-2's own line and Pressure-6's phase 3 clause on the test VM: the real kernel, started by `lupin kernel run`, driven only through the command line.
+"""
+Test-VM integration tests for the real kernel driven through the command line.
 
-Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the manager's word, with `agy` signed in and port 8000 serving.
-Both tests start the kernel on lupin's real settings, so both fail, never skip, until planning's row 190 is deployed (the same check as
-`test_testvm.py`). The kernel runs in the test account's own home, `~/.lupin/kernel`, as on the host it is built for; a kernel that
-already answers there is refused first, so the test never fights a running one. Nothing here writes under lupin's checkout. No GPU is touched.
+Tests are marked `testvm`, deselected by default (`-m "not testvm"`), and require `agy` signed in with port 8000 serving.
+Each test starts `lupin kernel run` with lupin's real settings and fails rather than skips if the environment is not deployed.
+The kernel runs in `~/.lupin/kernel` and refuses to start if another kernel already answers on the socket.
+Nothing writes under lupin's checkout, and no GPU is touched.
 """
 import io
 import json
@@ -32,7 +33,15 @@ TURN_SECONDS   = 180
 
 
 def run_command( *arguments ):
-    """Ensures: ( exit code, standard output, standard error ) of `lupin <arguments>`, run in this process against the kernel's socket."""
+    """
+    Run `lupin <arguments>` in this process against the kernel socket.
+
+    Ensures:
+        - returns a tuple of (exit code, standard output, standard error)
+
+    Raises:
+        - nothing
+    """
     out, err = io.StringIO(), io.StringIO()
     code     = cli.main( list( arguments ), out=out, err=err )
     return code, out.getvalue(), err.getvalue()
@@ -52,9 +61,18 @@ def read_records( log_directory ):
 @pytest.fixture
 def kernel():
     """
+    Start a local kernel subprocess for the test and stop it on teardown.
+
+    Requires:
+        - no kernel is already answering on the socket
+
     Ensures:
-        - fails until row 190 is deployed; fails when a kernel already answers on the socket
-        - yields the running `lupin kernel run` process once `lupin kernel status` answers, and stops it with SIGTERM afterwards
+        - yields the running `lupin kernel run` process once `lupin kernel status` answers
+        - stops the process with SIGTERM on teardown, killing it if it does not exit within 30 seconds
+
+    Raises:
+        - AssertionError when a kernel already answers on the socket
+        - pytest.outcomes.Failed when the process exits early or does not answer in time
     """
     start_on_the_real_files()
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
@@ -80,7 +98,17 @@ def kernel():
 
 
 def spawn_the_chief_of_staff():
-    """Ensures: the row of the chief of staff spawned with `lupin persona spawn <fixture> --wait 60 --json`, once it is idle or failed."""
+    """
+    Spawn the chief of staff persona and return its row.
+
+    Runs `lupin persona spawn <fixture> --wait 60 --json` and waits up to 60 seconds.
+
+    Ensures:
+        - returns the single row dict once the persona is idle or failed
+
+    Raises:
+        - AssertionError when the spawn command fails or does not return one row
+    """
     code, out, err = run_command( "persona", "spawn", str( FIXTURE ), "--wait", "60", "--json" )
     assert code == 0, err
     rows = json.loads( out )[ "rows" ]
@@ -89,11 +117,35 @@ def spawn_the_chief_of_staff():
 
 
 def stop_persona( persona_id ):
+    """
+    Stop a persona via the CLI and assert that the command succeeds.
+
+    Ensures:
+        - The `persona stop <persona_id> --json` command exits with code 0.
+
+    Raises:
+        - AssertionError when the stop command exits with a non-zero code.
+    """
     code, _, err = run_command( "persona", "stop", persona_id, "--json" )
     assert code == 0, err
 
 
 def test_kernel_2_lupin_persona_spawn_of_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_its_files_and_its_engine_logged( kernel ):
+    """
+    Verify that spawning the chief of staff creates an idle persona with files and logs.
+
+    Requires:
+        - kernel fixture provides a running kernel test environment.
+
+    Ensures:
+        - The spawned persona has an eight-character hex ID and an idle state.
+        - The persona directory contains a chief_of_staff manifest and hooks.json in its workspace.
+        - The session.spawned log and persona row record the engine version and requested model.
+        - The persona appears in persona list JSON output and is stopped in cleanup.
+
+    Raises:
+        - AssertionError when any persona state, file, log, or listing check fails.
+    """
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]
     try:
@@ -113,7 +165,20 @@ def test_kernel_2_lupin_persona_spawn_of_the_chief_of_staff_leaves_an_idle_row_w
 
 
 def read_envelopes( log_directory ):
-    """Ensures: every record of the log folder as its whole envelope ( `kind`, `turn_id`, `data`, ... ), oldest first."""
+    """
+    Read all JSONL log envelopes from a directory, oldest first.
+
+    Requires:
+        - `log_directory` is a path to a directory containing `.jsonl` log segments.
+
+    Ensures:
+        - Returns a list of parsed envelope objects (`kind`, `turn_id`, `data`, ...) in segment order.
+        - Blank lines are skipped.
+
+    Raises:
+        - OSError when a log segment cannot be read.
+        - json.JSONDecodeError when a non-blank line is not valid JSON.
+    """
     envelopes = []
     for segment in sorted( Path( log_directory ).glob( "*.jsonl" ) ):
         for line in segment.read_text( encoding="utf-8" ).splitlines():
@@ -132,13 +197,18 @@ def find_usage_turn_ids( envelopes ):
 
 def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unknown_and_writes_one_pressure_unmeasured( kernel ):
     """
-    The phase 3 clause of Pressure-6 (context exhaustion spec, amendment of 2026-12-02, row 206): AGY names its model only around a
-    tool call, so before phase 5's shim the row stays unmeasured. The turn asks for one word and calls no tool.
+    Verify a tool-free turn leaves pressure unknown and logs one pressure.unmeasured.
+
+    AGY reports its model only around a tool call, so a tool-free turn stays unmeasured. The test sends a single-word prompt that triggers no tool calls.
 
     Ensures:
-        - after the spawn the row's `pressure` is `{ ratio: null, status: unknown }` and `reported_model` is null
-        - after the turn a `usage` record is in the persona's log, `pressure` and `reported_model` are as they were, and the log
-          holds exactly one `pressure.unmeasured`, carrying the id of the turn whose frame carried the usage
+        - after spawning, `pressure` is `{ ratio: null, status: unknown }` and `reported_model` is null
+        - after the turn, the persona log holds a `usage` record and no `tool_start` events
+        - `pressure` and `reported_model` remain unchanged after the turn
+        - the log holds one `pressure.unmeasured` record with the `turn_id` of the usage frame
+
+    Raises:
+        - AssertionError when persona state, pressure, model, or log records do not match
     """
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]

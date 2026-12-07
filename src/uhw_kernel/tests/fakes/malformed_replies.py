@@ -1,9 +1,7 @@
 """
-The fake engine's malformed replies (Voice-4; the plan of stage 2, phase 4, Section D, D3; Phase 1 spec, line 287): one reply for
-each of the pyramid's seven repair codes, each firing that code alone, with the spoken text the post must carry, exactly.
+Malformed replies for the fake engine, one for each of the seven repair codes.
 
-The scripted engine answers `malformed:<code>` with the reply; the tests read the same table. Standard library only, and no
-import from the kernel, so the scripted engine can load it as a script beside it.
+Each entry triggers its repair code alone and pairs it with the exact expected spoken text. The scripted engine answers `malformed:<code>` with the reply, and tests read the same table. This module uses only the standard library and no kernel imports, so the scripted engine can load it directly.
 """
 
 MALFORMED_REPLIES = {

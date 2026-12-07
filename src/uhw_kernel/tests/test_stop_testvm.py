@@ -1,10 +1,10 @@
-"""The clauses of phase 3's stop that need the test VM and had no test there (Phase 1 spec, amendment of 2026-12-02, row 206, its table
-of seven): Contract-5 from a real scope, Settings-7 under a real installed unit, Card-1's start on the owner file as it stands and
-Splainer-2 part 1 on lupin's real files.
+"""
+Test-VM integration tests for kernel scope, systemd unit, owner file, and splainer.
 
-Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the manager's word, one at a time, never while another kernel
-answers on `~/.lupin/kernel/kernel.sock`. Lupin's checkout is only read. Settings-7 installs `lupin-kernel.service` only where no unit
-of that name is there, and removes it afterwards, so the host is left as it was. No GPU is touched.
+Tests are marked `testvm` and deselected by default (`-m "not testvm"`).
+Run them one at a time when no kernel answers on `~/.lupin/kernel/kernel.sock`.
+Lupin's checkout is only read, and no GPU is touched.
+The unit test installs `lupin-kernel.service` only when absent and removes it afterwards.
 """
 import json
 import os
@@ -56,17 +56,44 @@ print( json.dumps( { "status": response.status, "body": json.loads( response.rea
 
 
 def get_utc_now():
-    """Ensures: the current time as the log's envelopes write it (ISO 8601, UTC, a trailing Z), for comparing with `timestamp`."""
+    """
+    Return the current UTC time formatted like log envelope timestamps.
+
+    Ensures:
+        - returns an ISO 8601 UTC string with microsecond precision and a trailing `Z` for comparing with `timestamp`
+
+    Raises:
+        - nothing
+    """
     return datetime.now( timezone.utc ).strftime( "%Y-%m-%dT%H:%M:%S.%fZ" )
 
 
 def find_kernel_records_since( kind, since ):
-    """Ensures: the `data` of each record of `kind` in the kernel's log stamped at or after `since`, oldest first."""
+    """
+    Return kernel log record payloads of `kind` stamped at or after `since`.
+
+    Ensures:
+        - Returns the `data` of each matching record from the kernel log, oldest first.
+
+    Raises:
+        - nothing
+    """
     return [ envelope[ "data" ] for envelope in read_envelopes( KERNEL_LOG ) if envelope[ "kind" ] == kind and envelope[ "timestamp" ] >= since ]
 
 
 def wait_for_kernel_records( kind, since, accept, seconds ):
-    """Ensures: the records `find_kernel_records_since` finds that `accept` takes, as soon as there is one, else [] after `seconds`."""
+    """
+    Poll for matching kernel records until one appears or the timeout expires.
+
+    Polls every 0.5 seconds.
+
+    Ensures:
+        - Returns the records from `find_kernel_records_since(kind, since)` that `accept` takes, as soon as one appears.
+        - Returns an empty list if no matching record appears within `seconds`.
+
+    Raises:
+        - nothing
+    """
     deadline = time.monotonic() + seconds
     while True:
         found = [ data for data in find_kernel_records_since( kind, since ) if accept( data ) ]
@@ -76,9 +103,19 @@ def wait_for_kernel_records( kind, since, accept, seconds ):
 
 def call_bare( method, path, scope_unit=None ):
     """
-    Requires: a kernel answers on SOCKET_PATH
-    Ensures:  ( status, body ) of one header-less request; from inside a fresh `systemd-run --user --scope --unit=<scope_unit>` when
-              scope_unit is given, else from this shell
+    Send one header-less request to the kernel socket and return its status and body.
+
+    Runs inside a fresh `systemd-run --user --scope --unit=<scope_unit>` when `scope_unit` is given. Otherwise runs directly from this shell.
+
+    Requires:
+        - A kernel answers on `SOCKET_PATH`.
+
+    Ensures:
+        - Returns `(status, body)` from the kernel response.
+
+    Raises:
+        - AssertionError when the subprocess exits with a non-zero status.
+        - subprocess.TimeoutExpired when the subprocess exceeds 60 seconds.
     """
     command = [ "python3", "-I", "-c", BARE_CALL, str( SOCKET_PATH ), method, path ]
     if scope_unit is not None: command = [ "systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={scope_unit}", "--" ] + command
@@ -97,12 +134,17 @@ def run_user_systemctl( *arguments, check=True, timeout=60 ):
 
 def test_contract_5_a_real_scope_calling_an_operator_only_route_with_no_headers_is_refused_and_witnessed( kernel ):
     """
-    Contract-5 (control API contract spec, Section 15): a real scope calling an operator-only route with no headers.
+    Verify a persona scope calling an operator-only route without headers is refused.
 
     Ensures:
-        - GET /status from `lupin-persona-<id>.scope` is answered 403 `operator_only`, and the kernel's log holds its `api.refused`
-          with `actor` `{ kind: persona, name: <id>, identity: witnessed }`; /whoami from the same kind of scope says the same caller
-        - the same call from the shell is the operator: GET /status answers 200, /whoami `{ kind: operator, identity: declared }`
+        - GET /status from `lupin-persona-<id>` returns 403 `operator_only` with no headers.
+        - The kernel logs an `api.refused` record for `GET /status` with witnessed persona actor metadata.
+        - GET /whoami from the same scope returns 200 with the witnessed persona identity.
+        - GET /status from the shell returns 200.
+        - GET /whoami from the shell returns 200 with declared operator identity.
+
+    Raises:
+        - nothing
     """
     persona_id = secrets.token_hex( 4 )
     scope_unit = f"lupin-persona-{persona_id}"
@@ -123,12 +165,20 @@ def test_contract_5_a_real_scope_calling_an_operator_only_route_with_no_headers_
 
 def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_started_with_its_settings_block():
     """
-    Settings-7's clause on a real installed unit (turn-end policy spec, Settings-7 as restated): the kernel started under the unit
-    `install-lupin-kernel.sh` renders for `Lupin: Testing` writes `kernel.started` with `settings_block` reading `Lupin: Testing`.
+    Verify the installed unit starts a kernel that logs its settings block.
 
-    Requires: no `lupin-kernel.service` installed or loaded, and no kernel on the socket (checked first: the test refuses rather
-              than installing over one)
-    Ensures:  the unit is installed, started, stopped and removed, and the user manager reloaded: the host is left as it was
+    Installs the unit rendered by `install-lupin-kernel.sh` for `Lupin: Testing`. Checks that `kernel.started` records `settings_block` as `Lupin: Testing`.
+
+    Requires:
+        - No `lupin-kernel.service` is installed or loaded in the user manager.
+        - No kernel is currently answering on the socket.
+
+    Ensures:
+        - The unit is installed, started, stopped, and removed.
+        - The user manager is reloaded, leaving the host as it was.
+
+    Raises:
+        - AssertionError when a precondition, startup, or cleanup check fails.
     """
     start_on_the_real_files()
     assert not UNIT_FILE.exists(), f"{UNIT_FILE} is already installed: this test never installs over a unit"
@@ -159,11 +209,14 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
 
 def test_card_1_with_the_owner_file_as_it_stands_the_kernel_starts( kernel ):
     """
-    Card-1's test VM clause (context exhaustion spec, Card-1 as restated for row 175): "with the owner file as it stands the kernel starts".
+    Verify the kernel starts with the existing owner file and answers /health.
 
     Ensures:
-        - lupin's real settings name an owner file that is there and holds an address
-        - the kernel this fixture started on those settings is the one answering: /health is `ready` and names its process
+        - lupin's real settings name an existing owner file that holds an address
+        - /health returns 200 with state ready and the fixture kernel's process ID
+
+    Raises:
+        - nothing
     """
     state      = start_on_the_real_files()
     owner_path = os.path.expanduser( state.pairs[ LUPIN_OWNER_FILE ] )
@@ -174,11 +227,19 @@ def test_card_1_with_the_owner_file_as_it_stands_the_kernel_starts( kernel ):
 
 def test_splainer_2_part_1_every_kernel_setting_the_kernel_reads_has_a_line_in_lupins_real_splainer_file( monkeypatch ):
     """
-    Splainer-2 part 1 (turn-end policy spec, Splainer-2): on lupin's real files, read only, no `kernel` setting the kernel reads lacks a
-    line in the splainer file its reader loads. Fails, never skips, where lupin's checkout is absent.
+    Verify every kernel setting has a line in lupin's real splainer file.
 
-    Ensures: `find_unexplained_settings` is empty over every name of the kernel's settings table and every `kernel …` key in force
-             under `Lupin: Testing`
+    Reads lupin's real settings and splainer files without modifying them. Fails instead of skipping when lupin's checkout is absent.
+
+    Requires:
+        - `SETTINGS_FILE` and `SPLAINER_FILE` exist in lupin's checkout
+
+    Ensures:
+        - `find_unexplained_settings` returns an empty list for all `SETTINGS` names
+        - every `kernel ` key under `Lupin: Testing` has a splainer entry
+
+    Raises:
+        - AssertionError when lupin's files are absent or any checked setting is unexplained
     """
     assert os.path.isfile( SETTINGS_FILE ), f"lupin's settings file is absent: {SETTINGS_FILE}"
     assert os.path.isfile( SPLAINER_FILE ), f"lupin's splainer file is absent: {SPLAINER_FILE}"

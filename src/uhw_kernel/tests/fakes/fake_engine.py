@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Mock engine reproducing the stream-json behavior captured on 2026-10-12.
-usage: fake_engine.py jetski|claude|deny [--conversation ID | --resume ID] [...ignored flags]"""
+"""
+Mock engine reproducing stream-json output for jetski, claude, and deny flavors.
+
+Usage: fake_engine.py jetski|claude|deny [--conversation ID | --resume ID] [...ignored flags].
+"""
 import asyncio, json, os, signal, sys, uuid
 from pathlib import Path
 
@@ -13,10 +16,42 @@ hist = json.loads(hist_path.read_text()) if hist_path.exists() else []
 active = False
 
 
-def out(o): sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
+def out(o):
+    """
+    Serialize an object as JSON and write it as a flushed line to stdout.
+
+    Requires:
+        - o is JSON-serializable.
+
+    Ensures:
+        - Writes the JSON string followed by a newline to sys.stdout and flushes the stream.
+
+    Raises:
+        - TypeError when o is not JSON-serializable.
+    """
+    sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
 
 
 def reply_words(text):
+    """
+    Return canned reply tokens for the fake engine based on keywords in text.
+
+    Checks for "count", "recall", and "ask" in order before falling back to a default response.
+
+    Requires:
+        - text is a string.
+        - hist is non-empty when text contains "recall".
+
+    Ensures:
+        - Returns a non-empty list of strings.
+        - Returns numbered tokens "1." through "40." when text contains "count".
+        - Returns a summary referencing hist when text contains "recall".
+        - Returns a continuation prompt when text contains "ask".
+        - Returns a default list containing markdown and LaTeX tokens otherwise.
+
+    Raises:
+        - IndexError when text contains "recall" and hist is empty.
+    """
     if "count" in text:  return [f"{i}." for i in range(1, 41)]
     if "recall" in text: return ["You", "said", str(len(hist) - 1), "things", "before.", "First:", hist[0] + "."]
     if "ask" in text:    return ["Shall", "I", "continue?"]
@@ -24,6 +59,25 @@ def reply_words(text):
 
 
 async def turn(text, intr):
+    """
+    Stream a simulated engine turn and return whether it completed without interruption.
+
+    Emits protocol events for the configured `flavor` using `reply_words(text)`.
+    When `text` contains `"tool"`, emits a synthetic tool call and a 100,000-character result.
+    Stops streaming early if `intr` is set before all words are emitted.
+
+    Requires:
+        - `text` is a string.
+        - `intr` is an event-like object providing `is_set()`.
+
+    Ensures:
+        - Sets the module-level `active` flag to `True` during the turn and `False` before returning.
+        - Emits a final result event reflecting completion or interruption.
+        - Returns `True` when all words are emitted, or `False` if `intr` interrupts the turn.
+
+    Raises:
+        - nothing
+    """
     global active
     active = True
     words, done, out_toks = reply_words(text), True, 0
@@ -55,6 +109,25 @@ async def turn(text, intr):
 
 
 async def main():
+    """
+    Run the fake engine loop, reading JSON messages from stdin and executing turns.
+
+    When flavor is "deny", writes a permission error to stderr and exits with 0.
+    When flavor is "jetski", emits an init event and installs a SIGINT handler.
+    Control requests set the interrupt event and receive a success response immediately.
+
+    Requires:
+        - Module globals `flavor`, `sid`, `active`, `hist`, `hist_path`, `out`, and `turn` are initialized.
+        - Each stdin line is valid JSON with either `type` or `message.content`.
+
+    Ensures:
+        - Each accepted user message is appended to `hist` and persisted to `hist_path`.
+        - Returns 1 if a turn is interrupted under the "jetski" flavor, otherwise returns 0.
+
+    Raises:
+        - json.JSONDecodeError when a stdin line is not valid JSON.
+        - KeyError when a message lacks expected keys.
+    """
     if flavor == "deny":
         sys.stderr.write('jetski: no output produced - a tool required the "command" permission\n'); return 0
     loop, intr, q = asyncio.get_running_loop(), asyncio.Event(), asyncio.Queue()
@@ -65,6 +138,22 @@ async def main():
         loop.add_signal_handler(signal.SIGINT, lambda: intr.set() if active else os._exit(1))
 
     async def read():
+        """
+        Read JSON lines from reader, handle control requests, and enqueue other messages.
+
+        Requires:
+            - Each line from `reader` is a valid JSON object.
+            - Every `control_request` message includes a `request_id` field.
+
+        Ensures:
+            - Each `control_request` sets `intr` and emits a success `control_response` via `out`.
+            - Every other message is placed on `q` in arrival order.
+            - `None` is placed on `q` when `reader` reaches EOF.
+
+        Raises:
+            - json.JSONDecodeError when a line from `reader` is not valid JSON.
+            - KeyError when a `control_request` message lacks `request_id`.
+        """
         while line := await reader.readline():
             m = json.loads(line)
             if m.get("type") == "control_request":

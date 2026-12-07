@@ -1,18 +1,7 @@
 """
-Kernel-3's outbound clauses on the test VM (seat 1): Kernel-3's own line, Voice-6, Voice-2 and Voice-3, each clause of the column
-"Clauses on the test VM, real engine and port 8000" of the stage 2 plan's table "The stop, by name"
-(`src/rnd/v0.0.1/plans/reviews/stage-2/2026.12.02-plan-stage-2-kernel-3-and-kernel-4-reviewed.md`, from line 432). The fakes'
-column is `test_watch_turn.py`, `test_reply_post.py`, `test_notifications.py` and `test_pyramid.py`.
+Outbound kernel voice, watch, and document tests on the test VM.
 
-Every test starts a real kernel with `lupin kernel run` on the test account's copy of the settings (`signed_in_client`; row 216,
-ruling 1), spawns the chief of staff on the real `agy`, and posts to port 8000 with the kernel's own key, addressed to the test
-account and never to the owner. The test's signed-in client is the test account holding a browser-named session on Lupin's
-queue socket (open decision 6). Each function waits for `/health` and is run again once on a refused or reset connection, the
-rerun named (ruling 2; row 219, point 4). A test that cannot run is not run, never passed (row 219, point 5).
-
-Marked `testvm`: deselected by default, run one at a time on the manager's `go`, through `bash -ic` so the test account's
-variables are read. Nothing here writes under lupin's checkout: documents land under the copy's own `io/tmp` (María, 2026-12-02,
-on the viewer question at the top of seat 1's report). No GPU is touched.
+Each test starts a real kernel via `lupin kernel run` on a copy of the test account's settings. It spawns the chief of staff on the real `agy` engine and posts to port 8000 with the kernel's key. Posts target the test account, never the owner, using a browser-named session on Lupin's queue socket. Each test waits for `/health` and reruns once on a refused or reset connection. Fake-based counterparts live in `test_watch_turn.py`, `test_reply_post.py`, `test_notifications.py`, and `test_pyramid.py`. All tests carry the `testvm` marker and are deselected by default. Run them one at a time via `bash -ic` so the test account's environment variables load. Nothing writes under Lupin's checkout; documents land under the copy's own `io/tmp`, and no GPU is used.
 """
 import datetime
 import json
@@ -59,7 +48,19 @@ SPILL_PROMPT    = ( "Use no tool and write no document block. Reply with exactly
 
 
 def get_log_directory( row ):
-    """Ensures: the persona's log folder, as its row names it (under the test kernel's own folder, never the host's)."""
+    """
+    Return the persona's log directory from its row.
+
+    Requires:
+        - row["log_dir"] is a non-empty path string.
+
+    Ensures:
+        - Returns a Path to the persona's log directory under the test kernel's folder.
+
+    Raises:
+        - AssertionError when row["log_dir"] is empty.
+        - KeyError when "log_dir" is missing from row.
+    """
     assert row[ "log_dir" ], row
     return Path( row[ "log_dir" ] )
 
@@ -94,7 +95,18 @@ def send_and_wait_for_turn( row, text ):
 
 
 def find_data( turn, kind ):
-    """Ensures: the data of the turn's one record of that kind; fails when there is not exactly one."""
+    """
+    Return the data of the turn's single record matching kind.
+
+    Requires:
+        - turn contains envelope mappings with "kind" and "data" keys.
+
+    Ensures:
+        - returns the "data" value of the unique record whose "kind" equals kind.
+
+    Raises:
+        - AssertionError when the turn does not contain exactly one record of that kind.
+    """
     found = [ envelope[ "data" ] for envelope in turn if envelope[ "kind" ] == kind ]
     assert len( found ) == 1, f"{len( found )} {kind} records in the turn"
     return found[ 0 ]
@@ -110,27 +122,46 @@ def read_result_text( turn ):
 
 def build_spoken_text( turn ):
     """
+    Rebuild the spoken text of a turn's reply from its result frame.
+
+    Matches how the session builds the post's `message` by parsing the pyramid and joining spoken lines. The `voice.result` frame carries `spoken_chars` instead of the spoken text.
+
     Ensures:
-        - the spoken text of the turn's reply, rebuilt from its result frame as the session builds the post's `message`
-          (`parse_pyramid`, then the spoken lines joined); `voice.result` carries its length (`spoken_chars`) and not its text
+        - returns the spoken text built via `parse_pyramid` and `build_spoken_message`
+
+    Raises:
+        - nothing
     """
     return notifications.build_spoken_message( pyramid.parse_pyramid( read_result_text( turn ) ) )
 
 
 def is_void( turn ):
-    """Ensures: True when the turn's log holds an `engine.frame` with `event_kind: tool_start` (log spec, amendment of 2026-12-01, row 189)."""
+    """
+    Return whether a turn contains a tool_start engine frame.
+
+    Requires:
+        - turn is an iterable of envelope mappings with kind and data keys.
+
+    Ensures:
+        - Returns True when any envelope has kind "engine.frame" and data["event_kind"] "tool_start".
+        - Returns False otherwise.
+
+    Raises:
+        - nothing
+    """
     return any( envelope[ "kind" ] == "engine.frame" and envelope[ "data" ][ "event_kind" ] == "tool_start" for envelope in turn )
 
 
 def run_document_turn( row, prompt, runs ):
     """
-    The plan's rule for a turn that asks for a document (decision 15): a run is void when the turn called a tool, and is
-    repeated once.
+    Run a document turn, retrying once if a tool call voids it.
 
     Ensures:
-        - appends one line per run to `runs`, void or not, citing the record that voided it
-        - returns the turn of the first run that is not void, or None after a second void run (the clause is then owed to phase
-          5 under decision 16, not skipped)
+        - appends one line per run to `runs`, citing the voiding record when void
+        - returns the first non-void turn, or None after a second void run
+
+    Raises:
+        - nothing
     """
     for attempt in ( 1, 2 ):
         turn = send_and_wait_for_turn( row, prompt )
@@ -142,20 +173,54 @@ def run_document_turn( row, prompt, runs ):
 
 
 def read_copy_setting( root, name ):
-    """Ensures: the whole number the test's copy of lupin's settings gives the setting (its last line, the baseline's or the block's)."""
+    """
+    Read the last integer value for a setting from the test copy of lupin-app.ini.
+
+    Requires:
+        - root is a Path to the test copy containing src/conf/lupin-app.ini.
+        - name is a setting key with at least one integer value in that file.
+
+    Ensures:
+        - returns the last integer assigned to name (from the baseline or a later block).
+
+    Raises:
+        - AssertionError when name is not found in the file.
+    """
     values = re.findall( rf"^{re.escape( name )}[ \t]*=[ \t]*(\d+)", ( root / "src/conf/lupin-app.ini" ).read_text( encoding="utf-8" ), re.MULTILINE )
     assert values, f"{name} is not in the test's copy"
     return int( values[ -1 ] )
 
 
 def assert_posted_as_lupin_gave_it( posted ):
-    """Ensures: the `voice.posted` holds its seven fields and no other, and Lupin answered the post (200 to 299)."""
+    """
+    Assert that a voice.posted payload has the expected fields and a 2xx HTTP status.
+
+    Requires:
+        - posted is a mapping representing a voice.posted payload
+
+    Ensures:
+        - posted has exactly its seven expected fields and no others
+        - posted["http_status"] is an integer from 200 to 299
+
+    Raises:
+        - AssertionError when the field set differs or http_status is not an integer from 200 to 299
+    """
     assert set( posted ) == POSTED_FIELDS, sorted( posted )
     assert isinstance( posted[ "http_status" ], int ) and 200 <= posted[ "http_status" ] <= 299, posted
 
 
 def assert_document_name( name, persona_id, spoken ):
-    """Ensures: the name is the ruled one, `yyyy.mm.dd-<persona_id>-<slug of the first spoken line>.md` (a collision's `-N` allowed)."""
+    """
+    Assert that a document name matches the expected date, persona, and slug format.
+
+    Ensures:
+        - `name` matches `yyyy.mm.dd-<persona_id>-<slug>.md` with an optional `-N` collision suffix.
+        - The slug is derived from the first spoken line.
+        - The date prefix matches today in the kernel timezone or UTC.
+
+    Raises:
+        - AssertionError when the name format or date prefix does not match.
+    """
     slug  = pyramid.build_document_slug( spoken.split( notifications.SPOKEN_LINE_SEPARATOR )[ 0 ] )
     today = { datetime.datetime.now( zoneinfo.ZoneInfo( KERNEL_ZONE ) ).date(), datetime.datetime.now( datetime.timezone.utc ).date() }
     assert re.fullmatch( rf"(\d{{4}}\.\d{{2}}\.\d{{2}})-{persona_id}-{re.escape( slug )}(?:-\d+)?\.md", name ), ( name, slug )
@@ -164,11 +229,18 @@ def assert_document_name( name, persona_id, spoken ):
 
 def assert_frames_and_watch( kernel, row, turns ):
     """
+    Assert that logged engine frames and watch output match the recorded turns.
+
     Requires:
-        - kernel is the running test kernel the persona of `row` ran on; turns is a sequence of ( the turn's envelopes or None, its prompt )
+        - `kernel` is the running test kernel that ran the persona in `row`.
+        - `turns` is a sequence of `(envelopes_or_none, prompt)` pairs.
+
     Ensures:
-        - the frames the engine adapter read equal the session log's `engine.frame` records, by count and order
-        - `persona watch <id> conversation --no-follow` prints each turn's envelope and then its text, in order; a None turn is passed over
+        - Engine frames read by the adapter match logged `engine.frame` records in count and order.
+        - `persona watch <id> conversation --no-follow` prints each non-None turn's prompt and reply in order.
+
+    Raises:
+        - AssertionError when logged frames or watch output do not match the expected turns.
     """
     envelopes = read_envelopes( get_log_directory( row ) )
     logged    = [ envelope[ "data" ][ "raw" ] for envelope in envelopes if envelope[ "kind" ] == "engine.frame" ]
@@ -195,22 +267,24 @@ def assert_frames_and_watch( kernel, row, turns ):
 @run_with_one_rerun
 def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the_watch_follow_the_turns( tmp_path ):
     """
-    Kernel-3's own line, the test VM column (the plan's table "The stop, by name"):
+    Verify outbound notifications, document and spill turns, frame logs, and watch output.
 
-    `lupin persona send <id> "Say hello"`: one notification in the web client's session with the spoken line, that is, the test's
-    signed-in client (open decision 6) receives the notification's frame on its socket, with an id equal to
-    `voice.posted.notification_id` and a message equal to the spoken text in `voice.result`; its `voice.result` holds
-    `document_mode` null and `abstract_spilled` false; a turn that asks for a document (its prompt asks for the answer as a
-    `<<<document` block in the reply text, so that no tool is invited; the run is void when the session log holds an
-    `engine.frame` record with `event_kind: tool_start` for the turn, and is repeated once; a second void run makes the clause
-    owed to phase 5, listed in the stop as owed under decision 16, which is not a skip); a turn whose detail spills; every frame
-    of each turn in the session log, that is, the frames the engine adapter read equal the session log's `engine.frame` records,
-    by count and order; the watch prints the envelope and the text in order.
+    Runs hello and document turns on a kernel with the default spill threshold.
+    Checks the notification against rebuilt spoken text and voice.result.spoken_chars.
+    A second kernel lowers the spill threshold so the spill turn is independent of model length.
 
-    `voice.result` carries the spoken text's length and not the text: the message is compared with the spoken text rebuilt
-    from the turn's result frame as the session builds it, and its length with `voice.result.spoken_chars` (question 2 of the
-    report). The spill threshold is lowered so the spill does not hang on the model's length, on a second kernel of its own:
-    "Say hello" runs under the threshold as shipped, so that a long hello is not spilled by the test's own setting.
+    Requires:
+        - A test VM environment able to run the test account kernel and signed-in client.
+
+    Ensures:
+        - The signed-in client receives one notification matching the hello turn id and spoken text.
+        - The hello turn sets document_mode to None and abstract_spilled to False.
+        - A valid document turn writes a file at document_path with a valid document_mode.
+        - The spill turn sets abstract_spilled to True and writes a file at document_path.
+        - Logged engine.frame records match adapter frames and watch output follows turn order.
+
+    Raises:
+        - pytest.outcomes.XFailed when the document turn is void with tool_start frames twice.
     """
     runs = []
     with run_test_account_kernel( tmp_path ) as kernel:                     # the spill threshold as shipped: "Say hello" must not spill
@@ -260,19 +334,20 @@ def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the
 @run_with_one_rerun
 def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_nobody_connected_is_recorded_as_given( test_account_kernel ):
     """
-    Voice-6, the test VM column:
+    Verify reply delivery with a connected client and after the client disconnects.
 
-    a reply with the human connected: `queued`, `delivered` true, `delivery_path` `queue`; on the persona's own card as a task,
-    that is, the test's signed-in client (open decision 6) receives the notification's frame on its socket, with an id equal to
-    `voice.posted.notification_id` and a message equal to the spoken text in `voice.result`, whose type is `task` and whose
-    `job_id` is the persona's id (voice-out spec, line 203); a reply with nobody connected, from Kernel-4 on: `delivered` true
-    by the path of the persona's held socket (E6; the voice-out spec's amendment of 2026-12-01, line 205: from Kernel-4 on the answer is
-    `delivered: true` by the socket's path); a reply with nobody connected for a persona whose socket is not held (its own test below): `user_not_available`,
-    `delivered` false, `delivery_path` null; each `voice.posted` as Lupin gave it.
+    With a signed-in client connected, the reply is queued and arrives as a task notification on the client socket. The notification matches the posted notification ID, spoken text, and persona job ID. After the client disconnects, the persona's held socket still receives the reply. The `voice.posted` record reports `delivered` true and `delivery_path` equal to the socket path.
 
-    Lupin's `status` word (`queued`, `user_not_available`) is not a field of `voice.posted` (log spec, amendment of 2026-12-01,
-    row 176: `read_answer` keeps three words); the record's words are asserted as given, and the status word is question 3 of
-    the report. The message is compared as in Kernel-3's test (question 2).
+    Requires:
+        - `test_account_kernel` provides valid `email` and `password` credentials for the test account.
+
+    Ensures:
+        - Connected replies deliver a matching task notification frame and record `delivery_path` as `queue`.
+        - Disconnected replies record `delivered` true and `delivery_path` as the persona socket path.
+        - The spawned persona is stopped in cleanup.
+
+    Raises:
+        - AssertionError when any delivery field or notification frame fails verification.
     """
     kernel     = test_account_kernel
     row        = spawn_the_chief_of_staff()
@@ -300,12 +375,19 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
 @run_with_one_rerun
 def test_voice_6_a_reply_with_nobody_connected_for_a_persona_whose_socket_is_not_held_is_answered_user_not_available( test_account_kernel ):
     """
-    Voice-6's earlier reading, kept for a persona whose socket is not held (E6; the voice-out spec's amendment of 2026-12-01, line 205:
-    at Kernel-3, where the kernel held no socket, the answer is `user_not_available`, `delivered` false, `delivery_path` null).
+    Verify a reply for an unheld persona socket returns undelivered with no path.
 
-    No restart is needed: the post is the kernel's own reply post (`reply_post.build_reply_request`, the shared sender) for a persona id
-    no kernel holds a socket for (NO_SOCKET_ID), with the human not connected. Lupin's answer is read as `voice.posted` reads it
-    (`reply_post.read_answer`) and is asserted as given.
+    No restart is needed because the test posts directly with `reply_post.build_reply_request` for `NO_SOCKET_ID` while nobody is connected. Lupin's answer is parsed with `reply_post.read_answer`.
+
+    Requires:
+        - `test_account_kernel` provides the test account email and `REAL_KEY_FILE` holds a valid key.
+
+    Ensures:
+        - The POST response has a 2xx HTTP status.
+        - The parsed answer has `delivered` set to `False` and `delivery_path` set to `None`.
+
+    Raises:
+        - AssertionError when the HTTP status is not 2xx or the answer fields differ.
     """
     kernel  = test_account_kernel
     address, headers = reply_post.build_reply_request( TEST_SERVER_URL, "No socket is held for this persona.", "", NO_SOCKET_ID,
@@ -320,14 +402,21 @@ def test_voice_6_a_reply_with_nobody_connected_for_a_persona_whose_socket_is_not
 @run_with_one_rerun
 def test_voice_2_a_document_turn_writes_a_transient_document_with_the_ruled_name_and_the_link_line_unspilled( test_account_kernel ):
     """
-    Voice-2, the test VM column, but its last clause:
+    Verify a document turn writes a named transient file and an unspilled link line.
 
-    a transient document under `io/tmp/` with the ruled name; the link line in the abstract; `abstract_spilled` false when the
-    abstract is under the threshold.
+    The file is written under `io/tmp/` in the kernel's Lupin root. A turn that calls a tool is void and retried once. Two void runs mark the test as expected failure.
 
-    `io/tmp/` is the copy's own (ruling 1's copy is the Lupin root the kernel writes under); the viewer's clause is the next test,
-    not run. The turn follows the document turn's void rule (decision 15): void when it calls a tool, repeated once; a second void
-    run leaves the clause owed to phase 5.
+    Requires:
+        - `test_account_kernel` provides a running kernel root and signed-in credentials.
+
+    Ensures:
+        - `io/tmp/` contains a transient document matching the persona and spoken text naming rule.
+        - `abstract_spilled` is false when `abstract_chars` stays within the configured spill threshold.
+        - The client notification abstract ends with the transient document link line.
+        - The spawned chief-of-staff persona is stopped in the cleanup block.
+
+    Raises:
+        - `AssertionError` when any document, threshold, or notification assertion fails.
     """
     kernel, runs = test_account_kernel, []
     row          = spawn_the_chief_of_staff()
@@ -354,14 +443,15 @@ def test_voice_2_a_document_turn_writes_a_transient_document_with_the_ruled_name
 
 def test_voice_2_the_viewer_renders_the_transient_document_for_the_signed_in_client():
     """
-    Voice-2, the test VM column, its last clause:
+    Skip the viewer rendering test for transient kernel documents.
 
-    the viewer renders it, `EXECUTOR: AI`: the test's signed-in client fetches `GET /api/docs/file?path=lupin/io/tmp/<file>` and
-    passes on 200 with a body equal to the file the kernel wrote.
+    The intended check fetches `GET /api/docs/file?path=lupin/io/tmp/<file>` as a signed-in client and expects HTTP 200 with the kernel-written body. The viewer on port 8000 serves lupin's checkout (`/mnt/lupin-data/lupin`, mounted at `/var/lupin`). The kernel writes documents under its own copy's root. The builder's loader forbids writing into lupin's checkout.
 
-    Not run: port 8000's viewer serves lupin's checkout (`/mnt/lupin-data/lupin`, mounted at `/var/lupin`), and the kernel under
-    ruling 1 writes its documents under the copy's own root; writing the document into lupin's checkout is forbidden by the
-    builder's loader (María, 2026-12-02 22:32). Question 1 of seat 1's report, for planning.
+    Ensures:
+        - Calls pytest.skip unconditionally.
+
+    Raises:
+        - pytest.skip.Exception when called.
     """
     pytest.skip( "not run: the viewer on port 8000 serves lupin's checkout, the kernel under ruling 1 writes under its copy, and "
                  "lupin's checkout is never written (question 1 of seat 1's report)" )
@@ -370,13 +460,19 @@ def test_voice_2_the_viewer_renders_the_transient_document_for_the_signed_in_cli
 @run_with_one_rerun
 def test_voice_3_an_abstract_over_the_threshold_leaves_the_head_and_the_link_on_the_card( tmp_path ):
     """
-    Voice-3, the test VM column:
+    Verify that an abstract over the threshold leaves the head and link on the card.
 
-    an abstract over the threshold: the card keeps the head and the link; `abstract_spilled: true`.
+    The spill threshold is lowered on the test kernel copy to `SPILL_THRESHOLD` so the check does not depend on model output length. The card is the abstract received by the signed-in client. Its head is compared with the head `cut_abstract_head` extracts from the reply abstract rebuilt from the result frame.
 
-    The threshold is lowered on the test's copy (`kernel voice out abstract spill characters` = SPILL_THRESHOLD) so the clause does
-    not hang on the model's length. The card is the abstract the signed-in client receives; its head is compared with the head
-    `cut_abstract_head` takes from the reply's abstract, rebuilt from the result frame.
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test kernel copy.
+
+    Ensures:
+        - The `voice.result` event reports `abstract_spilled` as true and writes the document file.
+        - The signed-in client receives a notification whose abstract matches the cut head and link line.
+
+    Raises:
+        - AssertionError when any spill flag, document file, or notification card check fails.
     """
     with run_test_account_kernel( tmp_path, { SPILL_SETTING: str( SPILL_THRESHOLD ) } ) as kernel:
         row        = spawn_the_chief_of_staff()

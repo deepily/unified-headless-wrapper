@@ -1,6 +1,7 @@
 """
-Console-1: the mapper over one record of every kind in the log catalogue (log spec, Section 4;
-console spec, Sections 3 and 11), and the view rule of console spec Section 4.
+Tests for the log mapper across the record catalogue and view visibility rules.
+
+Covers every kind in the log catalogue against the level table and engine frame rules. Also checks which block kinds appear in each console view.
 """
 
 import json
@@ -47,6 +48,19 @@ def test_every_level_names_a_kind_of_the_catalogue():
 
 @pytest.mark.parametrize( "kind", sorted( mapper.LEVELS ) )
 def test_every_kind_in_the_level_table_yields_a_named_block_or_nothing( kind ):
+    """
+    Verify that every kind in the level table maps to a named kernel block.
+
+    Requires:
+        - `kind` is a key from the mapper's level table.
+
+    Ensures:
+        - Mapping a record of `kind` returns a block named `kind`.
+        - The returned block has a valid level name and kernel role and kind.
+
+    Raises:
+        - AssertionError when the mapped block is missing or has unexpected fields.
+    """
     data  = { "line": "respin", "expected": False, "needs_repair": True }
     block = mapper.map_record( make_record( kind, data ), {} )
     assert block is not None
@@ -56,12 +70,32 @@ def test_every_kind_in_the_level_table_yields_a_named_block_or_nothing( kind ):
 
 
 def test_every_other_kind_yields_nothing():
+    """
+    Verify that unmapped catalogue kinds return None from the log mapper.
+
+    Ensures:
+        - Every catalogue kind outside mapped levels and the engine prefix maps to None.
+
+    Raises:
+        - AssertionError when any such kind produces a non-None mapping.
+    """
     for kind in CATALOGUE:
         if kind in mapper.LEVELS or kind.startswith( "engine." ): continue
         assert mapper.map_record( make_record( kind ), {} ) is None, kind
 
 
 def test_levels_of_the_conditional_kinds():
+    """
+    Verify mapped log levels for event kinds whose level depends on record data.
+
+    Ensures:
+        - watch.pressure maps to alert for respin and notice for notice.
+        - session.exited maps to info when expected and alert when unexpected.
+        - voice.result maps to notice when repair is needed and returns None otherwise.
+
+    Raises:
+        - AssertionError when any mapped level or None result differs from expected.
+    """
     level = lambda kind, data: mapper.map_record( make_record( kind, data ), {} )
     assert level( "watch.pressure", { "line": "respin" } )[ "level" ] == mapper.ALERT
     assert level( "watch.pressure", { "line": "notice" } )[ "level" ] == mapper.NOTICE
@@ -72,7 +106,19 @@ def test_levels_of_the_conditional_kinds():
 
 
 def test_the_two_outbound_levels_of_row_216():
-    """Console-1 (row 216, rulings 10 and 11): `voice.posted` is info when answered, a notice when not; `advice.undelivered` a notice."""
+    """
+    Verify outbound log levels for `voice.posted` and `advice.undelivered` records.
+
+    Checks that `voice.posted` maps to info when answered and notice when unanswered. Checks that `advice.undelivered` maps to notice.
+
+    Ensures:
+        - `voice.posted` with HTTP 200 and delivered maps to info.
+        - `voice.posted` with HTTP 404 or missing HTTP status maps to notice.
+        - `advice.undelivered` maps to notice.
+
+    Raises:
+        - AssertionError when any mapped level differs from the expected level.
+    """
     level = lambda kind, data: mapper.map_record( make_record( kind, data ), {} )[ "level" ]
     assert level( "voice.posted", { "http_status": 200, "delivered": True } ) == mapper.INFO
     assert level( "voice.posted", { "http_status": 404 } ) == mapper.NOTICE
@@ -81,11 +127,31 @@ def test_the_two_outbound_levels_of_row_216():
 
 
 def test_the_two_model_kinds_of_the_amendment_of_2026_11_29():
+    """
+    Verify log levels for session model change and report events.
+
+    Ensures:
+        - `mapper.LEVELS["session.model_changed"]` equals `mapper.NOTICE`.
+        - `mapper.LEVELS["session.model_reported"]` equals `mapper.INFO`.
+
+    Raises:
+        - AssertionError when either event maps to a different log level.
+    """
     assert mapper.LEVELS[ "session.model_changed" ] == mapper.NOTICE
     assert mapper.LEVELS[ "session.model_reported" ] == mapper.INFO
 
 
 def test_engine_frames_follow_text_at_and_index_the_call():
+    """
+    Verify that engine frames follow `text_at` paths and index tool names by call ID.
+
+    Ensures:
+        - `tool_start` frames resolve nested `text_at` paths and record the tool name under `call_id`.
+        - `tool_end` frames stringify extracted values and reuse the indexed tool name.
+
+    Raises:
+        - AssertionError when mapped blocks or indexed call names do not match expectations.
+    """
     names = {}
     tool  = make_record( "engine.frame", { "event_kind": "tool_start", "call_id": "c1", "tool": "shell",
                                            "raw": { "a": { "b": [ "ls" ] } }, "text_at": [ "a", "b", 0 ] } )
@@ -98,17 +164,45 @@ def test_engine_frames_follow_text_at_and_index_the_call():
 
 
 def test_a_path_that_falls_in_a_cut_record_is_truncated():
+    """
+    Verify that a text path into a cut record produces an empty truncated block.
+
+    Ensures:
+        - The mapped block has empty text and its truncated flag is True.
+
+    Raises:
+        - AssertionError when the mapped block text is non-empty or truncated is not True.
+    """
     record = make_record( "engine.frame", { "event_kind": "result", "raw": { "head": "x" }, "text_at": [ "result" ] } )
     block  = mapper.map_record( record, {} )
     assert ( block[ "text" ], block[ "truncated" ] ) == ( "", True )
 
 
 def test_a_value_that_is_not_text_is_returned_as_json():
+    """
+    Verify that mapper.get_text serializes non-text values as JSON without truncation.
+
+    Ensures:
+        - The returned text parses back to the original mapping and truncated is False.
+
+    Raises:
+        - AssertionError when the parsed JSON does not match or truncated is not False.
+    """
     text, truncated = mapper.get_text( { "raw": { "k": { "n": [ 1, 2 ] } }, "text_at": [ "k" ] } )
     assert json.loads( text ) == { "n": [ 1, 2 ] } and truncated is False
 
 
 def test_deltas_usage_and_unknown_frames():
+    """
+    Verify that text, usage, and unknown engine frames map as expected.
+
+    Ensures:
+        - Text frames return None unless show_deltas is True, in which case name is "delta".
+        - Usage and unknown event_kind frames return None.
+
+    Raises:
+        - AssertionError when any mapped frame result does not match the expected value.
+    """
     frame = lambda event: make_record( "engine.frame", { "event_kind": event, "raw": { "t": "hi" }, "text_at": [ "t" ] } )
     assert mapper.map_record( frame( "text" ), {} ) is None
     assert mapper.map_record( frame( "text" ), {}, show_deltas=True )[ "name" ] == "delta"
@@ -117,12 +211,35 @@ def test_deltas_usage_and_unknown_frames():
 
 
 def test_the_init_frame_becomes_an_info_block_named_engine_init():
+    """
+    Verify an init engine frame maps to an info block named engine.init without raw data.
+
+    Ensures:
+        - The mapped block has name engine.init and info level.
+        - The raw field is absent from the mapped block text.
+
+    Raises:
+        - AssertionError when the mapped block fails the name, level, or text assertions.
+    """
     block = mapper.map_record( make_record( "engine.frame", { "event_kind": "init", "engine": "x", "raw": { "big": 1 } } ), {} )
     assert ( block[ "name" ], block[ "level" ] ) == ( "engine.init", mapper.INFO )
     assert "raw" not in block[ "text" ]
 
 
 def test_the_view_rule():
+    """
+    Verify block visibility rules across conversation, work, and everything views.
+
+    Checks text, delta, tool_call, and kernel blocks against mapper.is_visible.
+
+    Ensures:
+        - Text and alert blocks appear in all three views.
+        - Tool call and notice blocks appear in work and everything views.
+        - Info and delta blocks appear only in the everything view.
+
+    Raises:
+        - AssertionError when mapper.is_visible returns an unexpected visibility list.
+    """
     text    = { "kind": "text", "role": "assistant", "text": "a" }
     delta   = { **text, "name": "delta" }
     call    = { "kind": "tool_call", "text": "" }
@@ -139,7 +256,18 @@ def test_the_view_rule():
 
 
 def test_console_1_the_socket_levels_and_the_two_inbox_levels_of_row_212():
-    """Console-1's clause of row 212: `socket.connected` and `socket.caught_up` read their level from their data."""
+    """
+    Verify socket and inbox event log levels, including data-driven socket levels.
+
+    `socket.connected` and `socket.caught_up` compute their level from event data. The remaining socket and inbox events map to fixed levels.
+
+    Ensures:
+        - `socket.connected` and `socket.caught_up` return the expected level for each data case.
+        - Fixed-level socket and inbox events map to their expected log levels.
+
+    Raises:
+        - AssertionError when any mapped log level does not match the expected value.
+    """
     level = lambda kind, data: mapper.LEVELS[ kind ]( data ) if callable( mapper.LEVELS[ kind ] ) else mapper.LEVELS[ kind ]
     assert level( "socket.connected", { "attempt": 1, "down_seconds": None } ) == mapper.INFO
     assert level( "socket.connected", { "attempt": 2, "down_seconds": 12.5 } ) == mapper.NOTICE

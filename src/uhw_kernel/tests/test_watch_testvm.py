@@ -1,12 +1,11 @@
 """
-Console-2 and Log-6 (the kernel's side) on the test VM, Kernel-3: one real turn of the chief of staff on AGY, through the real kernel
-started by `lupin kernel run` against port 8000 on the test account's copy of the settings (`signed_in_client.test_account_kernel`,
-so that the turn's reply goes to the test account and never to the owner; row 216, ruling 1), then `lupin persona watch` over that persona's log.
+Test-VM tests for watching a real turn and checking its mapped log records.
 
-The clauses with a tool call, its result and the `gate.deny` row are phase 5's (row 216, ruling 8); Console-2's roll is Kernel-7's and
-Log-6's Lupin side follows the relocation. Each turn asks for plain words and invites no tool; a turn that calls one anyway is a failure
-of the clause's premise and is named as such. A refused or reset connection to port 8000 is run again once and named (row 216, ruling 2;
-row 219, point 4). No GPU is touched; nothing is written under lupin's checkout.
+Each test runs one real turn of the chief of staff on AGY through `lupin kernel run` on port 8000.
+The `signed_in_client.test_account_kernel` fixture uses the test account's settings, so replies go to the test account and never to the owner.
+Each turn asks for plain words without tools, and any tool call fails the test.
+A refused or reset connection to port 8000 is retried once.
+No GPU is touched, and nothing is written under lupin's checkout.
 """
 import io
 import json
@@ -29,12 +28,20 @@ ASKED_WORDS = "Reply with exactly these four words, Console two watch ready, and
 
 def run_one_real_turn( persona_id, row, text ):
     """
+    Send one turn to an idle persona and return its log folder and turn envelopes.
+
     Requires:
-        - persona_id is an idle persona of the running kernel; row its row from the spawn
+        - persona_id is an idle persona of the running kernel.
+        - row is the persona's spawn row with a non-empty log_dir.
 
     Ensures:
-        - sends text with `lupin persona send` and waits until the persona is idle again with its turn's result frame in the log
-        - returns ( the log folder, the envelopes of the turn: every record from the `engine.stdin` that carried text onward )
+        - Sends text via lupin persona send and waits until the persona is idle again.
+        - Waits until the turn's result frame appears in the log.
+        - Returns the log folder and turn envelopes starting at the matching engine.stdin record.
+
+    Raises:
+        - AssertionError when log_dir is empty, sending fails, or no engine.stdin record carries text.
+        - Failed when the turn does not end within TURN_SECONDS.
     """
     assert row[ "log_dir" ], row                                     # the test kernel's own folder, never the host's (review of c78675f, finding 6)
     log_directory = Path( row[ "log_dir" ] )
@@ -57,14 +64,33 @@ def run_one_real_turn( persona_id, row, text ):
 
 
 def assert_no_tool_was_called( turn ):
-    """Ensures: the turn holds no `engine.frame` whose event is a tool's start (the clauses here are for a turn without a tool)."""
+    """
+    Assert that the turn contains no tool-start engine frame.
+
+    Ensures:
+        - No `engine.frame` envelope in `turn` parses to a `tool_start` event.
+
+    Raises:
+        - AssertionError when any `engine.frame` envelope contains a `tool_start` event.
+    """
     tool_starts = [ envelope for envelope in turn if envelope[ "kind" ] == "engine.frame"
                     and any( event.kind == "tool_start" for event in adapter.parse_frame( envelope[ "data" ][ "raw" ] ) ) ]
     assert tool_starts == [], "the turn called a tool: these clauses need a turn that calls none (the tool's clauses are phase 5's)"
 
 
 def read_result_text( turn ):
-    """Ensures: the assistant's text of the turn's last result frame, read as the mapper reads it."""
+    """
+    Return the assistant's text from the turn's last result frame via mapper.get_text.
+
+    Requires:
+        - turn is an iterable of envelope dicts containing at least one result frame.
+
+    Ensures:
+        - returns the non-empty, untruncated text of the last result frame, read as the mapper reads it.
+
+    Raises:
+        - AssertionError when the turn has no result frame, or the text is blank or truncated.
+    """
     results = [ envelope for envelope in turn if envelope[ "kind" ] == "engine.frame" and envelope[ "data" ].get( "event_kind" ) == "result" ]
     assert results, "the turn has no result frame"
     text, truncated = mapper.get_text( results[ -1 ][ "data" ] )
@@ -75,9 +101,19 @@ def read_result_text( turn ):
 @run_with_one_rerun
 def test_console_2_the_watch_during_a_real_turn_prints_the_user_envelope_and_then_the_assistant_text( test_account_kernel ):
     """
-    The test VM column of Console-2 (stage 2 plan, "The stop, by name"): "the watch during a real turn: the user envelope and the
-    assistant text in order". The console spec's row (line 330) is `lupin persona watch <id>` during a real turn; its tool call, result
-    and `gate.deny` row are phase 5's, its roll Kernel-7's.
+    Verify conversation watch prints the user envelope before the assistant text.
+
+    Spawns a persona, runs one real turn without tool calls, and checks watch output order.
+
+    Requires:
+        - test_account_kernel fixture provides a live test VM account.
+
+    Ensures:
+        - The conversation view shows one user envelope followed by one assistant reply.
+        - The spawned persona is stopped after the check.
+
+    Raises:
+        - AssertionError when the turn calls a tool or output order does not match.
     """
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]
@@ -100,10 +136,20 @@ def test_console_2_the_watch_during_a_real_turn_prints_the_user_envelope_and_the
 @run_with_one_rerun
 def test_log_6_the_kernel_side_every_kind_the_mapper_reads_for_a_turn_without_a_tool_is_in_the_log_for_a_real_turn( test_account_kernel ):
     """
-    The test VM column of Log-6 (stage 2 plan, "The stop, by name"): "the records the console's mapper needs are all present for the
-    turn: each kind on the list the mapper reads for a turn without a tool (`log/mapper.py`) is present". The list is the one the fakes
-    test holds (`test_watch_turn.TURN_KINDS`: the envelope, the frames, the state changes); beside it, the turn's frames include the
-    result the mapper turns into the assistant's text, and every record of the turn maps without error.
+    Verify a real non-tool turn logs every record kind the console mapper reads.
+
+    Spawns a persona on the test VM and runs one real turn without tool calls.
+    Checks that every kind in `TURN_KINDS` appears, result text is present, and all records map cleanly.
+
+    Requires:
+        - `test_account_kernel` fixture provides a running test VM kernel.
+
+    Ensures:
+        - The spawned persona is stopped after the turn completes.
+        - Mapped text blocks start with a user role and include an assistant role.
+
+    Raises:
+        - AssertionError when a tool is called, a kind is missing, or mapped roles fail.
     """
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]

@@ -1,7 +1,7 @@
 """
-Settings-7 and the installer's fragment `build_settings_block_word` (turn-end policy spec, amendment of 2026-11-29,
-row 160: five tests), and the installer `install-lupin-kernel.sh` itself with stand-ins for `systemctl` and `loginctl`
-on the path. Every settings file here is a fake one under a temporary folder.
+Tests for `build_settings_block_word` and `install-lupin-kernel.sh`.
+
+Runs the installer with stand-ins for `systemctl` and `loginctl` on the path. Every settings file is a fake under a temporary folder.
 """
 import pathlib
 import subprocess
@@ -28,7 +28,15 @@ def write_fake_settings( root, held ):
 
 
 def build_word( block, held=( "default", "Lupin: Testing", "Lupin: Testing-GCS" ), root_suffix="" ):
-    """Ensures: returns ( exit code, the template with the word filled in, standard error ) of the fragment."""
+    """
+    Run the fragment in a temporary directory and substitute the word into the template.
+
+    Ensures:
+        - Returns a tuple of exit code, rendered template text, and stderr with the temporary root replaced by `<root>`.
+
+    Raises:
+        - nothing
+    """
     with tempfile.TemporaryDirectory() as root:
         write_fake_settings( root, held )
         script = f'source "{FRAGMENT}"; word="$( build_settings_block_word "$1" "$2" )" || exit 1; printf \'%s\\n\' "$3" | sed "s#__SETTINGS_BLOCK__#${{word}}#g"'
@@ -38,33 +46,95 @@ def build_word( block, held=( "default", "Lupin: Testing", "Lupin: Testing-GCS" 
 
 class TestSettingsBlock( unittest.TestCase ):
 
+    """
+    Tests settings block validation and encoding in build_word.
+
+    Verifies that valid block names are encoded with plus signs in the output template. Checks that empty, unknown, partial, or pre-encoded names are refused. Also verifies that a missing settings file fails with a file-not-found error.
+    """
     def test_the_name_as_the_file_writes_it_is_written_with_a_plus_sign( self ):
+        """
+        Verify that build_word replaces spaces with plus signs in the kernel name.
+
+        Ensures:
+            - build_word returns exit code 0 and substitutes Lupin:+Testing into the template.
+
+        Raises:
+            - AssertionError when the returned exit code or output line differs from expected.
+        """
         code, line, _ = build_word( "Lupin: Testing" )
         self.assertEqual( ( code, line ), ( 0, TEMPLATE.replace( "__SETTINGS_BLOCK__", "Lupin:+Testing" ) ) )
 
     def test_no_name_is_refused_and_no_host_is_assumed_to_be_a_test_host( self ):
+        """
+        Verify that an empty settings block name is rejected with exit code 1.
+
+        Ensures:
+            - `build_word` returns exit code 1 and an empty output line for an empty name.
+            - The returned message reports that no settings block was given.
+
+        Raises:
+            - AssertionError when the return code, output line, or message does not match.
+        """
         code, line, said = build_word( "" )
         self.assertEqual( ( code, line ), ( 1, "" ) )
         self.assertTrue( said.startswith( "ERROR: no settings block given" ) )
 
     def test_a_name_the_file_does_not_hold_is_refused_by_name( self ):
+        """
+        Verify that build_word rejects a section name absent from lupin-app.ini.
+
+        Ensures:
+            - Calling `build_word` with a missing block returns exit code 1, empty stdout, and an error naming the block.
+
+        Raises:
+            - nothing
+        """
         self.assertEqual( build_word( "Lupin: Nowhere" ), ( 1, "", "ERROR: <root>/src/conf/lupin-app.ini holds no block [Lupin: Nowhere]" ) )
 
     def test_the_plus_form_and_half_a_name_are_refused( self ):
+        """
+        Verify build_word rejects plus-prefixed suffixes and incomplete names.
+
+        Ensures:
+            - Each invalid name returns 1 as the first element of the build_word result.
+
+        Raises:
+            - AssertionError when any build_word call does not return 1 in its first element.
+        """
         self.assertEqual( build_word( "Lupin:+Testing" )[ 0 ], 1 )
         self.assertEqual( build_word( "Lupin:" )[ 0 ], 1 )
         self.assertEqual( build_word( "Lupin: Test" )[ 0 ], 1 )
 
     def test_a_root_with_no_settings_file_is_refused_in_one_line_that_names_the_file_and_not_the_block( self ):
+        """
+        Verify that a root missing lupin-app.ini fails with an error naming the missing file.
+
+        Checks both a named block and an empty block against a root suffix lacking the settings file.
+
+        Ensures:
+            - build_word returns exit code 1, empty stdout, and the missing-file error on stderr.
+
+        Raises:
+            - AssertionError when the returned tuple does not match the expected error output.
+        """
         for block in ( "Lupin: Testing", "" ):
             self.assertEqual( build_word( block, root_suffix="/src/conf" ), ( 1, "", "ERROR: settings file not found: <root>/src/conf/src/conf/lupin-app.ini" ) )
 
 
 def make_interpreter( path, missing=None, old_websockets=False ):
     """
-    Ensures: an executable stand-in for an interpreter at path. It fails the probe `import <name>` for the one name in `missing`, and the
-             version probe (the one whose code names `__version__`) when old_websockets; everything else succeeds. It reads the whole
-             command line, so the flag `-E` before `-c` makes no difference to it.
+    Create an executable stand-in interpreter script at path.
+
+    The script inspects its full command line, so passing `-E` before `-c` does not affect matching.
+
+    Ensures:
+        - Parent directories of `path` exist and `path` is written with mode 0755.
+        - The script exits 1 when arguments contain `import <missing>` if `missing` is set.
+        - The script exits 1 when arguments contain `__version__` if `old_websockets` is true.
+        - The script exits 0 for all other invocations.
+
+    Raises:
+        - nothing
     """
     path.parent.mkdir( parents=True, exist_ok=True )
     lines = [ "#!/usr/bin/env bash" ]
@@ -117,27 +187,84 @@ def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=T
 
 class TestInstaller( unittest.TestCase ):
 
+    """
+    Verify the Lupin kernel systemd unit installer and its interpreter probes.
+
+    Covers argument and settings validation, unit rendering, idempotency, and refusal behaviour. Also checks interpreter resolution, dependency version probes, and probe environment isolation.
+    """
     def test_settings_7_a_root_with_no_settings_file_is_refused_and_no_unit_is_written( self ):
+        """
+        Verify the installer exits with code 1 when the settings file is missing.
+
+        Ensures:
+            - The installer returns exit code 1, writes no unit file, and makes no calls.
+            - The output reports the missing settings file at `<root>/src/conf/lupin-app.ini`.
+
+        Raises:
+            - AssertionError when any assertion fails.
+        """
         code, _, said, unit, calls = run_installer( [ "Lupin: Testing" ], build_root=False )
         self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
         self.assertEqual( said.strip(), "ERROR: settings file not found: <root>/src/conf/lupin-app.ini" )
 
     def test_settings_7_no_block_is_refused_and_no_unit_is_written( self ):
+        """
+        Verify that invoking the installer with no arguments fails without writing a unit.
+
+        Ensures:
+            - Exit code is 1, no unit file is written, and no calls are recorded.
+            - Output starts with the missing settings block error message.
+
+        Raises:
+            - AssertionError when any installer outcome differs from the expected failure.
+        """
         code, _, said, unit, calls = run_installer( [] )
         self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
         self.assertTrue( said.startswith( "ERROR: no settings block given" ) )
 
     def test_settings_7_a_block_the_file_does_not_hold_is_refused_and_no_unit_is_written( self ):
+        """
+        Verify the installer rejects a missing config block without writing a unit.
+
+        Ensures:
+            - the installer exits with code 1, writes no unit, and records no calls
+            - the installer output reports that `lupin-app.ini` holds no `[Lupin: Nowhere]` block
+
+        Raises:
+            - AssertionError when the exit code, unit, calls, or output differs from expected
+        """
         code, _, said, unit, calls = run_installer( [ "Lupin: Nowhere" ] )
         self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
         self.assertEqual( said.strip(), "ERROR: <root>/src/conf/lupin-app.ini holds no block [Lupin: Nowhere]" )
 
     def test_a_missing_root_variable_is_refused( self ):
+        """
+        Verify that the installer refuses an empty `LUPIN_ROOT` environment variable.
+
+        Ensures:
+            - Asserts that `run_installer` exits with status 1 and writes no unit file.
+            - Asserts that output starts with the missing `LUPIN_ROOT` error message.
+
+        Raises:
+            - nothing
+        """
         code, _, said, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "LUPIN_ROOT": "" } )
         self.assertEqual( ( code, unit ), ( 1, None ) )
         self.assertTrue( said.startswith( "ERROR: LUPIN_ROOT is not set" ) )
 
     def test_the_unit_is_rendered_with_every_placeholder_filled_and_is_never_enabled_or_started( self ):
+        """
+        Verify the installer renders the unit file completely without enabling or starting it.
+
+        Ensures:
+            - Exit code is 0 and no "__" placeholders remain in the rendered unit.
+            - Rendered lines include the expected environment variables, ExecStart, RestartPreventExitStatus, and WorkingDirectory entries.
+            - System calls run only daemon-reload and enable-linger, never "enable --now".
+            - Installer output states that the unit is not enabled and not started.
+
+        Raises:
+            - nothing
+        """
         code, said, _, unit, calls = run_installer( [ "Lupin: Testing", "@good@" ] )
         self.assertEqual( code, 0 )
         self.assertNotIn( "__", unit )
@@ -152,12 +279,33 @@ class TestInstaller( unittest.TestCase ):
         self.assertIn( "not enabled, not started", said )
 
     def test_running_it_again_renders_the_same_unit( self ):
+        """
+        Verify that running the installer twice renders the same unit file.
+
+        Lines containing `LUPIN_ROOT=` are excluded from the comparison.
+
+        Ensures:
+            - Both installer runs produce identical unit lines outside `LUPIN_ROOT=`.
+
+        Raises:
+            - AssertionError when the two rendered units differ.
+        """
         first  = run_installer( [ "Lupin: Testing", "@good@" ] )[ 3 ]
         second = run_installer( [ "Lupin: Testing", "@good@" ] )[ 3 ]
         self.assertEqual( [ line for line in first.splitlines() if "LUPIN_ROOT=" not in line ],
                           [ line for line in second.splitlines() if "LUPIN_ROOT=" not in line ] )
 
     def test_an_interpreter_that_cannot_import_fastapi_or_websockets_is_refused_in_one_sentence_and_nothing_is_written( self ):
+        """
+        Verify the installer rejects interpreters missing fastapi or websockets.
+
+        Ensures:
+            - Each run exits with status 1 and writes no unit file or side-effect calls.
+            - Each run prints a single-line error naming the missing package and remediation.
+
+        Raises:
+            - AssertionError when exit status, written state, or error output does not match expectations.
+        """
         for argument, name in ( ( "@no-fastapi@", "fastapi" ), ( "@no-websockets@", "websockets" ) ):
             code, _, said, unit, calls = run_installer( [ "Lupin: Testing", argument ] )
             self.assertEqual( ( code, unit, calls ), ( 1, None, "" ), name )
@@ -165,28 +313,79 @@ class TestInstaller( unittest.TestCase ):
             self.assertEqual( len( said.strip().splitlines() ), 1 )
 
     def test_an_interpreter_that_cannot_be_run_is_refused_too( self ):
+        """
+        Verify the installer rejects an interpreter path that cannot be executed.
+
+        Ensures:
+            - `run_installer` exits with status 1 for `/nonexistent/python`.
+            - No unit is created and no calls are recorded.
+            - Output states that `/nonexistent/python` cannot import `fastapi`.
+
+        Raises:
+            - `AssertionError` when any expected refusal condition fails.
+        """
         code, _, said, unit, calls = run_installer( [ "Lupin: Testing", "/nonexistent/python" ] )
         self.assertEqual( ( code, unit, calls ), ( 1, None, "" ) )
         self.assertIn( "/nonexistent/python cannot import fastapi", said )
 
     def test_with_no_second_argument_the_active_virtual_environments_interpreter_is_the_unit_s( self ):
+        """
+        Verify the installer uses the active virtual environment interpreter by default.
+
+        Ensures:
+            - The installer exits with code 0 when given only a display name.
+            - The generated unit sets ExecStart to the stubbed virtual environment interpreter.
+
+        Raises:
+            - AssertionError when the exit code is non-zero or ExecStart does not match.
+        """
         code, _, _, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "VIRTUAL_ENV": "@work@/venv", "@stubs": [ ( "venv/bin/python", None ) ] } )
         self.assertEqual( code, 0 )
         self.assertIn( "ExecStart=<work>/venv/bin/python -m uhw_kernel", unit.splitlines() )
 
     def test_the_active_environments_interpreter_is_checked_like_any_other( self ):
+        """
+        Verify the installer checks the active virtual environment interpreter for imports.
+
+        Ensures:
+            - the installer exits with code 1 and writes no unit when websockets is missing
+            - the output reports that the virtual environment interpreter cannot import websockets
+
+        Raises:
+            - AssertionError when the installer succeeds, writes a unit, or omits the error message
+        """
         code, _, said, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "VIRTUAL_ENV": "@work@/venv", "@stubs": [ ( "venv/bin/python", "websockets" ) ] } )
         self.assertEqual( ( code, unit ), ( 1, None ) )
         self.assertIn( "venv/bin/python cannot import websockets", said )
 
     def test_with_neither_argument_nor_environment_the_first_python3_on_the_path_is_tried_and_checked( self ):
-        """The stand-in is written to the stubs folder, which heads the path, so it is the first python3."""
+        """
+        Verify the installer checks the first python3 on the path when no override is given.
+
+        The stand-in is written to the stubs folder, which heads the path, so it is the first python3.
+
+        Ensures:
+            - installer exits with code 1, reports the missing fastapi import, and installs no unit
+
+        Raises:
+            - nothing
+        """
         code, _, said, unit, _ = run_installer( [ "Lupin: Testing" ], environment_extra={ "@stubs": [ ( "bin/python3", "fastapi" ) ] } )
         self.assertEqual( code, 1 )                                                  # the python3 first on the path lacks fastapi: refused, not installed
         self.assertIn( "bin/python3 cannot import fastapi", said )
         self.assertIsNone( unit )
 
     def test_a_websockets_older_than_15_0_1_is_refused_in_one_sentence_and_nothing_is_written( self ):
+        """
+        Verify the installer rejects an interpreter with websockets older than 15.0.1.
+
+        Ensures:
+            - The installer exits with status 1, writes no unit file, and makes no calls.
+            - The error output names the outdated websockets version and suggests a fix.
+
+        Raises:
+            - AssertionError when the exit code, side effects, or error message do not match expectations.
+        """
         with tempfile.TemporaryDirectory() as holder:
             old = pathlib.Path( holder ) / "old-python"
             make_interpreter( old, old_websockets=True )
@@ -195,6 +394,16 @@ class TestInstaller( unittest.TestCase ):
         self.assertRegex( said.strip(), r"^ERROR: \S+ holds a websockets older than 15\.0\.1: install requirements\.txt into it, or give the interpreter that has it as the second argument$" )
 
     def test_a_refusal_creates_no_folder_and_leaves_an_earlier_unit_as_it_was( self ):
+        """
+        Verify installer refusal leaves no systemd folder and preserves an existing unit.
+
+        Ensures:
+            - Asserts the `systemd` directory is absent after a refused `@no-fastapi@` install.
+            - Asserts a seeded `systemd/user/lupin-kernel.service` is unchanged after a refused `@no-websockets@` install.
+
+        Raises:
+            - AssertionError when the `systemd` folder is created or the seeded unit file changes.
+        """
         seen = []
         run_installer( [ "Lupin: Testing", "@no-fastapi@" ], inspect=lambda config: seen.append( ( config / "systemd" ).exists() ) )
         self.assertEqual( seen, [ False ] )                                              # not the folder, not only the file
@@ -205,6 +414,21 @@ class TestInstaller( unittest.TestCase ):
 
     @unittest.skipUnless( pathlib.Path( "/usr/bin/python3" ).exists(), "no system python3 here" )
     def test_the_probe_never_imports_or_runs_a_file_of_the_operators_folder( self ):
+        """
+        Verify the installer probe ignores Python files in the operator folder.
+
+        Plants fake fastapi and websockets modules in a temporary folder, then runs the installer against /usr/bin/python3.
+
+        Requires:
+            - /usr/bin/python3 exists without fastapi or websockets installed.
+
+        Ensures:
+            - The installer exits with code 1, writes no unit, and records no calls.
+            - Neither planted module executes during the probe.
+
+        Raises:
+            - AssertionError when the installer succeeds, writes a unit, records calls, or runs a planted file.
+        """
         with tempfile.TemporaryDirectory() as operator:
             for module in ( "fastapi", "websockets" ):
                 ( pathlib.Path( operator ) / f"{module}.py" ).write_text( f"print( 'PLANTED {module} ran' )\n__version__ = '99.0'\n" )
@@ -214,9 +438,38 @@ class TestInstaller( unittest.TestCase ):
 
     @unittest.skipUnless( pathlib.Path( "/usr/bin/python3" ).exists(), "no system python3 here" )
     def test_a_package_found_only_in_the_users_site_is_accepted_as_the_units_interpreter_would_find_it( self ):
+        """
+        Verify the installer accepts packages found only in the user site-packages.
+
+        Plants stub fastapi and websockets packages under the temporary home directory before running the installer with /usr/bin/python3.
+
+        Requires:
+            - /usr/bin/python3 exists on the host (skipped otherwise).
+
+        Ensures:
+            - The installer exits with code 0 and empty output.
+            - The generated unit file contains ExecStart=/usr/bin/python3 -m uhw_kernel.
+
+        Raises:
+            - AssertionError when the installer fails or omits the expected ExecStart line.
+        """
         version = subprocess.run( [ "/usr/bin/python3", "-c", "import sys; print( '%d.%d' % sys.version_info[ :2 ] )" ], capture_output=True, text=True ).stdout.strip()
 
         def plant_user_site( work ):
+            """
+            Create stub fastapi and websockets packages in a user site-packages directory.
+
+            Requires:
+                - work is a Path representing a home directory
+                - version in the enclosing scope is a Python version string
+
+            Ensures:
+                - creates fastapi and websockets packages under .local/lib/python{version}/site-packages
+                - writes __version__ = '16.0' into each package's __init__.py
+
+            Raises:
+                - FileExistsError when either package directory already exists
+            """
             site = work / ".local" / "lib" / f"python{version}" / "site-packages"
             for module in ( "fastapi", "websockets" ):
                 ( site / module ).mkdir( parents=True )
@@ -228,6 +481,20 @@ class TestInstaller( unittest.TestCase ):
 
     @unittest.skipUnless( pathlib.Path( "/usr/bin/python3" ).exists(), "no system python3 here" )
     def test_the_python_variables_do_not_reach_the_probe( self ):
+        """
+        Verify that the installer strips `PYTHONPATH` before probing the target interpreter.
+
+        Plants fake `fastapi` and `websockets` modules in a temporary directory and passes it via `PYTHONPATH`. The installer must ignore them and fail.
+
+        Requires:
+            - `/usr/bin/python3` exists on the host (skipped otherwise).
+
+        Ensures:
+            - The installer exits with code 1 and writes no unit file.
+
+        Raises:
+            - AssertionError when the installer exits with a different code or writes a unit file.
+        """
         with tempfile.TemporaryDirectory() as planted:
             for module in ( "fastapi", "websockets" ):
                 ( pathlib.Path( planted ) / f"{module}.py" ).write_text( "__version__ = '99.0'\n" )

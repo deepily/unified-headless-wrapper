@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
-"""A scripted Jetski-family engine for the session's tests: the frames and the failures a test asks for, by environment and by message.
+"""
+Scripted Jetski-family engine for session tests, driven by environment and messages.
 
-usage: scripted_engine.py [--conversation ID] [...ignored flags]
+Usage: `scripted_engine.py [--conversation ID] [...ignored flags]`.
 
-Environment:
-    SCRIPT_MODE         normal | refuse | silent | strict (permission word) | no_frames_then_exit
-    SCRIPT_INIT_ID      the conversation id the opening frame carries (default: the --conversation value, else a new id)
-    SCRIPT_IGNORE_SIGINT  1: the engine ignores SIGINT
-    SCRIPT_IGNORE_TERM  1: the engine ignores SIGTERM too
-    SCRIPT_EXIT_DELAY   seconds the engine takes to exit after SIGINT (default 0)
-    SCRIPT_PERMISSION   the opening frame's permission word in normal mode (default always-proceed)
-    SCRIPT_CRASH_MARKER a file path: `crash` crashes only while the file does not exist, and creates it
-    SCRIPT_STDERR_LINES how many warning lines the engine writes to standard error at the start (default 1)
+Environment variables:
+- `SCRIPT_MODE`: `normal`, `refuse`, `silent`, `strict`, or `no_frames_then_exit`.
+- `SCRIPT_INIT_ID`: opening conversation ID (default `--conversation`, else a new ID).
+- `SCRIPT_IGNORE_SIGINT`: `1` ignores `SIGINT`.
+- `SCRIPT_IGNORE_TERM`: `1` ignores `SIGTERM`.
+- `SCRIPT_EXIT_DELAY`: seconds before exit after `SIGINT` (default `0`).
+- `SCRIPT_PERMISSION`: opening permission word in `normal` mode (default `always-proceed`).
+- `SCRIPT_CRASH_MARKER`: file path that makes `crash` exit only while absent, then creates it.
+- `SCRIPT_STDERR_LINES`: warning lines written to stderr at startup (default `1`).
 
-A user message is answered by its first word: `hold-tool` opens a tool call and stays; `quiet` says nothing and stays; `sleep:N` answers after N seconds;
-`usage:N[:C]` writes one model call's usage (N input tokens, C cached) and a result; `malformed:<code>` answers the malformed reply of
-that repair code (`malformed_replies.py`, beside this file); `checkpoint` writes a checkpoint step
-and a result; a message with the memento request in it is answered with no usage; `crash` exits at once with no result; anything else is a short reply with small usage and a result.
+Directives matched in each user message:
+- `hold-tool`: opens a tool step and stays open.
+- `quiet`: writes nothing and stays open.
+- `sleep:N`: answers after `N` seconds.
+- `usage:N[:C]`: writes usage (`N` input, `C` cached tokens) and a result.
+- `malformed:<code>`: returns that code's reply from `malformed_replies.py` beside this file.
+- `checkpoint`: writes a checkpoint step and a result.
+- `memento_io.py`: replies with no usage.
+- `crash`: exits at once with no result.
+- Other messages return a short reply with small usage and a result.
 """
 import json, os, signal, sys, time, uuid
 
@@ -33,23 +40,72 @@ DIRECTIVES = ( "hold-tool", "quiet", "checkpoint", "crash" )
 
 
 def find_directive( text ):
-    """The first word of the message that names a scenario, wherever the inbox's header and count line put it."""
+    """
+    Return the first token in text that names a scenario directive.
+
+    Scans all whitespace-separated tokens regardless of inbox header or count line position.
+
+    Ensures:
+        - Returns the first token in `DIRECTIVES` or starting with `usage:`, `sleep:`, or `malformed:`.
+        - Returns `"memento"` if no directive token is found and `"memento_io.py"` appears in `text`.
+        - Returns `""` otherwise.
+
+    Raises:
+        - nothing
+    """
     for token in text.split():
         if token in DIRECTIVES or token.startswith( ( "usage:", "sleep:", "malformed:" ) ): return token
     return "memento" if "memento_io.py" in text else ""
 
 
 def out( frame ):
+    """
+    Serialize a frame as JSON and write it to standard output.
+
+    Requires:
+        - frame is JSON-serializable.
+
+    Ensures:
+        - Writes one newline-terminated JSON line to sys.stdout and flushes the stream.
+
+    Raises:
+        - TypeError when frame is not JSON-serializable.
+    """
     sys.stdout.write( json.dumps( frame ) + "\n" ); sys.stdout.flush()
 
 
 def result( status, response="", error=None ):
+    """
+    Emit a result event with the given status and optional response or error.
+
+    Includes the current conversation ID and a fixed input token count of 999999.
+
+    Ensures:
+        - Calls `out` with an event dictionary containing `"event": "result"` and the result body.
+        - Adds `"error"` to the result body only when `error` is truthy.
+
+    Raises:
+        - nothing
+    """
     body = { "conversation_id": conversation, "status": status, "response": response, "usage": { "input_tokens": 999999 } }
     if error: body[ "error" ] = error
     out( { "event": "result", "result": body } )
 
 
 def on_sigint( number, frame ):
+    """
+    Handle SIGINT by optionally emitting an interrupted error and exiting with status 0.
+
+    Returns immediately without exiting when `SCRIPT_IGNORE_SIGINT` is set to `"1"`. Otherwise sleeps for `SCRIPT_EXIT_DELAY` seconds before terminating via `os._exit(0)`.
+
+    Ensures:
+        - Returns without side effects when `SCRIPT_IGNORE_SIGINT` is `"1"`.
+        - Emits an interrupted error result when `state["in_turn"]` is truthy.
+        - Terminates the process with exit code 0 after sleeping for `SCRIPT_EXIT_DELAY` seconds.
+
+    Raises:
+        - ValueError when `SCRIPT_EXIT_DELAY` cannot be parsed as a float.
+    """
     if os.environ.get( "SCRIPT_IGNORE_SIGINT" ) == "1": return
     if state[ "in_turn" ]: result( "ERROR", error="interrupted" )
     time.sleep( float( os.environ.get( "SCRIPT_EXIT_DELAY", "0" ) ) )

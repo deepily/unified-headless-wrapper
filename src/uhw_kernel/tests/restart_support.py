@@ -1,17 +1,14 @@
 """
-The readings of the reconnect's test (Inbox-7's reconnect clause; Phase 1 spec, amendment of 2026-12-04, row 220), taken through the
-copied `restart_guard.py`, which runs no command and reads no file.
+Take live readings for `restart_guard` and issue guarded test-server restarts.
 
-This module runs the three readings the guard needs and hands them to it:
-
-    the idle check     `python3 -m cosa.rest.venue_idle --port 8000`, a separate program run from lupin's deployed tree, read by its exit code
-    the container      `docker inspect` of `lupin-rest-test`: its creation time and its start time
-    the stamp          the one line of `<lupin root>/.deployed-ref`
-
-Every command goes through `run( argv, environment, folder, timeout_seconds ) -> ( exit code or None, standard output )`, so that the rules are
-tested on fakes. A reading that cannot be taken is `None`, and the guard holds the test back on a `None`. Port 7999 and its container are
-never read and never touched. Nothing of lupin is imported. Only the test's own restart is issued by `restart_the_server`, and the caller
-issues it at the first clear answer with nothing between.
+This module supplies the three readings that `restart_guard` needs without importing
+from lupin. It checks idle status via `python3 -m cosa.rest.venue_idle --port 8000` in
+lupin's tree. It inspects `lupin-rest-test` for creation and start times. It reads the
+first line of `<lupin root>/.deployed-ref` for the deploy stamp. All commands run
+through a `run` callback so tests can use fakes. Unreadable values become `None`,
+causing the guard to hold the restart. Port 7999 and its container are never read or
+touched. `restart_the_server` restarts only `lupin-rest-test` once clearance is
+granted.
 """
 import datetime
 import os
@@ -26,9 +23,14 @@ COMMAND_SECONDS = guard.IDLE_CHECK_TIMEOUT_SECONDS
 
 def run_command_for_text( argv, environment=None, folder=None, timeout_seconds=COMMAND_SECONDS ):
     """
+    Run a command and return its exit code and standard output.
+
     Ensures:
-        - returns ( exit code, standard output ) of the command, with `environment` added to this process's and run in `folder`
-        - returns ( None, "" ) when the command cannot be run or does not end within timeout_seconds
+        - returns (exit code, standard output) with environment merged into this process environment in folder
+        - returns (None, "") when the command cannot run or exceeds timeout_seconds
+
+    Raises:
+        - nothing
     """
     try:
         done = subprocess.run( argv, env={ **os.environ, **( environment or {} ) }, cwd=folder, capture_output=True, text=True,
@@ -39,13 +41,32 @@ def run_command_for_text( argv, environment=None, folder=None, timeout_seconds=C
 
 
 def read_idle_exit_code( run, lupin_root=LUPIN_CHECKOUT ):
-    """Ensures: lupin's idle check's exit code (0 idle, 1 busy, 2 unknown), or None when it could not be run."""
+    """
+    Run the Lupin idle check and return its exit code.
+
+    Ensures:
+        - returns 0 when idle, 1 when busy, 2 when unknown, or None if it could not be run
+
+    Raises:
+        - nothing
+    """
     argv, environment, folder = guard.build_idle_check_command( lupin_root )
     return run( argv, environment, folder, guard.IDLE_CHECK_TIMEOUT_SECONDS )[ 0 ]
 
 
 def read_container( run, zone ):
-    """Requires: zone is the application's ZoneInfo. Ensures: ( created, started ) as aware datetimes from `docker inspect`, or ( None, None ) when it fails or reads badly."""
+    """
+    Read container creation and start times from docker inspect.
+
+    Requires:
+        - zone is the application's ZoneInfo.
+
+    Ensures:
+        - Returns (created, started) as aware datetimes, or (None, None) on command failure or bad output.
+
+    Raises:
+        - nothing
+    """
     code, output = run( guard.build_container_reading_command(), None, None, COMMAND_SECONDS )
     if code != 0: return None, None
     try:
@@ -55,7 +76,19 @@ def read_container( run, zone ):
 
 
 def read_stamp( read_text, zone, lupin_root=LUPIN_CHECKOUT ):
-    """Requires: zone is the application's ZoneInfo. Ensures: ( the stamp's line, its time ) or ( None, None ) when the file cannot be read or the line is not a stamp."""
+    """
+    Read and parse the deploy stamp file from the checkout root.
+
+    Requires:
+        - zone is the application's ZoneInfo.
+
+    Ensures:
+        - Returns (line, time) for the stamp's first line.
+        - Returns (None, None) when the file cannot be read or the line is not a stamp.
+
+    Raises:
+        - nothing
+    """
     try:
         line = read_text( f"{lupin_root}/{guard.DEPLOY_STAMP_NAME}" ).strip().splitlines()[ 0 ]
         return line, guard.parse_stamp( line, zone )[ 1 ]
@@ -65,11 +98,18 @@ def read_stamp( read_text, zone, lupin_root=LUPIN_CHECKOUT ):
 
 def take_reading( run, read_text, clock, zone, lupin_root=LUPIN_CHECKOUT ):
     """
+    Collect container, stamp, idle exit code, and current time into a single reading.
+
     Requires:
-        - clock() returns the moment as an aware datetime; zone is the application's ZoneInfo
+        - clock() returns the current moment as an aware datetime.
+        - zone is the application's ZoneInfo.
 
     Ensures:
-        - returns a dict: `idle_exit_code`, `created`, `started`, `stamp_line`, `stamped`, `now`; each is None when it could not be read
+        - returns a dict with keys `idle_exit_code`, `created`, `started`, `stamp_line`, `stamped`, and `now`.
+        - any unreadable value is None.
+
+    Raises:
+        - nothing
     """
     created, started = read_container( run, zone )
     line, stamped    = read_stamp( read_text, zone, lupin_root )
@@ -84,11 +124,27 @@ def list_holds_of( reading ):
 
 def build_asker( run, read_text, clock, zone, readings, lupin_root=LUPIN_CHECKOUT ):
     """
+    Build an `ask` callback for `restart_guard.wait_until_clear`.
+
     Ensures:
-        - returns `ask()` for `restart_guard.wait_until_clear`: it takes every reading afresh, appends it to `readings` (the last is the
-          one taken with the guard's last asking) and returns the holds
+        - returns a zero-argument callable that takes a fresh reading on each call
+        - appends each reading to `readings`, leaving the final guard check last
+        - returns the holds of each reading from `ask()`
+
+    Raises:
+        - nothing
     """
     def ask():
+        """
+        Take a reading, record it, and return its holds.
+
+        Ensures:
+            - Appends the new reading from `take_reading` to `readings`.
+            - Returns the holds extracted by `list_holds_of`.
+
+        Raises:
+            - nothing
+        """
         reading = take_reading( run, read_text, clock, zone, lupin_root )
         readings.append( reading )
         return list_holds_of( reading )
@@ -101,9 +157,26 @@ def to_reading( taken ):
 
 
 class Clearance:
-    """The guard's proof that the test may restart the server now: made only by `grant_clearance`, used once by `restart_the_server`."""
+    """
+    The guard's proof that the test may restart the server now.
+
+    Created only by `grant_clearance` and used once by `restart_the_server`.
+    """
 
     def __init__( self, reading, token ):
+        """
+        Initialize an unused clearance bound to a reading.
+
+        Requires:
+            - token is the module-private _GRANTED sentinel.
+
+        Ensures:
+            - self.reading holds reading.
+            - self.used is False.
+
+        Raises:
+            - ValueError when token is not _GRANTED.
+        """
         if token is not _GRANTED: raise ValueError( "a clearance is made by grant_clearance, from the guard's rule" )
         self.reading = reading
         self.used    = False
@@ -114,12 +187,17 @@ _GRANTED = object()
 
 def grant_clearance( reading ):
     """
+    Return a Clearance when the test server may restart, or None otherwise.
+
     Requires:
-        - reading is a taken reading (`take_reading`), the one taken with the guard's last asking
+        - reading is a reading from `take_reading`, taken with the guard's last asking
 
     Ensures:
-        - returns a Clearance only when `outbound_rules.may_restart_test_server`, called directly on that reading's two inputs, says True
-        - returns None otherwise: nothing may then be restarted
+        - returns a Clearance only when `guard.may_restart_test_server` returns True for the reading's two inputs
+        - returns None otherwise, meaning nothing may be restarted
+
+    Raises:
+        - nothing
     """
     allowed = guard.may_restart_test_server( guard.get_jobs_of_others_in_flight( reading[ "idle_exit_code" ] ),
                                              guard.is_deploy_under_way( reading[ "stamped" ], reading[ "started" ], reading[ "now" ] ) )

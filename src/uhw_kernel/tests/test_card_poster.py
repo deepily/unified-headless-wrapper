@@ -1,8 +1,10 @@
 """
-D4 on the fakes: the card's post through the shared sender. A card is posted only when Lupin says it was delivered, otherwise
-one `advice.undelivered` (row 175); each of the four card sources reaches the post; the cards queued before the serve step are
-posted once when it begins, and the list then stays empty (row 216, ruling 12); a card handed over from a worker thread is
-posted once, on the kernel's event loop.
+Tests for CardPoster delivery, queueing, and thread handoff using fakes.
+
+A card is posted through the shared sender, and failed delivery writes one `advice.undelivered` record.
+Each of the four card sources reaches the post.
+Cards queued before serving starts are posted once when it begins, leaving the pending list empty.
+A card handed over from a worker thread is posted once on the kernel's event loop.
 """
 
 import asyncio
@@ -31,12 +33,36 @@ CARD      = { "message": "Ada's process was killed for memory.", "priority": "hi
 
 
 class FakeDoor:
-    """The shared sender's stand-in: records each request and the thread it ran on, and answers the scripted pair."""
+    """
+    Stand-in for the shared sender that records each request and returns a scripted pair.
+
+    Each recorded request also captures the thread it ran on.
+    """
 
     def __init__( self, answer=DELIVERED ):
+        """
+        Store the canned answer and initialize an empty request list.
+
+        Ensures:
+            - `self.answer` holds the provided answer.
+            - `self.requests` is an empty list.
+
+        Raises:
+            - nothing
+        """
         self.answer, self.requests = answer, []
 
     async def __call__( self, address, headers, method, timeout_seconds ):
+        """
+        Record an incoming request and return the configured answer.
+
+        Ensures:
+            - Appends the request details and current thread identifier to `self.requests`.
+            - Returns `self.answer`.
+
+        Raises:
+            - nothing
+        """
         self.requests.append( { "address": address, "headers": headers, "method": method, "timeout": timeout_seconds,
                                 "thread": threading.get_ident() } )
         return self.answer
@@ -55,8 +81,34 @@ def build_poster( answer=DELIVERED, pending=None ):
 
 
 def run_serving( poster, body ):
-    """Ensures: runs body( poster ) on an event loop once the poster serves, then waits for every post."""
+    """
+    Run body on an event loop while the poster serves, then wait for all posts.
+
+    Requires:
+        - poster provides begin_serving, records, and wait_for_posts
+        - body is a callable accepting poster and returning a value or coroutine
+
+    Ensures:
+        - poster records each posted (kind, data) tuple while serving
+        - body(poster) runs and is awaited if it returns a coroutine
+        - every pending post completes before returning
+        - the event loop runs with debug mode enabled
+
+    Raises:
+        - nothing
+    """
     async def scenario():
+        """
+        Run the test body against the card poster while recording posted cards.
+
+        Ensures:
+            - Starts serving with a callback that appends each `(kind, data)` pair to `poster.records`.
+            - Calls `body(poster)` and awaits the result when it is a coroutine.
+            - Waits for pending posts to finish via `poster.wait_for_posts()`.
+
+        Raises:
+            - nothing
+        """
         poster.begin_serving( lambda kind, data: poster.records.append( ( kind, data ) ), TIMEOUT )
         result = body( poster )
         if asyncio.iscoroutine( result ): await result
@@ -65,12 +117,35 @@ def run_serving( poster, body ):
 
 
 def list_undelivered( records ):
+    """
+    Return the data payloads from records tagged as undelivered.
+
+    Requires:
+        - records is an iterable of two-element tuples containing kind and data.
+
+    Ensures:
+        - returns a list of data elements whose kind matches the undelivered constant.
+
+    Raises:
+        - nothing
+    """
     return [ data for kind, data in records if kind == UNDELIVERED ]
 
 
 # ---------------------------------------------------------------- the post and how it is counted
 
 def test_a_delivered_card_is_one_post_of_the_five_fields_with_the_key_and_no_record():
+    """
+    Verify that a delivered card sends one POST request and leaves no undelivered record.
+
+    Ensures:
+        - Exactly one HTTP POST request is sent with the configured timeout and key header.
+        - The request targets the notification path with the card, owner, and sender fields.
+        - No undelivered card records remain after delivery.
+
+    Raises:
+        - AssertionError when any delivery assertion fails.
+    """
     poster, door, records = build_poster()
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     assert len( door.requests ) == 1
@@ -82,6 +157,16 @@ def test_a_delivered_card_is_one_post_of_the_five_fields_with_the_key_and_no_rec
 
 
 def test_a_card_lupin_did_not_deliver_is_one_undelivered_record_holding_its_status_word_and_is_not_sent_again():
+    """
+    Verify an undelivered card is sent once and recorded with its status word.
+
+    Ensures:
+        - The poster sends one request and does not retry.
+        - The undelivered records hold one card entry with HTTP status 200 and status "user_not_available".
+
+    Raises:
+        - nothing
+    """
     poster, door, records = build_poster( NOT_HERE )
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     assert len( door.requests ) == 1
@@ -90,6 +175,15 @@ def test_a_card_lupin_did_not_deliver_is_one_undelivered_record_holding_its_stat
 
 
 def test_an_account_the_server_does_not_hold_is_one_undelivered_record_with_the_404():
+    """
+    Verify posting to an unknown account records one undelivered entry with HTTP 404.
+
+    Ensures:
+        - Exactly one undelivered record is written with `http_status` 404 and `status` None.
+
+    Raises:
+        - AssertionError when the undelivered record does not match the expected 404 state.
+    """
     poster, door, records = build_poster( NO_SUCH )
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     ( record, ) = list_undelivered( records )
@@ -97,6 +191,16 @@ def test_an_account_the_server_does_not_hold_is_one_undelivered_record_with_the_
 
 
 def test_a_door_that_refuses_the_connection_as_a_restart_does_is_one_undelivered_record_and_no_second_send():
+    """
+    Verify a refused connection records one undelivered entry without retrying.
+
+    Ensures:
+        - `door.requests` has one request after posting a card to a door that refuses the connection.
+        - `list_undelivered` returns one record with `None` for `http_status` and `status`, and `"no answer"` for `error`.
+
+    Raises:
+        - nothing
+    """
     poster, door, records = build_poster( NO_ANSWER )
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     assert len( door.requests ) == 1
@@ -105,6 +209,16 @@ def test_a_door_that_refuses_the_connection_as_a_restart_does_is_one_undelivered
 
 
 def test_a_card_with_a_fourth_field_is_not_sent_and_is_one_undelivered_record():
+    """
+    Verify that a card with an extra field is rejected and recorded as undelivered.
+
+    Ensures:
+        - No request is sent through the door when a card has a fourth field.
+        - One undelivered record is written with an error naming the allowed card fields.
+
+    Raises:
+        - nothing
+    """
     poster, door, records = build_poster()
     run_serving( poster, lambda poster: poster.post_card( { **CARD, "persona_id": "a1b2c3d4" } ) )
     assert door.requests == []
@@ -113,6 +227,15 @@ def test_a_card_with_a_fourth_field_is_not_sent_and_is_one_undelivered_record():
 
 
 def test_the_record_never_holds_the_cards_message():
+    """
+    Verify that posting a card omits the card message from the recorded entries.
+
+    Ensures:
+        - The card message does not appear in the string representation of records.
+
+    Raises:
+        - AssertionError when the card message appears in the recorded entries.
+    """
     poster, door, records = build_poster( NOT_HERE )
     run_serving( poster, lambda poster: poster.post_card( CARD ) )
     assert CARD[ "message" ] not in repr( records )
@@ -121,6 +244,17 @@ def test_the_record_never_holds_the_cards_message():
 # ---------------------------------------------------------------- the backlog (row 216, ruling 12)
 
 def test_cards_queued_before_the_serve_step_are_posted_once_when_it_begins_and_the_list_then_stays_empty():
+    """
+    Verify queued cards flush in order once serving starts and leave the pending list empty.
+
+    Ensures:
+        - Cards posted before serving accumulate in `pending` without sending door requests.
+        - Starting the serve step posts queued cards followed by new cards in order.
+        - The `pending` list is empty after the serve step finishes.
+
+    Raises:
+        - AssertionError when cards are sent early, posted out of order, or remain pending.
+    """
     pending = []
     poster, door, records = build_poster( pending=pending )
     first, second = { **CARD, "message": "first" }, { **CARD, "message": "second" }
@@ -133,11 +267,35 @@ def test_cards_queued_before_the_serve_step_are_posted_once_when_it_begins_and_t
 
 
 def test_with_no_timeout_named_nothing_posts_and_the_cards_stay_queued():
+    """
+    Verify that serving without a timeout posts no cards and leaves them queued.
+
+    Ensures:
+        - `begin_serving` returns `False` when given `None` as the timeout.
+        - No requests reach the door and no records are logged.
+        - Cards posted before and after `begin_serving` remain in the pending list.
+
+    Raises:
+        - AssertionError when `begin_serving` succeeds, a request is sent, or queued cards change.
+    """
     pending = []
     poster, door, records = build_poster( pending=pending )
     poster.post_card( CARD )
 
     async def scenario():
+        """
+        Verify that a card posts after begin_serving returns False.
+
+        Requires:
+            - poster and records are bound in the enclosing scope.
+
+        Ensures:
+            - poster.begin_serving returns False for a recorder callback and None.
+            - poster.post_card is called and pending posts complete.
+
+        Raises:
+            - AssertionError when poster.begin_serving does not return False.
+        """
         assert poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), None ) is False
         poster.post_card( CARD )
         await poster.wait_for_posts()
@@ -146,6 +304,16 @@ def test_with_no_timeout_named_nothing_posts_and_the_cards_stay_queued():
 
 
 def test_each_card_still_queued_at_the_stop_writes_one_undelivered_record_and_the_list_is_emptied():
+    """
+    Verify abandon_pending empties the queue and records each queued card as undelivered.
+
+    Ensures:
+        - Two queued cards produce a return count of two, an empty pending list, and no door requests.
+        - Each undelivered record preserves card metadata and includes the expected error message.
+
+    Raises:
+        - nothing
+    """
     pending = []
     poster, door, records = build_poster( pending=pending )
     poster.post_card( CARD, persona_id="a1b2c3d4", level="alert", word="held" )
@@ -158,12 +326,40 @@ def test_each_card_still_queued_at_the_stop_writes_one_undelivered_record_and_th
 
 
 def test_a_lapse_card_from_the_meters_worker_thread_is_posted_once_on_the_event_loop():
+    """
+    Verify a lapse card from a worker thread posts once on the event loop.
+
+    Runs `AccountMonitor.poll` in a worker thread via `asyncio.to_thread` while serving a poster.
+    Checks that the resulting urgent lapse card is delivered on the event loop thread.
+
+    Ensures:
+        - Exactly one request is sent to the fake door on the event loop thread.
+        - The posted query has urgent priority and mentions that the account has lapsed.
+
+    Raises:
+        - AssertionError when the card count, thread, priority, or message does not match.
+    """
     poster, door, records = build_poster()
     monitor = AccountMonitor( EngineAccount(), 300, 6, "lupin-host-test", "tester", lambda kind, data: None, poster.post_card,
                               run=FakeAgy( [ None ] ), clock=lambda: 1000.0, sleep=lambda seconds: None )
     seen = {}
 
     async def poll_in_a_thread( poster ):
+        """
+        Poll the monitor in a worker thread and wait for poster activity.
+
+        Records the event loop thread ID in `seen["loop"]`, then runs `monitor.poll` via `asyncio.to_thread` as `run_meter_loop` does.
+
+        Requires:
+            - `poster` exposes a `tasks` attribute.
+
+        Ensures:
+            - `seen["loop"]` holds the event loop thread ID.
+            - `door.requests` or `poster.tasks` is non-empty when the coroutine returns.
+
+        Raises:
+            - nothing
+        """
         seen[ "loop" ] = threading.get_ident()
         await asyncio.to_thread( monitor.poll )                                  # as `run_meter_loop` polls
         while not door.requests and not poster.tasks: await asyncio.sleep( 0.01 )
@@ -175,6 +371,19 @@ def test_a_lapse_card_from_the_meters_worker_thread_is_posted_once_on_the_event_
 # ---------------------------------------------------------------- each of the four card sources reaches the post
 
 def test_source_1_the_manager_advice_reaches_the_post_and_the_block_is_written_in_every_case():
+    """
+    Verify manager advice posts a card and writes a block across all delivery outcomes.
+
+    Exercises delivered and failed poster responses, checking that undelivered records include the expected metadata, HTTP status, and error text.
+
+    Ensures:
+        - One block is written and one card request is posted for each delivery outcome.
+        - No undelivered record is written when delivery succeeds, and one is written on each failure.
+        - Each undelivered record contains the persona ID, alert level, word, channel, HTTP status, and error string.
+
+    Raises:
+        - AssertionError when the block count, posted message, or undelivered record fields do not match.
+    """
     for answer, undelivered in ( ( DELIVERED, 0 ), ( NOT_HERE, 1 ), ( NO_SUCH, 1 ), ( NO_ANSWER, 1 ) ):
         poster, door, records = build_poster( answer )
         blocks  = []
@@ -193,6 +402,17 @@ def test_source_1_the_manager_advice_reaches_the_post_and_the_block_is_written_i
 
 
 def test_source_2_the_kill_report_reaches_the_human_through_the_advice():
+    """
+    Verify that an OOM kill report is delivered to the door and recorded.
+
+    Ensures:
+        - A `session.oom_killed` persona record is written for the killed persona.
+        - One door request is sent with a message mentioning "killed for memory".
+        - No kernel records remain undelivered after serving completes.
+
+    Raises:
+        - AssertionError when the persona record, door request, or delivery state fails.
+    """
     poster, door, records = build_poster()
     persona = types.SimpleNamespace( persona_id="a1b2c3d4", manager_id=None, voice_persona="ada", role="implementer" )
     told    = []
@@ -205,6 +425,16 @@ def test_source_2_the_kill_report_reaches_the_human_through_the_advice():
 
 
 def test_source_3_the_persona_hosts_alert_carries_the_three_fields_and_reaches_the_post():
+    """
+    Verify that PersonaHost.post_alert_of posts a high-priority alert to the door.
+
+    Ensures:
+        - The posted query carries the alert message, high priority, alert type, owner, and kernel sender.
+        - No undelivered records remain after the poster serves the alert.
+
+    Raises:
+        - nothing
+    """
     poster, door, records = build_poster()
     host  = types.SimpleNamespace( post_card=poster.post_card )
     row   = types.SimpleNamespace( persona_id="a1b2c3d4" )
@@ -216,6 +446,16 @@ def test_source_3_the_persona_hosts_alert_carries_the_three_fields_and_reaches_t
 
 
 def test_source_3_an_alert_that_is_not_delivered_names_the_persona_in_its_record():
+    """
+    Verify an undelivered persona alert records the persona ID and alert metadata.
+
+    Ensures:
+        - Posting an alert while the user is unavailable creates one undelivered record.
+        - The record stores the persona ID, alert level, no word, and user_not_available status.
+
+    Raises:
+        - AssertionError when the undelivered record fields do not match the expected values.
+    """
     poster, door, records = build_poster( NOT_HERE )
     alert = PersonaHost.post_alert_of( types.SimpleNamespace( post_card=poster.post_card ), types.SimpleNamespace( persona_id="a1b2c3d4" ) )
     run_serving( poster, lambda poster: alert( "Ada's engine process ended during a turn." ) )
@@ -224,6 +464,15 @@ def test_source_3_an_alert_that_is_not_delivered_names_the_persona_in_its_record
 
 
 def test_source_3_the_alert_built_by_the_persona_host_holds_no_persona_id():
+    """
+    Verify PersonaHost.post_alert_of emits an alert card without a persona_id key.
+
+    Ensures:
+        - The posted alert card contains only the message, priority, and type keys.
+
+    Raises:
+        - AssertionError when the posted card keys do not match the expected set.
+    """
     cards = []
     alert = PersonaHost.post_alert_of( types.SimpleNamespace( post_card=lambda card, **context: cards.append( card ) ), types.SimpleNamespace( persona_id="a1b2c3d4" ) )
     alert( "Ada asked for conversation 1 and the engine started 2." )
@@ -231,6 +480,18 @@ def test_source_3_the_alert_built_by_the_persona_host_holds_no_persona_id():
 
 
 def test_source_4_the_engine_accounts_lapse_card_reaches_the_post():
+    """
+    Verify that an engine account lapse card reaches the post door.
+
+    Polls an AccountMonitor backed by FakeAgy returning None while serving the poster.
+
+    Ensures:
+        - Exactly one request reaches the door with "has lapsed" in its message.
+        - No undelivered records remain after polling completes.
+
+    Raises:
+        - AssertionError when the request is missing, malformed, or undelivered.
+    """
     poster, door, records = build_poster()
     monitor = AccountMonitor( EngineAccount(), 300, 6, "lupin-host-test", "tester", lambda kind, data: None, poster.post_card,
                               run=FakeAgy( [ None ] ), clock=lambda: 1000.0, sleep=lambda seconds: None )

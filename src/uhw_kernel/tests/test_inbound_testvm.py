@@ -1,15 +1,7 @@
-"""Kernel-4's own line and Inbox-7 on the test VM (seat 2 of phase 4, Section E: E1 to E6), the column "Clauses on the test VM, real
-engine and port 8000" of the stage 2 plan's table "The stop, by name".
+"""
+Test inbound socket delivery and inbox handling on the test VM against port 8000.
 
-Needs the persona's socket (seat 1: the listener class, the sign-in, the connect hook and `PersonaHost.deliver_frame`) merged into the
-tree. Every test starts a real kernel with `lupin kernel run` on the test account's copy of the settings, spawns the chief of staff
-on the real `agy`, and speaks to the persona as Lupin's web client does (`speak_to_persona`, which cites the client's source by line); the door emits the message to the persona's own listener socket (`lupin_compat.LISTENER_PREFIX` and the id).
-
-Credentials: the account's address and password stay in `WithheldText` and are never printed; the key is read from its file and sent
-in a header, never written into a sentence or an assertion. Marked `testvm`: deselected by default; run in exactly the form
-`env -u PYTHONPATH .venv/bin/python -m pytest -m testvm <files>` from `src/uhw_kernel/`. Each function waits for `/health` and is run
-again once on a refused or reset connection (row 216, ruling 2). A reconnect is observed when port 8000 restarts by itself during
-the run; no test restarts it.
+Each test starts a real kernel with `lupin kernel run` and spawns the chief of staff on `agy`. It speaks to the persona via `speak_to_persona`, which delivers to the listener socket (`lupin_compat.LISTENER_PREFIX` and the persona ID). Account credentials stay in `WithheldText` and are never printed. The fleet key is read from its file and sent only in request headers. Tests are marked `testvm` and deselected by default. Run them from `src/uhw_kernel/` with `env -u PYTHONPATH .venv/bin/python -m pytest -m testvm <files>`. Each test waits for `/health` and reruns once on a refused or reset connection. No test restarts port 8000; reconnects are observed when it restarts on its own.
 """
 import json
 import time
@@ -56,13 +48,33 @@ def read_kind( row, kind ):
 
 
 def read_ledger_text( row ):
-    """Ensures: the text of the persona's `inbox.json` (the folder beside its log), or the empty text when there is none."""
+    """
+    Return the text of the persona's inbox.json file, or an empty string if missing.
+
+    Reads inbox.json from the parent directory of the persona's log directory.
+
+    Ensures:
+        - Returns the UTF-8 contents of inbox.json when the file exists.
+        - Returns an empty string when inbox.json does not exist.
+
+    Raises:
+        - nothing
+    """
     path = get_log_directory( row ).parent / "inbox.json"
     return path.read_text( encoding="utf-8" ) if path.exists() else ""
 
 
 def wait_for_records( row, kinds, seconds ):
-    """Ensures: returns when each kind has one record in the log; fails, naming the missing kinds, after the wait."""
+    """
+    Poll the persona log until each requested kind has a record.
+
+    Ensures:
+        - Returns when each kind in `kinds` has a record in the log.
+        - Fails the test, naming the missing kinds, if the wait expires.
+
+    Raises:
+        - pytest.fail.Exception when any kind is still missing after the wait.
+    """
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if all( read_kind( row, kind ) for kind in kinds ): return
@@ -94,30 +106,44 @@ def wait_for_posted_after( row, before, seconds=TURN_SECONDS ):
 
 
 def read_key():
-    """Ensures: the fleet key the kernel uses (the file `kernel lupin key file` names, left at its real place); never printed."""
+    """
+    Read the fleet key used by the kernel from its configured file.
+
+    The key is read from the file named by `kernel lupin key file` at its real location and is never printed.
+
+    Requires:
+        - `REAL_KEY_FILE` exists and is readable as UTF-8 text.
+
+    Ensures:
+        - Returns the stripped fleet key string without printing it.
+
+    Raises:
+        - OSError when `REAL_KEY_FILE` cannot be read.
+    """
     return Path( REAL_KEY_FILE ).expanduser().read_text( encoding="utf-8" ).strip()
 
 
 def speak_to_persona( client, row, text ):
     """
+    Post a human message to a persona session and return its notification ID.
+
+    Mirrors the web client POST to `/api/notify` with an Authorization header and empty body.
+
     Requires:
-        - client is a SignedInClient that has opened its session; row the spawned persona's row (`sender_id`, `persona_id`); text the words
+        - client is a SignedInClient with an open session.
+        - row holds the persona's `sender_id` (containing `#`) and `persona_id`.
+        - text is the message string to send.
 
     Ensures:
-        - sends what the web client sends when a human types to a session, read from Lupin's own source (lupin at /mnt/lupin-data/lupin, read only):
-            method and header  POST with `Authorization: Bearer <token>`: `lupin_app/static/js/multiplexer/render/SenderCardRecorderRenderer.ts`
-                               lines 335 to 343 (`fetch( path, { method: "POST", headers } )`, the header at line 340); the classic client's `authedFetch` does the same,
-                               `lupin_app/static/js/notifications.js` lines 2774 to 2776
-            path and query     `/api/notify?` with message, type `user_initiated_message`, direction `human_to_ai`, priority `medium`,
-                               target_user, sender_id, job_id: `lupin_app/static/js/shared/operator-message.js` lines 28 to 39
-            target_user        the listener's account: the persona's sender_id before its `#` (`SenderCardRecorderRenderer.ts` line 335;
-                               `notifications.js` lines 2764 to 2769), never the signed-in account
-            sender_id          the signed-in operator's email (`from: this.currentUserEmail`, `SenderCardRecorderRenderer.ts` line 336)
-            job_id             the persona's id, the id its listener filters on (`jobId: sessionHash`, same line)
-            body               none
-          the reply is read as the client reads it (`operator-message.js` lines 60 to 67): a notification id as text is the receipt; `delivered`
-          false with no id is a failure
-        - returns the notification id
+        - Posts to `/api/notify` with type `user_initiated_message`, direction `human_to_ai`, and priority `medium`.
+        - Sets `target_user` to the part of `row["sender_id"]` before `#`.
+        - Sets `sender_id` to `client.email` and `job_id` to `row["persona_id"]`.
+        - Returns the non-empty `notification_id` string from the response.
+
+    Raises:
+        - AssertionError when `row["sender_id"]` contains no `#`.
+        - AssertionError when the server does not return HTTP 200 with a dict reply.
+        - AssertionError when the reply lacks a non-empty `notification_id` string.
     """
     assert "#" in row[ "sender_id" ], "the persona's sender_id holds no #: the client would refuse to send"
     query = { "message": text, "type": "user_initiated_message", "direction": "human_to_ai", "priority": "medium",
@@ -130,13 +156,19 @@ def speak_to_persona( client, row, text ):
 
 def ask_as_persona( client, persona_id, email, question ):
     """
+    Post a blocking question as a persona and return its notification ID.
+
     Requires:
-        - persona_id is the asker's eight characters (a persona's, or STALE_ASKER); the human is connected, so the ask is not answered offline
+        - `persona_id` is an eight-character asker ID (a persona or `STALE_ASKER`).
+        - The target human is connected so the question is not answered offline.
 
     Ensures:
-        - posts a question that wants an answer (the door's blocking mode), reads the one `ack` event that names its notification id
-          and closes the connection without waiting for an answer, as an asking client that went away does
-        - returns that notification id
+        - Posts an open-ended question to `/api/notify` in blocking mode.
+        - Reads the `ack` event, closes the connection without waiting for an answer, and returns its notification ID.
+
+    Raises:
+        - `ServerConnectionLost` when the connection drops with `URLError` or `OSError`.
+        - Fails the test via `pytest.fail` on HTTP errors or if no `ack` event arrives.
     """
     query = { "message": question, "type": "task", "priority": "medium", "target_user": str( email ), "response_requested": "true",
               "response_type": "open_ended", "timeout_seconds": 120, "sender_id": f"agy@lupin.deepily.ai#{persona_id}" }
@@ -162,7 +194,17 @@ def answer_as_human( client, notification_id, words ):
 
 
 def read_owed_answer( row_voice_name, asker, notification_id ):
-    """Ensures: the item of `answers-owed` for that voice name whose id is `notification_id`, or None; the key stays in the header."""
+    """
+    Fetch an owed answer by notification ID for a voice name.
+
+    Sends the API key in the X-API-Key request header.
+
+    Ensures:
+        - Returns the matching item from answers-owed, or None if absent or on error.
+
+    Raises:
+        - nothing
+    """
     query = urllib.parse.urlencode( { "persona": row_voice_name, "session_hash8": asker, "limit": 100 } )
     status, reply = send_request( "GET", f"/api/notifications/answers-owed?{query}", headers={ "X-API-Key": read_key() } )
     if status != 200 or not isinstance( reply, dict ): return None
@@ -170,19 +212,50 @@ def read_owed_answer( row_voice_name, asker, notification_id ):
 
 
 def read_responded_at( notification_id ):
-    """Ensures: `responded_at` of one notification as Lupin's read route gives it (`/api/notifications/response/<id>`, a pure read), or None."""
+    """
+    Read a notification's `responded_at` value from Lupin's read route.
+
+    Performs a pure read via GET `/api/notifications/response/<id>` using the API key.
+
+    Ensures:
+        - returns the `responded_at` value when the response is HTTP 200 with a dict body, or None otherwise
+
+    Raises:
+        - nothing
+    """
     status, reply = send_request( "GET", f"/api/notifications/response/{notification_id}", headers={ "X-API-Key": read_key() } )
     return reply.get( "responded_at" ) if status == 200 and isinstance( reply, dict ) else None
 
 
 def write_facts( facts ):
-    """Ensures: the two host facts, with what was measured of each, are in FACTS_FILE (never the account's address or any key), whatever the run's end."""
+    """
+    Write the measured host facts as JSON to `FACTS_FILE`.
+
+    Requires:
+        - `facts` contains only the two host facts and their measurements, never an account address or key.
+
+    Ensures:
+        - Parent directories of `FACTS_FILE` exist.
+        - `FACTS_FILE` holds `facts` as indented, key-sorted UTF-8 JSON with a trailing newline.
+
+    Raises:
+        - OSError when creating parent directories or writing `FACTS_FILE` fails.
+    """
     FACTS_FILE.parent.mkdir( parents=True, exist_ok=True )
     FACTS_FILE.write_text( json.dumps( facts, indent=2, sort_keys=True ) + "\n", encoding="utf-8" )
 
 
 def has_offset( text ):
-    """Ensures: True when an ISO time text ends in an offset (`Z`, `+hh:mm` or `-hh:mm`) after its time of day."""
+    """
+    Check whether an ISO timestamp string includes a timezone offset.
+
+    Ensures:
+        - returns True when text is a str with an offset (`Z`, `+`, or `-`) after `T`
+        - returns False otherwise
+
+    Raises:
+        - nothing
+    """
     if not isinstance( text, str ) or "T" not in text: return False
     tail = text.split( "T", 1 )[ 1 ]
     return tail.endswith( "Z" ) or any( mark in tail for mark in ( "+", "-" ) )
@@ -194,11 +267,22 @@ def has_offset( text ):
 @run_with_one_rerun
 def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_socket_run_as_a_turn_and_the_reply_is_narrated( tmp_path ):
     """
-    Kernel-4's own line: speak to the persona from a signed-in client; the words arrive over the WebSocket, run as a turn, and the
-    reply is narrated, that is, the client's own frame for the reply carries the notification id `voice.posted` holds.
+    Verify client speech arrives over the WebSocket, runs a turn, and narrates the reply.
 
-    The words reach the engine only by the socket: the test sends no `lupin persona send`. The turn's envelope holds the words, the
-    message was written once (`inbox.written` once for its id), and the signed-in client receives the reply as a task of the persona.
+    The words reach the engine only through the WebSocket without calling `lupin persona send`.
+    The reply frame on the client carries the notification ID recorded in `voice.posted`.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test account kernel.
+
+    Ensures:
+        - The spoken message is received and written once as a `voice` inbox event.
+        - The engine stdin envelope contains the spoken words.
+        - The signed-in client receives the reply as a `task` notification for the persona.
+        - The spawned persona is stopped before returning.
+
+    Raises:
+        - AssertionError when any envelope, inbox, stdin, or reply notification check fails.
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
@@ -226,16 +310,21 @@ def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_so
 @run_with_one_rerun
 def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socket_its_own_frame_is_passed_over_and_the_socket_records_and_host_facts_hold( tmp_path, monkeypatch ):
     """
-    Inbox-7:
-      1. the human is not connected: the persona's reply is answered by the path of the persona's listener socket, `delivered` true, and `voice.posted` says so
-      2. the reply's own frame arrives on the persona's socket and is passed over: no envelope, no turn, nothing added to the ledger
-      3. (the human's message, written once, is `test_inbox_7_the_humans_message_is_written_once`: split out, see its docstring)
-      4. `socket.connected` and `socket.caught_up` are in the persona's log; where port 8000 restarted by itself during the run,
-         `socket.dropped` then `socket.connected` with a `down_seconds` (reported, never forced: no test restarts port 8000)
-      5. two host facts, written to `io/tmp/p4e-inbox7-host-facts.json` on every run and asserted: a live answer event names the same
-         notification id as the owed item's `id` (a missing live answer fails), and whether Lupin's `responded_at` carries an
-         offset (a fact that could not be read fails the test, never a `None` on a green run). `created_at`, read from the owed route,
-         is its own test below
+    Verify persona socket delivery, self-frame filtering, socket logs, and host facts.
+
+    Sends a persona prompt with no human connected, then checks live answer events and socket logs.
+    Writes measured host facts to `io/tmp/p4e-inbox7-host-facts.json` on every run.
+
+    Ensures:
+        - With no human connected, `voice.posted` reports `delivered` true on the persona listener socket.
+        - The reply's own socket frame produces no extra turn, no `inbox.*` envelope, and no ledger entry.
+        - The persona log records `socket.connected` and `socket.caught_up`.
+        - Any `socket.dropped` event from an external port 8000 restart is followed by `socket.connected` with `down_seconds`.
+        - A live `notification_responded` event matches the owed item's notification ID.
+        - Lupin's `responded_at` offset check is readable and written to `io/tmp/p4e-inbox7-host-facts.json`.
+
+    Raises:
+        - AssertionError when any delivery, filtering, log record, or host fact check fails.
     """
     monkeypatch.setattr( signed_in_client, "SUBSCRIBED_EVENTS", [ *signed_in_client.SUBSCRIBED_EVENTS, "notification_responded" ] )   # the client also asks for the answer event, to read its id
     facts = { "live_answer_names_owed_items_id": None, "responded_at_carries_an_offset": None, "reconnect_down_seconds": None }
@@ -293,11 +382,23 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
 @run_with_one_rerun
 def test_inbox_7_the_humans_message_is_written_once( tmp_path ):
     """
-    Inbox-7's last clause: the human connects and sends one message, which is written once.
+    Verify that one human message to a persona is written once.
 
-    The message is sent exactly as Lupin's web client sends it (`speak_to_persona`), `target_user` included: the persona's sender
-    before its `#`, which is an account in Lupin for the engine's address since row 239, ruling 1 (made on the test VM on
-    2026-12-05 by planning, standing). The kernel's sign-in account is deliberately not used instead.
+    The test sends the message through `speak_to_persona`, matching Lupin's web client.
+    The `target_user` is the persona's sender before `#`, which is a Lupin account for the engine's address.
+    The kernel's sign-in account is not used as `target_user`.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test kernel.
+        - A Lupin account exists for the persona's engine address.
+
+    Ensures:
+        - The posted turn contains one `inbox.written` envelope for the sent notification ID.
+        - The persona's ledger contains the sent notification ID once.
+        - The spawned persona is stopped before returning.
+
+    Raises:
+        - AssertionError when the message is written zero times or more than once.
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
@@ -318,12 +419,21 @@ def test_inbox_7_the_humans_message_is_written_once( tmp_path ):
 @run_with_one_rerun
 def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona( tmp_path ):
     """
-    Inbox-7's live answer: a question the persona asked is answered by the human while the persona's socket is held; the answer event
-    arrives on that socket and is written to the persona's inbox as an answer.
+    Verify a live human answer to a persona's question reaches its inbox.
 
-    Measured 2026-12-04: the event reaches the persona's socket but is flat (`type`, `notification_id`, `response_value`, `timestamp`,
-    two display fields) and carries no `job_id` anywhere. Row 239, ruling 2: it is taken on the socket it arrived on
-    (`socket_admission.takes_live_answer`).
+    The persona asks a question while holding its socket open, and the human answers it.
+    The answer event is flat and carries no `job_id`, only `type`, `notification_id`, `response_value`, `timestamp`, and two display fields.
+    Admission accepts it on the receiving socket via `socket_admission.takes_live_answer`.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test account kernel.
+
+    Ensures:
+        - An `inbox.received` envelope with kind `answer` and the matching `notification_id` is recorded.
+        - The spawned persona is stopped before the test returns.
+
+    Raises:
+        - `AssertionError` when no live answer arrives in time or its `notification_id` differs.
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         row        = spawn_the_chief_of_staff()
@@ -350,14 +460,21 @@ def test_inbox_7_a_live_answer_to_the_personas_own_question_reaches_the_persona(
 @run_with_one_rerun
 def test_inbox_9_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_at( tmp_path ):
     """
-    Inbox-9's test of the owed route: `created_at` as the answers-owed route gives it (`notifications.py` `_project_owed_answer`, 2574).
+    Verify the owed route returns a kernel persona's answered question with `created_at`.
 
-    The route is asked by a voice name (`build_answers_request`) and matches `sender_persona` alone. Lupin's door gives a question its
-    `sender_persona` only from the Claude Code session file of the sender's `#` suffix (lupin `routers/notifications.py`,
-    `_voice_persona_for_sender_id`), never from the request, and a kernel persona has no such file. Row 249, ruling 1: Lupin stamps a
-    kernel persona's question with its voice name from the Move clock, by the roster reader, and by nothing before it. Until then this
-    is a strict expected failure counted with Phase 2, not beside Kernel-4; it turns the run red on the first day Lupin stamps the name.
-    The facts file records what was measured.
+    The owed route matches `sender_persona` alone, which Lupin reads only from a
+    Claude Code session file. Kernel personas lack that file, so this test stays a
+    strict expected failure until Lupin stamps their voice name.
+
+    Requires:
+        - `tmp_path` is a writable directory for the test-account kernel.
+
+    Ensures:
+        - The spawned persona is stopped after the check.
+        - Measured results are merged into `FACTS_FILE`.
+
+    Raises:
+        - `AssertionError` when the owed route returns no item for the test voice name.
     """
     facts = {}
     with run_test_account_kernel( tmp_path ) as kernel:

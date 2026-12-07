@@ -1,4 +1,6 @@
-"""The registry: the row, the file, the migration, the lock, and admission under the lock (Registry-admission-1, Pressure-4, the row of Launch-1)."""
+"""
+Tests for registry rows, file persistence, migration, locking, and spawn admission.
+"""
 import asyncio
 import json
 from dataclasses import dataclass
@@ -12,32 +14,123 @@ from uhw_kernel.registry import ( ROW_FIELDS, SPAWN_REASONS, AdmissionRefusal, P
 
 @dataclass
 class FakeConfiguration:
+    """
+    Test double configuration holding admission settings for registry tests.
+    """
     settings : AdmissionSettings
 
 
 class FakeReader:
+    """
+    Test double for a configuration reader returning fixed admission settings.
+
+    Builds a FakeConfiguration from the supplied admission limits. Calling get_current raises the configured error when set, otherwise returns the stored configuration.
+    """
     def __init__( self, size_cap=14, batch_cap=5, skeleton_crew=False, error=None ):
+        """
+        Initialize the test double with admission settings and an optional error.
+
+        Ensures:
+            - `self.error` holds the provided error value.
+            - `self.configuration` wraps an `AdmissionSettings` instance with the given limits.
+
+        Raises:
+            - nothing
+        """
         self.error = error
         self.configuration = FakeConfiguration( AdmissionSettings( size_cap, 30, batch_cap, skeleton_crew, 0.1, 1 ) )
     def get_current( self ):
+        """
+        Return the stored configuration or raise the configured error.
+
+        Ensures:
+            - returns self.configuration when self.error is None.
+
+        Raises:
+            - self.error when it is not None.
+        """
         if self.error is not None: raise self.error
         return self.configuration
 
 
 class FakeClock:
-    def __init__( self ): self.now = 1000.0
-    def time( self ): self.now += 1; return self.now
+    """
+    Deterministic clock stub for tests.
+
+    Starts at 1000.0 and increments `now` by 1 on each `time()` call.
+    """
+    def __init__( self ):
+        """
+        Initialize the instance with a default timestamp.
+
+        Ensures:
+            - self.now is set to 1000.0
+
+        Raises:
+            - nothing
+        """
+        self.now = 1000.0
+    def time( self ):
+        """
+        Increment self.now by one and return the updated value.
+
+        Ensures:
+            - `self.now` is incremented by 1.
+            - Returns the new value of `self.now`.
+
+        Raises:
+            - nothing
+        """
+        self.now += 1; return self.now
 
 
 def request( role="implementer", model="Claude Fable 5.1 (High)", **extra ):
+    """
+    Build a default registry request dictionary for tests.
+
+    Ensures:
+        - Returns a dictionary containing default role, engine, model, project, sender_id, and workspace fields.
+        - Applies any extra keyword arguments on top of the default fields.
+
+    Raises:
+        - nothing
+    """
     return { "role": role, "engine": "agy", "model": model, "project": "uhw", "sender_id": "agy.cli@uhw.deepily.ai", "workspace": "/w", **extra }
 
 
 def run( coroutine ):
+    """
+    Execute a coroutine in a new event loop and return its result.
+
+    Requires:
+        - `coroutine` is an awaitable coroutine object.
+        - No asyncio event loop is currently running in this thread.
+
+    Ensures:
+        - Runs `coroutine` to completion via `asyncio.run` and returns its result.
+
+    Raises:
+        - RuntimeError when called while an event loop is already running in this thread.
+        - Any exception raised by `coroutine` propagates to the caller.
+    """
     return asyncio.run( coroutine )
 
 
 def make( tmp_path, **kwargs ):
+    """
+    Build a test Registry with a fake clock and an in-memory event recorder.
+
+    Requires:
+        - tmp_path is a Path supporting the / operator.
+
+    Ensures:
+        - Returns a tuple of (registry, records, emit).
+        - registry uses tmp_path / "registry.json" with FakeClock and kwargs.
+        - Calling emit(name, fields) appends (name, fields) to records.
+
+    Raises:
+        - nothing
+    """
     records = []
     return Registry( tmp_path / "registry.json", clock=FakeClock(), **kwargs ), records, lambda name, fields: records.append( ( name, fields ) )
 
@@ -45,6 +138,20 @@ def make( tmp_path, **kwargs ):
 # ---------------------------------------------------------------- Registry-admission-1
 
 def test_registry_admission_1_an_admitted_spawn_leaves_a_provisioning_row_and_a_fleet_admitted_record( tmp_path ):
+    """
+    Verify that admitting a spawn creates a provisioning row and a fleet.admitted record.
+
+    Requires:
+        - `tmp_path` is a writable directory provided by pytest.
+
+    Ensures:
+        - Asserts `admit_spawn` returns one row in the provisioning state with an 8-character hex `persona_id`.
+        - Asserts the row is stored in the registry and flushed to `registry.json`.
+        - Asserts a `fleet.admitted` record is written with the expected admission payload.
+
+    Raises:
+        - AssertionError when any admission, persistence, or record check fails.
+    """
     registry, records, write_record = make( tmp_path )
     rows = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )
     assert len( rows ) == 1 and rows[ 0 ].state == "provisioning" and rows[ 0 ].spawn == { "status": "provisioning" }
@@ -54,6 +161,20 @@ def test_registry_admission_1_an_admitted_spawn_leaves_a_provisioning_row_and_a_
 
 
 def test_registry_admission_1_a_refused_spawn_leaves_no_row_and_a_fleet_refused_record( tmp_path ):
+    """
+    Verify that a fleet-cap refusal leaves no registry state and logs one refusal record.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - AdmissionRefusal is raised with fleet_cap details when requested spawns exceed size_cap.
+        - Registry rows remain empty and registry.json is not created.
+        - One fleet.refused record is written with the refusal details and actor.
+
+    Raises:
+        - AssertionError when an assertion fails.
+    """
     registry, records, write_record = make( tmp_path )
     with pytest.raises( AdmissionRefusal ) as refused:
         run( registry.admit_spawn( [ request(), request() ], FakeReader( size_cap=1, batch_cap=5 ), "a1b2c3d4", write_record ) )
@@ -66,6 +187,20 @@ def test_registry_admission_1_a_refused_spawn_leaves_no_row_and_a_fleet_refused_
 
 
 def test_each_refusing_check_has_its_own_check_word( tmp_path ):
+    """
+    Verify that each admission refusal check reports its own check word and retryability.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - skeleton_crew, batch_cap, and fleet_cap refusals are non-retryable and emit fleet.refused records.
+        - classify_refusal maps host capacity messages and preserves engine_quota detail dictionaries.
+        - engine_quota and engine_login refusals are marked retryable and registry rows stay empty.
+
+    Raises:
+        - AssertionError when any check word, retryable flag, record list, or registry state mismatches.
+    """
     registry, records, write_record = make( tmp_path )
     cases = [ ( FakeReader( skeleton_crew=True ), 1, "skeleton_crew" ), ( FakeReader( batch_cap=1 ), 2, "batch_cap" ), ( FakeReader( size_cap=1, batch_cap=5 ), 2, "fleet_cap" ) ]
     for reader, count, check in cases:
@@ -81,6 +216,20 @@ def test_each_refusing_check_has_its_own_check_word( tmp_path ):
 
 
 def test_a_refused_settings_file_refuses_the_spawn_with_the_check_configuration( tmp_path ):
+    """
+    Verify spawn admission refuses with a configuration check when settings fail.
+
+    Requires:
+        - `tmp_path` is a temporary directory path provided by pytest.
+
+    Ensures:
+        - `AdmissionRefusal` detail carries the configuration check, key, and reason.
+        - A `fleet.refused` record is written with `size_cap` set to `None`.
+        - `registry.rows` remains empty.
+
+    Raises:
+        - AssertionError when any expected refusal detail, record, or registry state fails.
+    """
     registry, records, write_record = make( tmp_path )
     error = ConfigurationError( "kernel fleet size cap", "not a positive whole number" )
     with pytest.raises( AdmissionRefusal ) as refused:
@@ -90,6 +239,19 @@ def test_a_refused_settings_file_refuses_the_spawn_with_the_check_configuration(
 
 
 def test_closed_rows_do_not_count_and_hibernated_ones_do( tmp_path ):
+    """
+    Verify that hibernated rows count toward the size cap while closed rows do not.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Admission is refused when active and hibernated rows fill the size cap.
+        - Admission succeeds after a row is closed and the final census is (2, 1).
+
+    Raises:
+        - nothing
+    """
     registry, records, write_record = make( tmp_path )
     first  = run( registry.admit_spawn( [ request( role="manager" ), request() ], FakeReader( size_cap=2 ), "operator", write_record ) )
     with pytest.raises( AdmissionRefusal ): run( registry.admit_spawn( [ request() ], FakeReader( size_cap=2 ), "operator", write_record ) )
@@ -101,9 +263,28 @@ def test_closed_rows_do_not_count_and_hibernated_ones_do( tmp_path ):
 
 
 def test_two_concurrent_batches_cannot_both_fit_into_the_same_room( tmp_path ):
+    """
+    Verify concurrent spawn batches cannot both claim the same registry capacity.
+
+    Ensures:
+        - One concurrent batch succeeds with a list and the other raises AdmissionRefusal.
+        - The registry holds two rows and records one fleet.admitted and one fleet.refused event.
+
+    Raises:
+        - nothing
+    """
     registry, records, write_record = make( tmp_path )
     reader = FakeReader( size_cap=2, batch_cap=2 )
     async def go():
+        """
+        Run two concurrent `admit_spawn` calls and return their results or exceptions.
+
+        Ensures:
+            - Returns a two-element list containing each `admit_spawn` result or raised exception.
+
+        Raises:
+            - nothing
+        """
         return await asyncio.gather( registry.admit_spawn( [ request(), request() ], reader, "one", write_record ),
                                      registry.admit_spawn( [ request(), request() ], reader, "two", write_record ), return_exceptions=True )
     outcomes = run( go() )
@@ -112,10 +293,35 @@ def test_two_concurrent_batches_cannot_both_fit_into_the_same_room( tmp_path ):
 
 
 def test_the_contexts_of_checks_4_and_5_are_built_from_the_configuration_inside_the_lock( tmp_path ):
+    """
+    Verify capacity and quota builders run while the registry lock is held.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Both build_capacity and build_quota run while registry.lock is locked.
+        - Both builders receive the spawn request list with the expected engine.
+
+    Raises:
+        - AssertionError when a builder runs unlocked or receives unexpected requests.
+    """
     registry, records, write_record = make( tmp_path )
     seen = []
     seen_requests = []
-    def build( config, requests ): seen.append( ( config, registry.lock.locked() ) ); seen_requests.append( requests ); return None
+    def build( config, requests ):
+        """
+        Record build inputs and the registry lock state, then return None.
+
+        Ensures:
+            - Appends `(config, registry.lock.locked())` to `seen`.
+            - Appends `requests` to `seen_requests`.
+            - Returns `None`.
+
+        Raises:
+            - nothing
+        """
+        seen.append( ( config, registry.lock.locked() ) ); seen_requests.append( requests ); return None
     run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record, build_capacity=build, build_quota=build ) )
     assert len( seen ) == 2 and all( locked for _, locked in seen )
     assert all( requests[ 0 ][ "engine" ] == request()[ "engine" ] for requests in seen_requests )
@@ -124,6 +330,20 @@ def test_the_contexts_of_checks_4_and_5_are_built_from_the_configuration_inside_
 # ---------------------------------------------------------------- the row
 
 def test_pressure_4_the_row_holds_the_asked_for_model_and_the_reported_one( tmp_path ):
+    """
+    Verify that a registry row keeps both requested and reported models across reload.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Admitting a spawn sets model and leaves reported_model as None.
+        - Writing reported_model and pressure updates the row without overwriting model.
+        - Reloading the registry preserves model, reported_model, and pressure status.
+
+    Raises:
+        - AssertionError when any row field does not match the expected value.
+    """
     registry, records, write_record = make( tmp_path )
     row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
     assert row.model == "Claude Fable 5.1 (High)" and row.reported_model is None
@@ -136,6 +356,19 @@ def test_pressure_4_the_row_holds_the_asked_for_model_and_the_reported_one( tmp_
 
 
 def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path ):
+    """
+    Verify failed spawn updates record accepted reasons and reject invalid values.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - Each of the five allowed failure reasons is accepted and stored on the row.
+        - Unknown reasons, wrong casing, non-string values, and disallowed spawn statuses raise `ValueError`.
+
+    Raises:
+        - AssertionError when any spawn status or reason assertion fails.
+    """
     registry, records, write_record = make( tmp_path )
     row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
     registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": "engine_refused" }, "state": "closed" } )
@@ -150,6 +383,20 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
 
 
 def test_update_refuses_an_unknown_field_an_unknown_state_and_an_unknown_persona( tmp_path ):
+    """
+    Verify that update_row rejects invalid inputs and applies valid updates.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Unknown fields and unknown states raise ValueError.
+        - An unknown persona ID raises KeyError.
+        - A valid topic update changes the row topic and advances updated_at.
+
+    Raises:
+        - AssertionError when any validation or update check fails.
+    """
     registry, records, write_record = make( tmp_path )
     row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "colour": "red" } )
@@ -161,6 +408,19 @@ def test_update_refuses_an_unknown_field_an_unknown_state_and_an_unknown_persona
 
 
 def test_the_row_carries_every_field_of_the_contract_and_no_credential():
+    """
+    Verify PersonaRow field membership, credential exclusion, and settings isolation.
+
+    Checks that the stored schema excludes the computed name field and any credential-like names. Also confirms each PersonaRow instance receives a distinct settings object.
+
+    Ensures:
+        - All required contract fields are present in the row field set.
+        - The name field and any key, token, or password fields are absent.
+        - Separate PersonaRow instances do not share the same settings object.
+
+    Raises:
+        - AssertionError when any schema or isolation check fails.
+    """
     names = set( ROW_FIELDS )
     assert "name" not in names                                                         # computed when read, never stored (row 199, ruling 2)
     for stable in ( "last_turn_at", "persona_id", "role", "engine", "engine_version", "model", "reported_model", "project", "sender_id", "manager_id", "state", "topic",
@@ -175,6 +435,18 @@ def test_the_row_carries_every_field_of_the_contract_and_no_credential():
 
 
 def test_minted_ids_are_eight_lowercase_hex_and_unique( tmp_path ):
+    """
+    Verify minted persona IDs are unique eight-character lowercase hexadecimal strings.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Five admitted spawn requests receive distinct eight-character lowercase hexadecimal persona IDs.
+
+    Raises:
+        - AssertionError when minted IDs are not unique or fail the format check.
+    """
     registry, records, write_record = make( tmp_path )
     rows = run( registry.admit_spawn( [ request() for _ in range( 5 ) ], FakeReader(), "operator", write_record ) )
     ids  = [ row.persona_id for row in rows ]
@@ -182,6 +454,17 @@ def test_minted_ids_are_eight_lowercase_hex_and_unique( tmp_path ):
 
 
 def test_list_rows_filters_by_manager_and_subtree( tmp_path ):
+    """
+    Verify `list_rows` filters personas by direct manager or full reporting subtree.
+
+    Ensures:
+        - Unfiltered `list_rows` returns all three personas in the hierarchy.
+        - Filtering by `manager_id` returns only direct reports.
+        - Filtering by `manager_id` with `subtree=True` returns all descendants.
+
+    Raises:
+        - nothing
+    """
     registry, records, write_record = make( tmp_path )
     boss = run( registry.admit_spawn( [ request( role="chief_of_staff" ) ], FakeReader(), "operator", write_record ) )[ 0 ]
     mid  = run( registry.admit_spawn( [ request( role="manager", manager_id=boss.persona_id ) ], FakeReader(), "operator", write_record ) )[ 0 ]
@@ -194,6 +477,19 @@ def test_list_rows_filters_by_manager_and_subtree( tmp_path ):
 # ---------------------------------------------------------------- the file
 
 def test_load_of_an_absent_file_is_an_empty_registry_and_a_round_trip_keeps_every_row( tmp_path ):
+    """
+    Verify absent registry loads as empty and a disk round-trip preserves all rows.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Loading an absent registry file leaves rows empty.
+        - Reloading registry.json into a new Registry preserves row order and contents.
+
+    Raises:
+        - AssertionError when any load or round-trip assertion fails.
+    """
     registry, records, write_record = make( tmp_path )
     assert registry.load() is None and registry.rows == {}
     rows = run( registry.admit_spawn( [ request(), request( topic="t", settings={ "a": 1 } ) ], FakeReader(), "operator", write_record ) )
@@ -202,16 +498,55 @@ def test_load_of_an_absent_file_is_an_empty_registry_and_a_round_trip_keeps_ever
 
 
 def test_the_write_is_atomic_and_leaves_no_temporary_file( tmp_path ):
+    """
+    Verify that admitting a spawn leaves only registry.json in the temporary directory.
+
+    Requires:
+        - tmp_path is an empty temporary directory.
+
+    Ensures:
+        - Only registry.json exists in tmp_path after admitting a spawn.
+
+    Raises:
+        - AssertionError when tmp_path contains any files other than registry.json.
+    """
     registry, records, write_record = make( tmp_path )
     run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )
     assert [ path.name for path in tmp_path.iterdir() ] == [ "registry.json" ]
 
 
 def test_an_older_schema_is_migrated_forward_once_and_the_file_as_found_is_kept( tmp_path ):
+    """
+    Verify that loading an older registry migrates it once and keeps the original file.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Loading a v1 registry migrates it to v2 and returns 1.
+        - The original v1 file is preserved as registry.json.v1.
+        - A second load returns None without re-running the migration.
+
+    Raises:
+        - nothing
+    """
     path = tmp_path / "registry.json"
     row  = asdict_row( "a1b2c3d4" )
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ { key: value for key, value in row.items() if key != "topic" } ] } ) )
     def migrate_one( document ):
+        """
+        Set each row's topic to "migrated" in place and return the document.
+
+        Requires:
+            - document is a dictionary with a "rows" iterable of dictionaries.
+
+        Ensures:
+            - document["rows"] is replaced with copies of each item having "topic" set to "migrated".
+            - Returns the mutated document.
+
+        Raises:
+            - KeyError when "rows" is missing from document.
+        """
         document[ "rows" ] = [ { **item, "topic": "migrated" } for item in document[ "rows" ] ]
         return document
     registry = Registry( path, schema_version=2, migrations={ 1: migrate_one } )
@@ -224,6 +559,20 @@ def test_an_older_schema_is_migrated_forward_once_and_the_file_as_found_is_kept(
 
 
 def test_a_newer_schema_a_missing_migration_and_a_foreign_file_refuse_the_start( tmp_path ):
+    """
+    Verify Registry.load rejects incompatible schemas, invalid JSON, and unknown row fields.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+
+    Ensures:
+        - Registry.load raises RegistryError for a newer schema version.
+        - Registry.load raises RegistryError when no migration path exists.
+        - Registry.load raises RegistryError for non-JSON content and unexpected row keys.
+
+    Raises:
+        - nothing
+    """
     path = tmp_path / "registry.json"
     path.write_text( json.dumps( { "schema_version": 3, "rows": [] } ) )
     with pytest.raises( RegistryError, match="newer" ): Registry( path, schema_version=2 ).load()
@@ -236,13 +585,42 @@ def test_a_newer_schema_a_missing_migration_and_a_foreign_file_refuse_the_start(
 
 
 def asdict_row( persona_id ):
+    """
+    Build a dictionary representation of a fixture PersonaRow for the given persona ID.
+
+    Requires:
+        - persona_id is a valid identifier accepted by PersonaRow.
+
+    Ensures:
+        - returns a dict with fixed fixture values for the remaining PersonaRow fields.
+
+    Raises:
+        - nothing
+    """
     from dataclasses import asdict
     return asdict( PersonaRow( persona_id, "implementer", "agy", "m", "p", "s", "/w" ) )
 
 
 def test_a_failed_flush_leaves_no_phantom_row_and_the_next_census_is_right( tmp_path, monkeypatch ):
+    """
+    Verify that a failed flush rolls back admission and preserves census accuracy.
+
+    Ensures:
+        - Asserts a failed flush leaves registry rows, records, and census empty.
+        - Asserts a subsequent admission under a size cap of one succeeds and updates the census.
+
+    Raises:
+        - nothing
+    """
     registry, records, write_record = make( tmp_path )
-    def refuse_to_write(): raise OSError( "disk full" )
+    def refuse_to_write():
+        """
+        Raise an OSError simulating a full disk.
+
+        Raises:
+            - OSError whenever called, with message "disk full".
+        """
+        raise OSError( "disk full" )
     monkeypatch.setattr( registry, "flush", refuse_to_write )
     with pytest.raises( OSError ): run( registry.admit_spawn( [ request(), request() ], FakeReader(), "operator", write_record ) )
     assert registry.rows == {} and records == [] and registry.count_census() == ( 0, 0 )
@@ -252,22 +630,63 @@ def test_a_failed_flush_leaves_no_phantom_row_and_the_next_census_is_right( tmp_
 
 
 def test_a_failed_flush_in_update_row_puts_every_field_back( tmp_path, monkeypatch ):
+    """
+    Verify that a failed flush during update_row restores every modified row field.
+
+    Monkeypatches registry.flush to raise OSError and checks that state, topic, and updated_at revert to their prior values.
+
+    Ensures:
+        - update_row propagates the OSError raised by registry.flush.
+        - row.state, row.topic, and row.updated_at remain at their pre-update values.
+
+    Raises:
+        - nothing
+    """
     registry, records, write_record = make( tmp_path )
     row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
     updated = row.updated_at
-    def refuse_to_write(): raise OSError( "disk full" )
+    def refuse_to_write():
+        """
+        Raise OSError with a "disk full" message.
+
+        Raises:
+            - OSError on every call with the message "disk full".
+        """
+        raise OSError( "disk full" )
     monkeypatch.setattr( registry, "flush", refuse_to_write )
     with pytest.raises( OSError ): registry.update_row( row.persona_id, { "state": "idle", "topic": "plans" } )
     assert ( row.state, row.topic, row.updated_at ) == ( "provisioning", None, updated )
 
 
 def test_a_row_a_migration_left_without_a_required_field_is_a_registry_error( tmp_path ):
+    """
+    Verify loading a registry row missing a required field raises RegistryError.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Registry.load() raises RegistryError matching "cannot be read" for the incomplete row.
+
+    Raises:
+        - nothing
+    """
     path = tmp_path / "registry.json"
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ { "persona_id": "a1b2c3d4" } ] } ) )
     with pytest.raises( RegistryError, match="cannot be read" ): Registry( path ).load()
 
 
 def test_the_lapsed_sign_in_refusal_has_its_own_sentence_and_the_quota_one_names_its_pool():
+    """
+    Verify refusal messages for lapsed engine sign-in and low third-party quota.
+
+    Ensures:
+        - `classify_refusal` returns the lapsed sign-in sentence and `engine_login` check detail.
+        - `classify_refusal` names the `third_party` pool in the low-quota refusal message.
+
+    Raises:
+        - AssertionError when `classify_refusal` returns an unexpected message or check detail.
+    """
     census = { "requested": 1, "live": 0, "managers": 0, "size_cap": 14, "batch_cap": 5, "skeleton_crew": False }
     message, detail = classify_refusal( { "check": "engine_login", "reason": "login_lapsed", "retry_after_seconds": None }, census )
     assert message == "The engine's sign-in has lapsed, so nothing is admitted until a person signs in again." and detail[ "check" ] == "engine_login"

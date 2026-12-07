@@ -1,15 +1,11 @@
 """
-Two hooks for the whole test folder, so that the test account's address and password never reach pytest's output (seat 3's
-report, fault 2):
+Pytest hooks that keep the test account's address and password out of test output.
 
-- a failed comparison that touches the account is explained without either value: the hook decides from the content of each side,
-  not from its type, so a `WithheldText`, a plain string derived from one, a dict or list holding either and a dataclass field are
-  all withheld (reviews of 0ba20f3, finding 1, and c78675f, finding 3);
-- every failure's report is redacted before it is printed: the "where" lines, an assertion's message, `--showlocals`, a
-  `pytest.fail` text such as the kernel's output, and the captured output, none of which passes through the first hook (review of
-  c78675f, findings 1 and 4).
-
-It imports no test module, so a unit run does not import the test VM tests (review of 0ba20f3, finding 3).
+Failed comparisons touching the account are explained without showing either value. The
+comparison hook inspects content, withholding `WithheldText`, derived strings, containers,
+and dataclass fields. Every failed report and captured section is also redacted before
+printing, covering assertion messages, `--showlocals`, `pytest.fail` text, and captured
+output. This module imports no test modules, so unit runs do not load the test VM tests.
 """
 import pytest
 
@@ -18,9 +14,14 @@ from uhw_kernel.tests.start_support import does_mention_account, redact_account
 
 def pytest_assertrepr_compare( config, op, left, right ):
     """
+    Withhold assertion failure details when a compared value mentions the test account.
+
     Ensures:
-        - returns the lines of a withheld explanation when either side holds the test account's address or password
-          (`does_mention_account`); None otherwise, so pytest's own follows
+        - returns a redacted explanation list when either side holds the test account's address or password (`does_mention_account`)
+        - returns None otherwise, letting pytest format the comparison itself
+
+    Raises:
+        - nothing
     """
     if does_mention_account( left ) or does_mention_account( right ):
         return [ f"a comparison ({op}) with the test account's address or password failed; both sides are withheld" ]
@@ -30,9 +31,15 @@ def pytest_assertrepr_compare( config, op, left, right ):
 @pytest.hookimpl( hookwrapper=True )
 def pytest_runtest_makereport( item, call ):
     """
+    Redact account identifiers from pytest failure reports and captured sections.
+
     Ensures:
-        - a failed report's text and every captured section are redacted (`redact_account`); a report that holds no spelling of
-          the account, and every passed or skipped report's reason, is left as pytest made it
+        - Failed report `longrepr` text is redacted via `redact_account` when it matches the account.
+        - Every captured section's content is redacted via `redact_account`.
+        - Reports without the account, and passed or skipped report reasons, remain unchanged.
+
+    Raises:
+        - nothing
     """
     outcome = yield
     report  = outcome.get_result()

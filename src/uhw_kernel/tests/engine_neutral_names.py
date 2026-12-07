@@ -1,12 +1,7 @@
 """
-Naming-1: the kernel package scan of the engine-neutral naming spec (T38 -> D71), Section 12.
+Scan the kernel package for engine-specific names.
 
-Only the scan is here: the pattern, the finder, the two-entry allow-list and the scanner. The other rulings
-of that reference module (exemptions, configuration keys, listener names, the wire, the ratchet) quote the old
-names in their text and belong to lupin's side; they would fail this scan, so they are not copied
-(spec Section 12: "in lupin it lives beside the ratchet, not in the kernel package").
-
-The patterns are assembled from fragments so this file holds no engine name itself.
+This module holds only the scan: the pattern, the finder, the two-entry allow-list, and the scanner. Other naming checks quote old engine names and live in lupin because they would fail this scan. Patterns are assembled from fragments so this file contains no engine name itself.
 """
 
 import os
@@ -55,12 +50,17 @@ def find_engine_names( text ):
 
 def find_violations_in( relative_path, text, allowed=ALLOWED ):
     """
+    Find engine names in a file's text that are not allowed.
+
     Requires:
-        - relative_path is a path inside the package, relative to its root
-        - text is the file's contents
+        - relative_path is a path inside the package, relative to its root.
+        - text is the file's contents.
 
     Ensures:
-        - returns [ ( relative_path, line_number, name ) ] for each engine name the file's allow-list entry does not cover
+        - returns a list of (relative_path, line_number, name) tuples for each engine name not covered by the file's allow-list entry.
+
+    Raises:
+        - nothing
     """
     permitted = allowed.get( relative_path.replace( os.sep, "/" ), () )
     found     = []
@@ -73,13 +73,16 @@ def find_violations_in( relative_path, text, allowed=ALLOWED ):
 
 def scan_package( root, allowed=ALLOWED ):
     """
-    Naming-1: every violation under a package root, tests included (ruling 10: tests follow their code).
+    Find every naming violation under a package root, including tests.
 
     Requires:
         - root is a directory
 
     Ensures:
         - returns the violations of every file with a scanned suffix, in path order
+
+    Raises:
+        - nothing
     """
     found = []
     for directory, _, files in sorted( os.walk( root ) ):

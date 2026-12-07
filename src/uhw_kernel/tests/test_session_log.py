@@ -1,4 +1,6 @@
-"""Log-1 (every writer path) and Log-4 (redaction and the size cap) of the log spec, Section 9, on the fakes."""
+"""
+Tests for SessionLog writer paths, redaction, and size caps using test fakes.
+"""
 import asyncio
 import hashlib
 import json
@@ -17,19 +19,102 @@ ENVELOPE_KEYS = [ "timestamp", "monotonic", "sequence", "persona_id", "turn_id",
 
 
 class FakeClock:
+    """
+    Deterministic test clock providing controllable wall time and monotonic ticks.
+
+    Wall time starts at a UTC ISO timestamp and advances only via step(). Each monotonic() call increments an internal counter by 0.001 seconds.
+    """
     def __init__( self, start="2026-12-01T12:00:00" ):
+        """
+        Initialize the clock from an ISO timestamp in UTC.
+
+        Requires:
+            - start is a valid ISO timestamp string.
+
+        Ensures:
+            - self.now holds the UTC POSIX timestamp for start.
+            - self.ticks is set to 0.0.
+
+        Raises:
+            - ValueError when start is not a valid ISO timestamp string.
+        """
         self.now   = datetime.fromisoformat( start ).replace( tzinfo=timezone.utc ).timestamp()
         self.ticks = 0.0
-    def time( self ):      return self.now
-    def monotonic( self ): self.ticks += 0.001; return self.ticks
-    def step( self, seconds ): self.now += seconds
+    def time( self ):
+        """
+        Return the current value of self.now.
+
+        Ensures:
+            - returns the value currently stored in self.now
+
+        Raises:
+            - nothing
+        """
+        return self.now
+    def monotonic( self ):
+        """
+        Advance self.ticks by 0.001 and return the updated value.
+
+        Requires:
+            - `self.ticks` is initialized to a numeric value.
+
+        Ensures:
+            - `self.ticks` increases by 0.001.
+            - Returns the new `self.ticks` value.
+
+        Raises:
+            - nothing
+        """
+        self.ticks += 0.001; return self.ticks
+    def step( self, seconds ):
+        """
+        Advance the clock by the given number of seconds.
+
+        Ensures:
+            - `self.now` is incremented by `seconds`.
+
+        Raises:
+            - nothing
+        """
+        self.now += seconds
 
 
 def run( coroutine ):
+    """
+    Execute a coroutine on a fresh event loop and return its result.
+
+    Requires:
+        - `coroutine` is a coroutine object.
+        - No asyncio event loop is running in the current thread.
+
+    Ensures:
+        - Returns the value produced by `coroutine`.
+
+    Raises:
+        - RuntimeError when an event loop is already running in the current thread.
+        - Any exception raised by `coroutine`.
+    """
     return asyncio.run( coroutine )
 
 
 def read_records( directory ):
+    """
+    Read and validate all .jsonl records from a directory.
+
+    Files are read in sorted filename order and split on trailing newlines.
+
+    Requires:
+        - `directory` is a `Path` pointing to a readable directory.
+
+    Ensures:
+        - Returns parsed record dicts ordered by filename and line order.
+        - Every returned record has a `"kind"` value in the known catalogue.
+
+    Raises:
+        - `AssertionError` when a record `"kind"` is not in the known catalogue.
+        - `json.JSONDecodeError` when a line is not valid JSON.
+        - `KeyError` when a record lacks a `"kind"` field.
+    """
     records = []
     for path in sorted( directory.glob( "*.jsonl" ) ):
         for line in path.read_text( encoding="utf-8" ).split( "\n" )[ :-1 ]:
@@ -40,13 +125,54 @@ def read_records( directory ):
 
 
 def open_log( directory, clock=None, settings=SETTINGS ):
+    """
+    Open a SessionLog in directory with test defaults.
+
+    Uses a fixed test session ID and the module default identity. Instantiates a fresh FakeClock when clock is None.
+
+    Requires:
+        - directory is a valid path for SessionLog
+
+    Ensures:
+        - returns a SessionLog configured with the given directory, settings, clock, and test identity
+
+    Raises:
+        - nothing
+    """
     return SessionLog( directory, "a1b2c3d4", settings, clock=clock if clock is not None else FakeClock(), identity=IDENTITY )
 
 
 # ---------------------------------------------------------------- Log-1
 
 def test_log_1_envelope_has_the_seven_fields_in_order_and_typed( tmp_path ):
+    """
+    Verify that session log envelopes contain all seven fields in order with valid types.
+
+    Starts a log, appends two events with and without a turn ID, and inspects the written records.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Every record has keys matching the expected envelope keys in order.
+        - Timestamps match UTC microsecond format, monotonic is float, sequence is int, and data is dict.
+        - Persona ID, event kind, turn IDs, and sequential numbering match the written events.
+
+    Raises:
+        - AssertionError when any envelope field, type, or value check fails.
+    """
     async def go():
+        """
+        Open a session log, append two sample events, and close it.
+
+        Ensures:
+            - Starts the session log opened in tmp_path.
+            - Appends a session.state event for turn 3 and an engine.stderr event.
+            - Closes the log before returning.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "session.state", { "from": "idle", "to": "busy", "reason": "envelope" }, turn_id=3 )
@@ -65,7 +191,29 @@ def test_log_1_envelope_has_the_seven_fields_in_order_and_typed( tmp_path ):
 
 
 def test_log_1_first_line_of_a_segment_is_log_segment_with_its_chain( tmp_path ):
+    """
+    Verify the first record of a new log segment is a log.segment header with chain fields.
+
+    Requires:
+        - tmp_path is a writable directory.
+
+    Ensures:
+        - Opening, starting, and closing a log writes a log.segment record first.
+        - The record payload contains version, engine, model, null previous segment, first sequence 1, and start reason.
+
+    Raises:
+        - AssertionError when the first record kind or payload does not match the expected header.
+    """
     async def go():
+        """
+        Open, start, and close a session log in the temporary directory.
+
+        Ensures:
+            - The session log is started and then closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.close()
@@ -77,8 +225,36 @@ def test_log_1_first_line_of_a_segment_is_log_segment_with_its_chain( tmp_path )
 
 
 def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and_a_restart( tmp_path ):
+    """
+    Verify sequence numbers and segment links across size rolls, day rolls, and restarts.
+
+    Requires:
+        - tmp_path is a writable empty directory provided by pytest.
+
+    Ensures:
+        - Record sequences form a contiguous range starting at 1 across all segments.
+        - Segment headers record reasons start, size, day, and start in order.
+        - Each segment links previous_segment to the prior JSONL file and sets first_sequence.
+
+    Raises:
+        - AssertionError when sequence numbering, roll reasons, or segment links fail.
+    """
     clock = FakeClock( "2026-12-01T23:59:00" )
     async def first_run():
+        """
+        Write three events across size and day segment rolls, then close the log.
+
+        Requires:
+            - `tmp_path` and `clock` are bound in the enclosing test scope.
+
+        Ensures:
+            - Opens and starts the session log, then appends one `voice.result` and two `session.state` events.
+            - Triggers a size-based segment roll and advances `clock` by 120 seconds into the next UTC day for a day-based roll.
+            - Closes the session log before returning.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path, clock )
         await log.start()
         await log.append( "voice.result", { "text": "x" * ( 1024 * 1024 + 10 ) } )      # not capped; fills the segment
@@ -87,6 +263,15 @@ def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and
         await log.append( "session.state", { "from": "b", "to": "c", "reason": "r" } )  # rolls first: day
         await log.close()
     async def second_run():
+        """
+        Open the session log, record a state transition event, and close the log.
+
+        Ensures:
+            - The session log is started, receives one `session.state` event, and is closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path, clock )
         await log.start()                                                                # reason start
         await log.append( "session.state", { "from": "c", "to": "d", "reason": "r" } )
@@ -104,8 +289,32 @@ def test_log_1_sequence_is_strictly_increasing_across_a_size_roll_a_day_roll_and
 
 
 def test_log_1_segment_names_are_utc_and_sort_chronologically_even_within_one_second( tmp_path ):
+    """
+    Verify that log segments use UTC timestamp names and chain chronologically.
+
+    Opens and closes three logs against a fake clock within the same second to confirm unique filenames and sequential previous_segment links.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Three distinct JSONL segment files are created with UTC timestamp names.
+        - Each segment's previous_segment field links to the prior segment name.
+
+    Raises:
+        - AssertionError when segment names, uniqueness, or chaining links fail verification.
+    """
     clock = FakeClock()
     async def go():
+        """
+        Open, start, and close a session log three times in sequence.
+
+        Ensures:
+            - Three session logs are opened, started, and closed with tmp_path and clock.
+
+        Raises:
+            - nothing
+        """
         for _ in range( 3 ):
             log = open_log( tmp_path, clock )
             await log.start()
@@ -118,7 +327,33 @@ def test_log_1_segment_names_are_utc_and_sort_chronologically_even_within_one_se
 
 
 def test_log_1_a_line_cut_short_by_a_crash_does_not_stop_the_sequence( tmp_path ):
+    """
+    Verify that a truncated trailing JSON line does not halt sequence numbering.
+
+    Appends a partial JSON record to the latest segment, then restarts the log.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The final record after restart has kind log.segment and sequence 3.
+
+    Raises:
+        - AssertionError when the final record does not match the expected kind and sequence.
+    """
     async def first_run():
+        """
+        Open a session log, append one state event, and close it.
+
+        Requires:
+            - tmp_path is a writable directory in the enclosing test scope.
+
+        Ensures:
+            - One session.state event is appended and the log is closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "session.state", { "from": "a", "to": "b", "reason": "r" } )
@@ -127,6 +362,15 @@ def test_log_1_a_line_cut_short_by_a_crash_does_not_stop_the_sequence( tmp_path 
     segment = sorted( tmp_path.glob( "*.jsonl" ) )[ -1 ]
     with open( segment, "ab" ) as damaged: damaged.write( b'{"timestamp":"2026-12-01T12:00:00.000000Z","sequence":99,"ki' )
     async def second_run():
+        """
+        Open, start, and close a session log with a fixed clock.
+
+        Ensures:
+            - A session log is opened in `tmp_path`, started, and closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path, FakeClock( "2026-12-01T12:05:00" ) )
         await log.start()
         await log.close()
@@ -135,7 +379,29 @@ def test_log_1_a_line_cut_short_by_a_crash_does_not_stop_the_sequence( tmp_path 
 
 
 def test_log_1_only_the_writer_creates_files_and_only_segments( tmp_path ):
+    """
+    Verify that appending a log event creates only a .jsonl segment file.
+
+    Requires:
+        - tmp_path is an empty temporary directory.
+
+    Ensures:
+        - Only one .jsonl file exists in tmp_path after the log closes.
+        - No file named engine.stderr exists in tmp_path.
+
+    Raises:
+        - AssertionError when extra files are created or engine.stderr exists as a file.
+    """
     async def go():
+        """
+        Start a session log, append one engine.stderr entry, and close it.
+
+        Ensures:
+            - The log in tmp_path is started, receives one engine.stderr entry, and is closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.stderr", { "line": "boom" } )
@@ -146,7 +412,30 @@ def test_log_1_only_the_writer_creates_files_and_only_segments( tmp_path ):
 
 
 def test_log_1_the_kernel_log_has_a_null_persona_id( tmp_path ):
+    """
+    Verify that a kernel session log writes a null persona ID to every record.
+
+    Opens a session log with no persona ID, appends one event, and closes it.
+
+    Requires:
+        - tmp_path is a writable directory.
+
+    Ensures:
+        - Both written records have persona_id set to None.
+
+    Raises:
+        - AssertionError when any record has a non-null persona_id.
+    """
     async def go():
+        """
+        Start a session log, append one kernel.started event, and close it.
+
+        Ensures:
+            - A SessionLog in tmp_path is started, records one event, and is closed.
+
+        Raises:
+            - nothing
+        """
         log = SessionLog( tmp_path, None, SETTINGS, clock=FakeClock() )
         await log.start()
         await log.append( "kernel.started", { "version": "0.1" } )
@@ -156,6 +445,16 @@ def test_log_1_the_kernel_log_has_a_null_persona_id( tmp_path ):
 
 
 def test_log_1_durable_kinds_are_the_ones_the_spec_marks():
+    """
+    Verify that is_durable_kind classifies durable and non-durable kinds as expected.
+
+    Ensures:
+        - Each durable kind returns True from is_durable_kind.
+        - Each non-durable kind returns False from is_durable_kind.
+
+    Raises:
+        - AssertionError when any tested kind has an unexpected durability classification.
+    """
     for kind in ( "log.segment", "log.swept", "session.spawned", "session.model_reported", "inbox.written", "gate.deny", "gate.ask" ):
         assert is_durable_kind( kind ), kind
     for kind in ( "engine.frame", "engine.stderr", "inbox.received", "gate.allow", "kernel.started", "voice.result", "log.truncated" ):
@@ -163,9 +462,34 @@ def test_log_1_durable_kinds_are_the_ones_the_spec_marks():
 
 
 def test_log_1_a_durable_append_syncs_and_a_plain_one_does_not( tmp_path, monkeypatch ):
+    """
+    Verify durable log appends call fsync while plain appends do not.
+
+    Replaces session_log.os.fsync with a recorder and appends one engine.stderr event and one inbox.written event.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - Asserts zero fsync calls for the plain append and one for the durable append.
+
+    Raises:
+        - AssertionError when the recorded fsync counts differ from zero and one.
+    """
     synced = []
     monkeypatch.setattr( session_log.os, "fsync", lambda descriptor: synced.append( descriptor ) )
     async def go():
+        """
+        Append a plain and a durable event and return their sync counts.
+
+        Ensures:
+            - returns a tuple of sync-count deltas for engine.stderr and inbox.written.
+            - closes the opened session log before returning.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         before = len( synced )
@@ -180,7 +504,35 @@ def test_log_1_a_durable_append_syncs_and_a_plain_one_does_not( tmp_path, monkey
 
 
 def test_log_1_a_kind_of_the_wrong_shape_or_a_closed_writer_is_refused( tmp_path ):
+    """
+    Verify that append rejects invalid kinds and writes outside the open lifecycle.
+
+    Requires:
+        - tmp_path is a writable directory provided by pytest.
+
+    Ensures:
+        - Appending before start raises RuntimeError.
+        - Appending malformed kind strings raises ValueError.
+        - Appending after close raises RuntimeError.
+
+    Raises:
+        - nothing
+    """
     async def go():
+        """
+        Verify append rejects lifecycle violations and invalid event kinds.
+
+        Requires:
+            - `tmp_path` is a writable directory from the enclosing test.
+
+        Ensures:
+            - Calling `append` before `start` or after `close` raises `RuntimeError`.
+            - Calling `append` with malformed event kinds raises `ValueError`.
+            - The log is closed before returning.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         with pytest.raises( RuntimeError ): log.append( "session.state", {} )                 # before start
         await log.start()
@@ -192,7 +544,28 @@ def test_log_1_a_kind_of_the_wrong_shape_or_a_closed_writer_is_refused( tmp_path
 
 
 def test_log_1_records_keep_their_order_when_queued_together( tmp_path ):
+    """
+    Verify that concurrently queued log records preserve their submission order.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Fifty engine.stderr records queued together are written in submission order.
+
+    Raises:
+        - AssertionError when the written records do not match the submission order.
+    """
     async def go():
+        """
+        Start a session log, append 50 concurrent stderr entries, and close it.
+
+        Ensures:
+            - Opens a log in `tmp_path`, starts it, awaits 50 concurrent `"engine.stderr"` appends, and closes it.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         futures = [ log.append( "engine.stderr", { "line": str( number ) } ) for number in range( 50 ) ]
@@ -206,7 +579,30 @@ def test_log_1_records_keep_their_order_when_queued_together( tmp_path ):
 # ---------------------------------------------------------------- Log-4
 
 def test_log_4_a_fleet_key_on_stderr_and_in_a_tool_result_reaches_disk_only_redacted( tmp_path ):
+    """
+    Verify fleet keys in stderr and tool results are redacted before reaching disk.
+
+    Requires:
+        - tmp_path is an empty temporary directory.
+
+    Ensures:
+        - Raw fleet key text and its 20-character prefix are absent from all JSONL files.
+        - Both occurrences appear as hashed fleet-key redaction placeholders on disk.
+        - No non-JSONL files are created in tmp_path.
+
+    Raises:
+        - AssertionError when unredacted key material, missing redactions, or extra files appear.
+    """
     async def go():
+        """
+        Write stderr and frame events containing the fleet key to a temporary session log.
+
+        Ensures:
+            - Opens, starts, appends both events, and closes the log under tmp_path.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.stderr", { "line": f"token {FLEET_KEY} leaked" } )
@@ -220,7 +616,29 @@ def test_log_4_a_fleet_key_on_stderr_and_in_a_tool_result_reaches_disk_only_reda
 
 
 def test_log_4_an_ini_password_on_its_own_line_is_redacted_inside_a_value( tmp_path ):
+    """
+    Verify that an INI password on its own line inside a log value is redacted.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The written JSONL log omits the raw password and includes a redaction marker.
+
+    Raises:
+        - AssertionError when the password leaks or the redaction marker is missing.
+    """
     async def go():
+        """
+        Start a session log, append a password-bearing stderr line, and close it.
+
+        Ensures:
+            - An engine.stderr entry with a password line is written to the log in tmp_path.
+            - The session log is closed before returning.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.stderr", { "line": "[db]\npassword = hunter2\n" } )
@@ -231,8 +649,31 @@ def test_log_4_an_ini_password_on_its_own_line_is_redacted_inside_a_value( tmp_p
 
 
 def test_log_4_a_three_mebibyte_tool_result_is_head_tail_original_bytes_and_sha256( tmp_path ):
+    """
+    Verify that a 3 MiB tool result is truncated with head, tail, and metadata.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The stored text preserves the first and last 1000 bytes around the truncation marker.
+        - The truncated metadata records original byte length, SHA-256 digest, and field path.
+        - The serialized frame data stays within the configured kilobyte limit.
+
+    Raises:
+        - AssertionError when truncation, metadata, or frame size checks fail.
+    """
     big = "H" * 1000 + "m" * ( 3 * 1024 * 1024 ) + "T" * 1000
     async def go():
+        """
+        Start a session log, append one engine frame event, and close it.
+
+        Ensures:
+            - The log in `tmp_path` starts, records one `engine.frame` event containing `big`, and closes.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.frame", { "event_kind": "tool_end", "raw": { "step_update": { "text_delta": big } }, "bytes": len( big ) } )
@@ -248,9 +689,33 @@ def test_log_4_a_three_mebibyte_tool_result_is_head_tail_original_bytes_and_sha2
 
 
 def test_log_4_kernel_records_are_not_capped_and_small_engine_records_are_unchanged( tmp_path ):
+    """
+    Verify small payloads pass through uncapped and kernel records are not truncated.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - cap_data returns the original dict when the payload is within the size limit.
+        - A 2 MiB session.spawned record is persisted without truncation.
+
+    Raises:
+        - AssertionError when a payload is unexpectedly modified or truncated.
+    """
     small = { "line": "short" }
     assert cap_data( small, 1024 ) is small
     async def go():
+        """
+        Start a session log, append a two-megabyte event payload, and close the log.
+
+        Ensures:
+            - Opens and starts a session log in `tmp_path`.
+            - Appends a `session.spawned` event with a two-megabyte `argv` entry.
+            - Closes the session log.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "session.spawned", { "argv": [ "x" * ( 2 * 1024 * 1024 ) ] } )
@@ -261,17 +726,59 @@ def test_log_4_kernel_records_are_not_capped_and_small_engine_records_are_unchan
 
 
 def test_the_catalogue_names_only_well_formed_kinds():
+    """
+    Verify every catalogue entry matches the session log kind pattern.
+
+    Ensures:
+        - Every kind in the catalogue matches `session_log.KIND_SHAPE`.
+
+    Raises:
+        - AssertionError when any catalogue entry fails to match the pattern.
+    """
     assert all( session_log.KIND_SHAPE.match( kind ) for kind in CATALOGUE )
 
 
 def test_log_1_a_line_cut_short_that_is_still_valid_json_is_not_counted( tmp_path ):
+    """
+    Verify that an unterminated valid JSON line is excluded from sequence counting.
+
+    Appends a valid JSON object without a trailing newline to the latest segment file, then starts a new session.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The next log.segment record starts at sequence 2 and ignores the unterminated line.
+
+    Raises:
+        - AssertionError when the reopened session counts the unterminated JSON line.
+    """
     async def first_run():
+        """
+        Open, start, and close a session log in the temporary directory.
+
+        Ensures:
+            - The session log in `tmp_path` is opened, started, and closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.close()
     run( first_run() )
     with open( sorted( tmp_path.glob( "*.jsonl" ) )[ -1 ], "ab" ) as damaged: damaged.write( b'{"sequence":99}' )   # no newline
     async def second_run():
+        """
+        Open, start, and close a session log using a fixed fake clock.
+
+        Ensures:
+            - Opens a session log in tmp_path with a fixed clock timestamp.
+            - Starts and closes the opened session log.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path, FakeClock( "2026-12-01T12:05:00" ) )
         await log.start()
         await log.close()
@@ -281,6 +788,21 @@ def test_log_1_a_line_cut_short_that_is_still_valid_json_is_not_counted( tmp_pat
 
 
 def read_records_tolerant( directory ):
+    """
+    Read and parse JSONL records from all files in a directory.
+
+    Files matching `*.jsonl` are read in sorted path order. Raw bytes are split on newlines, and blank lines are skipped.
+
+    Requires:
+        - `directory` is a `Path` pointing to a readable directory.
+
+    Ensures:
+        - returns a list of parsed JSON values in sorted file and line order.
+
+    Raises:
+        - `json.JSONDecodeError` when a non-blank line is not valid JSON.
+        - `OSError` when a matching file cannot be read.
+    """
     records = []
     for path in sorted( directory.glob( "*.jsonl" ) ):
         for line in path.read_bytes().split( b"\n" ):
@@ -289,7 +811,29 @@ def read_records_tolerant( directory ):
 
 
 def test_log_1_a_new_segment_sorts_after_the_newest_even_when_the_clock_steps_back( tmp_path ):
+    """
+    Verify that a new segment sorts after the newest one when the clock steps back.
+
+    Requires:
+        - tmp_path is an empty temporary directory.
+
+    Ensures:
+        - Two segment files exist, with the second sorting after the first.
+        - The second segment links to the first via previous_segment.
+
+    Raises:
+        - AssertionError when segment ordering or previous_segment linkage fails.
+    """
     async def go( clock ):
+        """
+        Open, start, and close a session log using the given clock.
+
+        Ensures:
+            - The session log in tmp_path is opened with clock, started, and closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path, clock )
         await log.start()
         await log.close()
@@ -301,6 +845,16 @@ def test_log_1_a_new_segment_sorts_after_the_newest_even_when_the_clock_steps_ba
 
 
 def test_log_1_the_catalogue_holds_every_kind_the_console_mapper_levels_and_the_spec_names():
+    """
+    Verify the catalogue contains every console mapper level and specification kind.
+
+    Ensures:
+        - Every key in the console mapper levels mapping is present in the catalogue.
+        - Every listed specification event kind is present in the catalogue.
+
+    Raises:
+        - AssertionError when a console mapper level or specification kind is missing from the catalogue.
+    """
     from uhw_kernel.log.mapper import LEVELS
     assert set( LEVELS ) <= CATALOGUE, sorted( set( LEVELS ) - CATALOGUE )
     spec_kinds = ( "log.segment", "log.truncated", "log.swept", "session.spawned", "session.state", "session.exited", "session.crashed",
@@ -313,7 +867,29 @@ def test_log_1_the_catalogue_holds_every_kind_the_console_mapper_levels_and_the_
 
 
 def test_log_4_a_secret_used_as_a_dictionary_key_is_redacted_by_the_line_pass( tmp_path ):
+    """
+    Verify that a fleet key used as a dictionary key is redacted in the log output.
+
+    Requires:
+        - tmp_path is a writable directory.
+
+    Ensures:
+        - Neither the full fleet key nor its 20-character prefix appears in the written .jsonl files.
+        - A fleet key redaction marker appears in the written .jsonl files.
+
+    Raises:
+        - AssertionError when the fleet key or its prefix leaks or the redaction marker is missing.
+    """
     async def go():
+        """
+        Open a session log, append one engine frame event, and close the log.
+
+        Ensures:
+            - The log is started, given one `engine.frame` entry, and closed.
+
+        Raises:
+            - nothing
+        """
         log = open_log( tmp_path )
         await log.start()
         await log.append( "engine.frame", { "raw": { FLEET_KEY: "value" } } )
@@ -324,6 +900,18 @@ def test_log_4_a_secret_used_as_a_dictionary_key_is_redacted_by_the_line_pass( t
 
 
 def test_the_kinds_the_integration_review_found_missing_are_in_the_catalogue():
+    """
+    Verify that all required session log event kinds are registered in the catalogue.
+
+    Checks the thirteen event kinds across fleet, engine, session, watch, inbox,
+    gate, persona, and provision namespaces.
+
+    Ensures:
+        - Each listed event kind is present in the catalogue.
+
+    Raises:
+        - AssertionError when any listed event kind is missing from the catalogue.
+    """
     for kind in ( "fleet.admitted", "fleet.refused", "engine.quota_exhausted", "engine.pool_reopened", "session.turn_deferred", "session.hibernated",
                   "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked", "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree" ):
         assert kind in CATALOGUE, kind

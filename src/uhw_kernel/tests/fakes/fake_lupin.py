@@ -1,13 +1,10 @@
 """
-A fake Lupin for the kernel's start: one route, `GET /api/tasks/approval-settings`, answered as a script says.
-It listens on an ephemeral port of the loopback address, in a thread of the test; no network beyond that.
+Fake Lupin HTTP server for testing kernel startup.
 
-The 200 answer has Lupin's real shape: `approver_accounts` is `{ "value": { login: persona }, "source": ... }`.
-
-Modes: `ok` answers 200 with an approver map; `unauthorized` 401; `forbidden` 403; `error` 500; `empty` 200 with no map;
-`flat` 200 with the map not under `value`; `slow` waits too long for any client's time limit; `cut` promises a body and closes
-the connection after a few bytes; `garbage` answers bytes that are not HTTP. The headers of each request are kept, so a test can see the key travel and see nothing
-else travel.
+It listens on an ephemeral loopback port in a background thread and serves scripted responses for `GET /api/tasks/approval-settings`.
+The 200 response matches Lupin's shape, nesting `approver_accounts` under `value` and `source`.
+Modes cover `ok`, `unauthorized`, `forbidden`, `error`, `empty`, `flat`, `slow`, `cut`, and `garbage` responses.
+Each request's method, path, and headers are recorded so tests can inspect what was sent.
 """
 
 import http.server
@@ -34,7 +31,25 @@ class FakeLupin:
 
         class Handler( http.server.BaseHTTPRequestHandler ):
 
+            """
+            Serve HTTP GET requests according to the enclosing fake server's mode.
+
+            Records each incoming request on the fake, applies any configured delay or malformed response mode, and otherwise replies with JSON from fake.answer(). Suppresses default request logging.
+            """
             def do_GET( self ):
+                """
+                Record an incoming HTTP GET request and reply according to the fake server mode.
+
+                In "slow" mode, delays the response by slow_seconds. In "cut" or "garbage" mode, writes raw malformed bytes and closes the connection.
+
+                Ensures:
+                    - Appends (command, path, headers) to fake.requests.
+                    - Writes raw truncated or non-HTTP bytes and closes the connection in "cut" or "garbage" mode.
+                    - Otherwise sends the status and JSON-encoded body from fake.answer(), ignoring OSError on write.
+
+                Raises:
+                    - nothing
+                """
                 fake.requests.append( ( self.command, self.path, dict( self.headers ) ) )
                 if fake.mode == "slow": time.sleep( fake.slow_seconds )
                 if fake.mode in ( "cut", "garbage" ):
@@ -52,6 +67,15 @@ class FakeLupin:
                 except OSError: pass
 
             def log_message( self, *arguments ):
+                """
+                Discard a log message without producing output.
+
+                Ensures:
+                    - No action is taken and None is returned.
+
+                Raises:
+                    - nothing
+                """
                 pass
 
         self.server = http.server.ThreadingHTTPServer( ( "127.0.0.1", 0 ), Handler )
@@ -74,9 +98,29 @@ class FakeLupin:
                       "approver_accounts": { "value": self.approver_accounts, "source": "file" } }
 
     def __enter__( self ):
+        """
+        Start the instance thread and return self.
+
+        Ensures:
+            - self.thread is started.
+            - Returns self.
+
+        Raises:
+            - nothing
+        """
         self.thread.start()
         return self
 
     def __exit__( self, *arguments ):
+        """
+        Shut down and close the fake server when leaving the context manager.
+
+        Ensures:
+            - Stops the server loop and closes its underlying socket.
+            - Returns None so any exception from the context block propagates.
+
+        Raises:
+            - nothing
+        """
         self.server.shutdown()
         self.server.server_close()

@@ -1,9 +1,10 @@
 """
-Configuration-copy-1 and TurnEnd-8: the verbatim copy of lupin's ConfigurationManager, with the stand-in registered as
-`cosa.utils.util`, reads a block with inheritance; and reads lupin's own settings file, through to the kernel's readers.
+Tests for the copied ConfigurationManager and its utility stand-in.
 
-TurnEnd-8 sets LUPIN_ROOT to lupin's checkout for its own test only and reads lupin's two settings files; it writes
-nothing under that folder (decision 7 forbids writing, not reading), and it fails, never skips, when the files are absent.
+Verifies block inheritance with the stand-in registered as `cosa.utils.util`.
+Also verifies reading lupin's settings and splainer files through the kernel's readers.
+That test sets `LUPIN_ROOT` to lupin's checkout and reads both files without writing under that folder.
+It fails instead of skipping when those files are absent.
 """
 
 import contextlib
@@ -41,18 +42,52 @@ def build_manager( config_path, splainer_path, block ):
 
 
 def read_pairs( manager ):
-    """Ensures: returns every key in force with its value, as the kernel's readers are handed them."""
+    """
+    Return every key in force mapped to its value.
+
+    Ensures:
+        - Returns a dict mapping each key from `manager.get_keys()` to its value as kernel readers receive it.
+        - Suppresses stdout while reading keys and values.
+
+    Raises:
+        - nothing
+    """
     with contextlib.redirect_stdout( io.StringIO() ):
         return { key: manager.get( key, silent=True ) for key in manager.get_keys() }
 
 
 def test_the_stand_in_is_registered_as_the_copys_utility_module():
+    """
+    Verify that the utility stand-in is registered and bound on configuration_manager.
+
+    Ensures:
+        - `sys.modules["cosa.utils.util"]` refers to `utility_stand_in`.
+        - `uhw_kernel.config.configuration_manager.du` refers to `utility_stand_in`.
+
+    Raises:
+        - AssertionError when either reference does not match `utility_stand_in`.
+    """
     assert sys.modules[ "cosa.utils.util" ] is utility_stand_in
     import uhw_kernel.config.configuration_manager as copy
     assert copy.du is utility_stand_in
 
 
 def test_the_stand_in_answers_the_four_calls( tmp_path, monkeypatch ):
+    """
+    Verify that the utility stand-in implements its four helper functions.
+
+    Checks `get_project_root`, `get_name_value_pairs`, `sanity_check_file_path`, and `print_banner` against expected inputs and outputs.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory fixture.
+        - `monkeypatch` is a pytest fixture for setting environment variables.
+
+    Ensures:
+        - Each of the four utility stand-in calls behaves as expected.
+
+    Raises:
+        - AssertionError when any stand-in call fails its assertion.
+    """
     monkeypatch.setenv( "LUPIN_ROOT", "/some/root" )
     assert utility_stand_in.get_project_root() == "/some/root"
     assert utility_stand_in.get_name_value_pairs( [ "script", "a=1", "b=x=y", "plain" ] ) == { "a": "1", "b": "x=y" }
@@ -68,6 +103,19 @@ def test_the_stand_in_answers_the_four_calls( tmp_path, monkeypatch ):
 
 
 def test_configuration_copy_1_the_verbatim_copy_reads_a_block_with_the_stand_in_registered( tmp_path ):
+    """
+    Verify that the configuration manager reads inherited keys and splainer entries.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory path.
+
+    Ensures:
+        - `read_pairs` returns the inherited and overridden `kernel ` keys for `Child`.
+        - `manager.splainer` exposes the `default` section entries from `splainer.ini`.
+
+    Raises:
+        - AssertionError when the read pairs or splainer entries do not match expected values.
+    """
     settings = tmp_path / "app.ini"
     settings.write_text( "[default]\n\n[Parent]\nkernel one = 1\nkernel two = 2\n\n[Child]\ninherits = Parent\nkernel two = 22\n" )
     splainer = tmp_path / "splainer.ini"
@@ -79,12 +127,37 @@ def test_configuration_copy_1_the_verbatim_copy_reads_a_block_with_the_stand_in_
 
 
 def test_no_cosa_folder_exists_in_the_package():
+    """
+    Verify that no directory named cosa exists under the package root.
+
+    Ensures:
+        - No directory named cosa is present in the package directory tree.
+
+    Raises:
+        - AssertionError when a directory named cosa is found under the package root.
+    """
     package_root = os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) )
     found        = [ directory for directory, _, _ in os.walk( package_root ) if os.path.basename( directory ) == "cosa" ]
     assert found == []
 
 
 def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_the_copied_reader( monkeypatch ):
+    """
+    Verify reading kernel configuration from Lupin's settings and splainer files.
+
+    Sets the Lupin root environment variable and loads the testing configuration block. Checks block inheritance, kernel setting parsing, engine loaders, and splainer coverage.
+
+    Requires:
+        - Lupin's settings and splainer files exist in the checkout directory.
+        - monkeypatch is a pytest fixture.
+
+    Ensures:
+        - All 53 kernel settings parse and every present setting has a splainer entry.
+        - Context windows, memory, memory settings, and context pressure load cleanly.
+
+    Raises:
+        - AssertionError when a file is missing or any configuration check fails.
+    """
     config_path   = f"{LUPIN_CHECKOUT}/src/conf/lupin-app.ini"
     splainer_path = f"{LUPIN_CHECKOUT}/src/conf/lupin-app-splainer.ini"
     assert os.path.isfile( config_path ),   f"lupin's settings file is absent: {config_path}"
@@ -107,12 +180,37 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
 
 
 def test_register_stand_in_twice_changes_nothing():
+    """
+    Verify that calling register_stand_in again leaves sys.modules unchanged.
+
+    Requires:
+        - cosa.utils.util is already registered in sys.modules.
+
+    Ensures:
+        - The cosa.utils.util module entry and sys.modules keys remain unchanged.
+
+    Raises:
+        - AssertionError when the module entry or sys.modules keys change.
+    """
     before = ( sys.modules[ "cosa.utils.util" ], dict( sys.modules ).keys() )
     utility_stand_in.register_stand_in()
     assert ( sys.modules[ "cosa.utils.util" ], dict( sys.modules ).keys() ) == before
 
 
 def test_register_stand_in_refuses_to_replace_lupins_own_utility_module( monkeypatch ):
+    """
+    Verify that register_stand_in refuses to overwrite an existing cosa.utils.util module.
+
+    Requires:
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - utility_stand_in.register_stand_in() raises RuntimeError when cosa.utils.util is already loaded.
+        - sys.modules["cosa.utils.util"] remains the original module after the failed call.
+
+    Raises:
+        - nothing
+    """
     lupins_own          = types.ModuleType( "cosa.utils.util" )
     lupins_own.__file__ = "/lupin/src/cosa/utils/util.py"
     monkeypatch.setitem( sys.modules, "cosa.utils.util", lupins_own )
@@ -131,7 +229,17 @@ CLEAN_INTERPRETER_PROGRAM = (
 
 
 def test_the_copy_imports_in_an_interpreter_with_no_lupin_on_its_path():
-    """Mr Radio's probe: python -I, PYTHONPATH removed, so no real cosa exists and the stand-in alone answers."""
+    """
+    Verify the copy imports in an isolated interpreter without cosa on sys.path.
+
+    Runs python -I with PYTHONPATH removed so no real cosa exists and only the stand-in answers.
+
+    Ensures:
+        - The isolated subprocess exits with return code 0.
+
+    Raises:
+        - AssertionError when the isolated subprocess exits with a non-zero return code.
+    """
     import uhw_kernel
     source_root = os.path.dirname( os.path.dirname( os.path.abspath( uhw_kernel.__file__ ) ) )
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }

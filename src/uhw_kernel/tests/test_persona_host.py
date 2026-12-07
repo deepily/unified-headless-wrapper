@@ -1,7 +1,7 @@
-"""The personas of a kernel on fakes: spawn into a session, send, wake, dismiss, re-spin and adopt, through the control API where it reaches them.
+"""
+Persona host tests covering spawn, send, wake, dismiss, re-spin and adopt on fakes.
 
-Every engine is the scripted one (`fakes/scripted_engine.py`); the working tree, the launch and the notification client are stand-ins. No network,
-no `agy`, no test VM.
+Operations run through the control API where it reaches them. Every engine is the scripted one (`fakes/scripted_engine.py`). The working tree, the launch and the notification client are stand-ins. These tests use no network, no `agy` and no test VM.
 """
 import asyncio
 import dataclasses
@@ -42,13 +42,48 @@ ZONE    = ZoneInfo( "America/New_York" )
 
 
 class FakeReader:
+    """
+    Stub configuration reader that serves a fixed in-memory configuration for tests.
+
+    Exposes a single configuration namespace with default admission settings and an "agy" memory entry.
+    """
     def __init__( self, memory=None ):
+        """
+        Initialize the test configuration with default admission settings and memory.
+
+        Ensures:
+            - `self.configuration` holds default `AdmissionSettings`, `quota=None`, `overage="never"`, and `memory` mapped under `"agy"`.
+            - When `memory` is `None`, the `"agy"` entry defaults to a namespace with `reserve_bytes=1`, `cap_bytes=0`, and `heap_mebibytes=None`.
+
+        Raises:
+            - nothing
+        """
         memory = memory if memory is not None else types.SimpleNamespace( reserve_bytes=1, cap_bytes=0, heap_mebibytes=None )
         self.configuration = types.SimpleNamespace( settings=AdmissionSettings( 14, 30, 5, False, 0.1, 1 ), memory={ "agy": memory }, quota=None, overage="never" )
-    def get_current( self ): return self.configuration
+    def get_current( self ):
+        """
+        Return the stored configuration object.
+
+        Ensures:
+            - returns self.configuration unchanged
+
+        Raises:
+            - nothing
+        """
+        return self.configuration
 
 
 def build_session_settings():
+    """
+    Build default SessionSettings for persona host tests.
+
+    Ensures:
+        - Returns a SessionSettings instance with a respin pressure policy and advise held-turn action.
+        - Uses build_table() for context windows and sets the class boundary to 500,000 tokens.
+
+    Raises:
+        - nothing
+    """
     pressure = PressureSettings( context_windows=build_table(), class_boundary_tokens=500000, notice_ratio={ "1m": 0.40, "200k": 0.60 },
                                  respin_ratio={ "1m": 0.50, "200k": 0.75 }, compaction_drop_fraction=0.50, action="respin", respin_ratio_override=None,
                                  compaction_action="none" )
@@ -57,9 +92,25 @@ def build_session_settings():
 
 
 class FakeKillCounter:
-    """The kill watch's file calls on the Kit's stand-in files: a descriptor is the scope's path, and a change is signalled by the test."""
+    """
+    Fake kill-watch file calls backed by the Kit's stand-in files.
+
+    A descriptor is the scope's path, and the test signals changes via signal_change.
+    """
 
     def __init__( self, files ):
+        """
+        Initialize counter tracking state and bind kill-counter callbacks.
+
+        Ensures:
+            - self.files holds the supplied files object.
+            - self.changed is an unset threading.Event.
+            - self.opened and self.closed are empty lists.
+            - self.calls is a KillCounterCalls instance bound to the instance callbacks.
+
+        Raises:
+            - nothing
+        """
         self.files   = files
         self.changed = threading.Event()
         self.opened  = []
@@ -67,20 +118,64 @@ class FakeKillCounter:
         self.calls   = KillCounterCalls( self.open_counter, self.wait_for_change, self.read_count, self.closed.append )
 
     def open_counter( self, scope_path ):
+        """
+        Record and return scope_path when its memory.events file exists.
+
+        Ensures:
+            - Returns None when "{scope_path}/memory.events" is absent from self.files.
+            - Appends scope_path to self.opened and returns scope_path otherwise.
+
+        Raises:
+            - nothing
+        """
         if f"{scope_path}/memory.events" not in self.files: return None
         self.opened.append( scope_path )
         return scope_path
 
     def wait_for_change( self, descriptor, timeout_milliseconds ):
+        """
+        Wait for the change event to be set within the given timeout.
+
+        Ignores the descriptor argument.
+
+        Requires:
+            - `timeout_milliseconds` is a number.
+
+        Ensures:
+            - Returns True and clears the change event if it was set before the timeout.
+            - Returns False if the timeout expires before the event is set.
+
+        Raises:
+            - nothing
+        """
         if not self.changed.wait( timeout_milliseconds / 1000 ): return False
         self.changed.clear()
         return True
 
     def read_count( self, descriptor ):
+        """
+        Return the OOM kill count from the descriptor's memory.events file.
+
+        Ensures:
+            - Returns None when `<descriptor>/memory.events` is absent from `self.files`.
+            - Returns the result of `read_oom_kill_count` on the file text when present.
+
+        Raises:
+            - nothing
+        """
         text = self.files.get( f"{descriptor}/memory.events" )
         return None if text is None else read_oom_kill_count( text )
 
     def signal_change( self ):
+        """
+        Set the changed event.
+
+        Ensures:
+            - `self.changed` is set.
+
+        Raises:
+            - nothing
+        """
         self.changed.set()
 
 
@@ -88,6 +183,22 @@ class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
     def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None ):
+        """
+        Initialize a test harness with a PersonaHost, services, and application.
+
+        Creates a manifests directory under tmp_path and wires in-memory recorders for cards, records, and sent messages. Uses fast default timing when timing is omitted.
+
+        Requires:
+            - tmp_path is an existing writable pathlib.Path directory.
+
+        Ensures:
+            - Creates the manifests subdirectory under tmp_path.
+            - Initializes self.registry, self.store, self.host, self.services, and self.application.
+            - Sets self.engine_environment to an empty dict when engine_environment is None.
+
+        Raises:
+            - OSError when creating the manifests directory fails.
+        """
         self.tmp_path      = tmp_path
         self.records       = []
         self.versions_read = []
@@ -119,14 +230,50 @@ class Kit:
         self.application   = build_application( self.services )
 
     async def read_version( self, engine ):
+        """
+        Record the requested engine and return a fixed fake version string.
+
+        Ensures:
+            - Appends `engine` to `self.versions_read`.
+            - Returns `"1.5.22-fake"`.
+
+        Raises:
+            - nothing
+        """
         self.versions_read.append( engine )
         return "1.5.22-fake"
 
     def write_record( self, kind, data ):
+        """
+        Append a `(kind, data)` record to `self.records` after validating `kind`.
+
+        Requires:
+            - `kind` is a member of `CATALOGUE`.
+
+        Ensures:
+            - `(kind, data)` is appended to `self.records`.
+
+        Raises:
+            - AssertionError when `kind` is not in `CATALOGUE`.
+        """
         assert kind in CATALOGUE, kind
         self.records.append( ( kind, data ) )
 
     def create_tree( self, main, root, persona_id ):
+        """
+        Record a persona tree request and create its directory unless refused.
+
+        Appends `persona_id` to `self.trees` before checking `self.tree_status`.
+        When `self.tree_status` is `"refused"`, returns a refusal dict without creating a directory.
+        Otherwise creates `<root>/main/<persona_id>` and returns a created dict with a stub `base_commit`.
+
+        Ensures:
+            - `self.trees` records `persona_id` on every call.
+            - Returns a dict with `"status"` set to `"refused"` or `"created"`.
+
+        Raises:
+            - nothing
+        """
         path = Path( root ) / "main" / persona_id
         self.trees.append( persona_id )
         if self.tree_status == "refused": return { "path": None, "status": "refused", "reason": "path exists and is no tree", "setup": [] }
@@ -134,30 +281,133 @@ class Kit:
         return { "path": str( path ), "status": "created", "base_commit": "a" * 40, "setup": [] }
 
     def build_launch( self, manifest, row, context ):
+        """
+        Build a Launch for the test engine and increment the launch counter.
+
+        Requires:
+            - row exposes a conversation_id attribute.
+
+        Ensures:
+            - self.launches is incremented by one.
+            - Returns a Launch using the engine command line and a copy of self.engine_environment.
+            - Appends --conversation and row.conversation_id when row.conversation_id is truthy.
+
+        Raises:
+            - nothing
+        """
         self.launches += 1
         line = [ sys.executable, ENGINE, "--input-format", "stream-json" ] + ( [ "--conversation", row.conversation_id ] if row.conversation_id else [] )
         return Launch( line, line, dict( self.engine_environment ) )
 
     def client( self ):
+        """
+        Build an async HTTP client bound to the ASGI test application.
+
+        Ensures:
+            - Returns an httpx.AsyncClient targeting http://kernel with operator headers.
+            - Application exceptions produce HTTP error responses.
+
+        Raises:
+            - nothing
+        """
         return httpx.AsyncClient( transport=httpx.ASGITransport( app=self.application, raise_app_exceptions=False ), base_url="http://kernel", headers=OPERATOR )
 
     async def spawn( self, client, **extra ):
+        """
+        Post a chief_of_staff persona request and return its persona ID.
+
+        Sends the fixture manifest to /personas with any extra fields merged into the JSON body.
+
+        Requires:
+            - client is an async HTTP client targeting the persona host.
+
+        Ensures:
+            - Returns the persona_id from the first row of the response.
+
+        Raises:
+            - AssertionError when the response status code is not 202.
+        """
         reply = await client.post( "/personas", json={ "role": "chief_of_staff", "manifest": yaml.safe_load( FIXTURE.read_text() ), **extra } )
         assert reply.status_code == 202, reply.text
         return reply.json()[ "rows" ][ 0 ][ "persona_id" ]
 
     async def finish( self ):
+        """
+        Await all pending service tasks to completion.
+
+        Ensures:
+            - All tasks in `self.services.tasks` have completed, with exceptions suppressed.
+
+        Raises:
+            - nothing
+        """
         if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
 
     async def stop_all( self ):
+        """
+        Stop every active session on the host.
+
+        Requires:
+            - Each persona ID in `self.host.sessions` exists in `self.registry`.
+
+        Ensures:
+            - Calls `self.host.stop_session` with reason `"test"` for each session present when called.
+
+        Raises:
+            - nothing
+        """
         for persona_id in list( self.host.sessions ): await self.host.stop_session( self.registry.get_row( persona_id ), "test" )
 
 
-def run( coroutine ): return asyncio.run( coroutine )
+def run( coroutine ):
+    """
+    Execute a coroutine in a new event loop and return its result.
+
+    Requires:
+        - coroutine is a coroutine object.
+
+    Ensures:
+        - returns the value produced by the coroutine.
+
+    Raises:
+        - RuntimeError when called from a running event loop.
+        - any exception raised by the coroutine.
+    """
+    return asyncio.run( coroutine )
 
 
 def test_spawning_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_once_the_opening_frame_has_arrived( tmp_path ):
+    """
+    Verify spawning the chief of staff creates an idle registry row and live session.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The spawned persona ID is an eight-character lowercase hexadecimal string.
+        - The registry row is idle with a spawned status, process ID, conversation ID, workspace path, and chief_of_staff role.
+        - The persona directory contains manifest.yaml and a created worktree record is logged.
+        - The active host session matches the registry process ID before all sessions stop.
+
+    Raises:
+        - AssertionError when any spawn, registry, manifest, worktree, or session check fails.
+    """
     async def go():
+        """
+        Verify persona spawn creates a worktree, manifest, session, and registry row.
+
+        Requires:
+            - tmp_path is an existing writable directory in the enclosing scope.
+
+        Ensures:
+            - The spawned persona ID is an eight-character lowercase hex string.
+            - The registry row records idle state, process ID, conversation ID, workspace, and role.
+            - The persona directory contains manifest.yaml and a created worktree record exists.
+            - All host sessions are stopped before returning.
+
+        Raises:
+            - AssertionError when any spawn state, manifest, record, or session check fails.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -173,7 +423,30 @@ def test_spawning_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_onc
 
 
 def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_the_session_log( tmp_path ):
+    """
+    Verify that spawning a persona records the engine version in the registry and session.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test kit.
+
+    Ensures:
+        - The registry row and session identity store the engine version `"1.5.22-fake"`.
+        - The kit records `"agy"` in `versions_read` and stops all sessions.
+
+    Raises:
+        - AssertionError when the recorded engine version or version read list does not match.
+    """
     async def go():
+        """
+        Verify that spawning a persona records the fake engine version.
+
+        Ensures:
+            - The registry row and host session identity record engine version "1.5.22-fake".
+            - Only the "agy" engine version is read, and all host sessions are stopped.
+
+        Raises:
+            - AssertionError when the registry row, session identity, or read versions do not match.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -186,6 +459,19 @@ def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_th
 
 
 def test_the_engine_version_is_read_from_the_binary_and_a_missing_or_failing_binary_reads_none( tmp_path ):
+    """
+    Verify read_engine_version returns the first stdout line or None on failure.
+
+    Requires:
+        - tmp_path is a writable directory where executable shell scripts can run.
+
+    Ensures:
+        - A working binary returns its first output line.
+        - A failing, missing, or timed-out binary returns None.
+
+    Raises:
+        - AssertionError when any version check fails.
+    """
     from uhw_kernel.persona_host import read_engine_version
     good = tmp_path / "good-engine"
     good.write_text( "#!/bin/sh\necho '1.5.22'\necho 'more'\n" )
@@ -195,6 +481,18 @@ def test_the_engine_version_is_read_from_the_binary_and_a_missing_or_failing_bin
     slow.write_text( "#!/bin/sh\nsleep 5\n" )
     for path in ( good, bad, slow ): path.chmod( 0o755 )
     async def go():
+        """
+        Verify `read_engine_version` across valid, invalid, missing, and slow targets.
+
+        Requires:
+            - Enclosing scope provides `good`, `bad`, `slow`, and `tmp_path`.
+
+        Ensures:
+            - `good` yields `"1.5.22"` and `bad`, absent, and slow targets yield `None`.
+
+        Raises:
+            - AssertionError when any `read_engine_version` result differs from the expected value.
+        """
         assert await read_engine_version( str( good ) ) == "1.5.22"
         assert await read_engine_version( str( bad ) ) is None
         assert await read_engine_version( str( tmp_path / "absent" ) ) is None
@@ -208,6 +506,18 @@ SCOPE_ROOT = "/user.slice/user-1000.slice/user@1000.service/lupin.slice/lupin-pe
 
 
 def test_the_scope_path_is_read_from_the_engines_cgroup_line_and_only_a_persona_scope_counts():
+    """
+    Verify find_scope_path returns only the matching persona scope path from cgroup data.
+
+    Uses an in-memory proc file map to check a matching persona scope, a non-persona cgroup, another persona's scope, and a missing process.
+
+    Ensures:
+        - Matching persona cgroup lines resolve to the full `/sys/fs/cgroup` scope path.
+        - Non-persona cgroups, other personas' scopes, and missing processes return None.
+
+    Raises:
+        - AssertionError when any scope path assertion fails.
+    """
     from uhw_kernel.persona_host import find_scope_path
     files = { "/proc/41/cgroup": f"0::{SCOPE_ROOT}/lupin-persona-a1b2c3d4.scope\n", "/proc/42/cgroup": "0::/user.slice/session-3.scope\n" }
     assert find_scope_path( "a1b2c3d4", 41, files.get ) == f"/sys/fs/cgroup{SCOPE_ROOT}/lupin-persona-a1b2c3d4.scope"
@@ -227,7 +537,33 @@ def put_scope( kit, persona_id, current, kills, peak=None ):
 
 
 def test_capacity_6_the_sampler_reads_each_running_scope_logs_a_sample_and_tells_a_new_kill_once( tmp_path ):
+    """
+    Verify memory sampling records scope usage and reports each OOM kill once.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Sampling updates the registry row with current, peak, cap, ratio, and status values.
+        - A new `oom_kill` count emits one `session.oom_killed` record and one card.
+        - Repeating the same `oom_kill` count does not emit a duplicate kill record.
+        - Only one `memory.sample` record is written during the sampling window.
+
+    Raises:
+        - AssertionError when any sampled memory value, record, or card check fails.
+    """
     async def go():
+        """
+        Verify cgroup memory sampling and OOM-kill recording for a scoped persona.
+
+        Spawns a persona with a 400 MiB memory cap and a simulated cgroup scope. Checks registry memory metrics, single OOM-kill emission on repeated samples, and sample throttling.
+
+        Ensures:
+            - All kit sessions are stopped via `kit.stop_all()` after assertions pass.
+
+        Raises:
+            - AssertionError when any memory metric, OOM-kill record, or session state check fails.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -255,7 +591,17 @@ def test_capacity_6_the_sampler_reads_each_running_scope_logs_a_sample_and_tells
 
 
 async def build_kill_rig( kit, client ):
-    """Ensures: a spawned persona whose row has gained its scope (the watch begun) and a spy on the persona's records; returns ( persona_id, scope, records )."""
+    """
+    Spawn a persona with a memory scope, an active watch, and a record spy.
+
+    Ensures:
+        - The persona is spawned and its row has gained its scope with the watch begun.
+        - Persona record writes and `session.exited` log entries are captured in `records`.
+        - Returns `( persona_id, scope, records )`.
+
+    Raises:
+        - nothing
+    """
     persona_id = await kit.spawn( client )
     await kit.finish()
     scope = put_scope( kit, persona_id, 100 * MEBIBYTE, 0, peak=150 * MEBIBYTE )
@@ -267,17 +613,69 @@ async def build_kill_rig( kit, client ):
     return persona_id, scope, records
 
 
-def kills_told( records ): return [ data for kind, data in records if kind == "session.oom_killed" ]
+def kills_told( records ):
+    """
+    Extract payloads for session.oom_killed events from a sequence of records.
+
+    Requires:
+        - records is an iterable of two-element (kind, data) pairs.
+
+    Ensures:
+        - returns a list of data values whose kind equals "session.oom_killed" in input order.
+
+    Raises:
+        - nothing
+    """
+    return [ data for kind, data in records if kind == "session.oom_killed" ]
 
 
 async def end_engine( kit, persona_id, records ):
-    """Ensures: the persona's engine is killed by SIGKILL from outside the kernel, as the cap kills it, and its end is recorded."""
+    """
+    Kill a persona's engine process with SIGKILL and wait for its exit record.
+
+    Requires:
+        - `persona_id` is an active session in `kit.host.sessions`.
+
+    Ensures:
+        - The persona's engine process is killed with SIGKILL from outside the kernel, as the cap kills it.
+        - A `session.exited` event is present in `records`.
+
+    Raises:
+        - nothing
+    """
     kit.host.sessions[ persona_id ].process.kill()
     await wait_until( lambda: any( kind == "session.exited" for kind, data in records ) )
 
 
 def test_capacity_3_a_rise_the_watch_reads_is_told_once_and_neither_the_engines_end_nor_the_sampler_tells_it_again( tmp_path ):
+    """
+    Verify a cgroup kill event is reported once and the watch closes on stop.
+
+    Triggers an oom_kill rise on the scope watch after a memory sample. Checks that ending the engine and sampling again do not emit duplicate kill records.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The kill record reports cgroup as the killer with the last sampled memory values.
+        - Neither ending the engine nor sampling memory emits a second kill record or card.
+        - Stopping all personas closes the watch on the persona scope.
+
+    Raises:
+        - AssertionError when any kill count, payload, persona state, or watch closure check fails.
+    """
     async def go():
+        """
+        Verify cgroup OOM-kill reporting and watch cleanup for a scoped persona.
+
+        Simulates a cgroup OOM kill after sampling memory and checks the reported kill record. Ends the engine, confirms no duplicate kill is reported, and verifies the watch closes on stop.
+
+        Ensures:
+            - The cgroup watch opens, reports one kill with sampled memory values, and closes when personas stop.
+
+        Raises:
+            - AssertionError when any kill-reporting, state, or watch-cleanup check fails.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records = await build_kill_rig( kit, client )
@@ -297,7 +695,32 @@ def test_capacity_3_a_rise_the_watch_reads_is_told_once_and_neither_the_engines_
 
 
 def test_capacity_3_a_rise_first_read_at_the_engines_end_is_told( tmp_path ):
+    """
+    Verify an unwatched cgroup kill rise is reported once when the engine ends.
+
+    Writes an oom_kill rise without notifying the watch, then ends the engine. A subsequent memory sample must not emit a duplicate kill record or card.
+
+    Ensures:
+        - One cgroup kill record is emitted with null sample bytes and the configured cap.
+        - A later memory sample leaves the kill record count and card count at one.
+
+    Raises:
+        - AssertionError when the kill record payload or counts do not match.
+    """
     async def go():
+        """
+        Verify cgroup kill reporting when an OOM kill happens without a prior memory sample.
+
+        Writes OOM kill events without signalling the watch, then ends the engine. A subsequent memory sample must emit no duplicate kill or card.
+
+        Ensures:
+            - The recorded kill has killer set to cgroup, cap_bytes set to 400 MiB, and missing sample fields set to None.
+            - Sampling memory after engine exit keeps the kill count and card count at one.
+            - All kit services are stopped before returning.
+
+        Raises:
+            - AssertionError when the recorded kill fields, kill count, or card count do not match expectations.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records = await build_kill_rig( kit, client )
@@ -312,7 +735,36 @@ def test_capacity_3_a_rise_first_read_at_the_engines_end_is_told( tmp_path ):
 
 
 def test_capacity_3_a_scope_gone_before_any_reading_tells_no_kill_and_the_engines_end_is_an_exit_by_its_signal( tmp_path ):
+    """
+    Verify a missing cgroup scope reports a signal exit with no OOM kill.
+
+    Removes the scope memory files before recording the process, then stops the engine.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The registry records the scope path without opening a kill watch.
+        - Memory sampling returns an empty list and no cards or kill notices appear.
+        - The engine end emits a signal 9 exit record and no OOM kill record.
+
+    Raises:
+        - AssertionError when any observed record or state differs from expected.
+    """
     async def go():
+        """
+        Verify missing cgroup memory files skip watches and OOM reporting without faulting.
+
+        Deletes memory.current, memory.stat, and memory.events for a persona scope before recording the process and ending the engine.
+
+        Ensures:
+            - The registry stores the scope path and opens no kill-counter watch.
+            - Memory sampling returns an empty list and emits no cards or kill notices.
+            - The session exits with signal 9 and no OOM-killed record.
+
+        Raises:
+            - AssertionError when any host, registry, or record assertion fails.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -335,7 +787,36 @@ def test_capacity_3_a_scope_gone_before_any_reading_tells_no_kill_and_the_engine
 
 
 def test_capacity_3_a_second_launch_of_the_same_persona_counts_its_kills_from_zero( tmp_path ):
+    """
+    Verify a respun persona's OOM kill counter resets for its new scope.
+
+    Triggers one OOM kill, respins the persona into a new scope of the same name, and triggers another OOM kill with count 1.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The kill counter reopens the scope after respin and reports the second kill.
+        - Two kill records and two cards are recorded.
+
+    Raises:
+        - AssertionError when the respun process matches the first or card count differs from two.
+    """
     async def go():
+        """
+        Verify that an OOM kill in a respun scope with the same name is counted again.
+
+        Triggers an OOM kill, respins the persona into a new scope of the same name,
+        and triggers another kill of count 1.
+
+        Ensures:
+            - The kill counter reopens the scope after respin.
+            - Both OOM kills are recorded and produce two cards.
+            - All kit resources are stopped before returning.
+
+        Raises:
+            - AssertionError when the respun process matches the original or card count is not two.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records = await build_kill_rig( kit, client )
@@ -360,28 +841,103 @@ MEMORY_STEPS = { "low": 100, "notice": 250, "respin": 330 }          # mebibytes
 
 
 async def build_memory_rig( kit, client, manifest_rules=None ):
-    """Ensures: a spawned persona with a scope, a spy for the records and one for `begin_respin`; returns ( persona_id, scope, records, respins, set_current )."""
+    """
+    Spawn a persona with a cgroup scope and memory-sampling spies.
+
+    Ensures:
+        - The persona has a cgroup scope and recorded process.
+        - Spies capture persona records and `begin_respin` calls.
+        - Returns `(persona_id, scope, records, respins, sample)`.
+
+    Raises:
+        - nothing
+    """
     persona_id = await kit.spawn( client )
     await kit.finish()
     scope = put_scope( kit, persona_id, MEMORY_STEPS[ "low" ] * MEBIBYTE, 0 )
     await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
     records, respins, write = [], [], kit.host.write_persona_record
     kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
-    async def spy( row, trigger ): respins.append( ( row.persona_id, trigger ) )
+    async def spy( row, trigger ):
+        """
+        Record a persona respin event in the enclosing `respins` list.
+
+        Requires:
+            - `row` has a `persona_id` attribute.
+
+        Ensures:
+            - Appends `(row.persona_id, trigger)` to `respins`.
+
+        Raises:
+            - nothing
+        """
+        respins.append( ( row.persona_id, trigger ) )
     kit.host.begin_respin = spy
     if manifest_rules is not None: kit.host.manifests[ persona_id ] = types.SimpleNamespace( rules=manifest_rules )
     async def sample( step ):
+        """
+        Write the cgroup memory reading, sample host memory, and await host tasks.
+
+        Requires:
+            - `step` is a valid index into the configured memory steps.
+
+        Ensures:
+            - The cgroup memory file holds the byte count for `step`.
+            - Host memory sampling and all pending host tasks have completed.
+
+        Raises:
+            - nothing
+        """
         kit.cgroup_files[ f"{scope}/memory.current" ] = str( MEMORY_STEPS[ step ] * MEBIBYTE )
         await kit.host.sample_memory()
         await asyncio.gather( *list( kit.host.tasks ), return_exceptions=True )
     return persona_id, scope, records, respins, sample
 
 
-def watched( records ): return [ data for kind, data in records if kind == "watch.memory" ]
+def watched( records ):
+    """
+    Extract data payloads from watch.memory event records.
+
+    Requires:
+        - records is an iterable of (kind, data) pairs.
+
+    Ensures:
+        - returns a list of data elements whose kind equals "watch.memory", preserving order.
+
+    Raises:
+        - nothing
+    """
+    return [ data for kind, data in records if kind == "watch.memory" ]
 
 
 def test_memory_notice_is_written_once_per_crossing_and_never_re_spins( tmp_path ):
+    """
+    Verify that repeated notice samples emit one record with no respin.
+
+    Runs a scoped persona host with a 400 MiB memory cap and samples the notice threshold twice.
+
+    Requires:
+        - tmp_path is a writable directory for the test kit.
+
+    Ensures:
+        - One notice record is written with action set to none.
+        - No persona respin is triggered.
+        - All kit services are stopped before returning.
+
+    Raises:
+        - AssertionError when the recorded notices or respin list do not match expectations.
+    """
     async def go():
+        """
+        Verify repeated notice samples emit one notice record without respinning.
+
+        Ensures:
+            - watched(records) contains one notice entry with action "none" and ratio 0.625.
+            - respins remains empty and kit.stop_all() completes.
+
+        Raises:
+            - AssertionError when the recorded notice entries or respin list do not match.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
@@ -393,7 +949,34 @@ def test_memory_notice_is_written_once_per_crossing_and_never_re_spins( tmp_path
 
 
 def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigger_memory( tmp_path ):
+    """
+    Verify that repeated respin samples emit each line once and trigger one memory respin.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Two respin-level samples record both respin and notice lines once at 330 MiB of 400 MiB.
+        - The persona is re-spun once with "memory" as the trigger.
+
+    Raises:
+        - AssertionError when recorded lines or respin calls do not match expected values.
+    """
     async def go():
+        """
+        Verify that repeated respin samples emit each memory line and respin once.
+
+        Requires:
+            - `tmp_path` is bound in the enclosing test scope.
+
+        Ensures:
+            - `watched(records)` records the respin and notice lines once each at 330 MiB.
+            - `respins` records one memory respin for the persona.
+            - All kit services are stopped before returning.
+
+        Raises:
+            - AssertionError when recorded memory lines or respins do not match expectations.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
@@ -406,7 +989,36 @@ def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigge
 
 
 def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
+    """
+    Verify memory lines re-arm below the notice threshold and after a respawn.
+
+    Also checks that jumping past both thresholds records only the re-spin line.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Dropping below the notice threshold re-arms the notice line.
+        - Respawning the engine process re-arms the memory lines.
+        - Jumping past both thresholds emits only the re-spin line.
+
+    Raises:
+        - AssertionError when recorded memory lines do not match expected values.
+    """
     async def go():
+        """
+        Verify memory threshold records across notice, respin, and respawn transitions.
+
+        Samples notice, low, notice, and respin levels on a scoped persona host, then respawns the process and repeats the respin sample.
+
+        Ensures:
+            - Each notice crossing and each respin jump writes only its own watched record.
+            - A respawned process records a fresh respin line when sampled above the threshold.
+            - The test kit stops all services before returning.
+
+        Raises:
+            - AssertionError when the recorded watched lines do not match the expected sequence.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
@@ -424,7 +1036,32 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
 
 
 def test_a_delivery_to_the_same_engine_keeps_the_memory_lines_and_the_peak( tmp_path ):
+    """
+    Verify message delivery to the same engine preserves memory peak and crossing state.
+
+    Ensures:
+        - `peak_bytes` stays at 250 MiB after a message delivery on the same process.
+        - Dropping to `"low"` re-arms the `"notice"` crossing once.
+        - A second delivery while above the `"notice"` line emits no extra crossing.
+
+    Raises:
+        - nothing
+    """
     async def go():
+        """
+        Verify memory peak and notice crossing state survive message deliveries.
+
+        Runs a scoped memory rig across two operator turns on the same engine process.
+        Checks that peak memory stays at 250 MiB and that notice crossings only re-arm after dropping below the threshold.
+
+        Ensures:
+            - The recorded peak memory remains at 250 MiB after a delivery and a low sample.
+            - The notice line re-arms after dropping low and does not fire again while staying above the threshold.
+            - All kit services are stopped before returning.
+
+        Raises:
+            - AssertionError when any response status, process identity, peak value, or notice count mismatches.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
@@ -448,7 +1085,33 @@ def test_a_delivery_to_the_same_engine_keeps_the_memory_lines_and_the_peak( tmp_
 
 
 def test_the_third_memory_respin_inside_the_window_is_advise_at_alert_level_and_does_not_re_spin( tmp_path ):
+    """
+    Verify the third memory respin in the window advises at alert level without re-spinning.
+
+    Requires:
+        - tmp_path is a writable temporary directory for the test kit.
+
+    Ensures:
+        - The first two respin samples trigger respins and the third emits an alert-level advise action.
+        - Exactly two respins occur and all kit resources are stopped.
+
+    Raises:
+        - AssertionError when the recorded actions, respin count, or alert record do not match.
+    """
     async def go():
+        """
+        Verify that repeated respin pressure escalates to an advise alert on the third cycle.
+
+        Drives three alternating respin and low memory samples against a scoped memory rig, then stops the kit.
+
+        Ensures:
+            - The first two respin samples trigger respins and the third triggers advise.
+            - Exactly one alert record is emitted with the advise action.
+            - All kit services are stopped before returning.
+
+        Raises:
+            - AssertionError when the recorded actions, respin count, or alerts do not match.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
@@ -462,7 +1125,29 @@ def test_the_third_memory_respin_inside_the_window_is_advise_at_alert_level_and_
 
 
 def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( tmp_path ):
+    """
+    Verify that the advise memory action skips respins and omits alert levels.
+
+    Ensures:
+        - Each respin sample records an action of advise.
+        - No respin is triggered across three respin and low sample cycles.
+        - Watched records contain no level field.
+
+    Raises:
+        - AssertionError when a respin occurs, an action differs from advise, or a level field appears.
+    """
     async def go():
+        """
+        Verify that the advise memory action records advice without triggering respins.
+
+        Ensures:
+            - Each respin sample emits an advise action in watched records.
+            - No respins occur and no watched record includes a level field.
+            - All kit components are stopped after the assertions pass.
+
+        Raises:
+            - AssertionError when recorded actions, respins, or level fields do not match expectations.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client, manifest_rules={ "memory_action": "advise" } )
@@ -474,7 +1159,29 @@ def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( 
 
 
 def test_a_vanished_scope_is_skipped_never_read_as_zero_and_an_uncapped_row_is_not_sampled( tmp_path ):
+    """
+    Verify that memory sampling skips vanished cgroup scopes and uncapped rows.
+
+    Ensures:
+        - Deleting `memory.current` causes `sample_memory()` to skip the persona and retain its previous `current_bytes`.
+        - Clearing `cgroup_path` on a registry row causes `sample_memory()` to skip the persona.
+
+    Raises:
+        - AssertionError when `sample_memory()` returns a skipped persona or overwrites `current_bytes`.
+    """
     async def go():
+        """
+        Verify `sample_memory` skips personas with missing cgroup files or paths.
+
+        Ensures:
+            - Sampling returns the persona while its cgroup memory file exists.
+            - Sampling skips the persona and preserves `current_bytes` after `memory.current` is removed.
+            - Sampling skips the persona when `cgroup_path` is `None`.
+            - All spawned personas are stopped before returning.
+
+        Raises:
+            - AssertionError when `sample_memory` or the registry memory value differs from expected.
+        """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -491,10 +1198,47 @@ def test_a_vanished_scope_is_skipped_never_read_as_zero_and_an_uncapped_row_is_n
 
 
 def test_the_sampler_task_runs_a_pass_at_once_and_ends_when_the_stop_is_set( tmp_path ):
+    """
+    Verify that the memory sampler runs one pass immediately and exits when stopped.
+
+    Replaces `sample_memory` with a counting stub and starts `run_memory_sampler` as a background task. Sets the stop event after 0.05 seconds and waits up to 2 seconds for exit.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The sampler invokes `sample_memory` exactly once before exiting.
+        - The sampler task finishes within two seconds after the stop event is set.
+
+    Raises:
+        - AssertionError when the recorded pass count is not one.
+        - TimeoutError when the sampler task does not finish within two seconds.
+    """
     async def go():
+        """
+        Verify that the memory sampler runs one pass before stopping on the stop event.
+
+        Ensures:
+            - `kit.host.sample_memory` is invoked exactly once before `run_memory_sampler` exits.
+
+        Raises:
+            - AssertionError when the sampler pass count is not equal to one.
+            - asyncio.TimeoutError when the sampler task does not finish within two seconds.
+        """
         kit    = Kit( tmp_path )
         passes = []
-        async def count_pass(): passes.append( 1 ); return []
+        async def count_pass():
+            """
+            Record a pass by appending 1 to passes and return an empty list.
+
+            Ensures:
+                - Appends 1 to passes.
+                - Returns an empty list.
+
+            Raises:
+                - nothing
+            """
+            passes.append( 1 ); return []
         kit.host.sample_memory = count_pass
         stop = asyncio.Event()
         task = asyncio.create_task( kit.host.run_memory_sampler( stop ) )
@@ -506,7 +1250,32 @@ def test_the_sampler_task_runs_a_pass_at_once_and_ends_when_the_stop_is_set( tmp
 
 
 def test_a_spawn_without_a_template_is_refused_by_name( tmp_path ):
+    """
+    Verify that spawning a persona without a valid manifest is rejected.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Posting a role without a manifest returns HTTP 400 with error code `malformed_request`.
+        - Posting a manifest missing an engine returns HTTP 422 with `engine: required` in the error message.
+        - No rows are added to the persona registry.
+
+    Raises:
+        - nothing
+    """
     async def go():
+        """
+        Verify that invalid persona creation requests fail without persisting rows.
+
+        Ensures:
+            - Posting an unknown role returns HTTP 400 with error code malformed_request.
+            - Posting a manifest without an engine returns HTTP 422 with an engine error.
+            - The persona registry remains empty after both failed requests.
+
+        Raises:
+            - AssertionError when any response status, error payload, or registry check fails.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             reply = await client.post( "/personas", json={ "role": "nobody" } )
@@ -518,7 +1287,30 @@ def test_a_spawn_without_a_template_is_refused_by_name( tmp_path ):
 
 
 def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
+    """
+    Verify that a manifest template in the manifests directory is resolved by role.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Posting a role with a model override returns HTTP 202 and applies the override.
+        - All kit tasks are finished and stopped before returning.
+
+    Raises:
+        - AssertionError when the response status is not 202 or the model override is not applied.
+    """
     async def go():
+        """
+        Verify that posting a persona with a model override applies the override.
+
+        Ensures:
+            - POST /personas returns HTTP 202 with the overridden model in the first row.
+            - The test kit finishes and stops all resources before returning.
+
+        Raises:
+            - AssertionError when the response status is not 202 or the model does not match.
+        """
         kit = Kit( tmp_path )
         ( tmp_path / "manifests" / "chief_of_staff.yaml" ).write_text( FIXTURE.read_text() )
         async with kit.client() as client:
@@ -530,7 +1322,30 @@ def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
 
 
 def test_a_refused_working_tree_fails_that_child_and_starts_no_engine( tmp_path ):
+    """
+    Verify that a refused working tree fails the spawn and starts no engine.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The registry row is closed with failed spawn status and worktree_refused reason.
+        - The registry row records no process ID and the host holds no session for the persona.
+
+    Raises:
+        - AssertionError when the spawn state, process ID, or host sessions do not match.
+    """
     async def go():
+        """
+        Verify spawn failure closes the persona row when the worktree is refused.
+
+        Ensures:
+            - The registry row is closed with failed spawn status and worktree_refused reason.
+            - The registry row has no process ID and the persona is absent from host sessions.
+
+        Raises:
+            - AssertionError when the registry row or host sessions do not match expectations.
+        """
         kit = Kit( tmp_path, tree_status="refused" )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -542,7 +1357,31 @@ def test_a_refused_working_tree_fails_that_child_and_starts_no_engine( tmp_path 
 
 
 def test_an_engine_that_refuses_the_launch_is_a_failed_spawn_and_the_manager_card_is_posted( tmp_path ):
+    """
+    Verify that an engine launch refusal fails the spawn and posts a high-priority card.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The registry row ends in state "closed" with spawn status "failed".
+        - The spawn failure reason is recorded as "engine_refused".
+        - At least one card is posted with priority "high".
+
+    Raises:
+        - AssertionError when the recorded spawn outcome or posted card priority does not match.
+    """
     async def go():
+        """
+        Verify that an engine refusal closes the persona and emits a high-priority card.
+
+        Ensures:
+            - The registry row is closed with failed status and engine_refused reason.
+            - At least one card is emitted and the first card has high priority.
+
+        Raises:
+            - AssertionError when the registry state or emitted card does not match expectations.
+        """
         kit = Kit( tmp_path, engine_environment={ "SCRIPT_MODE": "refuse" } )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -554,7 +1393,32 @@ def test_an_engine_that_refuses_the_launch_is_a_failed_spawn_and_the_manager_car
 
 
 def test_a_message_reaches_the_engine_and_the_turn_ends_idle( tmp_path ):
+    """
+    Verify that a posted message runs a turn and returns the session to idle.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The message endpoint returns HTTP 200 with disposition "running".
+        - The session completes turn 1 and reaches the "idle" state.
+        - All spawned personas are stopped before returning.
+
+    Raises:
+        - AssertionError when the response status or disposition does not match.
+    """
     async def go():
+        """
+        Verify that posting a message starts a turn and returns the session to idle.
+
+        Ensures:
+            - The message request returns HTTP 200 with disposition "running".
+            - The persona session reaches turn 1 and returns to the idle state.
+            - All spawned personas are stopped before returning.
+
+        Raises:
+            - AssertionError when the HTTP status or disposition does not match.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -568,7 +1432,35 @@ def test_a_message_reaches_the_engine_and_the_turn_ends_idle( tmp_path ):
 
 
 def test_a_persona_with_no_session_is_woken_from_its_rendered_manifest_and_its_stored_conversation( tmp_path ):
+    """
+    Verify that a hibernated persona wakes from its manifest file and stored conversation.
+
+    Stops a running session, clears in-memory manifests, and marks the persona idle without a process ID. Posting a message must reload the manifest from disk and resume the prior conversation.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest
+
+    Ensures:
+        - Posting a message returns HTTP 200 and starts a new session
+        - The woken session completes turn 1, keeps the original conversation ID, and records a process ID
+
+    Raises:
+        - AssertionError when the HTTP response, turn completion, conversation ID, or process ID check fails
+    """
     async def go():
+        """
+        Verify that a message wakes a hibernated persona and preserves its conversation.
+
+        Clears in-memory manifests and sets the registry row to an idle hibernated state before posting a message.
+
+        Ensures:
+            - The HTTP message post returns status 200.
+            - The restarted session completes turn 1 with the original conversation ID and a new process ID.
+            - All kit sessions are stopped before returning.
+
+        Raises:
+            - AssertionError when the HTTP status, conversation ID, or process ID check fails.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -587,7 +1479,32 @@ def test_a_persona_with_no_session_is_woken_from_its_rendered_manifest_and_its_s
 
 
 def test_a_message_to_a_closed_persona_is_refused( tmp_path ):
+    """
+    Verify that posting a message to a closed persona returns HTTP 409.
+
+    Spawns a persona, deletes it via the API, and sends a message to the closed persona.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test kit.
+
+    Ensures:
+        - The delete request returns HTTP 202.
+        - The message request returns HTTP 409 with error code `persona_closed`.
+
+    Raises:
+        - AssertionError when any response status code or error code does not match.
+    """
     async def go():
+        """
+        Verify that posting to a deleted persona returns HTTP 409.
+
+        Ensures:
+            - Deleting the spawned persona returns HTTP 202.
+            - Posting a message after deletion returns HTTP 409 with error code persona_closed.
+
+        Raises:
+            - AssertionError when any response status or error code does not match.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -600,7 +1517,34 @@ def test_a_message_to_a_closed_persona_is_refused( tmp_path ):
 
 
 def test_a_dismissal_stops_the_engine_and_closes_the_row_and_removes_the_three_descriptor_names( tmp_path ):
+    """
+    Verify dismissing a persona stops its engine, closes its row, and removes descriptors.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - Dismissal returns HTTP 202 with state `dismissing` and finishes with a closed row.
+        - The persona session is removed and the engine process exits.
+        - Three descriptor-removal notifications are sent.
+
+    Raises:
+        - AssertionError when any dismissal state, process exit, or notification check fails.
+    """
     async def go():
+        """
+        Verify persona dismissal closes the row, exits the process, and clears stored FDs.
+
+        Requires:
+            - `tmp_path` is an existing temporary directory from the enclosing test.
+
+        Ensures:
+            - The persona transitions through dismissing to closed with reason dismissed.
+            - The session is removed, the OS process exits, and three removal notifications are sent.
+
+        Raises:
+            - AssertionError when dismissal state, process exit, or removal notifications fail.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -618,7 +1562,40 @@ def test_a_dismissal_stops_the_engine_and_closes_the_row_and_removes_the_three_d
 
 
 def test_a_respin_starts_a_new_conversation_on_the_same_persona_and_tree( tmp_path ):
+    """
+    Verify that respinning starts a new conversation on the same persona and workspace.
+
+    Spawns a persona, triggers an operator respin, and compares the registry row before and after.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - The respin request returns HTTP 202.
+        - The persona returns to idle with the same ID and workspace.
+        - The persona has a new process ID and a new non-empty conversation ID.
+
+    Raises:
+        - AssertionError when any response status or registry state check fails.
+    """
     async def go():
+        """
+        Verify that respinning a persona replaces its process and conversation.
+
+        Spawns a persona, posts an operator respin request, and compares registry rows before and after.
+
+        Requires:
+            - tmp_path is available in the enclosing scope
+
+        Ensures:
+            - the respin endpoint returns HTTP 202
+            - persona ID and workspace remain unchanged and state returns to idle
+            - process ID and conversation ID change to new values
+            - all kit processes are stopped before returning
+
+        Raises:
+            - AssertionError when any response status or registry row check fails
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -635,7 +1612,39 @@ def test_a_respin_starts_a_new_conversation_on_the_same_persona_and_tree( tmp_pa
 
 
 def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_message( tmp_path ):
+    """
+    Verify that an already-running engine process is adopted and handles a new message.
+
+    Spawns an engine subprocess with duplicated stdio descriptors to simulate a surviving
+    process, then adopts it and delivers an inbound message.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+
+    Ensures:
+        - kit.host.adopt returns True and registers an idle session for the engine PID.
+        - Delivering an inbound message advances turn_id to 1 and returns the session to idle.
+        - The spawned engine process is killed and the session is stopped on exit.
+
+    Raises:
+        - AssertionError when adoption fails, session state mismatches, or the turn does not complete.
+    """
     async def go():
+        """
+        Verify that adopting a running engine subprocess resumes message delivery.
+
+        Spawns a detached engine process, duplicates its stdio descriptors, and adopts it into a test host.
+
+        Requires:
+            - `tmp_path` is a writable temporary directory from the enclosing test.
+
+        Ensures:
+            - The adopted session starts idle, matches the engine PID, and completes one delivered turn.
+            - The engine subprocess is killed and the session is stopped on exit.
+
+        Raises:
+            - AssertionError when adoption returns false or the adopted session state or PID does not match.
+        """
         kit = Kit( tmp_path )
         persona_id = "aaaa0001"
         directory  = tmp_path / "trees" / "main" / persona_id
@@ -667,7 +1676,35 @@ def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_mess
 
 
 def test_an_adoption_that_cannot_find_its_manifest_leaves_the_row_to_resume( tmp_path ):
+    """
+    Verify failed manifest lookup during adoption defers the persona row for resume.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - adopt returns False when the manifest is missing.
+        - The row clears process_id and sets resume_reason to kernel_restart.
+        - A session.resume_deferred record is emitted with reason adopt_failed.
+
+    Raises:
+        - AssertionError when any assertion fails.
+    """
     async def go():
+        """
+        Verify that a failed adopt clears the process ID and defers session resume.
+
+        Requires:
+            - tmp_path is bound in the enclosing scope as a temporary directory path.
+
+        Ensures:
+            - kit.host.adopt returns False for the registered idle persona row.
+            - The row's process_id is None and resume_reason is "kernel_restart".
+            - The last record in kit.records is "session.resume_deferred" with reason "adopt_failed".
+
+        Raises:
+            - AssertionError when any adoption, registry, or record assertion fails.
+        """
         kit = Kit( tmp_path )
         row = PersonaRow( "aaaa0002", "chief_of_staff", "agy", "m", "default", "agy.cli@default.deepily.ai", "/w", state="idle", process_id=1 )
         kit.registry.rows[ "aaaa0002" ] = row
@@ -678,7 +1715,36 @@ def test_an_adoption_that_cannot_find_its_manifest_leaves_the_row_to_resume( tmp
 
 
 def test_each_batch_is_checked_against_its_own_engine_when_two_spawns_of_different_engines_run_at_once( tmp_path ):
+    """
+    Verify concurrent spawns of different engines are admitted against their own budgets.
+
+    Configures the jetski memory budget to always fail while agy fits. Sends both spawn requests concurrently.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The agy spawn returns HTTP 202 and is recorded in the registry.
+        - The jetski spawn returns HTTP 409 with error code `admission_refused`.
+
+    Raises:
+        - AssertionError when either response status, error code, or registry state disagrees.
+    """
     async def go():
+        """
+        Verify concurrent persona admission accepts agy and rejects an oversized jetski.
+
+        Configures the jetski memory budget to exceed capacity, posts both manifests
+        concurrently to `/personas`, and checks the responses and registry state.
+
+        Ensures:
+            - The agy request returns HTTP 202 and is recorded in the registry.
+            - The jetski request returns HTTP 409 with error code `admission_refused`.
+            - All kit tasks finish and stop before assertions run.
+
+        Raises:
+            - AssertionError when response codes, error details, or registry rows differ.
+        """
         kit = Kit( tmp_path )
         memory = kit.host.state.admission_reader.configuration.memory
         memory[ "jetski" ] = types.SimpleNamespace( reserve_bytes=10 ** 13, cap_bytes=0, heap_mebibytes=None )          # a Jetski never fits the budget; an AGY always does
@@ -695,6 +1761,19 @@ def test_each_batch_is_checked_against_its_own_engine_when_two_spawns_of_differe
 
 
 def test_the_capacity_context_names_the_engine_of_the_requests_it_is_given( tmp_path ):
+    """
+    Verify that build_capacity names the request engine and sets the host budget.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - resolve_requests returns two distinct request objects for count=2.
+        - build_capacity returns a context with engine "agy" and budget_bytes 10**12.
+
+    Raises:
+        - AssertionError when request resolution or capacity context values do not match.
+    """
     kit      = Kit( tmp_path )
     body     = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=2, voice_persona=None )
     requests = kit.host.resolve_requests( body )
@@ -704,12 +1783,50 @@ def test_the_capacity_context_names_the_engine_of_the_requests_it_is_given( tmp_
 
 
 def build_message( persona_id, text, number=1 ):
+    """
+    Build a test InboundMessage with voice and web channel defaults.
+
+    Ensures:
+        - Returns an InboundMessage with ID n-{number}, voice modality, web channel, and current timestamp.
+
+    Raises:
+        - nothing
+    """
     from uhw_kernel.events import InboundMessage
     return InboundMessage( persona_id, f"n-{number}", "voice", "web", text, False, time.time() )
 
 
 def test_a_plain_stop_keeps_every_persona_alive_for_the_next_start_and_a_message_then_wakes_it( tmp_path ):
+    """
+    Verify that a plain stop preserves a persona and lets a message wake it.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Stopping a persona for the kernel drains it and persists an idle row without a process ID.
+        - The start plan marks the stopped persona as pending resume.
+        - Posting a message wakes the persona on the same conversation ID and completes a turn.
+
+    Raises:
+        - AssertionError when any stop, persistence, start-plan, or wake check fails.
+    """
     async def go():
+        """
+        Verify stopping a persona for the kernel drains, persists state, and resumes cleanly.
+
+        Requires:
+            - `tmp_path` is bound in the enclosing scope as a writable temporary directory.
+
+        Ensures:
+            - `stop_for_kernel` returns `"drained"` and persists an idle row with the same conversation ID.
+            - `apply_start_plan` marks the stopped persona as `resume_pending`.
+            - Posting a message resumes the persona on the same conversation ID and completes turn 1.
+            - All personas started by the test kit are stopped before returning.
+
+        Raises:
+            - AssertionError when any stop, persistence, start-plan, or resume assertion fails.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -732,7 +1849,32 @@ def test_a_plain_stop_keeps_every_persona_alive_for_the_next_start_and_a_message
 
 
 def test_two_messages_at_once_to_a_persona_with_no_session_launch_one_engine( tmp_path ):
+    """
+    Verify concurrent deliveries to a stopped persona launch only one engine.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Two concurrent deliveries to a stopped persona trigger exactly one engine launch.
+
+    Raises:
+        - AssertionError when the launch count increases by anything other than one.
+    """
     async def go():
+        """
+        Verify concurrent deliveries to a stopped persona trigger only one launch.
+
+        Requires:
+            - tmp_path is bound in the enclosing scope.
+
+        Ensures:
+            - Spawns a persona, stops it, and delivers two messages concurrently.
+            - Asserts the launch count increases by one and stops all host processes.
+
+        Raises:
+            - AssertionError when the launch count delta is not one.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -747,7 +1889,35 @@ def test_two_messages_at_once_to_a_persona_with_no_session_launch_one_engine( tm
 
 
 def test_a_fault_of_any_kind_in_a_spawn_fails_that_child_and_never_leaves_it_provisioning( tmp_path ):
+    """
+    Verify that a spawn fault closes the persona and removes it from host sessions.
+
+    Configures the kit without an app timezone so the spawn task raises KernelError.
+
+    Ensures:
+        - The persona row transitions to the closed state with a failed spawn status.
+        - The spawn record has reason engine_refused and mentions KernelError in its detail.
+        - The persona ID is absent from host sessions after the kit finishes.
+
+    Raises:
+        - AssertionError when the persona row or host sessions do not match the expected failure state.
+    """
     async def go():
+        """
+        Verify that a KernelError during spawn closes the persona and records engine_refused.
+
+        Runs a kit without an app timezone so the spawn task raises a KernelError.
+
+        Requires:
+            - `tmp_path` is bound in the enclosing test scope.
+
+        Ensures:
+            - The registry row is closed with failed spawn status and `engine_refused` reason.
+            - The spawn detail mentions `KernelError` and no session remains in `kit.host.sessions`.
+
+        Raises:
+            - AssertionError when the registry row or host sessions do not match expectations.
+        """
         kit = Kit( tmp_path, zone=None )                                  # no `app timezone` in force: a KernelError from inside the task
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -759,14 +1929,49 @@ def test_a_fault_of_any_kind_in_a_spawn_fails_that_child_and_never_leaves_it_pro
 
 
 def test_a_fault_in_a_dismissal_or_a_respin_never_leaves_the_row_dismissing_or_respinning( tmp_path ):
+    """
+    Verify failed dismissal and respin return the persona row to idle.
+
+    Replaces host.stop_session with a failing coroutine and triggers both a dismissal and an operator respin. Checks that the row returns to idle after each fault and records the failure details.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - A failed dismissal leaves the row idle with failed status and the error text.
+        - A failed respin leaves the row idle and records a respin_failed deferral.
+
+    Raises:
+        - AssertionError when any response status, row state, or recorded event does not match.
+    """
     async def go():
+        """
+        Verify dismiss and respin behavior when stopping a persona session fails.
+
+        Replaces host.stop_session with a failing stub, then exercises persona dismissal and operator-triggered respin against the test kit.
+
+        Ensures:
+            - Dismiss leaves the persona idle with a failed status and recorded error message.
+            - Respin leaves the persona idle and logs a deferred-resume record with reason respin_failed.
+            - The original stop_session handler is restored and all kit sessions are stopped.
+
+        Raises:
+            - AssertionError when any HTTP status, registry state, or event record assertion fails.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
             original = kit.host.stop_session
 
-            async def failing( row, by, drain_seconds=0 ): raise RuntimeError( "the stop failed" )
+            async def failing( row, by, drain_seconds=0 ):
+                """
+                Raise a RuntimeError to simulate a failed stop.
+
+                Raises:
+                    - RuntimeError on every call.
+                """
+                raise RuntimeError( "the stop failed" )
             kit.host.stop_session = failing
             assert ( await client.delete( f"/personas/{persona_id}" ) ).status_code == 202
             await kit.finish()
@@ -782,7 +1987,34 @@ def test_a_fault_in_a_dismissal_or_a_respin_never_leaves_the_row_dismissing_or_r
 
 
 def test_a_plain_stop_rewrites_only_a_busy_row_and_leaves_an_awaiting_human_row_as_it_was( tmp_path ):
+    """
+    Verify stop_for_kernel resets busy personas to idle while preserving other states.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - A busy persona transitions to idle after stop_for_kernel completes.
+        - Personas in awaiting_human or idle state retain their state after stop_for_kernel.
+
+    Raises:
+        - AssertionError when the resulting persona states do not match the expected mapping.
+    """
     async def go():
+        """
+        Verify state transitions when stop_for_kernel stops personas in each state.
+
+        Requires:
+            - tmp_path is available in the enclosing scope.
+
+        Ensures:
+            - Personas in busy and idle states end up idle after stop_for_kernel.
+            - Personas in awaiting_human remain awaiting_human after stop_for_kernel.
+            - All spawned personas are stopped before returning.
+
+        Raises:
+            - AssertionError when any post-stop persona state differs from the expected value.
+        """
         kit = Kit( tmp_path )
         async with kit.client() as client:
             kept = {}
@@ -798,12 +2030,49 @@ def test_a_plain_stop_rewrites_only_a_busy_row_and_leaves_an_awaiting_human_row_
 
 
 def test_the_launch_files_are_written_before_the_engine_starts_on_a_spawn_and_on_a_wake( tmp_path ):
+    """
+    Verify that launch files are written on both persona spawn and wake.
+
+    Attaches a launch file via a custom builder, spawns a persona, removes the file after stopping, and wakes the persona.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The launch file exists with expected content after spawn and is recreated on wake.
+
+    Raises:
+        - AssertionError when the launch file is missing or has unexpected content.
+    """
     async def go():
+        """
+        Verify persona launch files are written on spawn and recreated on wake.
+
+        Attaches a target file to the launch builder, spawns and stops a persona,
+        removes the file, and sends a wake message.
+
+        Ensures:
+            - The target file contains the persona definition after spawn.
+            - The target file exists again after a wake message restarts the persona.
+            - All kit personas are stopped before returning.
+
+        Raises:
+            - AssertionError when the target file content or presence check fails.
+        """
         kit    = Kit( tmp_path )
         target = tmp_path / "agent-files" / "chief_of_staff.md"
         original = kit.build_launch
 
         def with_files( manifest, row, context ):
+            """
+            Wrap the original launcher to attach a stub agent definition file for the persona.
+
+            Ensures:
+                - returns the launched result from original with str(target) mapped to a stub agent definition
+
+            Raises:
+                - nothing
+            """
             launched = original( manifest, row, context )
             launched.files[ str( target ) ] = f"agent definition for {row.persona_id}"
             return launched
@@ -822,6 +2091,19 @@ def test_the_launch_files_are_written_before_the_engine_starts_on_a_spawn_and_on
 
 
 def test_a_handed_over_manifest_whose_role_is_not_the_bodys_is_refused_before_anything_changes( tmp_path ):
+    """
+    Verify manifest role mismatch raises KernelError before changing host state.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+
+    Ensures:
+        - resolve_requests raises KernelError with code invalid_value and role mismatch detail.
+        - Registry rows and pending host requests remain empty after the failure.
+
+    Raises:
+        - nothing
+    """
     kit   = Kit( tmp_path )
     body  = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="implementer", overrides={}, count=1, voice_persona=None )
     with pytest.raises( KernelError ) as caught: kit.host.resolve_requests( body )
@@ -831,6 +2113,19 @@ def test_a_handed_over_manifest_whose_role_is_not_the_bodys_is_refused_before_an
 
 
 def test_the_scope_flag_follows_the_persona_host_and_a_scoped_host_ignores_an_asserted_persona( tmp_path ):
+    """
+    Verify host scope flag propagation and caller classification when scoping is enabled.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - kit.services.host_can_scope and describe_status() match use_scope for True and False.
+        - identify_caller returns kind "operator" when host_can_scope is True and the cgroup is "0::/user.slice", ignoring asserted_persona_id.
+
+    Raises:
+        - AssertionError when any host scope or caller classification check fails.
+    """
     for use_scope in ( True, False ):
         ( tmp_path / str( use_scope ) ).mkdir()
         kit = Kit( tmp_path / str( use_scope ), use_scope=use_scope )
@@ -840,6 +2135,19 @@ def test_the_scope_flag_follows_the_persona_host_and_a_scoped_host_ignores_an_as
 
 
 def test_a_spawned_rows_name_is_computed_from_its_voice_and_the_row_stores_none( tmp_path ):
+    """
+    Verify resolved requests omit name and settings expose the voice persona display name.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Resolving a request for voice persona `maria` omits the `name` key.
+        - Writing the persona display name pair makes it readable through `read_settings`.
+
+    Raises:
+        - AssertionError when the resolved request contains `name` or `read_settings` returns a different display name.
+    """
     kit  = Kit( tmp_path )
     body = types.SimpleNamespace( manifest=yaml.safe_load( FIXTURE.read_text() ), role="chief_of_staff", overrides={}, count=1, voice_persona="maria" )
     requests = kit.host.resolve_requests( body )

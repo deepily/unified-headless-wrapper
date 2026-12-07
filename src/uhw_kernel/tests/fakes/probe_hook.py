@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
 """
-probe_hook.py -- Jetski/AGY hook probe for captures C1-C3.
+Jetski/AGY hook probe that logs hook payloads and optionally denies pre-tool calls.
 
-Requires:
-    - stdin carries one hook payload (JSON); argv[1] names the hook event (pre_tool, post_tool, ...)
-    - UHW_PROBE_LOG names a writable JSONL file (default /tmp/uhw-hook-probe.jsonl)
-Ensures:
-    - appends { t, event, deny, ppid, env subset, payload } to the log
-    - pre_tool: denies any call whose tool arguments contain UHW_DENY_ME; also denies every call when UHW_DENY_ALL=1
-      (C11: the model can only answer from what the engine loaded), and calls to the tool named in UHW_DENY_TOOL (C12)
-    - always exits 0: Jetski treats a non-zero exit as a hook failure, not a denial
+Reads one JSON hook payload from stdin with the event name in argv[1].
+Appends each event record to the JSONL file in UHW_PROBE_LOG (default /tmp/uhw-hook-probe.jsonl).
+For pre_tool events, denies calls containing UHW_DENY_ME, all calls when UHW_DENY_ALL=1, or calls matching UHW_DENY_TOOL.
+Always exits 0 because Jetski treats a non-zero exit as a hook failure.
 """
 import json, os, sys, time
 
@@ -21,7 +17,20 @@ NAMES    = { "UHW_PROBE_TAG", "UHW_PROBE_BLOCK", "UHW_PROBE_EXPANDED",      # ex
 
 
 def tool_part( payload ):
-    """The tool-call part of the payload only, so a sentinel in the user prompt never triggers a deny."""
+    """
+    Return the tool-call section of the payload.
+
+    Isolating this section ensures a sentinel in the user prompt never triggers a deny.
+
+    Requires:
+        - payload is a mapping.
+
+    Ensures:
+        - returns the first matching value for toolCall, tool_call, or tool_input, or payload itself.
+
+    Raises:
+        - nothing
+    """
     for key in ( "toolCall", "tool_call", "tool_input" ):
         if key in payload:
             return payload[ key ]
@@ -29,6 +38,18 @@ def tool_part( payload ):
 
 
 def main():
+    """
+    Log a hook invocation from stdin and write a JSON response to stdout.
+
+    Reads the event name from the first CLI argument, defaulting to "unknown", and parses stdin as JSON. Invalid JSON is stored under an "unparsed" key. For "pre_tool" events, denies the call if the tool payload contains the sentinel or matches `UHW_DENY_TOOL`. Setting `UHW_DENY_ALL` to "1" also denies it.
+
+    Ensures:
+        - Appends one JSON line with timestamp, event, deny flag, parent PID, selected environment variables, and payload to `UHW_PROBE_LOG` (defaulting to `/tmp/uhw-hook-probe.jsonl`).
+        - Prints a JSON object with `allow_tool` (and `deny_reason` when denied) for "pre_tool" events, or `{}` otherwise.
+
+    Raises:
+        - OSError when the probe log file cannot be opened or written.
+    """
     event = sys.argv[ 1 ] if len( sys.argv ) > 1 else "unknown"
     raw = sys.stdin.read()
     try: payload = json.loads( raw )

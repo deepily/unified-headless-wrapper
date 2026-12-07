@@ -1,17 +1,7 @@
 """
-Inbox-7's reconnect clause on the test VM (Phase 1 spec, amendment of 2026-12-04, row 220; the reviewed plan's E4): the persona's socket,
-with port 8000 restarted under it, drops and connects again; `socket.dropped` and then `socket.connected` with a `down_seconds` are in
-the persona's log.
+Verify persona socket reconnect on the test VM when port 8000 restarts.
 
-Marked `testvm`: deselected by default, run only on the manager's word, one at a time. THIS TEST RESTARTS PORT 8000, so it runs only
-through `restart_guard.py`: lupin's own idle check, the deploy stamp and the container's two times are read, the test waits (every 10
-seconds, up to 600) until nobody else has a job in flight and no deploy is under way, restarts with `docker restart lupin-rest-test`
-at the first clear answer, and counts the run only if `judge_restart` says the one restart was its own. Otherwise it is reported as not
-run, with the guard's sentences (`pytest.skip( "not run: …" )`: row 219, point 5), never as passed. A run not run is run again once by the manager (row 216,
-ruling 2) and named in `BUILD.md`; it is not under `run_with_one_rerun`, since a rerun would issue a second restart. The readings and the start time of the restart are printed as one JSON line, with no credential in it.
-
-The kernel is the test account's (`run_test_account_kernel`): it signs in through the `lupin` section of `~/.lupin/config`. Port 7999 and its
-container are never read and never touched.
+Marked `testvm`, this test is deselected by default and runs one at a time. It restarts port 8000 through `restart_guard.py` after waiting for idle state and no active deploy. The run counts only when `judge_restart` confirms the restart was its own; otherwise it skips via `pytest.skip`. It verifies `socket.dropped` and `socket.connected` with `down_seconds` in the persona log, and prints guard readings as JSON without credentials. The test account kernel signs in via the `lupin` section of `~/.lupin/config` and never touches port 7999.
 """
 import json
 import time
@@ -46,11 +36,42 @@ def find_records( log_directory, kind ):
 
 
 def format_reading( taken ):
-    """Ensures: a taken reading as JSON-ready text: times as ISO 8601; no credential is among its fields."""
+    """
+    Convert a taken reading into a JSON-ready dictionary.
+
+    Requires:
+        - `taken` is a mapping containing no credential fields.
+
+    Ensures:
+        - Values with an `isoformat` method are formatted as ISO 8601 strings.
+        - All other values are preserved unchanged.
+        - No credential is among the returned fields.
+
+    Raises:
+        - nothing
+    """
     return { name: ( value.isoformat() if hasattr( value, "isoformat" ) else value ) for name, value in taken.items() }
 
 
 def test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_with_its_down_seconds( test_account_kernel ):
+    """
+    Verify that a persona socket drops and reconnects after a server restart.
+
+    Spawns a chief of staff persona and waits for a clear restart window. Restarts the port 8000 server, then checks the logged socket events and timing.
+
+    Requires:
+        - `test_account_kernel` fixture provides a running test environment.
+
+    Ensures:
+        - The persona logs connected, dropped, and reconnected socket events in order.
+        - The second connection records attempt 2 and a positive `down_seconds` value.
+        - The dropped event records a positive `held_seconds` value.
+        - The spawned persona is stopped in the `finally` block.
+
+    Raises:
+        - `pytest.skip.Exception` when the restart guard denies clearance or does not count the restart.
+        - `AssertionError` when the restart fails or socket events do not match expectations.
+    """
     run      = support.run_command_for_text
     row      = spawn_the_chief_of_staff()
     log_dir  = row[ "log_dir" ]

@@ -1,6 +1,7 @@
-"""The control API (Contract-1, 3, 6, 7, 8, 9, 10 and Name-1 of the control API contract spec and the canonical persona name spec), on the fakes.
+"""
+Tests for the control API contract and persona naming against fake services.
 
-Every test runs the application and the sessions on one event loop through an in-process transport; no network, no port.
+Every test runs the application and sessions on one event loop through an in-process transport with no network or port.
 """
 import asyncio
 import json
@@ -29,17 +30,60 @@ NEW_ROW       = dict( engine="agy", model="fable-5.1-high", project="uhw", sende
 
 
 class FakeReader:
+    """
+    Test double that supplies fixed admission settings via a configuration object.
+
+    Exposes an AdmissionSettings instance on the settings attribute of the object returned by get_current().
+    """
     def __init__( self, size_cap=14, batch_cap=5, skeleton_crew=False ):
-        class Configuration: pass
+        """
+        Attach a minimal configuration holding AdmissionSettings to the instance.
+
+        Ensures:
+            - self.configuration.settings is an AdmissionSettings instance using the given arguments and fixed defaults (30, 0.1, 1).
+
+        Raises:
+            - nothing
+        """
+        class Configuration:
+            """
+            Stub configuration class used in API tests.
+            """
+            pass
         self.configuration = Configuration()
         self.configuration.settings = AdmissionSettings( size_cap, 30, batch_cap, skeleton_crew, 0.1, 1 )
-    def get_current( self ): return self.configuration
+    def get_current( self ):
+        """
+        Return the current configuration.
+
+        Ensures:
+            - Returns `self.configuration`.
+
+        Raises:
+            - nothing
+        """
+        return self.configuration
 
 
 class Harness:
     """The services of the API, over a real registry, with the work after a reply recorded."""
 
     def __init__( self, tmp_path, state="ready", size_cap=14, can_fit=True, provision_seconds=0.0, fault=False ):
+        """
+        Initialize the test harness with a registry, kernel services, and application.
+
+        Requires:
+            - tmp_path is a writable directory path for storing registry.json.
+
+        Ensures:
+            - Recording lists and the session map start empty.
+            - self.registry points to registry.json inside tmp_path.
+            - self.services wires KernelServices to the harness callbacks and a FakeReader.
+            - self.application holds the application built from self.services.
+
+        Raises:
+            - nothing
+        """
         self.kernel_records, self.persona_records = [], []
         self.provisioned, self.dismissed, self.respun, self.delivered = [], [], [], []
         self.can_fit, self.provision_seconds, self.fault = can_fit, provision_seconds, fault
@@ -55,28 +99,119 @@ class Harness:
         self.application = build_application( self.services )
 
     def write_kernel( self, kind, data ):
+        """
+        Append a kernel record to `self.kernel_records`.
+
+        Requires:
+            - `kind` is in `LOG_CATALOGUE`.
+
+        Ensures:
+            - `(kind, data)` is appended to `self.kernel_records`.
+
+        Raises:
+            - AssertionError when `kind` is not in `LOG_CATALOGUE`.
+        """
         assert kind in LOG_CATALOGUE, kind
         self.kernel_records.append( ( kind, data ) )
 
     def write_persona( self, persona_id, kind, data ):
+        """
+        Record a persona log entry in memory for test inspection.
+
+        Requires:
+            - `kind` is present in the log catalogue.
+
+        Ensures:
+            - Appends `(persona_id, kind, data)` to `self.persona_records`.
+
+        Raises:
+            - AssertionError when `kind` is not in the log catalogue.
+        """
         assert kind in LOG_CATALOGUE, kind
         self.persona_records.append( ( persona_id, kind, data ) )
 
     def resolve_requests( self, body ):
+        """
+        Build a list of resolved request rows from the given request body.
+
+        Requires:
+            - body provides role, count, and an overrides mapping.
+
+        Ensures:
+            - Returns body.count dictionaries based on the default row template with body.role applied.
+            - Applies only the engine, model, and project keys from body.overrides.
+
+        Raises:
+            - RuntimeError when self.fault is truthy.
+        """
         if self.fault: raise RuntimeError( "boom" )
         return [ dict( role=body.role, **{ **NEW_ROW, **{ key: value for key, value in body.overrides.items() if key in ( "engine", "model", "project" ) } } )
                  for index in range( body.count ) ]
 
     async def provision( self, row, request ):
+        """
+        Simulate provisioning a persona after the configured delay.
+
+        Requires:
+            - row has a persona_id attribute.
+
+        Ensures:
+            - Awaits self.provision_seconds before updating state.
+            - Appends row.persona_id to self.provisioned.
+            - Updates the registry row to idle state with spawned status.
+
+        Raises:
+            - nothing
+        """
         await asyncio.sleep( self.provision_seconds )
         self.provisioned.append( row.persona_id )
         self.registry.update_row( row.persona_id, { "state": "idle", "spawn": { "status": "spawned" } } )
 
-    async def begin_dismissal( self, row ): self.dismissed.append( row.persona_id )
+    async def begin_dismissal( self, row ):
+        """
+        Record the persona ID from a dismissal row in the dismissed list.
 
-    async def begin_respin( self, row, trigger ): self.respun.append( ( row.persona_id, trigger ) )
+        Requires:
+            - row has a persona_id attribute
+
+        Ensures:
+            - row.persona_id is appended to self.dismissed
+
+        Raises:
+            - nothing
+        """
+        self.dismissed.append( row.persona_id )
+
+    async def begin_respin( self, row, trigger ):
+        """
+        Record a respin request for the given persona and trigger.
+
+        Requires:
+            - row exposes a persona_id attribute.
+
+        Ensures:
+            - (row.persona_id, trigger) is appended to self.respun.
+
+        Raises:
+            - nothing
+        """
+        self.respun.append( ( row.persona_id, trigger ) )
 
     async def deliver( self, row, message ):
+        """
+        Record a delivered message and forward it to the persona's active session.
+
+        Requires:
+            - row has a persona_id attribute.
+
+        Ensures:
+            - Appends (row.persona_id, message) to self.delivered.
+            - Returns 1 when no session exists for row.persona_id.
+            - Awaits session.deliver(message) and returns the inbox queue length when a session exists.
+
+        Raises:
+            - nothing
+        """
         self.delivered.append( ( row.persona_id, message ) )
         session = self.sessions.get( row.persona_id )
         if session is None: return 1
@@ -84,6 +219,15 @@ class Harness:
         return len( session.collab.inbox.queue )
 
     def describe_status( self ):
+        """
+        Return a fixed kernel status payload for API tests.
+
+        Ensures:
+            - returns a dictionary with fixed kernel, start, host, sockets, and jobs sections.
+
+        Raises:
+            - nothing
+        """
         return { "kernel": { "version": "0.0.1", "process_id": 4121, "started_at": "2026-12-01T12:00:00-05:00", "settings_sha256": "0" * 64,
                              "settings_changed_since_start": False, "invariants": [], "previous_run": { "stopped_at": "2026-12-01T11:00:00-05:00", "reason": "restart" } },
                  "start": { "reattached": 12, "resume_pending": 2, "crash_looping": [], "upgrade_pending": [], "schema_migrated_from": None },
@@ -92,31 +236,122 @@ class Harness:
                  "sockets": { "connected": 14, "total": 14 }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ] }
 
     def add_row( self, persona_id, role="implementer", **changes ):
+        """
+        Insert a persona row into the registry and flush it.
+
+        Populates the remaining PersonaRow fields with default values and applies overrides from changes.
+
+        Ensures:
+            - The new PersonaRow is stored under persona_id in self.registry.rows.
+            - The registry is flushed and the created PersonaRow is returned.
+
+        Raises:
+            - nothing
+        """
         row = PersonaRow( persona_id, role, "agy", "fable-5.1-high", "uhw", "agy.cli@uhw.deepily.ai", "/w", **changes )
         self.registry.rows[ persona_id ] = row
         self.registry.flush()
         return row
 
     def client( self, headers=None, peer=None ):
+        """
+        Return an async HTTP client bound to the test ASGI application.
+
+        Uses `http://kernel` as the base URL and suppresses unhandled application exceptions in the transport. Defaults to the operator headers when `headers` is omitted or falsy.
+
+        Ensures:
+            - returns an `httpx.AsyncClient` backed by `httpx.ASGITransport` for `self.application`
+            - passes `peer` as the transport client address
+
+        Raises:
+            - nothing
+        """
         return httpx.AsyncClient( transport=httpx.ASGITransport( app=self.application, raise_app_exceptions=False, client=peer ), base_url="http://kernel", headers=headers or OPERATOR )
 
     async def finish( self ):
+        """
+        Wait for all background service tasks to complete.
+
+        Ensures:
+            - All tasks in `self.services.tasks` have completed.
+            - Exceptions raised by those tasks are suppressed.
+
+        Raises:
+            - nothing
+        """
         if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
 
 
-def run( coroutine ): return asyncio.run( coroutine )
+def run( coroutine ):
+    """
+    Execute a coroutine to completion in a new asyncio event loop.
+
+    Requires:
+        - coroutine is an awaitable coroutine object.
+        - No asyncio event loop is currently running in the calling thread.
+
+    Ensures:
+        - Returns the result produced by the coroutine.
+
+    Raises:
+        - RuntimeError when called from a thread with a running event loop.
+        - Exception propagated from the coroutine if it fails.
+    """
+    return asyncio.run( coroutine )
 
 
 # ---------------------------------------------------------------- Contract-1: one body shape
 
 def test_contract_1_every_route_driven_into_each_refusal_it_can_make_has_one_body_shape( tmp_path ):
+    """
+    Verify every catalogue refusal returns one error envelope and logs refusal records.
+
+    Drives API routes into every code in the error catalogue using a temporary harness. Checks HTTP status, retryable flags, message formatting, version details, and kernel audit events.
+
+    Requires:
+        - `tmp_path` is a writable directory provided by pytest.
+
+    Ensures:
+        - Every code in the error catalogue is triggered and returns the error envelope shape.
+        - Refusal and version-refusal events are recorded on the kernel harness.
+
+    Raises:
+        - AssertionError when any response body, status code, or kernel record mismatches.
+    """
     async def go():
+        """
+        Exercise each API error code and verify its response envelope.
+
+        Ensures:
+            - Returns `(seen, harness)` mapping each tested error code to its error payload.
+            - Finishes both the main harness and the temporary idempotency harness before returning.
+
+        Raises:
+            - AssertionError when any response status, error envelope, or catalogue entry mismatches.
+        """
         harness, seen = Harness( tmp_path, size_cap=2 ), {}
         harness.add_row( "aaaaaaaa", role="manager" )
         harness.add_row( "bbbbbbbb", manager_id="aaaaaaaa" )
         harness.add_row( "cccccccc", state="closed", closed_at=5.0 )
         harness.add_row( "dddddddd", state="dismissing" )
         async def expect( code, status, method, path, headers=None, on=None, peer=None, **kwargs ):
+            """
+            Send a request and assert that it returns the expected error payload.
+
+            Uses `on` when provided and otherwise falls back to the enclosing `harness`.
+            Skips the catalogue and trailing-period checks for `admission_refused`.
+
+            Requires:
+                - `code` is a key in the error catalogue or equals `admission_refused`.
+
+            Ensures:
+                - The response status matches `status`.
+                - The JSON body contains only an `error` object with `code`, `message`, `retryable`, and `detail`.
+                - The error payload is stored in `seen` under `code` and returned.
+
+            Raises:
+                - AssertionError when the status, envelope shape, catalogue entry, or message format fails.
+            """
             async with ( on or harness ).client( headers, peer ) as client:
                 response = await client.request( method, path, **kwargs )
             assert response.status_code == status, ( code, response.status_code, response.text )
@@ -165,7 +400,30 @@ def test_contract_1_every_route_driven_into_each_refusal_it_can_make_has_one_bod
 
 
 def test_contract_1_a_refused_body_is_one_shape_whatever_the_route_and_the_state_conflict_comes_from_the_idempotency_key( tmp_path ):
+    """
+    Verify that reusing an idempotency key with a different body returns a 409 conflict.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - The first request to `/personas` returns HTTP 202.
+        - The second request with the same idempotency key and a different body returns HTTP 409 with error code `state_conflict`.
+        - The harness registry contains exactly one row.
+
+    Raises:
+        - AssertionError when any status code, error code, or registry row count assertion fails.
+    """
     async def go():
+        """
+        Post two persona requests with the same idempotency key and different payloads.
+
+        Ensures:
+            - returns a tuple of the first response, second response, and finished harness.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         async with harness.client() as client:
             first  = await client.post( "/personas", json={ "role": "implementer", "overrides": { "model": "a" } }, headers={ **OPERATOR, "Idempotency-Key": "k1" } )
@@ -180,6 +438,20 @@ def test_contract_1_a_refused_body_is_one_shape_whatever_the_route_and_the_state
 # ---------------------------------------------------------------- Contract-3: the contract file
 
 def test_contract_3_the_committed_contract_file_against_the_generated_one( tmp_path ):
+    """
+    Verify the generated OpenAPI schema keeps all committed contract items.
+
+    Requires:
+        - `tmp_path` is a writable directory for the test harness.
+        - `CONTRACT_FILE` exists and contains valid JSON.
+
+    Ensures:
+        - No items from the committed contract are missing from the generated schema.
+        - The generated schema includes `POST /personas` and `PersonaRow.reported_model`.
+
+    Raises:
+        - AssertionError when any committed contract item is removed or required items are missing.
+    """
     harness   = Harness( tmp_path )
     generated = harness.application.openapi()
     committed = json.loads( CONTRACT_FILE.read_text() )
@@ -188,6 +460,22 @@ def test_contract_3_the_committed_contract_file_against_the_generated_one( tmp_p
 
 
 def test_contract_3_a_removed_path_field_or_status_fails_unless_the_number_rose( tmp_path ):
+    """
+    Verify that removed contract paths and schema fields are detected while additions pass.
+
+    Deletes a path and a schema property from a copy of the committed contract, then checks both directions of `find_removed_contract_items`.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for `Harness`.
+        - `CONTRACT_FILE` exists and contains valid JSON with the expected path and schema property.
+
+    Ensures:
+        - Removing a path or schema property reports both items in `find_removed_contract_items`.
+        - Adding the same items back reports an empty list.
+
+    Raises:
+        - `AssertionError` when removed items are missed or additions are flagged.
+    """
     harness   = Harness( tmp_path )
     committed = json.loads( CONTRACT_FILE.read_text() )
     mutated   = json.loads( json.dumps( committed ) )
@@ -199,11 +487,46 @@ def test_contract_3_a_removed_path_field_or_status_fails_unless_the_number_rose(
 
 
 def test_contract_3_the_committed_file_is_for_the_number_the_kernel_speaks():
+    """
+    Verify the committed contract file exists and matches the kernel API version.
+
+    Ensures:
+        - The contract file name matches the expected pattern for the current API version.
+        - The contract file exists on disk.
+
+    Raises:
+        - AssertionError when the contract file is missing or has an unexpected name.
+    """
     assert CONTRACT_FILE.name == f"control-api.contract-{API_VERSION}.json" and CONTRACT_FILE.exists()
 
 
 def test_contract_3_a_declared_contract_outside_the_range_is_426_and_a_missing_header_is_taken( tmp_path ):
+    """
+    Verify API version negotiation for missing and out-of-range client headers.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - A request without a Lupin-Client header returns HTTP 200 and the lupin-kernel-api version range header.
+        - A request declaring an API version outside the supported range returns HTTP 426 with version details.
+
+    Raises:
+        - AssertionError when either response status, header, or error detail does not match.
+    """
     async def go():
+        """
+        Fetch `/personas` with no headers and with an older `Lupin-Client` header.
+
+        Requires:
+            - `tmp_path` is bound in the enclosing test scope.
+
+        Ensures:
+            - returns a tuple of responses for the bare request and the `console/9 api=7` request.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         async with harness.client( {} ) as client:
             bare = await client.get( "/personas" )
@@ -218,7 +541,33 @@ def test_contract_3_a_declared_contract_outside_the_range_is_426_and_a_missing_h
 # ---------------------------------------------------------------- spawn, read, dismiss, respin
 
 def test_a_spawn_answers_202_with_provisioning_rows_and_the_work_after_the_reply_runs_after_it( tmp_path ):
+    """
+    Verify POST /personas returns 202 before provisioning finishes.
+
+    Requires:
+        - tmp_path is a writable directory provided by pytest.
+
+    Ensures:
+        - POST /personas replies with HTTP 202 in under 0.25 seconds.
+        - Returned rows report provisioning state, 8-hex persona IDs, and the model override.
+        - Waiting for idle observes idle state and spawned status.
+        - Both personas finish provisioning and emit a fleet.admitted record for actor cli.
+
+    Raises:
+        - AssertionError when any response, timing, provisioning, or kernel record check fails.
+    """
     async def go():
+        """
+        Post two personas, verify asynchronous provisioning, and wait for idle state.
+
+        Creates a harness with a 0.3s provisioning delay and posts two implementer personas. Asserts the 202 reply returns before provisioning finishes and the first persona reaches idle.
+
+        Ensures:
+            - returns the finished harness and the two persona rows from the POST response
+
+        Raises:
+            - AssertionError when the status, timing, persona fields, or idle check fails
+        """
         harness = Harness( tmp_path, provision_seconds=0.3 )
         async with harness.client() as client:
             started  = time.monotonic()
@@ -238,7 +587,34 @@ def test_a_spawn_answers_202_with_provisioning_rows_and_the_work_after_the_reply
 
 
 def test_contract_8_a_slow_provisioning_does_not_hold_the_reply_and_a_repeated_key_returns_the_first_reply_and_no_second_row( tmp_path ):
+    """
+    Verify slow provisioning returns immediately and repeated keys stay idempotent.
+
+    Sends two identical persona requests with a 2.5-second provisioning delay and cancels background tasks afterward.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - Both requests to `/personas` return HTTP 202 with identical JSON bodies in under two seconds.
+        - The registry holds one row and the kernel records one `fleet.admitted` event.
+
+    Raises:
+        - AssertionError when timing, status, payload, or record-count assertions fail.
+    """
     async def go():
+        """
+        Send two identical persona requests with a shared idempotency key.
+
+        Uses a test harness with a 2.5 second provisioning delay. Cancels all
+        background service tasks and finishes the harness before returning.
+
+        Ensures:
+            - Returns the first response, the repeat response, elapsed seconds, and the harness.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path, provision_seconds=2.5 )
         async with harness.client() as client:
             headers = { **OPERATOR, "Idempotency-Key": "once" }
@@ -255,7 +631,35 @@ def test_contract_8_a_slow_provisioning_does_not_hold_the_reply_and_a_repeated_k
 
 
 def test_a_long_idempotency_key_is_malformed_and_a_stale_one_is_forgotten( tmp_path ):
+    """
+    Verify overlong idempotency keys fail with 400 and expired keys are not replayed.
+
+    Sends a 129-character key to /personas and checks for a malformed_request error.
+    Expires the cached entry for a valid key, repeats the request, and checks that a second persona row is created.
+
+    Requires:
+        - tmp_path is a writable temporary directory for the test harness.
+
+    Ensures:
+        - The 129-character key yields HTTP 400 with error code malformed_request.
+        - Both requests with the expired key yield HTTP 202 and produce two registry rows.
+
+    Raises:
+        - AssertionError when a response status, error code, or registry row count does not match.
+    """
     async def go():
+        """
+        Exercise oversized and expired idempotency keys against the personas endpoint.
+
+        Sends an oversized key, records a valid key, expires all cached idempotency entries, and replays the valid key.
+
+        Ensures:
+            - Returns the three responses and the finished harness as a four-tuple.
+            - All cached idempotency entries have their expiry timestamp set to zero before the replay.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         async with harness.client() as client:
             long = await client.post( "/personas", json={ "role": "implementer" }, headers={ **OPERATOR, "Idempotency-Key": "k" * 129 } )
@@ -270,7 +674,40 @@ def test_a_long_idempotency_key_is_malformed_and_a_stale_one_is_forgotten( tmp_p
 
 
 def test_the_list_filters_by_manager_and_subtree_and_a_row_waits_for_a_state( tmp_path ):
+    """
+    Verify persona list filtering and state-wait timeout handling.
+
+    Requires:
+        - tmp_path is a writable directory for the test harness.
+
+    Ensures:
+        - Unfiltered list requests return all three personas in the hierarchy.
+        - Filtering by manager_id returns direct reports, and subtree includes descendants.
+        - Waiting for an unreached state returns the current row after the timeout.
+        - A timeout value of 61 seconds fails with HTTP 422 on the timeout field.
+
+    Raises:
+        - nothing
+    """
     async def go():
+        """
+        Query persona hierarchy and wait_for endpoints against a three-persona harness.
+
+        Seeds a three-level management chain under tmp_path and issues five HTTP requests.
+        Measures elapsed monotonic time for the 0.3-second wait_for request.
+
+        Requires:
+            - tmp_path is a writable directory from the enclosing test scope.
+
+        Ensures:
+            - Returns a 6-tuple of (everyone, direct, deep, held, waited, bad).
+            - everyone, direct, and deep are the rows lists from /personas responses.
+            - held and bad are raw HTTP responses from /personas/cccccccc.
+            - waited is the elapsed monotonic time in seconds for the held request.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", role="chief_of_staff" )
         harness.add_row( "bbbbbbbb", role="manager", manager_id="aaaaaaaa" )
@@ -292,7 +729,32 @@ def test_the_list_filters_by_manager_and_subtree_and_a_row_waits_for_a_state( tm
 
 
 def test_pressure_6_a_row_never_measured_reads_unknown_with_a_null_ratio_and_a_measured_row_reads_as_written( tmp_path ):
+    """
+    Verify pressure reads as unknown when unmeasured and as written when measured.
+
+    Checks both the list endpoint and the single-persona endpoint for an unmeasured row.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Unmeasured rows return status unknown with null ratio and measured_at.
+        - Measured rows return the stored ratio, status, and measured_at values.
+
+    Raises:
+        - AssertionError when any returned pressure payload differs from the expected dict.
+    """
     async def go():
+        """
+        Fetch persona list and single persona detail from a seeded test harness.
+
+        Ensures:
+            - Seeds two idle personas: one without pressure and one with pressure metrics.
+            - Returns a tuple of the `/personas` rows list and the `/personas/aaaaaaaa` JSON payload.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", state="idle" )
         harness.add_row( "bbbbbbbb", state="idle", pressure={ "ratio": 0.5, "status": "ok", "measured_at": 1.0 } )
@@ -306,7 +768,35 @@ def test_pressure_6_a_row_never_measured_reads_unknown_with_a_null_ratio_and_a_m
 
 
 def test_dismiss_answers_202_with_a_dismissing_row_and_the_work_runs_after_it( tmp_path ):
+    """
+    Verify persona dismissal returns 202, marks the row dismissing, and runs dismissal work.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - The first delete request returns HTTP 202 with state `dismissing` and dismiss status `requested`.
+        - A repeated delete request on the dismissing persona still returns HTTP 202.
+        - The harness records the persona as dismissed after finishing background work.
+
+    Raises:
+        - AssertionError when any response status, payload field, or recorded dismissal mismatches.
+    """
     async def go():
+        """
+        Send two DELETE requests for an idle persona and return both responses and the harness.
+
+        Requires:
+            - tmp_path is a valid temporary directory from the enclosing test.
+
+        Ensures:
+            - Adds an idle persona with ID "bbbbbbbb" to a new Harness.
+            - Sends two DELETE /personas/bbbbbbbb requests and finishes the harness.
+            - Returns (response, again, harness).
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "bbbbbbbb", state="idle" )
         async with harness.client() as client:
@@ -320,7 +810,33 @@ def test_dismiss_answers_202_with_a_dismissing_row_and_the_work_runs_after_it( t
 
 
 def test_respin_takes_each_trigger_and_refuses_another_and_answers_202_with_a_respinning_row( tmp_path ):
+    """
+    Verify respin accepts valid triggers and rejects invalid or conflicting ones.
+
+    Requires:
+        - tmp_path is a writable temporary directory for the test harness.
+
+    Ensures:
+        - Each of the five valid triggers returns HTTP 202 with state set to respinning.
+        - All five triggers are recorded on the harness in request order.
+        - An unknown trigger returns HTTP 422 naming the trigger field in the error detail.
+        - A repeat respin request with an empty body returns HTTP 409.
+
+    Raises:
+        - AssertionError when any response status, payload, or recorded trigger differs from expected.
+    """
     async def go():
+        """
+        Post valid, invalid, and default respin trigger payloads to the API.
+
+        Ensures:
+            - Seeds one idle persona row for each of the five valid triggers.
+            - Sends one respin request per valid trigger, one with an invalid trigger, and one with an empty body.
+            - Shuts down the harness before returning `(replies, bad, default, harness, triggers)`.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         triggers = ( "operator", "persona", "pressure", "memory", "upgrade" )
         for index, trigger in enumerate( triggers ):
@@ -340,7 +856,37 @@ def test_respin_takes_each_trigger_and_refuses_another_and_answers_202_with_a_re
 # ---------------------------------------------------------------- Contract-7: reads that wait for nothing
 
 def test_contract_7_health_answers_while_the_registry_lock_is_held_and_status_shows_the_start( tmp_path ):
+    """
+    Verify /health and persona reads bypass the registry lock and /status reports state.
+
+    Holds the registry lock while requesting /health and a persona row, then checks
+    the /status payload and persona field coverage.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - /health and /personas/aaaaaaaa respond within two seconds while the registry lock is held.
+        - /health returns the expected readiness, version, process, and start fields.
+        - /status returns the kernel, start, host, fleet, sockets, and jobs sections.
+        - /personas/aaaaaaaa includes every required persona row field.
+
+    Raises:
+        - AssertionError when any response payload or field check fails.
+    """
     async def go():
+        """
+        Fetch health, persona, and status responses across a registry lock hold.
+
+        Seeds a test harness with one idle and one busy persona.
+        Requests `/health` and `/personas/aaaaaaaa` with a two-second timeout while holding the registry lock, then requests `/status`.
+
+        Ensures:
+            - returns a three-tuple of HTTP responses for `/health`, `/personas/aaaaaaaa`, and `/status`
+
+        Raises:
+            - asyncio.TimeoutError when `/health` or `/personas/aaaaaaaa` does not respond within two seconds
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", state="idle" )
         harness.add_row( "bbbbbbbb", state="busy" )
@@ -365,7 +911,25 @@ def test_contract_7_health_answers_while_the_registry_lock_is_held_and_status_sh
 
 
 def test_status_is_the_operators_page( tmp_path ):
+    """
+    Verify that a persona request to /status is refused as operator-only.
+
+    Ensures:
+        - A persona request to /status returns HTTP 403 with error code operator_only.
+
+    Raises:
+        - AssertionError when the status code is not 403 or the error code differs.
+    """
     async def go():
+        """
+        Send a GET request to `/status` using a seeded test harness.
+
+        Ensures:
+            - Returns the HTTP response from `/status` for the seeded `aaaaaaaa` row.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa" )
         async with harness.client( PERSONA( "aaaaaaaa" ) ) as client: return await client.get( "/status" )
@@ -374,7 +938,31 @@ def test_status_is_the_operators_page( tmp_path ):
 
 
 def test_the_kernel_states_answer_as_the_contract_says( tmp_path ):
+    """
+    Verify HTTP responses for the starting and stopping kernel states.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Starting state serves /health with 200 and rejects /personas with 503.
+        - Stopping state serves /personas reads with 200 and rejects persona creation with 503.
+
+    Raises:
+        - AssertionError when any response status, header, or error code mismatches.
+    """
     async def go():
+        """
+        Exercise health and persona endpoints during starting and stopping states.
+
+        Ensures:
+            - returns a 4-tuple of responses: starting health, starting list, stopping list, and stopping spawn
+            - queries /health and /personas while the harness state is "starting"
+            - queries /personas and posts an implementer persona while the harness state is "stopping"
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path, state="starting" )
         harness.add_row( "aaaaaaaa" )
         async with harness.client( {} ) as client:
@@ -393,7 +981,31 @@ def test_the_kernel_states_answer_as_the_contract_says( tmp_path ):
 # ---------------------------------------------------------------- Contract-9: settings
 
 def test_contract_9_patch_of_each_setting_an_unknown_key_and_a_persona_patching_a_sibling( tmp_path ):
+    """
+    Verify persona patch requests handle settings, validation, permissions, and audits.
+
+    Ensures:
+        - Each valid setting update returns HTTP 200, and a null value clears the override.
+        - Unknown fields, invalid values, and missing managers return HTTP 422 with error details.
+        - Topics longer than 64 characters are truncated to 64 characters.
+        - Personas can patch their own topic, while sibling and operator-only patches return HTTP 403.
+        - Setting and reassignment audit records capture the expected keys, values, and actors.
+
+    Raises:
+        - AssertionError when any response status, payload, or audit record mismatches expectations.
+    """
     async def go():
+        """
+        Exercise persona update requests for settings, topic, and manager changes.
+
+        Creates a manager and subordinate persona in a test harness, then sends valid and invalid update requests.
+
+        Ensures:
+            - Returns the harness, tested setting values, and nine HTTP responses for subsequent assertions.
+
+        Raises:
+            - AssertionError when any valid setting update fails to return HTTP 200 with the expected value.
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", role="manager" )
         harness.add_row( "bbbbbbbb", manager_id="aaaaaaaa" )
@@ -428,7 +1040,32 @@ def test_contract_9_patch_of_each_setting_an_unknown_key_and_a_persona_patching_
 
 
 def test_the_patch_body_must_be_an_object( tmp_path ):
+    """
+    Verify that PATCH /personas rejects non-object and invalid JSON bodies.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - Both a JSON array body and invalid JSON bytes return HTTP 400.
+        - The array body response reports the error code malformed_request.
+
+    Raises:
+        - AssertionError when either response does not match the expected status or error code.
+    """
     async def go():
+        """
+        Send two PATCH requests with invalid JSON payloads to a seeded persona.
+
+        Seeds persona "bbbbbbbb" in a test harness, then sends a JSON list body
+        and an operator-authenticated request with invalid JSON bytes.
+
+        Ensures:
+            - Returns a tuple containing both HTTP responses in request order.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "bbbbbbbb" )
         async with harness.client() as client:
@@ -440,7 +1077,32 @@ def test_the_patch_body_must_be_an_object( tmp_path ):
 # ---------------------------------------------------------------- Contract-10: send
 
 def test_contract_10_a_send_to_each_row_of_the_table_says_where_it_went_and_loses_nothing( tmp_path ):
+    """
+    Verify message posting dispositions, error codes, and delivery across persona states.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Accepted sends return the expected disposition for idle, busy, hibernated, crash-looping, and full-capacity states.
+        - Rejected sends return 409 for closed personas, 422 for bad channels or unknown fields, 400 for empty payloads, and 403 for persona callers.
+        - Every accepted message is delivered under its returned message ID with the expected channel and queued position.
+
+    Raises:
+        - AssertionError when any response status, disposition, error payload, or delivery check fails.
+    """
     async def go():
+        """
+        Exercise persona message posting across states and invalid payloads.
+
+        Seeds five personas in distinct lifecycle states and posts message requests to them. Covers normal delivery, capacity deferral, closed targets, bad channels, missing text, unknown fields, and persona headers.
+
+        Ensures:
+            - returns the harness, a dict of responses by persona name, and six individual responses.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "run00000", state="idle", process_id=10 )
         harness.add_row( "que00000", state="busy", process_id=11 )
@@ -472,7 +1134,30 @@ def test_contract_10_a_send_to_each_row_of_the_table_says_where_it_went_and_lose
 
 
 def test_contract_10_urgent_on_a_persona_that_is_not_busy_is_an_ordinary_send( tmp_path ):
+    """
+    Verify that urgent messages clear the urgent flag for idle personas.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test harness.
+
+    Ensures:
+        - An urgent post to an idle persona is delivered with `urgent` set to `False`.
+        - An urgent post to a busy persona is delivered with `urgent` set to `True`.
+
+    Raises:
+        - AssertionError when the delivered urgency flags do not match `[False, True]`.
+    """
     async def go():
+        """
+        Send urgent messages to an idle and a busy persona and return the harness.
+
+        Ensures:
+            - Returns a `Harness` with idle persona `run00000` and busy persona `que00000`.
+            - Both personas receive an urgent message with text `"now"`.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "run00000", state="idle", process_id=10 )
         harness.add_row( "que00000", state="busy", process_id=11 )
@@ -487,7 +1172,34 @@ def test_contract_10_urgent_on_a_persona_that_is_not_busy_is_an_ordinary_send( t
 # ---------------------------------------------------------------- Contract-6: interrupt
 
 def test_contract_6_an_interrupt_with_the_default_hold_on_a_busy_engine( tmp_path ):
+    """
+    Verify interrupting a busy engine applies a default hold and lifts it on human input.
+
+    Ensures:
+        - Interrupting a busy session returns 200 with interrupting state and logs a 900-second operator hold.
+        - The registry row records an operator hold covering all callers for up to 900 seconds.
+        - Posting a subsequent message lifts the hold and delivers the interruption notice with the new text.
+        - Interrupting an idle session returns false for the interrupted flag.
+
+    Raises:
+        - AssertionError when any assertion fails.
+    """
     async def go():
+        """
+        Exercise interrupt, respawn, and message delivery on a live persona session.
+
+        Starts a session holding an open tool call, posts an interrupt, waits for
+        respawn, sends a follow-up message, and posts a second interrupt. Stops the
+        session before returning captured responses, logs, and hold states.
+
+        Ensures:
+            - Returns the interrupt and message responses, initial and final hold
+              states, interrupt log entries, and second stdin message content.
+            - Stops the session before returning.
+
+        Raises:
+            - nothing
+        """
         engine  = SessionHarness( tmp_path )
         session = engine.session
         harness = Harness( tmp_path )
@@ -521,7 +1233,28 @@ def test_contract_6_an_interrupt_with_the_default_hold_on_a_busy_engine( tmp_pat
 
 
 def test_contract_6_interrupting_without_a_hold_and_interrupting_what_is_not_busy( tmp_path ):
+    """
+    Verify interrupt handling for non-busy personas, zero holds, and invalid requests.
+
+    Ensures:
+        - Idle and dismissing personas return interrupted as False without creating a hold.
+        - Closed personas return HTTP 409 with error code persona_closed.
+        - Negative hold_seconds and out-of-range wait parameters return HTTP 422.
+        - Persona-authenticated callers receive HTTP 403.
+
+    Raises:
+        - AssertionError when any response status, payload, or hold state fails verification.
+    """
     async def go():
+        """
+        Seed three personas and issue six interrupt requests across states and parameters.
+
+        Ensures:
+            - returns the harness and the six interrupt responses in request order
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "idle0000", state="idle", process_id=10 )
         harness.add_row( "gone0000", state="closed", closed_at=3.0 )
@@ -545,7 +1278,30 @@ def test_contract_6_interrupting_without_a_hold_and_interrupting_what_is_not_bus
 # ---------------------------------------------------------------- Name-1
 
 def test_name_1_a_voice_persona_not_in_key_form_is_refused_with_422_before_anything_changes( tmp_path ):
+    """
+    Verify POST /personas rejects non-key-form voice names with 422 and no side effects.
+
+    Tests both top-level voice_persona and overrides.voice_preference entries, including the * wildcard.
+
+    Ensures:
+        - Non-key-form values return 422 with an invalid_value error and field detail.
+        - Valid key-form values and the * wildcard return 202.
+        - Refused requests add no registry rows and no fleet.admitted kernel records.
+
+    Raises:
+        - AssertionError when any response status, error payload, or state check fails.
+    """
     async def go():
+        """
+        Post four persona voice payloads to /personas and shut down the test harness.
+
+        Ensures:
+            - Returns a tuple of the finished harness and the four HTTP responses.
+            - Stops the harness before returning.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         async with harness.client() as client:
             refused  = await client.post( "/personas", json={ "role": "implementer", "voice_persona": "Mr. Radio" } )
@@ -565,6 +1321,15 @@ def test_name_1_a_voice_persona_not_in_key_form_is_refused_with_422_before_anyth
 
 
 def test_name_1_the_package_holds_no_unicodedata_import():
+    """
+    Verify that no Python file in the package imports unicodedata.
+
+    Ensures:
+        - No Python file under the package root contains an import or from statement for unicodedata.
+
+    Raises:
+        - AssertionError when any Python file under the package root matches a unicodedata import.
+    """
     package = Path( __file__ ).parent.parent
     pattern = re.compile( r"^\s*(import|from)\s+unicodedata\b", re.MULTILINE )
     assert [ path.name for path in package.rglob( "*.py" ) if pattern.search( path.read_text( encoding="utf-8" ) ) ] == []
@@ -573,7 +1338,33 @@ def test_name_1_the_package_holds_no_unicodedata_import():
 # ---------------------------------------------------------------- the callers and the overrides
 
 def test_an_override_the_template_does_not_admit_is_refused_by_name_before_admission( tmp_path ):
+    """
+    Verify persona creation rejects invalid overrides and payloads before admission.
+
+    Requires:
+        - tmp_path is a writable temporary directory for the test harness.
+
+    Ensures:
+        - An unknown override returns HTTP 422 with an unknown_field error naming the field.
+        - A zero count returns HTTP 422 referencing the count field.
+        - An extra top-level field returns an unknown_field error.
+        - A missing role returns HTTP 400.
+        - No rows are written to the harness registry.
+
+    Raises:
+        - AssertionError when any response status, error payload, or registry state mismatches.
+    """
     async def go():
+        """
+        Post four invalid persona payloads to the API and return the harness and responses.
+
+        Ensures:
+            - Returns a tuple of the harness and the four HTTP responses in request order.
+            - Sends payloads with an unknown override, zero count, extra field, and missing role.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         async with harness.client() as client:
             unknown = await client.post( "/personas", json={ "role": "implementer", "overrides": { "colour": "red" } } )
@@ -588,7 +1379,29 @@ def test_an_override_the_template_does_not_admit_is_refused_by_name_before_admis
 
 
 def test_a_persona_the_scope_witnesses_is_a_persona_whatever_it_claims( tmp_path ):
+    """
+    Verify a persona row resolves as asserted on /whoami and returns 200 on /personas.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - GET /whoami returns kind "persona", name "bbbbbbbb", and identity "asserted".
+        - GET /personas returns HTTP 200 for the persona client.
+
+    Raises:
+        - AssertionError when the /whoami payload or /personas status code does not match.
+    """
     async def go():
+        """
+        Query `/whoami` and `/personas` using a harness seeded with persona `bbbbbbbb`.
+
+        Ensures:
+            - Returns a tuple of the `/whoami` JSON payload and the `/personas` status code.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "bbbbbbbb" )
         async with harness.client( PERSONA( "bbbbbbbb" ) ) as client:
@@ -598,6 +1411,21 @@ def test_a_persona_the_scope_witnesses_is_a_persona_whatever_it_claims( tmp_path
 
 
 def test_the_idempotency_store_keeps_only_what_the_setting_says( tmp_path ):
+    """
+    Verify idempotency reply expiry, lookup, and payload mismatch handling.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Stored reply expiry matches `idempotency_minutes` within a five-second window.
+        - Matching key, route, and payload return the stored status and body.
+        - A `None` key returns `None`.
+        - A mismatched payload for an existing key raises `KernelError`.
+
+    Raises:
+        - nothing
+    """
     harness = Harness( tmp_path )
     harness.services.idempotency_minutes = 1
     api_module.keep_idempotent_reply( harness.services, "k", "POST /personas", { "a": 1 }, 202, { "rows": [] } )
@@ -608,7 +1436,35 @@ def test_the_idempotency_store_keeps_only_what_the_setting_says( tmp_path ):
 
 
 def test_a_manager_cannot_be_the_persona_or_in_its_subtree_and_only_the_chief_of_staff_has_none( tmp_path ):
+    """
+    Verify manager assignment rejects cycles and null managers for non-chief personas.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test harness.
+
+    Ensures:
+        - Direct and deep subtree manager assignments return HTTP 422 on the `manager_id` field.
+        - Clearing `manager_id` returns HTTP 422 for non-chief personas and HTTP 200 for the chief of staff.
+        - Rejected updates leave existing `manager_id` values unchanged in the registry.
+
+    Raises:
+        - AssertionError when any response status, error field, or stored `manager_id` fails validation.
+    """
     async def go():
+        """
+        Run manager-reassignment PATCH requests against a three-persona chain.
+
+        Seeds a chief of staff, a manager, and a report, then patches manager links for direct cycle, deep cycle, and cleared-manager cases.
+
+        Requires:
+            - `tmp_path` is bound in the enclosing test scope.
+
+        Ensures:
+            - Returns `(harness, direct, deep, nobody, chief)` with the seeded harness and four responses.
+
+        Raises:
+            - nothing
+        """
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", role="chief_of_staff" )
         harness.add_row( "bbbbbbbb", role="manager", manager_id="aaaaaaaa" )
@@ -626,7 +1482,33 @@ def test_a_manager_cannot_be_the_persona_or_in_its_subtree_and_only_the_chief_of
 
 
 def test_an_open_call_shows_on_the_row_with_its_age_and_in_the_interrupt_reply( tmp_path ):
+    """
+    Verify open call metadata appears in persona responses and interrupt replies.
+
+    Delivers a hold-tool message so a session holds an open tool call while busy. Checks that persona detail, list, and interrupt endpoints report the call ID, tool name, and non-negative age.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test harnesses.
+
+    Ensures:
+        - Persona detail, list, and interrupt responses include the active open call metadata.
+
+    Raises:
+        - AssertionError when any endpoint omits the open call or reports unexpected fields.
+    """
     async def go():
+        """
+        Run a busy session, query persona endpoints, and interrupt it.
+
+        Starts a session with a held tool call and waits until its registry row is busy. Queries the persona detail, list, and interrupt endpoints before stopping the session.
+
+        Ensures:
+            - Returns a tuple of HTTP responses for show, list, and interrupt.
+            - Stops the session before returning.
+
+        Raises:
+            - nothing
+        """
         engine  = SessionHarness( tmp_path )
         session = engine.session
         harness = Harness( tmp_path )

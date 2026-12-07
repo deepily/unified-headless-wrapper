@@ -1,9 +1,7 @@
-"""The memory-kill test on a real engine (Capacity-6), as restated on 2026-12-02 (row 198) and again that day (row 206): the
-pure parts of its shape.
+"""
+Pure helpers for the memory-kill test on a real engine.
 
-No engine and no control group is touched here. The test on the test VM calls these to build the allocator's command,
-to read the kernel's record of the kill, to decide whether the negative control applies on the host, and to check that a cap
-leaves the engine room to start and the allocation no room to fit.
+No engine and no control group is touched here. The VM test uses these helpers to build the allocator command and check the kernel's kill records. They also decide whether the negative control applies on the host. Another helper checks that a cap leaves the engine room to start and leaves the allocation no room to fit.
 """
 
 MEBIBYTE = 1024 ** 2
@@ -22,13 +20,19 @@ for offset in range( 0, len( block ), 4096 ): block[ offset ] = 1
 
 def build_allocator_command( unit, scope_path, allocation_bytes=ALLOCATION_BYTES ):
     """
+    Build the systemd-run command that launches the memory allocator in a user scope.
+
     Requires:
-        - scope_path is the persona's scope under /sys/fs/cgroup, as the registry row's `cgroup_path` gives it
+        - `scope_path` is the persona's scope under `/sys/fs/cgroup`, matching the registry `cgroup_path`.
+        - `allocation_bytes` is positive.
+
     Ensures:
-        - returns the command that starts the allocator through the user's service manager, so that it may join the scope;
-          it sets no memory property of its own and names no slice
+        - Returns the command that starts the allocator through the user's service manager to join the scope.
+        - The command sets no memory property of its own and names no slice.
+
     Raises:
-        - ValueError for a scope path that is not under /sys/fs/cgroup, or an allocation that is not positive
+        - ValueError when `scope_path` is not under `/sys/fs/cgroup/`.
+        - ValueError when `allocation_bytes` is not positive.
     """
     if not scope_path.startswith( "/sys/fs/cgroup/" ): raise ValueError( f"not a control group path: {scope_path!r}" )
     if allocation_bytes <= 0: raise ValueError( f"the allocation must be positive, not {allocation_bytes}" )
@@ -38,18 +42,34 @@ def build_allocator_command( unit, scope_path, allocation_bytes=ALLOCATION_BYTES
 
 def is_kill_proved( allocator_exit_code, kill_records ):
     """
+    Check whether the allocator exit code and kill records prove a cgroup memory kill.
+
+    The test does not read the scope count because the scope disappears with its last process. The kernel writes a cgroup kill record only after observing that count rise.
+
     Requires:
-        - kill_records are the data of the `session.oom_killed` records the kernel wrote for the persona after the allocator began
+        - kill_records holds the data of session.oom_killed records written for the persona after the allocator started.
+
     Ensures:
-        - True when the allocator was killed (137) and the kernel recorded a kill whose killer is the scope's own cap
-        - the scope's count is not read by the test: the scope is gone with its last process, and the kernel writes that
-          record only when it has itself read the count rise
+        - Returns True when allocator_exit_code is 137 and a kill record has killer equal to "cgroup".
+
+    Raises:
+        - nothing
     """
     return allocator_exit_code == 137 and any( record.get( "killer" ) == "cgroup" for record in kill_records )
 
 
 def is_control_applicable( swap_total_bytes ):
-    """Ensures: True on a host with swap. Without swap a process over its cap is killed with or without the swap bound."""
+    """
+    Return whether the control case applies on this host.
+
+    Without swap, a process over its cap is killed with or without the swap bound.
+
+    Ensures:
+        - Returns True when swap_total_bytes is greater than zero.
+
+    Raises:
+        - nothing
+    """
     return swap_total_bytes > 0
 
 
@@ -61,9 +81,14 @@ def describe_control_not_applicable( swap_total_bytes ):
 
 def find_cap_fault( cap_bytes, engine_start_peak_bytes=ENGINE_START_PEAK_BYTES, allocation_bytes=ALLOCATION_BYTES ):
     """
+    Return a fault message if a memory cap is outside the valid test range.
+
     Ensures:
-        - returns None for a cap above the engine's start and below the allocation
-        - otherwise the sentence that says which side fails
+        - returns None when cap_bytes is above engine_start_peak_bytes and below allocation_bytes
+        - otherwise returns a message explaining which bound failed
+
+    Raises:
+        - nothing
     """
     if cap_bytes <= engine_start_peak_bytes:
         return f"a cap of {cap_bytes // MEBIBYTE} MiB leaves the engine no room to start: its start alone peaks at {engine_start_peak_bytes // MEBIBYTE} MiB"

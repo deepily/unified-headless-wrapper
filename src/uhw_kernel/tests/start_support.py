@@ -1,7 +1,7 @@
 """
-Support for the tests of the kernel's start: a copy of lupin's two settings files under a folder of the test's own, with the
-three Lupin settings pointed at a fake, and a home folder holding the credential files the start checks (decision 7: no test
-writes under lupin's checkout; lupin's real files are only read, to be copied).
+Support helpers for tests of the kernel's start.
+
+Copies Lupin's two settings files into a test-owned folder and points the three Lupin settings at a fake. Creates a home folder holding the credential files that startup checks expect. Tests never write under Lupin's checkout; real files are only read to be copied.
 """
 
 import dataclasses
@@ -48,11 +48,17 @@ def find_settings_not_yet_in_lupin( pairs ):
 
 def replace_setting( text, name, value ):
     """
+    Replace or remove a single setting line in a settings file's text.
+
     Requires:
-        - text is a settings file's text; name a setting written once on a line of its own
+        - text is a settings file's text
+        - name is a setting written once on its own line
 
     Ensures:
         - returns the text with that line's value replaced, or the line removed when value is None
+
+    Raises:
+        - nothing
     """
     pattern = re.compile( rf"^{re.escape( name )}[ \t]*=.*\n?", re.MULTILINE )
     if value is None: return pattern.sub( "", text )
@@ -79,21 +85,39 @@ def add_missing_settings( ini, splainer ):
 
 
 def read_real_settings():
-    """Ensures: returns ( the text of lupin's settings file, of its splainer file ), read only; fails when either is absent."""
+    """
+    Read the Lupin settings and splainer files from the checkout.
+
+    Requires:
+        - Both `lupin-app.ini` and `lupin-app-splainer.ini` exist under `src/conf` in the Lupin checkout.
+
+    Ensures:
+        - Returns a tuple of the settings file text and the splainer file text, decoded as UTF-8.
+        - Leaves both files unmodified.
+
+    Raises:
+        - FileNotFoundError when either file is absent.
+    """
     folder = Path( LUPIN_CHECKOUT ) / "src/conf"
     return ( folder / "lupin-app.ini" ).read_text( encoding="utf-8" ), ( folder / "lupin-app-splainer.ini" ).read_text( encoding="utf-8" )
 
 
 def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_ADDRESS ):
     """
+    Build a test Lupin root and home directory that passes startup checks.
+
     Requires:
-        - work is a temporary folder of the test; url is the fake Lupin's address
-        - edits maps a setting's name to its new value, or to None to remove it from every block of the copy
+        - work is a temporary folder for the test.
+        - url is the address of the fake Lupin server.
+        - edits maps setting names to new values, or None to remove them.
 
     Ensures:
-        - returns { "environment", "home", "root", "settings_path", "key_file", "owner_file" } for a start that passes every
-          check against the fake: both variables, the copied files, a home with `.lupin`, its service-login file and the key
-          file at the modes the credential check wants, and the owner file; the root holds both documents folders
+        - returns a dict with environment, home, root, settings_path, key_file, and owner_file.
+        - root contains copied settings files and both documents folders.
+        - home contains `.lupin` with service login, owner file, and key file at key_mode.
+
+    Raises:
+        - nothing
     """
     work, edits = Path( work ), edits or {}
     root, home  = work / "lupin", work / "home"
@@ -117,7 +141,16 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
 
 
 def build_check_arguments():
-    """Ensures: the keyword arguments that keep `run_start_checks` off the real `sudo` and the real singleton."""
+    """
+    Build keyword arguments that isolate `run_start_checks` from `sudo` and the singleton.
+
+    Ensures:
+        - returns a dict with a stub `run` returning code 1, `group_names` set to `["users"]`, and `reset_singleton` set to `True`
+        - keeps `run_start_checks` off the real `sudo` command and the real singleton
+
+    Raises:
+        - nothing
+    """
     return { "run": lambda *arguments, **keywords: types.SimpleNamespace( returncode=1 ), "group_names": [ "users" ], "reset_singleton": True }
 
 
@@ -142,13 +175,20 @@ def list_account_spellings( environment=None ):
 
 def redact_account( text, environment=None ):
     """
+    Replace every spelling of the test account in text with the redaction placeholder.
+
+    Matching ignores letter case because addresses are case-insensitive and servers may return them lowercased.
+
     Requires:
-        - text is a str; environment as `list_account_spellings` takes it
+        - text is a str
+        - environment matches what `list_account_spellings` accepts
 
     Ensures:
-        - returns text with every spelling of the test account replaced by WITHHELD, whatever its letter case (an address is
-          compared without case, and a server may answer it lowercased)
+        - returns text with every test account spelling replaced by the redaction placeholder
         - returns text unchanged when neither variable is set
+
+    Raises:
+        - nothing
     """
     for spelling in list_account_spellings( environment ):
         text = re.sub( re.escape( spelling ), WITHHELD, text, flags=re.IGNORECASE )
@@ -157,17 +197,20 @@ def redact_account( text, environment=None ):
 
 def does_mention_account( value, environment=None ):
     """
+    Check whether a value or its dataclass fields mention any test account spelling.
+
     Requires:
-        - value is any object a failed comparison holds on one side; environment maps variable names to values, None reads `os.environ`
+        - `value` is any object to inspect.
+        - `environment` maps variable names to values, or is None to read `os.environ`.
 
     Ensures:
-        - True when the text or the repr of value holds any spelling of the test account (`list_account_spellings`), whatever its
-          letter case, so that a plain string derived from either (`.strip()`, a slice, a value read back, a dict holding it) is
-          caught by its content and not by its type (review of 0ba20f3, finding 1)
-        - True when value is a dataclass any of whose fields does, so a field hidden from its repr is caught too, as pytest's
-          field-by-field comparison would print it (review of c78675f, finding 3)
-        - True when value's repr cannot be made, so an object that cannot be inspected is withheld rather than printed
-        - False when neither variable is set, or when no spelling appears
+        - Returns True when `str(value)` or `repr(value)` contains any spelling from `list_account_spellings`, ignoring letter case.
+        - Returns True when `value` is a dataclass instance with a field that matches, even if hidden from its repr.
+        - Returns True when `str(value)` or `repr(value)` raises an exception, withholding uninspectable objects.
+        - Returns False when no account spellings are configured or none appear.
+
+    Raises:
+        - nothing
     """
     spellings = [ spelling.casefold() for spelling in list_account_spellings( environment ) ]
     if not spellings: return False

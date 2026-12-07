@@ -1,13 +1,12 @@
 """
-Card-2 on the test VM (Kernel-3; context exhaustion spec, line 4979, as the stop of the stage 2 plan reads it at line 443): the kernel's own
-card writer, `card_poster.CardPoster`, posting cards built by `manager_advice.build_human_card` through `manager_advice.advise_manager`
-to the destructive-test server on port 8000 with the real shared sender, the key and URL the kernel's start reads from lupin's real settings.
+Test VM suite for posting advice cards through CardPoster to port 8000.
 
-The owner address is read by `card_post.read_owner_address` from an owner file of the test's own, holding the test account's address
-(row 216, ruling 1); the host's owner file is never touched and no card is addressed to the owner. "The human connected" is the test's
-signed-in client (open decision 6, measured by probe 6). A test that finds the test account's variables unset is reported as not run,
-never as passed (row 219, point 5). A refused or reset connection to port 8000 is run again once and named (row 216, ruling 2; row 219,
-point 4). No GPU is touched; nothing is written under lupin's checkout.
+Cards built by `manager_advice.advise_manager` are posted with `CardPoster` using the real
+shared sender, key, and URL from Lupin settings. The owner address comes from a test-owned
+file holding the test account, leaving the host owner file untouched. A signed-in test
+client represents the connected human. Missing test account variables skip the test rather
+than passing it. Refused or reset connections to port 8000 are retried once. No GPU is
+used and nothing is written under Lupin's checkout.
 """
 import asyncio
 import os
@@ -34,12 +33,18 @@ ABSENT_ACCOUNT  = "uhw-card-2-absent-{}@example.invalid"
 
 def start_on_a_copy( work, email, edits=None ):
     """
+    Run kernel start checks on an isolated copy of lupin's settings.
+
     Requires:
-        - work is a folder of the test's own; email the test account's address
+        - work is a directory owned by the test.
+        - email is the test account's address.
 
     Ensures:
-        - returns the kernel's start state (`run_start_checks`, every refusal of the start passed) on a copy of lupin's settings
-          whose owner file is a file of the test's own holding the address (row 216, ruling 1), port 8000 and the real key
+        - Returns the kernel start state from run_start_checks with the singleton reset.
+        - Uses a copy of lupin's settings with a test owner file holding email, port 8000, and the real key.
+
+    Raises:
+        - nothing
     """
     work.mkdir( parents=True, exist_ok=True )
     root = build_test_account_root( work, email, edits )
@@ -48,24 +53,54 @@ def start_on_a_copy( work, email, edits=None ):
 
 def post_one_card( state, owner_address, level ):
     """
+    Post one advice card through CardPoster and return the recorded results.
+
     Requires:
-        - state is what the kernel's start returned on lupin's real settings; owner_address what `read_owner_address` returned
-        - level is `manager_advice.ALERT` or `manager_advice.INFO` (the notice card)
+        - `state` is the start result from real lupin settings.
+        - `owner_address` is the value returned by `read_owner_address`.
+        - `level` is `manager_advice.ALERT` or `manager_advice.INFO`.
 
     Ensures:
-        - one advice through `advise_manager` for a persona with a manager, its card posted by a serving `CardPoster` with the real
-          shared sender, bounded by `kernel lupin post timeout seconds` as the start read it
-        - returns { "sent": [ ( query, status, reply ) ], "blocks": [ ( manager_id, block, wakes ) ], "records": [ ( kind, data ) ],
-          "told": whether the manager's block was written }; nothing is raised
+        - Runs `advise_manager` for a synthetic persona with a manager.
+        - Posts the card through a serving `CardPoster` using the shared sender.
+        - Bounds the post by `POST_TIMEOUT` from `state.values`.
+        - Returns a dict with keys `sent`, `blocks`, `records`, and `told`.
+
+    Raises:
+        - `ServerConnectionLost` when any card post receives no reply.
     """
     sent, blocks, records = [], [], []
 
     async def send_and_keep( address, headers, method, timeout_seconds ):
+        """
+        Send a request via lupin_sender and record the parsed query and response.
+
+        Ensures:
+            - Appends a tuple of the parsed URL query dict, status, and reply to `sent`.
+            - Returns the `(status, reply)` tuple from `lupin_sender.send_request_in_thread`.
+
+        Raises:
+            - Any exception propagated from `lupin_sender.send_request_in_thread`.
+        """
         status, reply = await lupin_sender.send_request_in_thread( address, headers, method, timeout_seconds )
         sent.append( ( dict( urllib.parse.parse_qsl( urllib.parse.urlsplit( address ).query ) ), status, reply ) )
         return status, reply
 
     async def go():
+        """
+        Post a test card through CardPoster and return the advise_manager result.
+
+        Starts a CardPoster using the enclosing test state, generates a random persona,
+        calls advise_manager, and waits for pending posts to complete.
+
+        Ensures:
+            - Appends emitted records to the enclosing records list.
+            - Appends emitted blocks to the enclosing blocks list.
+            - Returns the value produced by advise_manager.
+
+        Raises:
+            - AssertionError when poster.begin_serving returns a falsy value.
+        """
         write  = lambda kind, data: records.append( ( kind, data ) )
         poster = CardPoster( state.connection.url, owner_address, state.key, [], send=send_and_keep )
         assert poster.begin_serving( write, state.values[ POST_TIMEOUT ] )
@@ -82,7 +117,16 @@ def post_one_card( state, owner_address, level ):
 
 
 def assert_five_fields_and_the_block( outcome, owner_address, level ):
-    """Ensures: one post was sent, carrying the five fields and no other, addressed to owner_address; the manager's block was written once."""
+    """
+    Assert that one post with the five fields and one manager block were recorded.
+
+    Ensures:
+        - One post was sent to owner_address with the five fields and no other.
+        - The manager's block was written once and wakes a manager only for an alert.
+
+    Raises:
+        - AssertionError when any post or block check fails.
+    """
     assert len( outcome[ "sent" ] ) == 1, outcome[ "sent" ]
     query = outcome[ "sent" ][ 0 ][ 0 ]
     assert set( query ) == FIVE_FIELDS, sorted( query )
@@ -93,18 +137,40 @@ def assert_five_fields_and_the_block( outcome, owner_address, level ):
 
 
 def find_undelivered( outcome ):
+    """
+    Return payloads of all undelivered records from a test outcome.
+
+    Requires:
+        - outcome contains a "records" key mapping to (kind, data) pairs.
+
+    Ensures:
+        - Returns a list of data items for records marked undelivered, preserving order.
+
+    Raises:
+        - KeyError when outcome has no "records" key.
+    """
     return [ data for kind, data in outcome[ "records" ] if kind == UNDELIVERED ]
 
 
 @run_with_one_rerun
 def test_card_2_cards_to_the_test_account_connected_not_connected_and_to_an_account_the_server_does_not_hold( tmp_path ):
     """
-    The test VM column of Card-2 (stage 2 plan, "The stop, by name"):
-        "connected: 200, `delivered` true, no `advice.undelivered`, for an alert and for a notice; nobody connected: 200, `delivered`
-        false, one `advice.undelivered` holding `user_not_available`; an account the server does not hold: 404 and one
-        `advice.undelivered`; the manager's block in every case"
-    with the spec's own words (context exhaustion spec, line 4979): the card "carries the five fields and no other", and "nothing is
-    raised in any case". The notice card is the advice level `info`, the one level beside `alert` (`manager_advice.CARD_LEVELS`).
+    Verify card delivery across connected, disconnected, and absent test VM accounts.
+
+    Posts alert and info cards while connected, then alert cards when disconnected and for an absent account.
+    Every card carries the five required fields and produces the manager block without raising.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+        - Test account credentials are set in the environment.
+
+    Ensures:
+        - Connected alert and info cards return HTTP 200 with delivered true and no undelivered record.
+        - Disconnected alert cards return HTTP 200 with delivered false and one user_not_available undelivered record.
+        - Absent account alert cards return HTTP 404 with one undelivered record.
+
+    Raises:
+        - nothing
     """
     email, password = read_test_account()                                  # "not run" when either variable is unset
     work            = tmp_path / secrets.token_hex( 3 )                    # a rerun starts on folders of its own

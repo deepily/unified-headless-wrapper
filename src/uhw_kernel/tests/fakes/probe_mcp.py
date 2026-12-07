@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
 """
-probe_mcp.py -- dependency-free stdio MCP server for capture C3 (does identity reach MCP servers?).
+Dependency-free stdio MCP server that logs process identity and tool timing.
 
-Requires:
-    - launched by an engine as a stdio MCP server (newline-delimited JSON-RPC 2.0)
-Ensures:
-    - on startup appends { t, pid, ppid, cwd, env subset } to UHW_PROBE_MCP_LOG (default /tmp/uhw-mcp-probe.jsonl),
-      so the capture works even if the model never calls the tool
-    - exposes whoami, returning the same record as text
-    - exposes wait_seconds{seconds} (C14): sleeps on its own thread, then answers; the main loop keeps reading, so
-      call start, call end, engine cancellation (notifications/cancelled) and stdin EOF are all logged with times
+Speaks newline-delimited JSON-RPC 2.0 over stdio. On startup, it appends process IDs, working directory, and selected environment variables to UHW_PROBE_MCP_LOG (default /tmp/uhw-mcp-probe.jsonl). It exposes whoami to return that identity record as text. It also exposes wait_seconds, which sleeps on a background thread while the main loop keeps reading stdin. Call start, call end, cancellation notifications, and stdin EOF are all logged with timestamps.
 """
 import json, os, sys, threading, time
 
@@ -22,6 +15,19 @@ LOCK     = threading.Lock()
 
 
 def note( record ):
+    """
+    Append a JSON-encoded record to the probe log file.
+
+    Requires:
+        - record is JSON-serializable.
+
+    Ensures:
+        - A single JSON line representing record is appended to the log file under the module lock.
+
+    Raises:
+        - TypeError when record is not JSON-serializable.
+        - OSError when the log file cannot be opened or written.
+    """
     with LOCK, open( LOG, "a" ) as log:
         log.write( json.dumps( record ) + "\n" )
 
@@ -35,11 +41,37 @@ WAIT   = { "name": "wait_seconds", "description": "Wait the given number of seco
 
 
 def reply( message ):
+    """
+    Write a JSON-encoded message line to stdout under the module lock.
+
+    Requires:
+        - message is JSON-serializable.
+
+    Ensures:
+        - message is written to sys.stdout as a single JSON line and flushed under the module lock.
+
+    Raises:
+        - TypeError when message cannot be serialized to JSON.
+    """
     with LOCK:
         sys.stdout.write( json.dumps( message ) + "\n" ); sys.stdout.flush()
 
 
 def wait_then_answer( request_id, seconds ):
+    """
+    Sleep for the requested duration, log phase notes, and send a JSON-RPC reply.
+
+    Requires:
+        - seconds is a non-negative number accepted by time.sleep.
+
+    Ensures:
+        - Logs start and end phase notes around the sleep.
+        - Sends a JSON-RPC 2.0 reply with the rounded elapsed duration in seconds.
+        - Logs a reply_failed note if sending the reply raises BrokenPipeError or OSError.
+
+    Raises:
+        - nothing
+    """
     started = time.time()
     note( { "call": "wait_seconds", "phase": "start", "id": request_id, "seconds": seconds, "t": started } )
     time.sleep( seconds )
@@ -52,6 +84,20 @@ def wait_then_answer( request_id, seconds ):
 
 
 def answer( request ):
+    """
+    Return a fake MCP response payload for a JSON-RPC request.
+
+    Handles initialize, tools/list, tools/call for whoami, and ping methods.
+
+    Requires:
+        - request is a mapping with a method key and optional params mapping.
+
+    Ensures:
+        - Returns the response dict for the matched method.
+
+    Raises:
+        - LookupError when the method or tool name is not supported.
+    """
     method, params = request.get( "method" ), request.get( "params" ) or {}
     if method == "initialize":
         return { "protocolVersion": params.get( "protocolVersion", "2025-06-18" ),

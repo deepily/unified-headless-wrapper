@@ -1,9 +1,10 @@
 """
-`kernel lupin post timeout seconds` (Phase 1 spec, amendment of 2026-12-02, row 222), on the fakes: the start reads it with the other
-kernel settings and refuses it, by name and with its splainer line, when it is absent, blank, not a whole number or outside 1 to 60;
-the kernel's entry point hands it to `serve_kernel`, which bounds every post with it; and the two clauses the amendment adds, with
-Kernel-3: a server that accepts the connection and does not answer within the setting is a failed post, and nothing is sent again,
-for a reply (Voice-6: `voice.posted` with a null `http_status` and its three words null) and for a card (Card-2: one `advice.undelivered`).
+Tests for `kernel lupin post timeout seconds` using fake Lupin servers.
+
+Startup reads the setting and refuses it with its splainer line when absent, blank, not a whole number, or outside 1 to 60.
+The entry point passes the value to `serve_kernel`, which bounds every post.
+When a server accepts a connection without answering in time, the post fails without retry.
+Replies log `voice.posted` with a null `http_status` and null fields, and cards record one `advice.undelivered`.
 """
 
 import asyncio
@@ -31,6 +32,18 @@ CARD           = { "message": "Ada's process was killed for memory.", "priority"
 # ---------------------------------------------------------------- the start
 
 def test_the_start_reads_the_post_timeout_with_the_kernel_settings( tmp_path ):
+    """
+    Verify that startup reads the configured post timeout as an integer.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - Startup parses the string post timeout setting into an integer value in state.
+
+    Raises:
+        - AssertionError when the parsed post timeout does not equal 25.
+    """
     with FakeLupin() as lupin:
         state = start_with( build_start_root( tmp_path, lupin.url, edits={ POST_TIMEOUT: "25" } ) )
     assert state.values[ POST_TIMEOUT ] == 25
@@ -39,7 +52,18 @@ def test_the_start_reads_the_post_timeout_with_the_kernel_settings( tmp_path ):
 @pytest.mark.parametrize( "value, reason", [ ( None, "missing: the key is required" ), ( "0", "below 1: '0'" ), ( "61", "above 60: '61'" ),
                                              ( "ten", "not a whole number: 'ten'" ) ] )
 def test_a_post_timeout_absent_or_out_of_bounds_refuses_the_start_by_name_with_its_splainer_line( tmp_path, value, reason ):
-    """A refusal of the start is exit 78 (`StartRefused`, as every refused setting); the sentence names the setting and prints its line."""
+    """
+    Verify that an absent or invalid post timeout refuses startup with its splainer line.
+
+    A refused start exits with code 78 (`StartRefused`), matching every other refused setting.
+
+    Ensures:
+        - No HTTP requests reach the fake Lupin server.
+        - The refusal sentence names the setting, states the reason, and prints its splainer line.
+
+    Raises:
+        - AssertionError when the refusal sentence or request list does not match.
+    """
     with FakeLupin() as lupin:
         sentence = refusal_of( build_start_root( tmp_path, lupin.url, edits={ POST_TIMEOUT: value } ) )
         assert lupin.requests == []
@@ -49,9 +73,32 @@ def test_a_post_timeout_absent_or_out_of_bounds_refuses_the_start_by_name_with_i
 
 
 def test_the_entry_point_hands_the_setting_to_serve_kernel( monkeypatch ):
+    """
+    Verify that the serve entry point forwards the post-timeout setting to serve_kernel.
+
+    Replaces prepare_service and serve_kernel with stubs, builds the entry points, and runs them with a configured state.
+
+    Requires:
+        - monkeypatch is a pytest MonkeyPatch fixture.
+
+    Ensures:
+        - serve_kernel receives sender_timeout_seconds matching the value in state.values.
+
+    Raises:
+        - AssertionError when serve_kernel does not receive the configured timeout value.
+    """
     seen = {}
 
     async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
+        """
+        Record the sender_timeout_seconds argument in the seen mapping.
+
+        Ensures:
+            - seen["sender_timeout_seconds"] is set to sender_timeout_seconds.
+
+        Raises:
+            - nothing
+        """
         seen[ "sender_timeout_seconds" ] = sender_timeout_seconds
 
     monkeypatch.setattr( kernel_service, "prepare_service", lambda state, home: types.SimpleNamespace( later_fields={} ) )
@@ -66,6 +113,22 @@ def test_the_entry_point_hands_the_setting_to_serve_kernel( monkeypatch ):
 # ---------------------------------------------------------------- a server that accepts the connection and does not answer
 
 def test_voice_6_a_reply_the_server_does_not_answer_within_the_setting_is_a_failed_post_and_is_not_sent_again( tmp_path ):
+    """
+    Verify that a timed-out reply post fails without retrying.
+
+    Posts a reply to a loopback server that holds responses past the configured timeout. Waits past the server hold to confirm no second request arrives.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - The harness logs one `voice.posted` entry with all fields in `NULLS` matching `NULLS`.
+        - Exactly one request reaches the server.
+        - The turn completes after `LIMIT_SECONDS` and before `HELD_SECONDS`.
+
+    Raises:
+        - AssertionError when the post retries, finishes outside the timeout window, or logs unexpected fields.
+    """
     with LoopbackLupin( "slow", 200, QUEUED, slow_seconds=HELD_SECONDS ) as lupin:
         harness = build_harness( tmp_path, build_reply_poster( lupin.url, "secret-key", OWNER, PERSONA, SENDER, LIMIT_SECONDS ) )
         started = time.monotonic()
@@ -79,9 +142,36 @@ def test_voice_6_a_reply_the_server_does_not_answer_within_the_setting_is_a_fail
 
 
 def test_card_2_a_card_the_server_does_not_answer_within_the_setting_is_one_advice_undelivered_and_is_not_sent_again():
+    """
+    Verify a timed-out card post emits one undelivered advice and does not retry.
+
+    Posts a card to a slow loopback server that holds responses beyond the timeout limit.
+
+    Ensures:
+        - Exactly one undelivered advice is recorded with no HTTP status, error "no answer", and matching persona ID.
+        - The server receives only one request and wait_for_posts returns between the timeout limit and server hold time.
+
+    Raises:
+        - AssertionError when any timeout, advice record, or request count check fails.
+    """
     records = []
 
     async def go( lupin ):
+        """
+        Post a card with a timeout limit and return the wait duration in seconds.
+
+        Records emitted events into the enclosing records list and sleeps past the server hold duration after posts finish.
+
+        Requires:
+            - `lupin` exposes a reachable server `url` attribute.
+
+        Ensures:
+            - Returns elapsed seconds from posting the card until `wait_for_posts` completes.
+            - Appends poster callback `(kind, data)` tuples to the enclosing `records` list.
+
+        Raises:
+            - AssertionError when `poster.begin_serving` returns a falsy value.
+        """
         poster = CardPoster( lupin.url, OWNER, "secret-key", [] )
         assert poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), LIMIT_SECONDS )
         started = time.monotonic()

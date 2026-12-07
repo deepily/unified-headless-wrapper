@@ -1,13 +1,7 @@
-"""Fleet-2 (the spawn half), Capacity-6 and Capacity-7 on the test VM: the real AGY, started by the kernel's own `PersonaHost` through the control API.
+"""
+Test VM integration tests for real AGY spawn, memory-cap kills, and dismissal.
 
-Marked `testvm`: deselected by default (`-m "not testvm"`), run only on the manager's word, with `agy` signed in and `systemd-run --user` working.
-Nothing here writes under lupin's checkout: the project is a scratch repository and the trees live under the test's own folder. No GPU is touched.
-The host is the unit tests' `Kit` with the two real parts swapped in: `worktree.create_worktree` and `launch.build_launch`.
-
-Capacity-6 is the row 198 restatement (host capacity spec, amendment of 2026-12-02), its proof restated by row 206 the same day: a cap of
-384 MiB, the test's own allocator joined to the persona's scope through `systemd-run --user --scope`, the host's sampler and kill watch
-running; the proof is the kernel's own `session.oom_killed`, and the test never reads the scope's `memory.events`. The negative control
-runs only on a host with swap.
+Tests are marked `testvm` (deselected by default) and require a signed-in `agy` binary and working `systemd-run --user`. They run `Kit` with real `worktree.create_worktree` and `launch.build_launch` on a scratch repository. Nothing writes under lupin's checkout or touches a GPU. The memory-cap test joins an allocator to a 384 MiB scope via `systemd-run --user --scope` and verifies `session.oom_killed` without reading `memory.events`. Its negative control runs only on a host with swap.
 """
 import asyncio
 import json
@@ -33,9 +27,29 @@ ENGINE_WORDS    = ( "agy", "jetski", "antigravity", "gemini" )
 
 
 class RealKit( Kit ):
-    """A Kit whose tree and launch are the real ones, on a scratch repository named `main` with one committed project file."""
+    """
+    Kit using real worktree creation and launch on a scratch git repository.
+
+    Initializes a scratch repository named `main` with one committed `project.yaml` file.
+    """
 
     def __init__( self, tmp_path, **kwargs ):
+        """
+        Initialize the test harness with a git repository and real host cgroup access.
+
+        Requires:
+            - The `agy` executable is available on the test VM path.
+            - `tmp_path` is a writable directory without an existing `main` entry.
+
+        Ensures:
+            - A git repository exists at `tmp_path / "main"` with an initial `project.yaml` commit.
+            - The superclass is initialized with `PRODUCTION_STOP` timing.
+            - The host reads real `/proc` and `/sys/fs/cgroup` files and watches real `memory.events`.
+
+        Raises:
+            - AssertionError when `agy` is not found on the test VM path.
+            - subprocess.CalledProcessError when a git command fails.
+        """
         assert shutil.which( "agy" ) is not None, "agy is not on the path of the test VM"
         main = tmp_path / "main"
         main.mkdir()
@@ -58,19 +72,66 @@ class RealKit( Kit ):
         return records
 
     async def read_version( self, engine ):
+        """
+        Return the version reported by the given engine.
+
+        Requires:
+            - engine is an engine object accepted by read_engine_version.
+
+        Ensures:
+            - returns the value returned by read_engine_version(engine).
+
+        Raises:
+            - propagates any exception raised by read_engine_version.
+        """
         return await read_engine_version( engine )
 
     def create_tree( self, main, root, persona_id ):
+        """
+        Record a persona ID and create its worktree.
+
+        Ensures:
+            - appends `persona_id` to `self.trees`
+            - returns the result of `create_worktree(main, root, persona_id)`
+
+        Raises:
+            - nothing
+        """
         self.trees.append( persona_id )
         return create_worktree( main, root, persona_id )
 
     def build_launch( self, manifest, row, context ):
+        """
+        Record the launch call and delegate to launch.build_launch.
+
+        Ensures:
+            - Increments self.launches by one.
+            - Stores context in self.last_context.
+            - Returns the result of launch.build_launch(manifest, row, context).
+
+        Raises:
+            - nothing
+        """
         self.launches += 1
         self.last_context = context
         return launch.build_launch( manifest, row, context )
 
 
 def run_git( directory, *arguments ):
+    """
+    Run a git command in the given directory and return its standard output.
+
+    Requires:
+        - directory points to an existing directory for git -C.
+        - git is available on the executable search path.
+
+    Ensures:
+        - Returns the decoded standard output of the command as a string.
+
+    Raises:
+        - subprocess.CalledProcessError when the git command exits with a non-zero status.
+        - OSError when the git executable cannot be started.
+    """
     return subprocess.run( [ "git", "-C", str( directory ), *arguments ], capture_output=True, text=True, check=True ).stdout
 
 
@@ -88,7 +149,35 @@ def list_descendants( process_id ):
 
 
 def test_fleet_2_a_spawn_makes_a_detached_locked_tree_leaves_the_main_checkout_alone_and_ends_idle_on_the_real_engine( tmp_path ):
+    """
+    Verify real-engine spawn creates a detached locked worktree and leaves main untouched.
+
+    Requires:
+        - tmp_path is a writable pytest temporary directory.
+
+    Ensures:
+        - The spawned persona ends idle with status spawned and a resolved workspace path.
+        - The worktree is detached, locked with the persona ID, and contains project.yaml.
+        - The main checkout status and HEAD remain unchanged, and all personas stop.
+
+    Raises:
+        - AssertionError when any registry, worktree, or main checkout check fails.
+    """
     async def go():
+        """
+        Spawn a persona and verify its detached, locked git worktree.
+
+        Requires:
+            - tmp_path contains a main git repository.
+
+        Ensures:
+            - Registry row records idle state, spawned status, and resolved worktree path.
+            - Worktree is detached, locked to the persona, and contains project.yaml.
+            - Main repository status and HEAD remain unchanged, and all personas are stopped.
+
+        Raises:
+            - AssertionError when any registry, worktree, or repository check fails.
+        """
         kit    = RealKit( tmp_path )
         before = ( run_git( tmp_path / "main", "status", "--porcelain" ), run_git( tmp_path / "main", "rev-parse", "HEAD" ) )
         async with kit.client() as client:
@@ -114,16 +203,57 @@ def read_swap_total_bytes():
 
 
 def run_allocator( command ):
-    """Ensures: the allocator's exit code in the shell's form: 128 plus the signal for a process ended by a signal (a kill is 137)."""
+    """
+    Run the allocator command and return its shell-style exit code.
+
+    Ensures:
+        - Returns 128 plus the signal number when ended by a signal, such as 137 for a kill.
+        - Returns the process exit code otherwise.
+
+    Raises:
+        - nothing
+    """
     code = subprocess.run( command, capture_output=True, text=True ).returncode
     return 128 - code if code < 0 else code
 
 
 def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_told_and_the_row_survives( tmp_path ):
-    """Rows 198 and 206 (host capacity spec, amendments of 2026-12-02): the cap is the test's, the allocation the test's own process, the sampler
-    and the watch the host's; the kernel's `session.oom_killed` with `killer: cgroup`, written after the allocator began, is the proof."""
+    """
+    Verify that exceeding a persona's memory cap triggers a cgroup OOM kill and record.
+
+    The test sets the memory cap and runs its own allocator process inside the persona scope. The host runs the memory sampler and watch. A `session.oom_killed` record with `killer: cgroup`, written after the allocator starts, proves the kill.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test kit.
+        - The host supports `systemd-run --user --scope` and passes `shape.find_cap_fault`.
+
+    Ensures:
+        - The persona scope enforces `MemoryMax` and `MemorySwapMax=0`.
+        - The allocator is killed, a `session.oom_killed` record is written, and the registry row survives.
+        - On hosts with swap, an unbounded-swap control allocation completes with exit code 0.
+
+    Raises:
+        - AssertionError when any scope, kill-record, registry, or negative-control check fails.
+    """
     assert shape.find_cap_fault( shape.CAP_BYTES ) is None
     async def go():
+        """
+        Verify cgroup memory cap, OOM kill recording, and swap control on a scoped persona.
+
+        Spawns a scoped persona, allocates past its memory cap, and waits for an OOM kill record. Runs an uncapped-swap negative control when host swap allows.
+
+        Requires:
+            - `tmp_path` and `shape` are bound in the enclosing scope.
+            - `systemd` user scopes are available on the host.
+
+        Ensures:
+            - The persona scope enforces `MemoryMax` and `MemorySwapMax=0`.
+            - The memory sampler records a `session.oom_killed` event after the allocator exceeds the cap.
+            - All kit resources are stopped before returning.
+
+        Raises:
+            - AssertionError when scope limits, OOM kill proof, registry state, or the negative control fails.
+        """
         kit = RealKit( tmp_path, use_scope=True, memory=EngineMemory( 2 * 1024 ** 3, shape.CAP_BYTES ) )
         records, write = [], kit.host.write_persona_record
         kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
@@ -145,7 +275,17 @@ def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_tol
             exit_code = await asyncio.to_thread( run_allocator, shape.build_allocator_command( f"capacity-6-allocator-{persona_id}", row.cgroup_path ) )
             seconds   = kit.host.state.values[ "kernel host memory sample seconds" ]
             deadline  = started + shape.RECORD_WAIT_PASSES * seconds
-            def find_kill_records(): return [ data for kind, data in records[ began: ] if kind == "session.oom_killed" ]
+            def find_kill_records():
+                """
+                Return payloads of `session.oom_killed` records captured since `began`.
+
+                Ensures:
+                    - Returns a list of `data` elements from `records[began:]` whose `kind` is `"session.oom_killed"`.
+
+                Raises:
+                    - nothing
+                """
+                return [ data for kind, data in records[ began: ] if kind == "session.oom_killed" ]
             while time.monotonic() < deadline and not find_kill_records(): await asyncio.sleep( 0.1 )
             told_after = time.monotonic() - started
             stop.set()
@@ -166,7 +306,39 @@ def test_capacity_6_an_allocation_past_the_384_mib_cap_is_killed_counted_and_tol
 
 
 def test_capacity_7_the_engine_has_no_engine_like_child_and_a_dismissal_stops_it_within_the_stop_grace( tmp_path ):
+    """
+    Verify a spawned engine has no engine-like children and stops within the stop grace.
+
+    Spawns a persona with RealKit, waits two seconds, and checks descendant processes. Then deletes the persona and verifies closure timing and process exit.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory.
+
+    Ensures:
+        - No descendant process of the engine matches `ENGINE_WORDS`.
+        - Deleting the persona closes it within the configured stop grace plus two seconds.
+        - The engine process exits or enters the zombie state after dismissal.
+
+    Raises:
+        - AssertionError when any check fails.
+    """
     async def go():
+        """
+        Spawn a persona, verify no engine-like child processes exist, and verify clean shutdown.
+
+        Uses RealKit against tmp_path to spawn a persona and wait two seconds for any relaunch children. Deletes the persona and checks that it closes within the production stop budget.
+
+        Requires:
+            - tmp_path is a writable directory available in the enclosing scope.
+
+        Ensures:
+            - The spawned persona has a live PID with no engine-like descendant processes.
+            - Deleting the persona returns HTTP 202 and transitions its registry state to closed.
+            - The process exits or becomes a zombie within the production stop timeout plus two seconds.
+
+        Raises:
+            - AssertionError when any process, state, HTTP status, or timing check fails.
+        """
         kit = RealKit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
