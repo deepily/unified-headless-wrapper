@@ -155,8 +155,9 @@ STAGES = [
         ( 253, 'Rick', "confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)" ),
         ( 259, 'a session, then Rick', "a message that arrives on a socket for a persona whose wake fails is dropped with no record: rule its record, and whether it is tried again" ),
         ( 260, 'a session, then Rick', "no capacity check stands before a wake, where the row 239 narrative said it decides: say where it stands" ),
-        ( 268, 'a session, then Rick', "rule how `lupin persona watch` learns the zone: it now reads Lupin's settings, and Kernel-3's own line fails on it in the test VM's run of the pushed build" ),
+        ( 268, 'a session, then Rick', "rule how `lupin persona watch` learns the hour it shows: the builder's repair is green on the test VM and puts a settings block into the code as a default; the page is written" ),
         ( 269, "Rick's word, then the builder", "run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)" ),
+        ( 271, 'the builder, then a session', "build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log" ),
     ] ),
     ( "Before Kernel-5", [
         ( 25, 'Rick', "the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order" ),

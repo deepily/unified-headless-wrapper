@@ -1,0 +1,46 @@
+Row 268, how the watch learns the zone · lupin-host-test · the build as last changed at d204feb [UHW] Row cb7e2a27: watch reads the unit's launch value when LUPIN_CONFIG_MGR_CLI_ARGS is unset (Kerne
+
+== What the watch reads today
+     watch.py:118: def render( block, colour, zone ):
+     watch.py:134: try:    clock = get_now( zone, read_seconds( block[ "ts" ], zone ) ).strftime( "%H:%M:%S" )
+     watch.py:181: def read_zone( environment=None, reset_singleton=False ):
+     watch.py:201: environment.setdefault( LAUNCH_VARIABLE, DEFAULT_LAUNCH )
+     watch.py:202: root        = read_lupin_root( environment )
+     watch.py:204: manager = build_settings_reader( environment, root, read_launch_words( environment ), reset_singleton )
+     lupin_root.py:16: ROOT_VARIABLE   = "LUPIN_ROOT"
+     lupin_root.py:17: LAUNCH_VARIABLE = "LUPIN_CONFIG_MGR_CLI_ARGS"
+     lupin_root.py:19: DEFAULT_BLOCK   = "Lupin:+Testing"                                   # the block the installer writes for the destructive-test server
+     lupin_root.py:20: DEFAULT_LAUNCH  = f"config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id={DEFAULT_BLOCK}"   # the unit's value, filled: a pe
+     cli.py:308: watch.watch( Path( document[ "log_dir" ] ), watch.read_zone(), view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
+     cli.py:350: except UsageError as error:
+     cli.py:353: except Unreachable as error:
+     lupin-kernel.service:8: Environment=LUPIN_ROOT=__LUPIN_ROOT__
+     lupin-kernel.service:9: Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=__SETTINGS_BLOCK__"
+
+== The watch's zone, tried here in four shells (the function is called; no kernel runs)
+     neither variable: ConfigurationError: LUPIN_ROOT: missing: the variable is required
+     LUPIN_ROOT alone: the zone America/New_York
+     both, the unit's own value: the zone America/New_York
+     both, another block (Lupin: Baseline): the zone America/New_York
+
+== Where `app timezone` stands in lupin's settings
+     lupin-app.ini:856, in the block [Lupin: Baseline]: app timezone                      = America/New_York
+
+== What the kernel already tells a caller
+     api.py:373: @application.get( "/status" )
+     kernel_service.py:218: return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ) )
+     kernel_service.py:231: figures = lambda: { "kernel": { "version": fields[ "version" ], "process_id": os.getpid(), "started_at": context.started_at,
+     the contract file names a zone or a timezone: False; `started_at` appears in it: False
+
+== What a log line carries since the local-time build
+     session_log.py:360: envelope = { "timestamp": format_precise_time( self.clock.time(), self.zone ), "monotonic": self.clock.monotonic(),
+     log/mapper.py:157: - returns a block { ts, role, kind, text, truncated, ... }; "ts" is the wire name the web console reads
+     log/mapper.py:159: return { "ts": record[ "timestamp" ], "role": role, "kind": kind, "text": text, "truncated": truncated, **extra }
+
+== The builder's runs of the test VM's tests, newest last
+     maria-testvm-regression-afaec31.log · 2026-12-06 03:10 UTC · 31 passed, 1 skipped, 1521 deselected, 1 xfailed in 385.54s (0:06:25)
+     maria-testvm-regression-6e4d4e5.log · 2026-12-07 17:33 UTC · 2 failed, 29 passed, 1 skipped, 1535 deselected, 1 xfailed in 399.51s (0:06:39)
+     maria-testvm-regression-d204feb.log · 2026-12-07 17:58 UTC · 31 passed, 1 skipped, 1543 deselected, 1 xfailed in 416.23s (0:06:56)
+-- commits to the watch, the root reader, the command line and the failing test file since the build that was run:
+     d204feb 2026-12-07 12:49:24 -0500 [UHW] Row cb7e2a27: watch reads the unit's launch value when LUPIN_CONFIG_MGR_CLI_ARGS is unset (Kernel-3)
+     627dd57 2026-12-07 12:46:00 -0500 [UHW] Row cb7e2a27: test_outbound_testvm imports get_now (Voice-2's NameError)

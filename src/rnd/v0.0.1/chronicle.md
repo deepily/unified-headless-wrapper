@@ -1569,3 +1569,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 
 **Process.** Checking a build against the code, not against its author's entry, found the two things the entry could not have said: that its figures had aged, and that a change made for one ruling had broken a command nobody had run. The script that carried seventy-three line numbers across a rewrite of every docstring did it by matching the lines' text; six pointed into prose that no longer existed and were placed by hand, and one claim the old docstring had made was replaced by a search that proves it. The draft said "nine kinds" where its own table held thirteen; the number was removed, not repeated. Rick ruled nine details in one sentence, ninety-nine minutes after the page was given: a page with the stakes first and the two changes named is something he can rule on without a walk-through.
 
+## 2026-12-07 · Rows 269 and 268, the fourth gate's figures and the watch → green on the builder's repair; the watch shows each line's own time and reads no settings
+
+**Asked.** Rick, shown that the fourth gate's figures were of a build two pushes old, asked why that row was not first, since the fourth gate is built before the fifth. It was put first; he gave his word for the builder to run the tests, and later asked for a full sync and to be set up for the question the run had raised.
+
+**Read.** The builder's log of the run on the pushed build, then her two repairs and her log of the run on them; the watch, the reader of the launch variables, the command line; the console spec's section on the watch and the day-old ruling on the log's times.
+
+**Found.** The run failed two of thirty-three: the third gate's own line, on the watch's new read of Lupin's settings, and one test whose file used a name it had not imported. The first was the fault planning had reported that morning from reading alone. The builder repaired both within twenty minutes and her second run was green. Her repair of the watch put the name of a settings block into the code as a default. And the watch had never needed a zone for anything written since the change: each line carries its own local time, and the ruling that made it so says in as many words that the clock may be cut from the text.
+
+**Ruled.** Two for two as recommended. The watch prints the time each line carries and reads no settings; an old line is shown as written, marked. A command that lacks something refuses in one line.
+
+**Written.** The page, a script, a reference of ten tests, three amendments, the framework's row, the note for the builder, two rows raised.
+
+**Process.** Rick's correction of the order was worth more than the session's own placing twice in one day: once for the row, once for the question behind it. The run he asked for turned a fault found by reading into a red gate within seven minutes, and the builder, working from her own log, had it green again before planning's note reached her. That speed is also how a design got chosen without a ruling: the fastest repair was a default, and the right repair was to take away the need. The sentence that settled it was already in the record, one day old, in planning's own amendment; nobody had read it against the build. His ruling came by dictation as "except your recommendations"; it was read as "accept", and the reading was put to him in the first line of the reply, before anything was committed.
+

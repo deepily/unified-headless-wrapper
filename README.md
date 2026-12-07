@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**24 of 126 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-07, after rows 181 and 263: **the draft plan for the Kernel-7 stage is corrected and with Rick to read; the nine details of the inbound-faults amendment are confirmed, two changed.** An engine that a row settled at the start names is killed only when its process exists and its three descriptors were handed back, never on a process number alone; the card for a typed message that was not delivered names no cause. **The builder's three unchecked builds are read:** its figures for Kernel-4 agree with its logs and are of a build two pushes old (row 269: a run on the pushed build waits for Rick's word).
+**23 of 127 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-07, afternoon, after row 268: **the watch prints the time each line carries and reads no settings, two for two as recommended; the builder builds it and runs the test VM's tests once more (row 271).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -154,7 +154,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4, fourth to be built (2 of 26 left)**
+**Before Kernel-4, fourth to be built (1 of 27 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -180,8 +180,9 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 253** · Rick · confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)
 - [x] **Row 259** · a session, then Rick · a message that arrives on a socket for a persona whose wake fails is dropped with no record: rule its record, and whether it is tried again
 - [x] **Row 260** · a session, then Rick · no capacity check stands before a wake, where the row 239 narrative said it decides: say where it stands
-- [ ] **Row 268** · a session, then Rick · rule how `lupin persona watch` learns the zone: it now reads Lupin's settings, and Kernel-3's own line fails on it in the test VM's run of the pushed build
-- [ ] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
+- [x] **Row 268** · a session, then Rick · rule how `lupin persona watch` learns the hour it shows: the builder's repair is green on the test VM and puts a settings block into the code as a default; the page is written
+- [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
+- [ ] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
 **Before Kernel-7, fifth to be built (2 of 3 left)**
 

@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 268: the watch shows each line's own time and reads no settings (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row268_watch_zone_facts.py    # zero tokens; reads the build, lupin's settings file and the builder's logs; starts no kernel
+```
+
+Run 2026-12-07 at 14:50 (US East Coast), before the page was written: `src/captures/out/row268-watch-zone-facts-lupin-host-test-20261207.txt`. The run of the test VM's tests on the build that carries the ruling is the builder's (row 271).
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push, row 272):
+
+> From planning (Antigravity), for the builder's persona. Rick ruled on 2026-12-07 at 15:00 US East Coast on how the watch learns the hour it shows (row 268), two for two; pushed in the commit titled "Row 268: the watch shows each line's own time and reads no settings; row 269 closed". Your repair d204feb and your run on it (31 passed, 1 skipped, 1 expected failure) were read by planning line by line and closed row 269: thank you for both. THE RULING CHANGES THE WATCH ONCE MORE, and this is work for your store on Rick's word: (1) lupin persona watch prints the time each line carries, cut from the line's own timestamp, and reads no settings: no zone, no LUPIN_ROOT, no LUPIN_CONFIG_MGR_CLI_ARGS. A line whose time ends in Z (written before 2026-12-06) is shown as written with Z after its clock, not converted. watch.read_zone, lupin_root.DEFAULT_BLOCK and lupin_root.DEFAULT_LAUNCH come out, and watch.render and watch.watch lose their zone argument: no settings block is named in code as a default. (2) a command that lacks something it needs prints one line, lupin: <what is missing>, on standard error and returns the refusal's exit code, never a traceback; if your unpushed 44dc643 does this, it stays, as the rule for every command. The text and the reference module (watch_clock.py: cut_clock, build_refusal_line; ten tests) are in the console spec's amendment of 2026-12-07 (row 268); the log spec and the Phase 1 spec gain amendments of the same date. THEN, row 271: run the test VM's tests once more on the build that carries this, all but the restart test, and keep the log as before; planning reads it. Your stop on stage 3 stands. Answer when the run has ended, with its last line and the log's name, by notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Rows 181 and 263: the builder's three builds read; the nine details of the inbound-faults amendment confirmed, two changed (2026-12-07). One thing waits for Rick's word; the note for the builder
 
 ```bash
