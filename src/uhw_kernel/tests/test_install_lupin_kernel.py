@@ -144,16 +144,17 @@ def make_interpreter( path, missing=None, old_websockets=False ):
     path.chmod( 0o755 )
 
 
-def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None, prepare=None ):
+def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None, prepare=None, prefix=None ):
     """
     Requires:
         - arguments are the installer's own
+        - prefix is None or the start of the temporary working folder's name
 
     Ensures:
         - runs it with a fake root, a temporary config folder and stand-in `systemctl` and `loginctl`
         - returns ( code, standard output, standard error, the unit's text or None, the calls the stand-ins saw )
     """
-    with tempfile.TemporaryDirectory() as work:
+    with tempfile.TemporaryDirectory( prefix=prefix ) as work:
         work   = pathlib.Path( work )
         root   = work / "lupin"
         config = work / "config"
@@ -277,6 +278,22 @@ class TestInstaller( unittest.TestCase ):
         self.assertEqual( calls.splitlines(), [ "systemctl --user daemon-reload", "loginctl enable-linger tester" ] )
         self.assertNotIn( "enable --now", calls )
         self.assertIn( "not enabled, not started", said )
+
+    def test_a_path_holding_a_run_of_underscores_is_not_mistaken_for_a_placeholder( self ):
+        """
+        Verify the installer accepts a working folder whose name holds four underscores in a row.
+
+        The temporary folder names Python makes can hold such a run by chance; that once failed the test above (row 05efe419).
+
+        Ensures:
+            - Exit code is 0 and the unit is written.
+
+        Raises:
+            - AssertionError when the installer refuses the path.
+        """
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", "@good@" ], prefix="tmp____" )
+        self.assertEqual( code, 0, said )
+        self.assertIsNotNone( unit )
 
     def test_running_it_again_renders_the_same_unit( self ):
         """

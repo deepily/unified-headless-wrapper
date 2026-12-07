@@ -65,8 +65,9 @@ main() {
 
     rendered="$( sed -e "s#__LUPIN_ROOT__#${LUPIN_ROOT}#g" -e "s#__SETTINGS_BLOCK__#${block_word}#g" \
                      -e "s#__KERNEL_SOURCE__#${source_dir}#g" -e "s#__PYTHON__#${python}#g" "${TEMPLATE}" )"
-    # A leftover placeholder would give systemd a unit it cannot run: refuse before anything is written.
-    if printf '%s\n' "${rendered}" | grep -q '__[A-Z_]*__'; then
+    # A leftover placeholder would give systemd a unit it cannot run: refuse before anything is written. Only the four names this script
+    # fills are looked for: a pattern for any `__X__` refused a good install whose path held a run of underscores (row 05efe419).
+    if printf '%s\n' "${rendered}" | grep -q -e '__LUPIN_ROOT__' -e '__SETTINGS_BLOCK__' -e '__KERNEL_SOURCE__' -e '__PYTHON__'; then
         echo "ERROR: placeholder substitution failed — the rendered unit still holds a placeholder" >&2
         return 1
     fi
