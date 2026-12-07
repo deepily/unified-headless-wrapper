@@ -12,6 +12,7 @@ import tempfile
 import threading
 import types
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -24,6 +25,8 @@ from uhw_kernel.lifecycle import DescriptorStore
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
 from uhw_kernel.tests.test_api import FakeReader
+
+ZONE = ZoneInfo( "America/New_York" )
 
 
 def build_state():
@@ -156,22 +159,22 @@ def test_probe_kernel_reads_nothing_from_a_path_nobody_listens_on():
 
 def test_the_previous_run_is_the_newest_stopping_record( tmp_path ):
     """
-    Verify read_previous_run returns the newest kernel.stopping record.
+    Verify read_previous_run returns the newest kernel.stopping record, its time local.
 
     Requires:
         - tmp_path is an empty writable temporary directory.
 
     Ensures:
         - read_previous_run returns None for an empty directory.
-        - read_previous_run returns the stopped_at and reason fields from the newest stopping record.
+        - read_previous_run returns the reason and the local `stopped_at` of the newest stopping record, an old `Z` line included.
 
     Raises:
         - AssertionError when read_previous_run returns an unexpected value.
     """
-    assert read_previous_run( tmp_path ) is None
-    ( tmp_path / "a.jsonl" ).write_text( json.dumps( { "timestamp": "t1", "kind": "kernel.stopping", "data": { "reason": "stop" } }, separators=( ",", ":" ) ) + "\n" )
-    ( tmp_path / "b.jsonl" ).write_text( json.dumps( { "timestamp": "t2", "kind": "kernel.stopping", "data": { "reason": "restart" } }, separators=( ",", ":" ) ) + "\n" )
-    assert read_previous_run( tmp_path ) == { "stopped_at": "t2", "reason": "restart" }
+    assert read_previous_run( tmp_path, ZONE ) is None
+    ( tmp_path / "a.jsonl" ).write_text( json.dumps( { "timestamp": "2026-12-01T10:00:00.000000-05:00", "kind": "kernel.stopping", "data": { "reason": "stop" } }, separators=( ",", ":" ) ) + "\n" )
+    ( tmp_path / "b.jsonl" ).write_text( json.dumps( { "timestamp": "2026-12-01T17:00:00.000000Z", "kind": "kernel.stopping", "data": { "reason": "restart" } }, separators=( ",", ":" ) ) + "\n" )
+    assert read_previous_run( tmp_path, ZONE ) == { "stopped_at": "2026-12-01T12:00:00.000000-05:00", "reason": "restart" }
 
 
 def test_a_row_with_a_process_and_no_descriptors_resumes_and_loses_its_process( tmp_path ):
@@ -302,7 +305,7 @@ def test_serving_binds_the_socket_at_0600_answers_ready_and_a_restart_stop_remov
     asyncio.run( scenario() )
     assert seen[ "mode" ] == 0o600 and seen[ "health" ][ "state" ] == "ready" and seen[ "reason" ] == "restart"
     assert not os.path.exists( context.socket_path )
-    assert read_previous_run( context.log_directory )[ "reason" ] == "restart"
+    assert read_previous_run( context.log_directory, ZONE )[ "reason" ] == "restart"
 
 
 def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run():

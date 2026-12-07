@@ -64,7 +64,7 @@ def run_one_turn( tmp_path, monkeypatch, text ):
 def print_watch( folder, view ):
     """Ensures: the rows `watch` prints for the folder in the view, not following."""
     out = io.StringIO()
-    watch( folder, view=view, follow=False, out=out )
+    watch( folder, ZONE, view=view, follow=False, out=out )
     return out.getvalue().splitlines()
 
 

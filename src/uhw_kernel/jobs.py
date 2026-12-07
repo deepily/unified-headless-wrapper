@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, time as time_of_day_type
 from zoneinfo import ZoneInfo
 
-from uhw_kernel.kernel_clock import format_precise_time, read_moment
+from uhw_kernel.kernel_clock import format_precise_time, get_now, read_moment
 
 TICK_SECONDS = 30
 
@@ -34,7 +34,7 @@ class Daily:
         Ensures:
             - returns the first instant after `last` at which the wall clock of `zone` reads `time_of_day`
         """
-        local     = last.astimezone( self.zone )
+        local     = get_now( self.zone, last.timestamp() )
         candidate = datetime.combine( local.date(), self.time_of_day, tzinfo=self.zone )
         if candidate <= local: candidate = datetime.combine( local.date() + timedelta( days=1 ), self.time_of_day, tzinfo=self.zone )
         return candidate

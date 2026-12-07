@@ -20,7 +20,7 @@ import pytest
 from uhw_kernel.cli import call_kernel
 from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.kernel_settings import SETTINGS
-from uhw_kernel.kernel_clock import read_seconds
+from uhw_kernel.kernel_clock import get_now, read_seconds
 from uhw_kernel.card_post import LUPIN_OWNER_FILE
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_configuration_manager import build_manager, read_pairs
@@ -57,17 +57,17 @@ print( json.dumps( { "status": response.status, "body": json.loads( response.rea
 """
 
 
-def get_now_seconds():
+def get_present_seconds():
     """
     Return the present instant as seconds since the epoch, for comparing with a log line's time.
 
     Ensures:
-        - returns time.time()
+        - returns the instant of the kernel clock's present time in the log zone
 
     Raises:
         - nothing
     """
-    return time.time()
+    return get_now( LOG_ZONE ).timestamp()
 
 
 def find_kernel_records_since( kind, since ):
@@ -154,7 +154,7 @@ def test_contract_5_a_real_scope_calling_an_operator_only_route_with_no_headers_
     """
     persona_id = secrets.token_hex( 4 )
     scope_unit = f"lupin-persona-{persona_id}"
-    since      = get_now_seconds()
+    since      = get_present_seconds()
 
     status, body = call_bare( "GET", "/status", scope_unit )
     assert status == 403 and body[ "error" ][ "code" ] == "operator_only", ( status, body )
@@ -198,7 +198,7 @@ def test_settings_7_the_kernel_started_under_the_installed_unit_writes_kernel_st
         installed = subprocess.run( [ "bash", str( INSTALLER ), "Lupin: Testing", sys.executable ], capture_output=True, text=True, env=environment, timeout=60 )
         assert installed.returncode == 0, installed.stderr
         assert 'config_block_id=Lupin:+Testing"' in UNIT_FILE.read_text( encoding="utf-8" )
-        since = get_now_seconds()
+        since = get_present_seconds()
         run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
         started = wait_for_kernel_records( "kernel.started", since, lambda data: True, RECORD_SECONDS )
         assert started, f"no kernel.started since {since}: {run_user_systemctl( 'status', UNIT_NAME, '--no-pager', check=False ).stdout[ -2000: ]}"

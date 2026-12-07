@@ -10,8 +10,11 @@ import socketserver
 import threading
 import itertools
 import time
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import watch
+
+ZONE         = ZoneInfo( "America/New_York" )
 
 STDERR_LINES = 14
 
@@ -27,8 +30,8 @@ EXPECTED_EVERYTHING = [
 
 
 def make_record( clock, kind, data ):
-    """Ensures: returns a log envelope line."""
-    return json.dumps( { "timestamp": f"2026-12-01T{clock}.000000Z", "kind": kind, "data": data } ) + "\n"
+    """Ensures: returns a log envelope line stamped with the local time `clock`, as the writer stamps it."""
+    return json.dumps( { "timestamp": f"2026-12-01T{clock}.000000-05:00", "kind": kind, "data": data } ) + "\n"
 
 
 def write_fixture( directory ):
@@ -68,7 +71,7 @@ def write_fixture( directory ):
 def run_view( directory, view ):
     """Ensures: returns the printed rows of one view."""
     out = io.StringIO()
-    watch.watch( directory, view=view, follow=False, out=out )
+    watch.watch( directory, ZONE, view=view, follow=False, out=out )
     return out.getvalue().splitlines()
 
 
@@ -274,8 +277,8 @@ def test_colour_marks_a_kernel_row_by_level():
         - AssertionError when either rendered output check fails.
     """
     block = { "ts": "2026-12-01T12:04:03.000000Z", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
-    assert watch.render( block, True ).startswith( "\033[1;31m" )
-    assert "\033" not in watch.render( block, False )
+    assert watch.render( block, True, ZONE ).startswith( "\033[1;31m" )
+    assert "\033" not in watch.render( block, False, ZONE )
 
 
 def test_the_log_directory_comes_from_the_kernel_socket( tmp_path ):
@@ -423,7 +426,7 @@ def test_a_ledger_rebuilt_from_a_real_directory_takes_the_newest_ids_and_cursors
     ledger = Ledger( str( tmp_path / "inbox.json" ), ZoneInfo( "America/New_York" ) )
     assert ledger.load( lambda: watch.read_records_newest_first( tmp_path ) ) == { "from_log_lines": 4, "ids_found": 2 }
     assert ledger.acknowledged == [ "old", "new" ]
-    assert ledger.dm_cursor == "2026-12-01T12:00:00.000000Z"
+    assert ledger.dm_cursor == "2026-12-01T12:00:00.000000-05:00"
 
 
 def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is_no_object( tmp_path ):
@@ -443,3 +446,21 @@ def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is
     good = make_record( "12:00:00", "inbox.written", { "notification_id": "kept" } )
     ( tmp_path / "2026.12.01-120000.jsonl" ).write_text( good + "not json at all\n" + "[1, 2]\n" + "\n" + make_record( "12:00:02", "inbox.written", { "notification_id": "later" } ) )
     assert [ record[ "data" ][ "notification_id" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "later", "kept" ]
+
+
+def test_a_line_written_before_the_change_with_z_shows_the_local_hour():
+    """
+    Verify that render shows the instant of a `Z` line as local time, and a local line as it was written.
+
+    Ensures:
+        - a line stamped 17:04:03Z shows 12:04:03 in the winter zone
+        - the same instant written with its offset shows the same clock
+        - a summer instant shows the summer offset's hour
+
+    Raises:
+        - AssertionError when a clock differs
+    """
+    block = { "ts": "2026-12-01T17:04:03.000000Z", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
+    assert watch.render( block, False, ZONE ).startswith( "12:04:03 " )
+    assert watch.render( { **block, "ts": "2026-12-01T12:04:03.250000-05:00" }, False, ZONE ).startswith( "12:04:03 " )
+    assert watch.render( { **block, "ts": "2026-07-01T16:04:03Z" }, False, ZONE ).startswith( "12:04:03 " )

@@ -383,13 +383,14 @@ def test_status_prints_aligned_lines_or_the_raw_page( kernel ):
     assert set( json.loads( lupin( "kernel", "status", "--json" )[ 1 ] ) ) == { "kernel", "start", "host", "fleet", "sockets", "jobs" }
 
 
-def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path ):
+def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path, monkeypatch ):
     """
     Verify that persona watch renders session log entries and rejects unknown IDs.
 
     Requires:
         - kernel is a test fixture whose harness accepts added persona rows.
         - tmp_path is a writable temporary directory for the session log.
+        - monkeypatch replaces the zone reading, as the CLI has no kernel settings in a test.
 
     Ensures:
         - persona watch exits with code 0 and prints mapped user and result text.
@@ -420,6 +421,7 @@ def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path ):
         await log.append( "engine.frame", { "event_kind": "result", "raw": { "event": "result", "result": { "status": "SUCCESS", "response": "hi back" } }, "bytes": 5, "text_at": [ "result", "response" ] } )
         await log.close()
     run( write() )
+    monkeypatch.setattr( "uhw_kernel.watch.read_zone", lambda: ZoneInfo( "America/New_York" ) )
     kernel.harness.add_row( "a1b2c3d4", log_dir=str( log_dir ) )
     code, out, err = lupin( "persona", "watch", "a1b2c3d4", "everything", "--no-follow" )
     assert code == 0 and "hello there" in out and "hi back" in out

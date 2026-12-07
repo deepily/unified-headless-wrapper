@@ -10,12 +10,12 @@ causing the guard to hold the restart. Port 7999 and its container are never rea
 touched. `restart_the_server` restarts only `lupin-rest-test` once clearance is
 granted.
 """
-import datetime
 import os
 import subprocess
 from pathlib import Path
 
 from uhw_kernel import restart_guard as guard
+from uhw_kernel.kernel_clock import get_now
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 
 COMMAND_SECONDS = guard.IDLE_CHECK_TIMEOUT_SECONDS
@@ -225,6 +225,12 @@ def read_text_of( path ):
     return Path( path ).read_text( encoding="utf-8" )
 
 
-def get_utc_now():
-    """Ensures: the moment as an aware datetime."""
-    return datetime.datetime.now( datetime.timezone.utc )
+def get_local_now( zone ):
+    """
+    Requires:
+        - zone is the application's ZoneInfo
+
+    Ensures:
+        - returns the present moment as an aware datetime in zone, built by the kernel's clock module
+    """
+    return get_now( zone )

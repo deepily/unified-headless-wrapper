@@ -216,15 +216,15 @@ def assert_document_name( name, persona_id, spoken ):
     Ensures:
         - `name` matches `yyyy.mm.dd-<persona_id>-<slug>.md` with an optional `-N` collision suffix.
         - The slug is derived from the first spoken line.
-        - The date prefix matches today in the kernel timezone or UTC.
+        - The date prefix matches today in the kernel timezone, and no other date.
 
     Raises:
         - AssertionError when the name format or date prefix does not match.
     """
     slug  = pyramid.build_document_slug( spoken.split( notifications.SPOKEN_LINE_SEPARATOR )[ 0 ] )
-    today = { datetime.datetime.now( zoneinfo.ZoneInfo( KERNEL_ZONE ) ).date(), datetime.datetime.now( datetime.timezone.utc ).date() }
+    today = get_now( zoneinfo.ZoneInfo( KERNEL_ZONE ) ).date()
     assert re.fullmatch( rf"(\d{{4}}\.\d{{2}}\.\d{{2}})-{persona_id}-{re.escape( slug )}(?:-\d+)?\.md", name ), ( name, slug )
-    assert datetime.datetime.strptime( name[ :10 ], "%Y.%m.%d" ).date() in today, name
+    assert datetime.datetime.strptime( name[ :10 ], "%Y.%m.%d" ).date() == today, name
 
 
 def assert_frames_and_watch( kernel, row, turns ):

@@ -72,8 +72,6 @@ def is_durable_kind( kind ):
     return kind in DURABLE_KINDS or kind.split( "." )[ 0 ] in DURABLE_OWNERS
 
 
-
-
 def redact_strings( value ):
     """
     Apply `redact()` to every string in a value, including nested lists and dicts.
