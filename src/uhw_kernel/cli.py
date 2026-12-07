@@ -16,14 +16,17 @@ import uuid
 import yaml
 
 from uhw_kernel import watch
+from uhw_kernel.__main__ import StartEnded
+from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.control_api import API_VERSION
+from uhw_kernel.watch_clock import EXIT_REFUSED, build_refusal_line
 
 BUILD            = "0.0.1"
 EXIT_DONE        = 0
-EXIT_REFUSED     = 1
 EXIT_USAGE       = 2
 EXIT_UNREACHABLE = 3
 VIEWS            = ( "conversation", "work", "everything" )
+MISSING_ERRORS   = ( ConfigurationError, StartEnded )      # a variable or a setting a command needs and cannot read (row 268)
 USAGE            = """usage: lupin kernel run
        lupin kernel status [--json]
        lupin persona spawn <manifest file | role> [--count N] [--override key=value ...] [--wait SECONDS] [--json]
@@ -296,7 +299,7 @@ def watch_persona( arguments, out, err ):
     Ensures:
         - Returns `EXIT_DONE` after streaming the log to `out`.
         - Prints the refusal to `err` and returns `EXIT_REFUSED` if the kernel lookup fails.
-        - Prints one line to `err` and returns `EXIT_REFUSED`, with no traceback, when Lupin's settings or `app timezone` cannot be read.
+        - Reads no settings and no variable of Lupin's: each row shows the time its line carries (row 268).
 
     Raises:
         - `UsageError` when `arguments` has the wrong arity or an unknown view name.
@@ -306,16 +309,7 @@ def watch_persona( arguments, out, err ):
     status, document = call_kernel( "GET", f"/personas/{positional[ 0 ]}" )
     if status != 200: print_refusal( status, document, err ); return EXIT_REFUSED
     from pathlib import Path
-    from uhw_kernel.__main__ import StartEnded
-    from uhw_kernel.config.configuration_tables import ConfigurationError
-    from uhw_kernel.control_api import KernelError
-    try:
-        zone = watch.read_zone()
-    except ( ConfigurationError, StartEnded ) as error:
-        print( f"lupin: watch cannot read `app timezone` from Lupin's settings: {error}", file=err ); return EXIT_REFUSED
-    except KernelError as error:
-        print( f"lupin: watch cannot read `app timezone` from Lupin's settings: {error.message}", file=err ); return EXIT_REFUSED
-    watch.watch( Path( document[ "log_dir" ] ), zone, view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
+    watch.watch( Path( document[ "log_dir" ] ), view=positional[ 1 ] if len( positional ) == 2 else "work", follow="--no-follow" not in options, out=out )
     return EXIT_DONE
 
 
@@ -346,6 +340,8 @@ def main( arguments, out=None, err=None, kernel_runner=None ):
     Ensures:
         - Runs the matched command and returns its exit code (0, 1, 2, or 3).
         - Prints the usage text to `err` on a usage error.
+        - A command that lacks a variable or a setting it needs prints one line, `lupin: <what is missing>`, to `err`
+          and returns `EXIT_REFUSED`, never a traceback (row 268).
 
     Raises:
         - nothing
@@ -363,6 +359,10 @@ def main( arguments, out=None, err=None, kernel_runner=None ):
     except Unreachable as error:
         print( f"lupin: {error}", file=err )
         return EXIT_UNREACHABLE
+    except MISSING_ERRORS as error:
+        line, code = build_refusal_line( error )
+        print( line, file=err )
+        return code
 
 
 if __name__ == "__main__":

@@ -16,8 +16,6 @@ from uhw_kernel.config.configuration_tables import ConfigurationError
 ROOT_VARIABLE   = "LUPIN_ROOT"
 LAUNCH_VARIABLE = "LUPIN_CONFIG_MGR_CLI_ARGS"
 LAUNCH_WORDS    = ( "config_path", "splainer_path", "config_block_id" )
-DEFAULT_BLOCK   = "Lupin:+Testing"                                   # the block the installer writes for the destructive-test server
-DEFAULT_LAUNCH  = f"config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id={DEFAULT_BLOCK}"   # the unit's value, filled: a person's watch has no unit (Rick, 2026-12-07)
 UNIT_LINES      = { ROOT_VARIABLE: f"Environment={ROOT_VARIABLE}=…", LAUNCH_VARIABLE: f"Environment=\"{LAUNCH_VARIABLE}=…\"" }
 
 def read_lupin_root( environment, is_folder=os.path.isdir ):

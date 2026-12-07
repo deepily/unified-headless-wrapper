@@ -10,15 +10,10 @@ import socketserver
 import threading
 import itertools
 import time
-from zoneinfo import ZoneInfo
 
 import pytest
 
 from uhw_kernel import watch
-from uhw_kernel.control_api import KernelError
-from uhw_kernel.tests.start_support import build_start_root
-
-ZONE         = ZoneInfo( "America/New_York" )
 
 STDERR_LINES = 14
 
@@ -75,7 +70,7 @@ def write_fixture( directory ):
 def run_view( directory, view ):
     """Ensures: returns the printed rows of one view."""
     out = io.StringIO()
-    watch.watch( directory, ZONE, view=view, follow=False, out=out )
+    watch.watch( directory, view=view, follow=False, out=out )
     return out.getvalue().splitlines()
 
 
@@ -281,8 +276,8 @@ def test_colour_marks_a_kernel_row_by_level():
         - AssertionError when either rendered output check fails.
     """
     block = { "ts": "2026-12-01T12:04:03.000000Z", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
-    assert watch.render( block, True, ZONE ).startswith( "\033[1;31m" )
-    assert "\033" not in watch.render( block, False, ZONE )
+    assert watch.render( block, True ).startswith( "\033[1;31m" )
+    assert "\033" not in watch.render( block, False )
 
 
 def test_the_log_directory_comes_from_the_kernel_socket( tmp_path ):
@@ -452,22 +447,25 @@ def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is
     assert [ record[ "data" ][ "notification_id" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "later", "kept" ]
 
 
-def test_a_line_written_before_the_change_with_z_shows_the_local_hour():
+def test_a_row_shows_the_clock_its_line_carries_and_a_z_line_is_not_converted():
     """
-    Verify that render shows a `Z` line at the local hour and a local line as written.
+    Verify that render shows each line's own clock and marks a `Z` line (row 268).
+
+    A `Z` line is not converted.
 
     Ensures:
-        - a line stamped 17:04:03Z shows 12:04:03 in the winter zone
-        - the same instant written with its offset shows the same clock
-        - a summer instant shows the summer offset's hour
+        - a line stamped 17:04:03Z shows 17:04:03Z, as written
+        - a line written with an offset shows its own clock, whatever the offset
+        - a summer `Z` line is shown as written too
 
     Raises:
         - AssertionError when a clock differs
     """
     block = { "ts": "2026-12-01T17:04:03.000000Z", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
-    assert watch.render( block, False, ZONE ).startswith( "12:04:03 " )
-    assert watch.render( { **block, "ts": "2026-12-01T12:04:03.250000-05:00" }, False, ZONE ).startswith( "12:04:03 " )
-    assert watch.render( { **block, "ts": "2026-07-01T16:04:03Z" }, False, ZONE ).startswith( "12:04:03 " )
+    assert watch.render( block, False ).startswith( "17:04:03Z │ " )
+    assert watch.render( { **block, "ts": "2026-12-01T12:04:03.250000-05:00" }, False ).startswith( "12:04:03 │ " )
+    assert watch.render( { **block, "ts": "2026-12-01T09:04:03.250000-08:00" }, False ).startswith( "09:04:03 │ " )
+    assert watch.render( { **block, "ts": "2026-07-01T16:04:03Z" }, False ).startswith( "16:04:03Z │ " )
 
 
 def test_a_line_with_a_bad_timestamp_prints_the_text_cut_and_the_view_goes_on():
@@ -482,65 +480,26 @@ def test_a_line_with_a_bad_timestamp_prints_the_text_cut_and_the_view_goes_on():
         - AssertionError when a row differs
     """
     block = { "ts": "2026-12-01T12:04:xx.000000", "role": "kernel", "kind": "kernel", "name": "gate.deny", "text": "x", "level": "alert" }
-    assert watch.render( block, False, ZONE ).startswith( "12:04:xx " )
-    assert watch.render( { **block, "ts": None }, False, ZONE ).startswith( " │ gate.deny" )
+    assert watch.render( block, False ).startswith( "12:04:xx " )
+    assert watch.render( { **block, "ts": None }, False ).startswith( " │ gate.deny" )
 
 
-def test_the_zone_is_read_from_the_settings_and_the_banner_goes_to_standard_error( tmp_path, capsys ):
+def test_the_watch_reads_no_settings_and_names_no_settings_block():
     """
-    Verify watch.read_zone on the start-test settings fixture.
-
-    Requires:
-        - tmp_path is a writable temporary directory.
-        - capsys captures standard output and standard error.
+    Verify that the watch reads no settings and names no default block (row 268).
 
     Ensures:
-        - returns the zone of `app timezone`
-        - standard output stays empty, so a piped watch holds the log view alone
+        - `watch.read_zone`, `lupin_root.DEFAULT_BLOCK` and `lupin_root.DEFAULT_LAUNCH` do not exist
+        - `watch.render` and `watch.watch` take no zone
+        - the watch module names neither `LUPIN_ROOT` nor the launch variable
 
     Raises:
-        - AssertionError when the zone differs or anything reaches standard output
+        - AssertionError when any of them is still there
     """
-    root = build_start_root( tmp_path, "http://127.0.0.1:1", edits={ "app timezone": "America/New_York" } )
-    zone = watch.read_zone( root[ "environment" ], reset_singleton=True )
-    assert zone == ZONE
-    assert capsys.readouterr().out == ""
-
-
-def test_an_unset_launch_variable_is_read_as_the_installed_units_value( tmp_path ):
-    """
-    Verify watch.read_zone uses the unit's launch value when the variable is unset.
-
-    Ensures:
-        - with the variable removed, the zone of `app timezone` is returned, as with it set
-        - the default equals the unit template's value with the installer's block filled in
-
-    Raises:
-        - AssertionError when the zone differs or the default and the unit disagree
-    """
-    from pathlib import Path
-    from uhw_kernel.lupin_root import DEFAULT_LAUNCH, LAUNCH_VARIABLE
-    root        = build_start_root( tmp_path, "http://127.0.0.1:1", edits={ "app timezone": "America/New_York" } )
-    environment = { key: value for key, value in root[ "environment" ].items() if key != LAUNCH_VARIABLE }
-    assert watch.read_zone( environment, reset_singleton=True ) == ZONE
-    unit = ( Path( watch.__file__ ).parent / "lupin-kernel.service" ).read_text( encoding="utf-8" )
-    assert f'Environment="{LAUNCH_VARIABLE}={DEFAULT_LAUNCH.replace( "Lupin:+Testing", "__SETTINGS_BLOCK__" )}"' in unit
-
-
-def test_a_missing_or_unknown_zone_is_refused_not_guessed( tmp_path ):
-    """
-    Verify watch.read_zone refuses a missing `app timezone` and an unknown zone name.
-
-    Requires:
-        - tmp_path is a writable temporary directory.
-
-    Ensures:
-        - each case raises KernelError `internal_error` naming the setting
-
-    Raises:
-        - AssertionError when a case does not raise
-    """
-    for edit in ( None, "Washington" ):
-        root = build_start_root( tmp_path / str( edit ), "http://127.0.0.1:1", edits={ "app timezone": edit } )
-        with pytest.raises( KernelError ) as refused: watch.read_zone( root[ "environment" ], reset_singleton=True )
-        assert "app timezone" in str( refused.value.message )
+    import inspect
+    from uhw_kernel import lupin_root
+    assert not hasattr( watch, "read_zone" )
+    assert not hasattr( lupin_root, "DEFAULT_BLOCK" ) and not hasattr( lupin_root, "DEFAULT_LAUNCH" )
+    assert "zone" not in inspect.signature( watch.render ).parameters and "zone" not in inspect.signature( watch.watch ).parameters
+    source = inspect.getsource( watch )
+    assert "LUPIN_ROOT" not in source and "LUPIN_CONFIG_MGR_CLI_ARGS" not in source and "LAUNCH_VARIABLE" not in source
