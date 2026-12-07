@@ -2,6 +2,29 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 17:58 · Kernel-7, first wave: the test clone, F1, F2, F4, and row 167's lines (no gate named)
+
+Rick's word of about 16:58: start implementation. His rulings of 16:12 to 16:31 (`plans/reviews/stage-3/2026.12.07-rick-rulings.md`) and row 167 (planning's `acc045d`) were in; planning's own items were not. This wave took only the steps that rest on nothing unruled; every other Kernel-7 step is blocked in the store on the rulings gate. Four builder seats, each in a detached tree, each commit run from a clean archive by María before its merge.
+
+| Step | Built | Commit |
+|---|---|---|
+| Test clone (open decision 12a) | `tests/lupin_clone.py`: `clone_lupin_checkout`, `build_clone_environment`, `require_checkout_unchanged` and their constants; every test VM test that spawns a persona runs its kernel from a clone (the `kernel` fixture, `run_test_account_kernel`, Settings-7's installer run), and asserts lupin's checkout unchanged; 14 unit tests on a scratch repository | `b2c2cff` |
+| F1, Log-2's first half | `tests/test_log_roll_on_fake_engine.py`: on the scripted engine, a settings copy of 1 MB segments (detail 17), segments by `size` and by local `day`, chained by `previous_segment` | `9d2a970` |
+| F2, Console-2's roll | the same file: `watch()` following a live log across a forced roll prints every numbered line once; the scripted engine's new directive `number:K` | `9d2a970` |
+| F4, Voice-5 on the fakes | `tests/voice_census.py` (the fifteen fields copied from the voice-out spec, `register_stop_run`, `list_stop_run_logs`, `check_stop_runs`) and its tests; the real engine's half is wired at the stop | `6fbb101` |
+| Row 167, H1's clause and H3's words | `manager_advice.py`: `LOOPING`, `CRASHED`, `OVERDUE`, `build_crash_loop_advice`, `build_crash_advice`, `choose_crash_word`, `build_overdue_memento_advice`; `session.handle_exit` sends `alert crashed` through `advise_manager`, one event one line, and the card "engine process ended during a turn" is withdrawn. `looping` waits for H2's guard; `overdue` for I4 | `49a5fb0` |
+
+**Tests.** Unit tier at `645f4e9` (all four merged), on a clean archive: **1584 passed**, 34 deselected (1552 before). **Test VM at `645f4e9`, all but the restart test** (log `io/tmp/maria-testvm-regression-645f4e9.log`, 7 min 18 s): **31 passed, 1 skipped, 1 xfailed**, no failure — the figures of `9b12a96`, now with every persona-spawning kernel on a clone and lupin's checkout asserted unchanged.
+
+### Owed to planning
+1. **The clone is `git clone --local --shared`**, not plain `--local`, which the test VM refuses (the deployed tree's objects belong to another user, so hard links fail); `--no-hardlinks` costs 3.2 GB and about 23 s a clone, `--shared` about 167 MB and 1.5 s. A shared clone reads the deployed tree's objects while the test runs. One constant, `CLONE_FLAGS`, if planning rules otherwise.
+2. **The clone's settings copy also sets `kernel fleet worktree root`** into the test's folder, which the plan implies ("the clone and its worktrees go with the test's folder") but does not state.
+3. **The unchanged-checkout assertion can fail for causes outside the test:** a deploy during the run, or another kernel cutting a tree from the deployed tree. The `kernel` fixture still uses the host's `~/.lupin/kernel` home, whose old registry rows point at trees cut from the deployed tree; how their reconciliation behaves against a clone has not been seen.
+4. **Voice-5's count:** the session writes no `voice.result` for a result frame before any opening frame (a refused launch). Is that frame excluded from "records equal result frames, less interrupted turns"?
+5. **Detail 17** (Log-2 at 1 MB on a copy, not 64 MB) is still for confirmation; F1 changes two values if it is not.
+
+**Renamed.** None. **Rows finished:** `fd050c27` (test clone), `883b25d8` (F1), `f4fe201a` (F2), `d47df52c` (F4). H1's row 167 clause is built; H1's rest and H3's firing wait on the rulings gate and H2. **Gates.** None.
+
 ## 2026-12-07 16:55 · Row `0e152e04`: `watch_clock.py` folded into its neighbours (no gate named)
 
 Row 268's amendment of the console spec: the reference is the rule, kept in the module that holds its neighbours. Built by a builder seat at `fb41dac`, merged by María.
