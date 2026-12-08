@@ -1,0 +1,35 @@
+row 264 probe · lupin-host-test · 2026-12-07 21:02:31 EST · systemd 249 (249.11-0ubuntu3.23)
+kernel unit's kill settings (the build's unit names neither): KillMode default = control-group
+
+A. the kernel a service, the engine in a scope; the kernel's main process is sent SIGKILL
+   before the kill: engine process 1096374 is /usr/bin/sleep; its cgroup: 0::/user.slice/user-1721846087.slice/user@1721846087.service/row264.slice/row264-probe.slice/row264-probe-1096348-persona-a.scope
+   3 s after the kill: kernel unit is failed; scope is active; engine process alive: yes
+
+B. found by name alone, with no row
+   systemctl --user list-units --type=scope --state=active --no-legend --plain 'row264-probe-1096348-persona-*.scope':
+      row264-probe-1096348-persona-a.scope loaded active running
+   its control group: /user.slice/user-1721846087.slice/user@1721846087.service/row264.slice/row264-probe.slice/row264-probe-1096348-persona-a.scope
+   processes in it (cgroup.procs): 1096374 
+   LUPIN_PERSONA_ID in that process's environment: LUPIN_PERSONA_ID=row264-probe-1096348-persona-a
+   the same by the file tree, no systemctl: row264-probe-1096348-persona-a.scope 
+
+C. a second launch under the same unit name while the first scope lives
+   exit status 1; it said: Failed to start transient scope unit: Unit row264-probe-1096348-persona-a.scope already exists. 
+
+D. what ends the scope
+   systemctl --user stop: exit status 0 after .0093 s; engine process alive: no; scope now: inactive
+   an engine that ignores SIGTERM, 'kill -s KILL' then 'stop': exit statuses 0 and 5, both done in .0124 s; engine alive: no; the name usable at once: yes
+   the same two commands on a name with no scope: exit statuses 1 and 5
+   a scope's stop waits this long on SIGTERM before SIGKILL (TimeoutStopUSec default): 1min 30s
+   the same unit name can be used again once the scope is gone: yes
+
+E. no scope (an uncapped start)
+   the kernel a service: 3 s after the kill, engine process alive: no   (the unit's control group is ended with its main process)
+   the kernel run by hand, no service: 3 s after the kill, engine process alive: yes
+   found with no scope, by LUPIN_PERSONA_ID in /proc/*/environ: process(es) 1097549  (the engine is 1097549)
+
+F. a real engine, started with the kernel's stream arguments and sent nothing, when its three pipes close
+   claude: ended 1.1 s after the pipes closed, exit status 0 
+   agy: ended 0.1 s after the pipes closed, exit status 0 
+
+written: /mnt/lupin-data/unified-headless-wrapper/src/captures/out/row264-engine-no-row-names-lupin-host-test-20261207.txt
