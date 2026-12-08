@@ -292,7 +292,7 @@ class TestInstaller( unittest.TestCase ):
 
     def test_the_unit_names_its_own_search_path_after_the_two_environment_lines( self ):
         """
-        Row 284 item 1 (kernel lifecycle spec, amendment of 2026-12-07): the template gains one fixed search path line.
+        Verify the template's one fixed search path line, ruled for row 284.
 
         Ensures:
             - the rendered unit holds `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin` once, `%h` left for systemd, directly after
@@ -310,9 +310,10 @@ class TestInstaller( unittest.TestCase ):
 
     def test_with_no_engine_on_the_units_search_path_the_installer_warns_in_one_line_and_still_installs( self ):
         """
-        Row 284 item 1: the installer looks for `agy`, `jetski` and `claude` in the unit's four folders and warns when none is there.
+        Verify the installer warns, and still installs, when no engine is on the unit's path.
 
-        The home is the test's empty folder; the three system folders are this host's, so the expected answer is read from them by the same rule.
+        The home is the test's empty folder, and the three system folders are this host's.
+        The expected answer is read from those folders by the same rule.
 
         Ensures:
             - the unit is written and the exit code is 0 either way
@@ -330,7 +331,7 @@ class TestInstaller( unittest.TestCase ):
 
     def test_an_engine_in_the_homes_local_bin_silences_the_warning( self ):
         """
-        Row 284 item 1: an engine in `~/.local/bin`, the first folder of the unit's path, is found.
+        Verify an engine in `~/.local/bin`, the path's first folder, is found.
 
         Ensures:
             - with an executable `agy` in the test home's `.local/bin`, the install writes no warning line
@@ -601,10 +602,16 @@ def call_installer_function( call ):
 
 class TestUnitPath( unittest.TestCase ):
 
-    """The unit's search path and the installer's warning (row 284 item 1), as the reference module's three tests state them."""
+    """
+    The unit's search path and the installer's warning, ruled for row 284.
+
+    The three tests are the reference module's, brought to the installer's bash functions.
+    """
 
     def test_the_folders_are_read_from_the_templates_line_with_the_home_first( self ):
         """
+        Verify the installer's folders come from the template's own line.
+
         Ensures:
             - the four folders the installer searches are the template's `Environment=PATH=` line, `%h` read as the home given
 
@@ -616,6 +623,8 @@ class TestUnitPath( unittest.TestCase ):
 
     def test_an_engine_in_any_folder_is_found_in_the_order_agy_jetski_claude( self ):
         """
+        Verify engines are found in any folder, in their fixed order.
+
         Ensures:
             - an executable `claude` in one folder and `agy` in another are both found, `agy` first; a file that cannot be run is not
 
@@ -632,6 +641,8 @@ class TestUnitPath( unittest.TestCase ):
 
     def test_the_warning_is_one_line_and_only_when_no_engine_is_found( self ):
         """
+        Verify the warning is one line, printed only when no engine is found.
+
         Ensures:
             - `build_install_warning` prints nothing for a found engine and the ruled line, alone, for none
 

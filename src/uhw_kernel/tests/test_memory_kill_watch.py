@@ -49,7 +49,11 @@ def run_watch( kill_count, readings, stop_after_waits=None ):
 
 class TheSeededCount( unittest.TestCase ):
 
-    """The count an engine taken back at the kernel's start begins from (host capacity spec, amendment of 2026-12-07, row 214 item 1)."""
+    """
+    The count an engine taken back at the kernel's start begins from.
+
+    The host capacity spec's amendment for row 214 rules it.
+    """
 
     def test_a_kill_from_before_the_restart_is_not_told_again( self ):
         """Ensures: a count seeded from a reading of 2 tells nothing for 2."""

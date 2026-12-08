@@ -7,9 +7,10 @@ Port 8000 must be serving and `agy` signed in. The test VM runs one kernel per h
 Open decision 11 was ruled a: this test is written and run before Section G changes the kernel.
 Its first run is the probe of the descriptor store in the kernel's own shape (probes 1 and 2).
 Probes 6, 9 and 10 run on the same unit. Every probe's answer is written to `lifecycle-2-probe.json` and printed.
-A clause the kernel as built does not meet is a finding for Section G, and raises `ClauseFailed`; a failure of the harness raises a plain AssertionError.
-The strict expected-failure mark is gone (row 284 item 1, 2026-12-07): the unit as the installer renders it names its own search path, so the kernel
-under it finds its engine and the test adds no `Environment=PATH=` line of its own.
+A clause the kernel as built does not meet is a finding for Section G, and raises `ClauseFailed`.
+A failure of the harness itself raises a plain AssertionError.
+The unit as the installer renders it names its own search path (row 284), so the test adds no search path line.
+The strict expected-failure mark that waited on that line is gone.
 
 Open decision 4 was ruled a, with its fallback. The test installs `lupin-kernel.service` by its real name through the installer.
 The installer runs with `LUPIN_ROOT` naming a local clone of lupin's checkout (open decision 12).
@@ -164,7 +165,9 @@ def list_persona_scopes():
 
 def render_unit_lines( text, home=None ):
     """
-    Add the test's own home line to a rendered unit (probe 6). The search path is the unit's own line (row 284 item 1), never the test's.
+    Add the test's own home line to a rendered unit (probe 6).
+
+    The search path is the unit's own line (row 284), never the test's.
 
     Requires:
         - text is the unit the installer rendered, holding one `[Service]` line

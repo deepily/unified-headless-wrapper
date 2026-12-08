@@ -886,7 +886,9 @@ class PersonaHost:
 
     def begin_adopted_kill_watch( self, row, process ):
         """
-        Begin the kill watch of an engine taken back at the kernel's start (host capacity spec, amendment of 2026-12-07, row 214 item 1).
+        Begin the kill watch of an engine taken back at the kernel's start.
+
+        The host capacity spec's amendment for row 214 rules that adoption begins the watch, counting from the file.
 
         Requires:
             - called on the event loop, once `Session.adopt` has taken process back; row is the persona's row, holding the `cgroup_path` the

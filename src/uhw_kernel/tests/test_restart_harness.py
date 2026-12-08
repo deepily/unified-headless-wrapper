@@ -68,11 +68,11 @@ def test_the_fresh_jobs_file_names_every_job_of_the_kernels_table_at_one_time( t
 
 def test_the_units_own_home_line_is_added_after_the_service_heading_only_when_given_and_no_search_path_ever():
     """
-    Verify that the test's own home line follows the service heading only when given, and that the test adds no search path line.
+    Verify the test adds only its home line, and never a search path line.
 
     Ensures:
         - render_unit_lines adds `Environment=HOME=` after `[Service]` only when a home is given
-        - it takes no search path: the unit's own line stands as rendered (row 284 item 1)
+        - it takes no search path: the unit's own line stands as rendered (row 284)
         - the rest of the unit is left as rendered
     """
     rendered = "[Unit]\nDescription=k\n\n[Service]\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\nType=notify\n"

@@ -1677,7 +1677,9 @@ def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_mess
 
 async def adopt_scoped_engine( kit, tmp_path, kills ):
     """
-    Adopt a running scripted engine whose row already names its scope, as a kernel's start finds it.
+    Adopt a running scripted engine whose row already names its scope.
+
+    The row is shaped as a kernel's start finds it.
 
     Requires:
         - kit was built with use_scope=True and a memory configuration; kills is the `oom_kill` count the scope's file holds, or None for no file
@@ -1721,7 +1723,9 @@ async def release_adopted_engine( kit, persona_id, engine ):
 
 def test_capacity_3_an_adopted_engine_whose_file_reads_two_tells_nothing_and_a_rise_to_three_tells_one_kill( tmp_path ):
     """
-    Capacity-3's clause for an engine taken back at the start (host capacity spec, amendment of 2026-12-07, row 214 item 1).
+    Capacity-3's clause for an engine taken back at the start.
+
+    The host capacity spec's amendment for row 214 rules that adoption begins the watch, counting from the file.
 
     Ensures:
         - adoption begins the watch on the row's scope, its told count seeded from the file's reading of 2: nothing is told, by the watch
@@ -1732,7 +1736,7 @@ def test_capacity_3_an_adopted_engine_whose_file_reads_two_tells_nothing_and_a_r
         - AssertionError when a kill from before the adoption is told, or the rise is not told once
     """
     async def go():
-        """Adopt an engine whose scope already counts two kills, sample, then raise the count to three."""
+        """Adopt an engine whose scope counts two kills, then raise the count to three."""
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         persona_id, scope, records, engine = await adopt_scoped_engine( kit, tmp_path, 2 )
         try:
@@ -1753,7 +1757,7 @@ def test_capacity_3_an_adopted_engine_whose_file_reads_two_tells_nothing_and_a_r
 
 def test_capacity_3_an_adopted_engine_whose_file_is_unreadable_at_adoption_counts_from_zero( tmp_path ):
     """
-    Capacity-3's clause: an unreadable file at adoption seeds the told count at 0 (row 214 item 1).
+    Capacity-3's clause: an unreadable file at adoption seeds the told count at 0.
 
     Ensures:
         - no watch opens and nothing is told while the file cannot be read

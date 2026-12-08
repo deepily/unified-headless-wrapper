@@ -31,7 +31,9 @@ def read_oom_kill_count( memory_events_text ):
 
 def get_seeded_kill_count( count_at_adoption ):
     """
-    Return the told count an engine taken back at the kernel's start begins from (host capacity spec, amendment of 2026-12-07, row 214 item 1).
+    Return the told count an engine taken back at the kernel's start begins from.
+
+    The host capacity spec's amendment for row 214 rules it: the file's reading, so an old kill is not told again.
 
     Requires:
         - count_at_adoption is the `oom_kill` count read from the scope's `memory.events` when the engine is taken back, or None when unreadable.
@@ -46,7 +48,11 @@ def get_seeded_kill_count( count_at_adoption ):
 
 
 class KillCount:
-    """The kills of one scope already told. One for each launch: a new scope counts from zero; an adopted one from its file's reading."""
+    """
+    The kills of one scope already told, one count for each launch.
+
+    A new scope counts from zero; an engine taken back at the start counts from its file's reading.
+    """
 
     def __init__( self, told=0 ):
         """
