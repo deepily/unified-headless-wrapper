@@ -142,6 +142,7 @@ class SessionCollaborators:
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
+    - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     """
     log                      : object
@@ -161,6 +162,7 @@ class SessionCollaborators:
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
+    release_descriptors      : object = None
     free_scope               : object = None
 
 
@@ -725,6 +727,8 @@ class Session:
             - Records `session.exited` for the process.
             - When crashed, records `session.crashed` (its `signal` the positive number of a negative exit code, else None), sends the `alert crashed` line to the manager and the human unless the crash's
               memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
+            - Each crash sends the engine's three pipe names out of the descriptor store (`release_descriptors`) after `session.crashed`,
+              before any relaunch pushes new ones.
             - Each crash is handed to `record_crash( now )` after `session.crashed`; when it returns True the guard fired: the cause
               `CRASH_LOOPING` holds the launch and no `crashed` line is sent (the host sends `looping`).
             - Clears `in_flight`, `process`, and `open_calls`, then sets state to `SessionState.idle`.
@@ -740,6 +744,7 @@ class Session:
             signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
             await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
+            if self.collab.release_descriptors is not None: self.collab.release_descriptors()    # the dead engine's names leave the store before a relaunch pushes new ones (row 284, question 4)
             guard_fired = self.collab.record_crash is not None and self.collab.record_crash( self.get_now() ) is True
             if guard_fired: self.launch_blocked.add( CRASH_LOOPING )             # no process is started until the flag is cleared (H2)
             if manager_advice.choose_crash_word( guard_fired=guard_fired, kill_told=oom_killed ) == manager_advice.CRASHED:   # `looping` is the host's, with the flag

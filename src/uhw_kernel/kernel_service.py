@@ -26,7 +26,7 @@ from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_dir
 from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
 from uhw_kernel.manager_advice import INFO, build_human_card
-from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
+from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, find_names_to_release, is_engine_living, plan_reattach,
                                    get_stop_card_wait_seconds, settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
@@ -408,7 +408,8 @@ def apply_start_plan( registry, store, alive=is_process_alive, kill=kill_engine,
     Ensures:
         - Rows found `provisioning`, `dismissing` or `respinning` are settled first (`settle_rows_in_passage`), so none is reattached.
         - Rows marked `resume_pending` with a process get `process_id: None` and `resume_reason: kernel_restart`.
-        - Stray descriptors are closed, a settled row's among them.
+        - Stray descriptors are closed, a settled row's among them, and each is removed from the store by its name
+          (`find_names_to_release`): one `FDSTOREREMOVE=1` for each name the start closes.
         - Rows marked `reattach` stay unchanged for `serve_kernel` to adopt; failed adoption marks them `resume_pending` there.
         - Returns { reattach: { id: { name: descriptor } }, resume_pending: [ ids ], crash_looping: [ ids ], settled: [ payloads ] }.
 
@@ -427,6 +428,7 @@ def apply_start_plan( registry, store, alive=is_process_alive, kill=kill_engine,
         if registry.get_row( persona_id ).process_id is not None: registry.update_row( persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
     for descriptor in stray:
         with contextlib.suppress( OSError ): os.close( descriptor )
+    for name in find_names_to_release( inherited, [ name for names in reattach.values() for name in names ] ): store.remove( name )   # closed and removed by name (row 284, question 4)
     return { "reattach": reattach, "resume_pending": pending,
              "crash_looping": [ row.persona_id for row in registry.list_rows() if row.crash_looping ], "settled": settled }
 

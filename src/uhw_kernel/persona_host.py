@@ -555,6 +555,7 @@ class PersonaHost:
             - the unstarted `Session` is stored in `self.sessions` and returned
             - a row whose `crash_looping` is set gives a session whose launch is held by `CRASH_LOOPING`
             - each crash in a turn reaches `record_crash` through the session's collaborator of that name
+            - each crash in a turn removes the persona's three pipe names from the store through `release_descriptors`
 
         Raises:
             - nothing
@@ -589,6 +590,7 @@ class PersonaHost:
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
             record_crash=lambda now: self.record_crash( row.persona_id, now ),
+            release_descriptors=lambda: self.release_descriptors( row.persona_id ),
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
