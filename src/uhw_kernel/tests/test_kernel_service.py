@@ -11,16 +11,18 @@ import socket
 import tempfile
 import threading
 import types
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 
-from uhw_kernel import kernel_service
+from uhw_kernel import job_table, kernel_service
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.kernel_service import ( ServiceRefused, apply_start_plan, claim_socket, prepare_service, probe_kernel, read_previous_run,
                                         serve_kernel )
+from uhw_kernel.jobs import run_action
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
@@ -44,7 +46,8 @@ def build_state():
     return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
                                                                                   "kernel log retain minutes": 20160, "kernel log persona max megabytes": 128,
-                                                                                  "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False },
+                                                                                  "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False,
+                                                                                  "kernel archive retention days": 30 },
                                   account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={ "app timezone": "America/New_York" }, root="/lupin" )
 
 
@@ -395,6 +398,37 @@ def test_the_start_carries_one_row_settled_record_to_the_kernel_log_once_it_is_o
     assert settled[ 1 ][ "conversation_kept" ] is True and "conversation_kept" not in settled[ 0 ]
 
 
+def test_the_served_job_table_holds_the_memento_verify_and_the_archive_sweep_never_the_stand_in( monkeypatch ):
+    """
+    Verify the kernel hands the job table both actions built outside it.
+
+    Ensures:
+        - `memento.verify` is the host's `run_memento_verify` and `archive.sweep` is the archive sweep, neither `report_unwired`
+        - each, run as the table runs it, finishes without the stand-in's error
+
+    Raises:
+        - AssertionError when either job holds the stand-in
+    """
+    built = []
+    def keep( *arguments, **options ):
+        """Ensures: the table `build_job_table` builds, kept for the test."""
+        table = job_table.build_job_table( *arguments, **options )
+        built.append( table )
+        return table
+    monkeypatch.setattr( kernel_service, "build_job_table", keep )
+    home      = tempfile.mkdtemp()
+    ( Path( home ) / ".lupin" / "kernel" ).mkdir( parents=True )
+    store, _  = build_store()
+    context   = prepare_service( build_state(), home, store=store )
+    asyncio.run( run_until_stopped( context, home ) )
+    jobs      = built[ 0 ].scheduler.jobs
+    for name in ( "memento.verify", "archive.sweep" ):
+        assert jobs[ name ].action is not job_table.report_unwired, name
+        detail, ok = run_action( jobs[ name ].action, datetime.now( ZONE ) )
+        assert ok and "error" not in detail, ( name, detail )
+    assert jobs[ "memento.verify" ].action( datetime.now( ZONE ) ) == { "due": [] }                 # the stand-in host's own
+
+
 async def run_until_stopped( context, home ):
     """
     Serve the kernel with a stand-in host until it is ready, then stop it with SIGUSR1.
@@ -418,7 +452,7 @@ async def run_until_stopped( context, home ):
     host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
                                     deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
-                                    start_open_sockets=lambda: [] )
+                                    start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] } )
     task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
     await asyncio.wait_for( ready.wait(), 10 )
     os.kill( os.getpid(), signal.SIGUSR1 )
@@ -717,7 +751,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
                                     run_memory_sampler=run_memory_sampler, close_sockets=close_sockets,
-                                    start_open_sockets=lambda: order.append( "sockets" ) )
+                                    start_open_sockets=lambda: order.append( "sockets" ), run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
         """

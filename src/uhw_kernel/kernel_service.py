@@ -22,6 +22,7 @@ from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
+from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
 from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
@@ -443,6 +444,24 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs )
 
 
+def build_kernel_job_actions( home, values, host ):
+    """
+    Build the two job actions made outside the job table: memento verify and archive sweep.
+
+    Requires:
+        - host is the kernel's `PersonaHost`; values is what `read_kernel_settings` returned
+
+    Ensures:
+        - `memento.verify` is `host.run_memento_verify`, which hands its loop work back to the loop itself
+        - `archive.sweep` sweeps `<home>/.lupin/archive` by `kernel archive retention days`
+
+    Raises:
+        - KeyError when `kernel archive retention days` is missing from values
+    """
+    return { "memento.verify": host.run_memento_verify,
+             "archive.sweep" : build_archive_sweep_action( get_archive_directory( home ), values[ "kernel archive retention days" ] ) }
+
+
 async def ping_watchdog( store, stop ):
     """
     Send watchdog keepalives to systemd until stop is set.
@@ -499,7 +518,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
                              sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
     loop       = asyncio.get_running_loop()
-    jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop )
+    jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop,
+                                 actions=build_kernel_job_actions( home, state.values, host ) )
     services   = build_services( state, fields, context, write, host, jobs=jobs )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
