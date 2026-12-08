@@ -33,8 +33,10 @@ from pathlib import Path
 
 import pytest
 
+from uhw_kernel.capacity import OOMD_ACTIVE_COMMAND
 from uhw_kernel.jobs import read_last_run, write_last_run
 from uhw_kernel.kernel_clock import get_now, read_seconds
+from uhw_kernel.tests.contract_7_status import check_status_after_restart
 from uhw_kernel.tests.lupin_clone import describe_state_change, read_checkout_state
 from uhw_kernel.tests.signed_in_client import SOCKET_VARIABLE, build_test_account_root, read_test_account, wait_for_health
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
@@ -581,11 +583,54 @@ def judge_restart( kernel_log, idle, busy, before, restart_began, record, clause
         gaps   = [ later - earlier for earlier, later in zip( frames, frames[ 1: ] ) ]
         seen[ "busy_longest_gap_between_frames_seconds" ] = round( max( gaps ), 1 ) if gaps else None
 
+    moment = get_now( LOG_ZONE )
     status = read_status()
     figure = ( status or {} ).get( "start", {} ).get( "reattached" )
     seen[ "status_start" ] = ( status or {} ).get( "start" )
     clauses.check( "lupin kernel status shows reattached: 2", figure == 2, seen[ "status_start" ] )
+    judge_status_after_restart( status, read_oomd_answer(), moment, clauses, seen )
     record[ "restart" ] = seen
+
+
+def read_oomd_answer():
+    """
+    Read the host's answer to `systemctl is-active systemd-oomd`.
+
+    It is the command the kernel reads at its start (`capacity.OOMD_ACTIVE_COMMAND`).
+
+    Ensures:
+        - returns the stripped answer, such as `active` or `inactive`; an empty string when the command prints nothing
+
+    Raises:
+        - nothing
+    """
+    run = subprocess.run( OOMD_ACTIVE_COMMAND, capture_output=True, text=True, timeout=30 )
+    return run.stdout.strip()
+
+
+def judge_status_after_restart( status, oomd_answer, moment, clauses, seen ):
+    """
+    Check Contract-7's second half on the `/status` read after the restart.
+
+    The check is recorded as one clause.
+
+    Requires:
+        - status is the parsed `lupin kernel status --json` document, or None when no kernel answered
+        - oomd_answer is `read_oomd_answer()`; moment is the aware time taken just before the document was read
+
+    Ensures:
+        - one clause, held when `check_status_after_restart` passes; seen[ "contract_7" ] holds the answer and the first part not held
+
+    Raises:
+        - nothing
+    """
+    try:
+        check_status_after_restart( status, oomd_answer, moment )
+        problem = None
+    except ( AssertionError, KeyError, TypeError, ValueError ) as error:
+        problem = f"{type( error ).__name__}: {error}"
+    seen[ "contract_7" ] = { "oomd_answer": oomd_answer, "moment": moment.isoformat(), "problem": problem }
+    clauses.check( "Contract-7: /status after the restart holds every Section 10.2 key and its figures", problem is None, seen[ "contract_7" ] )
 
 
 def run_kill_probe( kernel_log, idle, before, record ):
