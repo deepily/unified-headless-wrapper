@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**28 of 145 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, midday, after row 284: **the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage are answered, ten for ten as recommended.** **Two changes to what is built:** the unit's two start-limit lines move from `[Service]` to `[Unit]` (measured on the test VM: where they stood the 300 second window was ignored and the service manager's 10 seconds were in force, so a kernel that fails at every start was started again without end).
+**27 of 147 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, afternoon, after rows 291 and 282: **the builder's last seven questions of the Kernel-7 stage are answered, twelve decisions, nine as recommended and three otherwise; planning owes the builder no answer on the stage but one new question (row 298).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -184,7 +184,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
 - [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
-**Before Kernel-7, fifth to be built (8 of 20 left)**
+**Before Kernel-7, fifth to be built (7 of 22 left)**
 
 - [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 - [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
@@ -194,18 +194,20 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 276** · a session · carry row 167's rulings into the Kernel-7 plan when it is revised after its review
 - [x] **Row 277** · a session, then Rick · read the cascaded review of the Kernel-7 plan and put to Rick what it leaves unruled (the builder's count: fourteen open decisions, seven sub-questions, sixteen details)
 - [x] **Row 278** · Rick · confirm the seven values the row 277 amendments set without a click (the order of the start card's tests, the unit's result file, two constants of the stop's budget, the sweep of an unregistered folder, the dry run's answers)
-- [ ] **Row 279** · Rick, then Lupin's implementer · set `kernel job memento verify enabled` to false in Lupin's settings until phase 8 (Rick, 2026-12-07)
+- [x] **Row 279** · Rick, then Lupin's implementer · set `kernel job memento verify enabled` to false in Lupin's settings until phase 8 (Rick, 2026-12-07)
 - [x] **Row 281** · a session, then the builder · send the builder the note on rows 277 and 276: the review's open items are ruled and the reviewed plan is corrected
-- [ ] **Row 282** · a session, then Rick if it is a choice · answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)
+- [x] **Row 282** · a session, then Rick if it is a choice · answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)
 - [x] **Row 284** · a session, then Rick if it is a choice · answer the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage; none holds a step (the first, the unit's PATH, was ruled 2026-12-07)
 - [ ] **Row 285** · the builder, then a session · the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry
 - [x] **Row 287** · Rick · confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)
 - [x] **Row 290** · a session, then Rick if it is a choice · answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)
 - [ ] **Row 288** · the builder, then a session · the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry
-- [ ] **Row 291** · a session, then Rick if it is a choice · answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)
+- [x] **Row 291** · a session, then Rick if it is a choice · answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)
 - [ ] **Row 292** · the builder, then a session · the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry
 - [ ] **Row 293** · Rick · approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`
 - [ ] **Row 294** · the builder, then a session · the builder builds the three changes ruled on its ten questions of waves 2 and 3: the unit's start-limit lines moved to `[Unit]`, a fault after a message is with its session not recorded as undelivered, the store's names removed at a start and at a crash; planning reads its entry
+- [ ] **Row 297** · the builder, then a session · the builder builds the five changes ruled on its last seven questions: the stop's card names the killed, both cards agree with one, the start's card reads `HH:MM:SS`, `stopped_in_turn` is a cut turn, Voice-5's census leaves out a refused launch; planning reads its entry
+- [ ] **Row 298** · a session, then Rick if it is a choice · answer the builder's question of 2026-12-08 11:55: what a switched-off job's `next_run` reads (a time in the past as built; Contract-7 skips the check)
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 

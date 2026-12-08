@@ -1,5 +1,18 @@
 # Capture runbook
 
+## Rows 291 and 282: the builder's last seven questions of the Kernel-7 stage (ruled 2026-12-08). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && src/captures/row282_test_clone_facts.sh           # zero tokens, about 5 s; reads lupin's checkout, writes one temporary folder and removes it
+cd /mnt/lupin-data/unified-headless-wrapper && src/captures/row282_test_clone_facts.sh --full    # also the clone that copies every object: about 3.5 GB and half a minute; not while a test run is under way
+```
+
+Run 2026-12-08 at 12:42 (US East Coast), without `--full`: `src/captures/out/row282-test-clone-facts-lupin-host-test-20261208.txt`. On git 2.34.1: `git clone --local` into `/tmp` is refused (another filesystem); `--local --shared` takes 1.3 s and 168 MB and holds no object of its own; lupin's checkout shows 14 untracked files and 193 registered trees; the account's kernel home held 68 rows, all closed, a test run of the builder's being under way. Owed by Rick, no command: the approval of the ticket for the splainer line (row 299) and his word on the trees earlier test runs left (row 300).
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. ROWS 291 AND 282 ARE RULED: Rick took your last seven questions of the Kernel-7 stage on 2026-12-08 at 12:57 US East Coast, twelve decisions; pushed in the commit titled "Rows 291 and 282: the builder's last seven questions ruled; rows 297 to 300 raised". Full text: the last amendment (2026-12-08, rows 291 and 282) of the kernel lifecycle spec, which holds the reference module stop_and_start_words.py and its 18 tests, and the last amendments of the Phase 1 spec and the voice-out spec. FIVE CHANGES TO BUILD (planning's row 297): (1) the stop's card gains a third clause, 'Kernel stopping: <n> personas drained, <m> cut, <k> killed.', shown only when k is not 0; the counts are kernel.stopped's three, as built. (2) Both cards agree with one: '1 persona', and on the start's card '1 resumes on its next message'; nought is plural. (3) The start's card reads its time as HH:MM:SS in the app timezone, no date, no offset; format_time itself is unchanged. (4) stopped_in_turn is true exactly when the turn was cut, whether or not the engine then had to be killed, and false for an idle engine that had to be killed (as built it is true for every killed outcome). (5) Voice-5's census leaves out the result frame of a refused launch, as it leaves out interrupted turns; how you recognise the frame is yours. CONFIRMED AS BUILT, nothing to do: your three readings of the scope ruling; the two Inbox-4 tests on the fakes expecting the restarted block first; git clone --local --shared (the ruling's words are corrected); the worktree root in the clone's settings copy; the unchanged-checkout check failing on any change, the test then run again and named in BUILD.md; the plain-process test kernel in the account's home. Your question of 11:55 today on a switched-off job's next_run is planning's row 298, not yet ruled; your entry of 11:55 is read in your clone and is carried when it is pushed. No answer is needed; if you answer, use notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 284, items 2 to 11: the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage (ruled 2026-12-08). Nothing owed to run by Rick; the note for the builder
 
 ```bash
