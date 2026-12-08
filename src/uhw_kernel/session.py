@@ -58,6 +58,7 @@ class SessionIdentity:
     mandates_sha256    : str | None  = None
     voice_persona      : str | None  = None  # the registry row's name field, in key form; None gives the role
     read_settings      : object      = None  # () -> the settings in force (lupin's pairs), or None for none
+    resume_reason      : str | None  = None  # the row's `resume_reason` when the session is built: kernel_restart | crash | hibernation | None
 
     @property
     def name( self ):
@@ -234,6 +235,7 @@ class Session:
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
+        self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
         self.respawn_attempts  = 0
         self.launched_at       = None
@@ -746,6 +748,7 @@ class Session:
             interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
             self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ) )
+            self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
         self.in_flight = []
         self.process = None
@@ -826,6 +829,8 @@ class Session:
             - Sets `launch_signal` after processing an unhandled `init` frame.
             - Updates `conversation_id` when `event.conversation_id` is present and `mismatch_close` is false.
             - Sets `saw_opening_frame` when the frame is not refused for permission.
+            - When the stored conversation is resumed as asked and a resume reason is owed (`kernel_restart` or `crash`),
+              writes `session.resumed { reason, conversation_id }` and sets the row's `resume_reason` to None.
 
         Raises:
             - nothing
@@ -842,6 +847,10 @@ class Session:
             self.collab.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
             if action == "close": self.mismatch_close = True
         if not self.mismatch_close and event.conversation_id: self.conversation_id = event.conversation_id
+        if requested and event.conversation_id == requested and self.resume_reason is not None:
+            await self.record( "session.resumed", { "reason": self.resume_reason, "conversation_id": requested }, durable=True )
+            self.resume_reason = None
+            await self.write_row( { "resume_reason": None } )                     # cleared with the record: the next wake owes no block (G3)
         self.saw_opening_frame = True
         self.launch_signal.set()
 

@@ -36,7 +36,7 @@ from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.jobs import Daily
-from uhw_kernel.lifecycle import ( CrashGuard, build_crash_block, build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+from uhw_kernel.lifecycle import ( CrashGuard, build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
@@ -64,6 +64,7 @@ VERSION_SECONDS     = 10          # how long `<engine> --version` may take befor
 CGROUP_ROOT         = "/sys/fs/cgroup"
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
+RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
 @dataclass( frozen=True )
@@ -591,7 +592,7 @@ class PersonaHost:
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
-                                               conversation_id=conversation_id, engine_version=row.engine_version )
+                                               conversation_id=conversation_id, engine_version=row.engine_version, resume_reason=row.resume_reason )
         settings = self.session_settings if self.session_settings is not None else self.state.runtime.build_session_settings(
             *self.get_manifest_words( manifest ) )
         session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
@@ -1141,6 +1142,7 @@ class PersonaHost:
         Ensures:
             - The message is handed to the persona's session, which is woken first when absent.
             - A session woken for a row whose `resume_reason` is `crash` opens with the crash block rebuilt from the row (H1).
+            - A session woken for a row whose `resume_reason` is `kernel_restart` opens with the `restarted` block.
             - Waking a session also resumes any catch-up the persona's socket skipped at connect; a wake that raises resumes none.
             - Returns the inbox queue length after hand-over, giving the message's queued position when waiting.
 
@@ -1157,6 +1159,7 @@ class PersonaHost:
                 if woken:
                     session = await self.wake_session( row )
                     self.requeue_crash_block( session, row )
+                    self.queue_restarted_block( session, row )
                 await session.deliver( message, via )
             finally:
                 if woken and session is not None: self.resume_catch_up( row.persona_id )   # a catch-up skipped at connect, for want of a session; a wake that raised leaves none to run it (row 250, finding a)
@@ -1223,6 +1226,29 @@ class PersonaHost:
         """
         self.get_crash_guard().clear( persona_id )
         self.registry.update_row( persona_id, { "crash_looping": False, "crash_count": 0 } )
+
+    def queue_restarted_block( self, session, row ):
+        """
+        Put the `restarted` block at the head of a woken session's inbox after a kernel restart.
+
+        The kernel lifecycle spec, Section 10: a resumed persona's next turn opens with the block and its one sentence.
+
+        Requires:
+            - session was just woken for `row` and has delivered nothing yet.
+
+        Ensures:
+            - When `row.resume_reason` is `kernel_restart`, one `kernel` message `[kernel HH:MM:SS restarted]` with
+              `RESTARTED_SENTENCE` is at the head of the queue, its time the present in the application's zone.
+            - Otherwise nothing is queued; a reattached or a crashed persona gets no `restarted` block.
+            - Returns True when a block was queued.
+
+        Raises:
+            - nothing
+        """
+        if row.resume_reason != "kernel_restart": return False
+        block = build_kernel_block( get_now( self.get_zone(), self.clock.time() ), "restarted", RESTARTED_SENTENCE )
+        session.collab.inbox.requeue( [ session.build_kernel_message( block ) ] )
+        return True
 
     def requeue_crash_block( self, session, row ):
         """
@@ -1478,6 +1504,8 @@ class PersonaHost:
             - Stops the persona's engine (stdin closed, SIGTERM after one grace, SIGKILL after another) and keeps its conversation so the next start plans it `resume_pending`.
             - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged.
             - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` when the outcome is `cut` or `killed`.
+            - Sets `resume_reason` to `kernel_restart`, so the next start's wake queues the `restarted` block; a row whose crash
+              return is still owed keeps `crash`.
             - Returns the stop outcome (`drained`, `cut`, or `killed`), or `None` when the persona had no session.
 
         Raises:
@@ -1486,7 +1514,9 @@ class PersonaHost:
         persona_id = row.persona_id
         kept       = "idle" if row.state == "busy" else row.state                    # read before the stop: the session's own stop closes the row
         outcome    = await self.stop_session( row, "kernel_stop", drain_seconds, grace_seconds )
-        self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ) } )
+        reason     = "crash" if row.resume_reason == "crash" else "kernel_restart"   # a crash's return still owed keeps its own block (G3)
+        self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ),
+                                                "resume_reason": reason } )
         return outcome
 
     async def begin_dismissal( self, row ):
@@ -1539,7 +1569,7 @@ class PersonaHost:
                 kept = list( held.collab.inbox.queue ) if held is not None and CRASH_LOOPING in held.launch_blocked else []   # a crash loop keeps its messages (row 167, ruling 1)
                 await self.stop_session( row, "respin" )
                 self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
-                self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
+                self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning", "resume_reason": None } )
                 row     = self.registry.get_row( row.persona_id )
                 session = await self.wake_session( row )
                 self.resume_catch_up( row.persona_id )                                  # a sessionless persona respun: its skipped catch-up runs now

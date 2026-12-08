@@ -8,8 +8,7 @@ Port 8000 must be serving and `agy` signed in. The test VM runs one kernel per h
 
 The harness is Lifecycle-2's (`test_restart_testvm.py`): the same installer, home probe, clauses and clean-up.
 This run is the drained one: the busy turn is the real engine's long reply, which finishes inside the drain.
-The clauses of the persona's return (the `restarted` block, `session.resumed`) wait for a later row of Section G, the persona's return.
-Until it is built those clauses raise `ClauseFailed`, which the strict expected-failure mark names.
+The clauses of the persona's return (the `restarted` block, `session.resumed`) are built: a clause the kernel misses raises `ClauseFailed`.
 The clause that reads the stop's and the start's cards as Lupin stored them is added here with the row that builds the cards.
 The held turn that is cut at 180 seconds is not here.
 How a fake engine runs under the real unit is a question to the manager.
@@ -32,7 +31,7 @@ from uhw_kernel.tests.signed_in_client import SOCKET_VARIABLE, build_test_accoun
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff
 from uhw_kernel.tests.test_restart_testvm import ( ACCOUNT_HOME, BUSY_PROMPT, PRESENT_PROMPT, RECORD_SECONDS, START_SECONDS, TURN_SECONDS,
-                                                   ClauseFailed, Clauses, dismiss_personas, find_records_since,
+                                                   Clauses, dismiss_personas, find_records_since,
                                                    get_journal_mark, get_present_seconds, install_unit, list_persona_scopes,
                                                    read_journal_tail, read_unit_properties, run_home_probe, wait_for_kernel, wait_for_records,
                                                    wait_until_busy, write_fresh_jobs )
@@ -42,7 +41,7 @@ pytestmark = pytest.mark.testvm
 
 STOP_SECONDS   = 240                     # past the unit's `TimeoutStopSec=230`
 PROBE_FILE     = "lifecycle-3-record.json"
-RESTARTED_HEAD = re.compile( r"^\[kernel \d\d:\d\d:\d\d restarted\]" )
+RESTARTED_HEAD = re.compile( r"^\[kernel \d\d:\d\d:\d\d restarted\]", re.MULTILINE )   # an envelope of two messages opens with its `[inbox:` count line
 
 
 def judge_stop( kernel_log, busy, stop_began, record, clauses ):
@@ -130,15 +129,12 @@ def judge_return( kernel_log, busy, start_began, record, clauses ):
     stdin = [ envelope for envelope in read_envelopes( directory ) if envelope[ "kind" ] == "engine.stdin" and envelope[ "timestamp" ] >= started[ -1 ][ "timestamp" ] ] if started else []
     first = stdin[ 0 ][ "data" ][ "raw" ][ "message" ][ "content" ] if stdin else ""
     first = first if isinstance( first, str ) else json.dumps( first )
-    seen[ "first_envelope_head" ] = first[ :120 ]
-    clauses.check( "the first envelope after the start opens with the [kernel HH:MM:SS restarted] block (G3)", bool( RESTARTED_HEAD.match( first ) ), first[ :120 ] )
+    seen[ "first_envelope_head" ] = first[ :200 ]
+    clauses.check( "the first envelope after the start opens with the [kernel HH:MM:SS restarted] block (G3)", bool( RESTARTED_HEAD.search( first ) ) and first.find( "restarted]" ) < first.find( PRESENT_PROMPT ), first[ :200 ] )
     clauses.check( "the persona answers after the start", bool( posted ), seen[ "send" ] )
     record[ "return" ] = seen
 
 
-@pytest.mark.xfail( strict=True, raises=ClauseFailed,
-                    reason=( "the persona's return after a plain stop (the restarted block and session.resumed) is G3's, a row of a "
-                             "later wave of Section G" ) )
 def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_persona_returns_after_the_start( tmp_path ):
     """
     Lifecycle-3 (kernel lifecycle spec, line 553), its drained run.
