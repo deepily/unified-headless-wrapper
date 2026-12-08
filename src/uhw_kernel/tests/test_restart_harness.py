@@ -66,16 +66,16 @@ def test_the_fresh_jobs_file_names_every_job_of_the_kernels_table_at_one_time( t
     assert set( json.loads( ( tmp_path / "jobs.json" ).read_text( encoding="utf-8" ) ) ) == names
 
 
-def test_the_units_own_lines_are_added_after_the_service_heading_only_when_given():
+def test_the_units_own_home_line_is_added_after_the_service_heading_only_when_given_and_no_search_path_ever():
     """
-    Verify that the test's own unit lines follow the service heading, each only when given.
+    Verify that the test's own home line follows the service heading only when given, and that the test adds no search path line.
 
     Ensures:
-        - render_unit_lines adds the home and the search path after `[Service]`, each only when given
+        - render_unit_lines adds `Environment=HOME=` after `[Service]` only when a home is given
+        - it takes no search path: the unit's own line stands as rendered (row 284 item 1)
         - the rest of the unit is left as rendered
     """
-    rendered = "[Unit]\nDescription=k\n\n[Service]\nType=notify\n"
+    rendered = "[Unit]\nDescription=k\n\n[Service]\nEnvironment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\nType=notify\n"
     assert render_unit_lines( rendered ) == rendered
-    assert render_unit_lines( rendered, path="/e:/usr/bin" ) == "[Unit]\nDescription=k\n\n[Service]\nEnvironment=PATH=/e:/usr/bin\nType=notify\n"
-    both = render_unit_lines( rendered, "/tmp/h", "/e" )
-    assert both.index( "Environment=HOME=/tmp/h\n" ) < both.index( "Environment=PATH=/e\n" ) < both.index( "Type=notify" )
+    assert render_unit_lines( rendered, "/tmp/h" ) == rendered.replace( "[Service]\n", "[Service]\nEnvironment=HOME=/tmp/h\n" )
+    with pytest.raises( TypeError ): render_unit_lines( rendered, "/tmp/h", "/e" )

@@ -48,6 +48,41 @@ check_interpreter() {
     fi
 }
 
+# The engines the kernel runs by their bare names, looked for on the unit's own search path (kernel lifecycle spec, amendment of 2026-12-07,
+# row 284 item 1). The folders are read from the template's `Environment=PATH=` line, with systemd's `%h` read as the home given, so the line
+# in the template is their one source.
+UNIT_ENGINES=( agy jetski claude )
+
+# Requires: $1 = the account's home. Ensures: prints the folders of the template's `Environment=PATH=` line, one per line, `%h` replaced by $1;
+# prints nothing when the template holds no such line.
+read_unit_path_folders() {
+    local home="$1" line
+    line="$( grep -m 1 '^Environment=PATH=' "${TEMPLATE}" || true )"
+    [ -n "${line}" ] || return 0
+    printf '%s\n' "${line#Environment=PATH=}" | tr ':' '\n' | sed -e "s#%h#${home}#g"
+}
+
+# Requires: $1 = the account's home; $2.. = the folders to search, when given (a test's); else the template's own.
+# Ensures: prints, one per line and in the order agy, jetski, claude, each engine found as an executable file in one of the folders.
+find_engines_on_unit_path() {
+    local home="$1" engine folder
+    shift
+    local folders=( "$@" )
+    [ "${#folders[@]}" -gt 0 ] || mapfile -t folders < <( read_unit_path_folders "${home}" )
+    for engine in "${UNIT_ENGINES[@]}"; do
+        for folder in "${folders[@]}"; do
+            if [ -f "${folder}/${engine}" ] && [ -x "${folder}/${engine}" ]; then echo "${engine}"; break; fi
+        done
+    done
+}
+
+# Requires: $1 = the engines found, as `find_engines_on_unit_path` prints them. Ensures: prints nothing when one was found, else the installer's
+# one warning line; the install goes on either way, since an engine may be installed after the kernel.
+build_install_warning() {
+    [ -n "$1" ] && return 0
+    echo "warning: no engine (agy, jetski, claude) is on the unit's search path (~/.local/bin, /usr/local/bin, /usr/bin, /bin); the kernel will read the sign-in as lapsed until one is."
+}
+
 main() {
     if [ -z "${LUPIN_ROOT:-}" ]; then
         echo "ERROR: LUPIN_ROOT is not set — export LUPIN_ROOT=/path/to/lupin" >&2
@@ -73,6 +108,9 @@ main() {
     fi
     mkdir -p "${UNIT_DIR}"
     printf '%s\n' "${rendered}" > "${UNIT}"
+    local warning
+    warning="$( build_install_warning "$( find_engines_on_unit_path "${HOME}" )" )"
+    [ -z "${warning}" ] || echo "${warning}" >&2
 
     systemctl --user daemon-reload
     if command -v loginctl >/dev/null 2>&1; then
