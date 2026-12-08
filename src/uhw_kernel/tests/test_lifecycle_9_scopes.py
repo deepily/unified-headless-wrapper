@@ -6,6 +6,7 @@ A start ends the scope of every row it does not take back, and a launch frees it
 The two service manager commands are injected; no real `systemctl` runs.
 The start is the kernel's own `apply_start_plan` on six rows and `end_scopes_not_taken_back`.
 `serve_kernel` with a stand-in host then shows the step comes before any adopt.
+A start whose first command gives no status runs no other and still reports ready (row 287, detail 3).
 The launch is a real spawn on the persona host's test kit, whose scope name is found taken.
 """
 import asyncio
@@ -24,7 +25,7 @@ from uhw_kernel.scope_ending import build_scope_name
 from uhw_kernel.session_log import is_durable_kind
 from uhw_kernel.tests.test_kernel_service import build_fields, build_row, build_state, build_store
 from uhw_kernel.tests.test_persona_host import GIBIBYTE, MEBIBYTE, Kit, run
-from uhw_kernel.tests.test_scope_ending import FakeServiceManager
+from uhw_kernel.tests.test_scope_ending import FakeServiceManager, SilentServiceManager
 
 ROWS = ( "new00001", "wake0002", "spin0003", "lost0004", "kept0005", "old00006" )
 
@@ -145,6 +146,61 @@ def test_lifecycle_9_serving_ends_the_scopes_and_logs_them_before_any_engine_is_
                 for line in open( os.path.join( context.log_directory, name ), encoding="utf-8" ).read().splitlines() ]
     ended   = [ line[ "data" ] for line in lines if line[ "kind" ] == "session.scope_ended" ]
     assert ended == [ { "persona_id": "new00001", "scope": build_scope_name( "new00001" ), "found_at": "start", "state_found": "provisioning" } ]
+
+
+def test_lifecycle_9_a_start_whose_first_scope_command_gives_no_status_runs_no_other_and_reports_ready():
+    """
+    Row 287, detail 3: a start whose first scope command gives no status.
+
+    The start has three rows it does not take back; the service manager gives no status to the first command.
+
+    Ensures:
+        - only the first row's kill command runs
+        - no `session.scope_ended` is written in the kernel's log
+        - the kernel reports ready
+
+    Raises:
+        - AssertionError when a command, a record or the readiness differs
+    """
+    home     = tempfile.mkdtemp()
+    os.makedirs( os.path.join( home, ".lupin", "kernel" ) )
+    registry = Registry( os.path.join( home, ".lupin", "kernel", "registry.json" ) )
+    rows     = ( "aaaaaaaa", "bbbbbbbb", "cccccccc" )
+    registry.rows = { row: build_row( row, state="provisioning" ) for row in rows }
+    registry.flush()
+    store, _ = build_store()
+    context  = prepare_service( build_state(), home, store=store )
+    assert list( context.plan[ "reattach" ] ) == []
+    manager  = SilentServiceManager( [ build_scope_name( row ) for row in rows ], silent_from=0 )
+    async def wait_for_stop( stop ):
+        """Ensures: returns once the kernel's stop is set."""
+        await stop.wait()
+    async def close_sockets():
+        """Ensures: nothing; the stand-in host holds no socket."""
+    unused = lambda *arguments: None
+    host   = types.SimpleNamespace( sessions={}, use_scope=True, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
+                                    resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
+                                    start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] },
+                                    count_sockets=lambda: { "connected": 0, "total": 0 } )
+    ready  = []
+    async def scenario():
+        """Ensures: the kernel served until ready, then stopped with SIGUSR1."""
+        signalled = asyncio.Event()
+        def mark_ready():
+            """Ensures: the readiness recorded and signalled."""
+            ready.append( True )
+            signalled.set()
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=mark_ready, host=host, run_scope_command=manager.run ) )
+        await asyncio.wait_for( signalled.wait(), 10 )
+        os.kill( os.getpid(), signal.SIGUSR1 )
+        assert await asyncio.wait_for( task, 10 ) == "restart"
+    asyncio.run( scenario() )
+    assert ready == [ True ]
+    assert [ ( call[ 0 ][ 2 ], call[ 0 ][ -1 ] ) for call in manager.calls ] == [ ( "kill", build_scope_name( "aaaaaaaa" ) ) ]
+    lines  = [ json.loads( line ) for name in sorted( os.listdir( context.log_directory ) ) if name.endswith( ".jsonl" )
+               for line in open( os.path.join( context.log_directory, name ), encoding="utf-8" ).read().splitlines() ]
+    assert not [ line for line in lines if line[ "kind" ] == "session.scope_ended" ]
 
 
 def test_lifecycle_9_a_launch_whose_scope_name_is_taken_frees_it_writes_one_record_and_then_starts( tmp_path ):

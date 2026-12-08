@@ -5,7 +5,7 @@ A kernel killed while it launches an engine has not yet written the engine's pro
 makes memory scopes, the engine runs in a scope named for the persona, so the row's identifier is enough to end it. A start
 ends the scope of every row it does not take back; a launch frees the scope's name before it uses it. Nothing here lists
 units or reads another kernel's rows. Copied from the kernel lifecycle spec's reference module `unnamed_engine_reference.py`
-with no name changed; `run_scope_command` is the real runner the spec injects. Standard library only.
+with no name changed; row 287 replaced `end_scopes_at_start`. `run_scope_command` is the real runner the spec injects. Standard library only.
 """
 import subprocess
 
@@ -126,23 +126,34 @@ def end_scopes_at_start( row_ids, settled_ids, resume_pending_ids, states_found,
     """
     At a start, end the scope of every row the start does not take back.
 
-    Called after the reattach plan is applied and before any engine is adopted or woken.
+    The step ends at the first command that returns no status.
+
+    Called after the reattach plan is applied and before any engine is adopted or woken (row 287).
 
     Requires:
         - states_found maps each row's identifier to its state as the start found it, before the settling
         - makes_scopes says whether this host launches engines under a scope
+        - run( argv, seconds ) returns the command's exit status, or None when it did not finish in `seconds` or could not be run
 
     Ensures:
         - on a host that makes no scopes, runs nothing and returns []
-        - else frees the scope name of each row of `find_rows_not_taken_back`, in order
-        - returns one `session.scope_ended` payload for each scope found and ended, and none for a name with no scope
+        - else runs the two commands for each row of `find_rows_not_taken_back`, in order
+        - after the first command that returns None, runs no further command: the step adds COMMAND_SECONDS to a start at most
+        - an exit status that is not 0 is an answer, and the step goes on
+        - returns one `session.scope_ended` payload for each scope that was found and ended, and none for a name with no scope
 
     Raises:
         - nothing
     """
     if not makes_scopes: return []
-    return [ build_scope_ended_record( row_id, FOUND_AT_START, states_found.get( row_id ) )
-             for row_id in find_rows_not_taken_back( row_ids, settled_ids, resume_pending_ids ) if free_scope_name( row_id, run ) ]
+    records = []
+    for row_id in find_rows_not_taken_back( row_ids, settled_ids, resume_pending_ids ):
+        kill, stop = build_end_commands( row_id )
+        status     = run( kill, COMMAND_SECONDS )
+        if status is None: break
+        if status == 0: records.append( build_scope_ended_record( row_id, FOUND_AT_START, states_found.get( row_id ) ) )
+        if run( stop, COMMAND_SECONDS ) is None: break
+    return records
 
 
 def free_scope_before_launch( persona_id, state, makes_scopes, run ):
