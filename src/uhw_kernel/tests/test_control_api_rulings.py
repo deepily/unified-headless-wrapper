@@ -10,7 +10,7 @@ import unittest
 from uhw_kernel.api import describe_row
 from uhw_kernel.manifest import ManifestError, find_fallback_pool_fault, find_role_mismatch, parse_manifest, validate_manifest
 from uhw_kernel.persona_name import get_display_name
-from uhw_kernel.registry import ROW_FIELDS, SCHEMA_PINS, SCHEMA_VERSION, SPAWN_REASONS, PersonaRow, digest_fields, find_schema_pin_fault
+from uhw_kernel.registry import MIGRATIONS, ROW_FIELDS, SCHEMA_PINS, SCHEMA_VERSION, SPAWN_REASONS, PersonaRow, digest_fields, find_schema_pin_fault
 from uhw_kernel.session import SessionIdentity
 
 
@@ -311,7 +311,7 @@ def test_the_kernels_own_schema_number_is_pinned_to_the_fields_its_row_stores():
     Raises:
         - AssertionError when the schema pin check fails or required row fields are wrong.
     """
-    assert find_schema_pin_fault( SCHEMA_VERSION, ROW_FIELDS, SCHEMA_PINS, set() ) is None
+    assert find_schema_pin_fault( SCHEMA_VERSION, ROW_FIELDS, SCHEMA_PINS, set( MIGRATIONS ) ) is None
     assert "name" not in ROW_FIELDS and "last_turn_at" in ROW_FIELDS
 
 

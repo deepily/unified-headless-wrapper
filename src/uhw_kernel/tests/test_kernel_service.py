@@ -889,3 +889,25 @@ def test_the_stop_waits_for_a_post_under_way_and_its_record_reaches_the_log( mon
     records = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ]
     assert sorted( ( record[ "persona_id" ] or "" ) for record in records ) == [ "", "a1b2c3d4" ]
     assert all( record[ "status" ] == "user_not_available" for record in records )
+
+
+def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tmp_path ):
+    """
+    Verify the start's forward migration on a registry of schema 1, the plan's detail 12.
+
+    Ensures:
+        - `prepare_service` carries the row to schema 2 and `later_fields[ "schema_migrated_from" ]` is 1
+
+    Raises:
+        - AssertionError when the start does not migrate the file
+    """
+    from dataclasses import asdict
+    directory = tmp_path / ".lupin" / "kernel"
+    directory.mkdir( parents=True )
+    row = { key: value for key, value in asdict( PersonaRow( "a1b2c3d4", "implementer", "agy", "m", "p", "s", "/w", state="hibernated" ) ).items()
+            if key not in ( "due_since", "due_told_at" ) }
+    ( directory / "registry.json" ).write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
+    store, _ = build_store()
+    context  = prepare_service( build_state(), str( tmp_path ), store=store )
+    assert context.later_fields[ "schema_migrated_from" ] == 1
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 2

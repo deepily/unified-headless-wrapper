@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, fields, replace
+from datetime import time as time_of_day_type
 from pathlib import Path
 
 import yaml
@@ -34,15 +35,18 @@ from uhw_kernel.events import InboundMessage
 from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
-from uhw_kernel.lifecycle import build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields
+from uhw_kernel.jobs import Daily
+from uhw_kernel.lifecycle import ( build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+                                   read_newest_memento_times )
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
-from uhw_kernel.manager_advice import ALERT
+from uhw_kernel.manager_advice import ALERT, advise_manager, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
                                            watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
+from uhw_kernel.persona_name import get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
@@ -251,6 +255,14 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
     return lines[ 0 ].strip() if process.returncode == 0 and lines else None
 
 
+def get_loop_if_running():
+    """Ensures: the event loop running in this thread, or None when none is."""
+    try:
+        return asyncio.get_running_loop()
+    except RuntimeError:
+        return None
+
+
 def find_scope_path( persona_id, process_id, read=None ):
     """
     Return the cgroup scope path for a persona process.
@@ -345,6 +357,7 @@ class PersonaHost:
         self.sender_timeout_seconds = sender_timeout_seconds
         self.socket_stand_ins    = socket_stand_ins or {}
         self.sockets             = None        # the PersonaSockets, built when the first persona's socket starts
+        self.loop                = get_loop_if_running()   # the kernel's loop, to which a job run off it hands its writes back
 
     # ------------------------------------------------------------------ small helpers
 
@@ -673,42 +686,131 @@ class PersonaHost:
         """
         return lambda text: self.post_card( { "message": text, "priority": "high", "type": "alert" }, persona_id=row.persona_id, level=ALERT )
 
-    def write_block( self, manager_id, block, wakes ):
+    def write_block( self, persona_id, block, wakes ):
         """
-        Queue a kernel block for delivery to a manager in a background task.
+        Queue a kernel block for delivery to a persona in a background task.
+
+        The persona is a manager told about another, or a persona told about itself.
 
         Ensures:
-            - If the manager is missing or closed, nothing is queued.
-            - If the manager has no session and `wakes` is false, nothing is queued.
+            - If the persona is missing or closed, nothing is queued.
+            - If the persona has no session and `wakes` is false, nothing is queued.
             - Otherwise, a `kernel` block is delivered from a separate task, waking the session first when `wakes` is true.
             - Delivery faults are written as `advice.undelivered` and do not propagate to the caller.
 
         Raises:
             - nothing
         """
-        manager = self.registry.rows.get( manager_id )
-        if manager is None or manager.state == "closed": return
-        if self.sessions.get( manager_id ) is None and not wakes: return
-        message = InboundMessage( manager_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
+        recipient = self.registry.rows.get( persona_id )
+        if recipient is None or recipient.state == "closed": return
+        if self.sessions.get( persona_id ) is None and not wakes: return
+        message = InboundMessage( persona_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
 
         async def hand_over():
             """
-            Deliver the block message to the manager, recording any delivery failure.
+            Deliver the block message to the persona, recording any delivery failure.
 
             Ensures:
-                - Calls `self.deliver` with the manager and message.
+                - Calls `self.deliver` with the persona's row and the message.
                 - Writes an `advice.undelivered` kernel record if delivery raises an exception.
 
             Raises:
                 - nothing
             """
             try:
-                await self.deliver( manager, message )
+                await self.deliver( recipient, message )
             except Exception as error:                                  # a block that cannot be delivered never reaches the caller
-                self.write_kernel_record( "advice.undelivered", { "persona_id": manager_id, "channel": "block", "error": f"{type( error ).__name__}: {error}" } )
+                self.write_kernel_record( "advice.undelivered", { "persona_id": persona_id, "channel": "block", "error": f"{type( error ).__name__}: {error}" } )
         task = asyncio.ensure_future( hand_over() )
         self.tasks.add( task )
         task.add_done_callback( self.tasks.discard )
+
+    # ------------------------------------------------------------------ the memento verify (the job `memento.verify`)
+
+    def run_memento_verify( self, now ):
+        """
+        Run the job `memento.verify`, as the kernel lifecycle spec's Section 9 states it.
+
+        It is safe to run off the loop, through `asyncio.to_thread`. The mirror is read where it runs.
+        The row writes, the blocks and the cards are handed back to the kernel's loop, which runs them before this returns.
+
+        Requires:
+            - `now` is the job's aware time in the application's zone (the scheduler's `now`).
+
+        Ensures:
+            - a missing memento root (`~/.lupin/mementos/`) returns `{ ok: False, detail: "no memento folder at <root>" }` and wakes nobody
+            - otherwise each due persona gets `[kernel HH:MM:SS memento due]` through `write_block( persona_id, block, wakes=True )`,
+              and `due_since` on its row; one still due a cadence later is told once to its manager through `advise_manager`
+              (`alert overdue`; one card to Rick, manager or none) and gets `due_told_at`; one no longer due has both cleared
+            - returns `{ ok: due == [], due, requested, notified }`: `requested` the personas sent the block, `notified`
+              `{ persona_id: advise_manager's boolean }` for the personas told this run
+
+        Raises:
+            - nothing of its own; a registry write that fails raises to the scheduler, which records `ok: false`
+        """
+        root   = os.path.join( self.home, ".lupin", "mementos" )
+        newest = read_newest_memento_times( root, now.tzinfo )
+        if newest is None: return { "ok": False, "detail": f"no memento folder at {root}" }
+        return self.run_on_loop( lambda: self.apply_memento_verify( now, newest ) )
+
+    def get_memento_verify_cadence( self ):
+        """
+        Return the job's cadence.
+
+        Ensures:
+            - returns daily at 03:30 in the application's zone, as `jobs.build_default_jobs` gives it
+
+        Raises:
+            - nothing
+        """
+        return Daily( time_of_day_type( 3, 30 ), self.get_zone() )
+
+    def apply_memento_verify( self, now, newest ):
+        """
+        Write one run of the memento verify on the kernel's loop.
+
+        The rows are written first, then the blocks and the cards.
+
+        Requires:
+            - runs on the kernel's loop; `newest` is `read_newest_memento_times`' map.
+
+        Ensures:
+            - as `run_memento_verify`, once the mirror is read
+
+        Raises:
+            - any error of `Registry.update_row`
+        """
+        rows = self.registry.list_rows()
+        plan = plan_memento_verify( rows, newest, self.state.values[ "kernel memento verify max age hours" ], now, self.get_memento_verify_cadence() )
+        for persona_id, changes in plan.changes.items(): self.registry.update_row( persona_id, changes )
+        requested, notified, settings = [], {}, self.read_settings()
+        for persona_id in plan.due:
+            self.write_block( persona_id, build_memento_due_block( now, newest.get( persona_id ) ), wakes=True )
+            requested.append( persona_id )
+        for persona_id in plan.overdue:
+            row    = self.registry.get_row( persona_id )
+            advice = build_overdue_memento_advice( get_name_of( row, settings ) )
+            notified[ persona_id ] = advise_manager( row, advice.level, advice.word, advice.body, hhmmss=now.strftime( "%H:%M:%S" ),
+                                                     write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
+        return { "ok": plan.due == [], "due": plan.due, "requested": requested, "notified": notified }
+
+    def run_on_loop( self, function ):
+        """
+        Run `function` on the kernel's loop and return its result.
+
+        Ensures:
+            - called on a running loop, or with no loop known, runs `function` here
+            - called from another thread, hands it to `self.loop` and waits for its result
+
+        Raises:
+            - whatever `function` raises
+        """
+        if self.loop is None or get_loop_if_running() is not None: return function()
+
+        async def call():
+            """Ensures: `function`'s result, run on the loop."""
+            return function()
+        return asyncio.run_coroutine_threadsafe( call(), self.loop ).result()
 
     async def record_process( self, persona_id, session ):
         """
