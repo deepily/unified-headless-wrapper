@@ -580,8 +580,8 @@ def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp
     assert ( host.notice_ratio, host.respin_ratio, host.respin_window_hours ) == ( admission.memory_settings.notice_ratio, admission.memory_settings.respin_ratio, admission.memory_settings.respin_window_hours )
     assert ( host.idle_hibernate_minutes, host.idle_hibernate_minutes_under_pressure ) == ( values[ "kernel fleet idle hibernate minutes" ], values[ "kernel host idle hibernate minutes under pressure" ] )
     assert host.total_bytes == read_total_memory_bytes() and host.budget_bytes > 0
-    stop, guard = runtime.build_stop_sequence(), runtime.build_crash_guard()
-    assert ( stop.drain_seconds, stop.grace_seconds ) == ( values[ "kernel stop drain seconds" ], values[ "kernel stop grace seconds" ] )
+    guard = runtime.build_crash_guard()
+    assert ( runtime.stop_drain_seconds, runtime.stop_grace_seconds ) == ( values[ "kernel stop drain seconds" ], values[ "kernel stop grace seconds" ] )
     assert ( guard.count, guard.window.total_seconds() ) == ( values[ "kernel crash loop count" ], values[ "kernel crash loop minutes" ] * 60 )
     assert runtime.memento_verify_max_age_hours == values[ "kernel memento verify max age hours" ]
     session = runtime.build_session_settings( "advise", "respin", None, "none" )
@@ -753,6 +753,29 @@ def test_splainer_2_every_kernel_setting_the_kernel_reads_has_a_line_in_the_real
     lines  = dict( parser.items( "default" ) )
     pending = find_settings_not_yet_in_lupin( lines )                                          # row 222's line, until lupin's deploy
     assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS if setting.name not in pending ] ) == []
+
+
+@pytest.mark.parametrize( "drain, grace, refused", [ ( "180", "10", False ), ( "190", "10", False ), ( "191", "10", True ), ( "180", "16", True ) ] )
+def test_g2_a_start_refuses_settings_under_which_a_stop_could_outlast_the_units_limit( tmp_path, drain, grace, refused ):
+    """
+    Verify the start checks the plain stop's budget.
+
+    Requires:
+        - drain and grace are the words of `kernel stop drain seconds` and `kernel stop grace seconds` on the copy.
+
+    Ensures:
+        - a drain plus twice the grace plus 20 above 230 is refused with exit 78's sentence, naming the drain setting and its splainer line
+        - a sum of exactly 230 or less starts, with both values as read
+    """
+    with FakeLupin() as lupin:
+        root = build_start_root( tmp_path, lupin.url, edits={ "kernel stop drain seconds": drain, "kernel stop grace seconds": grace } )
+        if refused:
+            kernel, splainer = refusal_of( root ).split( "\n", 1 )
+            assert kernel.startswith( f"kernel stop drain seconds: kernel stop drain seconds ({drain}) plus twice kernel stop grace seconds ({grace})" )
+            assert kernel.endswith( "more than the unit's 230" ) and splainer.startswith( "'Splainer says: [kernel stop drain seconds] = " )
+        else:
+            runtime = start_with( root ).runtime
+            assert ( runtime.stop_drain_seconds, runtime.stop_grace_seconds ) == ( int( drain ), int( grace ) )
 
 
 @pytest.mark.parametrize( "name", [ "kernel stop drain seconds", "kernel fleet size cap", "kernel host class", "kernel engine meter seconds" ] )

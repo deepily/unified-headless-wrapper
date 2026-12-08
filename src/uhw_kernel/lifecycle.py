@@ -1,7 +1,7 @@
 """
 Kernel lifecycle primitives for restarts, shutdowns, and crash handling.
 
-Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and stop sequencing. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library and the kernel's clock module.
+Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and the plain stop's budget. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library and the kernel's clock module.
 """
 import array
 import os
@@ -13,6 +13,9 @@ from datetime import timedelta
 from uhw_kernel import kernel_clock
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
+UNIT_STOP_LIMIT_SECONDS    = 230       # the unit template's TimeoutStopSec
+STOP_CARD_SECONDS          = 10        # the longest a plain stop waits for its cards to be posted (row 277, ruling 2)
+STOP_MARGIN_SECONDS        = 10        # what a plain stop keeps for the flush and the exit
 
 PROVISIONING   = "provisioning"
 DISMISSING     = "dismissing"
@@ -237,111 +240,58 @@ def discard_partial_line( buffer ):
     return cut + 1, buffer[ cut + 1: ]
 
 
-@dataclass
-class StopSequence:
+def get_stop_budget_seconds( drain_seconds, grace_seconds ):
     """
-    Pure state machine that sequences SIGTERM shutdown for persona engines.
+    Return the seconds a plain stop may take.
 
-    Idle engines close at once, while busy engines drain up to a bound before grace and kill steps. Callers drive transitions through `begin`, `handle_result`, `handle_exit`, and `list_due_actions`.
+    Requires:
+        - drain_seconds is `kernel stop drain seconds`; grace_seconds is `kernel stop grace seconds`
+
+    Ensures:
+        - returns the drain, twice the grace, the card's wait and the margin, added together
+
+    Raises:
+        - nothing
     """
-    drain_seconds : int
-    grace_seconds : int
-    deadline      : dict = field( default_factory=dict )    # persona_id -> ( phase, when )
-    outcome       : dict = field( default_factory=dict )    # persona_id -> drained | cut | killed
+    return drain_seconds + 2 * grace_seconds + STOP_CARD_SECONDS + STOP_MARGIN_SECONDS
 
-    def begin( self, rows, now ):
-        """
-        Set drain or close deadlines for running personas and return immediate closes.
 
-        Requires:
-            - `rows` contains running `PersonaRow` objects with `persona_id` and `state` attributes.
+def check_stop_budget( drain_seconds, grace_seconds ):
+    """
+    Refuse settings under which a plain stop could outlast the unit's `TimeoutStopSec`.
 
-        Ensures:
-            - Each `busy` row gets a drain deadline in `self.deadline` after `drain_seconds`.
-            - Any other row gets a close deadline after `grace_seconds` and a `("close", persona_id)` entry in the returned list.
+    Requires:
+        - drain_seconds is `kernel stop drain seconds`; grace_seconds is `kernel stop grace seconds`
 
-        Raises:
-            - nothing
-        """
-        actions = []
-        for row in rows:
-            persona_id = row.persona_id
-            if row.state == "busy":
-                self.deadline[ persona_id ] = ( "drain", now + timedelta( seconds=self.drain_seconds ) )
-            else:
-                actions.append( ( "close", persona_id ) )
-                self.deadline[ persona_id ] = ( "close", now + timedelta( seconds=self.grace_seconds ) )
-        return actions
+    Ensures:
+        - returns None when `get_stop_budget_seconds` is at most UNIT_STOP_LIMIT_SECONDS
 
-    def handle_result( self, persona_id, now ):
-        """
-        Handle a persona result frame and move a draining persona to close.
+    Raises:
+        - ValueError, naming both settings and the sum, for the start to refuse on (exit code 78)
+    """
+    budget = get_stop_budget_seconds( drain_seconds, grace_seconds )
+    if budget > UNIT_STOP_LIMIT_SECONDS:
+        raise ValueError(
+            f"kernel stop drain seconds ({drain_seconds}) plus twice kernel stop grace seconds ({grace_seconds}) "
+            f"plus {STOP_CARD_SECONDS + STOP_MARGIN_SECONDS} is {budget}, more than the unit's {UNIT_STOP_LIMIT_SECONDS}"
+        )
 
-        Ensures:
-            - For a draining persona, sets outcome to `drained` and starts the close grace deadline.
-            - Returns `[("close", persona_id)]` when draining, or an empty list otherwise.
-            - Leaves state unchanged for any persona not in the `drain` phase.
 
-        Raises:
-            - nothing
-        """
-        phase, _ = self.deadline.get( persona_id, ( None, None ) )
-        if phase == "drain":
-            self.outcome[ persona_id ] = "drained"
-            self.deadline[ persona_id ] = ( "close", now + timedelta( seconds=self.grace_seconds ) )
-            return [ ( "close", persona_id ) ]
-        return []
+def get_stop_card_wait_seconds( elapsed_seconds ):
+    """
+    Return how long the stop may wait for its cards to be posted.
 
-    def handle_exit( self, persona_id ):
-        """
-        Clear a persona's deadline and default its outcome to `drained`.
+    Requires:
+        - elapsed_seconds is the time since the stop began, on `time.monotonic()`
 
-        Ensures:
-            - The persona's deadline is dropped if present.
-            - The persona's outcome is set to `drained` unless already set.
+    Ensures:
+        - returns at most STOP_CARD_SECONDS, never less than 0, and never past the unit's limit less the margin
 
-        Raises:
-            - nothing
-        """
-        self.deadline.pop( persona_id, None )
-        self.outcome.setdefault( persona_id, "drained" )
-
-    def list_due_actions( self, now ):
-        """
-        Advance passed deadlines by one phase and return the due (verb, persona_id) actions.
-
-        Ensures:
-            - each passed `drain` deadline emits `close`, sets outcome `cut`, and schedules `close`
-            - each passed `close` deadline emits `term` and schedules `term`
-            - each passed `term` deadline emits `kill`, sets outcome `killed`, and removes the deadline
-            - returns a list of `( verb, persona_id )` tuples for all advanced deadlines
-
-        Raises:
-            - nothing
-        """
-        actions = []
-        for persona_id, ( phase, when ) in list( self.deadline.items() ):
-            if now < when: continue
-            if phase == "drain":
-                self.outcome[ persona_id ] = "cut"
-                actions.append( ( "close", persona_id ) )
-                self.deadline[ persona_id ] = ( "close", now + timedelta( seconds=self.grace_seconds ) )
-            elif phase == "close":
-                actions.append( ( "term", persona_id ) )
-                self.deadline[ persona_id ] = ( "term", now + timedelta( seconds=self.grace_seconds ) )
-            elif phase == "term":
-                self.outcome[ persona_id ] = "killed"
-                actions.append( ( "kill", persona_id ) )
-                del self.deadline[ persona_id ]
-        return actions
-
-    def is_finished( self ):
-        """Ensures: True when no persona has a deadline left."""
-        return not self.deadline
-
-    def summarize( self ):
-        """Ensures: { drained, cut, killed } counts, the payload of `kernel.stopped`."""
-        return { kind: sum( 1 for value in self.outcome.values() if value == kind ) for kind in ( "drained", "cut", "killed" ) }
+    Raises:
+        - nothing
+    """
+    left = UNIT_STOP_LIMIT_SECONDS - STOP_MARGIN_SECONDS - elapsed_seconds
+    return max( 0, min( STOP_CARD_SECONDS, left ) )
 
 
 class CrashGuard:

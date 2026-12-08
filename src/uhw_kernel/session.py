@@ -1121,16 +1121,23 @@ class Session:
 
     # ------------------------------------------------------------------ stop
 
-    async def stop( self, by="cli", drain_seconds=0 ):
+    async def stop( self, by="cli", drain_seconds=0, term_seconds=None, kill_seconds=None ):
         """
         Stop the session process, record its shutdown, and close the session.
 
+        The kernel's plain stop runs this method for every session at once.
+        It passes the drain that is left and its two waits.
+
+        Requires:
+            - term_seconds and kill_seconds are both None (`persona stop`'s fixed waits, `stop_term_seconds` and `stop_kill_seconds`)
+              or both numbers (the kernel's stop: `kernel stop grace seconds` twice)
+
         Ensures:
             - A busy engine gets `drain_seconds` to finish; an idle one closes at once.
-            - Stdin is closed, then SIGTERM follows after `stop_term_seconds` and SIGKILL after `stop_kill_seconds`.
+            - Stdin is closed, then SIGTERM follows after `term_seconds` and SIGKILL after `kill_seconds` more.
             - Writes `session.exited` with `expected: true` and `session.stopped` with `by` and `grace_seconds_used`.
             - Sets the session state to closed and cancels any running interrupt or monitor task.
-            - Returns `"drained"`, `"cut"`, or `"killed"` for `StopSequence` to count in `kernel.stopped`.
+            - Returns `"drained"`, `"cut"`, or `"killed"` for the kernel's stop to count in `kernel.stopped`.
             - `"drained"` means the engine exited on its own, or after finishing its result.
             - `"cut"` means a busy engine did not finish within `drain_seconds`.
             - `"killed"` means SIGKILL was required to end the process group.
@@ -1139,6 +1146,7 @@ class Session:
             - nothing
         """
         started, outcome = self.collab.clock.monotonic(), "drained"
+        if term_seconds is None: term_seconds, kill_seconds = self.stop_term_seconds, self.stop_kill_seconds
         self.stopping = True
         if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
         if self.process is not None and not self.exited and self.state == SessionState.busy and drain_seconds > 0:
@@ -1149,7 +1157,7 @@ class Session:
             if not self.exited:
                 try:    self.process.stdin.close()
                 except Exception: pass
-                for number, wait in ( ( signal.SIGTERM, self.stop_term_seconds ), ( signal.SIGKILL, self.stop_kill_seconds ) ):
+                for number, wait in ( ( signal.SIGTERM, term_seconds ), ( signal.SIGKILL, kill_seconds ) ):
                     try:
                         await asyncio.wait_for( self.exit_event.wait(), timeout=wait )
                         break

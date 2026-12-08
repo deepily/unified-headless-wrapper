@@ -5,6 +5,7 @@ Covers the registry, the one-kernel socket check, and the reattach plan. Also ve
 """
 import asyncio
 import json
+import math
 import os
 import signal
 import socket
@@ -41,7 +42,7 @@ def build_state():
     Raises:
         - nothing
     """
-    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
+    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1 )
     pending = []
     return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
@@ -591,6 +592,32 @@ def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run()
     assert again.later_fields[ "previous_run" ][ "reason" ] == "stop"
 
 
+def test_g2_the_stopped_records_duration_is_the_stops_own_not_the_runs():
+    """
+    Verify `kernel.stopped.duration_ms` is measured from the stop's beginning.
+
+    The kernel serves for 0.6 s before SIGTERM, and its stop has no session to drain.
+
+    Ensures:
+        - `duration_ms` is under 500, so it does not count the time the kernel served
+    """
+    home  = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+
+    async def scenario():
+        """Ensures: the kernel served 0.6 s, was stopped by SIGTERM and ended."""
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home ) )
+        while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+        await asyncio.sleep( 0.6 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    ( stopped, ) = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "kernel.stopped" ]
+    assert stopped[ "duration_ms" ] < 500, stopped
+
+
 def test_the_kernel_directory_is_private_so_the_socket_is_unreachable_before_its_own_mode_is_set( tmp_path ):
     """
     Verify prepare_service sets the kernel directory mode to 0o700.
@@ -702,7 +729,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
         return True
 
-    async def stop_for_kernel( row, drain_seconds ):
+    async def stop_for_kernel( row, drain_seconds, grace_seconds ):
         """
         Record a kernel stop call for a persona row and return a cut outcome.
 
@@ -710,13 +737,13 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
             - row exposes a persona_id attribute.
 
         Ensures:
-            - Appends (row.persona_id, "kernel_stop", drain_seconds) to stopped.
+            - Appends (row.persona_id, "kernel_stop", drain_seconds rounded up, grace_seconds) to stopped.
             - Returns the string "cut".
 
         Raises:
             - nothing
         """
-        stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
+        stopped.append( ( row.persona_id, "kernel_stop", math.ceil( drain_seconds ), grace_seconds ) )
         return "cut"
 
     async def run_memory_sampler( stop ):
@@ -771,7 +798,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         return await asyncio.wait_for( task, 10 )
 
     assert asyncio.run( scenario() ) == "stop"
-    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1: 3 ] == [ "sockets", "ready" ] and order[ 3: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1: 3 ] == [ "sockets", "ready" ] and order[ 3: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1, 1 ) ]
     assert closed == [ "sockets" ]                                              # the sockets are closed once, at the stop
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text
