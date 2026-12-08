@@ -791,3 +791,45 @@ def test_find_names_to_release_names_every_inherited_name_no_reattached_row_uses
     released = find_names_to_release( { name: 3 for name in kept + killed + [ "fd9" ] }, kept + [ "persona-gone-in" ] )
     assert released == sorted( killed + [ "fd9" ] )
     assert find_names_to_release( {}, kept ) == []
+
+
+# ---------------------------------------------------------------- the stop's outcome and Voice-5's count (rows 291 and 282)
+
+def test_row_291_an_engine_that_finished_is_drained_and_in_no_turn():
+    """Verify an engine that finished in the drain is drained, with no mark of a cut turn."""
+    assert lifecycle.decide_stop_outcome( False, False ) == ( "drained", False )
+
+
+def test_row_291_a_turn_that_was_cut_is_cut_and_in_its_turn():
+    """Verify a turn still running when the drain ran out is cut, and marked in its turn."""
+    assert lifecycle.decide_stop_outcome( True, False ) == ( "cut", True )
+
+
+def test_row_291_a_cut_turn_whose_engine_had_to_be_killed_is_killed_and_in_its_turn():
+    """Verify a cut turn whose engine needed SIGKILL is killed and keeps the mark."""
+    assert lifecycle.decide_stop_outcome( True, True ) == ( "killed", True )
+
+
+def test_row_291_an_idle_engine_that_had_to_be_killed_was_in_no_turn():
+    """Verify an idle engine that needed SIGKILL is killed with no mark of a cut turn."""
+    assert lifecycle.decide_stop_outcome( False, True ) == ( "killed", False )
+
+
+def test_row_282_every_result_has_a_record():
+    """Verify a folder with nothing left out expects one record per result frame."""
+    assert lifecycle.count_expected_voice_results( 4, 0, 0 ) == 4
+
+
+def test_row_282_an_interrupted_turn_and_a_refused_launch_are_left_out():
+    """Verify an interrupted turn and a refused launch each take one from the count."""
+    assert lifecycle.count_expected_voice_results( 5, 1, 1 ) == 3
+
+
+def test_row_282_a_folder_holding_only_a_refused_launch_expects_none():
+    """Verify a folder holding only a refused launch expects no record."""
+    assert lifecycle.count_expected_voice_results( 1, 0, 1 ) == 0
+
+
+def test_row_282_more_left_out_than_read_is_refused():
+    """Verify a count that would fall below nought raises ValueError."""
+    with pytest.raises( ValueError ): lifecycle.count_expected_voice_results( 1, 1, 1 )

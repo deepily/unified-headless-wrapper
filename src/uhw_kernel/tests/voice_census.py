@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from uhw_kernel.engines import jetski_family as adapter
+from uhw_kernel.lifecycle import count_expected_voice_results
 from uhw_kernel.watch import read_records
 
 # The voice-out spec, Section 8, in its order; copied from the spec, not from the builder, so the check is independent.
@@ -176,7 +177,7 @@ def check_stop_runs( runs, engines ):
     for run in runs:
         for folder in run.log_folders:
             census   = count_voice_census( folder )
-            expected = census.result_frames - census.interrupted_frames - census.refused_frames
+            expected = count_expected_voice_results( census.result_frames, census.interrupted_frames, census.refused_frames )
             if len( census.voice_results ) != expected:
                 faults.append( f"{run.run}: {folder} holds {len( census.voice_results )} voice.result for {census.result_frames} result frames, "
                                f"{census.interrupted_frames} interrupted, {census.refused_frames} of a refused launch; expected {expected}" )

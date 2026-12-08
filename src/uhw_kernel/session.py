@@ -18,7 +18,7 @@ from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import build_block
 from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.persona_name import get_display_name
-from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, discard_partial_line
+from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, decide_stop_outcome, discard_partial_line
 from uhw_kernel.redaction import redact
 
 LINE_LIMIT          = 2 ** 24      # tool-output frames blow past asyncio's 64 KiB default line limit; spec: 16 MiB
@@ -1201,14 +1201,14 @@ class Session:
         Raises:
             - nothing
         """
-        started, outcome = self.collab.clock.monotonic(), "drained"
+        started, busy_at_the_end, needed_the_kill = self.collab.clock.monotonic(), False, False
         if term_seconds is None: term_seconds, kill_seconds = self.stop_term_seconds, self.stop_kill_seconds
         self.stopping, self.stopped_in_turn = True, False
         if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
         if self.process is not None and not self.exited and self.state == SessionState.busy and drain_seconds > 0:
             deadline = started + drain_seconds
             while self.state == SessionState.busy and not self.exited and self.collab.clock.monotonic() < deadline: await asyncio.sleep( self.tick_seconds )
-            if self.state == SessionState.busy and not self.exited: outcome, self.stopped_in_turn = "cut", True
+            busy_at_the_end = self.state == SessionState.busy and not self.exited
         if self.process is not None:
             if not self.exited:
                 try:    self.process.stdin.close()
@@ -1219,10 +1219,11 @@ class Session:
                         break
                     except asyncio.TimeoutError:
                         self.end_process_group_now( number )
-                        if number == signal.SIGKILL: outcome = "killed"
+                        if number == signal.SIGKILL: needed_the_kill = True
             await self.exit_event.wait()
             await self.record_exit( True )
         await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collab.clock.monotonic() - started, 2 ) }, durable=True )
         await self.set_state( SessionState.closed, "persona stop" )
         if self.monitor_task is not None: self.monitor_task.cancel()
+        outcome, self.stopped_in_turn = decide_stop_outcome( busy_at_the_end, needed_the_kill )   # the reference's one decision (row 291)
         return outcome

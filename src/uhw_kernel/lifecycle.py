@@ -511,3 +511,43 @@ def plan_memento_verify( rows, newest_record_at, max_age_hours, now, cadence ):
         elif row.due_since is not None or row.due_told_at is not None:
             plan.changes[ row.persona_id ] = { "due_since": None, "due_told_at": None }
     return plan
+
+
+def decide_stop_outcome( busy_at_the_end_of_the_drain, needed_the_kill_signal ):
+    """
+    Decide one persona's outcome at a plain stop and its row's mark (row 291).
+
+    Requires:
+        - busy_at_the_end_of_the_drain says whether the engine was still in a turn when the drain's time ran out
+        - needed_the_kill_signal says whether the engine was ended by SIGKILL
+
+    Ensures:
+        - returns ( outcome, stopped_in_turn )
+        - outcome is `killed` when the kill signal was needed, else `cut` when the turn was cut, else `drained`
+        - stopped_in_turn is True exactly when the turn was cut, whether or not the engine then had to be killed
+
+    Raises:
+        - nothing
+    """
+    outcome = "killed" if needed_the_kill_signal else "cut" if busy_at_the_end_of_the_drain else "drained"
+    return outcome, bool( busy_at_the_end_of_the_drain )
+
+
+def count_expected_voice_results( result_frames, interrupted_frames, refused_launch_frames ):
+    """
+    Count the `voice.result` records a log folder must hold for Voice-5 (row 282).
+
+    Requires:
+        - result_frames is every result frame in the folder's log
+        - interrupted_frames is those of an interrupted turn
+        - refused_launch_frames is those of a launch the engine refused: a result frame no opening frame of its launch precedes
+
+    Ensures:
+        - returns result_frames less the other two
+
+    Raises:
+        - ValueError when the count would be below 0
+    """
+    expected = result_frames - interrupted_frames - refused_launch_frames
+    if expected < 0: raise ValueError( "more frames left out than result frames read" )
+    return expected
