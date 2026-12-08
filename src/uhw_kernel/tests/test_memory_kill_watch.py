@@ -7,8 +7,8 @@ import os
 import tempfile
 import unittest
 
-from uhw_kernel.memory_kill_watch import ( GONE, STOPPED, KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, read_oom_kill_count,
-                                                watch_kill_count )
+from uhw_kernel.memory_kill_watch import ( GONE, STOPPED, KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
+                                                read_oom_kill_count, watch_kill_count )
 
 SCOPE = "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/lupin.slice/lupin-personas.slice/lupin-persona-p1.scope"
 
@@ -45,6 +45,26 @@ def run_watch( kill_count, readings, stop_after_waits=None ):
     outcome = watch_kill_count( kill_count, wait_for_change, lambda: remaining.pop( 0 ), told.append,
                                 lambda: stop_after_waits is not None and waits[ 0 ] >= stop_after_waits )
     return outcome, told
+
+
+class TheSeededCount( unittest.TestCase ):
+
+    """The count an engine taken back at the kernel's start begins from (host capacity spec, amendment of 2026-12-07, row 214 item 1)."""
+
+    def test_a_kill_from_before_the_restart_is_not_told_again( self ):
+        """Ensures: a count seeded from a reading of 2 tells nothing for 2."""
+        self.assertEqual( KillCount( get_seeded_kill_count( 2 ) ).find_new_kills( 2 ), 0 )
+
+    def test_a_kill_after_the_restart_is_told_once( self ):
+        """Ensures: a count seeded from 2 tells one kill for 3, and none for 3 again."""
+        count = KillCount( get_seeded_kill_count( 2 ) )
+        self.assertEqual( ( count.find_new_kills( 3 ), count.told ), ( 1, 3 ) )
+        self.assertEqual( count.find_new_kills( 3 ), 0 )
+
+    def test_an_unreadable_file_seeds_zero( self ):
+        """Ensures: no reading seeds 0, and an unreadable file later tells nothing."""
+        self.assertEqual( get_seeded_kill_count( None ), 0 )
+        self.assertEqual( KillCount( get_seeded_kill_count( None ) ).find_new_kills( None ), 0 )
 
 
 class TheCount( unittest.TestCase ):

@@ -1675,6 +1675,108 @@ def test_an_engine_that_outlived_the_kernel_is_adopted_and_answers_the_next_mess
     run( go() )
 
 
+async def adopt_scoped_engine( kit, tmp_path, kills ):
+    """
+    Adopt a running scripted engine whose row already names its scope, as a kernel's start finds it.
+
+    Requires:
+        - kit was built with use_scope=True and a memory configuration; kills is the `oom_kill` count the scope's file holds, or None for no file
+
+    Ensures:
+        - returns ( persona_id, scope, records, engine ) once `adopt` has answered True
+        - records gathers the persona records written after the adoption began; engine is the `subprocess.Popen` the caller kills
+
+    Raises:
+        - AssertionError when the adoption fails
+    """
+    persona_id = "aaaa0002"
+    directory  = tmp_path / "trees" / "main" / persona_id
+    directory.mkdir( parents=True )
+    scope      = f"/sys/fs/cgroup{SCOPE_ROOT}/lupin-persona-{persona_id}.scope"
+    row        = PersonaRow( persona_id, "chief_of_staff", "agy", "fable-5.2-high", "default", "agy.cli@default.deepily.ai", str( directory ), state="idle", conversation_id="c0ffee02" )
+    kit.registry.rows[ persona_id ] = row
+    from uhw_kernel.manifest import fill_template, parse_manifest
+    manifest = fill_template( parse_manifest( FIXTURE.read_text() ), persona_id, "default", row.sender_id )
+    write_rendered_manifest( kit.host.get_persona_directory( persona_id ), manifest )
+    engine = subprocess.Popen( [ sys.executable, ENGINE, "--input-format", "stream-json", "--conversation", "c0ffee02" ], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, cwd=str( directory ), start_new_session=True )
+    kit.registry.update_row( persona_id, { "process_id": engine.pid, "cgroup_path": scope, "capped": True } )
+    kit.cgroup_files.update( { f"{scope}/memory.current": str( 100 * MEBIBYTE ), f"{scope}/memory.stat": f"anon {50 * MEBIBYTE}\nfile 0\n" } )
+    if kills is not None: kit.cgroup_files[ f"{scope}/memory.events" ] = f"low 0\noom 0\noom_kill {kills}\n"
+    records, write = [], kit.host.write_persona_record
+    kit.host.write_persona_record = lambda pid, kind, data: ( records.append( ( kind, data ) ), write( pid, kind, data ) )
+    ends  = { "in": os.dup( engine.stdin.fileno() ), "out": os.dup( engine.stdout.fileno() ), "err": os.dup( engine.stderr.fileno() ) }
+    names = { f"persona-{persona_id}-{end}": descriptor for end, descriptor in ends.items() }
+    assert await kit.host.adopt( kit.registry.get_row( persona_id ), names ) is True
+    return persona_id, scope, records, engine
+
+
+async def release_adopted_engine( kit, persona_id, engine ):
+    """Ensures: the adopted engine is killed and its session stopped."""
+    engine.kill()
+    engine.wait()
+    await kit.host.stop_session( kit.registry.get_row( persona_id ), "test" )
+    await asyncio.sleep( 0.1 )
+
+
+def test_capacity_3_an_adopted_engine_whose_file_reads_two_tells_nothing_and_a_rise_to_three_tells_one_kill( tmp_path ):
+    """
+    Capacity-3's clause for an engine taken back at the start (host capacity spec, amendment of 2026-12-07, row 214 item 1).
+
+    Ensures:
+        - adoption begins the watch on the row's scope, its told count seeded from the file's reading of 2: nothing is told, by the watch
+          or by the sampler
+        - the file rising to 3 tells exactly one kill
+
+    Raises:
+        - AssertionError when a kill from before the adoption is told, or the rise is not told once
+    """
+    async def go():
+        """Adopt an engine whose scope already counts two kills, sample, then raise the count to three."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        persona_id, scope, records, engine = await adopt_scoped_engine( kit, tmp_path, 2 )
+        try:
+            assert kit.kill_counter.opened == [ scope ]                              # adoption began the watch
+            await asyncio.sleep( 0.1 )
+            assert await kit.host.sample_memory() == [ persona_id ]
+            assert kills_told( records ) == [] and kit.cards == []
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "low 0\noom 3\noom_kill 3\n"
+            kit.kill_counter.signal_change()
+            await wait_until( lambda: len( kills_told( records ) ) == 1 )
+            await kit.host.sample_memory()
+            await asyncio.sleep( 0.1 )
+            assert len( kills_told( records ) ) == 1 and len( kit.cards ) == 1
+        finally:
+            await release_adopted_engine( kit, persona_id, engine )
+    run( go() )
+
+
+def test_capacity_3_an_adopted_engine_whose_file_is_unreadable_at_adoption_counts_from_zero( tmp_path ):
+    """
+    Capacity-3's clause: an unreadable file at adoption seeds the told count at 0 (row 214 item 1).
+
+    Ensures:
+        - no watch opens and nothing is told while the file cannot be read
+        - the sampler, once the file reads 1, tells one kill, then no second
+
+    Raises:
+        - AssertionError when the count is not seeded at zero
+    """
+    async def go():
+        """Adopt an engine whose scope has no readable file, then let the file appear with one kill."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        persona_id, scope, records, engine = await adopt_scoped_engine( kit, tmp_path, None )
+        try:
+            assert kit.kill_counter.opened == [] and kills_told( records ) == []
+            kit.cgroup_files[ f"{scope}/memory.events" ] = "low 0\noom 1\noom_kill 1\n"
+            await kit.host.sample_memory()
+            await kit.host.sample_memory()
+            assert len( kills_told( records ) ) == 1
+        finally:
+            await release_adopted_engine( kit, persona_id, engine )
+    run( go() )
+
+
 def test_an_adoption_that_cannot_find_its_manifest_leaves_the_row_to_resume( tmp_path ):
     """
     Verify failed manifest lookup during adoption defers the persona row for resume.

@@ -43,8 +43,8 @@ from uhw_kernel.manager_advice import ALERT, advise_manager, build_overdue_memen
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
-from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, open_kill_counter, read_counter, wait_for_counter_change,
-                                           watch_kill_count )
+from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
+                                           read_oom_kill_count, wait_for_counter_change, watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
 from uhw_kernel.persona_name import get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
@@ -884,6 +884,31 @@ class PersonaHost:
         thread = threading.Thread( target=self.run_kill_watch, args=( persona_id, launch, descriptor, loop ), name=f"kill-watch-{persona_id}", daemon=True )
         thread.start()
 
+    def begin_adopted_kill_watch( self, row, process ):
+        """
+        Begin the kill watch of an engine taken back at the kernel's start (host capacity spec, amendment of 2026-12-07, row 214 item 1).
+
+        Requires:
+            - called on the event loop, once `Session.adopt` has taken process back; row is the persona's row, holding the `cgroup_path` the
+              engine's launch stored
+
+        Ensures:
+            - returns without action when the row names no scope
+            - the launch's count is made afresh for process, its told count the `oom_kill` count the scope's `memory.events` reads now, or 0
+              when the file cannot be read (`get_seeded_kill_count`): a kill counted before the adoption is not told again
+            - the watch begins on the row's scope as for a new launch, so a rise after the adoption is told once
+
+        Raises:
+            - nothing
+        """
+        if row.cgroup_path is None: return
+        text   = ( self.read_cgroup_file or CgroupReader._read_file )( f"{row.cgroup_path}/memory.events" )
+        try: count = None if text is None else read_oom_kill_count( text )
+        except ValueError: count = None
+        launch = self.get_launch_kills( row.persona_id, process )
+        with launch.lock: launch.kill_count = KillCount( get_seeded_kill_count( count ) )
+        if not launch.watched: self.begin_kill_watch( row.persona_id, launch, row.cgroup_path )
+
     def run_kill_watch( self, persona_id, launch, descriptor, loop ):
         """
         The watch's thread.
@@ -1399,6 +1424,7 @@ class PersonaHost:
             session = await self.wake_session( row )                                  # before the descriptors are wrapped: a fault here must not close them
             process, buffered = await build_adopted_process( row.process_id, dict( zip( ( "in", "out", "err" ), ( descriptors[ name ] for name in names ) ) ) )
             await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered )
+            self.begin_adopted_kill_watch( row, process )
             self.start_socket( row )
             return True
         except ( KeyError, OSError, ValueError, ManifestError ) as error:
