@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 13:50 · Rows 291 and 282 built (planning's row 297); the whole test VM tier green at 6bfcbd3 (Kernel-7 holds)
+
+| Item | Built | Commit |
+|---|---|---|
+| 1 | the stop's card: "Kernel stopping: \<n\> personas drained, \<m\> cut, \<k\> killed.", the third clause only when k is not 0; `build_stop_card` takes `killed` | `b2ba80e` |
+| 2 | both cards agree with one ("1 persona", "1 resumes on its next message"); nought is plural; `count_personas` | `b2ba80e` |
+| 3 | the start's card reads `HH:MM:SS` in the app's zone (`CLOCK_SHAPE`); `format_time` unchanged | `b2ba80e` |
+| 4 | `stopped_in_turn` is true exactly when the turn was cut, killed after or not; false for an idle engine killed. `Session.stop` calls the reference's `decide_stop_outcome`; the host writes the session's mark to the row | `77bbd43`, `6bfcbd3` |
+| 5 | Voice-5's census leaves out a refused launch's result frame, recognised as a result frame after `session.spawned` with no `init` frame; the census calls the reference's `count_expected_voice_results` | `77bbd43`, `6bfcbd3` |
+
+The reference module's 18 tests are all in: the ten card tests in `tests/test_kernel_cards.py`, the eight outcome and census tests in `tests/test_lifecycle.py`. Also added are four outcome tests on real sessions (`tests/test_plain_stop.py`) and two census tests (`tests/test_voice_census.py`). No test VM file asserts the cards' words.
+
+**Tests.** Unit tier on a clean copy of `6bfcbd3`: **1914 passed**, 41 deselected. **Test VM, the whole tier at `6bfcbd3`, tree clean: 37 passed**, 1 skipped (Voice-2's viewer clause), 2 xfailed (Inbox-9, Inbox-4's redelivery), 20 min 20 s, log `io/tmp/maria-testvm-regression-6bfcbd3.log`. Seen once and not again: `test_job_table`'s failed-run test failed in a seat's run, then passed on 3 of 3 reruns and in both clean-copy runs.
+
+**Renamed.** None. New: `count_personas`, `CLOCK_SHAPE`, `lifecycle.decide_stop_outcome`, `lifecycle.count_expected_voice_results`; `build_stop_card( drained, cut, killed )`.
+
+### Owed to planning
+Nothing new. Open: a switched-off job's `next_run` (planning's row 298), and an idle engine exit's descriptor names (the entry of 12:50).
+
+**Rows finished:** `16b0283f` (items 1 to 3), `254dbf60` (items 4 and 5). **Gates.** Kernel-7 stays green; still at the stop after phase 4, for Rick's word.
+
 ## 2026-12-08 12:50 · Row 284 built (planning's row 294); the whole test VM tier green at 1b8f8b6 (Kernel-7 holds)
 
 | Item | Built | Commit |
