@@ -239,6 +239,7 @@ class Session:
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
+        self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
         self.respawn_attempts  = 0
         self.launched_at       = None
         self.signal_at         = None
@@ -1194,18 +1195,20 @@ class Session:
             - `"drained"` means the engine exited on its own, or after finishing its result.
             - `"cut"` means a busy engine did not finish within `drain_seconds`.
             - `"killed"` means SIGKILL was required to end the process group.
+            - Sets `stopped_in_turn` True exactly when a busy engine was still in its turn when the drain ran out, whether or not it
+              then had to be killed; an idle engine that had to be killed leaves it False (row 291).
 
         Raises:
             - nothing
         """
         started, outcome = self.collab.clock.monotonic(), "drained"
         if term_seconds is None: term_seconds, kill_seconds = self.stop_term_seconds, self.stop_kill_seconds
-        self.stopping = True
+        self.stopping, self.stopped_in_turn = True, False
         if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
         if self.process is not None and not self.exited and self.state == SessionState.busy and drain_seconds > 0:
             deadline = started + drain_seconds
             while self.state == SessionState.busy and not self.exited and self.collab.clock.monotonic() < deadline: await asyncio.sleep( self.tick_seconds )
-            if self.state == SessionState.busy and not self.exited: outcome = "cut"
+            if self.state == SessionState.busy and not self.exited: outcome, self.stopped_in_turn = "cut", True
         if self.process is not None:
             if not self.exited:
                 try:    self.process.stdin.close()

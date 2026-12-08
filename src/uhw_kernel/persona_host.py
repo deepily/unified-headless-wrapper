@@ -1510,7 +1510,8 @@ class PersonaHost:
         Ensures:
             - Stops the persona's engine (stdin closed, SIGTERM after one grace, SIGKILL after another) and keeps its conversation so the next start plans it `resume_pending`.
             - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged.
-            - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` when the outcome is `cut` or `killed`.
+            - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` from the session's own stop: True exactly
+              when the turn was cut, killed after or not; False for a drained engine and for an idle engine that had to be killed (row 291).
             - Sets `resume_reason` to `kernel_restart`, so the next start's wake queues the `restarted` block; a row whose crash
               return is still owed keeps `crash`.
             - Returns the stop outcome (`drained`, `cut`, or `killed`), or `None` when the persona had no session.
@@ -1520,9 +1521,11 @@ class PersonaHost:
         """
         persona_id = row.persona_id
         kept       = "idle" if row.state == "busy" else row.state                    # read before the stop: the session's own stop closes the row
+        session    = self.sessions.get( persona_id )                                 # read before the stop: `stop_session` drops it
         outcome    = await self.stop_session( row, "kernel_stop", drain_seconds, grace_seconds )
+        in_turn    = session is not None and session.stopped_in_turn                 # the outcome alone does not say it: a killed engine may have been idle
         reason     = "crash" if row.resume_reason == "crash" else "kernel_restart"   # a crash's return still owed keeps its own block (G3)
-        self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ),
+        self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": in_turn,
                                                 "resume_reason": reason } )
         return outcome
 

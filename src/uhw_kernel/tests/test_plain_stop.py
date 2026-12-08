@@ -164,3 +164,121 @@ def test_g2_a_stop_with_no_live_session_stops_nothing():
     """Verify a kernel with no session ends its drain at once with no outcome."""
     host = types.SimpleNamespace( sessions={}, stop_for_kernel=None )
     assert asyncio.run( stop_every_session( host, build_registry(), build_runtime( 180, 10 ), time.monotonic() ) ) == []
+
+
+async def start_idle( tmp_path, name, environment=None ):
+    """
+    Start a session on the scripted engine and leave it idle, with no turn begun.
+
+    Ensures:
+        - returns the harness, its session idle
+    """
+    folder = tmp_path / name
+    folder.mkdir()
+    harness = Harness( folder, environment=environment )
+    await harness.session.start()
+    return harness
+
+
+def test_row_291_a_cut_turn_is_stopped_in_turn( tmp_path ):
+    """
+    Verify a busy engine still in its turn at the drain's end is cut and marked in its turn.
+
+    Ensures:
+        - the outcome is `cut` and the session's `stopped_in_turn` is True
+    """
+    async def go():
+        """Ensures: ( outcome, the session's mark )."""
+        harness = await start_busy( tmp_path, "a" )
+        outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
+        return outcome, harness.session.stopped_in_turn
+
+    assert run( go() ) == ( "cut", True )
+
+
+def test_row_291_a_cut_turn_that_then_needs_the_kill_signal_is_killed_and_still_stopped_in_turn( tmp_path ):
+    """
+    Verify a cut turn that then needs SIGKILL keeps the mark of a cut turn.
+
+    Ensures:
+        - the outcome is `killed` and the session's `stopped_in_turn` is True
+    """
+    async def go():
+        """Ensures: ( outcome, the session's mark )."""
+        harness = await start_busy( tmp_path, "a", environment={ "SCRIPT_IGNORE_TERM": "1" } )
+        outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
+        return outcome, harness.session.stopped_in_turn
+
+    assert run( go() ) == ( "killed", True )
+
+
+def test_row_291_an_idle_engine_that_needs_the_kill_signal_is_killed_and_not_stopped_in_turn( tmp_path ):
+    """
+    Verify an idle engine that outlives SIGTERM is killed with no mark of a cut turn.
+
+    Ensures:
+        - the outcome is `killed`, by signal 9, and the session's `stopped_in_turn` is False
+    """
+    async def go():
+        """Ensures: ( outcome, the session's mark, the harness )."""
+        harness = await start_idle( tmp_path, "a", environment={ "SCRIPT_IGNORE_TERM": "1", "SCRIPT_HOLD_AFTER_STDIN": "1" } )
+        outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
+        return outcome, harness.session.stopped_in_turn, harness
+
+    outcome, in_turn, harness = run( go() )
+    assert ( outcome, in_turn ) == ( "killed", False )
+    assert harness.log.of( "session.exited" )[ 0 ][ "signal" ] == 9
+
+
+def test_row_291_an_idle_engine_that_closes_on_its_stdin_is_drained_and_not_stopped_in_turn( tmp_path ):
+    """Verify an idle engine that ends at stdin's close is drained with no mark of a cut turn."""
+    async def go():
+        """Ensures: ( outcome, the session's mark )."""
+        harness = await start_idle( tmp_path, "a" )
+        outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
+        return outcome, harness.session.stopped_in_turn
+
+    assert run( go() ) == ( "drained", False )
+
+
+class MarkingSession:
+    """A session stand-in whose stop gives a set outcome and a set mark of a cut turn."""
+    def __init__( self, outcome, stopped_in_turn ):
+        """Ensures: the stop returns `outcome` and then shows the mark, False before it."""
+        self.outcome, self.mark, self.stopped_in_turn = outcome, stopped_in_turn, False
+
+    def stop_now( self ):
+        """Ensures: the mark is set as the session's own stop sets it, and the outcome is returned."""
+        self.stopped_in_turn = self.mark
+        return self.outcome
+
+
+def test_row_291_the_kernel_stop_writes_the_sessions_mark_on_the_row_not_one_read_from_the_outcome():
+    """
+    Verify the kernel stop writes the session's mark on the row, not the outcome's.
+
+    Ensures:
+        - cut: True; cut then killed: True; idle then killed: False; drained: False
+    """
+    from uhw_kernel.persona_host import PersonaHost
+
+    async def go( outcome, mark ):
+        """Ensures: ( returned outcome, the fields written on the row )."""
+        written = {}
+        session = MarkingSession( outcome, mark )
+
+        async def stop_session( row, by, drain_seconds=0, grace_seconds=None ):
+            """Ensures: stops the stand-in session and drops it, as the host's own does."""
+            host.sessions.pop( row.persona_id )
+            return session.stop_now()
+        registry = types.SimpleNamespace( update_row=lambda persona_id, fields: written.update( fields ) )
+        host     = types.SimpleNamespace( sessions={ "aaaa0001": session }, stop_session=stop_session, registry=registry,
+                                          clock=types.SimpleNamespace( time=lambda: 5.0 ) )
+        row      = types.SimpleNamespace( persona_id="aaaa0001", state="busy", resume_reason=None )
+        returned = await PersonaHost.stop_for_kernel( host, row, 1, 1 )
+        return returned, written
+
+    for outcome, mark in ( ( "cut", True ), ( "killed", True ), ( "killed", False ), ( "drained", False ) ):
+        returned, written = run( go( outcome, mark ) )
+        assert returned == outcome and written[ "stopped_in_turn" ] is mark, ( outcome, mark, written )
+        assert written[ "state" ] == "idle" and written[ "process_id" ] is None and written[ "resume_reason" ] == "kernel_restart"
