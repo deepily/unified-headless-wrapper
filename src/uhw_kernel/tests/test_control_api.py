@@ -54,7 +54,7 @@ def test_contract_2_states():
     Verify state-based request refusals during starting and stopping lifecycle states.
 
     During starting, health checks pass and gate calls return kernel_starting.
-    During stopping, gate calls, persona reads, and holds pass while persona creation and messaging return kernel_stopping.
+    During stopping, gate calls, persona reads, holds and interrupts pass while persona creation and messaging return kernel_stopping.
 
     Ensures:
         - Each find_state_refusal assertion passes for the tested starting and stopping routes.
@@ -67,6 +67,7 @@ def test_contract_2_states():
     assert find_state_refusal( "stopping", "POST", "/gate" ) is None                           # a draining turn still calls tools
     assert find_state_refusal( "stopping", "GET", "/personas" ) is None
     assert find_state_refusal( "stopping", "POST", "/personas/a1b2c3d4/hold" ) is None
+    assert find_state_refusal( "stopping", "POST", "/personas/a1b2c3d4/interrupt" ) is None             # an interrupt during the drain is served
     assert find_state_refusal( "stopping", "POST", "/personas" ).code == "kernel_stopping"
     assert find_state_refusal( "stopping", "POST", "/personas/a1b2c3d4/messages" ).code == "kernel_stopping"
 

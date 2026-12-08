@@ -13,6 +13,7 @@ from uhw_kernel.manager_advice import UNDELIVERED, build_undelivered_fields
 POST_METHOD      = "POST"
 CARD_CHANNEL     = "card"
 NOT_POSTED_ERROR = "not posted before the kernel stopped: the shared sender's time limit is not named"
+CUT_SHORT_ERROR  = "not posted before the kernel stopped: the stop's wait for its cards ran out"
 
 
 class CardPoster:
@@ -48,6 +49,7 @@ class CardPoster:
         self.write_record    = None
         self.loop            = None
         self.tasks           = set()
+        self.contexts        = {}           # task -> the context of the card it posts, for a post the stop abandons
 
     @property
     def serving( self ):
@@ -117,7 +119,16 @@ class CardPoster:
         """
         task = self.loop.create_task( self.deliver( card, context ) )
         self.tasks.add( task )
-        task.add_done_callback( self.tasks.discard )
+        self.contexts[ task ] = context
+        task.add_done_callback( self.forget_task )
+
+    def forget_task( self, task ):
+        """
+        Ensures:
+            - the ended task is dropped from `tasks` and `contexts`
+        """
+        self.tasks.discard( task )
+        self.contexts.pop( task, None )
 
     async def deliver( self, card, context ):
         """
@@ -169,28 +180,46 @@ class CardPoster:
 
     def abandon_pending( self, write_record ):
         """
-        The kernel's stop, after every post under way has ended.
+        Abandon every card not yet posted; the kernel's stop calls it after its bounded wait.
 
         Requires:
             - write_record( kind, data ) writes to the kernel's log, still open
 
         Ensures:
             - each card still on `pending` (none once serving; every card while the time limit is not named) writes one
-              `advice.undelivered`, and `pending` is emptied; returns how many there were
+              `advice.undelivered`, and `pending` is emptied
+            - each post still under way (the stop's wait ran out) writes one `advice.undelivered` and is cancelled; it is never sent again
+            - returns how many cards were abandoned, of both kinds
         """
         held = list( self.pending )
         self.pending.clear()
         for card, context in held: self.write_undelivered( write_record, context, None, None, NOT_POSTED_ERROR )
-        return len( held )
+        under_way = [ task for task in list( self.tasks ) if not task.done() ]
+        for task in under_way:
+            self.write_undelivered( write_record, self.contexts[ task ], None, None, CUT_SHORT_ERROR )
+            task.cancel()
+        return len( held ) + len( under_way )
 
-    async def wait_for_posts( self ):
+    async def wait_for_posts( self, limit_seconds=None ):
         """
-        Wait until every scheduled post has ended.
+        Wait until every scheduled post has ended, or until the limit.
+
+        Requires:
+            - limit_seconds is None (no limit: in tests) or the seconds the kernel's stop may wait, `get_stop_card_wait_seconds`
 
         Ensures:
-            - returns once every post scheduled so far has ended, as used on kernel stop and in tests
+            - with no limit, returns once every post scheduled so far has ended
+            - with a limit, returns once they have ended or the limit has passed, whichever is first; a post still under way is left
+              for `abandon_pending`
 
         Raises:
             - nothing
         """
-        while self.tasks: await asyncio.gather( *list( self.tasks ), return_exceptions=True )
+        if limit_seconds is None:
+            while self.tasks: await asyncio.gather( *list( self.tasks ), return_exceptions=True )
+            return
+        deadline = self.loop.time() + limit_seconds if self.loop is not None else None
+        while self.tasks and deadline is not None:
+            left = deadline - self.loop.time()
+            if left <= 0: return
+            await asyncio.wait( list( self.tasks ), timeout=left )

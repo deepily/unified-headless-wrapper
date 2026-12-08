@@ -5,6 +5,7 @@ Covers the registry, the one-kernel socket check, and the reattach plan. Also ve
 """
 import asyncio
 import json
+import math
 import os
 import signal
 import socket
@@ -41,7 +42,7 @@ def build_state():
     Raises:
         - nothing
     """
-    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1 )
+    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1 )
     pending = []
     return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
@@ -591,6 +592,153 @@ def test_a_stop_writes_kernel_stopped_and_a_second_start_sees_the_previous_run()
     assert again.later_fields[ "previous_run" ][ "reason" ] == "stop"
 
 
+def test_g2_the_stopped_records_duration_is_the_stops_own_not_the_runs():
+    """
+    Verify `kernel.stopped.duration_ms` is measured from the stop's beginning.
+
+    The kernel serves for 0.6 s before SIGTERM, and its stop has no session to drain.
+
+    Ensures:
+        - `duration_ms` is under 500, so it does not count the time the kernel served
+    """
+    home  = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+
+    async def scenario():
+        """Ensures: the kernel served 0.6 s, was stopped by SIGTERM and ended."""
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home ) )
+        while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+        await asyncio.sleep( 0.6 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    ( stopped, ) = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "kernel.stopped" ]
+    assert stopped[ "duration_ms" ] < 500, stopped
+
+
+def serve_through_a_held_drain( during ):
+    """
+    Serve a kernel on fakes with one busy row and hold its SIGTERM drain while `during` runs.
+
+    Requires:
+        - during( client, state, context, order ) is a coroutine run while the drain is held; client speaks to the kernel's socket
+
+    Ensures:
+        - returns ( reason, order, context, posted, seen ): `order` names "sockets closed", "drain begins" and "drain ends" as they
+          happened; `posted` holds each card the fake door answered; `seen` what `during` returned
+
+    Raises:
+        - nothing
+    """
+    home  = tempfile.mkdtemp()
+    store, sent = build_store()
+    state = build_state()
+    posted, order, seen = [], [], {}
+
+    async def door( address, headers, method, timeout ):
+        """Ensures: answers each card delivered after 0.1 s and records it."""
+        await asyncio.sleep( 0.1 )
+        posted.append( method )
+        return ( 200, { "status": "queued", "delivered": True } )
+    state.card_poster.send = door
+    context = prepare_service( state, home, store=store )
+    context.registry.rows[ "aaaa0001" ] = build_row( "aaaa0001", state="busy" )
+    released = asyncio.Event()
+
+    async def stop_for_kernel( row, drain_seconds, grace_seconds ):
+        """Ensures: the drain is held until `during` has run; the turn is drained."""
+        order.append( "drain begins" )
+        await released.wait()
+        order.append( "drain ends" )
+        return "drained"
+
+    async def close_sockets():
+        """Ensures: the sockets' closing is placed in `order`."""
+        order.append( "sockets closed" )
+
+    async def wait_for_stop( stop ):
+        """Ensures: ends at the stop."""
+        await stop.wait()
+
+    async def interrupt( trigger, **details ):
+        """Ensures: the interrupt reaching the session is placed in `order`."""
+        order.append( f"interrupt by {trigger}" )
+
+    unused  = lambda *arguments: None
+    session = types.SimpleNamespace( describe_open_call=lambda: None, interrupt=interrupt )
+    host    = types.SimpleNamespace( sessions={ "aaaa0001": session }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
+                                     write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
+                                     has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop,
+                                     close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
+
+    async def scenario():
+        """Ensures: the kernel stopped by SIGTERM and `during` run inside the held drain."""
+        task = asyncio.create_task( serve_kernel( state, build_fields(), context, home, host=host, sender_timeout_seconds=5 ) )
+        while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        while "drain begins" not in order: await asyncio.sleep( 0.02 )
+        transport = httpx.AsyncHTTPTransport( uds=context.socket_path )
+        async with httpx.AsyncClient( transport=transport, base_url="http://kernel" ) as client:
+            seen[ "during" ] = await during( client, state, context, order )
+        released.set()
+        return await asyncio.wait_for( task, 10 )
+
+    reason = asyncio.run( scenario() )
+    return reason, order, context, posted, seen[ "during" ]
+
+
+def test_g5_through_the_drain_the_kernel_answers_as_stopping_and_its_socket_is_removed_after_the_last_engine():
+    """
+    Verify the control API is served through the drain and ends after it.
+
+    Ensures:
+        - during the drain `/health` reads `stopping`, a read answers 200, and the interrupt reaches the busy session
+        - during the drain a spawn and a message are refused 503 `kernel_stopping`, and the socket file exists
+        - the personas' Lupin sockets closed before the drain began
+        - after the stop the socket file is gone and `kernel.stopped` counts the drained turn
+    """
+    async def during( client, state, context, order ):
+        """Ensures: every answer and the socket file's presence during the drain."""
+        return { "health"    : ( await client.get( "/health" ) ).json()[ "state" ],
+                 "list"      : ( await client.get( "/personas" ) ).status_code,
+                 "interrupt" : await client.post( "/personas/aaaa0001/interrupt", json={} ),
+                 "spawn"     : await client.post( "/personas", json={ "role": "implementer" } ),
+                 "message"   : await client.post( "/personas/aaaa0001/messages", json={ "text": "hi" } ),
+                 "socket"    : os.path.exists( context.socket_path ) }
+
+    reason, order, context, posted, seen = serve_through_a_held_drain( during )
+    assert reason == "stop" and seen[ "health" ] == "stopping" and seen[ "list" ] == 200 and seen[ "socket" ] is True
+    assert seen[ "interrupt" ].status_code == 200, seen[ "interrupt" ].text
+    for answer in ( seen[ "spawn" ], seen[ "message" ] ):
+        assert answer.status_code == 503 and answer.json()[ "error" ][ "code" ] == "kernel_stopping"
+    assert order == [ "sockets closed", "drain begins", "interrupt by operator", "drain ends" ]
+    assert not os.path.exists( context.socket_path )
+    ( stopped, ) = [ line[ "data" ] for line in read_kernel_log( context ) if line[ "kind" ] == "kernel.stopped" ]
+    assert ( stopped[ "drained" ], stopped[ "cut" ], stopped[ "killed" ] ) == ( 1, 0, 0 )
+
+
+def test_g5_a_card_handed_over_during_the_drain_is_posted_and_not_abandoned():
+    """
+    Verify the stop waits for its cards after the drain.
+
+    So a card handed over while it drains is posted.
+
+    Ensures:
+        - the card posted during the drain reaches the fake door once and writes no `advice.undelivered`
+        - the registry on disk names the row with the state the drain left it in, flushed before the cards' wait
+    """
+    async def during( client, state, context, order ):
+        """Ensures: one card handed to the poster while the drain is held."""
+        state.card_poster.post_card( { "message": "Kernel stopping.", "priority": "low", "type": "alert" } )
+        return None
+
+    reason, order, context, posted, seen = serve_through_a_held_drain( during )
+    assert reason == "stop" and posted == [ "POST" ]
+    assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
+
+
 def test_the_kernel_directory_is_private_so_the_socket_is_unreachable_before_its_own_mode_is_set( tmp_path ):
     """
     Verify prepare_service sets the kernel directory mode to 0o700.
@@ -702,7 +850,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         order.append( ( "adopt", row.persona_id, sorted( descriptors ) ) )
         return True
 
-    async def stop_for_kernel( row, drain_seconds ):
+    async def stop_for_kernel( row, drain_seconds, grace_seconds ):
         """
         Record a kernel stop call for a persona row and return a cut outcome.
 
@@ -710,13 +858,13 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
             - row exposes a persona_id attribute.
 
         Ensures:
-            - Appends (row.persona_id, "kernel_stop", drain_seconds) to stopped.
+            - Appends (row.persona_id, "kernel_stop", drain_seconds rounded up, grace_seconds) to stopped.
             - Returns the string "cut".
 
         Raises:
             - nothing
         """
-        stopped.append( ( row.persona_id, "kernel_stop", drain_seconds ) )
+        stopped.append( ( row.persona_id, "kernel_stop", math.ceil( drain_seconds ), grace_seconds ) )
         return "cut"
 
     async def run_memory_sampler( stop ):
@@ -771,7 +919,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
         return await asyncio.wait_for( task, 10 )
 
     assert asyncio.run( scenario() ) == "stop"
-    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1: 3 ] == [ "sockets", "ready" ] and order[ 3: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1 ) ]
+    assert order[ 0 ][ :2 ] == ( "adopt", "aaaa0001" ) and order[ 1: 3 ] == [ "sockets", "ready" ] and order[ 3: ] == [ "sampler" ] and stopped == [ ( "aaaa0001", "kernel_stop", 1, 1 ) ]
     assert closed == [ "sockets" ]                                              # the sockets are closed once, at the stop
     log_text = "".join( path.read_text() for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) )
     assert '"cut":1' in log_text and '"drained":0' in log_text

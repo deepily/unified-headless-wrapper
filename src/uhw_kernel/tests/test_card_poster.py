@@ -325,6 +325,44 @@ def test_each_card_still_queued_at_the_stop_writes_one_undelivered_record_and_th
     assert second[ "persona_id" ] is None and "time limit is not named" in second[ "error" ]
 
 
+def test_g2_the_stops_wait_for_a_post_under_way_is_limited_and_the_post_is_abandoned_with_one_record():
+    """
+    Verify the stop's card wait is bounded and a post cut short leaves one record.
+
+    A post still under way at the limit is cancelled.
+
+    Ensures:
+        - `wait_for_posts( 0.2 )` returns after about 0.2 s while the door holds the post for 5 s
+        - `abandon_pending` counts the post, writes one `advice.undelivered` naming the cut-short wait, and the task ends cancelled
+        - a post that ended inside the limit writes nothing
+    """
+    poster, door, records = build_poster()
+
+    async def held_door( address, headers, method, timeout_seconds ):
+        """Ensures: holds the post for 5 s, then answers delivered."""
+        await asyncio.sleep( 5 )
+        return DELIVERED
+
+    async def scenario():
+        """Ensures: ( seconds waited, abandoned count, tasks left ) as asserted below."""
+        poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), TIMEOUT )
+        poster.post_card( CARD )
+        await poster.wait_for_posts()                                    # the first card is answered at once by the fake door
+        poster.send = held_door
+        poster.post_card( CARD, persona_id="a1b2c3d4", level="alert", word="crashed" )
+        began = asyncio.get_running_loop().time()
+        await poster.wait_for_posts( 0.2 )
+        waited = asyncio.get_running_loop().time() - began
+        count  = poster.abandon_pending( lambda kind, data: records.append( ( kind, data ) ) )
+        await asyncio.gather( *list( poster.tasks ), return_exceptions=True )      # a cancelled post ends on the loop's next turns
+        return waited, count, len( poster.tasks )
+
+    waited, count, left = asyncio.run( scenario() )
+    assert 0.2 <= waited < 1.0 and count == 1 and left == 0
+    ( record, ) = list_undelivered( records )
+    assert ( record[ "persona_id" ], record[ "word" ] ) == ( "a1b2c3d4", "crashed" ) and "wait for its cards ran out" in record[ "error" ]
+
+
 def test_a_lapse_card_from_the_meters_worker_thread_is_posted_once_on_the_event_loop():
     """
     Verify a lapse card from a worker thread posts once on the event loop.

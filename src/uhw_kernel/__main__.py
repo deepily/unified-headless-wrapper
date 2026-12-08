@@ -34,7 +34,7 @@ from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
 from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
-from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, StopSequence
+from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, check_stop_budget
 from uhw_kernel.log.sweep import SweepSettings, build_sweep_settings
 from uhw_kernel.lupin_client import EXIT_START_FAILED, LupinRefused, LupinUnreachable, read_approver_accounts
 from uhw_kernel.lupin_connection import LUPIN_KEY_FILE, load_lupin_connection, read_lupin_key, read_start_request_timeout
@@ -53,6 +53,8 @@ INVARIANTS     = ( "credential.owner_section", "credential.approver_map", "crede
 
 DOCUMENTS_SETTING  = "kernel voice out documents"
 SPILL_SETTING      = "kernel voice out abstract spill characters"
+STOP_DRAIN         = "kernel stop drain seconds"
+STOP_GRACE         = "kernel stop grace seconds"
 DOCUMENTS_OFF_KIND = "voice.documents_off"
 
 
@@ -121,10 +123,6 @@ class RuntimeSettings:
                                      compaction_action )
         return SessionSettings( self.held_turn_seconds, held_turn_action, self.interrupt_exit_seconds, self.launch_opening_seconds,
                                 self.stderr_lines_per_minute, pressure, self.voice_out )
-
-    def build_stop_sequence( self ):
-        """Ensures: a StopSequence on `kernel stop drain seconds` and `kernel stop grace seconds`."""
-        return StopSequence( self.stop_drain_seconds, self.stop_grace_seconds )
 
     def build_crash_guard( self ):
         """Ensures: a CrashGuard on `kernel crash loop count` and `kernel crash loop minutes`."""
@@ -338,7 +336,7 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
                        admission.memory_settings.respin_ratio, admission.memory_settings.respin_window_hours,
                        values[ "kernel fleet idle hibernate minutes" ], values[ "kernel host idle hibernate minutes under pressure" ] )
     return RuntimeSettings( LogSettings( values[ "kernel log segment max megabytes" ], values[ "kernel log frame max kilobytes" ] ), host,
-                            values[ "kernel stop drain seconds" ], values[ "kernel stop grace seconds" ],
+                            values[ STOP_DRAIN ], values[ STOP_GRACE ],
                             values[ "kernel crash loop count" ], values[ "kernel crash loop minutes" ],
                             values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
                             values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
@@ -399,6 +397,10 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     pairs = { key: manager.get( key, silent=True ) for key in manager.get_keys() }
     try:
         values            = read_kernel_settings( pairs )
+        try:
+            check_stop_budget( values[ STOP_DRAIN ], values[ STOP_GRACE ] )    # a stop that could outlast the unit's limit is refused here (row 277, ruling 2)
+        except ValueError as problem:
+            raise ConfigurationError( STOP_DRAIN, str( problem ) ) from None
         context_windows   = load_context_windows( pairs, KNOWN_ENGINES )
         context_pressure  = load_context_pressure( pairs )
         reader            = AdmissionConfigurationReader( manager, KNOWN_ENGINES, KNOWN_ROLES, read_launch_overrides( environment ) )
