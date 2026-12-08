@@ -30,6 +30,7 @@ WORKTREE_ROOT_NAME   = "kernel fleet worktree root"
 CLONE_NAME           = "lupin"
 TREES_NAME           = "trees"
 GIT_SECONDS          = 300
+WORKTREE_PATH_PREFIX = "worktree "
 
 
 def write_clone_git_configuration( work, source ):
@@ -111,13 +112,17 @@ def build_clone_environment( clone ):
 
 def read_checkout_state( checkout ):
     """
-    Read what a test could change in a checkout: its working files' status and its worktrees.
+    Read what a test could change in a checkout: its files' status and its worktrees' paths.
+
+    A deploy moves the HEAD or branch of a worktree while a test runs; that is not a test writing the checkout.
+    So only the `worktree <path>` lines of the listing are kept: a tree added or removed shows, a HEAD that moves does not.
 
     Requires:
         - checkout is a git checkout this user may read (lupin's is named safe by the host's global configuration).
 
     Ensures:
-        - Returns a tuple of the output of `git status --porcelain` and of `git worktree list --porcelain`.
+        - Returns a tuple of the output of `git status --porcelain` and the `worktree <path>` lines of
+          `git worktree list --porcelain`, one per line; the `HEAD`, `branch`, `detached`, `locked` and `prunable` lines are dropped.
         - Runs `git status` with `--no-optional-locks`, so the checkout's index is not refreshed and nothing is written.
 
     Raises:
@@ -127,7 +132,8 @@ def read_checkout_state( checkout ):
                                 check=True, capture_output=True, text=True, timeout=GIT_SECONDS ).stdout
     worktrees = subprocess.run( [ "git", "--no-optional-locks", "-C", str( checkout ), "worktree", "list", "--porcelain" ],
                                 check=True, capture_output=True, text=True, timeout=GIT_SECONDS ).stdout
-    return status, worktrees
+    paths     = "".join( line + "\n" for line in worktrees.splitlines() if line.startswith( WORKTREE_PATH_PREFIX ) )
+    return status, paths
 
 
 def describe_state_change( before, after ):

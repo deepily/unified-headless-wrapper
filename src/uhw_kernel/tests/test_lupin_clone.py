@@ -241,6 +241,77 @@ def test_require_checkout_unchanged_fails_on_a_worktree_cut_from_the_checkout( s
     assert f"worktree + worktree {tree}" in str( failure.value )
 
 
+def test_require_checkout_unchanged_fails_on_a_dirtied_tracked_file_and_names_it( source ):
+    """
+    Verify the assertion helper fails when a tracked file is changed.
+
+    Ensures:
+        - AssertionError whose text names the line `status +  M README`
+
+    Raises:
+        - AssertionError when the helper does not fail.
+    """
+    with pytest.raises( AssertionError ) as failure:
+        with require_checkout_unchanged( source ):
+            ( source / "README" ).write_text( "changed\n" )
+    assert "status +  M README" in str( failure.value )
+
+
+def test_require_checkout_unchanged_fails_on_a_removed_worktree( source, tmp_path ):
+    """
+    Verify the assertion helper fails when a worktree of the checkout is removed.
+
+    Ensures:
+        - AssertionError whose text names the line `worktree - worktree <tree>`
+
+    Raises:
+        - AssertionError when the helper does not fail.
+    """
+    tree = tmp_path / "tree"
+    git( source, "worktree", "add", "-q", "--detach", str( tree ), "HEAD" )
+    with pytest.raises( AssertionError ) as failure:
+        with require_checkout_unchanged( source ):
+            git( source, "worktree", "remove", "--force", str( tree ) )
+    assert f"worktree - worktree {tree}" in str( failure.value )
+
+
+def test_require_checkout_unchanged_passes_when_a_deploy_moves_a_worktrees_head( source, tmp_path ):
+    """
+    Verify the assertion helper passes when new commits move a checkout's HEAD and its tree's.
+
+    A deploy during the regression at e4977d9 moved a worktree HEAD of lupin's checkout; that is not a test writing it.
+
+    Ensures:
+        - no AssertionError is raised, though both HEAD lines of the worktree listing changed in the block
+
+    Raises:
+        - AssertionError when the helper fails the run.
+    """
+    tree = tmp_path / "tree"
+    git( source, "worktree", "add", "-q", "--detach", str( tree ), "HEAD" )
+    listing = git( source, "worktree", "list", "--porcelain" )
+    with require_checkout_unchanged( source ):
+        git( tree, "commit", "-q", "--allow-empty", "-m", "deployed in the tree" )
+        git( source, "commit", "-q", "--allow-empty", "-m", "deployed in the checkout" )
+    moved = git( source, "worktree", "list", "--porcelain" )
+    assert moved != listing and moved.count( "HEAD " ) == listing.count( "HEAD " ) == 2
+
+
+def test_reading_the_state_keeps_only_the_worktree_path_lines( source, tmp_path ):
+    """
+    Verify the state's worktree part is the listing's path lines alone.
+
+    Ensures:
+        - the second element is `worktree <source>` and `worktree <tree>`, one per line, with no HEAD, branch or detached line
+
+    Raises:
+        - AssertionError when other lines remain.
+    """
+    tree = tmp_path / "tree"
+    git( source, "worktree", "add", "-q", "--detach", str( tree ), "HEAD" )
+    assert read_checkout_state( source )[ 1 ] == f"worktree {source}\nworktree {tree}\n"
+
+
 def test_require_checkout_unchanged_lets_an_exception_of_the_block_through( source ):
     """
     Verify an exception raised inside the block reaches the caller unchanged.
