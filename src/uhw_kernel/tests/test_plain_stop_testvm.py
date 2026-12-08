@@ -227,6 +227,9 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
         print( f"\nLifecycle-3 record ({tmp_path / PROBE_FILE}):\n" + json.dumps( record, indent=2, default=str ) )
     assert not UNIT_FILE.exists()
     assert not record[ "scopes_left" ], f"persona scopes left after the run: {record[ 'scopes_left' ]}"
+    dismissal = record[ "dismissal" ] if "dismissal" in record else record.get( "dismissal_in_cleanup", {} )
+    left_open = { key: state for key, state in dismissal.items() if state not in ( "closed", "unknown" ) }
+    assert not left_open, f"rows not closed after the run, left for the next start to resume: {left_open}"
     change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
     assert not change, f"the run changed {LUPIN_CHECKOUT}:\n{change}"
     clauses.raise_failed()
@@ -342,6 +345,28 @@ def judge_cut_stop( kernel_log, busy, spawned_at, stop_began, record, clauses ):
     record[ "stop" ] = seen
 
 
+def dismiss_after_the_stop( persona_ids ):
+    """
+    Start the unit again if no kernel answers, then dismiss each persona.
+
+    No row is then left for the next start to resume. The start marks a stopped persona's row `resume_pending` and wakes it only on a message, so the engine is not launched again.
+
+    Requires:
+        - the unit is installed, or a kernel already answers on the socket
+
+    Ensures:
+        - returns { persona_id: final state } from `dismiss_personas`, or { "error": sentence } when no kernel answers after the start
+
+    Raises:
+        - nothing
+    """
+    if not wait_for_kernel( 1 ):
+        started = run_user_systemctl( "start", UNIT_NAME, check=False, timeout=START_SECONDS )
+        if started.returncode != 0 or not wait_for_kernel( START_SECONDS ):
+            return { "error": f"no kernel answers after the start (exit {started.returncode}): {started.stderr.strip()[ -300: ]}" }
+    return dismiss_personas( persona_ids )
+
+
 def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_setting( tmp_path ):
     """
     Lifecycle-3 (kernel lifecycle spec, line 553), its cut run (row 290, decision 3).
@@ -353,7 +378,9 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_sett
     Ensures:
         - the unit is the installer's, with one search path line added after its own: the test's folder first
         - one persona on the scripted engine holds a turn; `systemctl --user stop lupin-kernel`; the cut stop's clauses checked
-        - in `finally`: the clean-up of the drained run, and the test's folder removed with tmp_path
+        - then `systemctl --user start lupin-kernel` and the persona dismissed, so its row is closed and no later start resumes it
+        - in `finally`: when the run stopped before that dismissal, the unit started again and the persona dismissed;
+          then the clean-up of the drained run, and the test's folder removed with tmp_path
         - what was read is in `lifecycle-3-cut-record.json` under tmp_path, printed
 
     Raises:
@@ -411,8 +438,13 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_sett
         stopped    = run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
         record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }
         judge_cut_stop( kernel_log, busy, spawned_at, stop_began, record, clauses )
+        record[ "dismissal" ] = dismiss_after_the_stop( spawned )
     finally:
-        if spawned and wait_for_kernel( 1 ): record.setdefault( "dismissal_in_cleanup", dismiss_personas( spawned ) )
+        if spawned and "dismissal" not in record:
+            try:
+                record[ "dismissal_in_cleanup" ] = dismiss_after_the_stop( spawned )
+            except Exception as error:   # the clean-up goes on: the unit, scopes and folders are still removed
+                record[ "dismissal_in_cleanup" ] = { "error": repr( error ) }
         run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
         for persona_id in spawned: subprocess.run( [ "systemctl", "--user", "stop", f"lupin-persona-{persona_id}.scope" ], capture_output=True, timeout=60 )
         if UNIT_FILE.exists(): UNIT_FILE.unlink()
