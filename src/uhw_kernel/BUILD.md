@@ -2,6 +2,12 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 20:15 · Row 283: a kept test VM log says what it is a run of (no gate named)
+
+The command lives in a script, `src/uhw_kernel/run-testvm-regression.sh`; every kept test VM run from now on goes through it. The log's first line, written before pytest's output, reads `Test VM run of commit <short sha>, tree clean` (or `tree dirty, N changed paths`, from `git status --porcelain | wc -l`) and the start time. pytest runs with `-rsx`, so every skip and expected failure prints its reason. The log keeps its old name, `io/tmp/maria-testvm-regression-<sha>.log`. The reconnect test stays out, as in every run so far, unless `--with-reconnect` is given; other arguments go to pytest unchanged.
+
+**Tests.** Two collect-only runs through the script at `bdf4329`: 36 tests selected (the 32 + 1 + 3 of the run at `0538deb`), and 37 with `--with-reconnect`; the first line was written each time. No test VM run: none is owed (row 283). **Renamed.** None. **Rows finished:** planning's row 283. **Gates.** None.
+
 ## 2026-12-07 19:58 · Kernel-7, waves 2 and 3: J4, F3, G4, stop-result, G0, I1 to I6, J1, J2 (no gate named)
 
 Planning's rows 277 (`1299b24`) and 278 (`e89ce41`) ruled the review's open items; these two waves took every step that rests on them and on nothing still open. Builder seats in detached trees; each commit run by María from a clean archive before its merge by hash.
