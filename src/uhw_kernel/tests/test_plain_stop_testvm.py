@@ -10,8 +10,11 @@ The harness is Lifecycle-2's (`test_restart_testvm.py`): the same installer, hom
 This run is the drained one: the busy turn is the real engine's long reply, which finishes inside the drain.
 The clauses of the persona's return (the `restarted` block, `session.resumed`) are built: a clause the kernel misses raises `ClauseFailed`.
 The clause that reads the two cards as Lupin stored them is not here: nothing yet reads a card back from port 8000.
-The held turn that is cut at 180 seconds is not here.
-How a fake engine runs under the real unit is a question to the manager.
+
+The second run is the cut one (row 290, decision 3): the held turn of a stand-in engine is cut at the setting's 180 seconds.
+For it alone the test adds a search path line to the rendered unit, after the installer's, with a folder of its own in front.
+That folder's `agy` hands a persona's launch to the scripted engine and every other call to the real `agy`.
+The drained run keeps the installer's search path line untouched, as row 284 ruled.
 
 Port 8000 is never restarted by this test, and nothing writes under lupin's checkout.
 """
@@ -20,6 +23,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -35,13 +39,19 @@ from uhw_kernel.tests.test_restart_testvm import ( ACCOUNT_HOME, BUSY_PROMPT, PR
                                                    get_journal_mark, get_present_seconds, install_unit, list_persona_scopes,
                                                    read_journal_tail, read_unit_properties, run_home_probe, wait_for_kernel, wait_for_records,
                                                    wait_until_busy, write_fresh_jobs )
-from uhw_kernel.tests.test_stop_testvm import LOG_ZONE, UNIT_FILE, UNIT_NAME, run_user_systemctl
+from uhw_kernel.tests.test_stop_testvm import LOG_ZONE, PACKAGE_FOLDER, UNIT_FILE, UNIT_NAME, run_user_systemctl
 
 pytestmark = pytest.mark.testvm
 
 STOP_SECONDS   = 240                     # past the unit's `TimeoutStopSec=230`
 PROBE_FILE     = "lifecycle-3-record.json"
 RESTARTED_HEAD = re.compile( r"^\[kernel \d\d:\d\d:\d\d restarted\]", re.MULTILINE )   # an envelope of two messages opens with its `[inbox:` count line
+CUT_PROBE_FILE  = "lifecycle-3-cut-record.json"
+CUT_PROMPT      = "hold-tool"            # the scripted engine opens a tool step and holds the turn
+DRAIN_SECONDS   = 180                    # `kernel stop drain seconds` as the settings carry it
+UNIT_STOP_LIMIT = 230                    # the unit's `TimeoutStopSec`
+PATH_PREFIX     = "Environment=PATH="
+SCRIPTED_ENGINE = PACKAGE_FOLDER / "tests" / "fakes" / "scripted_engine.py"
 
 
 def judge_stop( kernel_log, busy, stop_began, record, clauses ):
@@ -215,6 +225,206 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
         record[ "scopes_left" ] = list_persona_scopes()
         ( tmp_path / PROBE_FILE ).write_text( json.dumps( record, indent=2, default=str ), encoding="utf-8" )
         print( f"\nLifecycle-3 record ({tmp_path / PROBE_FILE}):\n" + json.dumps( record, indent=2, default=str ) )
+    assert not UNIT_FILE.exists()
+    assert not record[ "scopes_left" ], f"persona scopes left after the run: {record[ 'scopes_left' ]}"
+    change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
+    assert not change, f"the run changed {LUPIN_CHECKOUT}:\n{change}"
+    clauses.raise_failed()
+
+
+def find_real_engine( unit_text ):
+    """
+    Find the real `agy` on the installer's search path line, `%h` read as the account's home.
+
+    Requires:
+        - unit_text is the unit the installer rendered, holding one `Environment=PATH=` line
+
+    Ensures:
+        - returns the full path of the first `agy` on that line
+
+    Raises:
+        - AssertionError when the line is missing or names no `agy`
+    """
+    lines = [ line for line in unit_text.splitlines() if line.startswith( PATH_PREFIX ) ]
+    assert len( lines ) == 1, f"the rendered unit holds {len( lines )} search path lines"
+    found = shutil.which( "agy", path=lines[ 0 ][ len( PATH_PREFIX ): ].replace( "%h", str( ACCOUNT_HOME ) ) )
+    assert found, f"no agy on the installer's search path line: {lines[ 0 ]}"
+    return found
+
+
+def write_engine_wrapper( folder, real_engine ):
+    """
+    Write the cut run's `agy`, a short shell script that chooses the engine.
+
+    A persona's launch goes to the scripted engine, every other call to the real `agy`.
+
+    Requires:
+        - folder exists; real_engine is the full path of the real `agy`
+
+    Ensures:
+        - folder holds one executable shell script named `agy`
+        - a call carrying `--input-format stream-json` runs the scripted engine with `SCRIPT_IGNORE_SIGINT=1`
+        - every other call runs the real `agy` with its arguments unchanged
+        - returns the script's path
+
+    Raises:
+        - OSError when the script cannot be written
+    """
+    wrapper = Path( folder ) / "agy"
+    wrapper.write_text( "#!/bin/sh\n"
+                        "# Lifecycle-3's cut run: a persona's launch goes to the scripted engine, every other call to the real agy.\n"
+                        "case \" $* \" in\n"
+                        f"    *\" --input-format stream-json \"*) SCRIPT_IGNORE_SIGINT=1 exec \"{sys.executable}\" \"{SCRIPTED_ENGINE}\" \"$@\" ;;\n"
+                        "esac\n"
+                        f"exec \"{real_engine}\" \"$@\"\n", encoding="utf-8" )
+    wrapper.chmod( 0o755 )
+    return wrapper
+
+
+def add_test_search_path( unit_text, folder ):
+    """
+    Add the cut run's search path line after the installer's.
+
+    The line is the same path with the test's folder in front.
+
+    systemd takes the later of two settings of one variable, and a scope inherits the caller's environment.
+
+    Requires:
+        - unit_text holds one `Environment=PATH=` line, the installer's
+
+    Ensures:
+        - returns unit_text with one line added after the installer's line, `Environment=PATH=<folder>:<the installer's path>`
+        - the installer's line is unchanged
+
+    Raises:
+        - AssertionError when the installer's line is not there exactly once
+    """
+    lines = unit_text.splitlines( keepends=True )
+    found = [ index for index, line in enumerate( lines ) if line.startswith( PATH_PREFIX ) ]
+    assert len( found ) == 1, f"the rendered unit holds {len( found )} search path lines"
+    installed = lines[ found[ 0 ] ].rstrip( "\n" )
+    lines.insert( found[ 0 ] + 1, f"{PATH_PREFIX}{folder}:{installed[ len( PATH_PREFIX ): ]}\n" )
+    return "".join( lines )
+
+
+def judge_cut_stop( kernel_log, busy, spawned_at, stop_began, record, clauses ):
+    """
+    Judge the clauses of the cut run's stop.
+
+    Requires:
+        - `systemctl --user stop` has returned; busy is the held persona's row
+
+    Ensures:
+        - each clause of the cut stop is checked into clauses; record[ "stop" ] holds what was read
+
+    Raises:
+        - nothing
+    """
+    seen = {}
+    seen[ "kernel_stopping" ] = [ envelope[ "data" ] for envelope in find_records_since( kernel_log, "kernel.stopping", stop_began ) ]
+    seen[ "kernel_stopped" ]  = [ envelope[ "data" ] for envelope in find_records_since( kernel_log, "kernel.stopped", stop_began ) ]
+    clauses.check( "the kernel writes kernel.stopping { reason: stop, busy: 1 }",
+                   any( data.get( "reason" ) == "stop" and data.get( "busy" ) == 1 for data in seen[ "kernel_stopping" ] ), seen[ "kernel_stopping" ] )
+    stopped = seen[ "kernel_stopped" ][ -1 ] if seen[ "kernel_stopped" ] else {}
+    clauses.check( "the kernel writes kernel.stopped { drained: 0, cut: 1, killed: 0 }",
+                   ( stopped.get( "drained" ), stopped.get( "cut" ), stopped.get( "killed" ) ) == ( 0, 1, 0 ), stopped )
+    clauses.check( f"the held turn is cut at the setting's {DRAIN_SECONDS} seconds, inside the unit's {UNIT_STOP_LIMIT}",
+                   isinstance( stopped.get( "duration_ms" ), int ) and DRAIN_SECONDS * 1000 <= stopped[ "duration_ms" ] < UNIT_STOP_LIMIT * 1000,
+                   stopped.get( "duration_ms" ) )
+    seen[ "unit" ] = read_unit_properties()
+    clauses.check( "the unit's stop does not time out: Result=success", seen[ "unit" ].get( "Result" ) == "success", seen[ "unit" ] )
+    directory = Path( busy[ "log_dir" ] )
+    seen[ "model_reports" ] = [ envelope[ "data" ] for envelope in find_records_since( directory, "session.model_reported", spawned_at ) ]
+    clauses.check( "the stand-in makes no model report", not seen[ "model_reports" ], seen[ "model_reports" ] )
+    gate_kinds = sorted( { envelope[ "kind" ] for envelope in read_envelopes( directory ) if envelope[ "kind" ].startswith( "gate." ) } )
+    seen[ "gate_calls" ] = [ kind for kind in gate_kinds for _ in find_records_since( directory, kind, spawned_at ) ]
+    clauses.check( "the stand-in makes no tool-gate call", not seen[ "gate_calls" ], seen[ "gate_calls" ] )
+    record[ "stop" ] = seen
+
+
+def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_setting( tmp_path ):
+    """
+    Lifecycle-3 (kernel lifecycle spec, line 553), its cut run (row 290, decision 3).
+
+    Requires:
+        - no `lupin-kernel.service` installed or known to the user manager, no kernel answering on the socket, no persona scope
+        - the test account's variables set (through `bash -ic`), port 8000 serving, `agy` signed in
+
+    Ensures:
+        - the unit is the installer's, with one search path line added after its own: the test's folder first
+        - one persona on the scripted engine holds a turn; `systemctl --user stop lupin-kernel`; the cut stop's clauses checked
+        - in `finally`: the clean-up of the drained run, and the test's folder removed with tmp_path
+        - what was read is in `lifecycle-3-cut-record.json` under tmp_path, printed
+
+    Raises:
+        - ClauseFailed naming every clause the kernel as built does not meet
+        - AssertionError for a precondition or a failure of the harness
+    """
+    email, _ = read_test_account()
+    wait_for_health()
+    assert SCRIPTED_ENGINE.exists(), f"no scripted engine at {SCRIPTED_ENGINE}"
+    assert not UNIT_FILE.exists(), f"{UNIT_FILE} is already installed: this test never installs over a unit"
+    loaded = run_user_systemctl( "show", UNIT_NAME, "-p", "LoadState", "-p", "ActiveState", "--value", check=False ).stdout.split()
+    assert loaded[ :2 ] in ( [ "not-found", "inactive" ], [] ), f"{UNIT_NAME} is known to the user manager: {loaded}"
+    assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
+    assert not list_persona_scopes(), f"persona scopes are left from an earlier run: {list_persona_scopes()}; stop them before this test"
+
+    record      = { "began": get_now( LOG_ZONE ).isoformat(), "run": "cut" }
+    clauses     = Clauses( record )
+    built       = build_test_account_root( tmp_path / "copy", email )
+    environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
+    environment[ "LUPIN_ROOT" ] = built[ "environment" ][ "LUPIN_ROOT" ]
+    checkout_before = read_checkout_state( LUPIN_CHECKOUT )
+    held_env, jobs_written, home, spawned = os.environ.get( SOCKET_VARIABLE ), None, None, []
+    try:
+        home = run_home_probe( environment, record )
+        record[ "home" ] = home or str( ACCOUNT_HOME )
+        kernel_directory = Path( home or ACCOUNT_HOME ) / ".lupin" / "kernel"
+        kernel_log       = kernel_directory / "log"
+        if home is None:
+            if not ( kernel_directory / "jobs.json" ).exists(): jobs_written = write_fresh_jobs( kernel_directory )
+        else:
+            os.environ[ SOCKET_VARIABLE ] = str( kernel_directory / "kernel.sock" )
+        install_unit( environment, home )
+        folder = tmp_path / "engine-path"
+        folder.mkdir()
+        unit_text = UNIT_FILE.read_text( encoding="utf-8" )
+        record[ "wrapper" ] = { "real_engine": find_real_engine( unit_text ), "folder": str( folder ) }
+        write_engine_wrapper( folder, record[ "wrapper" ][ "real_engine" ] )
+        UNIT_FILE.write_text( add_test_search_path( unit_text, folder ), encoding="utf-8" )
+        run_user_systemctl( "daemon-reload" )
+        record[ "wrapper" ][ "path_lines" ] = [ line for line in UNIT_FILE.read_text( encoding="utf-8" ).splitlines() if line.startswith( PATH_PREFIX ) ]
+        run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
+        assert wait_for_kernel( RECORD_SECONDS ), f"no kernel answers after the unit's start: {read_journal_tail( get_journal_mark(), 20 )}"
+        spawned_at = get_present_seconds()
+        busy = spawn_the_chief_of_staff()
+        spawned.append( busy[ "persona_id" ] )
+        record[ "persona" ] = busy[ "persona_id" ]
+
+        sent_at = get_present_seconds()
+        code, _, err = run_command( "persona", "send", busy[ "persona_id" ], CUT_PROMPT, "--json" )
+        assert code == 0, err
+        assert wait_until_busy( busy, sent_at ), "the held persona wrote no frame before the stop"
+
+        stop_began = get_present_seconds()
+        began      = time.monotonic()
+        stopped    = run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
+        record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }
+        judge_cut_stop( kernel_log, busy, spawned_at, stop_began, record, clauses )
+    finally:
+        if spawned and wait_for_kernel( 1 ): record.setdefault( "dismissal_in_cleanup", dismiss_personas( spawned ) )
+        run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
+        for persona_id in spawned: subprocess.run( [ "systemctl", "--user", "stop", f"lupin-persona-{persona_id}.scope" ], capture_output=True, timeout=60 )
+        if UNIT_FILE.exists(): UNIT_FILE.unlink()
+        run_user_systemctl( "daemon-reload", check=False )
+        run_user_systemctl( "reset-failed", UNIT_NAME, check=False )
+        if jobs_written and os.path.exists( jobs_written ): os.unlink( jobs_written )
+        if home: shutil.rmtree( home, ignore_errors=True )
+        if held_env is None: os.environ.pop( SOCKET_VARIABLE, None )
+        else:                os.environ[ SOCKET_VARIABLE ] = held_env
+        record[ "scopes_left" ] = list_persona_scopes()
+        ( tmp_path / CUT_PROBE_FILE ).write_text( json.dumps( record, indent=2, default=str ), encoding="utf-8" )
+        print( f"\nLifecycle-3 cut record ({tmp_path / CUT_PROBE_FILE}):\n" + json.dumps( record, indent=2, default=str ) )
     assert not UNIT_FILE.exists()
     assert not record[ "scopes_left" ], f"persona scopes left after the run: {record[ 'scopes_left' ]}"
     change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
