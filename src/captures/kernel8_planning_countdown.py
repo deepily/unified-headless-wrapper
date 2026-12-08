@@ -184,6 +184,8 @@ STAGES = [
         ( 282, 'a session, then Rick if it is a choice', "answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)" ),
         ( 284, 'a session, then Rick if it is a choice', "answer the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage; none holds a step (the first, the unit's PATH, was ruled 2026-12-07)" ),
         ( 285, 'the builder, then a session', "the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry" ),
+        ( 287, 'Rick', "confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)" ),
+        ( 288, 'the builder, then a session', "the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),

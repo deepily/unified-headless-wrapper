@@ -1,5 +1,18 @@
 # Capture runbook
 
+## Row 264: what finds an engine whose row does not name its process (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && src/captures/row264_engine_no_row_names_probe.sh    # zero tokens, about 35 s; its own slice and unit names, removed at the end; starts no kernel; starts each engine once and sends it nothing
+src/captures/row264_engine_no_row_names_probe.sh --no-engines                                      # the same without the two engines, about 15 s
+```
+
+Run 2026-12-07 at 21:02 (US East Coast): `src/captures/out/row264-engine-no-row-names-lupin-host-test-20261207.txt`. On systemd 249: an engine in a memory scope outlives a kernel killed as a service; the scope is found by its name; a second launch under the name is refused with "Unit … already exists"; `kill --signal=KILL` then `stop` frees the name in 0.012 s; with no scope a kernel that is a service takes its engines with it; both real engines, at rest and sent nothing, end by themselves within about a second of their pipes closing.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. ROW 264 IS RULED, the last thing planning owed before the Kernel-7 stage's stop: Rick ruled it on 2026-12-07 at 21:12 US East Coast, six decisions for six as planning recommended; pushed in the commit titled "Row 264: a start ends the scope of every row it does not take back; six for six". Full text: the kernel lifecycle spec's last amendment (2026-12-07, row 264), which inlines the reference module unnamed_engine_reference.py and its fifteen tests; pointers in the Phase 1, console, log and host capacity specs. (1) A start finds an engine whose row does not name its process by the row's own identifier, the scope lupin-persona-<persona_id>.scope; it lists no units and matches no pattern, because test kernels share one service manager. (2) It does so for every row it does not take back: the rows it settled and the rows the plan marks resume_pending, in the registry's order, after the plan is applied and before any engine is adopted or woken. This withdraws one sentence of row 263's detail 2: an engine whose descriptors were lost is ended, no longer left unattached; a bare process number is still never killed. (3) Two commands, each once: systemctl --user kill --signal=KILL <scope>, then systemctl --user stop <scope>; found means the first returned 0. Measured here on systemd 249: 0.012 s, the name usable at once; 1 and 5 on a name with no scope. (4) Before every launch under a scope, on all three paths (provision, wake, re-spin), the same two commands for that persona. (5) Where no scope is made, nothing is run. (6) One durable record in the kernel's log for each scope found and ended: session.scope_ended { persona_id, scope, found_at: start or launch, state_found }, level notice, no card; it joins CATALOGUE and LEVELS. Lifecycle-9 runs with Kernel-7, on the fakes and once on the test VM under the unit. Seven details are set without a click and wait for Rick (row 287): if one is wrong as you build it, say so in BUILD.md. Your work is row 288. Row 284 item 2 (StartLimitIntervalSec) is still NOT ruled. Please answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ) when you have it.
+
 ## The builder's rows gate: rows 284 item 1, 197, 201 item 4, 214 item 1 and 225 item 3 (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash
