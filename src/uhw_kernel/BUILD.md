@@ -2,6 +2,41 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 22:25 · Kernel-7, wave 5 and the stop's test VM run: G3, G7, row 288, Contract-7's live half (no gate named yet)
+
+Every step of phase 4 is now built and merged. The Kernel-7 gate is not named yet, for two reasons: Lifecycle-3's cut run is still a question to planning (item 3 of the entry of 21:40), and row 287's detail 3 is not built (below).
+
+| Step | Built | Commit |
+|---|---|---|
+| G3, with H1's other half | the plain stop sets `resume_reason: kernel_restart`; the wake queues the `restarted` block (`PersonaHost.queue_restarted_block`); the session writes `session.resumed` at the resumed opening frame, with the reason `kernel_restart` or `crash`, and clears the reason | `b120911`, `8e7f141` |
+| G7 | the stop's one card after the drain, and the start's card naming its reason and counting the personas whose crash guard has fired, in the spec's words (`build_stop_card`, `build_start_card`) | `1128a55` |
+| Row 288 (planning's ruling of row 264) | a start ends `lupin-persona-<id>.scope` for every row it does not take back; every launch frees its scope's name first (`Session.launch`, `session.py` line 410, through `collab.free_scope`); `session.scope_ended` at `notice`; `scope_ending.py`; Lifecycle-9 on the fakes and on the test VM | `adbb114`, `7e6b45d` |
+| K1's remainder | Contract-7's live half judged as a clause of Lifecycle-2, after the restart | `5414394` |
+| Lifecycle-4's test | the crash and loop cards delivered to a held signed-in test client and asserted; the strict expected failure on `session.resumed { crash }` dropped | `cbb67b9` |
+
+**Tests.** Unit tier on the merged tree at `4fc316e`: **1873 passed**, 40 deselected (1837 at `0d784ef`). Test VM, every run through `run-testvm-regression.sh` (logs in `.claude/worktrees/k7-g1/io/tmp/`):
+
+| Run | Result |
+|---|---|
+| Lifecycle-2 with Contract-7, `5414394` | 1 passed, 210 s |
+| The whole tier but the reconnect test, `4fc316e` | 32 passed, 4 failed, 2 errors, 1 skipped, 2 xfailed, 15 min 48 s |
+| Again, the five tests that failed on lupin's checkout, `4fc316e` | Inbox-7, Inbox-4, Voice-6 and Lifecycle-2 passed; Lifecycle-4 failed on its card clause alone |
+| Lifecycle-4 after its fix, `cbb67b9` | 1 passed, 100 s |
+| J3, the reconnect test, `63d9421`, on Rick's word | 1 passed, 39 s |
+
+Five of the six failures of the whole-tier run had one cause outside the kernel: `/mnt/lupin-data/lupin/src/conf/lupin-app.ini` was changed by something outside the tests at 21:59:44 and later restored, and the unchanged-checkout guard failed every test that spanned that moment. The sixth was the test's assumption, not the kernel's behaviour: on an unattended test VM, Lupin answered the three cards 200 `user_not_available`, and the kernel recorded each one as `advice.undelivered`, as it should. **Kernel-7's test VM tier is green at `cbb67b9` and `63d9421`**, with Inbox-9 and Inbox-4's redelivery the two strict expected failures, as before.
+
+**Renamed.** None. New: `PersonaHost.queue_restarted_block`, `build_stop_card`, `build_start_card`, `scope_ending.free_scope_name`, `end_scopes_at_start`, `free_scope_before_launch`, `SessionCollaborators.free_scope`, `PersonaHost.free_scope_before_launch_of`.
+
+### Owed to planning
+1. **Row 288, three readings.** The free before a launch sits in `Session.launch`, so it also covers a crash's relaunch and a queued message's launch (ruling 4's "every launch under a scope"). Hibernated rows are marked `resume_pending`, so a start runs the two commands for each; they find nothing. A row whose adoption fails becomes `resume_pending` after the start's step, so its scope is ended at its next launch.
+2. **G7's stop card.** A `killed` outcome is in neither "<n> personas drained" nor "<m> cut", as the spec's words are built literally; should `<m>` count it? "1 personas" is kept as written. The card's local time is ISO with its offset (`kernel_clock.format_time`), which reads badly aloud.
+3. **The two Inbox-4 tests on the fakes** stop and start the kernel, so their persona now gets the `restarted` block first; their `inbox.written` checks now expect it.
+
+**Owed by the builder.** Row 287's detail 3 (store row `24bbb855`, held for Rick's approval): `end_scopes_at_start` runs no further command after the first that returns no status, and Lifecycle-9 gains the amendment's six tests. `run-testvm-regression.sh` writes over the log of an earlier run at the same commit.
+
+**Rows finished:** G3 (`9c911074`), H1 (`495896da`), G7 (`cb818255`), K1 (`4bca1ef8`), J3 (`1b0c4043`); row 288 is built (store row `81a19233`, held for Rick's approval). **Gates.** None yet; the stop follows Lifecycle-3's cut run and row 287's detail 3.
+
 ## 2026-12-07 21:40 · Kernel-7, wave 4: G1, G2, G5, H1 to H3, J3, K1, rows 197, 201, 214, 225 and 284 (no gate named)
 
 Planning's ruling of the rows gate (`5e17f74`, Rick 20:50) opened this wave. Five builder seats in detached trees; each merge run by María from a clean copy of the merged tree before the commit.
