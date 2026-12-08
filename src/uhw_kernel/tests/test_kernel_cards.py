@@ -18,15 +18,16 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from uhw_kernel.kernel_service import START_REASONS, build_start_card, build_stop_card, prepare_service, serve_kernel
+from uhw_kernel.kernel_service import START_REASONS, build_start_card, build_stop_card, count_personas, prepare_service, serve_kernel
 from uhw_kernel.tests.test_kernel_service import build_fields, build_row, build_state, build_store, read_kernel_log
 
 ZONE = ZoneInfo( "America/New_York" )
+NOW  = 1765212903                                              # 2025-12-08 11:55:03 in New York
 
 
 def test_the_stop_card_is_in_the_specs_words_at_low_priority_with_no_fourth_field():
     """Verify the stop's card: the spec's sentence, priority `low`, type `info`, nothing else."""
-    assert build_stop_card( 2, 1 ) == { "message": "Kernel stopping: 2 personas drained, 1 cut.", "priority": "low", "type": "info" }
+    assert build_stop_card( 2, 1, 0 ) == { "message": "Kernel stopping: 2 personas drained, 1 cut.", "priority": "low", "type": "info" }
 
 
 @pytest.mark.parametrize( "reason", START_REASONS )
@@ -35,12 +36,66 @@ def test_the_start_card_names_each_of_the_five_reasons_and_its_three_counts( rea
     Verify the start's card for each reason.
 
     Ensures:
-        - the spec's sentence, the local time as `kernel_clock.format_time` writes it, the reason in brackets and the three counts
+        - the spec's sentence, the local time as `HH:MM:SS`, the reason in brackets and the three counts
         - priority `low`, type `info`
     """
     card = build_start_card( 1765152000, ZONE, reason, 2, 3, 1 )
-    assert card == { "message": f"Kernel restarted at 2025-12-07T19:00:00-05:00 ({reason}): 2 personas reattached, 3 resume on their next message, 1 crash-looping.",
+    assert card == { "message": f"Kernel restarted at 19:00:00 ({reason}): 2 personas reattached, 3 resume on their next message, 1 crash-looping.",
                      "priority": "low", "type": "info" }
+
+
+def test_the_stop_card_has_no_third_clause_when_nothing_was_killed():
+    """Verify no killed clause when no engine needed the kill signal (rows 291 and 282)."""
+    assert build_stop_card( 2, 1, 0 )[ "message" ] == "Kernel stopping: 2 personas drained, 1 cut."
+
+
+def test_the_stop_card_names_the_killed_in_a_third_clause():
+    """Verify the third clause when an engine was killed."""
+    assert build_stop_card( 2, 0, 1 )[ "message" ] == "Kernel stopping: 2 personas drained, 0 cut, 1 killed."
+
+
+def test_the_stop_card_is_singular_for_one():
+    """Verify "1 persona drained"."""
+    assert build_stop_card( 1, 0, 0 )[ "message" ] == "Kernel stopping: 1 persona drained, 0 cut."
+
+
+def test_the_stop_card_of_the_cut_run_of_lifecycle_3():
+    """Verify the cut run's card: nought is plural."""
+    assert build_stop_card( 0, 1, 0 )[ "message" ] == "Kernel stopping: 0 personas drained, 1 cut."
+
+
+def test_the_stop_cards_three_numbers_add_up_to_the_fleet():
+    """Verify all three counts at once."""
+    assert build_stop_card( 3, 2, 2 )[ "message" ] == "Kernel stopping: 3 personas drained, 2 cut, 2 killed."
+
+
+def test_the_start_cards_time_is_hours_minutes_seconds():
+    """Verify the time reads `HH:MM:SS` in the application's zone."""
+    assert build_start_card( NOW, ZONE, "restart", 2, 3, 0 )[ "message" ] == \
+        "Kernel restarted at 11:55:03 (restart): 2 personas reattached, 3 resume on their next message, 0 crash-looping."
+
+
+def test_the_whole_start_card_agrees_with_one():
+    """Verify the noun and the middle clause agree with one."""
+    assert build_start_card( NOW, ZONE, "crash", 1, 1, 1 )[ "message" ] == \
+        "Kernel restarted at 11:55:03 (crash): 1 persona reattached, 1 resumes on its next message, 1 crash-looping."
+
+
+def test_on_the_start_card_nought_is_plural():
+    """Verify nought takes the plural."""
+    assert build_start_card( NOW, ZONE, "boot", 0, 0, 0 )[ "message" ] == \
+        "Kernel restarted at 11:55:03 (boot): 0 personas reattached, 0 resume on their next message, 0 crash-looping."
+
+
+def test_the_start_card_has_no_date_and_no_offset():
+    """Verify neither the year nor the offset appears."""
+    message = build_start_card( NOW, ZONE, "stop", 0, 0, 0 )[ "message" ]
+    assert "2025" not in message and "-05:00" not in message
+
+
+def test_count_personas_agrees_with_one():
+    """Verify `count_personas` for nought, one and two."""
+    assert [ count_personas( count ) for count in ( 0, 1, 2 ) ] == [ "0 personas", "1 persona", "2 personas" ]
 
 
 def serve_on_fakes( start_reason, rows, reattach, adopted, stop_signal, outcomes=() ):
@@ -114,12 +169,12 @@ def test_a_plain_stop_posts_one_card_after_the_drain_with_its_counts_and_it_is_n
 
     Ensures:
         - on a first start no start card is posted
-        - after the drain one card says two drained and one cut, at priority `low`; the killed outcome is in neither count
+        - after the drain one card says two drained, one cut and one killed, at priority `low` (rows 291 and 282)
         - no `advice.undelivered` is written
     """
     reason, cards, context = serve_on_fakes( None, [], [], {}, signal.SIGTERM, outcomes=( "drained", "cut", "drained", "killed" ) )
     assert reason == "stop"
-    assert [ ( card[ "message" ], card[ "priority" ], card[ "type" ] ) for card in cards ] == [ ( "Kernel stopping: 2 personas drained, 1 cut.", "low", "info" ) ]
+    assert [ ( card[ "message" ], card[ "priority" ], card[ "type" ] ) for card in cards ] == [ ( "Kernel stopping: 2 personas drained, 1 cut, 1 killed.", "low", "info" ) ]
     assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
 
 
@@ -145,4 +200,4 @@ def test_a_start_that_is_not_the_first_posts_its_card_with_the_reason_and_the_co
     assert reason == "restart" and len( cards ) == 1
     message = cards[ 0 ][ "message" ]
     assert message.startswith( "Kernel restarted at " ) and cards[ 0 ][ "priority" ] == "low"
-    assert message.endswith( " (watchdog): 1 personas reattached, 2 resume on their next message, 1 crash-looping." ), message
+    assert message.endswith( " (watchdog): 1 persona reattached, 2 resume on their next message, 1 crash-looping." ), message

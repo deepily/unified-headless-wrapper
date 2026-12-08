@@ -782,7 +782,7 @@ def test_g5_a_card_handed_over_during_the_drain_is_posted_and_not_abandoned():
         return None
 
     reason, order, context, posted, seen = serve_through_a_held_drain( during )
-    assert reason == "stop" and [ card[ "message" ] for card in posted ] == [ "Kernel stopping.", "Kernel stopping: 1 personas drained, 0 cut." ]
+    assert reason == "stop" and [ card[ "message" ] for card in posted ] == [ "Kernel stopping.", "Kernel stopping: 1 persona drained, 0 cut." ]
     assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
 
 

@@ -24,7 +24,7 @@ from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
 from uhw_kernel.job_table import build_job_table
-from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
+from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, get_zone, read_seconds
 from uhw_kernel.manager_advice import INFO, build_human_card
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, find_names_to_release, is_engine_living, plan_reattach,
                                    get_stop_card_wait_seconds, settle_row_in_passage )
@@ -41,6 +41,7 @@ START_REASONS      = ( "restart", "stop", "crash", "watchdog", "boot" )
 KERNEL_DIRECTORY   = ".lupin/kernel"
 PROBE_SECONDS      = 2.0
 READY_NOTIFICATION = "READY=1\n"
+CLOCK_SHAPE        = "%H:%M:%S"                                   # the time on the start's card, in the application's zone, as a kernel block carries it (rows 291 and 282)
 LATER_MEMORY_FIELDS = ( "budget_bytes", "committed_bytes", "slice_current_bytes", "psi_some_avg60", "under_pressure" )   # Phase 2, with the capacity check: null until then (S2-K1)
 
 
@@ -274,21 +275,40 @@ def decide_start_reason( previous_run, current_boot_id, stop_result ):
     return "crash"
 
 
-def build_stop_card( drained, cut ):
+def count_personas( count ):
     """
-    Build the human's card of a plain stop, posted once the drain has ended.
+    Name a count of personas, agreeing with one.
 
     Requires:
-        - drained and cut are the counts `kernel.stopped` carries
+        - count is a whole number, 0 or more
 
     Ensures:
-        - returns the card in the kernel lifecycle spec's words ("Kernel stopping: <n> personas drained, <m> cut."), at priority `low`,
-          with no fourth field
+        - returns "<count> persona" for 1 and "<count> personas" for every other count, nought included
 
     Raises:
         - nothing
     """
-    return build_human_card( INFO, f"Kernel stopping: {drained} personas drained, {cut} cut." )
+    return f"{count} persona" if count == 1 else f"{count} personas"
+
+
+def build_stop_card( drained, cut, killed ):
+    """
+    Build the human's card of a plain stop, posted once the drain has ended.
+
+    Requires:
+        - drained, cut and killed are the counts `kernel.stopped` carries; each persona stopped is in exactly one
+
+    Ensures:
+        - returns the card in the kernel lifecycle spec's words, at priority `low`, with no fourth field:
+          "Kernel stopping: <n> personas drained, <m> cut." when killed is 0, and
+          "Kernel stopping: <n> personas drained, <m> cut, <k> killed." when it is not (rows 291 and 282)
+        - the noun is "persona" when drained is 1
+
+    Raises:
+        - nothing
+    """
+    clause = f", {killed} killed" if killed != 0 else ""
+    return build_human_card( INFO, f"Kernel stopping: {count_personas( drained )} drained, {cut} cut{clause}." )
 
 
 def build_start_card( now, zone, reason, reattached, resume_pending, crash_looping ):
@@ -301,14 +321,18 @@ def build_start_card( now, zone, reason, reattached, resume_pending, crash_loopi
         - reattached, resume_pending and crash_looping are counts of rows once the take-overs have run
 
     Ensures:
-        - returns the card in the spec's words ("Kernel restarted at <local time> (<reason>): <n> personas reattached,
-          <m> resume on their next message, <k> crash-looping."), the time formatted by `kernel_clock.format_time`, at priority `low`
+        - returns the card in the spec's words ("Kernel restarted at <HH:MM:SS> (<reason>): <n> personas reattached,
+          <m> resume on their next message, <k> crash-looping."), at priority `low`
+        - the time is the hour, minute and second in the application's zone, with no date and no offset (rows 291 and 282)
+        - the noun is "persona" when reattached is 1; the middle clause reads "1 resumes on its next message" when
+          resume_pending is 1
 
     Raises:
         - nothing
     """
-    return build_human_card( INFO, f"Kernel restarted at {format_time( now, zone )} ({reason}): {reattached} personas reattached, "
-                                   f"{resume_pending} resume on their next message, {crash_looping} crash-looping." )
+    resumed = "1 resumes on its next message" if resume_pending == 1 else f"{resume_pending} resume on their next message"
+    return build_human_card( INFO, f"Kernel restarted at {get_now( zone, now ).strftime( CLOCK_SHAPE )} ({reason}): "
+                                   f"{count_personas( reattached )} reattached, {resumed}, {crash_looping} crash-looping." )
 
 
 def is_process_alive( process_id ):
@@ -656,7 +680,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         outcomes = await stop_every_session( host, context.registry, state.runtime, began )
         write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
                                    "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
-        state.card_poster.post_card( build_stop_card( outcomes.count( "drained" ), outcomes.count( "cut" ) ), level=INFO, word="stopping" )   # one card, after the drain (G7)
+        state.card_poster.post_card( build_stop_card( outcomes.count( "drained" ), outcomes.count( "cut" ), outcomes.count( "killed" ) ), level=INFO, word="stopping" )   # one card, after the drain (G7)
     server.should_exit = True                                   # the server ends after the last engine, not before (G5)
     failure = None
     try:
