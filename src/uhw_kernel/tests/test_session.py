@@ -857,14 +857,14 @@ def test_launch_1_a_refused_wake_is_deferred_the_next_message_does_not_launch_an
         assert await session.start() == "refused"
         assert harness.log.of( "session.resume_deferred" ) == [ { "reason": "engine_refused" } ]
         assert harness.blocks[ 0 ][ 1 ].startswith( "[kernel 12:00:00 alert deferred a1b2c3d4]\nAlpha's wake is deferred: its engine refused the launch." )
-        assert "session.crashed" not in harness.log.kinds() and session.state == SessionState.idle and session.launch_blocked == "refused"
+        assert "session.crashed" not in harness.log.kinds() and session.state == SessionState.idle and session.launch_blocked == { "refused" }
         assert await session.deliver( harness.message( "kept" ) ) == DISPOSITION_DEFERRED
         assert len( harness.log.of( "session.spawned" ) ) == 1 and len( harness.inbox.queue ) == 1       # not launched again
         harness.environment[ "SCRIPT_MODE" ] = "normal"
-        assert await session.allow_launch() is True
+        assert await session.allow_launch( "refused" ) is True
         assert len( harness.log.of( "session.spawned" ) ) == 2
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 1 and session.state == SessionState.idle )
-        assert sent( harness, 0 ).endswith( "\nkept" ) and session.launch_blocked is None
+        assert sent( harness, 0 ).endswith( "\nkept" ) and session.launch_blocked == set()
         await finish( harness )
     run( go() )
 
@@ -898,7 +898,7 @@ def test_launch_1_allow_launch_with_nothing_to_lift_starts_no_engine_and_writes_
         harness = Harness( tmp_path )
         await harness.session.start()
         before = list( harness.log.records )
-        assert await harness.session.allow_launch() is False
+        assert await harness.session.allow_launch( "refused" ) is False
         assert harness.log.records == before and len( harness.log.of( "session.spawned" ) ) == 1
         await finish( harness )
     run( go() )
