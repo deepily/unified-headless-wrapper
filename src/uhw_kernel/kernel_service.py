@@ -26,7 +26,7 @@ from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_dir
 from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
-                                   settle_row_in_passage )
+                                   get_stop_card_wait_seconds, settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
 from uhw_kernel.session_log import SessionLog
@@ -483,6 +483,27 @@ async def ping_watchdog( store, stop ):
         with contextlib.suppress( asyncio.TimeoutError ): await asyncio.wait_for( stop.wait(), timeout=microseconds / 2_000_000 )
 
 
+async def stop_every_session( host, registry, runtime, began ):
+    """
+    Stop every live session at once: the plain stop's one sequencer.
+
+    Requires:
+        - host is the persona host; registry its registry; runtime the RuntimeSettings
+        - began is the stop's beginning, one `time.monotonic()` reading
+
+    Ensures:
+        - each session is stopped through `host.stop_for_kernel` with `kernel stop drain seconds` less the time since `began`
+          (never below nought) and `kernel stop grace seconds`, all together, so two busy engines end inside one bound and not two
+        - returns the outcomes (`drained`, `cut`, `killed` or None) in the order of `host.sessions`
+
+    Raises:
+        - whatever a stop raises; `Session.stop` raises nothing
+    """
+    left = max( 0.0, runtime.stop_drain_seconds - ( time.monotonic() - began ) )
+    return list( await asyncio.gather( *[ host.stop_for_kernel( registry.get_row( persona_id ), left, runtime.stop_grace_seconds )
+                                          for persona_id in list( host.sessions ) ] ) )
+
+
 async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
     """
     Serve the kernel control API until a stop signal or server failure.
@@ -503,7 +524,9 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
-        - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
+        - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain every session at once, and log `kernel.stopped`.
+        - Through the drain the API answers as `stopping`; the personas' Lupin sockets close at its beginning.
+        - The server ends, and its socket file is removed, after the last engine; the registry is flushed, then the cards are waited for.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
         - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
         - Every shutdown path flushes the registry and removes the socket file.
@@ -528,7 +551,6 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
     stop       = asyncio.Event()
     reasons    = []
-    began      = time.monotonic()
     for number, reason in ( ( signal.SIGTERM, "stop" ), ( signal.SIGINT, "stop" ), ( signal.SIGUSR1, "restart" ) ):
         loop.add_signal_handler( number, lambda reason=reason: ( reasons.append( reason ), stop.set() ) )
     task = asyncio.create_task( server.serve() )
@@ -546,31 +568,32 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         helpers.append( asyncio.create_task( run_meter_loop( state.monitor, lambda: state.admission_reader.configuration.overage, home, write, stop ) ) )
     stopper = asyncio.create_task( stop.wait() )
     await asyncio.wait( { task, stopper }, return_when=asyncio.FIRST_COMPLETED )
+    began   = time.monotonic()                                  # the stop's beginning: every drain's bound and `duration_ms` count from here (G2)
     crashed = task.done()                                       # the API ended on its own: a kernel with no socket must not look healthy
     if crashed: reasons.append( "crashed" )
     stopper.cancel()
     stop.set()
-    services.state = "stopping"
+    services.state = "stopping"                                 # the API answers as `stopping` until the last engine has ended (G5)
     reason         = reasons[ 0 ]
     live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
     write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
-    server.should_exit = True
+    for helper in helpers: await helper
+    await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
+    await host.close_sockets()                                  # the personas' Lupin sockets close at the stop's beginning: a frame now waits in Lupin
+    if reason == "stop":
+        outcomes = await stop_every_session( host, context.registry, state.runtime, began )
+        write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
+                                   "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
+    server.should_exit = True                                   # the server ends after the last engine, not before (G5)
     failure = None
     try:
         await task
     except Exception as error:
         failure = error
-    for helper in helpers: await helper
-    await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
-    await host.close_sockets()
-    await state.card_poster.wait_for_posts()
-    state.card_poster.abandon_pending( write )               # a card still queued (no time limit named) leaves one record, never nothing
-    context.registry.flush()
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
-    if reason == "stop":
-        outcomes = [ await host.stop_for_kernel( context.registry.get_row( persona_id ), state.runtime.stop_drain_seconds ) for persona_id in list( host.sessions ) ]
-        write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
-                                   "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
+    context.registry.flush()                                    # flushed before the cards are waited for (row 277, ruling 2)
+    await state.card_poster.wait_for_posts( get_stop_card_wait_seconds( time.monotonic() - began ) )
+    state.card_poster.abandon_pending( write )                  # a card still queued or still under way leaves one record, never nothing
     await log.close()
     if crashed: raise failure if failure is not None else RuntimeError( "the control API server ended on its own" )
     return reason

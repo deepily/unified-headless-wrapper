@@ -129,7 +129,7 @@ def test_lifecycle_4_a_crash_then_a_kernel_restart_opens_the_next_turn_with_the_
             reply = await client.post( f"/personas/{persona_id}/messages", json={ "text": "crash", "channel": "operator" } )
             assert reply.status_code == 200
             await wait_until( lambda: first.registry.get_row( persona_id ).resume_reason == "crash" )
-            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )      # the kernel ends: the row stays open
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )      # the kernel ends: the row stays open
         second = Kit( tmp_path, engine_environment=environment )
         second.registry.load()
         row = second.registry.get_row( persona_id )
@@ -347,7 +347,7 @@ def test_a_session_built_after_a_kernel_restart_takes_the_hold_from_the_row_and_
             persona_id = await first.spawn( client )
             await first.finish()
             for _ in range( 3 ): await crash_in_turn( first, client, persona_id, "hold-tool" )
-            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
         second = Kit( flagged )
         second.registry.load()
         await second.host.deliver( second.registry.get_row( persona_id ), build_message( persona_id, "after the restart", 1 ) )
@@ -359,7 +359,7 @@ def test_a_session_built_after_a_kernel_restart_takes_the_hold_from_the_row_and_
             persona_id = await first.spawn( client )
             await first.finish()
             for _ in range( 2 ): await crash_in_turn( first, client, persona_id, "hold-tool" )
-            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
         second = Kit( counted )
         second.registry.load()
         async with second.client() as client:
@@ -396,7 +396,7 @@ def test_lifecycle_4_the_manager_is_told_once_two_crashed_lines_then_one_looping
             await kit.finish()
             plant_row( kit, "0000beef", "idle", conversation_id="c0ffee02" )
             kit.registry.update_row( persona_id, { "manager_id": "0000beef" } )
-            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )    # the next message builds a session that knows its manager
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )    # the next message builds a session that knows its manager
             for _ in range( 3 ): await crash_in_turn( kit, client, persona_id, "hold-tool" )
             name    = kit.host.sessions[ persona_id ].identity.name
             looping = build_crash_loop_advice( name, 3, 10 ).body

@@ -90,7 +90,7 @@ async def end_kernel( kit ):
     Raises:
         - nothing
     """
-    for persona_id in list( kit.host.sessions ): await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+    for persona_id in list( kit.host.sessions ): await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
 
 
 def read_persona_records( kit, persona_id ):

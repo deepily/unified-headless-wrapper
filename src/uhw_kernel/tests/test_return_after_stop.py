@@ -45,7 +45,7 @@ def test_lifecycle_3_after_a_plain_stop_and_a_start_the_next_message_opens_with_
             persona_id = await first.spawn( client )
             await first.finish()
             conversation = first.registry.get_row( persona_id ).conversation_id
-            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
             assert first.registry.get_row( persona_id ).resume_reason == "kernel_restart"
         second = Kit( tmp_path )
         second.registry.load()
@@ -89,7 +89,7 @@ def test_a_plain_stop_keeps_a_crash_return_still_owed_and_the_start_returns_it_w
             await first.finish()
             await client.post( f"/personas/{persona_id}/messages", json={ "text": "crash", "channel": "operator" } )
             await wait_until( lambda: first.registry.get_row( persona_id ).resume_reason == "crash" )
-            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
             assert first.registry.get_row( persona_id ).resume_reason == "crash"
         second = Kit( tmp_path, engine_environment=environment )
         second.registry.load()
