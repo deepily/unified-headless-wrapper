@@ -30,7 +30,8 @@ MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe chec
 
 DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
 DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
-DISPOSITION_DEFERRED = "deferred"     # the launch is refused or silent: the message is kept until `allow_launch()`
+DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
+CRASH_LOOPING        = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
@@ -139,6 +140,7 @@ class SessionCollaborators:
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
+    - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
     """
     log                      : object
     clock                    : object
@@ -156,6 +158,7 @@ class SessionCollaborators:
     read_kills_at_engine_end : object = None
     is_kill_told             : object = None
     post_reply               : object = None
+    record_crash             : object = None
 
 
 def compute_occupancy( usage ):
@@ -227,7 +230,7 @@ class Session:
         self.in_flight         = []                # the messages of the turn written and not yet answered
         self.process           = None
         self.conversation_id   = identity.conversation_id
-        self.launch_blocked    = None              # None, or the outcome (REFUSED | SILENT) whose deferral `allow_launch()` lifts
+        self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
         self.stopping          = False
         self.respawn_attempts  = 0
@@ -481,7 +484,7 @@ class Session:
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return
         self.process        = None
-        self.launch_blocked = outcome
+        self.launch_blocked.add( outcome )
         await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
         self.advise( deferral_advice )
         await self.set_state( SessionState.idle, f"launch {outcome}" )
@@ -491,21 +494,25 @@ class Session:
         result = self.collab.write_row( fields )
         if asyncio.iscoroutine( result ): await result
 
-    async def allow_launch( self ):
+    async def allow_launch( self, cause ):
         """
-        Clear a launch deferral and start the engine if a message is queued.
+        Lift one cause of the held launch and start the engine if none is left and a message is queued.
+
+        Requires:
+            - cause is `launch_outcome.REFUSED`, `launch_outcome.SILENT` or `CRASH_LOOPING`.
 
         Ensures:
-            - Clears the launch deferral when one is held.
-            - Starts the engine for the queued message if no process is running.
-            - Starts no engine and writes no record when no deferral is held.
-            - Returns True when a deferral was lifted and False otherwise.
+            - Removes `cause` from the held causes when it is held.
+            - Starts the engine for the queued message when no cause is left and no process is running.
+            - Starts no engine and writes no record when `cause` is not held, or when another cause is still held.
+            - Returns True when `cause` was lifted and False otherwise.
 
         Raises:
             - nothing
         """
-        if self.launch_blocked is None: return False
-        self.launch_blocked = None
+        if cause not in self.launch_blocked: return False
+        self.launch_blocked.discard( cause )
+        if self.launch_blocked: return True                                     # another cause still holds the launch
         if self.collab.inbox.queue and self.process is None:
             await self.start_for_queue()
         return True
@@ -550,11 +557,11 @@ class Session:
         """
         if not self.collab.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
         if self.state == SessionState.closed: return DISPOSITION_QUEUED
-        if self.launch_blocked is not None: return DISPOSITION_DEFERRED
+        if self.launch_blocked: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
             if self.process is None:
                 await self.start_for_queue()
-                if self.launch_blocked is not None: return DISPOSITION_DEFERRED
+                if self.launch_blocked: return DISPOSITION_DEFERRED
                 return DISPOSITION_WRITTEN if self.state == SessionState.busy else DISPOSITION_QUEUED
             return DISPOSITION_WRITTEN if await self.write_next_turn() else DISPOSITION_QUEUED
         if message.urgent and self.state == SessionState.busy:
@@ -712,6 +719,8 @@ class Session:
             - Records `session.exited` for the process.
             - When crashed, records `session.crashed` (its `signal` the positive number of a negative exit code, else None), sends the `alert crashed` line to the manager and the human unless the crash's
               memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
+            - Each crash is handed to `record_crash( now )` after `session.crashed`; when it returns True the guard fired: the cause
+              `CRASH_LOOPING` holds the launch and no `crashed` line is sent (the host sends `looping`).
             - Clears `in_flight`, `process`, and `open_calls`, then sets state to `SessionState.idle`.
 
         Raises:
@@ -725,7 +734,9 @@ class Session:
             signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
             await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
-            if manager_advice.choose_crash_word( guard_fired=False, kill_told=oom_killed ) == manager_advice.CRASHED:   # the guard is connected at H2
+            guard_fired = self.collab.record_crash is not None and self.collab.record_crash( self.get_now() ) is True
+            if guard_fired: self.launch_blocked.add( CRASH_LOOPING )             # no process is started until the flag is cleared (H2)
+            if manager_advice.choose_crash_word( guard_fired=guard_fired, kill_told=oom_killed ) == manager_advice.CRASHED:   # `looping` is the host's, with the flag
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collab.clock.time()
             interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None

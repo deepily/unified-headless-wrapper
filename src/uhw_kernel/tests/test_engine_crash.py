@@ -144,3 +144,227 @@ def test_lifecycle_4_a_crash_then_a_kernel_restart_opens_the_next_turn_with_the_
         assert second.registry.get_row( persona_id ).interrupted_block is None
         await second.stop_all()
     run( go() )
+
+
+# ---------------------------------------------------------------- H2: the crash guard connected, and the held launch keyed by cause
+
+
+def count_crashes( kit, persona_id ):
+    """Ensures: the number of `session.crashed` records in the persona's log on disk."""
+    return sum( 1 for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == "session.crashed" )
+
+
+async def crash_in_turn( kit, client, persona_id, text ):
+    """
+    Send a message that holds the engine in a turn, then kill the engine with SIGKILL, as Lifecycle-4 does.
+
+    Ensures:
+        - the message was accepted, the engine was killed while busy, and one more `session.crashed` is on the log
+        - returns the send's reply as a dictionary
+
+    Raises:
+        - AssertionError when the crash is not recorded in time
+    """
+    before  = count_crashes( kit, persona_id )
+    reply   = await client.post( f"/personas/{persona_id}/messages", json={ "text": text, "channel": "operator" } )
+    assert reply.status_code == 200, reply.text
+    session = kit.host.sessions[ persona_id ]
+    await wait_until( lambda: session.state == SessionState.busy and session.process is not None )
+    os.kill( session.process.pid, signal.SIGKILL )
+    await wait_until( lambda: count_crashes( kit, persona_id ) == before + 1 and session.process is None and session.state == SessionState.idle )
+    return reply.json()
+
+
+def test_lifecycle_4_three_crashes_of_a_fake_engine_hold_the_launch_and_a_fourth_message_is_queued_with_no_process( tmp_path ):
+    """
+    Verify the guard on the session alone: three crashes inside the window hold the launch by `crash_looping`.
+
+    Ensures:
+        - the first two crashes each send one `alert crashed` line; the third fires the guard and sends no `crashed` line
+        - the held causes are `{ crash_looping }`; a fourth message is answered deferred, is queued, and starts no process
+
+    Raises:
+        - AssertionError when the guard does not hold the launch
+    """
+    async def go():
+        """Ensures: three crashes, then a held launch."""
+        from uhw_kernel.lifecycle import CrashGuard
+        from uhw_kernel.session import CRASH_LOOPING, DISPOSITION_DEFERRED
+        guard   = CrashGuard( 3, 10 )
+        harness = Harness( tmp_path )
+        session = harness.session
+        session.collab.record_crash = lambda now: guard.record( "a1b2c3d4", now )
+        await session.start()
+        for number in range( 3 ):
+            await session.deliver( harness.message( "crash" ) )
+            await wait_until( lambda: len( harness.log.of( "session.crashed" ) ) == number + 1 and session.process is None and session.state == SessionState.idle )
+        assert session.launch_blocked == { CRASH_LOOPING }
+        assert len( [ block for _, block, _ in harness.blocks if " alert crashed " in block ] ) == 2
+        spawned = len( harness.log.of( "session.spawned" ) )
+        assert await session.deliver( harness.message( "fourth" ) ) == DISPOSITION_DEFERRED
+        assert len( harness.log.of( "session.spawned" ) ) == spawned and session.process is None and harness.inbox.queue[ -1 ].text == "fourth"
+        await finish( harness )
+    run( go() )
+
+
+def test_a_crash_loop_hold_and_a_refusal_hold_must_both_be_lifted_before_the_engine_starts( tmp_path ):
+    """
+    Verify the held launch is keyed by cause: `allow_launch( cause )` lifts one, and the engine starts only when none is left.
+
+    Ensures:
+        - with both causes held, a message is deferred and starts nothing
+        - lifting `crash_looping` alone starts nothing; lifting `refused` then starts the engine for the queued message
+        - lifting a cause that is not held returns False
+
+    Raises:
+        - AssertionError when the engine starts early or not at all
+    """
+    async def go():
+        """Ensures: two causes, two lifts, one start."""
+        from uhw_kernel.launch_outcome import REFUSED
+        from uhw_kernel.session import CRASH_LOOPING, DISPOSITION_DEFERRED
+        harness = Harness( tmp_path )
+        session = harness.session
+        session.launch_blocked.update( { REFUSED, CRASH_LOOPING } )
+        assert await session.deliver( harness.message( "kept" ) ) == DISPOSITION_DEFERRED
+        assert await session.allow_launch( CRASH_LOOPING ) is True
+        assert harness.log.of( "session.spawned" ) == [] and session.launch_blocked == { REFUSED }
+        assert await session.allow_launch( CRASH_LOOPING ) is False
+        assert await session.allow_launch( REFUSED ) is True
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 1 and session.state == SessionState.idle )
+        assert len( harness.log.of( "session.spawned" ) ) == 1 and harness.log.of( "engine.stdin" )[ 0 ][ "raw" ][ "message" ][ "content" ].endswith( "\nkept" )
+        await finish( harness )
+    run( go() )
+
+
+def test_lifecycle_4_three_kills_set_the_rows_flag_and_the_send_route_answers_held_crash_looping_with_no_new_process( tmp_path ):
+    """
+    Verify the guard through the host and the send route: three kills in ten minutes, then no fourth start.
+
+    Ensures:
+        - each crash writes the row's `crash_count`; the third sets `crash_looping` and writes `session.crash_looping { crashes: 3, window_minutes: 10 }`
+        - a fourth send is answered `held_crash_looping` with its `queued_position`, the message is queued, and no engine is launched
+
+    Raises:
+        - AssertionError when any of these does not hold
+    """
+    async def go():
+        """Ensures: the flag, the record and the held send."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            for number in range( 3 ):
+                await crash_in_turn( kit, client, persona_id, "hold-tool" )
+                assert kit.registry.get_row( persona_id ).crash_count == number + 1
+            row = kit.registry.get_row( persona_id )
+            assert row.crash_looping is True
+            looping = [ record[ "data" ] for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == "session.crash_looping" ]
+            assert len( looping ) == 1 and looping[ 0 ][ "crashes" ] == 3 and looping[ 0 ][ "window_minutes" ] == 10
+            launches = kit.launches
+            reply    = await client.post( f"/personas/{persona_id}/messages", json={ "text": "fourth", "channel": "operator" } )
+            body     = reply.json()
+            session  = kit.host.sessions[ persona_id ]
+            assert reply.status_code == 200 and body[ "disposition" ] == "held_crash_looping" and body[ "queued_position" ] == len( session.collab.inbox.queue ) >= 1
+            await asyncio.sleep( 0.2 )
+            assert kit.launches == launches and session.process is None and session.collab.inbox.queue[ -1 ].text == "fourth"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_clears_the_flag_and_the_guard_and_starts_the_engine_for_the_held_messages( tmp_path ):
+    """
+    Verify that clearing the flag by a re-spin starts the engine for the message the crash loop held.
+
+    Ensures:
+        - after the re-spin the row's `crash_looping` is False and `crash_count` 0, and the guard holds no crash for the persona
+        - the fresh engine's first turn carries the held message
+
+    Raises:
+        - AssertionError when the flag survives or the held message is lost
+    """
+    async def go():
+        """Ensures: the re-spin lifts the hold and keeps the messages."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            for _ in range( 3 ): await crash_in_turn( kit, client, persona_id, "hold-tool" )
+            await client.post( f"/personas/{persona_id}/messages", json={ "text": "fourth", "channel": "operator" } )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            row = kit.registry.get_row( persona_id )
+            assert row.crash_looping is False and row.crash_count == 0 and persona_id not in kit.host.get_crash_guard().sightings
+            session = kit.host.sessions[ persona_id ]
+            assert session.process is not None and session.launch_blocked == set()
+            await wait_until( lambda: any( "fourth" in text for text in read_envelopes( kit, persona_id ) ) )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_dismissal_clears_the_flag_and_the_guard( tmp_path ):
+    """
+    Verify that a dismissal resets the guard and clears the row's flag.
+
+    Ensures:
+        - after the dismissal the guard holds no crash for the persona; the row's `crash_looping` is False and `crash_count` 0
+
+    Raises:
+        - AssertionError when the flag or the guard's sightings survive
+    """
+    async def go():
+        """Ensures: the dismissal clears what the crashes set."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            for _ in range( 3 ): await crash_in_turn( kit, client, persona_id, "hold-tool" )
+            await kit.host.begin_dismissal( kit.registry.get_row( persona_id ) )
+            row = kit.registry.get_row( persona_id )
+            assert row.state == "closed" and row.crash_looping is False and row.crash_count == 0
+            assert persona_id not in kit.host.get_crash_guard().sightings
+    run( go() )
+
+
+def test_a_session_built_after_a_kernel_restart_takes_the_hold_from_the_row_and_the_guards_window_starts_afresh( tmp_path ):
+    """
+    Verify what a kernel restart does to the guard (open sub-question 5, ruled a).
+
+    Ensures:
+        - a flagged row's session, built by the second kernel, holds its launch: a message is deferred and launches nothing
+        - two crashes before a restart and one after it do not fire the guard: the window starts afresh, `crash_count` is 1
+
+    Raises:
+        - AssertionError when the hold is lost or the window survives the restart
+    """
+    async def go():
+        """Ensures: the flag survives a restart and the sightings do not."""
+        from uhw_kernel.session import CRASH_LOOPING
+        flagged, counted = tmp_path / "flagged", tmp_path / "counted"
+        flagged.mkdir()
+        counted.mkdir()
+        first = Kit( flagged )
+        async with first.client() as client:
+            persona_id = await first.spawn( client )
+            await first.finish()
+            for _ in range( 3 ): await crash_in_turn( first, client, persona_id, "hold-tool" )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+        second = Kit( flagged )
+        second.registry.load()
+        await second.host.deliver( second.registry.get_row( persona_id ), build_message( persona_id, "after the restart", 1 ) )
+        session = second.host.sessions[ persona_id ]
+        assert CRASH_LOOPING in session.launch_blocked and second.launches == 0 and session.process is None
+        await second.stop_all()
+        first = Kit( counted )
+        async with first.client() as client:
+            persona_id = await first.spawn( client )
+            await first.finish()
+            for _ in range( 2 ): await crash_in_turn( first, client, persona_id, "hold-tool" )
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1 )
+        second = Kit( counted )
+        second.registry.load()
+        async with second.client() as client:
+            await crash_in_turn( second, client, persona_id, "hold-tool" )
+            row = second.registry.get_row( persona_id )
+            assert row.crash_looping is False and row.crash_count == 1
+            await second.stop_all()
+    run( go() )

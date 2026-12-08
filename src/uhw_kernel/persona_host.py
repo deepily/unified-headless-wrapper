@@ -49,7 +49,7 @@ from uhw_kernel.notifications import build_reply_poster
 from uhw_kernel.persona_name import get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
-from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
+from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
@@ -359,6 +359,7 @@ class PersonaHost:
         self.socket_stand_ins    = socket_stand_ins or {}
         self.sockets             = None        # the PersonaSockets, built when the first persona's socket starts
         self.loop                = get_loop_if_running()   # the kernel's loop, to which a job run off it hands its writes back
+        self.crash_guard         = None        # the CrashGuard, built on the first crash (`get_crash_guard`)
 
     # ------------------------------------------------------------------ small helpers
 
@@ -548,6 +549,8 @@ class PersonaHost:
             - the persona's log is open and stored in `self.logs`
             - the persona's inbox ledger is loaded; for a persona that is not new, a missing or unreadable `inbox.json` is rebuilt from the persona's log with one `inbox.rebuilt`
             - the unstarted `Session` is stored in `self.sessions` and returned
+            - a row whose `crash_looping` is set gives a session whose launch is held by `CRASH_LOOPING`
+            - each crash in a turn reaches `record_crash` through the session's collaborator of that name
 
         Raises:
             - nothing
@@ -580,13 +583,15 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
-            post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender() )
+            post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
+            record_crash=lambda now: self.record_crash( row.persona_id, now ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
         settings = self.session_settings if self.session_settings is not None else self.state.runtime.build_session_settings(
             *self.get_manifest_words( manifest ) )
         session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
+        if row.crash_looping: session.launch_blocked.add( CRASH_LOOPING )      # a session built after a kernel restart takes the hold from the row (H2)
         self.sessions[ row.persona_id ] = session
         return session
 
@@ -1127,6 +1132,63 @@ class PersonaHost:
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
 
+    def get_crash_guard( self ):
+        """
+        Return the kernel's one crash guard, built on first use.
+
+        The guard lives in memory only: a kernel restart starts its window afresh, and only the row's flag survives (open
+        sub-question 5, ruled a).
+
+        Requires:
+            - `state.runtime` holds `crash_loop_count` and `crash_loop_minutes`, the settings in force.
+
+        Ensures:
+            - returns the same `CrashGuard` on every call of this host.
+
+        Raises:
+            - nothing
+        """
+        if self.crash_guard is None: self.crash_guard = CrashGuard( self.state.runtime.crash_loop_count, self.state.runtime.crash_loop_minutes )
+        return self.crash_guard
+
+    def record_crash( self, persona_id, now ):
+        """
+        Hand one crash in a turn to the crash guard and write what it decides (Kernel-7 plan, H2).
+
+        Requires:
+            - now is an aware datetime; the session calls this after writing `session.crashed`.
+
+        Ensures:
+            - the crash is recorded for the persona; the row's `crash_count` is the number of its crashes inside the window.
+            - when the guard fires: the row's `crash_looping` is True and `session.crash_looping { crashes, window_minutes, notified }`
+              is written to the persona's log.
+            - returns True when the guard fired.
+
+        Raises:
+            - nothing
+        """
+        guard   = self.get_crash_guard()
+        fired   = guard.record( persona_id, now )
+        crashes = len( guard.sightings[ persona_id ] )
+        self.registry.update_row( persona_id, { "crash_count": crashes, "crash_looping": True } if fired else { "crash_count": crashes } )
+        if fired:
+            self.write_persona_record( persona_id, "session.crash_looping", { "crashes": crashes, "window_minutes": self.state.runtime.crash_loop_minutes,
+                                                                               "notified": False } )
+        return fired
+
+    def clear_crash_loop( self, persona_id ):
+        """
+        Forget a persona's crashes and clear its flag, as a re-spin or a dismissal does (detail 6).
+
+        Ensures:
+            - the guard holds no crash for the persona; the row's `crash_looping` is False and its `crash_count` 0.
+
+        Raises:
+            - nothing
+        """
+        self.get_crash_guard().clear( persona_id )
+        self.registry.update_row( persona_id, { "crash_looping": False, "crash_count": 0 } )
+
     def requeue_crash_block( self, session, row ):
         """
         Put the crash block back at the head of a woken session's inbox after a kernel restart (H1).
@@ -1364,6 +1426,7 @@ class PersonaHost:
         Ensures:
             - the engine is stopped and the socket is ended on success
             - the row is closed with `closed_at`, `closed_reason: dismissed`, no process, and `dismiss.status: done`
+            - the crash guard forgets the persona; the row's `crash_looping` is False and its `crash_count` 0
             - on error, the row returns to `idle` with `dismiss.status: failed` and the error message
 
         Raises:
@@ -1373,6 +1436,7 @@ class PersonaHost:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
                 outcome = await self.stop_session( row, "dismissal" )
                 self.registry.update_row( row.persona_id, build_dismissed_fields( self.clock.time(), outcome ) )   # the same fields a start writes for a row it finds `dismissing`
+                self.clear_crash_loop( row.persona_id )                                 # a dismissal resets the guard and clears the flag (detail 6)
             await self.end_socket( row.persona_id )
         except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
             self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )
@@ -1385,6 +1449,8 @@ class PersonaHost:
             - `respin.requested` is written with `trigger`.
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
             - Otherwise the session stops, conversation state clears, and a new session starts.
+            - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
+              loop held are handed to the new session and written as its first turn.
             - On failure, the session is removed, the row returns to `idle`, and `session.resume_deferred` is written.
 
         Raises:
@@ -1397,12 +1463,19 @@ class PersonaHost:
                 if row.state in ( "closed", "dismissing" ):
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_after_dismissal", "error": None } )
                     return
+                held = self.sessions.get( row.persona_id )
+                kept = list( held.collab.inbox.queue ) if held is not None and CRASH_LOOPING in held.launch_blocked else []   # a crash loop keeps its messages (row 167, ruling 1)
                 await self.stop_session( row, "respin" )
+                self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning" } )
                 row     = self.registry.get_row( row.persona_id )
                 session = await self.wake_session( row )
                 self.resume_catch_up( row.persona_id )                                  # a sessionless persona respun: its skipped catch-up runs now
                 await session.start()
+                if kept:
+                    session.collab.inbox.requeue( kept )
+                    session.crash_block_id = held.crash_block_id
+                    if session.state.value == "idle": await session.write_next_turn()    # the held messages go to the fresh engine as its first turn
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
