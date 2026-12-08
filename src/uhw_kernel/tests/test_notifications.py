@@ -16,7 +16,8 @@ from urllib.parse import parse_qsl, urlsplit
 import pytest
 
 from uhw_kernel import launch_outcome, pyramid
-from uhw_kernel.events import EngineEvent, ResponsePyramid
+from uhw_kernel.events import EngineEvent, ResponsePyramid, SessionState
+from uhw_kernel.log import mapper
 from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.lupin_sender import NO_ANSWER
 from uhw_kernel.manifest import fill_template, parse_manifest, write_rendered_manifest
@@ -443,6 +444,36 @@ def test_an_interrupted_result_is_not_posted_and_an_error_result_is( tmp_path ):
     assert poster.calls == [] and "voice.result" not in harness.log.kinds()
     end_turn( harness, "The engine failed.", status="error" )
     assert poster.calls == [ ( "The engine failed.", "" ) ]
+
+
+def test_voice_4_an_interrupted_result_writes_neither_record_and_posts_nothing( tmp_path ):
+    """
+    Voice-4's clause of row 225 item 3 (voice-out spec, amendment of 2026-12-07), on the fakes.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - an `interrupted` result, in a session the kernel is interrupting and in one it is not, writes no `voice.result`
+          and no `voice.posted`, and makes no post.
+        - its record, `session.interrupt`, is shown at notice.
+        - a `success` result after it writes both records and posts once, so the figures count only finished replies.
+
+    Raises:
+        - AssertionError when an interrupted result leaves a voice record or a post.
+    """
+    poster  = Poster()
+    harness = build_harness( tmp_path, poster )
+    harness.session.state = SessionState.interrupting
+    end_turn( harness, "half a reply", status="interrupted" )
+    harness.session.state = SessionState.busy
+    end_turn( harness, "half a reply", status="interrupted" )
+    kinds = harness.log.kinds()
+    assert poster.calls == [] and "voice.result" not in kinds and "voice.posted" not in kinds
+    assert mapper.get_level( "session.interrupt", {} ) == mapper.NOTICE
+    end_turn( harness, "The build is green.", status="success" )
+    kinds = harness.log.kinds()
+    assert len( poster.calls ) == 1 and kinds.count( "voice.result" ) == 1 and kinds.count( "voice.posted" ) == 1
 
 
 def test_a_result_before_the_launch_is_decided_is_not_posted( tmp_path ):
