@@ -2,6 +2,54 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 19:58 · Kernel-7, waves 2 and 3: J4, F3, G4, stop-result, G0, I1 to I6, J1, J2 (no gate named)
+
+Planning's rows 277 (`1299b24`) and 278 (`e89ce41`) ruled the review's open items; these two waves took every step that rests on them and on nothing still open. Builder seats in detached trees; each commit run by María from a clean archive before its merge by hash.
+
+| Step | Built | Commit |
+|---|---|---|
+| J4, Inbox-10 | a message that cannot be delivered is recorded (`inbox.undelivered`) and told; a card that cannot be built writes `advice.undelivered { channel: card, error }` | `d559b73` |
+| F3 | `log/sweep.py`: one listing and one classifier (`age`, `cap`, `closed`, `unregistered`); unregistered folders swept | `bd27e4b` |
+| G4 | a start settles rows in passage | `0cb14fe` |
+| Stop-result (open decision 14) | the unit's `ExecStopPost` writes `SERVICE_RESULT`; the start reads and removes it and names its reason on `kernel.started`; the previous run is read from the kernel's own records | `801b72f` |
+| G0, Lifecycle-2 as probe | Lifecycle-2's test VM test, run first against the kernel as built: 11 of 12 clauses hold; a strict xfail until the unit's PATH is ruled (below) | `63da39f` |
+| I1, I2 | the job table connected and ticked; `GET /jobs`, `POST /jobs/{name}/run` (a forced run of a running job is 409 `state_conflict`, row 278); `lupin kernel jobs`, `lupin kernel job run`; the table takes the memento verify and the archive sweep | `259cfaa`, `4146c6a` |
+| I3, I4 | the memento verify's action; `due_since` and `due_told_at` on the row (schema 1 → 2, `migrate_from_one`); `alert overdue` once | `cacf704` |
+| I5 | `archive.sweep`'s action, on the log sweep's listing and one age rule | `be42e04` |
+| I6, Log-3 | `lupin kernel sweep`, dry by default, `--apply` forces `log.sweep` and waits; Log-3 by the command line on a live plain-process kernel on a temporary home, dry and applied: six rows listed, the same six deleted, one `log.swept` each | `180af39` |
+| J1, J2, Inbox-4 | the kill between write and ledger; a deleted ledger rebuilt at the persona's wake (the rebuild was never called: now wired in `build_session`) | `590c6a5` |
+| Bug `2bf387ab` | the unchanged-checkout check compares worktree paths and tracked-file status, not a HEAD a deploy moves | `c5db598` |
+
+**Tests.** Unit tier at `180af39`, on a clean archive: **1724 passed**, 37 deselected (1584 at `645f4e9`; 1719 at `0538deb`, run twice). **Test VM at `0538deb`, all but the restart test** (log `io/tmp/maria-testvm-regression-0538deb.log`, 11 min 45 s): **32 passed, 1 skipped, 3 xfailed**, no failure. The three expected failures: Inbox-9 (as before), Inbox-4's redelivery and Lifecycle-2, each strict. `180af39` adds no test VM test and changes no name a test VM file uses (grepped). An earlier run at `e4977d9` failed 7 and errored 3, every one of them port 8000's `ConnectionResetError` or a deploy moving the deployed tree mid-run; the run at `0538deb` replaced it.
+
+**Renamed.**
+
+| Old | New |
+|---|---|
+| `can_fit_wake` | `has_room_to_wake` |
+| `Harness.can_fit` | `Harness.has_room` |
+| `write_block( manager_id )` | `write_block( persona_id )` |
+| the body of `run_job` | `force_job( name, options, out, err )`, shared by `run_job` and `sweep --apply` |
+
+New in `cli.py`: `sweep_logs`, `format_swept_row`, `LOG_SWEEP_JOB`. The memento row's schema is 2.
+
+**For later tests.** A kernel started as a plain process off the test VM needs two stand-ins (Log-3's `KERNEL_LAUNCH`): `bind=lambda budget: False`, or `run_service` sets `MemoryMax` on the account's real `lupin-personas.slice` (a temporary `HOME` does not isolate the user's systemd bus); and an `account_run` that reports no meter, or the real engine meter hangs. Two spawn tests of `test_cli.py` each failed once under the full run's load and passed alone every time since; not yet a row.
+
+### Owed to planning
+1. **The unit's PATH (G0, row `cd4eb5ec`).** The unit as the installer renders it has no `~/.local/bin` on PATH, so `agy` is not found and the login reads lapsed. The test adds `Environment=PATH=`. Should the installer render PATH?
+2. **`StartLimitIntervalSec` sits in `[Service]`** in the unit and in the spec's template (line 39); systemd 249 ignores it there (it belongs in `[Unit]`), so the 300 s window is not in force.
+3. **J4.** (a) A fault in `record_process` after `session.deliver` records `inbox.undelivered` for a message that was delivered: exclude that case? (b) Confirm a card that cannot be built writes `advice.undelivered { channel: card, error }` itself.
+4. **G4.** A start that kills a living engine closes its three pipes but sends no `FDSTOREREMOVE` (the dismissal does). Should it?
+5. **F3.** Registered folders are swept from `<personas>/<id>/log`, not from the row's `log_dir`, read as "the sweep lists the folder itself". Confirm.
+6. **Stop-result.** (a) The field is named `start_reason` on `kernel.started`; no spec names it. (b) `previous_run` is now null after a crash, so G7's card should key on `start_reason`, not `previous_run`. (c) `previous_run.reason` passes `crashed` through as written.
+7. **I5.** The manifest name is `ah4l-*.manifest.json` (migration spec line 128); only files directly in `~/.lupin/archive/` are swept; no `archive.expired` record is written (detail 13 says the job reports `{deleted, kept}`; migration spec line 132 names one); retention is `kernel archive retention days` (30).
+8. **I3, I4.** The block's wording with no record: "Write a memento now; there is no record." "Older than one cadence" is read as the next 03:30 after `due_since`. The due block is sent every run while due. `due_told_at` is set also when only Rick is told. `job.finished` nests its fields under `detail`.
+9. **I1, I2.** `job run` waits 300 s; a run with `ok: false` exits 1; an unknown job is 422 `invalid_value` (usage exit 2); the 202 body is the `GET /jobs` entry; stop waits for forced runs.
+10. **J1, Inbox-4's redelivery cannot pass in Phase 1.** Lupin answers 422 `recipient_inactive` to a DM for a kernel persona, and there is no answer route and no voice pull. Built as a strict xfail until the Move clock, on Inbox-9's precedent.
+11. **Probe 6.** A test's own home does not hold (the key file follows `HOME`); the fallback is the account's home with a fresh `jobs.json`.
+
+**Rows finished:** `635e3efa` (J4), `c6743026` (F3), `7477d0e1` (G4), `c4507028` (stop-result), `07d4494e` (G0), `f1ae6597` (I1), `24746449` (I2), `e1766703` (I3), `4999cb41` (I4), `4fbf5a83` (I5), `0bb8aaf7` (I6), `c0cb4dce` (J1), `757049fd` (J2), bug `2bf387ab`. **Waiting on planning** (blocked in the store, chased 2026-12-08 09:00): G1 (`cd4eb5ec`, item 1 above) and the rows gate `0064cfd3` (rows 197, 201 item 4, 214 item 1, 225 item 3; 264 before the stop); G2, G3, G5, G7, H1's rest, H2, H3 and K1 follow it. **Gates.** None: Kernel-7 turns green at the phase 4 stop.
+
 ## 2026-12-07 17:58 · Kernel-7, first wave: the test clone, F1, F2, F4, and row 167's lines (no gate named)
 
 Rick's word of about 16:58: start implementation. His rulings of 16:12 to 16:31 (`plans/reviews/stage-3/2026.12.07-rick-rulings.md`) and row 167 (planning's `acc045d`) were in; planning's own items were not. This wave took only the steps that rest on nothing unruled; every other Kernel-7 step is blocked in the store on the rulings gate. Four builder seats, each in a detached tree, each commit run from a clean archive by María before its merge.
