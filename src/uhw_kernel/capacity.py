@@ -336,6 +336,39 @@ def build_slice_command( budget_bytes ):
     return [ "systemctl", "--user", "set-property", "lupin-personas.slice", f"MemoryMax={budget_bytes}", "MemorySwapMax=0" ]
 
 
+OOMD_ACTIVE_COMMAND   = [ "systemctl", "is-active", "systemd-oomd" ]
+OOMD_PRESSURE_COMMAND = [ "systemctl", "--user", "show", "lupin-kernel", "-p", "ManagedOOMMemoryPressure", "--value" ]
+OOMD_STOPPED_WORDS    = ( "inactive", "failed", "activating", "deactivating", "reloading", "maintenance", "refreshing" )
+
+
+def build_oomd_reading( active_answer, pressure_answer ):
+    """
+    Build `host.oomd` from the two answers of `systemctl` read at the start.
+
+    Requires:
+        - each answer is None when the command could not be run, else ( exit code, standard output )
+
+    Ensures:
+        - returns `{ active, user_service_pressure }`
+        - `active` is True when `systemctl is-active systemd-oomd` printed `active`, False when it printed another of its
+          state words, and None when it could not be read
+        - `user_service_pressure` is the kernel unit's `ManagedOOMMemoryPressure` as printed (`kill`, `auto`), None when the
+          command failed or printed nothing; an answer that cannot be read is null, never a guess
+
+    Raises:
+        - nothing
+    """
+    active = None
+    if active_answer is not None:
+        word = active_answer[ 1 ].strip()
+        if word == "active":             active = True
+        elif word in OOMD_STOPPED_WORDS: active = False
+    pressure = None
+    if pressure_answer is not None and pressure_answer[ 0 ] == 0 and pressure_answer[ 1 ].strip():
+        pressure = pressure_answer[ 1 ].strip()
+    return { "active": active, "user_service_pressure": pressure }
+
+
 def decide_uncapped_disposition( host_class, reason ):
     """
     Decide whether to refuse or start uncapped when no scope can be made.

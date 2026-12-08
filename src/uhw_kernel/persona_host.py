@@ -1151,6 +1151,18 @@ class PersonaHost:
         """
         return self.sockets is not None and self.sockets.resume_catch_up( persona_id )
 
+    def count_sockets( self ):
+        """
+        Count the persona sockets for `/status`'s `sockets`, through the host.
+
+        Ensures:
+            - returns `PersonaSockets.count_sockets()`, or `{ connected: 0, total: 0 }` while the host has no sockets
+
+        Raises:
+            - nothing
+        """
+        return { "connected": 0, "total": 0 } if self.sockets is None else self.sockets.count_sockets()
+
     def has_room_to_wake( self, row ):
         """
         Whether the host has room to wake the persona; the method was `can_fit_wake`.

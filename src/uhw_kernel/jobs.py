@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, time as time_of_day_type
 from zoneinfo import ZoneInfo
 
-from uhw_kernel.kernel_clock import format_precise_time, get_now, read_moment
+from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, read_moment
 
 TICK_SECONDS = 30
 
@@ -178,6 +178,38 @@ class Scheduler:
         self.results[ name ]  = { "ok": ok, "detail": detail }
         self.save_last_run( self.last_run )
         self.write_record( "job.finished", { "name": name, "ok": ok, "duration_ms": round( ( self.monotonic() - began ) * 1000 ), "detail": detail } )
+
+    def describe_jobs( self, now ):
+        """
+        Describe every job of the table, a job switched off included.
+
+        Requires:
+            - now is an aware datetime in the application's zone (`kernel_clock.get_now( zone )`), the moment of reading
+
+        Ensures:
+            - returns one dictionary per job, in the table's order: `name`, `cadence`, `enabled`, `running`, `last_run` and
+              `next_run` (`cadence.find_next_after( last_run )`), both formatted by `kernel_clock.format_time` in `now`'s zone and
+              null before a first run, `last_status` and `detail`
+            - `last_status` is `running` while a run is going, else `ok` or `failed` from the last run since the start, else null;
+              it is kept in memory only, so it is null after a restart until the job next runs (detail 18, row 277)
+            - `detail` is the last run's detail since the start, null before one
+
+        Raises:
+            - nothing
+        """
+        zone = now.tzinfo
+        jobs = []
+        for name, job in self.jobs.items():
+            last   = self.last_run.get( name )
+            result = self.results.get( name )
+            if name in self.running: status = "running"
+            elif result is None:     status = None
+            else:                    status = "ok" if result[ "ok" ] else "failed"
+            jobs.append( { "name": name, "cadence": job.cadence.describe_cadence(), "enabled": job.enabled, "running": name in self.running,
+                           "last_run": None if last is None else format_time( last.timestamp(), zone ),
+                           "next_run": None if last is None else format_time( job.cadence.find_next_after( last ).timestamp(), zone ),
+                           "last_status": status, "detail": None if result is None else result[ "detail" ] } )
+        return jobs
 
     def force( self, name, now, forced=False ):
         """

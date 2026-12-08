@@ -225,7 +225,7 @@ class Kit:
                                           read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
-                               "slice_bound": True }
+                               "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
 

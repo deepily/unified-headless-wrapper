@@ -422,6 +422,20 @@ class PersonaSockets:
         self.sockets[ persona_id ] = ( socket, asyncio.ensure_future( socket.run() ) )
         return True
 
+    def count_sockets( self ):
+        """
+        Count this kernel's persona sockets for `/status`.
+
+        Ensures:
+            - returns `{ connected, total }`: `total` the sockets held, `connected` those whose current connection was accepted
+              (`connected_at` set)
+
+        Raises:
+            - nothing
+        """
+        connected = sum( 1 for socket, _ in self.sockets.values() if socket.connected_at is not None )
+        return { "connected": connected, "total": len( self.sockets ) }
+
     def resume_catch_up( self, persona_id ):
         """
         Resume a skipped catch-up on the held socket for a persona.

@@ -39,6 +39,7 @@ START_REASONS      = ( "restart", "stop", "crash", "watchdog", "boot" )
 KERNEL_DIRECTORY   = ".lupin/kernel"
 PROBE_SECONDS      = 2.0
 READY_NOTIFICATION = "READY=1\n"
+LATER_MEMORY_FIELDS = ( "budget_bytes", "committed_bytes", "slice_current_bytes", "psi_some_avg60", "under_pressure" )   # Phase 2, with the capacity check: null until then (S2-K1)
 
 
 class ServiceRefused( Exception ):
@@ -423,6 +424,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
     Ensures:
         - returns a KernelServices whose engine operations delegate to `host` (a `PersonaHost`)
         - `jobs`, the kernel's `JobTable` when given, backs `GET /jobs`, `POST /jobs/{name}/run` and `/status`'s `jobs`
+        - `/status`'s `host.memory` names the five fields beyond `total_bytes` as null until the capacity check is built
+        - `/status`'s `host.oomd` is `fields[ "oomd" ]`, read once at the start; its `sockets` is `host.count_sockets()` at each read
 
     Raises:
         - nothing
@@ -432,8 +435,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
                                     "invariants": fields[ "invariants" ], "previous_run": fields[ "previous_run" ] },
                         "start": { key: fields[ key ] for key in ( "reattached", "resume_pending", "crash_looping", "schema_migrated_from" ) } | { "upgrade_pending": [] },
                         "host": { "class": state.values[ "kernel host class" ], "persona_account_privileged": state.account_privileged, "can_scope": host.use_scope,
-                                  "slice_bound": fields[ "slice_bound" ], "oomd": None, "memory": { "total_bytes": state.runtime.host_config.total_bytes } },
-                        "sockets": { "connected": 0, "total": 0 }, "jobs": [] if jobs is None else jobs.describe_status_jobs() }
+                                  "slice_bound": fields[ "slice_bound" ], "oomd": fields[ "oomd" ], "memory": { "total_bytes": state.runtime.host_config.total_bytes } | dict.fromkeys( LATER_MEMORY_FIELDS ) },
+                        "sockets": host.count_sockets(), "jobs": [] if jobs is None else jobs.describe_status_jobs() }
     return KernelServices(
         state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=host.use_scope,
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,

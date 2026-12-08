@@ -315,14 +315,14 @@ def test_a_forced_run_of_a_job_already_running_is_refused_with_nothing_written()
     assert written == [ ( "job.started", { "name": "tree.sweep", "forced": True } ) ]
 
 
-def test_the_table_describes_each_job_and_status_carries_four_fields():
+def test_the_table_describes_each_job_and_status_carries_five_fields():
     """
     The table describes each job; `/status` carries four fields.
 
     Ensures:
         - before a run since the start: `last_status` and `detail` null; `last_run` from `jobs.json`
         - after a run: `last_status` "ok", the detail, `next_run` one cadence on; a job that does nothing shows "the not-built words"
-        - `/status`'s entry is name, last_run, next_run, last_status
+        - `/status`'s entry is name, last_run, next_run, last_status and detail, the not-built words for a job that does nothing
     """
     now = at( "2026-12-07 10:00:00" )
     table, _, _ = make_table( last_run={ "usage.rollup": now - timedelta( days=1 ) }, now=now )
@@ -335,7 +335,9 @@ def test_the_table_describes_each_job_and_status_carries_four_fields():
     after = { job[ "name" ]: job for job in table.describe_jobs() }
     assert after[ "tree.sweep" ][ "detail" ] == { "skipped": NOT_BUILT_WORDS } and after[ "tree.sweep" ][ "last_status" ] == "ok"
     assert after[ "tree.sweep" ][ "cadence" ] == "every 3600 s" and after[ "tree.sweep" ][ "next_run" ] == "2026-12-07T11:00:00-05:00"
-    assert table.describe_status_jobs()[ 0 ].keys() == { "name", "last_run", "next_run", "last_status" }
+    status = { job[ "name" ]: job for job in table.describe_status_jobs() }
+    assert all( job.keys() == { "name", "last_run", "next_run", "last_status", "detail" } for job in status.values() )
+    assert status[ "tree.sweep" ][ "detail" ] == NOT_BUILT_WORDS and status[ "usage.rollup" ][ "detail" ] == NOT_BUILT_WORDS
 
 
 def test_the_scheduler_keeps_the_last_result_in_memory_and_is_due_ignores_running():

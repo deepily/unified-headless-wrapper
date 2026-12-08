@@ -16,7 +16,7 @@ import contextlib
 import os
 
 from uhw_kernel.jobs import TICK_SECONDS, Scheduler, build_default_jobs, read_last_run, run_action, write_last_run
-from uhw_kernel.kernel_clock import format_time, get_now
+from uhw_kernel.kernel_clock import get_now
 from uhw_kernel.log.sweep import apply_sweep, build_sweep_settings, classify_sweep, get_registry_states
 
 JOBS_FILE          = "jobs.json"
@@ -251,33 +251,33 @@ class JobTable:
         Describe the table for `GET /jobs`, `lupin kernel jobs` and `/status`.
 
         Ensures:
-            - returns one dictionary per job, in the table's order: `name`, `cadence`, `enabled`, `running`, `last_run`,
-              `next_run` (both local times with offset, null before a first run), `last_status` (`ok`, `failed`, or null
-              before a run since the start) and `detail` (the last run's, null likewise)
+            - returns `Scheduler.describe_jobs( get_time() )`: one dictionary per job, in the table's order, a job switched off
+              included: `name`, `cadence`, `enabled`, `running`, `last_run`, `next_run` (both local times with offset, null
+              before a first run), `last_status` (`running`, `ok`, `failed`, or null before a run since the start) and `detail`
 
         Raises:
             - nothing
         """
-        jobs = []
-        for name, job in self.scheduler.jobs.items():
-            last   = self.scheduler.last_run.get( name )
-            result = self.scheduler.results.get( name )
-            jobs.append( { "name": name, "cadence": job.cadence.describe_cadence(), "enabled": job.enabled,
-                           "running": self.scheduler.is_running( name ),
-                           "last_run": None if last is None else format_time( last.timestamp(), self.zone ),
-                           "next_run": None if last is None else format_time( job.cadence.find_next_after( last ).timestamp(), self.zone ),
-                           "last_status": None if result is None else ( "ok" if result[ "ok" ] else "failed" ),
-                           "detail": None if result is None else result[ "detail" ] } )
-        return jobs
+        return self.scheduler.describe_jobs( self.get_time() )
 
     def describe_status_jobs( self ):
         """
         Describe the table for `/status`'s `jobs` (control API spec, Section 10.2).
 
         Ensures:
-            - returns `name`, `last_run`, `next_run` and `last_status` of each job
+            - returns `name`, `last_run`, `next_run`, `last_status` and `detail` of each job, a job switched off included
+            - `detail` is the last run's `detail.skipped` when the action said it did nothing (`tree.sweep` and `usage.rollup`:
+              the not-built words), null otherwise
+
+        Raises:
+            - nothing
         """
-        return [ { key: job[ key ] for key in ( "name", "last_run", "next_run", "last_status" ) } for job in self.describe_jobs() ]
+        rows = []
+        for job in self.describe_jobs():
+            detail = job[ "detail" ]
+            rows.append( { key: job[ key ] for key in ( "name", "last_run", "next_run", "last_status" ) }
+                         | { "detail": detail.get( "skipped" ) if isinstance( detail, dict ) else None } )
+        return rows
 
 
 def build_job_table( kernel_directory, kernel_log_directory, values, zone, registry, write_record, loop, actions=None ):

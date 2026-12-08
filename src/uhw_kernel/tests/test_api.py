@@ -903,6 +903,7 @@ def test_contract_7_health_answers_while_the_registry_lock_is_held_and_status_sh
     assert document[ "start" ][ "reattached" ] == 12 and document[ "host" ][ "oomd" ][ "active"] is True and document[ "jobs" ][ 0 ][ "name" ] == "memento.verify"
     assert document[ "fleet" ] == { "by_state": { "idle": 1, "busy": 1 }, "running": 2, "size_cap": 14, "skeleton_crew": False }
     assert document[ "kernel" ][ "state" ] == "ready" and "settings_sha256" in document[ "kernel" ] and "config_sha256" not in document[ "kernel" ]
+    assert ( document[ "kernel" ][ "api_version" ], document[ "kernel" ][ "api_minimum" ] ) == ( API_VERSION, API_MINIMUM )      # plan row K1
     contract = ( "persona_id role engine engine_version model reported_model project sender_id manager_id state topic voice_persona host billing workspace log_dir cgroup_path "
                  "created_at updated_at last_event_at idle_since hibernated_at closed_at closed_reason harvested_at harvested_by pressure memory capped owed hold stalled "
                  "pokes_this_episode crash_looping crash_count crashed_at resume_reason settings client_api upgrade_pending spawn dismiss open_call process_id conversation_id "

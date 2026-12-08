@@ -62,7 +62,7 @@ def build_fields():
         - nothing
     """
     return { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [],
-             "schema_migrated_from": None, "slice_bound": True }
+             "schema_migrated_from": None, "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
 
 
 def build_row( persona_id, **changes ):
