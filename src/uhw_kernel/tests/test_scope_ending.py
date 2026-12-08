@@ -1,5 +1,5 @@
 """
-The fifteen tests of the reference module for row 264, run on `scope_ending.py`.
+The twenty-one tests of the reference module for rows 264 and 287.
 
 They are Lifecycle-9's first part, copied with docstrings added and no assertion changed. The fake service manager answers the
 two commands as systemd 249 was measured to answer them on the test VM.
@@ -181,6 +181,85 @@ class TestRecord( unittest.TestCase ):
         """Ensures: `persona_id` first; a word other than the two is refused."""
         self.assertEqual( list( build_scope_ended_record( "a", FOUND_AT_START, "idle" ) )[ 0 ], "persona_id" )
         with self.assertRaises( ValueError ): build_scope_ended_record( "a", "sweep", "idle" )
+
+
+class SilentServiceManager( FakeServiceManager ):
+    """
+    Answers as the fake does, but gives no status from one call on.
+
+    The first silent call is numbered `silent_from`, counting from 0.
+    """
+
+    def __init__( self, living=(), silent_from=0 ):
+        """
+        Hold the living scopes and the first call left unanswered.
+
+        Ensures:
+            - as the fake service manager, and every call from the one numbered `silent_from` on returns None
+        """
+        super().__init__( living )
+        self.silent_from = silent_from
+
+    def run( self, argv, seconds ):
+        """
+        Answer one command, or give no status.
+
+        Ensures:
+            - the call is recorded; from the call numbered `silent_from` on it returns None, before that the fake's answer
+        """
+        if len( self.calls ) >= self.silent_from:
+            self.calls.append( ( tuple( argv ), seconds ) )
+            return None
+        return super().run( argv, seconds )
+
+
+class TestStartEndsAtFirstCommandWithNoStatus( unittest.TestCase ):
+    """Row 287, detail 3: at a start, nothing runs after a command with no status."""
+
+    ROWS = [ "aaaaaaaa", "bbbbbbbb", "cccccccc" ]
+
+    def end( self, manager, rows=None ):
+        """Ensures: the start's step run with every row settled, found `provisioning`."""
+        rows = self.ROWS if rows is None else rows
+        return end_scopes_at_start( rows, rows, [], { row: "provisioning" for row in rows }, True, manager.run )
+
+    def test_silent_first_command_ends_the_step( self ):
+        """Ensures: a first command with no status is the only command run, and no record is written."""
+        manager = SilentServiceManager( [ build_scope_name( row ) for row in self.ROWS ], silent_from=0 )
+        self.assertEqual( self.end( manager ), [] )
+        self.assertEqual( [ call[ 0 ][ 2 ] for call in manager.calls ], [ "kill" ] )
+
+    def test_rows_before_the_silence_are_ended_and_recorded( self ):
+        """Ensures: the rows before the silent command are ended and recorded."""
+        manager = SilentServiceManager( [ build_scope_name( row ) for row in self.ROWS ], silent_from=2 )
+        self.assertEqual( [ record[ "persona_id" ] for record in self.end( manager ) ], [ "aaaaaaaa" ] )
+        self.assertEqual( [ ( call[ 0 ][ 2 ], call[ 0 ][ -1 ] ) for call in manager.calls ],
+                          [ ( "kill", "lupin-persona-aaaaaaaa.scope" ), ( "stop", "lupin-persona-aaaaaaaa.scope" ), ( "kill", "lupin-persona-bbbbbbbb.scope" ) ] )
+
+    def test_silent_stop_keeps_its_record_and_ends_the_step( self ):
+        """Ensures: a stop with no status keeps the record its kill earned, and ends the step."""
+        manager = SilentServiceManager( [ build_scope_name( row ) for row in self.ROWS ], silent_from=1 )
+        self.assertEqual( [ record[ "persona_id" ] for record in self.end( manager ) ], [ "aaaaaaaa" ] )
+        self.assertEqual( len( manager.calls ), 2 )
+
+    def test_exit_status_that_is_not_zero_is_an_answer( self ):
+        """Ensures: exit statuses 1 and 5 are answers, and the step goes on to the last row."""
+        manager = FakeServiceManager( [ "lupin-persona-cccccccc.scope" ] )                # the first two names have no scope: 1 and 5
+        self.assertEqual( [ record[ "persona_id" ] for record in self.end( manager ) ], [ "cccccccc" ] )
+        self.assertEqual( len( manager.calls ), 6 )
+
+    def test_fleet_at_its_largest_cap_waits_once( self ):
+        """Ensures: eighteen rows and a silent service manager hold a start COMMAND_SECONDS at most."""
+        rows    = [ f"{number:08x}" for number in range( 18 ) ]
+        manager = SilentServiceManager( silent_from=0 )
+        self.end( manager, rows )
+        self.assertEqual( sum( seconds for _, seconds in manager.calls ), COMMAND_SECONDS )
+
+    def test_launch_still_runs_both_commands( self ):
+        """Ensures: at a launch both commands run whatever the first returned."""
+        manager = SilentServiceManager( [ "lupin-persona-aaaaaaaa.scope" ], silent_from=0 )
+        self.assertIsNone( free_scope_before_launch( "aaaaaaaa", "idle", True, manager.run ) )
+        self.assertEqual( [ call[ 0 ][ 2 ] for call in manager.calls ], [ "kill", "stop" ] )
 
 
 def test_the_scope_ended_is_the_scope_a_launch_makes():
