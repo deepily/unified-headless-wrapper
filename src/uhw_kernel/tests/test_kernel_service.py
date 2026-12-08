@@ -280,6 +280,7 @@ def build_handed_store( persona_ids ):
 
     Ensures:
         - returns ( store, ends ): `store.read_inherited()` gives { name: descriptor } for each persona's three names; ends lists them
+        - `store.remove( name )` appends the name to `store.removed`
 
     Raises:
         - OSError when the pipes cannot be made
@@ -290,7 +291,9 @@ def build_handed_store( persona_ids ):
             reading, writing = os.pipe()
             os.close( writing )
             handed[ name ] = reading
-    return types.SimpleNamespace( read_inherited=lambda: dict( handed ) ), list( handed.values() )
+    store = types.SimpleNamespace( read_inherited=lambda: dict( handed ), removed=[] )
+    store.remove = store.removed.append
+    return store, list( handed.values() )
 
 
 def is_descriptor_open( descriptor ):
@@ -370,6 +373,49 @@ def test_a_living_engine_of_a_settled_row_is_really_killed( tmp_path ):
         assert plan[ "settled" ][ 0 ][ "engine_stopped" ] == "killed"
     finally:
         if child.poll() is None: child.kill()
+
+
+def test_lifecycle_8_a_start_removes_from_the_store_each_name_it_closes_and_none_it_reattaches( tmp_path ):
+    """
+    Lifecycle-8, row 284: a start sends one removal for each descriptor name it closes.
+
+    Ensures:
+        - a living idle row with its three pipes is reattached, and none of its names is removed
+        - the three names of a `dismissing` row's killed engine and a name no row owns are each removed once, in name order
+        - every closed descriptor is closed
+
+    Raises:
+        - AssertionError when a removal is missing, repeated or extra
+    """
+    registry = Registry( tmp_path / "registry.json" )
+    registry.rows = { "aaaa0001": build_row( "aaaa0001", process_id=111 ),
+                      "aaaa0002": build_row( "aaaa0002", state="dismissing", process_id=222 ) }
+    store, ends = build_handed_store( [ "aaaa0001", "aaaa0002", "gone0003" ] )
+    plan        = apply_start_plan( registry, store, alive=lambda process_id: True, kill=lambda process_id: None, now=50.0 )
+    assert list( plan[ "reattach" ] ) == [ "aaaa0001" ]
+    assert store.removed == sorted( build_descriptor_names( "aaaa0002" ) + build_descriptor_names( "gone0003" ) )
+    assert not any( is_descriptor_open( descriptor ) for descriptor in ends[ 3: ] )
+    for descriptor in plan[ "reattach" ][ "aaaa0001" ].values(): os.close( descriptor )
+
+
+def test_a_start_with_the_real_descriptor_store_sends_one_fdstoreremove_for_each_name_it_closes( tmp_path ):
+    """
+    Verify the removal's wire text through `DescriptorStore` (row 284, question 4).
+
+    Ensures:
+        - a start that closes a settled row's three names sends three `FDSTOREREMOVE=1` messages, one naming each
+
+    Raises:
+        - AssertionError when the messages differ
+    """
+    registry = Registry( tmp_path / "registry.json" )
+    registry.rows = { "aaaa0001": build_row( "aaaa0001", state="respinning" ) }
+    handed, _ = build_handed_store( [ "aaaa0001" ] )
+    sent      = []
+    store     = DescriptorStore( {}, sender=lambda text, descriptors: sent.append( text ) )
+    store.read_inherited = handed.read_inherited
+    apply_start_plan( registry, store, alive=lambda process_id: False, now=50.0 )
+    assert sent == [ f"FDSTOREREMOVE=1\nFDNAME={name}\n" for name in sorted( build_descriptor_names( "aaaa0001" ) ) ]
 
 
 def test_the_start_carries_one_row_settled_record_to_the_kernel_log_once_it_is_open():

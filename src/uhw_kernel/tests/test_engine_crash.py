@@ -175,6 +175,38 @@ async def crash_in_turn( kit, client, persona_id, text ):
     return reply.json()
 
 
+def test_lifecycle_4_a_crash_removes_the_engines_three_names_before_the_relaunch_pushes_new_ones( tmp_path ):
+    """
+    Lifecycle-4, row 284: a crash takes the dead engine's pipes out of the descriptor store.
+
+    Ensures:
+        - after the crash, one `FDSTOREREMOVE=1` goes out for each of the persona's three names
+        - all three removals come before the relaunch's three `FDSTORE=1` pushes
+
+    Raises:
+        - AssertionError when a removal is missing or follows a push
+    """
+    async def go():
+        """Ensures: the removals between the first launch's pushes and the relaunch's."""
+        from uhw_kernel.lifecycle import build_descriptor_names
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            names   = build_descriptor_names( persona_id )
+            stored  = lambda: [ text for text in kit.sent if text.startswith( ( "FDSTORE=1", "FDSTOREREMOVE=1" ) ) ]
+            await crash_in_turn( kit, client, persona_id, "hold-tool" )
+            before  = len( stored() )
+            removes = [ f"FDSTOREREMOVE=1\nFDNAME={name}\n" for name in names ]
+            assert stored()[ -3: ] == removes
+            reply   = await client.post( f"/personas/{persona_id}/messages", json={ "text": "after the crash", "channel": "operator" } )
+            assert reply.status_code == 200, reply.text
+            await wait_until( lambda: len( stored() ) >= before + 3 )              # the relaunch replays the held turn, so it stays busy
+            assert stored()[ before - 3:before + 3 ] == removes + [ f"FDSTORE=1\nFDNAME={name}\n" for name in names ]
+            await kit.stop_all()
+    run( go() )
+
+
 def test_lifecycle_4_three_crashes_of_a_fake_engine_hold_the_launch_and_a_fourth_message_is_queued_with_no_process( tmp_path ):
     """
     Verify the guard on the session alone: three crashes in the window hold the launch.

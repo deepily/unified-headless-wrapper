@@ -17,7 +17,7 @@ from uhw_kernel.jobs import Daily, Every, Job, Scheduler, build_default_jobs, re
 from uhw_kernel.registry import PersonaRow
 from uhw_kernel.lifecycle import ( UNIT_STOP_LIMIT_SECONDS, CrashGuard, DescriptorStore, build_crash_block, build_descriptor_names,
                                    build_kernel_block, check_stop_budget, discard_partial_line, find_due_mementos,
-                                   get_stop_budget_seconds, get_stop_card_wait_seconds, plan_reattach )
+                                   find_names_to_release, get_stop_budget_seconds, get_stop_card_wait_seconds, plan_reattach )
 
 NEW_YORK = ZoneInfo( "America/New_York" )
 
@@ -773,3 +773,21 @@ def test_the_units_stop_limit_is_the_templates_timeout_stop_sec():
     """
     template = ( Path( lifecycle.__file__ ).parent / "lupin-kernel.service" ).read_text()
     assert f"TimeoutStopSec={UNIT_STOP_LIMIT_SECONDS}\n" in template
+
+
+def test_find_names_to_release_names_every_inherited_name_no_reattached_row_uses_in_name_order():
+    """
+    Verify the names a start takes out of the descriptor store (row 284, question 4).
+
+    Ensures:
+        - every inherited name a reattached row does not use is named, sorted; a reattached row's names are not
+        - a reattached name the store did not hand back adds nothing; no inherited name gives an empty list
+
+    Raises:
+        - AssertionError when the list differs
+    """
+    kept     = build_descriptor_names( "aaaa0001" )
+    killed   = build_descriptor_names( "aaaa0002" )
+    released = find_names_to_release( { name: 3 for name in kept + killed + [ "fd9" ] }, kept + [ "persona-gone-in" ] )
+    assert released == sorted( killed + [ "fd9" ] )
+    assert find_names_to_release( {}, kept ) == []

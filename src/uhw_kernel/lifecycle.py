@@ -140,6 +140,23 @@ def plan_reattach( rows, inherited, alive ):
     return plan, stray
 
 
+def find_names_to_release( inherited_names, reattached_names ):
+    """
+    Name the descriptors a start takes out of the descriptor store (row 284, question 4).
+
+    Requires:
+        - inherited_names are the names the store handed back; reattached_names are those a reattached row uses
+
+    Ensures:
+        - returns, in name order, every inherited name no reattached row uses: each is closed and removed by name,
+          a settled row's killed engine among them
+
+    Raises:
+        - nothing
+    """
+    return sorted( set( inherited_names ) - set( reattached_names ) )
+
+
 def is_engine_living( process_id, process_exists, pipes_handed_back ):
     """
     Whether a row names an engine the start may take back or kill.
