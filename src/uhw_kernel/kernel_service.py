@@ -647,9 +647,9 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     reason         = reasons[ 0 ]
     live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
     write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
+    await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
     for helper in helpers: await helper
     await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
-    await host.close_sockets()                                  # the personas' Lupin sockets close at the stop's beginning: a frame now waits in Lupin
     if reason == "stop":
         outcomes = await stop_every_session( host, context.registry, state.runtime, began )
         write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),

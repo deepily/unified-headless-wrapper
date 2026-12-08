@@ -251,14 +251,14 @@ class JobTable:
         Describe the table for `GET /jobs`, `lupin kernel jobs` and `/status`.
 
         Ensures:
-            - returns `Scheduler.describe_jobs( get_time() )`: one dictionary per job, in the table's order, a job switched off
+            - returns `Scheduler.describe_jobs( zone )`, the application's zone: one dictionary per job, in the table's order, a job switched off
               included: `name`, `cadence`, `enabled`, `running`, `last_run`, `next_run` (both local times with offset, null
               before a first run), `last_status` (`running`, `ok`, `failed`, or null before a run since the start) and `detail`
 
         Raises:
             - nothing
         """
-        return self.scheduler.describe_jobs( self.get_time() )
+        return self.scheduler.describe_jobs( self.zone )
 
     def describe_status_jobs( self ):
         """
