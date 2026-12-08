@@ -9,7 +9,7 @@ Port 8000 must be serving and `agy` signed in. The test VM runs one kernel per h
 The harness is Lifecycle-2's (`test_restart_testvm.py`): the same installer, home probe, clauses and clean-up.
 This run is the drained one: the busy turn is the real engine's long reply, which finishes inside the drain.
 The clauses of the persona's return (the `restarted` block, `session.resumed`) are built: a clause the kernel misses raises `ClauseFailed`.
-The clause that reads the stop's and the start's cards as Lupin stored them is added here with the row that builds the cards.
+The clause that reads the two cards as Lupin stored them is not here: nothing yet reads a card back from port 8000.
 The held turn that is cut at 180 seconds is not here.
 How a fake engine runs under the real unit is a question to the manager.
 
