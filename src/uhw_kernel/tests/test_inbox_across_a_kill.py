@@ -111,6 +111,11 @@ def read_kinds( records, kind ):
     return [ record[ "data" ] for record in records if record[ "kind" ] == kind ]
 
 
+def drop_kernel_blocks( identifiers ):
+    """Ensures: the identifiers in order, without the kernel's own blocks (`kernel-…`)."""
+    return [ identifier for identifier in identifiers if not identifier.startswith( "kernel-" ) ]
+
+
 def read_ledger( kit, persona_id ):
     """Ensures: the persona's `inbox.json` as a dictionary, or None when the file is absent."""
     path = Path( kit.host.get_persona_directory( persona_id ) ) / "inbox.json"
@@ -197,11 +202,12 @@ def test_inbox_4_a_kernel_killed_between_the_write_and_the_ledger_writes_the_mes
             later = read_persona_records( second, persona_id )[ first_records: ]
             assert [ data[ "notification_id" ] for data in read_kinds( later, "inbox.received" ) ] == [ "m-0003", "m-0002" ]          # queued once
             assert read_kinds( later, "inbox.duplicate" ) == [ { "notification_id": "m-0001", "via": "pull" } ]
-            assert [ data[ "notification_id" ] for data in read_kinds( later, "inbox.written" ) ] == [ "m-0003", "m-0002" ]           # after the waking message's turn
+            written = [ data[ "notification_id" ] for data in read_kinds( later, "inbox.written" ) ]
+            assert written[ 0 ].startswith( "kernel-" ) and written[ 1: ] == [ "m-0003", "m-0002" ]           # the `restarted` block (G3), then after the waking message's turn
             envelopes = read_envelopes( later )
             assert len( envelopes ) == 2 and "hello 3" in envelopes[ 0 ] and "hello 2" in envelopes[ 1 ] and "hello 1" not in "".join( envelopes )
             assert read_kinds( later, "socket.caught_up" ) == [ { "answers": 0, "direct_messages": 2, "queued": 1, "cut": False } ]
-            assert read_ledger( second, persona_id )[ "acknowledged" ] == [ "m-0001", "m-0003", "m-0002" ]
+            assert drop_kernel_blocks( read_ledger( second, persona_id )[ "acknowledged" ] ) == [ "m-0001", "m-0003", "m-0002" ]
         finally:
             await second.host.close_sockets()
             await end_kernel( second )
@@ -251,11 +257,12 @@ def test_inbox_4_a_deleted_ledger_is_rebuilt_at_the_waking_message_and_nothing_o
             rebuilt = read_kinds( later, "inbox.rebuilt" )
             assert len( rebuilt ) == 1 and rebuilt[ 0 ][ "ids_found" ] == 1 and rebuilt[ 0 ][ "from_log_lines" ] >= 1
             ledger = read_ledger( second, persona_id )
-            assert ledger[ "acknowledged" ] == [ "m-0001", "m-0003" ] and ledger[ "dm_cursor" ] == received_at
+            assert drop_kernel_blocks( ledger[ "acknowledged" ] ) == [ "m-0001", "m-0003" ] and ledger[ "dm_cursor" ] == received_at
             asked = lupin.asked( "/api/dm/list" )
             assert len( asked ) == 1 and parse_qs( urlsplit( asked[ 0 ][ 1 ] ).query )[ "since" ] == [ received_at ]       # nothing older than the recovered cursor is asked for
             assert read_kinds( later, "inbox.duplicate" ) == [ { "notification_id": "m-0001", "via": "pull" } ]
-            assert [ data[ "notification_id" ] for data in read_kinds( later, "inbox.written" ) ] == [ "m-0003" ]
+            written = [ data[ "notification_id" ] for data in read_kinds( later, "inbox.written" ) ]
+            assert written[ 0 ].startswith( "kernel-" ) and written[ 1: ] == [ "m-0003" ]               # the `restarted` block (G3), then the waking message
             assert "hello 1" not in "".join( read_envelopes( later ) )
         finally:
             await second.host.close_sockets()
