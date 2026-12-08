@@ -1,0 +1,7 @@
+systemd=systemd 249 (249.11-0ubuntu3.23)
+manager_default=DefaultStartLimitIntervalUSec=10s DefaultStartLimitBurst=5 
+uhw-row284-limit-in-service.service: LoadState=loaded StartLimitIntervalUSec=10s StartLimitBurst=5 
+uhw-row284-limit-in-service.service verify: ~/.config/systemd/user/uhw-row284-limit-in-service.service:9: Unknown key name 'StartLimitIntervalSec' in section 'Service', ignoring.
+uhw-row284-limit-in-unit.service: LoadState=loaded StartLimitIntervalUSec=5min StartLimitBurst=5 
+kernel_template: 1:[Unit] 5:[Service] 17:StartLimitIntervalSec=300 18:StartLimitBurst=5 25:[Install] 
+units_removed=yes

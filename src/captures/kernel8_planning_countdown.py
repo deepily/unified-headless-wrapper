@@ -190,6 +190,7 @@ STAGES = [
         ( 291, 'a session, then Rick if it is a choice', "answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)" ),
         ( 292, 'the builder, then a session', "the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry" ),
         ( 293, 'Rick', "approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`" ),
+        ( 294, 'the builder, then a session', "the builder builds the three changes ruled on its ten questions of waves 2 and 3: the unit's start-limit lines moved to `[Unit]`, a fault after a message is with its session not recorded as undelivered, the store's names removed at a start and at a crash; planning reads its entry" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),
