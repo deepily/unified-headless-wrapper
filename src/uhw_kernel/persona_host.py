@@ -53,6 +53,7 @@ from uhw_kernel.session import LINE_LIMIT, Session, SessionCollaborators, Sessio
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
+from uhw_kernel.watch import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
@@ -545,7 +546,7 @@ class PersonaHost:
 
         Ensures:
             - the persona's log is open and stored in `self.logs`
-            - the persona's inbox ledger is loaded
+            - the persona's inbox ledger is loaded; for a persona that is not new, a missing or unreadable `inbox.json` is rebuilt from the persona's log with one `inbox.rebuilt`
             - the unstarted `Session` is stored in `self.sessions` and returned
 
         Raises:
@@ -565,8 +566,9 @@ class PersonaHost:
         self.registry.update_row( row.persona_id, { "log_dir": os.path.join( directory, "log" ) } )
         zone   = self.get_zone()
         ledger = Ledger( os.path.join( directory, "inbox.json" ), zone, self.clock )
-        ledger.read_file()
         inbox  = Inbox( row.persona_id, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone, self.clock )
+        if is_new: ledger.read_file()                                                    # a new persona has had no ledger to lose
+        else:      inbox.rebuild_ledger( lambda: read_records_newest_first( Path( directory ) / "log" ) )   # a missing or unreadable inbox.json is rebuilt from the log (Inbox-4, J2)
         memory = self.state.admission_reader.configuration.memory[ row.engine ]
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope )
         collaborators = SessionCollaborators(

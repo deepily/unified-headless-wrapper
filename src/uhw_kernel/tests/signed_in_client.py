@@ -675,7 +675,7 @@ def run_test_account_kernel( work, edits=None ):
 
 
 @contextlib.contextmanager
-def start_kernel( work, built, kernel_home ):
+def start_kernel( work, built, kernel_home, launch=KERNEL_LAUNCH ):
     """
     Start a test kernel on the configured socket and stop it on exit.
 
@@ -683,6 +683,7 @@ def start_kernel( work, built, kernel_home ):
         - `built` is the dict returned by `build_test_account_root`.
         - `kernel_home` is the kernel's own home directory.
         - `LUPIN_KERNEL_SOCKET` names the target socket and no kernel is listening on it.
+        - `launch` is the kernel's start script, `KERNEL_LAUNCH` or a copy of it with patches of a test's own.
 
     Ensures:
         - Yields a dict with `process`, `root`, `environment`, `output`, and `frames_read` for the running kernel.
@@ -698,7 +699,7 @@ def start_kernel( work, built, kernel_home ):
     environment[ SOCKET_VARIABLE ] = os.environ[ SOCKET_VARIABLE ]
     output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
-    process  = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, str( frames_read ), kernel_home ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
+    process  = subprocess.Popen( [ sys.executable, "-c", launch, str( frames_read ), kernel_home ], env=environment, stdout=sink, stderr=subprocess.STDOUT, text=True )
     deadline = time.monotonic() + KERNEL_START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
         if process.poll() is not None:
