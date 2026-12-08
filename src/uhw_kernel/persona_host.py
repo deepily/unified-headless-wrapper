@@ -36,7 +36,7 @@ from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.jobs import Daily
-from uhw_kernel.lifecycle import ( build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+from uhw_kernel.lifecycle import ( CrashGuard, build_crash_block, build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_overdue_memento_advice
@@ -1104,6 +1104,7 @@ class PersonaHost:
 
         Ensures:
             - The message is handed to the persona's session, which is woken first when absent.
+            - A session woken for a row whose `resume_reason` is `crash` opens with the crash block rebuilt from the row (H1).
             - Waking a session also resumes any catch-up the persona's socket skipped at connect; a wake that raises resumes none.
             - Returns the inbox queue length after hand-over, giving the message's queued position when waiting.
 
@@ -1117,12 +1118,42 @@ class PersonaHost:
             session = self.sessions.get( row.persona_id )
             woken   = session is None
             try:
-                if woken: session = await self.wake_session( row )
+                if woken:
+                    session = await self.wake_session( row )
+                    self.requeue_crash_block( session, row )
                 await session.deliver( message, via )
             finally:
                 if woken and session is not None: self.resume_catch_up( row.persona_id )   # a catch-up skipped at connect, for want of a session; a wake that raised leaves none to run it (row 250, finding a)
             await self.record_process( row.persona_id, session )
             return len( session.collab.inbox.queue )
+
+    def requeue_crash_block( self, session, row ):
+        """
+        Put the crash block back at the head of a woken session's inbox after a kernel restart (H1).
+
+        A crash with the session still in place requeues the block itself (`Session.handle_exit`); a kernel restart loses that
+        queue, so the block is rebuilt from what the crash wrote on the row.
+
+        Requires:
+            - session was just woken for `row` and has delivered nothing yet.
+
+        Ensures:
+            - When `row.resume_reason` is `crash` and `row.interrupted_block` is a dict, one `kernel` message is requeued at the
+              head of the inbox: `build_crash_block` at the crash's own time (`crashed_at`, in the application's zone), its
+              reason, and the interrupted text.
+            - Otherwise nothing is queued.
+            - Returns True when a block was requeued.
+
+        Raises:
+            - nothing
+        """
+        stored = row.interrupted_block
+        if row.resume_reason != "crash" or not isinstance( stored, dict ): return False
+        crashed_at = row.crashed_at if row.crashed_at is not None else self.clock.time()
+        reason     = stored.get( "reason" ) or "unknown"                    # a row written before the reason was stored
+        block      = build_crash_block( get_now( self.get_zone(), crashed_at ), reason, stored.get( "text" ) )
+        session.requeue_crash_block( block )
+        return True
 
     def get_wake_lock( self, persona_id ):
         """

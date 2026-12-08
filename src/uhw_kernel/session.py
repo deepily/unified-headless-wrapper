@@ -228,6 +228,7 @@ class Session:
         self.process           = None
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = None              # None, or the outcome (REFUSED | SILENT) whose deferral `allow_launch()` lifts
+        self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
         self.stopping          = False
         self.respawn_attempts  = 0
         self.launched_at       = None
@@ -319,6 +320,24 @@ class Session:
             - nothing
         """
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collab.clock.time() )
+
+    def requeue_crash_block( self, block ):
+        """
+        Put a crash block at the head of the inbox and remember its identifier.
+
+        Requires:
+            - block is a finished crash block from `lifecycle.build_crash_block`.
+
+        Ensures:
+            - one `kernel` message carrying the block is at the head of the queue.
+            - `crash_block_id` names that message, so the turn that delivers it clears the row's `interrupted_block`.
+
+        Raises:
+            - nothing
+        """
+        message             = self.build_kernel_message( block )
+        self.crash_block_id = message.notification_id
+        self.collab.inbox.requeue( [ message ] )
 
     def describe_open_call( self ):
         """
@@ -550,6 +569,7 @@ class Session:
             - returns True when a turn was written and False otherwise
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
+            - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
             - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, then receipt
             - on `BrokenPipeError` or `ConnectionResetError`, requeues messages at the head, acknowledges nothing, and does not go busy
 
@@ -583,6 +603,9 @@ class Session:
         written = inbox.acknowledge( messages, self.turn_id, rider )
         pending = [ future for future in ( written or [] ) if future is not None ]
         if pending: await asyncio.gather( *pending )
+        if self.crash_block_id is not None and any( message.notification_id == self.crash_block_id for message in messages ):
+            self.crash_block_id = None
+            await self.write_row( { "interrupted_block": None } )                # the crash block is delivered: no later wake rebuilds it (H1)
         if self.collab.send_receipt is not None:
             result = self.collab.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
@@ -687,7 +710,7 @@ class Session:
 
         Ensures:
             - Records `session.exited` for the process.
-            - When crashed, records `session.crashed`, sends the `alert crashed` line to the manager and the human unless the crash's
+            - When crashed, records `session.crashed` (its `signal` the positive number of a negative exit code, else None), sends the `alert crashed` line to the manager and the human unless the crash's
               memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
             - Clears `in_flight`, `process`, and `open_calls`, then sets state to `SessionState.idle`.
 
@@ -699,15 +722,16 @@ class Session:
         await self.record_exit( False )
         if crashed:
             oom_killed = self.collab.is_kill_told is not None and self.collab.is_kill_told( self.process )     # told by the time the crash is recorded
-            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": None, "oom_killed": oom_killed, "in_turn": True,
+            signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
+            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collab.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             if manager_advice.choose_crash_word( guard_fired=False, kill_told=oom_killed ) == manager_advice.CRASHED:   # the guard is connected at H2
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collab.clock.time()
             interrupted = "\n\n".join( build_block( message, now, self.collab.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
-            self.collab.inbox.requeue( [ self.build_kernel_message( build_crash_block( self.get_now(), reason, interrupted ) ) ] )
-            await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted }, "process_id": None } )
+            self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ) )
+            await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
         self.in_flight = []
         self.process = None
         self.open_calls.clear()
