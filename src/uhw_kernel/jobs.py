@@ -39,6 +39,10 @@ class Daily:
         if candidate <= local: candidate = datetime.combine( local.date() + timedelta( days=1 ), self.time_of_day, tzinfo=self.zone )
         return candidate
 
+    def describe_cadence( self ):
+        """Ensures: returns `daily at HH:MM`, the wall-clock time in the application's zone."""
+        return f"daily at {self.time_of_day.strftime( '%H:%M' )}"
+
 
 @dataclass
 class Every:
@@ -48,6 +52,10 @@ class Every:
     def find_next_after( self, last ):
         """Ensures: returns `last` plus the interval."""
         return last + timedelta( seconds=self.seconds )
+
+    def describe_cadence( self ):
+        """Ensures: returns `every N s`."""
+        return f"every {self.seconds} s"
 
 
 @dataclass
@@ -79,7 +87,7 @@ class Scheduler:
 
         Ensures:
             - jobs are indexed by name and last_run is copied
-            - running starts empty
+            - running and results start empty
 
         Raises:
             - nothing
@@ -90,6 +98,7 @@ class Scheduler:
         self.save_last_run = save_last_run if save_last_run is not None else ( lambda last_run: None )
         self.monotonic     = monotonic
         self.running       = set()
+        self.results       = {}
 
     def list_due_jobs( self, now ):
         """
@@ -103,12 +112,21 @@ class Scheduler:
         Raises:
             - nothing
         """
-        due = []
-        for name, job in self.jobs.items():
-            if not job.enabled or name in self.running: continue
-            last = self.last_run.get( name )
-            if last is None or now >= job.cadence.find_next_after( last ): due.append( name )
-        return due
+        return [ name for name in self.jobs if name not in self.running and self.is_due( name, now ) ]
+
+    def is_due( self, name, now ):
+        """
+        Say whether a job's cadence makes it due at now, running or not.
+
+        Ensures:
+            - true for an enabled job that has never run or whose next time is at or before now; false for a disabled job
+
+        Raises:
+            - KeyError when name is not a job of the table
+        """
+        job  = self.jobs[ name ]
+        last = self.last_run.get( name )
+        return job.enabled and ( last is None or now >= job.cadence.find_next_after( last ) )
 
     def tick( self, now ):
         """
@@ -116,6 +134,50 @@ class Scheduler:
             - every due job runs once; returns { name: ok } for the jobs that ran
         """
         return { name: self.force( name, now ) for name in self.list_due_jobs( now ) }
+
+    def is_running( self, name ):
+        """Ensures: returns true while a run of the job `name` has begun and not finished."""
+        return name in self.running
+
+    def begin_run( self, name, forced=False ):
+        """
+        Mark a job running and write its `job.started`.
+
+        Requires:
+            - name is a job of the table and is not running (the caller checked `is_running` with no wait between)
+
+        Ensures:
+            - the job is running; `job.started { name[, forced: true] }` is written
+            - returns the `monotonic` reading the run's `duration_ms` is counted from
+
+        Raises:
+            - KeyError when name is not a job of the table
+        """
+        self.jobs[ name ]
+        self.running.add( name )
+        self.write_record( "job.started", { "name": name, "forced": True } if forced else { "name": name } )
+        return self.monotonic()
+
+    def finish_run( self, name, now, began, detail, ok ):
+        """
+        Record the end of a run that `begin_run` began.
+
+        Requires:
+            - began is what `begin_run` returned; detail is a dictionary
+
+        Ensures:
+            - the job is no longer running; `last_run[name]` is `now` and is persisted
+            - `results[name]` holds `{ ok, detail }`, in memory only (`last_status` is null after a restart, row 277)
+            - `job.finished { name, ok, duration_ms, detail }` is written
+
+        Raises:
+            - what `save_last_run` or `write_record` raises
+        """
+        self.running.discard( name )
+        self.last_run[ name ] = now
+        self.results[ name ]  = { "ok": ok, "detail": detail }
+        self.save_last_run( self.last_run )
+        self.write_record( "job.finished", { "name": name, "ok": ok, "duration_ms": round( ( self.monotonic() - began ) * 1000 ), "detail": detail } )
 
     def force( self, name, now, forced=False ):
         """
@@ -131,20 +193,28 @@ class Scheduler:
         if name in self.running:
             self.write_record( "job.skipped", { "name": name, "reason": "running" } )
             return None
-        self.running.add( name )
-        self.write_record( "job.started", { "name": name, "forced": True } if forced else { "name": name } )
-        began = self.monotonic()
-        try:
-            detail = job.action( now ) or {}
-            ok     = bool( detail.get( "ok", True ) )
-        except Exception as error:
-            detail, ok = { "error": repr( error ) }, False
-        finally:
-            self.running.discard( name )
-        self.last_run[ name ] = now
-        self.save_last_run( self.last_run )
-        self.write_record( "job.finished", { "name": name, "ok": ok, "duration_ms": round( ( self.monotonic() - began ) * 1000 ), "detail": detail } )
+        began      = self.begin_run( name, forced )
+        detail, ok = run_action( job.action, now )
+        self.finish_run( name, now, began, detail, ok )
         return ok
+
+
+def run_action( action, now ):
+    """
+    Run one job's action and read its result.
+
+    Ensures:
+        - returns ( detail, ok ): the action's dictionary (empty for None) and its `ok` key, true when absent
+        - an action that raises returns ( { error: repr }, False )
+
+    Raises:
+        - nothing
+    """
+    try:
+        detail = action( now ) or {}
+        return detail, bool( detail.get( "ok", True ) )
+    except Exception as error:
+        return { "error": repr( error ) }, False
 
 
 def build_default_jobs( zone, actions, memento_verify_enabled, archive_sweep_enabled ):

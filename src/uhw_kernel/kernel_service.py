@@ -22,6 +22,8 @@ from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
+from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
+from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
                                    settle_row_in_passage )
@@ -414,12 +416,13 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ) )
 
 
-def build_services( state, fields, context, write_kernel_record, host, state_name="starting" ):
+def build_services( state, fields, context, write_kernel_record, host, state_name="starting", jobs=None ):
     """
     Build the KernelServices backing the control API.
 
     Ensures:
         - returns a KernelServices whose engine operations delegate to `host` (a `PersonaHost`)
+        - `jobs`, the kernel's `JobTable` when given, backs `GET /jobs`, `POST /jobs/{name}/run` and `/status`'s `jobs`
 
     Raises:
         - nothing
@@ -430,7 +433,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
                         "start": { key: fields[ key ] for key in ( "reattached", "resume_pending", "crash_looping", "schema_migrated_from" ) } | { "upgrade_pending": [] },
                         "host": { "class": state.values[ "kernel host class" ], "persona_account_privileged": state.account_privileged, "can_scope": host.use_scope,
                                   "slice_bound": fields[ "slice_bound" ], "oomd": None, "memory": { "total_bytes": state.runtime.host_config.total_bytes } },
-                        "sockets": { "connected": 0, "total": 0 }, "jobs": [] }
+                        "sockets": { "connected": 0, "total": 0 }, "jobs": [] if jobs is None else jobs.describe_status_jobs() }
     return KernelServices(
         state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=host.use_scope,
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
@@ -438,7 +441,25 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
         begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
-        build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings )
+        build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs )
+
+
+def build_kernel_job_actions( home, values, host ):
+    """
+    Build the two job actions made outside the job table: memento verify and archive sweep.
+
+    Requires:
+        - host is the kernel's `PersonaHost`; values is what `read_kernel_settings` returned
+
+    Ensures:
+        - `memento.verify` is `host.run_memento_verify`, which hands its loop work back to the loop itself
+        - `archive.sweep` sweeps `<home>/.lupin/archive` by `kernel archive retention days`
+
+    Raises:
+        - KeyError when `kernel archive retention days` is missing from values
+    """
+    return { "memento.verify": host.run_memento_verify,
+             "archive.sweep" : build_archive_sweep_action( get_archive_directory( home ), values[ "kernel archive retention days" ] ) }
 
 
 async def ping_watchdog( store, stop ):
@@ -474,6 +495,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - When `sender_timeout_seconds` is set, queued cards post once and later cards post immediately.
         - When `sender_timeout_seconds` is `None`, no cards post and queued cards stay queued.
         - The API socket has mode `0600` and state `ready` before `READY=1` is sent.
+        - The job table is built from the five jobs and `jobs.json`; its task ticks it once after `READY=1` (the catch-up) and every
+          30 seconds after, each action in a worker thread; it ends at the stop, and every forced run ends before the log closes.
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
@@ -494,12 +517,14 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     state.card_poster.begin_serving( write, sender_timeout_seconds )
     host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
                              sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
-    services   = build_services( state, fields, context, write, host )
+    loop       = asyncio.get_running_loop()
+    jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop,
+                                 actions=build_kernel_job_actions( home, state.values, host ) )
+    services   = build_services( state, fields, context, write, host, jobs=jobs )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
     stop       = asyncio.Event()
     reasons    = []
-    loop       = asyncio.get_running_loop()
     began      = time.monotonic()
     for number, reason in ( ( signal.SIGTERM, "stop" ), ( signal.SIGINT, "stop" ), ( signal.SIGUSR1, "restart" ) ):
         loop.add_signal_handler( number, lambda reason=reason: ( reasons.append( reason ), stop.set() ) )
@@ -512,7 +537,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
-    helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ) ]
+    helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ),
+                asyncio.create_task( jobs.run_ticks( stop ) ) ]             # its first tick is the start's catch-up, step 10, after `READY=1`
     if state.monitor is not None:
         helpers.append( asyncio.create_task( run_meter_loop( state.monitor, lambda: state.admission_reader.configuration.overage, home, write, stop ) ) )
     stopper = asyncio.create_task( stop.wait() )
@@ -532,6 +558,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     except Exception as error:
         failure = error
     for helper in helpers: await helper
+    await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
     await host.close_sockets()
     await state.card_poster.wait_for_posts()
     state.card_poster.abandon_pending( write )               # a card still queued (no time limit named) leaves one record, never nothing
