@@ -1,20 +1,29 @@
 """
 Map kernel log records to display blocks.
 
-Pure: no side effects or I/O, using only the standard library, `outbound_rules`, and `socket_catch_up`.
+Pure: no side effects or I/O, using only the standard library, `outbound_rules`, `socket_catch_up`, and the control
+API's table of error words (`control_api.CATALOGUE`, for the level of `api.refused`).
 Each call takes one log envelope and returns one block or None.
 The caller owns the bounded call_id to tool index.
 A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.
+
+Every kind the log writer accepts stands in exactly one of `LEVELS`, `SILENT` or `MAPPED_BY_CONTENT` (console spec,
+amendment of 2026-12-07, row 197); a unit test keeps it so with `find_unplaced_kinds`, `find_kinds_placed_twice` and
+`find_stray_kinds`.
 """
 
 import json
 
 from uhw_kernel import outbound_rules
+from uhw_kernel.control_api import CATALOGUE as ERROR_CATALOGUE
 from uhw_kernel.socket_catch_up import get_socket_level
 
 ALERT  = "alert"
 NOTICE = "notice"
 INFO   = "info"
+
+FORBIDDEN_CODES = frozenset( code for code, ( status, _ ) in ERROR_CATALOGUE.items() if status == 403 )   # the control API's 403 words
+FAULT_CODES     = frozenset( code for code, ( status, _ ) in ERROR_CATALOGUE.items() if status == 500 )   # its 500 word
 
 # Closed: Console-1 fails on a level for a kind outside the log catalogue.
 # A value is a level, or a function of the record's data that answers a level or None.
@@ -69,6 +78,88 @@ def _level_of_voice_result( data ):
     return NOTICE if data.get( "needs_repair" ) else None
 
 
+# ---- the seven kinds read from their data, row 197 (console spec, amendment of 2026-12-07)
+
+def get_level_of_api_refused( data ):
+    """
+    Requires:
+        - data is a dict; its `code` is a word of the control API's table
+
+    Ensures:
+        - returns alert for the 500 word, notice for a 403 word, info for any other refusal
+    """
+    code = data.get( "code" )
+    if code in FAULT_CODES: return ALERT
+    return NOTICE if code in FORBIDDEN_CODES else INFO
+
+
+def get_level_of_engine_login( data ):
+    """
+    Requires:
+        - data is a dict
+
+    Ensures:
+        - returns alert when the sign-in has lapsed, info for every other state
+    """
+    return ALERT if data.get( "state" ) == "lapsed" else INFO
+
+
+def get_level_of_worktree( data ):
+    """
+    Requires:
+        - data is a dict; `setup`, when present and not None, is a list of steps
+
+    Ensures:
+        - returns alert when the tree was refused or a setup step ended with an exit code other than 0, info otherwise
+    """
+    failed = any( step.get( "exit_code" ) != 0 for step in data.get( "setup" ) or [] )
+    return ALERT if data.get( "status" ) == "refused" or failed else INFO
+
+
+def get_level_of_resume_deferred( data ):
+    """
+    Requires:
+        - data is a dict
+
+    Ensures:
+        - returns info for a wake deferred for quota (ruled 2026-11-22), notice for any other reason
+    """
+    return INFO if data.get( "reason" ) == "engine_quota" else NOTICE
+
+
+def get_level_of_watch_memory( data ):
+    """
+    Requires:
+        - data is a dict
+
+    Ensures:
+        - returns alert when the record carries `level: alert` (the second advice), notice otherwise
+    """
+    return ALERT if data.get( "level" ) == ALERT else NOTICE
+
+
+def get_level_of_interrupt_exit( data ):
+    """
+    Requires:
+        - data is a dict
+
+    Ensures:
+        - returns notice when the kernel had to kill the engine's process group, info when the engine left by itself
+    """
+    return NOTICE if data.get( "forced" ) else INFO
+
+
+def get_level_of_job_finished( data ):
+    """
+    Requires:
+        - data is a dict
+
+    Ensures:
+        - returns info when the job succeeded, notice when it failed
+    """
+    return INFO if data.get( "ok" ) else NOTICE
+
+
 LEVELS = {
     "gate.deny"               : ALERT,
     "gate.ask"                : ALERT,
@@ -111,7 +202,116 @@ LEVELS = {
     "socket.dropped"          : NOTICE,
     "socket.catch_up_failed"  : NOTICE,
     "socket.sign_in_refused"  : ALERT,
+    # row 197: 22 levels copied from the specification that made the kind
+    "engine.quota_exhausted"  : ALERT,
+    "engine.pool_blocked"     : ALERT,
+    "engine.model_unplaced"   : ALERT,
+    "api.refused"             : get_level_of_api_refused,
+    "engine.login"            : get_level_of_engine_login,
+    "provision.worktree"      : get_level_of_worktree,
+    "session.resume_deferred" : get_level_of_resume_deferred,
+    "watch.memory"            : get_level_of_watch_memory,
+    "api.version_refused"     : NOTICE,
+    "fleet.refused"           : NOTICE,
+    "watch.idle_advised"      : NOTICE,
+    "kernel.settings_changed" : NOTICE,
+    "persona.setting"         : INFO,
+    "upgrade.pending"         : INFO,
+    "engine.login.mode_fixed" : INFO,
+    "engine.pool_reopened"    : INFO,
+    "engine.overage"          : INFO,
+    "session.turn_deferred"   : INFO,
+    "fleet.admitted"          : INFO,
+    "fleet.reassigned"        : INFO,
+    "session.hibernated"      : INFO,
+    "session.resumed"         : INFO,
+    # row 197: 39 levels ruled on 2026-12-07
+    "session.crashed"          : ALERT,
+    "session.crash_looping"    : ALERT,
+    "session.oom_killed"       : ALERT,
+    "inbox.undelivered"        : ALERT,
+    "gate.grant_refused"       : ALERT,
+    "session.interrupt_exit"   : get_level_of_interrupt_exit,
+    "job.finished"             : get_level_of_job_finished,
+    "pressure.window_unknown"  : NOTICE,
+    "registry.row_settled"     : NOTICE,
+    "kernel.stopping"          : NOTICE,
+    "kernel.upgraded"          : NOTICE,
+    "memento.none"             : NOTICE,
+    "mandates.duplicate_global": NOTICE,
+    "gate.unknown_tool"        : NOTICE,
+    "memory.uncapped"          : NOTICE,
+    "host.pressure"            : NOTICE,
+    "turn_end.poke"            : NOTICE,
+    "turn_end.cap_reached"     : NOTICE,
+    "turn_end.hold"            : NOTICE,
+    "turn_end.stalled"         : NOTICE,
+    "turn_end.idle_card"       : NOTICE,
+    "session.reattached"       : INFO,
+    "kernel.started"           : INFO,
+    "kernel.stopped"           : INFO,
+    "job.started"              : INFO,
+    "job.skipped"              : INFO,
+    "log.swept"                : INFO,
+    "log.segment"              : INFO,
+    "memento.rehydrated"       : INFO,
+    "inbox.rider"              : INFO,
+    "inbox.suppressed"         : INFO,
+    "inbox.broadcast_acked"    : INFO,
+    "gate.grant"               : INFO,
+    "vetting.capability"       : INFO,
+    "vetting.tools"            : INFO,
+    "turn_end.verdict"         : INFO,
+    "turn_end.poke_suppressed" : INFO,
+    "turn_end.release"         : INFO,
+    "turn_end.looked_in"       : INFO,
 }
+
+SILENT            = frozenset( { "engine.meter", "gate.allow", "registry.written", "memory.sample", "host.memory" } )   # never shown
+MAPPED_BY_CONTENT = frozenset( { "engine.frame", "engine.stdin" } )                                                     # shown as text and tool blocks
+
+
+def get_level( kind, data, levels=LEVELS ):
+    """
+    Requires:
+        - kind is a log kind; data is the record's data (a dict)
+
+    Ensures:
+        - returns the record's level, a function in the table being called with the data; None for a kind the table lacks
+    """
+    level = levels.get( kind )
+    return level( data ) if callable( level ) else level
+
+
+def find_unplaced_kinds( catalogue, levels=LEVELS, silent=SILENT, mapped=MAPPED_BY_CONTENT ):
+    """
+    Requires:
+        - catalogue is every kind the log writer accepts (`session_log.CATALOGUE`)
+
+    Ensures:
+        - returns, sorted, the kinds that are in none of the three places; the unit test asserts the list is empty
+    """
+    return sorted( kind for kind in catalogue if kind not in levels and kind not in silent and kind not in mapped )
+
+
+def find_kinds_placed_twice( levels=LEVELS, silent=SILENT, mapped=MAPPED_BY_CONTENT ):
+    """
+    Ensures:
+        - returns, sorted, the kinds that stand in more than one of the three places; the unit test asserts the list is empty
+    """
+    places = ( set( levels ), set( silent ), set( mapped ) )
+    return sorted( kind for kind in set().union( *places ) if sum( kind in place for place in places ) > 1 )
+
+
+def find_stray_kinds( catalogue, levels=LEVELS, silent=SILENT, mapped=MAPPED_BY_CONTENT ):
+    """
+    Requires:
+        - catalogue is every kind the log writer accepts
+
+    Ensures:
+        - returns, sorted, the kinds placed somewhere that the writer does not accept
+    """
+    return sorted( ( set( levels ) | set( silent ) | set( mapped ) ) - set( catalogue ) )
 
 
 def _format_one_line( data, limit=200 ):
@@ -189,8 +389,7 @@ def map_record( record, call_names, show_deltas=False ):
         if event == "init":
             return _build_block( record, "kernel", "kernel", _format_one_line( data ), name="engine.init", level=INFO )
         return None
-    level = LEVELS.get( kind )
-    if callable( level ): level = level( data )
+    level = get_level( kind, data )
     if level is None: return None
     text = data.get( "line" ) if kind == "engine.stderr" else _format_one_line( data )
     return _build_block( record, "kernel", "kernel", text, name=kind, level=level )

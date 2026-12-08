@@ -9,29 +9,8 @@ import json
 import pytest
 
 from uhw_kernel.log import mapper
+from uhw_kernel.session_log import CATALOGUE     # the writer's closed list: every kind it accepts
 
-# The kinds of the log spec's Section 4 and its amendments that are not engine.* frames.
-CATALOGUE = (
-    "log.segment", "log.truncated", "log.swept",
-    "session.spawned", "session.state", "session.interrupt", "session.respawn", "session.resume_mismatch",
-    "session.exited", "session.stopped", "session.reattached", "session.resumed", "session.crashed",
-    "session.crash_looping", "session.oom_killed", "session.resume_deferred",
-    "session.model_changed", "session.model_reported", "session.interrupt_exit",
-    "session.launch_refused", "session.launch_silent", "pressure.unmeasured",
-    "kernel.stopping", "kernel.stopped", "kernel.started", "kernel.upgraded",
-    "job.started", "job.finished", "job.skipped",
-    "engine.stdin", "engine.frame", "engine.stderr",
-    "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
-    "voice.result", "voice.posted", "voice.documents_off",
-    "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable",
-    "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
-    "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",
-    "mandates.duplicate_global",
-    "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
-    "pressure.window_unknown", "memory.sample", "memory.uncapped",
-    "host.memory", "host.pressure", "registry.written", "advice.undelivered",
-    "socket.connected", "socket.dropped", "socket.sign_in_refused", "socket.caught_up", "socket.catch_up_failed",   # row 212
-)
 LEVEL_NAMES = ( mapper.ALERT, mapper.NOTICE, mapper.INFO )
 
 
@@ -69,19 +48,122 @@ def test_every_kind_in_the_level_table_yields_a_named_block_or_nothing( kind ):
     assert block[ "role" ] == "kernel" and block[ "kind" ] == "kernel"
 
 
-def test_every_other_kind_yields_nothing():
+def test_every_silent_kind_yields_nothing():
     """
-    Verify that unmapped catalogue kinds return None from the log mapper.
+    Verify that the five kinds of `SILENT` return None from the log mapper.
 
     Ensures:
-        - Every catalogue kind outside mapped levels and the engine prefix maps to None.
+        - every kind of `SILENT` maps to None, with or without data.
 
     Raises:
-        - AssertionError when any such kind produces a non-None mapping.
+        - AssertionError when any such kind produces a block.
     """
-    for kind in CATALOGUE:
-        if kind in mapper.LEVELS or kind.startswith( "engine." ): continue
+    assert len( mapper.SILENT ) == 5
+    for kind in mapper.SILENT:
         assert mapper.map_record( make_record( kind ), {} ) is None, kind
+        assert mapper.map_record( make_record( kind, { "line": "respin", "level": "alert" } ), {} ) is None, kind
+
+
+def test_every_kind_of_the_writer_stands_in_exactly_one_place():
+    """
+    Row 197: the completeness test of the level table, a unit test of no gate.
+
+    Ensures:
+        - no kind of `CATALOGUE` is in none of `LEVELS`, `SILENT` and `MAPPED_BY_CONTENT`.
+        - no kind is in two of them.
+        - no place names a kind the writer does not accept.
+        - the counts are those of the amendment: 109 kinds, 102 levels (41 and 61), five silent, two by content.
+
+    Raises:
+        - AssertionError naming the misplaced kinds.
+    """
+    assert mapper.find_unplaced_kinds( CATALOGUE ) == []
+    assert mapper.find_kinds_placed_twice() == []
+    assert mapper.find_stray_kinds( CATALOGUE ) == []
+    assert ( len( CATALOGUE ), len( mapper.LEVELS ), len( mapper.SILENT ), len( mapper.MAPPED_BY_CONTENT ) ) == ( 109, 102, 5, 2 )
+
+
+def test_the_completeness_check_fails_on_each_of_its_three_faults():
+    """
+    Verify that each of the three finders reports a planted fault: a kind in no place, a kind in two, a stray kind.
+
+    Ensures:
+        - a writer's kind missing from every place is found unplaced.
+        - a kind in both the level table and `SILENT` is found placed twice.
+        - a level for a kind the writer does not accept is found stray.
+
+    Raises:
+        - AssertionError when a finder misses its planted fault.
+    """
+    assert mapper.find_unplaced_kinds( CATALOGUE | { "planted.kind" } ) == [ "planted.kind" ]
+    assert mapper.find_kinds_placed_twice( { **mapper.LEVELS, "gate.allow": mapper.INFO } ) == [ "gate.allow" ]
+    assert mapper.find_kinds_placed_twice( mapper.LEVELS, mapper.SILENT, mapper.MAPPED_BY_CONTENT | { "engine.meter" } ) == [ "engine.meter" ]
+    assert mapper.find_stray_kinds( CATALOGUE, { **mapper.LEVELS, "planted.kind": mapper.INFO } ) == [ "planted.kind" ]
+    assert mapper.find_unplaced_kinds( CATALOGUE, { kind: level for kind, level in mapper.LEVELS.items() if kind != "kernel.started" } ) == [ "kernel.started" ]
+
+
+def test_console_1_the_seven_kinds_read_from_their_data_give_each_of_their_levels():
+    """
+    Console-1's clause of row 197: each of the seven kinds read from its data gives each of its levels on a planted record.
+
+    Ensures:
+        - `api.refused` is alert for the 500 word, notice for a 403 word, info for another word.
+        - `engine.login`, `provision.worktree`, `session.resume_deferred`, `watch.memory`, `session.interrupt_exit`
+          and `job.finished` give each of their levels as the amendment rules.
+
+    Raises:
+        - AssertionError naming the kind and the data whose level differs.
+    """
+    cases = [ ( "api.refused", { "code": "internal_error" }, mapper.ALERT ), ( "api.refused", { "code": "operator_only" }, mapper.NOTICE ),
+              ( "api.refused", { "code": "caller_unidentified" }, mapper.NOTICE ), ( "api.refused", { "code": "state_conflict" }, mapper.INFO ),
+              ( "engine.login", { "state": "lapsed" }, mapper.ALERT ), ( "engine.login", { "state": "ok" }, mapper.INFO ),
+              ( "engine.login", { "state": "unknown" }, mapper.INFO ),
+              ( "provision.worktree", { "status": "refused", "setup": [] }, mapper.ALERT ),
+              ( "provision.worktree", { "status": "created", "setup": [ { "exit_code": 1 } ] }, mapper.ALERT ),
+              ( "provision.worktree", { "status": "created", "setup": [ { "exit_code": 0 } ] }, mapper.INFO ),
+              ( "provision.worktree", { "status": "reused", "setup": None }, mapper.INFO ),
+              ( "session.resume_deferred", { "reason": "engine_quota" }, mapper.INFO ),
+              ( "session.resume_deferred", { "reason": "host_capacity" }, mapper.NOTICE ),
+              ( "session.resume_deferred", { "reason": "adopt_failed" }, mapper.NOTICE ),
+              ( "watch.memory", { "line": "respin", "action": "advise", "level": "alert" }, mapper.ALERT ),
+              ( "watch.memory", { "line": "notice", "action": "none" }, mapper.NOTICE ),
+              ( "session.interrupt_exit", { "forced": True }, mapper.NOTICE ), ( "session.interrupt_exit", { "forced": False }, mapper.INFO ),
+              ( "job.finished", { "ok": False }, mapper.NOTICE ), ( "job.finished", { "ok": True }, mapper.INFO ) ]
+    for kind, data, expected in cases:
+        block = mapper.map_record( make_record( kind, data ), {} )
+        assert block[ "level" ] == expected, ( kind, data )
+    assert len( { kind for kind, _, _ in cases } ) == 7
+
+
+def test_console_1_the_five_failures_are_shown_in_the_conversation_view():
+    """
+    Console-1's clause of row 197: each of the five failures is an alert and is shown in the `conversation` view.
+
+    Ensures:
+        - `session.crashed`, `session.crash_looping`, `session.oom_killed`, `inbox.undelivered` and `gate.grant_refused`
+          each map to an alert block that `is_visible` shows in the `conversation` view.
+
+    Raises:
+        - AssertionError naming the kind that is not shown.
+    """
+    for kind in ( "session.crashed", "session.crash_looping", "session.oom_killed", "inbox.undelivered", "gate.grant_refused" ):
+        block = mapper.map_record( make_record( kind, { "persona_id": "p1" } ), {} )
+        assert block[ "level" ] == mapper.ALERT, kind
+        assert mapper.is_visible( block, "conversation" ), kind
+
+
+def test_the_403_and_500_words_are_read_from_the_control_api_table():
+    """
+    Verify that `api.refused`'s words come from the control API's one table, not a second copy.
+
+    Ensures:
+        - `FORBIDDEN_CODES` is the four 403 words and `FAULT_CODES` the one 500 word.
+
+    Raises:
+        - AssertionError when the sets differ.
+    """
+    assert mapper.FORBIDDEN_CODES == { "claim_refused", "operator_only", "not_your_persona", "caller_unidentified" }
+    assert mapper.FAULT_CODES == { "internal_error" }
 
 
 def test_levels_of_the_conditional_kinds():

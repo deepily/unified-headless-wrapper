@@ -1,7 +1,7 @@
 """
 Tests for the watch views, segment readers, socket lookup, and each line's clock.
 
-Covers the conversation, work, and everything views (3, 6, and 7 rows) across a two-segment fixture. Also exercises segment hops, partial lines, newest-first reading, and socket lookup.
+Covers the conversation, work, and everything views (3, 6, and 8 rows; the `log.segment` row is `info` since row 197) across a two-segment fixture. Also exercises segment hops, partial lines, newest-first reading, and socket lookup.
 """
 
 import inspect
@@ -20,6 +20,7 @@ from uhw_kernel import watch
 STDERR_LINES = 14
 
 EXPECTED_EVERYTHING = [
+    "12:04:00 │ log.segment        reason=start",          # row 197: `log.segment` is `info`
     "12:04:01 you: [voice 12:04] push it",
     "12:04:02 ▸ shell git push origin main",
     "12:04:03 │ gate.deny          rule=branch_lock tool=shell call_id=c1",
@@ -76,15 +77,15 @@ def run_view( directory, view ):
     return out.getvalue().splitlines()
 
 
-def test_the_three_views_of_one_fixture_print_3_6_and_7_rows( tmp_path ):
+def test_the_three_views_of_one_fixture_print_3_6_and_8_rows( tmp_path ):
     """
-    Verify that the three watch views emit 3, 6, and 7 rows for one fixture.
+    Verify that the three watch views emit 3, 6, and 8 rows for one fixture.
 
     Requires:
         - tmp_path is a writable temporary directory.
 
     Ensures:
-        - The conversation, work, and everything views return 3, 6, and 7 rows.
+        - The conversation, work, and everything views return 3, 6, and 8 rows (Section 6.2 printed 7; row 197 levels `log.segment` at info, so it shows in `everything`).
         - The everything view matches the expected rows.
 
     Raises:
@@ -94,7 +95,7 @@ def test_the_three_views_of_one_fixture_print_3_6_and_7_rows( tmp_path ):
     conversation = run_view( tmp_path, "conversation" )
     work         = run_view( tmp_path, "work" )
     everything   = run_view( tmp_path, "everything" )
-    assert ( len( conversation ), len( work ), len( everything ) ) == ( 3, 6, 7 )
+    assert ( len( conversation ), len( work ), len( everything ) ) == ( 3, 6, 8 )
     assert everything == EXPECTED_EVERYTHING
 
 
