@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
+from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
 from uhw_kernel.registry import AdmissionRefusal, PersonaRow
 
@@ -64,6 +65,12 @@ class InterruptBody( BaseModel ):
     hold_seconds : Optional[int] = None
 
 
+class JobRunBody( BaseModel ):
+    """`POST /jobs/{name}/run`: `dry_run` for `log.sweep` alone (row 277)."""
+    model_config = ConfigDict( extra="forbid" )
+    dry_run : bool = False
+
+
 class RespinBody( BaseModel ):
     """`POST /personas/{id}/respin` (fleet spec, Section 3)."""
     model_config = ConfigDict( extra="forbid" )
@@ -90,6 +97,7 @@ class KernelServices:
     - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
     - Callable read_settings() -> dict returns active lupin settings for computed row names, or None.
     - Fields interrupt_hold_seconds and idempotency_minutes set the hold duration and idempotency window.
+    - Field jobs holds the kernel's `job_table.JobTable`, or None where no table is connected (the job routes then refuse).
     - Field clock provides a time() method.
     """
     state                  : str
@@ -114,6 +122,7 @@ class KernelServices:
     build_capacity         : object = None
     build_quota            : object = None
     read_settings          : object = None
+    jobs                   : object = None
     clock                  : object = time
     idempotency            : dict   = field( default_factory=dict )
     tasks                  : set    = field( default_factory=set )
@@ -161,6 +170,31 @@ def describe_row_of( services, row ):
 def fail_invalid( field_name, value, message ):
     """Raises: KernelError `invalid_value` naming the field."""
     raise KernelError( "invalid_value", message, field=field_name, value=value )
+
+
+def find_job_table( services ):
+    """
+    Return the kernel's job table.
+
+    Ensures:
+        - returns `services.jobs`
+
+    Raises:
+        - KernelError `state_conflict` when no job table is connected
+    """
+    if services.jobs is None: raise KernelError( "state_conflict", "This kernel has no job table connected." )
+    return services.jobs
+
+
+def refuse_unknown_job( services, name ):
+    """
+    Refuse a job name the table does not hold; the command line makes it a usage refusal.
+
+    Raises:
+        - KernelError `invalid_value` on `name`, listing the table's jobs
+    """
+    names = [ job[ "name" ] for job in services.jobs.describe_jobs() ]
+    fail_invalid( "name", name, f"'{name}' is not a job; the jobs are {', '.join( names )}." )
 
 
 def start_after_reply( services, coroutine ):
@@ -660,6 +694,61 @@ def build_application( services ):
             deadline = services.clock.time() + wait
             while services.clock.time() < deadline and row.state in ( "busy", "interrupting" ): await asyncio.sleep( 0.02 )
         return reply
+
+    @application.get( "/jobs" )
+    async def list_jobs( request: Request ):
+        """
+        Return the job table (kernel lifecycle spec, Section 8).
+
+        Requires:
+            - the caller is an operator
+
+        Ensures:
+            - returns `{ jobs: [ … ] }`, one entry per job as `JobTable.describe_jobs` gives it
+
+        Raises:
+            - KernelError `operator_only` for a persona; `state_conflict` when no table is connected
+        """
+        require_operator( request.state.caller )
+        return { "jobs": find_job_table( services ).describe_jobs() }
+
+    @application.post( "/jobs/{name}/run", status_code=202 )
+    async def run_job( name: str, request: Request, body: JobRunBody = JobRunBody() ):
+        """
+        Force one run of a job now, or list what `log.sweep` would delete (rows 277 and 278).
+
+        Requires:
+            - the caller is an operator
+
+        Ensures:
+            - `dry_run` (for `log.sweep` alone) answers 200 `{ dry_run: true, would_delete: [ … ] }`, each entry in `log.swept`'s
+              fields, whether or not the job is running, and writes no `job.*` and no `log.swept`
+            - otherwise the run is claimed under the registry lock and answered 202 with the job's entry, `running` true; the run
+              writes `job.started { name, forced: true }` and later `job.finished`
+
+        Raises:
+            - KernelError `operator_only` for a persona
+            - KernelError `invalid_value` (field `name`) for a job the table does not hold; (field `dry_run`) for a job with no dry run
+            - KernelError `state_conflict`, `<name> is already running`, for a job already running, with nothing written
+        """
+        require_operator( request.state.caller )
+        table = find_job_table( services )
+        if body.dry_run:
+            try:
+                would_delete = await table.preview_run( name )
+            except JobUnknown:
+                refuse_unknown_job( services, name )
+            except DryRunRefused:
+                fail_invalid( "dry_run", True, f"Only log.sweep takes a dry run; {name} does not." )
+            return JSONResponse( { "dry_run": True, "would_delete": would_delete }, status_code=200 )
+        async with services.registry.lock:
+            try:
+                table.start_forced_run( name )
+            except JobUnknown:
+                refuse_unknown_job( services, name )
+            except JobAlreadyRunning:
+                raise KernelError( "state_conflict", f"{name} is already running" )              # the spec's words, which the command prints after `lupin: `
+        return next( job for job in table.describe_jobs() if job[ "name" ] == name )
 
     return application
 

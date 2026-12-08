@@ -1,7 +1,7 @@
 """
 Command-line client for `lupin kernel` and `lupin persona` over the kernel Unix socket.
 
-It implements `lupin kernel run|status` and `lupin persona spawn|send|list|stop|watch` against the control API.
+It implements `lupin kernel run|status|jobs`, `lupin kernel job run <name>` and `lupin persona spawn|send|list|stop|watch` against the control API.
 Connections use `LUPIN_KERNEL_SOCKET`, defaulting to `~/.lupin/kernel/kernel.sock`, and send `Lupin-Client: cli/<build> api=<n>`.
 Spawn and stop requests include a fresh `Idempotency-Key` per invocation, reused if the single retry runs.
 Exit codes are 0 (done), 1 (refused), 2 (usage), and 3 (kernel unreachable or not ready).
@@ -11,6 +11,7 @@ import http.client
 import json
 import os
 import sys
+import time
 import uuid
 
 import yaml
@@ -27,9 +28,13 @@ EXIT_REFUSED     = 1                    # the command line's code for a refusal,
 EXIT_USAGE       = 2
 EXIT_UNREACHABLE = 3
 VIEWS            = ( "conversation", "work", "everything" )
+JOB_WAIT_SECONDS = 300                  # `lupin kernel job run` waits this long for the run's end before it gives up
+JOB_POLL_SECONDS = 0.5
 MISSING_ERRORS   = ( ConfigurationError, StartEnded )      # a variable or a setting a command needs and cannot read (row 268)
 USAGE            = """usage: lupin kernel run
        lupin kernel status [--json]
+       lupin kernel jobs [--json]
+       lupin kernel job run <name> [--json]
        lupin persona spawn <manifest file | role> [--count N] [--override key=value ...] [--wait SECONDS] [--json]
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
@@ -332,6 +337,86 @@ def watch_persona( arguments, out, err ):
     return EXIT_DONE
 
 
+def format_job( job ):
+    """
+    Format one job of the table as one line for `lupin kernel jobs`.
+
+    Requires:
+        - job is an entry of `GET /jobs`
+
+    Ensures:
+        - returns the name, cadence, enabled, last run and last result, and the last run's detail when it has one
+        - a value the kernel has not yet set prints as `-`
+
+    Raises:
+        - KeyError when a field of the entry is missing
+    """
+    detail = "" if job[ "detail" ] is None else "  " + json.dumps( job[ "detail" ] )
+    enabled = "enabled" if job[ "enabled" ] else "disabled"
+    return f"{job[ 'name' ]:<15} {job[ 'cadence' ]:<16} {enabled:<8}  last run {job[ 'last_run' ] or '-'}  last result {job[ 'last_status' ] or '-'}{detail}"
+
+
+def list_jobs( arguments, out, err ):
+    """Ensures: the job table printed, one line per job, or raw with `--json`."""
+    positional, options = read_options( arguments, ( "--json", ), () )
+    if positional: raise UsageError( "jobs takes no words" )
+    status, document = call_kernel( "GET", "/jobs" )
+    if status != 200: print_refusal( status, document, err ); return EXIT_REFUSED
+    if "--json" in options: print( json.dumps( document ), file=out )
+    else:
+        for job in document[ "jobs" ]: print( format_job( job ), file=out )
+    return EXIT_DONE
+
+
+def wait_for_job( name, wait_seconds=JOB_WAIT_SECONDS, poll_seconds=JOB_POLL_SECONDS, sleep=time.sleep, monotonic=time.monotonic ):
+    """
+    Wait for a forced run's end by polling `GET /jobs`.
+
+    The route answers 202 before the run ends, so the command reads the table until the job stops running.
+
+    Requires:
+        - the run of `name` was answered 202, so the job read `running` when it was claimed
+
+    Ensures:
+        - returns the job's entry once it no longer reads `running`, or None when `wait_seconds` pass first
+
+    Raises:
+        - Unreachable when the kernel stops answering
+    """
+    deadline = monotonic() + wait_seconds
+    while True:
+        status, document = call_kernel( "GET", "/jobs" )
+        job = next( ( job for job in document.get( "jobs", [] ) if job[ "name" ] == name ), None ) if status == 200 else None
+        if job is not None and not job[ "running" ]: return job
+        if monotonic() >= deadline: return None
+        sleep( poll_seconds )
+
+
+def run_job( arguments, out, err ):
+    """
+    Force one run of a job and wait for its end: `lupin kernel job run <name>`.
+
+    Ensures:
+        - on 202, waits for the run's end and prints the job's line (or raw with `--json`); exit 0 when the run was ok, 1 when it failed
+        - a job already running prints `lupin: <name> is already running` and exits 1 (row 278)
+        - a run that has not ended within `JOB_WAIT_SECONDS` prints one line and exits 1
+
+    Raises:
+        - UsageError for a job name the table does not hold, or a malformed command line
+    """
+    positional, options = read_options( arguments, ( "--json", ), () )
+    if len( positional ) != 2 or positional[ 0 ] != "run": raise UsageError( "job takes run and a job name" )
+    name = positional[ 1 ]
+    status, document = call_kernel( "POST", f"/jobs/{name}/run" )
+    if status == 422 and document[ "error" ][ "detail" ].get( "field" ) == "name": raise UsageError( document[ "error" ][ "message" ] )
+    if status == 409 and document[ "error" ][ "code" ] == "state_conflict": print( f"{PROGRAM}: {document[ 'error' ][ 'message' ]}", file=err ); return EXIT_REFUSED
+    if status != 202: print_refusal( status, document, err ); return EXIT_REFUSED
+    job = wait_for_job( name )
+    if job is None: print( f"{PROGRAM}: {name} has not finished after {JOB_WAIT_SECONDS} s; read `lupin kernel jobs` for its end", file=err ); return EXIT_REFUSED
+    print( json.dumps( job ) if "--json" in options else format_job( job ), file=out )
+    return EXIT_DONE if job[ "last_status" ] == "ok" else EXIT_REFUSED
+
+
 def run_kernel():
     """
     Start and serve the kernel in this process.
@@ -346,6 +431,7 @@ def run_kernel():
     return start.run_service()
 
 
+KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job }
 PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "watch": watch_persona }
 
 
@@ -370,6 +456,7 @@ def main( arguments, out=None, err=None, kernel_runner=None ):
         if len( arguments ) >= 2 and arguments[ 0 ] == "kernel" and arguments[ 1 ] == "run" and len( arguments ) == 2:
             return ( kernel_runner or run_kernel )()
         if len( arguments ) >= 2 and arguments[ 0 ] == "kernel" and arguments[ 1 ] == "status": return show_status( arguments[ 2: ], out, err )
+        if len( arguments ) >= 2 and arguments[ 0 ] == "kernel" and arguments[ 1 ] in KERNEL_COMMANDS: return KERNEL_COMMANDS[ arguments[ 1 ] ]( arguments[ 2: ], out, err )
         if len( arguments ) >= 2 and arguments[ 0 ] == "persona" and arguments[ 1 ] in PERSONA_COMMANDS: return PERSONA_COMMANDS[ arguments[ 1 ] ]( arguments[ 2: ], out, err )
         raise UsageError( "not a command" )
     except UsageError as error:

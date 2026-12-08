@@ -38,6 +38,19 @@
     "title": "InterruptBody",
     "type": "object"
    },
+   "JobRunBody": {
+    "additionalProperties": false,
+    "description": "`POST /jobs/{name}/run`: `dry_run` for `log.sweep` alone (control API spec, amendment of 2026-12-07, row 277).",
+    "properties": {
+     "dry_run": {
+      "default": false,
+      "title": "Dry Run",
+      "type": "boolean"
+     }
+    },
+    "title": "JobRunBody",
+    "type": "object"
+   },
    "MessageBody": {
     "additionalProperties": false,
     "description": "`POST /personas/{id}/messages` (contract Section 13).",
@@ -64,7 +77,7 @@
     "type": "object"
    },
    "PersonaRow": {
-    "description": "One persona (control API contract spec, Section 10.3). `model` is the name the launch asked for, as the manifest wrote it.",
+    "description": "Registry record for one persona.\n\n`model` holds the name the launch requested, as written in the manifest.",
     "properties": {
      "billing": {
       "anyOf": [
@@ -584,7 +597,7 @@
    },
    "SpawnBody": {
     "additionalProperties": false,
-    "description": "`POST /personas`: a role and how many, with overrides of the role's template (fleet spec, Section 3).",
+    "description": "Request body for `POST /personas` specifying a role, count, and template overrides.",
     "properties": {
      "count": {
       "default": 1,
@@ -703,6 +716,7 @@
  "paths": {
   "/health": {
    "get": {
+    "description": "Return kernel health status and API version metadata.\n\nReads kernel attributes directly without acquiring the registry lock.\n\nEnsures:\n    - returns a dict with state, api_version, api_minimum, kernel_version, process_id, and started_at\n\nRaises:\n    - nothing",
     "operationId": "health_health_get",
     "responses": {
      "200": {
@@ -717,8 +731,76 @@
     "summary": "Health"
    }
   },
+  "/jobs": {
+   "get": {
+    "description": "Return the job table (kernel lifecycle spec, Section 8).\n\nRequires:\n    - the caller is an operator\n\nEnsures:\n    - returns `{ jobs: [ \u2026 ] }`, one entry per job as `JobTable.describe_jobs` gives it\n\nRaises:\n    - KernelError `operator_only` for a persona; `state_conflict` when no table is connected",
+    "operationId": "list_jobs_jobs_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Jobs"
+   }
+  },
+  "/jobs/{name}/run": {
+   "post": {
+    "description": "Force one run of a job now, or list what `log.sweep` would delete (row 277, open decision 13 a1; row 278).\n\nRequires:\n    - the caller is an operator\n\nEnsures:\n    - `dry_run` (for `log.sweep` alone) answers 200 `{ dry_run: true, would_delete: [ \u2026 ] }`, each entry in `log.swept`'s\n      fields, whether or not the job is running, and writes no `job.*` and no `log.swept`\n    - otherwise the run is claimed under the registry lock and answered 202 with the job's entry, `running` true; the run\n      writes `job.started { name, forced: true }` and later `job.finished`\n\nRaises:\n    - KernelError `operator_only` for a persona\n    - KernelError `invalid_value` (field `name`) for a job the table does not hold; (field `dry_run`) for a job with no dry run\n    - KernelError `state_conflict`, `<name> is already running`, for a job already running, with nothing written",
+    "operationId": "run_job_jobs__name__run_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobRunBody",
+        "default": {
+         "dry_run": false
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Job"
+   }
+  },
   "/personas": {
    "get": {
+    "description": "Return described persona rows from the registry.\n\nEnsures:\n    - returns a dict with key \"rows\" containing described rows from the registry for manager_id and subtree\n\nRaises:\n    - nothing",
     "operationId": "list_personas_personas_get",
     "parameters": [
      {
@@ -771,6 +853,7 @@
     "summary": "List Personas"
    },
    "post": {
+    "description": "Admit persona spawn requests and schedule provisioning after the 202 reply.\n\nRequires:\n    - `request.state.caller` is set and its `kind` is not `\"persona\"`.\n    - `body` passes override and voice-name validation.\n\nEnsures:\n    - Returns a cached `JSONResponse` if the `idempotency-key` header matches a prior `POST /personas` request.\n    - Admits the resolved requests through `services.registry.admit_spawn`.\n    - Schedules `services.provision` for each admitted row to run after the reply.\n    - Stores the 202 reply for idempotency and returns a dict with the described rows.\n\nRaises:\n    - `KernelError` when the caller is a persona (`claim_refused`) or admission fails (`admission_refused`).",
     "operationId": "spawn_personas_personas_post",
     "requestBody": {
      "content": {
@@ -807,6 +890,7 @@
   },
   "/personas/{persona_id}": {
    "delete": {
+    "description": "Request asynchronous dismissal of a persona.\n\nRequires:\n    - `request.state.caller` is an operator.\n    - `persona_id` refers to an existing, non-closed persona with no non-closed reports.\n\nEnsures:\n    - Updates the registry row state to `dismissing` with dismiss status `requested`.\n    - Schedules `services.begin_dismissal` to run after the reply is sent.\n    - Returns the described persona row.\n\nRaises:\n    - `KernelError` with code `persona_closed` when the persona is already closed.\n    - `KernelError` with code `persona_has_reports` when the persona has non-closed reports.",
     "operationId": "dismiss_persona_personas__persona_id__delete",
     "parameters": [
      {
@@ -842,6 +926,7 @@
     "summary": "Dismiss Persona"
    },
    "get": {
+    "description": "Return the persona record, optionally waiting for a target state.\n\nWhen wait_for is set, polls the row state every 0.02 seconds until it matches or timeout expires.\n\nRequires:\n    - timeout is between 0 and the wait limit when wait_for is set.\n\nEnsures:\n    - Returns the described record for persona_id once the state matches or timeout expires.\n\nRaises:\n    - Error via find_row when persona_id is not found.\n    - Error via fail_invalid when wait_for is set and timeout is out of range.",
     "operationId": "read_persona_personas__persona_id__get",
     "parameters": [
      {
@@ -905,6 +990,7 @@
     "summary": "Read Persona"
    },
    "patch": {
+    "description": "Apply validated field updates to a persona and return its updated record.\n\nUpdates run under the registry lock. Manager changes reject closed personas, self-assignment, cycles in the reporting tree, and clearing the manager for non-chief-of-staff roles.\n\nRequires:\n    - `request.state.caller` is set and the request body is a JSON object.\n    - `persona_id` identifies an existing persona.\n\nEnsures:\n    - Updates `manager_id`, `topic`, or `settings` in the registry, deleting settings set to `None`.\n    - Writes a `fleet.reassigned` kernel record for manager changes.\n    - Writes a `persona.setting` persona record for topic and setting changes.\n    - Returns the updated persona row representation.\n\nRaises:\n    - KernelError when the request body is not valid JSON or not a JSON object.",
     "operationId": "patch_persona_personas__persona_id__patch",
     "parameters": [
      {
@@ -944,6 +1030,7 @@
   },
   "/personas/{persona_id}/interrupt": {
    "post": {
+    "description": "Interrupt a busy persona and optionally wait for it to settle.\n\nWhen the persona is busy, this endpoint interrupts its active session and records any hold on the registry row. It then polls until the wait expires or the persona leaves the busy and interrupting states.\n\nRequires:\n    - `request.state.caller` has operator privileges.\n    - `wait` is between 0 and `WAIT_LIMIT_SECONDS` inclusive.\n    - `body.hold_seconds`, when provided, is 0 or greater.\n    - `persona_id` exists in the registry.\n\nEnsures:\n    - Returns the interrupt decision reply.\n    - Interrupts the active session and updates the registry hold when the persona is busy.\n\nRaises:\n    - An authorization error when the caller is not an operator.\n    - A validation error when `wait` or `hold_seconds` is out of range.\n    - A not-found error when `persona_id` is absent from the registry.",
     "operationId": "interrupt_persona_personas__persona_id__interrupt_post",
     "parameters": [
      {
@@ -1003,6 +1090,7 @@
   },
   "/personas/{persona_id}/messages": {
    "post": {
+    "description": "Deliver an operator message to a persona and return its delivery metadata.\n\nClears any active operator hold on the persona before delivery. Marks the message urgent only when requested and the persona is busy.\n\nRequires:\n    - `request.state.caller` is an operator.\n    - `persona_id` identifies an existing persona row.\n    - `body.channel` is a member of `CHANNELS`.\n\nEnsures:\n    - Any hold placed by an operator on the persona is cleared.\n    - The message is delivered through `services.deliver`.\n    - Returns a dictionary with `message_id`, `disposition`, and `queued_position`.\n\nRaises:\n    - An error via `require_operator` when the caller is not an operator.\n    - An error via `find_row` when `persona_id` is not found.\n    - An error via `fail_invalid` when `body.channel` is not in `CHANNELS`.",
     "operationId": "send_message_personas__persona_id__messages_post",
     "parameters": [
      {
@@ -1050,6 +1138,7 @@
   },
   "/personas/{persona_id}/respin": {
    "post": {
+    "description": "Accept a persona respin request and schedule the respin after the reply.\n\nRequires:\n    - The caller is an operator.\n    - `body.trigger` is a member of `RESPIN_TRIGGERS`.\n    - The persona exists and is neither closed nor in `BLOCKED_FOR_RESPIN`.\n\nEnsures:\n    - The persona row state is updated to `\"respinning\"` under the registry lock.\n    - `services.begin_respin` is scheduled to run after the HTTP 202 reply.\n    - Returns the described persona row.\n\nRaises:\n    - KernelError when the persona is closed or in `BLOCKED_FOR_RESPIN`.",
     "operationId": "respin_persona_personas__persona_id__respin_post",
     "parameters": [
      {
@@ -1097,6 +1186,7 @@
   },
   "/status": {
    "get": {
+    "description": "Return the current status snapshot for the kernel, host, fleet, sockets, and jobs.\n\nRequires:\n    - request.state.caller is an authorized operator.\n\nEnsures:\n    - Returns a dictionary with kernel, start, host, fleet, sockets, and jobs sections.\n    - The kernel section includes the service state, API version, and minimum API version.\n    - The fleet section includes state counts, running count, size_cap, and skeleton_crew.\n\nRaises:\n    - nothing directly; require_operator rejects callers without operator privileges.",
     "operationId": "read_status_status_get",
     "responses": {
      "200": {
@@ -1113,6 +1203,7 @@
   },
   "/whoami": {
    "get": {
+    "description": "Return the caller's kind, name, and identity from the request state.\n\nRequires:\n    - `request.state.caller` is set and provides `kind`, `name`, and `identity` attributes.\n\nEnsures:\n    - Returns a dictionary containing `kind`, `name`, and `identity` from `request.state.caller`.\n\nRaises:\n    - nothing",
     "operationId": "whoami_whoami_get",
     "responses": {
      "200": {
