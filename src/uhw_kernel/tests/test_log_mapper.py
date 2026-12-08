@@ -85,7 +85,7 @@ def test_every_kind_of_the_writer_stands_in_exactly_one_place():
 
 def test_the_completeness_check_fails_on_each_of_its_three_faults():
     """
-    Verify that each of the three finders reports a planted fault: a kind in no place, a kind in two, a stray kind.
+    Verify that each of the three finders reports its planted fault.
 
     Ensures:
         - a writer's kind missing from every place is found unplaced.
@@ -104,7 +104,7 @@ def test_the_completeness_check_fails_on_each_of_its_three_faults():
 
 def test_console_1_the_seven_kinds_read_from_their_data_give_each_of_their_levels():
     """
-    Console-1's clause of row 197: each of the seven kinds read from its data gives each of its levels on a planted record.
+    Console-1 (row 197): each kind read from its data gives each of its levels.
 
     Ensures:
         - `api.refused` is alert for the 500 word, notice for a 403 word, info for another word.
@@ -137,7 +137,7 @@ def test_console_1_the_seven_kinds_read_from_their_data_give_each_of_their_level
 
 def test_console_1_the_five_failures_are_shown_in_the_conversation_view():
     """
-    Console-1's clause of row 197: each of the five failures is an alert and is shown in the `conversation` view.
+    Console-1 (row 197): each of the five failures is shown in the `conversation` view.
 
     Ensures:
         - `session.crashed`, `session.crash_looping`, `session.oom_killed`, `inbox.undelivered` and `gate.grant_refused`
@@ -154,7 +154,7 @@ def test_console_1_the_five_failures_are_shown_in_the_conversation_view():
 
 def test_the_403_and_500_words_are_read_from_the_control_api_table():
     """
-    Verify that `api.refused`'s words come from the control API's one table, not a second copy.
+    Verify that `api.refused`'s words come from the control API's one table.
 
     Ensures:
         - `FORBIDDEN_CODES` is the four 403 words and `FAULT_CODES` the one 500 word.

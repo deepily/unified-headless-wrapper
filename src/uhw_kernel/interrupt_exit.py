@@ -27,7 +27,15 @@ def validate_limit( value ):
 
 
 def decide_interrupting_step( seconds_since_signal, exited, limit ):
-    """What the session task does on each tick while a persona is `interrupting`; `limit` is `kernel interrupt exit seconds`, which has no default in code (row 201 item 4)."""
+    """
+    Decide what the session task does on each tick while a persona is `interrupting`.
+
+    Requires:
+        - limit is the value of `kernel interrupt exit seconds`; it has no default in code.
+
+    Ensures:
+        - returns respawn once the engine has exited, kill then respawn at the limit, wait before it.
+    """
     if exited:
         return RESPAWN
     if seconds_since_signal >= limit:

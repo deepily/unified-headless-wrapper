@@ -448,7 +448,7 @@ def test_an_interrupted_result_is_not_posted_and_an_error_result_is( tmp_path ):
 
 def test_voice_4_an_interrupted_result_writes_neither_record_and_posts_nothing( tmp_path ):
     """
-    Voice-4's clause of row 225 item 3 (voice-out spec, amendment of 2026-12-07), on the fakes.
+    Voice-4 (row 225): an interrupted result leaves no voice record and no post.
 
     Requires:
         - tmp_path is a writable temporary directory provided by pytest.

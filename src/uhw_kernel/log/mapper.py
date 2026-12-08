@@ -1,15 +1,14 @@
 """
 Map kernel log records to display blocks.
 
-Pure: no side effects or I/O, using only the standard library, `outbound_rules`, `socket_catch_up`, and the control
-API's table of error words (`control_api.CATALOGUE`, for the level of `api.refused`).
+Pure: no side effects or I/O. It uses the standard library, `outbound_rules`, `socket_catch_up`, and the control API's
+table of error words (`control_api.CATALOGUE`, for the level of `api.refused`).
 Each call takes one log envelope and returns one block or None.
 The caller owns the bounded call_id to tool index.
 A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.
 
-Every kind the log writer accepts stands in exactly one of `LEVELS`, `SILENT` or `MAPPED_BY_CONTENT` (console spec,
-amendment of 2026-12-07, row 197); a unit test keeps it so with `find_unplaced_kinds`, `find_kinds_placed_twice` and
-`find_stray_kinds`.
+Every kind the log writer accepts stands in exactly one of `LEVELS`, `SILENT` or `MAPPED_BY_CONTENT` (row 197).
+A unit test keeps it so with `find_unplaced_kinds`, `find_kinds_placed_twice` and `find_stray_kinds`.
 """
 
 import json
@@ -122,7 +121,7 @@ def get_level_of_resume_deferred( data ):
         - data is a dict
 
     Ensures:
-        - returns info for a wake deferred for quota (ruled 2026-11-22), notice for any other reason
+        - returns info for a wake deferred for quota, notice for any other reason
     """
     return INFO if data.get( "reason" ) == "engine_quota" else NOTICE
 
@@ -296,8 +295,10 @@ def find_unplaced_kinds( catalogue, levels=LEVELS, silent=SILENT, mapped=MAPPED_
 
 def find_kinds_placed_twice( levels=LEVELS, silent=SILENT, mapped=MAPPED_BY_CONTENT ):
     """
+    Find the kinds that stand in more than one of the three places.
+
     Ensures:
-        - returns, sorted, the kinds that stand in more than one of the three places; the unit test asserts the list is empty
+        - returns them sorted; the unit test asserts the list is empty
     """
     places = ( set( levels ), set( silent ), set( mapped ) )
     return sorted( kind for kind in set().union( *places ) if sum( kind in place for place in places ) > 1 )

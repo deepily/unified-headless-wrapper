@@ -16,7 +16,7 @@ class TheBound( unittest.TestCase ):
     """
     def test_the_limit_has_no_default_in_code( self ):
         """
-        Verify that the limit is the setting's alone (row 201 item 4): no constant, no default argument.
+        Verify that the limit is the setting's alone: no constant, no default argument.
 
         Ensures:
             - the module holds no `INTERRUPT_EXIT_SECONDS`.
