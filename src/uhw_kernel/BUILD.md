@@ -2,6 +2,21 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 10:45 · Row 287 detail 3 built; the kernel's first wiki pages; row 290's build begun (no gate named)
+
+| Work | Built | Commit |
+|---|---|---|
+| Row 287 detail 3 (Rick confirmed row 287, 2026-12-07 22:06) | at a start, after the first scope command that returns no status, no further scope command runs in that start; a non-zero exit is an answer; a launch still runs both. The six reference tests in `tests/test_scope_ending.py`, the `serve_kernel` case in Lifecycle-9 | `3015899`, merged `6bacfba` |
+| Wiki capability pages (Rick's voice order 2026-12-08, the ten wiki-librarian rollup rows) | 16 pages under `src/docs/wiki/capabilities/` for `config`, `api`, `__main__`, `cli`, `admission`, `capacity`, `builtin_tools`, `card_poster`, `card_post`, `archive_sweep` | `b1ba9cb`, `449224d`, `0450d14`, merged `99d614d` |
+
+**Tests.** Unit tier on a clean copy of `6bacfba`: **1880 passed**, 40 deselected (1873 at `4fc316e`). The symbol-index lint on the merged tree reports nothing for those ten modules and nothing `stale`, `dangling`, `unindexed` or `pin_algorithm_*`. Modules with no page: 62 → 52.
+
+**Renamed.** None.
+
+**Row 290** (planning `53e010c`, merged `87585e7`): items 3 (Lifecycle-3's cut run) and 5 and 7 (the sockets close first; `describe_jobs( zone )`) are being built by two seats (store rows `db41485e`, `66360049`). The cut run's test VM run follows.
+
+**Rows finished:** `24bbb855` (row 287 detail 3), `81a19233` (row 288), the ten wiki-librarian rows. **Gates.** None; Kernel-7 waits on the cut run.
+
 ## 2026-12-07 22:25 · Kernel-7, wave 5 and the stop's test VM run: G3, G7, row 288, Contract-7's live half (no gate named yet)
 
 Every step of phase 4 is now built and merged. The Kernel-7 gate is not named yet, for two reasons: Lifecycle-3's cut run is still a question to planning (item 3 of the entry of 21:40), and row 287's detail 3 is not built (below).
