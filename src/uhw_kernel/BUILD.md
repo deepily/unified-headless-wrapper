@@ -2,6 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 12:50 · Row 284 built (planning's row 294); the whole test VM tier green at 1b8f8b6 (Kernel-7 holds)
+
+| Item | Built | Commit |
+|---|---|---|
+| Row 284 item 2 | `StartLimitIntervalSec=300` and `StartLimitBurst=5` stand in `[Unit]`; `tests/test_unit_start_limits.py` fails while either stands outside it; Lifecycle-2's `probe_10_limits_in_force` asserts `5min` and 5. The installer only fills placeholders and is unchanged | `c400666` |
+| Row 284 item 3a | `PersonaHost.deliver` catches a fault of `record_process` after `session.deliver` returned and writes one standard-error line with the fault's class name: no `inbox.undelivered`, nothing taken off the queue, no card. Inbox-10's clause in `tests/test_frame_delivery.py` | `c400666` |
+| Row 284 item 4 | a start sends FDSTOREREMOVE for every inherited name no reattached row uses; a crash sends it for the engine's three names before the relaunch. New `lifecycle.find_names_to_release` and the session's `release_descriptors` collaborator; Lifecycle-8 and Lifecycle-4 each gain the clause | `5b51a36` |
+
+Items 3b and 5 to 11 stand as built: nothing changed.
+
+**Tests.** Unit tier on a clean copy of `1b8f8b6`: **1889 passed**, 41 deselected. **Test VM, the whole tier at `1b8f8b6`, tree clean: 37 passed**, 1 skipped (Voice-2's viewer clause, postponed to the relocation), 2 xfailed (Inbox-9 and Inbox-4's redelivery, strict), 18 min 12 s, log `io/tmp/maria-testvm-regression-1b8f8b6.log`. This is the first whole-tier run with nothing failing since the phase 4 work began.
+
+**Renamed.** None. New: `lifecycle.find_names_to_release`, `SessionCollaborators.release_descriptors`.
+
+**Also verified** (Rick through Mr. Radio, row `b5c3b004` on dev, closed on this check): Lupin's `lupin-app.ini` line 3014 reads `kernel job memento verify enabled = false`, and the kernel reads the key from it at the start.
+
+### Owed to planning
+1. **An engine that exits on its own while idle**, outside a turn, keeps its three names in the descriptor store: the ruling names a start and a crash only. Should an idle exit release them too?
+2. Still open from the entry of 11:55: a switched-off job's `next_run`; planning's rows 291 and 282.
+
+**Rows finished:** `09031d99` (row 284 items 2 and 3a), `37168ecd` (row 284 item 4). **Gates.** Kernel-7 stays green; still at the stop after phase 4, for Rick's word.
+
 ## 2026-12-08 11:55 · Kernel-7 green: row 290 built, Lifecycle-3's cut run passes under the real unit (stop after phase 4)
 
 | Work | Built | Commit |
