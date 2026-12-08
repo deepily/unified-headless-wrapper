@@ -10,7 +10,7 @@ The harness is Lifecycle-2's (`test_restart_testvm.py`): the same installer, hom
 This run is the drained one: the busy turn is the real engine's long reply, which finishes inside the drain.
 The clauses of the persona's return (the `restarted` block, `session.resumed`) wait for a later row of Section G, the persona's return.
 Until it is built those clauses raise `ClauseFailed`, which the strict expected-failure mark names.
-The clause that reads the stop's and the start's cards as Lupin stored them is added here with the row that builds the cards.
+The clause that reads the two cards as Lupin stored them is not here: nothing yet reads a card back from port 8000.
 The held turn that is cut at 180 seconds is not here.
 How a fake engine runs under the real unit is a question to the manager.
 

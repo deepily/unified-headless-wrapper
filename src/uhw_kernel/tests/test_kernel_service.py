@@ -14,6 +14,7 @@ import threading
 import types
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -63,7 +64,7 @@ def build_fields():
         - nothing
     """
     return { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [],
-             "schema_migrated_from": None, "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
+             "schema_migrated_from": None, "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None }, "start_reason": None }
 
 
 def build_row( persona_id, **changes ):
@@ -638,9 +639,9 @@ def serve_through_a_held_drain( during ):
     posted, order, seen = [], [], {}
 
     async def door( address, headers, method, timeout ):
-        """Ensures: answers each card delivered after 0.1 s and records it."""
+        """Ensures: answers each card delivered after 0.1 s and records its query."""
         await asyncio.sleep( 0.1 )
-        posted.append( method )
+        posted.append( dict( parse_qsl( urlsplit( address ).query ) ) )
         return ( 200, { "status": "queued", "delivered": True } )
     state.card_poster.send = door
     context = prepare_service( state, home, store=store )
@@ -735,7 +736,7 @@ def test_g5_a_card_handed_over_during_the_drain_is_posted_and_not_abandoned():
         return None
 
     reason, order, context, posted, seen = serve_through_a_held_drain( during )
-    assert reason == "stop" and posted == [ "POST" ]
+    assert reason == "stop" and [ card[ "message" ] for card in posted ] == [ "Kernel stopping.", "Kernel stopping: 1 personas drained, 0 cut." ]
     assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
 
 

@@ -25,6 +25,7 @@ from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
 from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_zone, read_seconds
+from uhw_kernel.manager_advice import INFO, build_human_card
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, is_engine_living, plan_reattach,
                                    get_stop_card_wait_seconds, settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
@@ -270,6 +271,43 @@ def decide_start_reason( previous_run, current_boot_id, stop_result ):
     if stop_result == "watchdog":
         return "watchdog"
     return "crash"
+
+
+def build_stop_card( drained, cut ):
+    """
+    Build the human's card of a plain stop, posted once the drain has ended.
+
+    Requires:
+        - drained and cut are the counts `kernel.stopped` carries
+
+    Ensures:
+        - returns the card in the kernel lifecycle spec's words ("Kernel stopping: <n> personas drained, <m> cut."), at priority `low`,
+          with no fourth field
+
+    Raises:
+        - nothing
+    """
+    return build_human_card( INFO, f"Kernel stopping: {drained} personas drained, {cut} cut." )
+
+
+def build_start_card( now, zone, reason, reattached, resume_pending, crash_looping ):
+    """
+    Build the human's card of a start that is not the first.
+
+    Requires:
+        - now is epoch seconds; zone is the application's zone
+        - reason is the start's `start_reason`, one of `restart`, `stop`, `crash`, `watchdog` and `boot`
+        - reattached, resume_pending and crash_looping are counts of rows once the take-overs have run
+
+    Ensures:
+        - returns the card in the spec's words ("Kernel restarted at <local time> (<reason>): <n> personas reattached,
+          <m> resume on their next message, <k> crash-looping."), the time formatted by `kernel_clock.format_time`, at priority `low`
+
+    Raises:
+        - nothing
+    """
+    return build_human_card( INFO, f"Kernel restarted at {format_time( now, zone )} ({reason}): {reattached} personas reattached, "
+                                   f"{resume_pending} resume on their next message, {crash_looping} crash-looping." )
 
 
 def is_process_alive( process_id ):
@@ -557,8 +595,12 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     while not server.started and not task.done(): await asyncio.sleep( 0.02 )
     if task.done(): task.result()
     os.chmod( context.socket_path, 0o600 )
-    for persona_id, descriptors in context.plan[ "reattach" ].items():
-        await host.adopt( context.registry.get_row( persona_id ), descriptors )
+    taken = [ await host.adopt( context.registry.get_row( persona_id ), descriptors ) for persona_id, descriptors in context.plan[ "reattach" ].items() ]
+    if fields[ "start_reason" ] is not None:                   # every start but the first tells the human why, once its take-overs are known (G7)
+        looping = [ row for row in context.registry.list_rows() if row.state != "closed" and row.crash_looping ]
+        state.card_poster.post_card( build_start_card( time.time(), get_zone( state.pairs ), fields[ "start_reason" ], taken.count( True ),
+                                                       len( context.plan[ "resume_pending" ] ) + len( taken ) - taken.count( True ), len( looping ) ),
+                                     level=INFO, word="started" )
     host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
@@ -584,6 +626,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         outcomes = await stop_every_session( host, context.registry, state.runtime, began )
         write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
                                    "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
+        state.card_poster.post_card( build_stop_card( outcomes.count( "drained" ), outcomes.count( "cut" ) ), level=INFO, word="stopping" )   # one card, after the drain (G7)
     server.should_exit = True                                   # the server ends after the last engine, not before (G5)
     failure = None
     try:
