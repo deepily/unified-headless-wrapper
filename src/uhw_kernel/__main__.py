@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from uhw_kernel.capacity import HostConfig, build_slice_command
+from uhw_kernel.capacity import OOMD_ACTIVE_COMMAND, OOMD_PRESSURE_COMMAND, HostConfig, build_oomd_reading, build_slice_command
 from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.config.configuration_manager import ConfigurationManager
@@ -454,6 +454,29 @@ def bind_slice( budget_bytes, run=subprocess.run ):
         return False
 
 
+def read_host_oomd( run=subprocess.run ):
+    """
+    Read systemd-oomd's state once at the start, beside `slice_bound` (plan row K1, K-R2).
+
+    Ensures:
+        - runs `systemctl is-active systemd-oomd` and `systemctl --user show lupin-kernel -p ManagedOOMMemoryPressure --value`,
+          each with a 10-second timeout
+        - returns `build_oomd_reading` of their answers (`kernel.started`'s and `/status`'s `host.oomd`); a command that cannot
+          be run is an answer that cannot be read
+
+    Raises:
+        - nothing
+    """
+    def ask( command ):
+        """Ensures: ( exit code, standard output ), or None when the command could not be run."""
+        try:
+            done = run( command, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=10 )
+        except ( OSError, subprocess.TimeoutExpired ):
+            return None
+        return done.returncode, done.stdout or ""
+    return build_oomd_reading( ask( OOMD_ACTIVE_COMMAND ), ask( OOMD_PRESSURE_COMMAND ) )
+
+
 def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep=time.sleep ):
     """
     Prepare the engine account and run the initial meter poll at startup.
@@ -511,7 +534,7 @@ async def write_started( state, home, later_fields, preceding_records=() ):
 
 
 def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice, account_run=run_process, account_sleep=time.sleep,
-          prepare=None, **checks ):
+          prepare=None, read_oomd=read_host_oomd, **checks ):
     """
     The kernel's start.
 
@@ -520,9 +543,11 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
           stand-in, since the default runs `systemctl`); account_run and account_sleep are the meter's process and sleep
           (a test passes a fake `agy`, since the default runs the real one); prepare( state, home ) -> dict, when given, runs the registry, socket
           and reattach steps and returns the later fields of `kernel.started` (it raises ServiceRefused); serve( state, fields ) is called
-          with the state and the fields written, when given, and is the serving loop; `checks` go to `run_start_checks` (tests)
+          with the state and the fields written, when given, and is the serving loop; read_oomd() -> dict reads `host.oomd`
+          once (a test passes a stand-in, since the default runs `systemctl`); `checks` go to `run_start_checks` (tests)
 
     Ensures:
+        - `kernel.started` carries `slice_bound` and `oomd`, read once here, beside the later fields
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
           on disk has changed
         - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
@@ -543,7 +568,8 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     except ServiceRefused as refused:
         print( str( refused ), file=stderr )
         return EXIT_CONFIGURATION_REFUSED
-    fields  = asyncio.run( write_started( state, home, { "slice_bound": bind( state.runtime.host_config.budget_bytes ), **later }, records ) )
+    host    = { "slice_bound": bind( state.runtime.host_config.budget_bytes ), "oomd": read_oomd() }
+    fields  = asyncio.run( write_started( state, home, { **host, **later }, records ) )
     if serve is not None: serve( state, fields )
     return 0
 

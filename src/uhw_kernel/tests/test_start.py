@@ -195,8 +195,9 @@ def test_the_start_record_is_written_once_with_its_fields_and_nothing_else_is_wr
     with FakeLupin() as lupin:
         root   = build_start_root( tmp_path, lupin.url )
         served = []
+        oomd   = { "active": True, "user_service_pressure": "kill" }
         assert main( root[ "environment" ], root[ "home" ], serve=lambda state, fields: served.append( fields ), bind=lambda budget: True,
-                     **build_account_arguments(), **build_check_arguments() ) == 0
+                     read_oomd=lambda: oomd, **build_account_arguments(), **build_check_arguments() ) == 0
         log    = Path( root[ "home" ] ) / ".lupin/kernel/log"
         lines  = [ json.loads( line ) for path in sorted( log.glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
         started = [ line for line in lines if line[ "kind" ] == "kernel.started" ]
@@ -204,7 +205,8 @@ def test_the_start_record_is_written_once_with_its_fields_and_nothing_else_is_wr
         kinds = [ line[ "kind" ] for line in lines if line[ "kind" ] != "log.segment" ]
         assert kinds == [ "engine.meter" ] * 6 + [ "engine.login", "kernel.started" ]                  # the first meter read comes first
         data = started[ 0 ][ "data" ]
-        assert set( data ) == { "version", "host", "settings_sha256", "settings_block", "persona_account_privileged", "invariants", "slice_bound" }
+        assert set( data ) == { "version", "host", "settings_sha256", "settings_block", "persona_account_privileged", "invariants", "slice_bound", "oomd" }
+        assert data[ "oomd" ] == oomd                                                                 # read once at the start, beside slice_bound (plan row K1)
         assert "config_sha256" not in data and "owner_user_id_present" not in data
         assert data[ "settings_block" ] == "Lupin: Testing" and data[ "slice_bound" ] is True
         assert served == [ data ]
