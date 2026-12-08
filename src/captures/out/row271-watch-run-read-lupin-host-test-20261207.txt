@@ -1,0 +1,53 @@
+Row 271, the builder's run of the watch · lupin-host-test · 2026-12-07 18:47 US East Coast
+  this checkout e89ce41; its build last changed at ad8da53 [UHW] BUILD.md: Kernel-7 first wave, test VM green at 645f4e9
+  the build differs from 645f4e9 in: ['src/uhw_kernel/BUILD.md | 23 +++++++++++++++++++++++']
+
+1. The kept logs, counted line by line
+   d204feb: 43 lines, sha256 21d40530a0e1; collected 1576 items / 1543 deselected / 33 selected
+     result lines: {'PASSED': 31, 'SKIPPED': 1, 'XFAIL': 1, 'FAILED': 0, 'ERROR': 0, 'XPASS': 0}; no result line lacks an outcome: True
+     last line: 31 passed, 1 skipped, 1543 deselected, 1 xfailed in 416.23s (0:06:56); the lines counted agree with it: True
+     commit made 12:49:24; log last written 12:58:15; less the run's length, begun about 12:51:19: 115 s after the commit
+     the log names its commit nowhere but in its file name: True; it prints no reason for the skip or the expected failure: True
+   9b12a96: 43 lines, sha256 a1024a610823; collected 1586 items / 1553 deselected / 33 selected
+     result lines: {'PASSED': 31, 'SKIPPED': 1, 'XFAIL': 1, 'FAILED': 0, 'ERROR': 0, 'XPASS': 0}; no result line lacks an outcome: True
+     last line: 31 passed, 1 skipped, 1553 deselected, 1 xfailed in 416.82s (0:06:56); the lines counted agree with it: True
+     commit made 15:30:29; log last written 15:37:28; less the run's length, begun about 15:30:32: 3 s after the commit
+     the log names its commit nowhere but in its file name: True; it prints no reason for the skip or the expected failure: True
+   645f4e9: 43 lines, sha256 cdaa49ab8342; collected 1618 items / 1585 deselected / 33 selected
+     result lines: {'PASSED': 31, 'SKIPPED': 1, 'XFAIL': 1, 'FAILED': 0, 'ERROR': 0, 'XPASS': 0}; no result line lacks an outcome: True
+     last line: 31 passed, 1 skipped, 1585 deselected, 1 xfailed in 437.78s (0:07:17); the lines counted agree with it: True
+     commit made 17:47:55; log last written 17:57:30; less the run's length, begun about 17:50:12: 137 s after the commit
+     the log names its commit nowhere but in its file name: True; it prints no reason for the skip or the expected failure: True
+   d204feb to 9b12a96: the same 33 tests: True; outcomes that differ: none
+   9b12a96 to 645f4e9: the same 33 tests: True; outcomes that differ: none
+   9b12a96, kernel_3: PASSED test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_a
+   9b12a96, kernel_4: PASSED test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_perso
+   9b12a96, console_2: PASSED test_console_2_the_watch_during_a_real_turn_prints_the_user_envelope_a
+   9b12a96, log_6: PASSED test_log_6_the_kernel_side_every_kind_the_mapper_reads_for_a_turn_with
+   9b12a96, not passed: XFAIL test_inbox_9_the_owed_route_returns_a_kernel_personas_answered_question_with_its_created_a; SKIPPED test_voice_2_the_viewer_renders_the_transient_document_for_the_signed_in_client
+
+2. The count each log opens with, collected again from the commit (nothing is run)
+   d204feb: 1576 tests collected in 4.05s; marked for the test VM 34; of those not in the log: ['test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_with_it']
+   9b12a96: 1586 tests collected in 3.82s; marked for the test VM 34; of those not in the log: ['test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_with_it']
+   645f4e9: 1618 tests collected in 4.65s; marked for the test VM 34; of those not in the log: ['test_inbox_7_the_socket_drops_when_port_8000_restarts_and_connects_again_with_it']
+
+3. What the watch reads, at row 271's commit and in the build that stands
+   d204feb: holds ['watch.py', 'cli.py', 'lupin_root.py']; files naming read_zone, DEFAULT_BLOCK or DEFAULT_LAUNCH: ['src/uhw_kernel/cli.py:1', 'src/uhw_kernel/lupin_root.py:2', 'src/uhw_kernel/tests/test_cli.py:1', 'src/uhw_kernel/tests/test_watch.py:8', 'src/uhw_kernel/watch.py:4']
+     watch.py reads from the environment: ['LUPIN_KERNEL_SOCKET']; names a settings reader: True; render's signature: def render( block, colour, zone ):
+   9b12a96: holds ['watch.py', 'cli.py', 'lupin_root.py', 'watch_clock.py']; files naming read_zone, DEFAULT_BLOCK or DEFAULT_LAUNCH: ['src/uhw_kernel/BUILD.md:5', 'src/uhw_kernel/tests/test_watch.py:3']
+     watch.py reads from the environment: ['LUPIN_KERNEL_SOCKET']; names a settings reader: False; render's signature: def render( block, colour ):
+   HEAD: holds ['watch.py', 'cli.py', 'lupin_root.py']; files naming read_zone, DEFAULT_BLOCK or DEFAULT_LAUNCH: ['src/uhw_kernel/BUILD.md:7', 'src/uhw_kernel/tests/test_watch.py:3']
+     watch.py reads from the environment: ['LUPIN_KERNEL_SOCKET']; names a settings reader: False; render's signature: def render( block, colour ):
+   9b12a96 changed: src/uhw_kernel/tests/test_watch_testvm.py | 4 +---
+   9b12a96 to 645f4e9, the build's files that changed outside new tests: ['BUILD.md', 'cli.py', 'manager_advice.py', 'session.py', 'tests/fakes/scripted_engine.py', 'tests/lupin_clone.py', 'tests/signed_in_client.py', 'tests/test_cli.py', 'tests/test_kernel_testvm.py', '.../tests/test_log_roll_on_fake_engine.py', 'tests/test_lupin_clone.py', 'tests/test_older_manager_lines.py', 'tests/test_session.py', 'tests/test_stop_testvm.py', 'tests/test_voice_census.py', 'tests/test_watch.py', 'tests/test_watch_clock.py', 'tests/voice_census.py', 'watch.py', 'watch_clock.py']
+
+4. The persona logs the runs left in the kernel's folder on this host
+   9b12a96, 153027 to 153733 local: 2 segments of 2 personas named inside the run's window
+     how their lines' times end: {'-05:00': 28}
+   645f4e9, 175007 to 175735 local: 2 segments of 2 personas named inside the run's window
+     how their lines' times end: {'-05:00': 25}
+
+5. The watch that stands, run on one of those folders from a process with an empty environment
+   folder ~/.lupin/kernel/personas/3a495a48/log
+   variables in the environment, rows printed, rows with a clock, clocks that are a line's own: 1 19 17 17 15:32:31 │ session.spawned    argv=['systemd-run', '--user',
+   the unit tier's tests of the watch and the command line, on the build that stands: 49 passed in 6.43s

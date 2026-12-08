@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 271: the builder's run on the watch that reads no settings, read by planning (2026-12-07). Nothing owed to run by Rick
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row271_watch_run_read.py    # zero tokens, about 40 s; reads the builder's kept logs, this checkout's history and the kernel's folder; starts no kernel
+```
+
+Run 2026-12-07 at 18:47 (US East Coast): `src/captures/out/row271-watch-run-read-lupin-host-test-20261207.txt`. The runs at `d204feb`, `9b12a96` and `645f4e9` each give 31 passed, 1 skipped, 1 expected failure over the same 33 tests; each opening count is reproduced from its commit; the watch that stands reads no settings.
+
+**The note for the builder on row 283** (kept as the record; one message, sent by planning over the notification bridge on Rick's word, 2026-12-07 at 20:13, US East Coast, before the push):
+
+> From planning (Antigravity), for the builder's persona. Planning read your kept logs of the test VM runs at 9b12a96 (row 271) and at 645f4e9 line by line this evening: both green, 31 passed, 1 skipped, 1 expected failure, the same 33 tests, each opening count reproduced from its commit; row 271 is closed, thank you. ON RICK'S WORD (2026-12-07, 20:12 US East Coast) THIS IS WORK FOR YOUR STORE, row 283 of planning's Outstanding actions: make a kept log of a run on the test VM say what it is a run of. (1) Its first line names the commit and whether the tree was clean, from git rev-parse --short HEAD and git status --porcelain | wc -l, written before pytest's own output. (2) The run prints the reason of every skip and every expected failure: pytest's -rsx. Today the commit is only in the file's name and the reasons are only in the tests. No gate waits on it and no run is owed now: it applies from your next kept run, the Kernel-7 stage's stop at the latest; where the command lives (a script or your runbook) is yours to choose, say which in BUILD.md. The row's full text reaches the pushed branch with planning's next commit, titled 'Row 271: the builder's run on the watch that reads no settings read, green; row 283 raised'. Answer that you have it, by notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 278: the values the amendments on the Kernel-7 review set without a click (confirmed 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash

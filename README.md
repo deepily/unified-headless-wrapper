@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**25 of 136 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-07, night, after row 278: **the values the amendments on the Kernel-7 review set without a click are confirmed, eight for eight as recommended; the afternoon's record is pushed (`1299b24`).
+**25 of 137 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-07, night, after row 271: **What holds the builder now, by its persona's messages of 20:13 and 20:14 (US East Coast).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -154,7 +154,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
 - [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
 
-**Before Kernel-4, fourth to be built (1 of 27 left)**
+**Before Kernel-4, fourth to be built (0 of 27 left)**
 
 - [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
 - [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
@@ -182,9 +182,9 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 260** · a session, then Rick · no capacity check stands before a wake, where the row 239 narrative said it decides: say where it stands
 - [x] **Row 268** · a session, then Rick · rule how `lupin persona watch` learns the hour it shows: the builder's repair is green on the test VM and puts a settings block into the code as a default; the page is written
 - [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
-- [ ] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
+- [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
-**Before Kernel-7, fifth to be built (3 of 11 left)**
+**Before Kernel-7, fifth to be built (4 of 12 left)**
 
 - [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 - [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
@@ -197,6 +197,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 279** · Rick, then Lupin's implementer · set `kernel job memento verify enabled` to false in Lupin's settings until phase 8 (Rick, 2026-12-07)
 - [x] **Row 281** · a session, then the builder · send the builder the note on rows 277 and 276: the review's open items are ruled and the reviewed plan is corrected
 - [ ] **Row 282** · a session, then Rick if it is a choice · answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)
+- [ ] **Row 284** · a session, then Rick if it is a choice · answer the builder's eleven questions from waves 2 and 3 of the Kernel-7 stage; the first, the unit's PATH, holds its next step
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 

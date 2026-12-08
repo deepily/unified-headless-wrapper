@@ -1624,3 +1624,18 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The page; three short amendments (kernel lifecycle, log, control API); the note for the builder, which names its reader; row 282 for the builder's four questions from its first wave. Before the confirmations, on Rick's word, the afternoon's record was committed and pushed (`1299b24`) and its note sent.
 
 **Process.** The afternoon's session had closed with its commit message shown and no word given, and the builder had meanwhile built a first wave on what did not depend on it; the opening pull refused, which is how the unpushed record was found. The question went to Rick before the page was read, not after. Reading the build, and not only the amendment, found all three additions: a "confirm as written" row is still a grounding row.
+
+## 2026-12-07 · Row 271, the builder's run on the watch that reads no settings → read line by line, green; nothing ruled
+
+**Asked.** Rick opened a new chat at 18:44 (US East Coast) with the row's title: read the builder's run of the watch. The afternoon's ruling had the watch print the time each line carries and read no settings; until the run on that build was read, the green figures for Kernel-3 and Kernel-4 were of a repair whose design had been withdrawn.
+
+**Read.** This repository at `e89ce41`, clean; lupin's checkout at `c55da768634`. The builder's entry of 15:45 and three kept logs, every line: the run row 269 had read (`d204feb`), row 271's run (`9b12a96`), and the run on the build as it stands after the first wave of the Kernel-7 stage (`645f4e9`). The watch, the command line and the Kernel-3 test at row 271's commit and as they stand.
+
+**Found.** Each log holds 33 result lines, 31 passed, 1 skipped, 1 expected failure, no failure, and its last line agrees with the lines counted. The three runs name the same tests with the same outcomes. The count each log opens with is reproduced by collecting the tests again from the commit, and the one test of the test VM that is absent is the restart test, as the row asked. The commit of row 271's run changed one test file, and the run began 3 seconds after it. The names the ruling removed are gone, the watch names no settings reader, and from a process with an empty environment it printed 17 clocks from a folder that run left, each one a line's own. Two limits: a log names its commit only in its file name, and it prints no reason for the skip or the expected failure; both reasons were read from the tests.
+
+**Ruled.** Nothing: the row asked for a reading, and the reading found no choice to put.
+
+**Written.** A zero-token script and its output; the RUNBOOK's top block; row 271 struck; row 283, which asks that a kept log name its commit and print its reasons.
+
+**Process.** The reading was done by script rather than by eye alone, so the next reading of a run is one command. Nothing was rerun on the test VM: the builder's logs are the evidence, and what planning added is the cross-check of each log against its commit, against the other two runs and against the kernel's folder. After the close Rick had the row for the logs sent to the builder over the bridge; it was built within the minute, and her answer named what her next wave waits on: five small answers, not the row planning had placed first. Rick accepted that order at 20:25, and the builder's eleven new questions became a row.
+
