@@ -182,7 +182,7 @@ class FakeKillCounter:
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=() ):
         """
         Initialize a test harness with a PersonaHost, services, and application.
 
@@ -209,6 +209,9 @@ class Kit:
         self.trees         = []
         self.tree_status   = tree_status
         self.launches      = 0
+        self.living_scopes = set( living_scopes )      # the service manager's scopes, as the two commands of row 264 find them
+        self.next_name_taken = False                   # true: the next `kill` finds a scope of whatever name it is given, once
+        self.scope_calls   = []
         self.engine_environment = engine_environment or {}
         self.registry      = Registry( tmp_path / "kernel" / "registry.json" )
         self.store         = DescriptorStore( {}, sender=lambda text, descriptors: self.sent.append( text ) )
@@ -222,7 +225,7 @@ class Kit:
         ( tmp_path / "manifests" ).mkdir( exist_ok=True )          # a second Kit on the same folder is the kernel started again
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), lambda card, **context: self.cards.append( card ), zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
-                                          use_scope=use_scope, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
+                                          use_scope=use_scope, run_scope_command=self.run_scope_command, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
                                           read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
@@ -280,6 +283,27 @@ class Kit:
         if self.tree_status == "refused": return { "path": None, "status": "refused", "reason": "path exists and is no tree", "setup": [] }
         path.mkdir( parents=True, exist_ok=True )
         return { "path": str( path ), "status": "created", "base_commit": "a" * 40, "setup": [] }
+
+    def run_scope_command( self, argv, seconds ):
+        """
+        Answer one service manager command as systemd 249 was measured to.
+
+        No real `systemctl` runs.
+
+        Ensures:
+            - the call is recorded with whether the persona's session had a process yet
+            - `kill` of a living scope, or of any name once while `next_name_taken`, returns 0 and ends it; else 1
+            - `stop` returns 5, "not loaded"
+        """
+        session = self.host.sessions.get( argv[ -1 ].removeprefix( "lupin-persona-" ).removesuffix( ".scope" ) )
+        self.scope_calls.append( ( tuple( argv ), session is not None and session.process is not None ) )
+        if argv[ 2 ] != "kill": return 5
+        if self.next_name_taken:
+            self.next_name_taken = False
+            return 0
+        if argv[ -1 ] not in self.living_scopes: return 1
+        self.living_scopes.discard( argv[ -1 ] )
+        return 0
 
     def build_launch( self, manifest, row, context ):
         """

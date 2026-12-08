@@ -29,6 +29,7 @@ from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, D
                                    settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
 from uhw_kernel.registry import Registry, RegistryError
+from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, end_scopes_at_start, run_scope_command
 from uhw_kernel.session_log import SessionLog
 
 SOCKET_NAME        = "kernel.sock"
@@ -333,6 +334,29 @@ def settle_rows_in_passage( registry, inherited, now, alive=is_process_alive, ki
     return settled
 
 
+def end_scopes_not_taken_back( registry, plan, makes_scopes, run ):
+    """
+    End the memory scope of every row this start does not take back (row 264).
+
+    Called after the reattach plan is applied and before any engine is adopted or woken.
+
+    Requires:
+        - plan is what `apply_start_plan` returned; run( argv, seconds ) is `scope_ending.run_scope_command` or a stand-in
+
+    Ensures:
+        - the rows are the settled ones and those the plan marked `resume_pending`, in the registry's order
+        - a settled row's `state_found` is its state before the settling; any other row's is its state now
+        - returns one `session.scope_ended` payload for each scope found and ended; on a host that makes no scopes, runs nothing
+
+    Raises:
+        - nothing
+    """
+    rows   = registry.list_rows()
+    before = { record[ "persona_id" ]: record[ "found" ] for record in plan[ "settled" ] }
+    states = { row.persona_id: before.get( row.persona_id, row.state ) for row in rows }
+    return end_scopes_at_start( [ row.persona_id for row in rows ], list( before ), plan[ "resume_pending" ], states, makes_scopes, run )
+
+
 def apply_start_plan( registry, store, alive=is_process_alive, kill=kill_engine, now=None ):
     """
     Read the descriptor store, settle the rows in passage, then apply the reattach plan.
@@ -483,7 +507,7 @@ async def ping_watchdog( store, stop ):
         with contextlib.suppress( asyncio.TimeoutError ): await asyncio.wait_for( stop.wait(), timeout=microseconds / 2_000_000 )
 
 
-async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None ):
+async def serve_kernel( state, fields, context, home, notify_ready=None, host=None, *, sender_timeout_seconds=None, run_scope_command=run_scope_command ):
     """
     Serve the kernel control API until a stop signal or server failure.
 
@@ -503,6 +527,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
+        - Before the control API serves and before any engine is adopted, `end_scopes_not_taken_back` runs, off the loop, with
+          `run_scope_command`; one `session.scope_ended` is logged for each scope it ended (row 264).
         - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
         - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
@@ -520,6 +546,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     state.card_poster.begin_serving( write, sender_timeout_seconds )
     host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
                              sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
+    for record in await asyncio.to_thread( end_scopes_not_taken_back, context.registry, context.plan, host.use_scope, run_scope_command ):
+        write( SCOPE_ENDED_KIND, record )                   # after the plan, before the API serves: no adopt and no wake can come first
     loop       = asyncio.get_running_loop()
     jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop,
                                  actions=build_kernel_job_actions( home, state.values, host ) )

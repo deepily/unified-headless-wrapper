@@ -30,6 +30,7 @@ CATALOGUE = frozenset( {
     "session.spawned", "session.state", "session.interrupt", "session.interrupt_exit", "session.respawn",
     "session.resume_mismatch", "session.exited", "session.stopped", "session.reattached", "session.resumed",
     "session.crashed", "session.crash_looping", "session.oom_killed", "session.resume_deferred",
+    "session.scope_ended",                                                   # row 264: a scope no row takes back is ended
     "session.model_changed", "session.model_reported", "session.launch_refused", "session.launch_silent",
     "kernel.started", "kernel.stopping", "kernel.stopped", "kernel.upgraded", "kernel.settings_changed",
     "job.started", "job.finished", "job.skipped",
