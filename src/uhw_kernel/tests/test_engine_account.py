@@ -19,7 +19,8 @@ def build_policy( **changes ):
     Raises:
         - nothing
     """
-    values = { "spawn_floor": 0.15, "reserve": 0.25, "reserved_roles": ( "chief_of_staff", "manager" ), "reserve_mode": "observe" }
+    values = { "spawn_floor": 0.15, "reserve": 0.25, "reserved_roles": ( "chief_of_staff", "manager" ), "reserve_mode": "observe",
+               "sample_max_age": 900.0 }                    # the value of `kernel engine meter max age seconds`; no default in code (row 201 item 4)
     return QuotaPolicy( **{ **values, **changes } )
 
 # The meter on the test VM, AGY 1.5.15, read 2026-11-23: the reply as printed, less each bucket's `description`,
@@ -555,7 +556,7 @@ class AdmissionReadsEveryClockAgainstOneFloor( unittest.TestCase ):
         Ensures:
             - build_policy() sets spawn_floor to 0.15, reserve to 0.25, and sample_max_age to 900.0.
             - Retired five-hour and weekly attribute names are absent from the policy.
-            - Calling QuotaPolicy() without arguments raises TypeError.
+            - Calling QuotaPolicy() without arguments, or without `sample_max_age`, raises TypeError.
 
         Raises:
             - AssertionError when any policy field or constructor check fails.
@@ -565,7 +566,9 @@ class AdmissionReadsEveryClockAgainstOneFloor( unittest.TestCase ):
         for retired in ( "spawn_floor_five_hour", "spawn_floor_weekly", "reserve_five_hour" ):
             self.assertFalse( hasattr( policy, retired ), retired )
         with self.assertRaises( TypeError ):
-            QuotaPolicy()                                           # the four settings are required: no default in code
+            QuotaPolicy()                                           # the five settings are required: no default in code
+        with self.assertRaises( TypeError ):                        # the meter's age is a setting too (row 201 item 4)
+            QuotaPolicy( spawn_floor=0.15, reserve=0.25, reserved_roles=(), reserve_mode="observe" )
 
 class TheWordsAPersonReads( unittest.TestCase ):
 

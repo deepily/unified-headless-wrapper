@@ -292,13 +292,13 @@ class QuotaPolicy:
     """
     Quota thresholds and reserve rules built from `QuotaSettings`.
 
-    The four required fields match `QuotaSettings` in `config/quota_settings.py`, with no second copy in code. `sample_max_age` is populated from `AccountTimings.meter_max_age_seconds`, and its default stands.
+    The four required fields match `QuotaSettings` in `config/quota_settings.py`, with no second copy in code. `sample_max_age` is given `AccountTimings.meter_max_age_seconds` and has no default (row 201 item 4).
     """
     spawn_floor    : float
     reserve        : float
     reserved_roles : tuple
     reserve_mode   : str                                   # "enforce" | "observe" | "off"
-    sample_max_age : float = 900.0
+    sample_max_age : float
 
 def check_admission( account, policy, model_id, now, is_wake=False ):
     """

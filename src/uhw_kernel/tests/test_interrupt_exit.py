@@ -14,17 +14,21 @@ class TheBound( unittest.TestCase ):
 
     Covers step decisions before and at the timeout, record fields and clock checks, crash accounting, and limit parsing.
     """
-    def test_default_is_thirty( self ):
+    def test_the_limit_has_no_default_in_code( self ):
         """
-        Verify that `INTERRUPT_EXIT_SECONDS` defaults to 30.
+        Verify that the limit is the setting's alone (row 201 item 4): no constant, no default argument.
 
         Ensures:
-            - `INTERRUPT_EXIT_SECONDS` equals 30.
+            - the module holds no `INTERRUPT_EXIT_SECONDS`.
+            - `decide_interrupting_step` called without `limit` raises TypeError.
 
         Raises:
-            - AssertionError when `INTERRUPT_EXIT_SECONDS` does not equal 30.
+            - AssertionError when the constant or the default is back.
         """
-        self.assertEqual( INTERRUPT_EXIT_SECONDS, 30 )
+        import uhw_kernel.interrupt_exit as module
+        self.assertFalse( hasattr( module, "INTERRUPT_EXIT_SECONDS" ) )
+        with self.assertRaises( TypeError ):
+            decide_interrupting_step( 6.0, exited=False )
 
     def test_waits_inside_the_limit( self ):
         """
@@ -36,8 +40,8 @@ class TheBound( unittest.TestCase ):
         Raises:
             - AssertionError when either assertion fails.
         """
-        self.assertEqual( decide_interrupting_step( 6.0, exited=False ), WAIT )
-        self.assertEqual( decide_interrupting_step( 29.9, exited=False ), WAIT )
+        self.assertEqual( decide_interrupting_step( 6.0, exited=False, limit=30 ), WAIT )
+        self.assertEqual( decide_interrupting_step( 29.9, exited=False, limit=30 ), WAIT )
 
     def test_exit_respawns_whenever_it_comes( self ):
         """
@@ -49,20 +53,20 @@ class TheBound( unittest.TestCase ):
         Raises:
             - AssertionError when either assertion fails.
         """
-        self.assertEqual( decide_interrupting_step( 0.1, exited=True ), RESPAWN )
-        self.assertEqual( decide_interrupting_step( 45.0, exited=True ), RESPAWN )
+        self.assertEqual( decide_interrupting_step( 0.1, exited=True, limit=30 ), RESPAWN )
+        self.assertEqual( decide_interrupting_step( 45.0, exited=True, limit=30 ), RESPAWN )
 
     def test_kills_at_the_limit( self ):
         """
         Verify that reaching the time limit without exiting triggers a kill and respawn.
 
         Ensures:
-            - Default and custom limits both select killing and respawning when the process has not exited.
+            - The setting's usual 30 and a custom limit both select killing and respawning when the process has not exited.
 
         Raises:
             - AssertionError when the returned step does not match the expected kill-then-respawn action.
         """
-        self.assertEqual( decide_interrupting_step( 30.0, exited=False ), KILL_THEN_RESPAWN )
+        self.assertEqual( decide_interrupting_step( 30.0, exited=False, limit=30 ), KILL_THEN_RESPAWN )
         self.assertEqual( decide_interrupting_step( 2.0, exited=False, limit=2 ), KILL_THEN_RESPAWN )
 
     def test_never_waits_forever( self ):
@@ -75,7 +79,7 @@ class TheBound( unittest.TestCase ):
         Raises:
             - AssertionError when any tested duration produces a wait step.
         """
-        self.assertTrue( all( decide_interrupting_step( t, False ) != WAIT for t in ( 30, 31, 600, 86400 ) ) )
+        self.assertTrue( all( decide_interrupting_step( t, False, 30 ) != WAIT for t in ( 30, 31, 600, 86400 ) ) )
 
     def test_record_carries_seconds_and_whether_forced( self ):
         """

@@ -2,14 +2,13 @@
 Bound on an interrupted engine's exit and the protocol-interrupt probe.
 
 Dependency-free. After an interrupt signal, an engine has `kernel interrupt exit seconds`
-(30) to exit. Past that limit, the kernel kills its process group and restarts it on the
+to exit; the value stands in lupin's settings only. Past that limit, the kernel kills its process group and restarts it on the
 same conversation. Either way, one `session.interrupt_exit` record carries the seconds
 from signal to exit. On each new engine version, a probe sends one protocol-interrupt
 message with no turn in flight and classifies the answer. A changed answer emits one
 notice. The adapter's interrupt route never changes because of it.
 """
 
-INTERRUPT_EXIT_SECONDS = 30                     # kernel interrupt exit seconds
 LIMIT_FLOOR, LIMIT_CEILING = 5, 180             # refused outside: under 5 kills a healthy exit, 180 is the stop's drain
 
 WAIT, RESPAWN, KILL_THEN_RESPAWN = "wait", "respawn", "kill_then_respawn"
@@ -27,8 +26,8 @@ def validate_limit( value ):
     return seconds
 
 
-def decide_interrupting_step( seconds_since_signal, exited, limit = INTERRUPT_EXIT_SECONDS ):
-    """What the session task does on each tick while a persona is `interrupting`."""
+def decide_interrupting_step( seconds_since_signal, exited, limit ):
+    """What the session task does on each tick while a persona is `interrupting`; `limit` is `kernel interrupt exit seconds`, which has no default in code (row 201 item 4)."""
     if exited:
         return RESPAWN
     if seconds_since_signal >= limit:
