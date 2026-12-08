@@ -2,6 +2,49 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-07 21:40 · Kernel-7, wave 4: G1, G2, G5, H1 to H3, J3, K1, rows 197, 201, 214, 225 and 284 (no gate named)
+
+Planning's ruling of the rows gate (`5e17f74`, Rick 20:50) opened this wave. Five builder seats in detached trees; each merge run by María from a clean copy of the merged tree before the commit.
+
+| Step | Built | Commit |
+|---|---|---|
+| G1, row 214 item 1, row 284 item 1 | the unit names its search path (`Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`); the installer warns in one line when no known engine is on it and still installs; an engine taken back at the start gets its kill watch, the told count seeded from the file (0 when unreadable); Lifecycle-2 drops its own path line and its strict expected failure | `6a8d5f0`, `463b6b7`, `badc8cc` |
+| G2 | one sequencer, the session's: every live session stopped at once inside one bound; `StopSequence` and `build_stop_sequence` withdrawn with their tests; the stop's budget checked at the start | `9674979` |
+| G5 | the kernel answers as `stopping` through the drain; the interrupt joins `ANSWERS_WHILE_STOPPING`; a spawn and a message 503 `kernel_stopping`; the server, its socket file and the cards' bounded wait after the last engine; Contract-2's live half on a plain-process kernel with the fake Lupin, in the unit tier | `5123c91` |
+| H1 | `session.crashed.signal` from a negative exit code; the crash block rebuilt from the row at the wake after a kernel restart. `session.resumed { crash }` comes with G3 | `9c10377` |
+| H2 | the crash guard connected; the held launch keyed by cause; a re-spin or a dismissal clears the flag | `4e0b94d` |
+| H3 | `alert looping` when the guard fires, `notified` from `advise_manager`; no `crashed` line for the crash that fires it | `2564adc` |
+| J3 | Inbox-7's guarded restart asserts `socket.caught_up` or `socket.catch_up_failed` with its fields, the engine live across the restart | `a2f82be`, `55dc68f` |
+| K1 | `/status` after a restart: `Scheduler.describe_jobs( now )`, the sockets' count, `host.oomd` read at the start and carried by `kernel.started`, the five later `host.memory` fields present and null, `start.crash_looping` and `start.schema_migrated_from`; `tests/contract_7_status.py` for Contract-7's live half | `219309d`, `048ee43` |
+| Row 197 | every kind of `CATALOGUE` in exactly one of `LEVELS` (102), `SILENT` (5) and `MAPPED_BY_CONTENT` (2); the seven kinds read from their data; the completeness test; Console-1's clause | `0c18028`, `bba35c6` |
+| Row 201 item 4 | `INTERRUPT_EXIT_SECONDS` and the default of `QuotaPolicy.sample_max_age` removed; both read the setting | `adbe81a` |
+| Row 225 item 3 | Voice-4's clause: an interrupted result writes neither voice record and posts nothing | `cf35bdd` |
+
+**Tests.** Unit tier on the merged tree at `0d784ef`: **1837 passed**, 39 deselected (1724 at `5e17f74`). **Test VM: Lifecycle-2 at `badc8cc`, under the unit as the installer renders it: 1 passed** in 220 s, no expected-failure mark (log `.claude/worktrees/k7-g1/io/tmp/maria-testvm-regression-badc8cc.log`, first line `Test VM run of commit badc8cc, tree clean`). Written and not yet run, all for the stop's test VM run: J3 (it restarts port 8000), Lifecycle-3's drained run, Lifecycle-4, Contract-7's live half.
+
+**Renamed or reshaped.**
+
+| Old | New |
+|---|---|
+| `Session.allow_launch()` | `Session.allow_launch( cause )`; `Session.launch_blocked` is a set of causes |
+| `render_unit_lines( text, home=None, path=None )` | `render_unit_lines( text, home=None )` |
+| `install_unit( environment, home=None, path=None )` | `install_unit( environment, home=None )`; `build_engine_path` removed |
+| the reference module's `get_level( levels, kind, data )` | `get_level( kind, data, levels=LEVELS )`; `COPIED_LEVELS`, `RULED_LEVELS` and `NEW_LEVELS` merged into `LEVELS`; `FORBIDDEN_CODES` and `FAULT_CODES` worked out from `control_api.CATALOGUE` |
+| `decide_interrupting_step( …, limit=INTERRUPT_EXIT_SECONDS )` | `limit` required |
+
+New: `get_seeded_kill_count`, `KillCount( told=0 )`, `PersonaHost.begin_adopted_kill_watch`, the installer's `read_unit_path_folders`, `find_engines_on_unit_path`, `build_install_warning`; `CRASH_LOOPING`, `SessionCollaborators.record_crash`, `Session.requeue_crash_block`, `PersonaHost.record_crash`, `clear_crash_loop`, `get_crash_guard`; `Scheduler.describe_jobs`, `PersonaSockets.count_sockets`, `capacity.build_oomd_reading`, `__main__.read_host_oomd`, `LATER_MEMORY_FIELDS`; `find_unplaced_kinds`, `find_kinds_placed_twice`, `find_stray_kinds` and the seven `get_level_of_*` functions; `CUT_SHORT_ERROR`.
+
+### Owed to planning
+1. **`/status`'s `fleet`.** The plan's K1 and its Contract-7 stop row say `fleet` is null; the code builds it as the control API spec's Section 10.2 shows it (`by_state`, `running`, `size_cap`, `skeleton_crew`). Kept as built; Contract-7's live check asserts it present. Confirm.
+2. **`log.segment` at `info`** (row 197) prints one line per segment in `lupin persona watch … everything`; the Section 6.2 fixture went from 7 rows to 8. Confirm `info`, or move it to `SILENT`.
+3. **Lifecycle-3's cut run is not written.** Ruling 9's "a fake engine's held turn under the real unit" has no way in: the kernel under the unit runs the bare `agy` from the unit's path and calls the engine for sign-in and the meter at its start. How should the fake engine reach the unit?
+4. **`CUT_SHORT_ERROR`** is the builder's own sentence: "not posted before the kernel stopped: the stop's wait for its cards ran out".
+5. **S2-G2, "a frame during the drain starts no session"** is proved by order only: the sockets close before the drain begins.
+6. **H, four details set without a ruling.** `interrupted_block` keeps `{ text, reason }`; the turn that delivers the crash block clears it; a re-spin carries the messages a crash loop held into the new session as its first turn; Lifecycle-4 asserts no `advice.undelivered` in place of a card count (no reader of Lupin's cards, G-K4).
+7. **`describe_jobs( now )`:** `now` gives only the zone the times are written in.
+
+**Rows finished:** `cd4eb5ec` (G1), `5f5c2508` (G2), `0df55fcc` (G5), `b3adddc4` (H2), `be8acff7` (H3), `5b83cf09` (rows 197, 201 item 4, 225 item 3); planning's row 285 items 2, 3 and 5. **Still open:** H1 (`495896da`, its `session.resumed` with G3), J3 (`1b0c4043`, its run), K1 (`4bca1ef8`, Contract-7 live). **Next:** G3, G7, row 288 (row 264's ruling), then the stop's test VM run. **Gates.** None.
+
 ## 2026-12-07 20:15 · Row 283: a kept test VM log says what it is a run of (no gate named)
 
 The command lives in a script, `src/uhw_kernel/run-testvm-regression.sh`; every kept test VM run from now on goes through it. The log's first line, written before pytest's output, reads `Test VM run of commit <short sha>, tree clean` (or `tree dirty, N changed paths`, from `git status --porcelain | wc -l`) and the start time. pytest runs with `-rsx`, so every skip and expected failure prints its reason. The log keeps its old name, `io/tmp/maria-testvm-regression-<sha>.log`. The reconnect test stays out, as in every run so far, unless `--with-reconnect` is given; other arguments go to pytest unchanged.
