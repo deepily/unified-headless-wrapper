@@ -1,0 +1,79 @@
+Row 287: what the seven details rest on. lupin-host-test, 2026-12-07 21:57 EST, systemd 249 (249.11-0ubuntu3.23)
+this repository at e135f54; zero tokens
+
+A. the first command's exit status
+   a living scope:                                   0
+   then the second command:                          5
+   a name with no scope:                             1
+   then the second command:                          5
+   the service manager out of reach (no runtime folder in the environment): 1; it said: Failed to connect to bus: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)
+   from inside a service of the same manager (as the kernel under its unit):
+      XDG_RUNTIME_DIR set: yes
+      a living scope:        0
+      then the second:       5
+      a name with no scope:  1
+
+B. a scope whose process the memory cap killed
+   launched as the kernel launches (--collect), cap 30M, the process fills 300M: the launch's exit status 137 (137 is the kill signal)
+   the scope afterwards: Result=success LoadState=not-found ActiveState=inactive 
+   the first command on it:  1
+   the second command on it: 5
+   a launch under the same name: exit status 0
+   the same without --collect; the scope afterwards: Result=success LoadState=not-found ActiveState=inactive 
+   the first command on it:  1
+   the second command on it: 5
+   a launch under the same name: exit status 0; it said: 
+
+C. the cost of the two commands on a name with no scope, 20 times
+   both commands: mean 0.011 s, slowest 0.014 s
+
+D. the numbers a start is bounded by
+   the account's service manager: DefaultTimeoutStartUSec=1min 30s
+   the unit's template, its lines on time and restarts:
+      6:Type=notify
+      14:Restart=on-failure
+      15:RestartSec=5
+      16:RestartPreventExitStatus=78
+      17:StartLimitIntervalSec=300
+      18:StartLimitBurst=5
+      21:RestartKillSignal=SIGUSR1
+      22:TimeoutStopSec=230
+   lupin's settings:
+      2995:kernel fleet size cap                                           = 14
+      2996:kernel fleet size cap maximum                                   = 18
+   /home/admin_rickruiz_altostrat_com/.lupin/kernel/registry.json: 41 rows, by state {'closed': 40, 'dismissing': 1}
+   worst case added to a start, every command running its 5 seconds: 14 rows x 2 x 5 s = 140 s; 18 rows = 180 s
+
+E. the build as it stands (src/uhw_kernel at this repository's commit)
+   an identifier is minted:
+      registry.py:385:            candidate = secrets.token_hex( 4 )
+      registry.py:386:            if candidate not in self.rows: return candidate
+      two given rows of two kernels collide with chance 1 in 4,294,967,296
+   every caller of the session's launch, and where the engine's command is run:
+      session.py:380:        return await self.launch( "start" )
+      session.py:405:        self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=
+      session.py:531:        outcome = await self.launch( "message" )
+      session.py:1152:        outcome = await self.launch( "respawn" )
+   who calls those callers:
+      session.py:517:            await self.start_for_queue()
+      session.py:563:                await self.start_for_queue()
+      session.py:1133:            await self.respawn()
+      persona_host.py:533:            if await session.start() == STARTED:
+      persona_host.py:1523:                await session.start()
+   the wake locks taken in the persona host:
+      persona_host.py:503:    async def provision( self, row, request ):
+      persona_host.py:1130:    async def deliver( self, row, message, via="live" ):
+      persona_host.py:1147:        async with self.get_wake_lock( row.persona_id ):                                   # one wake, one launch, 
+      persona_host.py:1485:            async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engi
+      persona_host.py:1493:    async def begin_respin( self, row, trigger ):
+      persona_host.py:1510:            async with self.get_wake_lock( row.persona_id ):                            # no message builds a secon
+   the kinds the persona host writes to the kernel's log, with their count of places:
+            1 advice.undelivered
+            1 api.refused
+            1 api.version_refused
+            1 fleet.reassigned
+            3 session.resume_deferred
+   kinds of the writer's closed list, by first word:
+      advice 1, api 2, ask 4, engine 11, fleet 3, gate 8, host 2, inbox 8, job 3, kernel 5, log 3, mandates 1, memento 2, memory 2, persona 1, pressure 2, provision 1, registry 2, respin 3, session 20, socket 5, turn_end 9, upgrade 1, vetting 2, voice 3, watch 5
+   the amendment in the build (files naming scope_ended or free_scope): 0
+   the builder's clone lists no tree named for row 288
