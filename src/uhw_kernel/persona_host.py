@@ -49,6 +49,7 @@ from uhw_kernel.notifications import build_reply_poster
 from uhw_kernel.persona_name import get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
+from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
 from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.socket_admission import holds_socket
@@ -298,7 +299,7 @@ class PersonaHost:
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
-                  *, sender_timeout_seconds=None, socket_stand_ins=None ):
+                  *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command ):
         """
         Initialize the persona host with runtime state, callbacks, and optional overrides.
 
@@ -315,6 +316,7 @@ class PersonaHost:
             - sender_timeout_seconds sets the shared sender time limit, or None to disable reply posting.
             - When sender_timeout_seconds is set, state holds `connection.url`, `key`, and `owner_address` for persona sockets.
             - socket_stand_ins maps test stand-ins for socket operations: `send`, `sleep`, `clock`, and `connect`.
+            - run_scope_command( argv, seconds ) runs one service manager command before a launch under a scope (row 264).
 
         Ensures:
             - Session, manifest, log, task, wake-lock, and cgroup tracking collections are initialized empty.
@@ -338,6 +340,7 @@ class PersonaHost:
         self.find_main_checkout  = find_main_checkout if find_main_checkout is not None else ( lambda project: Path( state.root ) )
         self.manifest_directory  = manifest_directory if manifest_directory is not None else os.path.join( home, ".lupin", "manifests" )
         self.use_scope           = shutil.which( "systemd-run" ) is not None if use_scope is None else use_scope
+        self.run_scope_command   = run_scope_command
         self.zone                = zone
         self.session_settings    = session_settings
         self.timing              = dict( tick_seconds=tick_seconds, stop_term_seconds=stop_term_seconds, stop_kill_seconds=stop_kill_seconds )
@@ -584,7 +587,8 @@ class PersonaHost:
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
-            record_crash=lambda now: self.record_crash( row.persona_id, now ) )
+            record_crash=lambda now: self.record_crash( row.persona_id, now ),
+            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version )
@@ -1274,6 +1278,25 @@ class PersonaHost:
             - nothing
         """
         return self.sockets is not None and self.sockets.resume_catch_up( persona_id )
+
+    async def free_scope_before_launch_of( self, persona_id ):
+        """
+        Free the persona's scope name immediately before its engine is launched (row 264).
+
+        Called by the session's launch on every path: a new persona, a wake, a re-spin, a crash's relaunch.
+
+        Ensures:
+            - on a host that makes no scopes, runs nothing
+            - else runs the two commands off the loop; when a scope of the name was found and ended, writes one
+              `session.scope_ended { found_at: launch }` to the kernel's log, `state_found` the row's state as the launch finds it
+
+        Raises:
+            - nothing
+        """
+        if not self.use_scope: return
+        row    = self.registry.get_row( persona_id )
+        record = await asyncio.to_thread( free_scope_before_launch, persona_id, row.state, True, self.run_scope_command )
+        if record is not None: self.write_kernel_record( SCOPE_ENDED_KIND, record )
 
     def count_sockets( self ):
         """

@@ -141,6 +141,7 @@ class SessionCollaborators:
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
+    - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     """
     log                      : object
     clock                    : object
@@ -159,6 +160,7 @@ class SessionCollaborators:
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
+    free_scope               : object = None
 
 
 def compute_occupancy( usage ):
@@ -387,6 +389,7 @@ class Session:
             - No process is running and launch is not blocked.
 
         Ensures:
+            - The persona's scope name is freed first, through `collab.free_scope`, when one is given.
             - The process runs in its own process group and `session.spawned` is recorded.
             - Launch outcome is decided once by `launch_outcome.decide_launch_outcome`.
             - A started launch leaves the state idle, or closed on a resume mismatch.
@@ -402,6 +405,7 @@ class Session:
         adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
         environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
+        if self.collab.free_scope is not None: await self.collab.free_scope()       # immediately before `systemd-run` (row 264, ruling 4)
         self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )

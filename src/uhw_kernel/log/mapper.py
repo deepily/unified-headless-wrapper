@@ -264,6 +264,8 @@ LEVELS = {
     "turn_end.poke_suppressed" : INFO,
     "turn_end.release"         : INFO,
     "turn_end.looked_in"       : INFO,
+    # row 264: a scope no row takes back is ended; no card
+    "session.scope_ended"      : NOTICE,
 }
 
 SILENT            = frozenset( { "engine.meter", "gate.allow", "registry.written", "memory.sample", "host.memory" } )   # never shown

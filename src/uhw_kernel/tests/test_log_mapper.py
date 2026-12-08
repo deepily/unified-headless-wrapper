@@ -80,7 +80,7 @@ def test_every_kind_of_the_writer_stands_in_exactly_one_place():
     assert mapper.find_unplaced_kinds( CATALOGUE ) == []
     assert mapper.find_kinds_placed_twice() == []
     assert mapper.find_stray_kinds( CATALOGUE ) == []
-    assert ( len( CATALOGUE ), len( mapper.LEVELS ), len( mapper.SILENT ), len( mapper.MAPPED_BY_CONTENT ) ) == ( 109, 102, 5, 2 )
+    assert ( len( CATALOGUE ), len( mapper.LEVELS ), len( mapper.SILENT ), len( mapper.MAPPED_BY_CONTENT ) ) == ( 110, 103, 5, 2 )      # row 264 adds `session.scope_ended`
 
 
 def test_the_completeness_check_fails_on_each_of_its_three_faults():
