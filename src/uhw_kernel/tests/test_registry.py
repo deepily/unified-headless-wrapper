@@ -9,7 +9,7 @@ import pytest
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import ConfigurationError
-from uhw_kernel.registry import ( ROW_FIELDS, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
+from uhw_kernel.registry import ( ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
 
 
 @dataclass
@@ -577,10 +577,10 @@ def test_a_newer_schema_a_missing_migration_and_a_foreign_file_refuse_the_start(
     path.write_text( json.dumps( { "schema_version": 3, "rows": [] } ) )
     with pytest.raises( RegistryError, match="newer" ): Registry( path, schema_version=2 ).load()
     path.write_text( json.dumps( { "schema_version": 1, "rows": [] } ) )
-    with pytest.raises( RegistryError, match="no migration" ): Registry( path, schema_version=2 ).load()
+    with pytest.raises( RegistryError, match="no migration" ): Registry( path, schema_version=2, migrations={} ).load()
     path.write_text( "not json" )
     with pytest.raises( RegistryError, match="not a registry" ): Registry( path ).load()
-    path.write_text( json.dumps( { "schema_version": 1, "rows": [ { **asdict_row( "a1b2c3d4" ), "surprise": 1 } ] } ) )
+    path.write_text( json.dumps( { "schema_version": SCHEMA_VERSION, "rows": [ { **asdict_row( "a1b2c3d4" ), "surprise": 1 } ] } ) )
     with pytest.raises( RegistryError, match="surprise" ): Registry( path ).load()
 
 
@@ -672,7 +672,7 @@ def test_a_row_a_migration_left_without_a_required_field_is_a_registry_error( tm
         - nothing
     """
     path = tmp_path / "registry.json"
-    path.write_text( json.dumps( { "schema_version": 1, "rows": [ { "persona_id": "a1b2c3d4" } ] } ) )
+    path.write_text( json.dumps( { "schema_version": SCHEMA_VERSION, "rows": [ { "persona_id": "a1b2c3d4" } ] } ) )
     with pytest.raises( RegistryError, match="cannot be read" ): Registry( path ).load()
 
 
@@ -692,3 +692,25 @@ def test_the_lapsed_sign_in_refusal_has_its_own_sentence_and_the_quota_one_names
     assert message == "The engine's sign-in has lapsed, so nothing is admitted until a person signs in again." and detail[ "check" ] == "engine_login"
     message, _ = classify_refusal( { "check": "engine_quota", "pool": "third_party", "reason": "low" }, census )
     assert message == "The third_party allowance is low, so the spawn is refused."
+
+
+def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept( tmp_path ):
+    """
+    Verify the kernel's own migration from schema 1, the plan's detail 12.
+
+    A row as schema 1 stored it gains `due_since` and `due_told_at`.
+
+    Ensures:
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 2
+        - the row reads both fields as None and the file as found is kept as `registry.json.v1`
+
+    Raises:
+        - AssertionError when the migration does not run or loses the row
+    """
+    path = tmp_path / "registry.json"
+    row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
+    path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
+    registry = Registry( path )
+    assert SCHEMA_VERSION == 2 and registry.load() == 1
+    assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
+    assert json.loads( path.read_text() )[ "schema_version" ] == 2 and ( tmp_path / "registry.json.v1" ).exists()

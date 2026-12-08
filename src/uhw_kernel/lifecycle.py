@@ -5,6 +5,7 @@ Provides the systemd descriptor store so engines outlive restarts, along with re
 """
 import array
 import os
+import re
 import socket
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -431,3 +432,115 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
         record = newest_record_at.get( row.persona_id )
         if record is None or kernel_clock.get_now( record.tzinfo, row.last_turn_at ) - record > limit: due.append( row.persona_id )
     return due
+
+
+MEMENTO_STAMP     = re.compile( r"\b(?:persona_id|session_id)=([0-9a-f]{8})\b" )   # line 1 of a record; readers accept both keys (persona bootstrap spec, line 86)
+MEMENTO_DUE_KIND  = "memento due"
+
+
+def read_newest_memento_times( root, zone ):
+    """
+    Read each persona's newest memento record time from the mirror.
+
+    Every repository's folder under `root` is searched for files stamped `persona_id=<eight hex>` on their first line.
+    The older `session_id=` stamp is read too, and each file's modification time is taken (the plan's detail 11).
+
+    Requires:
+        - `root` is the memento mirror's root, `~/.lupin/mementos`.
+        - `zone` is the application's ZoneInfo.
+
+    Ensures:
+        - returns None when `root` itself is not a directory: a check that cannot see the records says so, never "no record"
+        - otherwise returns { persona_id: aware datetime in `zone` } of each persona's newest record; a persona with no record is absent
+        - a file that cannot be read, or whose first line carries no stamp, is not a record
+
+    Raises:
+        - nothing
+    """
+    if not os.path.isdir( root ): return None
+    newest = {}
+    for directory, _, names in os.walk( root ):
+        for name in names:
+            path = os.path.join( directory, name )
+            try:
+                with open( path, encoding="utf-8", errors="replace" ) as handle: first = handle.readline()
+                modified = os.stat( path ).st_mtime
+            except OSError:
+                continue
+            found = MEMENTO_STAMP.search( first )
+            if found is None: continue
+            persona_id = found.group( 1 )
+            if persona_id not in newest or modified > newest[ persona_id ]: newest[ persona_id ] = modified
+    return { persona_id: kernel_clock.get_now( zone, seconds ) for persona_id, seconds in newest.items() }
+
+
+def build_memento_due_block( now, record ):
+    """
+    Build the `memento due` block a due persona is sent (kernel lifecycle spec, Section 9).
+
+    Requires:
+        - `now` is the job's aware time; `record` is the persona's newest record time (aware) or None when it has none.
+
+    Ensures:
+        - returns `[kernel HH:MM:SS memento due]` and the sentence "Write a memento now; your last record is <hours> old."
+          with the age in whole hours, floored ("1 hour", "25 hours"), or "Write a memento now; there is no record." when there is none
+
+    Raises:
+        - nothing
+    """
+    if record is None:
+        sentence = "Write a memento now; there is no record."
+    else:
+        hours    = max( 0, int( ( now - record ).total_seconds() // 3600 ) )
+        sentence = f"Write a memento now; your last record is {hours} hour{'' if hours == 1 else 's'} old."
+    return build_kernel_block( now, MEMENTO_DUE_KIND, sentence )
+
+
+@dataclass
+class MementoVerifyPlan:
+    """
+    What one run of the memento verify does, decided before anything is written.
+
+    `due` lists the personas sent a `memento due` block. `overdue` lists those whose manager (or Rick) is told.
+    `changes` maps a persona to the row fields to write: `due_since` and `due_told_at`, in epoch seconds.
+    """
+    due     : list = field( default_factory=list )
+    overdue : list = field( default_factory=list )
+    changes : dict = field( default_factory=dict )
+
+
+def plan_memento_verify( rows, newest_record_at, max_age_hours, now, cadence ):
+    """
+    Decide one run of the memento verify.
+
+    The rule is the kernel lifecycle spec's Section 9, with a manager told once a cadence later.
+
+    Requires:
+        - `rows` are registry rows; `newest_record_at` is `read_newest_memento_times`' map; `now` is the job's aware time.
+        - `cadence` is the job's cadence (`jobs.Daily`), whose `find_next_after( moment )` gives its next run after a moment.
+
+    Ensures:
+        - `due` is `find_due_mementos` of the rows, in row order.
+        - a due persona with no `due_since` gets `due_since` = now; one already due keeps it.
+        - a due persona whose `due_since` is older than one cadence (the job's next run after it is at or before now) and
+          whose `due_told_at` is null is `overdue` and gets `due_told_at` = now: told once, however many runs follow.
+        - a persona not due that holds either field has both set back to None, so that being due again tells again.
+        - closed rows are left alone.
+
+    Raises:
+        - nothing
+    """
+    plan, stamp = MementoVerifyPlan(), now.timestamp()
+    plan.due    = find_due_mementos( rows, newest_record_at, max_age_hours )
+    due         = set( plan.due )
+    for row in rows:
+        if row.state == "closed": continue
+        if row.persona_id in due:
+            if row.due_since is None:
+                plan.changes[ row.persona_id ] = { "due_since": stamp }
+            elif row.due_told_at is None and cadence.find_next_after( kernel_clock.get_now( now.tzinfo, row.due_since ) ) <= now:
+                plan.overdue.append( row.persona_id )
+                plan.changes[ row.persona_id ] = { "due_told_at": stamp }
+        elif row.due_since is not None or row.due_told_at is not None:
+            plan.changes[ row.persona_id ] = { "due_since": None, "due_told_at": None }
+    return plan

@@ -18,7 +18,7 @@ from uhw_kernel.admission import MANAGER_ROLES, admit
 from uhw_kernel.config.configuration_reread import build_refusal_detail, build_refusal_message, build_refused_census
 from uhw_kernel.config.configuration_tables import ConfigurationError
 
-SCHEMA_VERSION  = 1
+SCHEMA_VERSION  = 2
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
 SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
@@ -153,10 +153,12 @@ class PersonaRow:
     stopped_at          : float | None = None
     stopped_in_turn     : bool | None = None
     interrupted_block   : dict | None = None
+    due_since           : float | None = None           # epoch seconds of the memento verify's run that first found the persona due
+    due_told_at         : float | None = None           # epoch seconds of the run that told its manager (or Rick) it is still due
 
 
 ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
-SCHEMA_PINS = { 1: "470dd4db0cf347a6" }
+SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d" }
 # the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
 # the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration
 
@@ -199,6 +201,31 @@ def find_schema_pin_fault( schema_version, stored_fields, pins, migrations ):
     if missing:
         return f"No migration carries a registry from schema {missing[ 0 ]}; add one, even if it changes nothing, so the old file is kept."
     return None
+
+
+def migrate_from_one( document ):
+    """
+    Carry a registry of schema 1 forward to schema 2.
+
+    Schema 2 adds the memento verify's two fields, `due_since` and `due_told_at` (the plan's detail 12).
+
+    Requires:
+        - `document` is a registry document of schema 1, `{ schema_version, rows }`.
+
+    Ensures:
+        - every row gains `due_since` and `due_told_at`, both None, unless it already holds them; returns the document.
+
+    Raises:
+        - nothing
+    """
+    for row in document[ "rows" ]:
+        row.setdefault( "due_since", None )
+        row.setdefault( "due_told_at", None )
+    return document
+
+
+MIGRATIONS = { 1: migrate_from_one }
+# a step function for each schema number a released file may hold; `find_schema_pin_fault` reads its keys
 
 
 def classify_refusal( refusal, census ):
@@ -248,7 +275,7 @@ class Registry:
 
         Ensures:
             - `self.path` is a `Path`, `self.rows` is empty, and `self.migrated_from` is `None`.
-            - `self.migrations` defaults to an empty dictionary when `migrations` is `None`.
+            - `self.migrations` defaults to `MIGRATIONS`, the kernel's own, when `migrations` is `None`.
             - `self.lock` is initialized as an `asyncio.Lock`.
 
         Raises:
@@ -256,7 +283,7 @@ class Registry:
         """
         self.path           = Path( path )
         self.schema_version = schema_version
-        self.migrations     = migrations if migrations is not None else {}
+        self.migrations     = migrations if migrations is not None else MIGRATIONS
         self.clock          = clock
         self.rows           = {}
         self.lock           = asyncio.Lock()
