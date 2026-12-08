@@ -39,7 +39,7 @@ from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( CrashGuard, build_crash_block, build_descriptor_names, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
-from uhw_kernel.manager_advice import ALERT, advise_manager, build_overdue_memento_advice
+from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
@@ -1160,8 +1160,10 @@ class PersonaHost:
 
         Ensures:
             - the crash is recorded for the persona; the row's `crash_count` is the number of its crashes inside the window.
-            - when the guard fires: the row's `crash_looping` is True and `session.crash_looping { crashes, window_minutes, notified }`
-              is written to the persona's log.
+            - when the guard fires: the row's `crash_looping` is True; the `alert looping` line (`build_crash_loop_advice`, on the
+              two settings in force) goes through `advise_manager`, a block to the manager when there is one and one card to Rick;
+              `session.crash_looping { crashes, window_minutes, notified }` is written to the persona's log, `notified` being
+              whether the manager's block was written.
             - returns True when the guard fired.
 
         Raises:
@@ -1172,13 +1174,15 @@ class PersonaHost:
         crashes = len( guard.sightings[ persona_id ] )
         self.registry.update_row( persona_id, { "crash_count": crashes, "crash_looping": True } if fired else { "crash_count": crashes } )
         if fired:
-            self.write_persona_record( persona_id, "session.crash_looping", { "crashes": crashes, "window_minutes": self.state.runtime.crash_loop_minutes,
-                                                                               "notified": False } )
+            minutes  = self.state.runtime.crash_loop_minutes
+            advice   = build_crash_loop_advice( self.sessions[ persona_id ].identity.name, self.state.runtime.crash_loop_count, minutes )
+            notified = self.sessions[ persona_id ].advise( advice )             # the manager's block when there is one, and one card to Rick (H3)
+            self.write_persona_record( persona_id, "session.crash_looping", { "crashes": crashes, "window_minutes": minutes, "notified": notified } )
         return fired
 
     def clear_crash_loop( self, persona_id ):
         """
-        Forget a persona's crashes and clear its flag, as a re-spin or a dismissal does (detail 6).
+        Forget a persona's crashes and clear its flag, as a re-spin or a dismissal does.
 
         Ensures:
             - the guard holds no crash for the persona; the row's `crash_looping` is False and its `crash_count` 0.
@@ -1191,10 +1195,10 @@ class PersonaHost:
 
     def requeue_crash_block( self, session, row ):
         """
-        Put the crash block back at the head of a woken session's inbox after a kernel restart (H1).
+        Put the crash block back at the head of a woken session's inbox after a kernel restart.
 
-        A crash with the session still in place requeues the block itself (`Session.handle_exit`); a kernel restart loses that
-        queue, so the block is rebuilt from what the crash wrote on the row.
+        A crash with the session still in place requeues the block itself (`Session.handle_exit`). A kernel restart loses
+        that queue, so the block is rebuilt from what the crash wrote on the row.
 
         Requires:
             - session was just woken for `row` and has delivered nothing yet.

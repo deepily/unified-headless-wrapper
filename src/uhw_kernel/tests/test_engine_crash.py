@@ -50,7 +50,7 @@ def build_message( persona_id, text, number ):
 
 def test_lifecycle_4_an_engine_killed_by_signal_9_in_a_turn_gives_signal_9_on_the_crash( tmp_path ):
     """
-    Verify that `session.crashed` carries the signal of an engine killed in a turn, worked out as `session.exited` does.
+    Verify that `session.crashed` carries the signal of an engine killed in a turn.
 
     Ensures:
         - an engine killed with SIGKILL while it holds a turn writes `session.crashed { in_turn: true, signal: 9 }`
@@ -78,7 +78,7 @@ def test_lifecycle_4_an_engine_killed_by_signal_9_in_a_turn_gives_signal_9_on_th
 
 def test_lifecycle_4_the_turn_that_delivers_the_crash_block_clears_the_rows_interrupted_block( tmp_path ):
     """
-    Verify that the crash's stored block is cleared once the next turn has carried the crash block to the engine.
+    Verify that the stored crash block is cleared once a turn has carried it to the engine.
 
     Ensures:
         - the crash writes `interrupted_block { text, reason }` on the row
@@ -106,10 +106,10 @@ def test_lifecycle_4_the_turn_that_delivers_the_crash_block_clears_the_rows_inte
 
 def test_lifecycle_4_a_crash_then_a_kernel_restart_opens_the_next_turn_with_the_crash_block_rebuilt_from_the_row( tmp_path ):
     """
-    Verify that a crash followed by a kernel restart rebuilds the crash block from the row at the wake (H-K2).
+    Verify that after a crash and a kernel restart the wake rebuilds the crash block.
 
-    The first kernel's engine crashes in a turn; its objects are thrown away and built again on the same folder; a message then
-    wakes the persona.
+    The first kernel's engine crashes in a turn. Its objects are thrown away and built again on the same folder. A message
+    then wakes the persona.
 
     Ensures:
         - the woken engine's first envelope opens with `[kernel HH:MM:SS crashed exit 3]` and repeats the interrupted text
@@ -156,7 +156,7 @@ def count_crashes( kit, persona_id ):
 
 async def crash_in_turn( kit, client, persona_id, text ):
     """
-    Send a message that holds the engine in a turn, then kill the engine with SIGKILL, as Lifecycle-4 does.
+    Send a message that holds the engine in a turn, then kill the engine with SIGKILL.
 
     Ensures:
         - the message was accepted, the engine was killed while busy, and one more `session.crashed` is on the log
@@ -177,7 +177,7 @@ async def crash_in_turn( kit, client, persona_id, text ):
 
 def test_lifecycle_4_three_crashes_of_a_fake_engine_hold_the_launch_and_a_fourth_message_is_queued_with_no_process( tmp_path ):
     """
-    Verify the guard on the session alone: three crashes inside the window hold the launch by `crash_looping`.
+    Verify the guard on the session alone: three crashes in the window hold the launch.
 
     Ensures:
         - the first two crashes each send one `alert crashed` line; the third fires the guard and sends no `crashed` line
@@ -209,7 +209,7 @@ def test_lifecycle_4_three_crashes_of_a_fake_engine_hold_the_launch_and_a_fourth
 
 def test_a_crash_loop_hold_and_a_refusal_hold_must_both_be_lifted_before_the_engine_starts( tmp_path ):
     """
-    Verify the held launch is keyed by cause: `allow_launch( cause )` lifts one, and the engine starts only when none is left.
+    Verify the held launch is keyed by cause: the engine starts once every cause is lifted.
 
     Ensures:
         - with both causes held, a message is deferred and starts nothing
@@ -239,7 +239,7 @@ def test_a_crash_loop_hold_and_a_refusal_hold_must_both_be_lifted_before_the_eng
 
 def test_lifecycle_4_three_kills_set_the_rows_flag_and_the_send_route_answers_held_crash_looping_with_no_new_process( tmp_path ):
     """
-    Verify the guard through the host and the send route: three kills in ten minutes, then no fourth start.
+    Verify the guard through the host and the send route: three kills, then no fourth start.
 
     Ensures:
         - each crash writes the row's `crash_count`; the third sets `crash_looping` and writes `session.crash_looping { crashes: 3, window_minutes: 10 }`
@@ -274,7 +274,7 @@ def test_lifecycle_4_three_kills_set_the_rows_flag_and_the_send_route_answers_he
 
 def test_a_respin_clears_the_flag_and_the_guard_and_starts_the_engine_for_the_held_messages( tmp_path ):
     """
-    Verify that clearing the flag by a re-spin starts the engine for the message the crash loop held.
+    Verify that a re-spin clears the flag and starts the engine for the held message.
 
     Ensures:
         - after the re-spin the row's `crash_looping` is False and `crash_count` 0, and the guard holds no crash for the persona
@@ -367,4 +367,117 @@ def test_a_session_built_after_a_kernel_restart_takes_the_hold_from_the_row_and_
             row = second.registry.get_row( persona_id )
             assert row.crash_looping is False and row.crash_count == 1
             await second.stop_all()
+    run( go() )
+
+
+# ---------------------------------------------------------------- H3: the notice when the guard fires (row 167's lines)
+
+
+def test_lifecycle_4_the_manager_is_told_once_two_crashed_lines_then_one_looping_line_and_a_card_for_each( tmp_path ):
+    """
+    Verify "the manager told once" on the fakes, with two rows, one the other's manager.
+
+    Ensures:
+        - the manager's inbox receives two `alert crashed` blocks and exactly one `alert looping` block, worded by
+          `build_crash_loop_advice` on the guard's settings in force (3 in 10 minutes)
+        - Rick receives three cards: two `crashed` and one `looping`; no card carries the withdrawn sentence of the old build
+        - `session.crash_looping.notified` is True
+
+    Raises:
+        - AssertionError when any count or word differs
+    """
+    async def go():
+        """Ensures: one looping block to the manager, one card for each line."""
+        from uhw_kernel.manager_advice import build_crash_advice, build_crash_loop_advice
+        from uhw_kernel.tests.test_persona_host import plant_row
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            plant_row( kit, "0000beef", "idle", conversation_id="c0ffee02" )
+            kit.registry.update_row( persona_id, { "manager_id": "0000beef" } )
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )    # the next message builds a session that knows its manager
+            for _ in range( 3 ): await crash_in_turn( kit, client, persona_id, "hold-tool" )
+            name    = kit.host.sessions[ persona_id ].identity.name
+            looping = build_crash_loop_advice( name, 3, 10 ).body
+            crashed = build_crash_advice( name ).body
+
+            def read_manager_text():
+                """Ensures: every envelope written to the manager's engine, joined."""
+                return "\n".join( read_envelopes( kit, "0000beef" ) )
+            await wait_until( lambda: read_manager_text().count( f" alert crashed {persona_id}]" ) == 2 and f" alert looping {persona_id}]" in read_manager_text() )
+            await asyncio.sleep( 0.2 )
+            text = read_manager_text()
+            assert text.count( f" alert looping {persona_id}]\n" + looping ) == 1 and text.count( f" alert crashed {persona_id}]\n" + crashed ) == 2
+            messages = [ card[ "message" ] for card in kit.cards ]
+            assert messages.count( looping ) == 1 and messages.count( crashed ) == 2
+            assert not [ message for message in messages if "engine process ended during a turn" in message ]
+            records = [ record[ "data" ] for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == "session.crash_looping" ]
+            assert len( records ) == 1 and records[ 0 ][ "notified" ] is True
+            await kit.stop_all()
+    run( go() )
+
+
+def test_lifecycle_4_with_no_manager_the_looping_card_stands_for_the_notice_and_notified_is_false( tmp_path ):
+    """
+    Verify the notice for a persona with no manager: Rick's card alone, `notified: false`.
+
+    Ensures:
+        - one `looping` card, no block anywhere, and `session.crash_looping.notified` is False
+
+    Raises:
+        - AssertionError when the card is missing or `notified` is True
+    """
+    async def go():
+        """Ensures: the card and `notified: false`."""
+        from uhw_kernel.manager_advice import build_crash_loop_advice
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            assert kit.registry.get_row( persona_id ).manager_id is None
+            for _ in range( 3 ): await crash_in_turn( kit, client, persona_id, "hold-tool" )
+            looping = build_crash_loop_advice( kit.host.sessions[ persona_id ].identity.name, 3, 10 ).body
+            assert [ card[ "message" ] for card in kit.cards ].count( looping ) == 1
+            records = [ record[ "data" ] for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == "session.crash_looping" ]
+            assert len( records ) == 1 and records[ 0 ][ "notified" ] is False
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_crash_that_fires_the_guard_sends_looping_even_when_its_memory_kill_was_told( tmp_path ):
+    """
+    Verify that the crash firing the guard sends `looping` even after a told memory kill.
+
+    Ensures:
+        - with every kill told, no `alert crashed` block is sent for any of the three crashes
+        - the third crash still sends one `alert looping` block and the session's launch is held
+
+    Raises:
+        - AssertionError when a `crashed` line is sent or the `looping` line is missing
+    """
+    async def go():
+        """Ensures: told kills, no `crashed`, one `looping`."""
+        from uhw_kernel.lifecycle import CrashGuard
+        from uhw_kernel.manager_advice import build_crash_loop_advice
+        from uhw_kernel.session import CRASH_LOOPING
+        guard   = CrashGuard( 3, 10 )
+        harness = Harness( tmp_path )
+        session = harness.session
+
+        def record_crash( now ):
+            """Ensures: the guard's verdict, and the host's notice when it fires."""
+            fired = guard.record( "a1b2c3d4", now )
+            if fired: session.advise( build_crash_loop_advice( session.identity.name, 3, 10 ) )
+            return fired
+        session.collab.record_crash = record_crash
+        session.collab.is_kill_told = lambda process: True
+        await session.start()
+        for number in range( 3 ):
+            await session.deliver( harness.message( "crash" ) )
+            await wait_until( lambda: len( harness.log.of( "session.crashed" ) ) == number + 1 and session.process is None and session.state == SessionState.idle )
+        blocks = [ block for _, block, _ in harness.blocks ]
+        assert not [ block for block in blocks if " alert crashed " in block ] and len( [ block for block in blocks if " alert looping " in block ] ) == 1
+        assert session.launch_blocked == { CRASH_LOOPING }
+        await finish( harness )
     run( go() )

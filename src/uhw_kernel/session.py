@@ -496,7 +496,7 @@ class Session:
 
     async def allow_launch( self, cause ):
         """
-        Lift one cause of the held launch and start the engine if none is left and a message is queued.
+        Lift one cause of the held launch; start the engine when none is left and a message waits.
 
         Requires:
             - cause is `launch_outcome.REFUSED`, `launch_outcome.SILENT` or `CRASH_LOOPING`.
