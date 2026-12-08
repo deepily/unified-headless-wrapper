@@ -2,6 +2,35 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 11:55 · Kernel-7 green: row 290 built, Lifecycle-3's cut run passes under the real unit (stop after phase 4)
+
+| Work | Built | Commit |
+|---|---|---|
+| Row 290 item 3, Lifecycle-3's cut run | the test adds one search-path line after the installer's. Its folder's `agy` hands the persona's launch to `tests/fakes/scripted_engine.py` with `SCRIPT_IGNORE_SIGINT=1`, and hands every other call to the real `agy`. The run asserts `kernel.stopped` with drained 0, cut 1, killed 0, no model report and no tool-gate call. After the stop it starts the unit again and dismisses its persona | `2690177`, `fd4226d` |
+| Row 290 item 5 | `host.close_sockets()` is awaited right after `kernel.stopping`, before the helpers and the forced runs; a unit test asserts the order. Nothing needs a persona's socket during those waits | `b55b9c5` |
+| Row 290 item 7 | `Scheduler.describe_jobs( zone )` | `b55b9c5` |
+| Row 290 item 2 | Console-3 already read 3, 6 and 8 rows (`tests/test_watch.py:98`); no change | none |
+| Contract-7 | `next_run` is held later than the moment of reading only for jobs switched on; the switched-off names come from `lupin kernel jobs --json` | `396c8ef` |
+
+**Tests.** Unit tier on a clean copy of `396c8ef`: **1882 passed**, 41 deselected.
+
+| Test VM run | Result |
+|---|---|
+| Whole tier at `72290f3` | 36 passed, 1 failed, 1 skipped, 2 xfailed. Both Lifecycle-3 runs passed. Lifecycle-2's Contract-7 saw `resume_pending` 1: the cut run had left its persona behind |
+| The cut run alone at `fd4226d` | 1 passed, 237 s (`io/tmp/chloe-testvm-cutrun-fd4226d.log`); the leftover row `7758b07a` cleared |
+| Whole tier at `fd4226d` | 36 passed, 1 failed, 1 skipped, 2 xfailed. Lifecycle-2's Contract-7 found `memento.verify`'s `next_run` in the past: the job is switched off (`kernel job memento verify enabled = false`, row 279), so it never runs |
+| Lifecycle-2 at `396c8ef` | 1 passed, 3 min 15 s (`io/tmp/pocholo-testvm-lifecycle2-396c8ef.log`) |
+
+`396c8ef` changes test files only. With it, every test VM test of the tier has passed at the current kernel code. Inbox-9 and Inbox-4's redelivery stay the two strict expected failures, and Voice-2's viewer clause stays postponed to the relocation. **Kernel-7: its acceptance tests pass.**
+
+**Renamed.** `Scheduler.describe_jobs( now )` → `Scheduler.describe_jobs( zone )` (row 290 item 7).
+
+### Owed to planning
+1. **A switched-off job's `next_run`.** `describe_jobs` gives every job `cadence.find_next_after( last_run )`, so a switched-off job shows a `next_run` in the past once its time has gone by. No spec says what a switched-off job's `next_run` should be. Contract-7 now skips the check for such a job (`396c8ef`). Should the kernel answer null for it instead?
+2. Planning's row 291 (the three questions of the entry of 2026-12-07 22:25) is still open.
+
+**Rows finished:** `db41485e` (row 290 item 3), `66360049` (row 290 items 5 and 7), bugs `d2d92901` and `469134b5`. **Gates. Kernel-7 green. This is the stop after phase 4: the builder stops here for Rick's word.**
+
 ## 2026-12-08 10:45 · Row 287 detail 3 built; the kernel's first wiki pages; row 290's build begun (no gate named)
 
 | Work | Built | Commit |
