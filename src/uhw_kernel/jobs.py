@@ -179,16 +179,16 @@ class Scheduler:
         self.save_last_run( self.last_run )
         self.write_record( "job.finished", { "name": name, "ok": ok, "duration_ms": round( ( self.monotonic() - began ) * 1000 ), "detail": detail } )
 
-    def describe_jobs( self, now ):
+    def describe_jobs( self, zone ):
         """
         Describe every job of the table, a job switched off included.
 
         Requires:
-            - now is an aware datetime in the application's zone (`kernel_clock.get_now( zone )`), the moment of reading
+            - zone is the application's ZoneInfo, the zone the times are written in
 
         Ensures:
             - returns one dictionary per job, in the table's order: `name`, `cadence`, `enabled`, `running`, `last_run` and
-              `next_run` (`cadence.find_next_after( last_run )`), both formatted by `kernel_clock.format_time` in `now`'s zone and
+              `next_run` (`cadence.find_next_after( last_run )`), both formatted by `kernel_clock.format_time` in `zone` and
               null before a first run, `last_status` and `detail`
             - `last_status` is `running` while a run is going, else `ok` or `failed` from the last run since the start, else null;
               it is kept in memory only, so it is null after a restart until the job next runs (detail 18, row 277)
@@ -197,7 +197,6 @@ class Scheduler:
         Raises:
             - nothing
         """
-        zone = now.tzinfo
         jobs = []
         for name, job in self.jobs.items():
             last   = self.last_run.get( name )

@@ -927,6 +927,56 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
 
 
 
+def test_the_personas_sockets_close_before_the_stop_waits_for_its_helpers_and_stops_the_first_session():
+    """
+    Verify the personas' Lupin sockets close as the stop's first act.
+
+    Ensures:
+        - the sockets close before a helper still running at the stop has ended, and before the first session's stop begins
+        - the sockets close once
+
+    Raises:
+        - nothing
+    """
+    home    = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+    context.registry.rows[ "aaaa0001" ] = build_row( "aaaa0001", state="busy" )
+    order   = []
+
+    async def stop_for_kernel( row, drain_seconds, grace_seconds ):
+        """Ensures: the session's stop is placed in `order`; the turn is drained."""
+        order.append( "session stop" )
+        return "drained"
+
+    async def run_memory_sampler( stop ):
+        """Ensures: a helper that takes a moment to end after the stop, its end placed in `order`."""
+        await stop.wait()
+        await asyncio.sleep( 0.05 )
+        order.append( "helper ended" )
+
+    async def close_sockets():
+        """Ensures: the sockets' closing is placed in `order`."""
+        order.append( "sockets closed" )
+
+    unused = lambda *arguments: None
+    host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
+                                    write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
+                                    has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=run_memory_sampler,
+                                    close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
+
+    async def scenario():
+        """Ensures: the kernel served on fakes and stopped by SIGTERM once ready; returns its reason."""
+        ready = asyncio.Event()
+        task  = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
+        await asyncio.wait_for( ready.wait(), 10 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    assert order == [ "sockets closed", "helper ended", "session stop" ]
+
+
 def read_kernel_log( context ):
     """Ensures: every record of the kernel's log under the context's folder, in order."""
     return [ json.loads( line ) for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]

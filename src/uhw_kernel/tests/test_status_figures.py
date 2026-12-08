@@ -248,13 +248,13 @@ def build_scheduler( actions ):
     return Scheduler( jobs )
 
 
-def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_zone_of_now():
+def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_zone_it_is_given():
     """
-    `Scheduler.describe_jobs( now )` describes every job of the table.
+    `Scheduler.describe_jobs( zone )` describes every job of the table.
 
     Ensures:
         - one row per job of the table, the job switched off included, in the table's order
-        - `last_run` and `next_run` formatted in `now`'s zone; null before a first run; `last_status` null before a run since the start
+        - `last_run` and `next_run` formatted in the zone given; null before a first run; `last_status` null before a run since the start
 
     Raises:
         - AssertionError when a row differs
@@ -262,7 +262,7 @@ def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_
     now       = datetime( 2026, 12, 7, 10, 0, 0, tzinfo=ZONE )
     scheduler = build_scheduler( {} )
     scheduler.last_run[ "off.job" ] = now - timedelta( hours=2 )
-    rows      = { row[ "name" ]: row for row in scheduler.describe_jobs( now ) }
+    rows      = { row[ "name" ]: row for row in scheduler.describe_jobs( ZONE ) }
     assert list( rows ) == [ "first.job", "second.job", "off.job" ]
     assert rows[ "off.job" ][ "enabled" ] is False and rows[ "off.job" ][ "last_run" ] == "2026-12-07T08:00:00-05:00"
     assert rows[ "off.job" ][ "next_run" ] == "2026-12-07T09:00:00-05:00" and rows[ "off.job" ][ "last_status" ] is None
