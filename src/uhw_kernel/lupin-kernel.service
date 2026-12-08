@@ -1,6 +1,8 @@
 [Unit]
 Description=Lupin kernel (UHW) — one per host, one fleet per Lupin instance
 After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=notify
@@ -14,8 +16,6 @@ ExecStopPost=-/bin/sh -c 'echo "$${SERVICE_RESULT}" > "$${HOME}/.lupin/kernel/st
 Restart=on-failure
 RestartSec=5
 RestartPreventExitStatus=78
-StartLimitIntervalSec=300
-StartLimitBurst=5
 WatchdogSec=60
 KillSignal=SIGTERM
 RestartKillSignal=SIGUSR1

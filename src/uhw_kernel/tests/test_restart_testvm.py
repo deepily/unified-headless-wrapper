@@ -56,6 +56,7 @@ SPAWN_SECONDS    = 90
 CLOSE_SECONDS    = 120
 SETTLE_SECONDS   = 12                    # past the unit's `RestartSec=5`, so that a start systemd would make has been made
 BURST_STARTS     = 7                     # one more than `StartLimitBurst=5` allows, and one spare
+LIMITS_IN_FORCE  = { "StartLimitIntervalUSec": "5min", "StartLimitBurst": "5" }   # both lines under `[Unit]`, where systemd 249 reads them (row 284, item 2)
 PROBE_FILE       = "lifecycle-2-probe.json"
 UNIT_PROPERTIES  = ( "ActiveState", "SubState", "Result", "ExecMainStatus", "ExecMainCode", "NRestarts", "MainPID" )
 
@@ -486,6 +487,7 @@ def run_burst_probe( record ):
         - the unit is installed, stopped and reset; no persona is live
 
     Ensures:
+        - record[ "probe_10_limits_in_force" ] holds the window and the burst the user manager read from the unit
         - record[ "probe_10_burst" ] lists each start's exit, its last line of standard error and the unit's `Result`, and the
           number of the first refused start (None when none was refused)
         - the unit is stopped and reset
@@ -780,4 +782,5 @@ def test_lifecycle_2_a_restart_of_the_unit_takes_back_an_idle_and_a_busy_real_en
     assert not record[ "scopes_left" ], f"persona scopes left after the run: {record[ 'scopes_left' ]}"
     change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
     assert not change, f"the run changed {LUPIN_CHECKOUT}:\n{change}"
+    assert record.get( "probe_10_limits_in_force" ) == LIMITS_IN_FORCE, f"the unit's start limit in force: {record.get( 'probe_10_limits_in_force' )}"
     clauses.raise_failed()

@@ -1096,6 +1096,45 @@ def test_inbox_10_a_wake_that_raises_leaves_three_records_one_card_and_nothing_b
     run( go() )
 
 
+def test_inbox_10_a_fault_after_the_session_took_the_message_is_not_undelivered( tmp_path, capsys ):
+    """
+    Verify Inbox-10 on the fakes: `record_process` raises after a typed message.
+
+    A message is delivered once `session.deliver` has returned, so a fault after that is no failed delivery.
+
+    Ensures:
+        - the frame is taken as a message and its turn runs
+        - there is no `inbox.undelivered`, no card, and the message stays in the ledger
+        - standard error has one line naming the fault's class and never its text
+
+    Raises:
+        - AssertionError when any clause fails.
+    """
+    async def go():
+        """Ensures: the clauses above hold on one host."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            async def refuse( persona, held ):
+                """Raises: RuntimeError, always."""
+                raise RuntimeError( "the row could not be written: SECRET-MARKER" )
+            kit.host.record_process = refuse
+            capsys.readouterr()
+            before = len( kit.records )
+            frame  = make_update( persona=persona_id, id="n-v-284", message="SECRET-WORDS typed" )
+            assert await deliver_frame( kit.host, persona_id, UPDATE, frame ) == "message"
+            await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+            assert [ kind for kind, _ in kit.records[ before: ] if kind == "inbox.undelivered" ] == []
+            assert kit.cards == []
+            assert session.collab.inbox.ledger.has_seen( "n-v-284" )
+            told = [ line for line in capsys.readouterr().err.splitlines() if "RuntimeError" in line ]
+            assert len( told ) == 1 and persona_id in told[ 0 ] and "SECRET" not in told[ 0 ]
+            await kit.stop_all()
+    run( go() )
+
+
 def test_a_card_whose_post_is_refused_leaves_one_advice_undelivered_and_the_reader_goes_on( tmp_path ):
     """
     Verify that a card refused by Lupin leaves one `advice.undelivered` on the card channel.

@@ -1145,6 +1145,8 @@ class PersonaHost:
             - A session woken for a row whose `resume_reason` is `kernel_restart` opens with the `restarted` block.
             - Waking a session also resumes any catch-up the persona's socket skipped at connect; a wake that raises resumes none.
             - Returns the inbox queue length after hand-over, giving the message's queued position when waiting.
+            - The message is delivered once `session.deliver` has returned: a fault of `record_process` after that is one line on
+              standard error naming the fault's class, and is never recorded as undelivered, taken off the queue or told by a card.
 
         Raises:
             - KernelError (`persona_closed`) when the persona is closed.
@@ -1163,7 +1165,10 @@ class PersonaHost:
                 await session.deliver( message, via )
             finally:
                 if woken and session is not None: self.resume_catch_up( row.persona_id )   # a catch-up skipped at connect, for want of a session; a wake that raised leaves none to run it (row 250, finding a)
-            await self.record_process( row.persona_id, session )
+            try:
+                await self.record_process( row.persona_id, session )
+            except Exception as error:                                                     # the session has the message: a fault now is no failed delivery (row 284, item 3a)
+                print( f"uhw-kernel: the engine process of persona {row.persona_id} was not recorded after a delivery: {type( error ).__name__}", file=sys.stderr )
             return len( session.collab.inbox.queue )
 
     def get_crash_guard( self ):
