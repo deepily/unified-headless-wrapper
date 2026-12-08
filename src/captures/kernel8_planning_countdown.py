@@ -8,6 +8,12 @@ It prints the checklist: a legend of the build phases, then one section for each
     python3 src/captures/kernel8_planning_countdown.py            # print the checklist; writes nothing
     python3 src/captures/kernel8_planning_countdown.py --readme   # refresh the countdown in the root README.md
     python3 src/captures/kernel8_planning_countdown.py --check    # fail when the README's countdown is out of date
+    python3 src/captures/kernel8_planning_countdown.py --summary  # print the Countdown summary format; writes nothing
+
+The Countdown summary format (Rick, 2026-12-08): whatever is wholly done is one line, so what is no longer an
+issue is told apart at a glance from what is still outstanding. A gate whose rows are all struck, or that has none,
+is one line; a build phase whose gates are all so is one line; a gate with rows left lists only those rows, with one
+line counting the rows done.
 
 The README holds the same checklist between two marker lines, so Rick sees where things stand
 at a glance (Rick, 2026-11-29, after row 155). It is refreshed at every closing, after the
@@ -191,6 +197,8 @@ STAGES = [
         ( 292, 'the builder, then a session', "the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry" ),
         ( 293, 'Rick', "approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`" ),
         ( 294, 'the builder, then a session', "the builder builds the three changes ruled on its ten questions of waves 2 and 3: the unit's start-limit lines moved to `[Unit]`, a fault after a message is with its session not recorded as undelivered, the store's names removed at a start and at a crash; planning reads its entry" ),
+        ( 297, 'the builder, then a session', "the builder builds the five changes ruled on its last seven questions: the stop's card names the killed, both cards agree with one, the start's card reads `HH:MM:SS`, `stopped_in_turn` is a cut turn, Voice-5's census leaves out a refused launch; planning reads its entry" ),
+        ( 298, 'a session, then Rick if it is a choice', "answer the builder's question of 2026-12-08 11:55: what a switched-off job's `next_run` reads (a time in the past as built; Contract-7 skips the check)" )
     ] ),
     ( "Before Kernel-8", [
     ] ),
@@ -284,6 +292,57 @@ def write_sections( struck, every, phase_form, stage_form ):
     return lines
 
 
+def write_summary_sections( struck, every ):
+    """Return the lines of the Countdown summary format below its head: one line for whatever is wholly done, the open rows of the rest."""
+    sections = list_sections()
+    lines, index = [], 0
+
+    def is_done( rows ):
+        return all( row in struck for row, _, _ in rows )
+
+    def write_done( heading, rows ):
+        return f"- **Done** · {heading}: all {len( rows )} rows" if rows else f"- **Nothing owed** · {heading}"
+
+    def write_open( heading, rows, form ):
+        open_rows = [ ( row, who, what ) for row, who, what in rows if row not in struck ]
+        done = len( rows ) - len( open_rows )
+        found = [ "", form.format( f"{heading} ({len( open_rows )} of {len( rows )} left)" ), "" ]
+        if done: found.append( f"- **Done** · {done} of its {len( rows )} rows, not listed" )
+        for row, who, what in open_rows:
+            assert row in every, f"row {row} is not in the status page's table"
+            found.append( f"- [ ] **Row {row}** · {who} · {what}" )
+        return found
+
+    while index < len( sections ):
+        kind, heading, rows = sections[ index ]
+        index += 1
+        if kind == "apart":
+            lines += [ "", write_done( heading, rows ) ] if is_done( rows ) else write_open( heading, rows, "## {}" )
+            continue
+        gates = []
+        while index < len( sections ) and sections[ index ][ 0 ] == "stage":
+            gates.append( sections[ index ] )
+            index += 1
+        if all( is_done( gate_rows ) for _, _, gate_rows in gates ):
+            total = sum( len( gate_rows ) for _, _, gate_rows in gates )
+            lines += [ "", f"- **Done** · {heading}: all {total} rows" if total else f"- **Nothing owed** · {heading}" ]
+            continue
+        lines += [ "", f"## {heading}" ]
+        for _, gate_heading, gate_rows in gates:
+            lines += [ "", write_done( gate_heading, gate_rows ) ] if is_done( gate_rows ) else write_open( gate_heading, gate_rows, "### {}" )
+    return lines
+
+
+def build_summary():
+    """Return the countdown in the Countdown summary format: the count, the legend, then the sections summarized."""
+    every, struck = read_struck_rows()
+    total = sum( len( rows ) for _, rows in STAGES )
+    remaining = sum( 1 for _, rows in STAGES for row, _, _ in rows if row not in struck )
+    head = [ "# Countdown, summary format: planning done for Kernel-1 to Kernel-8", "",
+             f"**{remaining} of {total} rows left.** Whatever is wholly done is one line; what is listed is still owed.", "" ] + build_legend()
+    return "\n".join( head + write_summary_sections( struck, every ) )
+
+
 def build_checklist():
     every, struck = read_struck_rows()
     total = sum( len( rows ) for _, rows in STAGES )
@@ -336,6 +395,8 @@ if __name__ == "__main__":
         if block != build_readme_block():
             sys.exit( "README.md: the countdown is out of date; run src/captures/kernel8_planning_countdown.py --readme" )
         print( "README.md: the countdown is current" )
+    elif "--summary" in sys.argv[ 1: ]:
+        print( build_summary() )
     else:
         checklist, remaining, total = build_checklist()
         print( checklist )

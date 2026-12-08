@@ -1,0 +1,63 @@
+row 282, the test's clone of lupin's checkout: facts of lupin-host-test, 2026-12-08 12:43:05 EST
+git 2.34.1; lupin's checkout /mnt/lupin-data/lupin at 11b0fe9fc5f
+
+== A. the three ways of cloning ==
+this account: admin_rickruiz_altostrat_com; owner of /mnt/lupin-data/lupin/.git/objects: UNKNOWN, uid 1001; of its newest pack: UNKNOWN
+same filesystem as /tmp: no; fs.protected_hardlinks = 1
+the deployed tree's objects on disk: 3.5G; its working files: 2.9G (without .git and the virtual environments)
+local            exit 128      0.0 s   no folder   fatal: failed to create link '/tmp/row282-probe-cwembP/local/.git/objects/f8/9dc4a0686e7c8b5de6973ee0632a7317153c43': Invalid cross-device link
+shared           exit 0      1.3 s   168M   
+no-hardlinks     not run (it copies the objects above; give --full to run it, away from a test run)
+
+== B. a shared clone's own objects, and what could prune the deployed tree's ==
+alternates: /mnt/lupin-data/lupin/.git/objects
+objects of its own: count: 0 size: 0 in-pack: 0 packs: 0 size-pack: 0 prune-packable: 0 garbage: 0 size-garbage: 0 alternate: /mnt/lupin-data/lupin/.git/objects 
+its .git: 1.2M
+lupin's gc.auto: ''; gc.pruneExpire: '' (empty is git's default: 6700 loose objects, two weeks)
+lupin's loose objects: 61; packs: 45
+a scheduled git maintenance for this account: 0 timer(s); crontab lines naming git: 0
+
+== C. what the unchanged-checkout assertion reads today ==
+status lines:
+    ?? .deployed-ref
+    ?? .venv-arbiter/
+    ?? cloud-gpu.env.bak-2026.07.11
+    ?? cloud-gpu.env.bak-2026.07.25
+    ?? cloud-gpu.env.bak-2026.11.02-pre-1.1.6
+    ?? cloud-gpu.env.bak-2026.11.03-pre-1.1.7
+    ?? cloud-gpu.env.bak-20260824-165653
+    ?? cloud-gpu.env.bak-20261122-mrradio
+    ?? cloud-gpu.env.bak-imgbump-20260824-182502
+    ?? cloud-test.env.bak-fcm-20260623T165743Z
+    ?? cloud-test.env.bak-r3deploy
+    ?? docker-compose.cloud-gpu.yml.bak
+    ?? docker-compose.cloud-gpu.yml.bak-mtu-1783534758
+    ?? docker-compose.cloud-test.yml.bak-r3deploy
+worktrees: 193
+    worktree /mnt/lupin-data/lupin
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/01ab4898
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/048e0a91
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/069d5046
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/06dd82c2
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/08bb5ecb
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/09c687ce
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/0aa17aa0
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/0cba4c64
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/0e4be7d4
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/0f403bc5
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/10b9fc44
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/11778118
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/1402ae41
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/16badaf3
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/186fe730
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/18adc4af
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/1a814a4d
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/1f53bf8a
+    worktree /home/admin_rickruiz_altostrat_com/.lupin/kernel/worktrees/lupin/20334a16
+src/conf/lupin-app.ini last written: 2026-12-07 22:27:55 by UNKNOWN
+.deployed-ref: 11b0fe9fc5ff89f5cd4278c0f80e29b77dcc79fa 2026-12-08T03:27:56Z push-bundle-reset, written 2026-12-07 22:27:56
+
+== D. the account's kernel home ==
+rows: 68; by state: {'closed': 68}
+closed rows whose tree still exists on disk: 30 of 68
+a kernel answering on the account's socket now: socket file present; the unit: deactivating
