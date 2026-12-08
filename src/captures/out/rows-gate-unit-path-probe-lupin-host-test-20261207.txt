@@ -1,0 +1,8 @@
+start_exit=0
+systemd=systemd 249 (249.11-0ubuntu3.23)
+manager_path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin
+path=/home/admin_rickruiz_altostrat_com/.local/bin:/usr/local/bin:/usr/bin:/bin
+agy=/home/admin_rickruiz_altostrat_com/.local/bin/agy
+claude=/home/admin_rickruiz_altostrat_com/.local/bin/claude
+python3=/usr/bin/python3
+unit_removed=yes
