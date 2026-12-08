@@ -569,3 +569,115 @@ def test_a_failed_run_exits_1_with_its_result_printed( tmp_path, monkeypatch ):
     finally:
         server.stop()
     assert code == 1 and "last result failed" in out and err == ""
+
+
+# ---------------------------------------------------------------- I6: `lupin kernel sweep`
+
+SWEPT_ROWS = [ { "persona_id": "deadbeef", "deleted": [ "log/0001.jsonl", "inbox.json" ], "bytes": 30, "reason": "unregistered" },
+               { "persona_id": None, "deleted": [ "2026.01.01-000000.jsonl" ], "bytes": 7, "reason": "age" } ]
+
+
+@pytest.fixture
+def sweep_kernel( tmp_path, monkeypatch ):
+    """
+    Serve a harness whose `log.sweep` has a fixed dry run and a gated apply.
+
+    The test opens the gate.
+
+    Ensures:
+        - yields ( gate, records ); `LUPIN_KERNEL_SOCKET` names the socket; the server is stopped after
+    """
+    gate   = threading.Event()
+    server = Server( tmp_path )
+    table, records, _ = make_table( actions={ "log.sweep": lambda now: gate.wait( 5 ) and { "ok": True, "deleted": 2, "bytes": 37, "failed": [] } },
+                                    run_in_thread=asyncio.to_thread, previews={ "log.sweep": lambda now: SWEPT_ROWS } )
+    server.harness.services.jobs = table
+    monkeypatch.setenv( "LUPIN_KERNEL_SOCKET", server.path )
+    monkeypatch.setattr( cli, "JOB_POLL_SECONDS", 0.05 )
+    yield gate, records
+    gate.set()
+    server.stop()
+
+
+def test_lupin_kernel_sweep_is_a_dry_run_by_default_listing_each_row_and_forcing_nothing( sweep_kernel ):
+    """
+    `lupin kernel sweep` with no option is the dry run.
+
+    Ensures:
+        - one line per row (reason, persona or `kernel`, bytes, every file), then the count; exit 0
+        - no `job.*` is written, so nothing was forced; `--json` prints the route's document
+    """
+    _, records = sweep_kernel
+    code, out, err = lupin( "kernel", "sweep" )
+    lines = out.splitlines()
+    assert code == 0 and err == "" and len( lines ) == 3
+    assert lines[ 0 ].split()[ :2 ] == [ "unregistered", "deadbeef" ] and "30 bytes" in lines[ 0 ] and lines[ 0 ].endswith( "log/0001.jsonl, inbox.json" )
+    assert lines[ 1 ].split()[ :2 ] == [ "age", "kernel" ] and lines[ 1 ].endswith( "2026.01.01-000000.jsonl" )
+    assert lines[ 2 ] == "2 to delete; nothing deleted (a dry run: --apply deletes)"
+    code, out, _ = lupin( "kernel", "sweep", "--json" )
+    assert code == 0 and json.loads( out ) == { "dry_run": True, "would_delete": SWEPT_ROWS }
+    assert [ kind for kind, _ in records if kind.startswith( "job." ) ] == []
+
+
+def test_lupin_kernel_sweep_with_nothing_to_delete_says_so( tmp_path, monkeypatch ):
+    """
+    Ensures:
+        - an empty dry run prints `nothing to delete` and exits 0
+    """
+    server = Server( tmp_path )
+    table, _, _ = make_table( previews={ "log.sweep": lambda now: [] } )
+    server.harness.services.jobs = table
+    monkeypatch.setenv( "LUPIN_KERNEL_SOCKET", server.path )
+    try:
+        assert lupin( "kernel", "sweep" ) == ( 0, "nothing to delete\n", "" )
+    finally:
+        server.stop()
+
+
+def test_lupin_kernel_sweep_apply_forces_the_job_and_waits_and_is_refused_while_it_runs( sweep_kernel ):
+    """
+    `lupin kernel sweep --apply` is the forced `log.sweep`.
+
+    Ensures:
+        - while the job runs: `lupin: log.sweep is already running`, exit 1, and the dry run still answers, exit 0
+        - the apply waits for the run's end and prints the job's line with its result; exit 0
+        - one `job.started { forced: true }` and one `job.finished`
+    """
+    gate, records = sweep_kernel
+    assert cli.call_kernel( "POST", "/jobs/log.sweep/run" )[ 0 ] == 202
+    assert lupin( "kernel", "sweep", "--apply" ) == ( 1, "", "lupin: log.sweep is already running\n" )
+    assert lupin( "kernel", "sweep" )[ 0 ] == 0
+    gate.set()
+    assert cli.wait_for_job( "log.sweep" ) is not None
+    gate.clear()
+    threading.Timer( 0.3, gate.set ).start()
+    began = time.monotonic()
+    code, out, err = lupin( "kernel", "sweep", "--apply" )
+    assert code == 0 and err == "" and time.monotonic() - began >= 0.25
+    assert out.startswith( "log.sweep" ) and "last result ok" in out and '"deleted": 2' in out
+    started = kinds_of( records, "job.started" )
+    assert len( started ) == 2 and all( data[ "forced" ] for data in started ) and len( kinds_of( records, "job.finished" ) ) == 2
+
+
+def test_lupin_kernel_sweep_refusals_through_cli_main( sweep_kernel, tmp_path, monkeypatch ):
+    """
+    The refusals of `lupin kernel sweep`, through `cli.main` (row 268).
+
+    Ensures:
+        - a word beyond the options is a usage refusal, exit 2
+        - a missing variable or setting: one line, exit 1, dry or applied
+        - a kernel nobody answers: exit 3, dry or applied
+    """
+    assert lupin( "kernel", "sweep", "now" )[ 0 ] == 2
+    assert lupin( "kernel", "sweep", "--force" )[ 0 ] == 2
+    def refuse( *arguments, **options ):
+        """Raises: ConfigurationError, as for an unset variable."""
+        raise ConfigurationError( "LUPIN_ROOT", "missing: the variable is required" )
+    monkeypatch.setattr( cli, "call_kernel", refuse )
+    for command in ( ( "kernel", "sweep" ), ( "kernel", "sweep", "--apply" ) ):
+        assert lupin( *command ) == ( 1, "", "lupin: LUPIN_ROOT: missing: the variable is required\n" ), command
+    monkeypatch.undo()
+    monkeypatch.setenv( "LUPIN_KERNEL_SOCKET", str( tmp_path / "nothing.sock" ) )
+    for command in ( ( "kernel", "sweep" ), ( "kernel", "sweep", "--apply" ) ):
+        code, out, err = lupin( *command )
+        assert code == 3 and "not running" in err and out == "", command

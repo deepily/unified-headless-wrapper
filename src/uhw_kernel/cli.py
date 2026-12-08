@@ -1,7 +1,7 @@
 """
 Command-line client for `lupin kernel` and `lupin persona` over the kernel Unix socket.
 
-It implements `lupin kernel run|status|jobs`, `lupin kernel job run <name>` and `lupin persona spawn|send|list|stop|watch` against the control API.
+It implements `lupin kernel run|status|jobs`, `lupin kernel job run <name>`, `lupin kernel sweep [--apply]` and `lupin persona spawn|send|list|stop|watch` against the control API.
 Connections use `LUPIN_KERNEL_SOCKET`, defaulting to `~/.lupin/kernel/kernel.sock`, and send `Lupin-Client: cli/<build> api=<n>`.
 Spawn and stop requests include a fresh `Idempotency-Key` per invocation, reused if the single retry runs.
 Exit codes are 0 (done), 1 (refused), 2 (usage), and 3 (kernel unreachable or not ready).
@@ -30,11 +30,13 @@ EXIT_UNREACHABLE = 3
 VIEWS            = ( "conversation", "work", "everything" )
 JOB_WAIT_SECONDS = 300                  # `lupin kernel job run` waits this long for the run's end before it gives up
 JOB_POLL_SECONDS = 0.5
+LOG_SWEEP_JOB    = "log.sweep"                   # `lupin kernel sweep` is this job, forced or dry (row 277)
 MISSING_ERRORS   = ( ConfigurationError, StartEnded )      # a variable or a setting a command needs and cannot read (row 268)
 USAGE            = """usage: lupin kernel run
        lupin kernel status [--json]
        lupin kernel jobs [--json]
        lupin kernel job run <name> [--json]
+       lupin kernel sweep [--apply] [--json]
        lupin persona spawn <manifest file | role> [--count N] [--override key=value ...] [--wait SECONDS] [--json]
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
@@ -392,21 +394,24 @@ def wait_for_job( name, wait_seconds=JOB_WAIT_SECONDS, poll_seconds=JOB_POLL_SEC
         sleep( poll_seconds )
 
 
-def run_job( arguments, out, err ):
+def force_job( name, options, out, err ):
     """
-    Force one run of a job and wait for its end: `lupin kernel job run <name>`.
+    Force one run of a job and wait for its end.
+
+    `lupin kernel job run <name>` and `lupin kernel sweep --apply` share it.
+
+    Requires:
+        - options are the command's options; `--json` prints the job's entry raw
 
     Ensures:
-        - on 202, waits for the run's end and prints the job's line (or raw with `--json`); exit 0 when the run was ok, 1 when it failed
-        - a job already running prints `lupin: <name> is already running` and exits 1 (row 278)
-        - a run that has not ended within `JOB_WAIT_SECONDS` prints one line and exits 1
+        - on 202, waits for the run's end and prints the job's line (or raw with `--json`); returns 0 when the run was ok, 1 when it failed
+        - a job already running prints `lupin: <name> is already running` and returns 1 (row 278)
+        - a run that has not ended within `JOB_WAIT_SECONDS` prints one line and returns 1
 
     Raises:
-        - UsageError for a job name the table does not hold, or a malformed command line
+        - UsageError for a job name the table does not hold
+        - Unreachable when no kernel answers
     """
-    positional, options = read_options( arguments, ( "--json", ), () )
-    if len( positional ) != 2 or positional[ 0 ] != "run": raise UsageError( "job takes run and a job name" )
-    name = positional[ 1 ]
     status, document = call_kernel( "POST", f"/jobs/{name}/run" )
     if status == 422 and document[ "error" ][ "detail" ].get( "field" ) == "name": raise UsageError( document[ "error" ][ "message" ] )
     if status == 409 and document[ "error" ][ "code" ] == "state_conflict": print( f"{PROGRAM}: {document[ 'error' ][ 'message' ]}", file=err ); return EXIT_REFUSED
@@ -415,6 +420,68 @@ def run_job( arguments, out, err ):
     if job is None: print( f"{PROGRAM}: {name} has not finished after {JOB_WAIT_SECONDS} s; read `lupin kernel jobs` for its end", file=err ); return EXIT_REFUSED
     print( json.dumps( job ) if "--json" in options else format_job( job ), file=out )
     return EXIT_DONE if job[ "last_status" ] == "ok" else EXIT_REFUSED
+
+
+def run_job( arguments, out, err ):
+    """
+    Force one run of a job and wait for its end: `lupin kernel job run <name>`.
+
+    Ensures:
+        - the run forced and waited for as `force_job` does
+
+    Raises:
+        - UsageError for a job name the table does not hold, or a malformed command line
+    """
+    positional, options = read_options( arguments, ( "--json", ), () )
+    if len( positional ) != 2 or positional[ 0 ] != "run": raise UsageError( "job takes run and a job name" )
+    return force_job( positional[ 1 ], options, out, err )
+
+
+def format_swept_row( row ):
+    """
+    Format one row of the sweep's dry run as one line for `lupin kernel sweep`.
+
+    Requires:
+        - row is an entry of `would_delete`, in `log.swept`'s fields
+
+    Ensures:
+        - returns the reason, the persona (`kernel` for the kernel's own log), the bytes and every file the row would delete
+
+    Raises:
+        - KeyError when a field of the entry is missing
+    """
+    owner = row[ "persona_id" ] if row[ "persona_id" ] is not None else "kernel"
+    return f"{row[ 'reason' ]:<12} {owner:<10} {row[ 'bytes' ]:>12} bytes  {', '.join( row[ 'deleted' ] )}"
+
+
+def sweep_logs( arguments, out, err ):
+    """
+    List what the log sweep would delete, or delete it: `lupin kernel sweep [--apply]`.
+
+    Open decision 13, as row 277 ruled it.
+
+    The dry run is the default and asks the route for `log.sweep`'s list outside the forced run; `--apply` forces the job.
+
+    Ensures:
+        - a dry run prints one line per row the sweep would delete and a closing count (or the route's document with `--json`),
+          deletes nothing and returns 0, whether or not the job is running
+        - `--apply` forces `log.sweep` and waits for its end as `force_job` does; while the job runs it prints
+          `lupin: log.sweep is already running` and returns 1
+
+    Raises:
+        - UsageError for any word beyond the two options
+        - Unreachable when no kernel answers
+    """
+    positional, options = read_options( arguments, ( "--apply", "--json" ), () )
+    if positional: raise UsageError( "sweep takes no words" )
+    if "--apply" in options: return force_job( LOG_SWEEP_JOB, options, out, err )
+    status, document = call_kernel( "POST", f"/jobs/{LOG_SWEEP_JOB}/run", body={ "dry_run": True } )
+    if status != 200: print_refusal( status, document, err ); return EXIT_REFUSED
+    if "--json" in options: print( json.dumps( document ), file=out ); return EXIT_DONE
+    rows = document[ "would_delete" ]
+    for row in rows: print( format_swept_row( row ), file=out )
+    print( f"{len( rows )} to delete; nothing deleted (a dry run: --apply deletes)" if rows else "nothing to delete", file=out )
+    return EXIT_DONE
 
 
 def run_kernel():
@@ -431,7 +498,7 @@ def run_kernel():
     return start.run_service()
 
 
-KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job }
+KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job, "sweep": sweep_logs }
 PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "watch": watch_persona }
 
 
