@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**26 of 141 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-07, late night, after row 287: **the seven details the amendment on an engine whose row does not name its process set without a click are confirmed, seven for seven as recommended, five as set and two with a sentence added; the builder has its note.** **The wait (detail 3).
+**28 of 144 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, morning, after row 290: **the builder's seven questions from wave 4 of the Kernel-7 stage are answered, seven for seven as recommended.** **The one real choice:** Lifecycle-3's cut run reaches the kernel under the real unit through a folder of the test's own, first on the unit's search path for that run only, holding a stand-in named `agy` that passes every call to the real `agy` but a persona's launch, which goes to the scripted engine told to ignore the interrupt; no kernel code and no setting changes; the builder's persona would take that way and puts it at half a day. **Confirmed as built:** `/status` answers `fleet` in full; `log.segment` stays `info` and Console-3 counts 8 rows in `everything`; the sentence of a card cut short by the stop; three details of a crash. **Changed:** the personas' Lupin sockets close as the stop's first act (as built they closed after the waits for the helpers and forced job runs).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -184,7 +184,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
 - [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
-**Before Kernel-7, fifth to be built (6 of 16 left)**
+**Before Kernel-7, fifth to be built (8 of 19 left)**
 
 - [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 - [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
@@ -200,8 +200,11 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 284** · a session, then Rick if it is a choice · answer the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage; none holds a step (the first, the unit's PATH, was ruled 2026-12-07)
 - [ ] **Row 285** · the builder, then a session · the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry
 - [x] **Row 287** · Rick · confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)
-- [ ] **Row 290** · a session, then Rick if it is a choice · answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)
+- [x] **Row 290** · a session, then Rick if it is a choice · answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)
 - [ ] **Row 288** · the builder, then a session · the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry
+- [ ] **Row 291** · a session, then Rick if it is a choice · answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)
+- [ ] **Row 292** · the builder, then a session · the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry
+- [ ] **Row 293** · Rick · approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 

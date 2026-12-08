@@ -187,6 +187,9 @@ STAGES = [
         ( 287, 'Rick', "confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)" ),
         ( 290, 'a session, then Rick if it is a choice', "answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)" ),
         ( 288, 'the builder, then a session', "the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry" ),
+        ( 291, 'a session, then Rick if it is a choice', "answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)" ),
+        ( 292, 'the builder, then a session', "the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry" ),
+        ( 293, 'Rick', "approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`" ),
     ] ),
     ( "Before Kernel-8", [
     ] ),
