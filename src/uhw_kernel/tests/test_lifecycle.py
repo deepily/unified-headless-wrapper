@@ -1,11 +1,12 @@
 """
 Unit tests for kernel lifecycle management and job scheduling.
 
-Covers descriptor passing, reattachment planning, stop sequences, crash handling, due mementos, and scheduled job execution for `uhw_kernel.lifecycle` and `uhw_kernel.jobs`.
+Covers descriptor passing, reattachment planning, the plain stop's budget, crash handling, due mementos, and scheduled job execution for `uhw_kernel.lifecycle` and `uhw_kernel.jobs`.
 """
 import json
 import os
 import socket
+from pathlib import Path
 from datetime import datetime, time as time_of_day, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -14,8 +15,9 @@ import pytest
 from uhw_kernel import lifecycle
 from uhw_kernel.jobs import Daily, Every, Job, Scheduler, build_default_jobs, read_last_run, write_last_run
 from uhw_kernel.registry import PersonaRow
-from uhw_kernel.lifecycle import ( CrashGuard, DescriptorStore, StopSequence, build_crash_block, build_descriptor_names,
-                                   build_kernel_block, discard_partial_line, find_due_mementos, plan_reattach )
+from uhw_kernel.lifecycle import ( UNIT_STOP_LIMIT_SECONDS, CrashGuard, DescriptorStore, build_crash_block, build_descriptor_names,
+                                   build_kernel_block, check_stop_budget, discard_partial_line, find_due_mementos,
+                                   get_stop_budget_seconds, get_stop_card_wait_seconds, plan_reattach )
 
 NEW_YORK = ZoneInfo( "America/New_York" )
 
@@ -133,33 +135,6 @@ def test_partial_line_is_discarded_once():
     assert discard_partial_line( b'tial"}\n{"type":"text"}\n' ) == ( 7, b'{"type":"text"}\n' )
     assert discard_partial_line( b"no newline yet" ) == ( 14, b"" )
     assert discard_partial_line( b"\nabc" ) == ( 1, b"abc" )                  # a newline first: only it is dropped
-
-
-def test_stop_sequence_idle_closed_busy_drained_or_cut_then_term_then_kill():
-    """
-    Verify stop-sequence escalation for idle, drained, and stuck busy personas.
-
-    Ensures:
-        - Idle personas receive a close action when the stop sequence begins.
-        - Busy personas that return a result before the drain deadline close cleanly.
-        - Unfinished busy personas escalate from close to term to kill at each timeout.
-        - The final summary reports two drained personas, zero cut, and one killed.
-
-    Raises:
-        - AssertionError when any stop-sequence transition or summary assertion fails.
-    """
-    sequence = StopSequence( drain_seconds=180, grace_seconds=10 )
-    start    = at( "2026-11-10 22:00:00" )
-    rows     = [ row( persona_id="idle1", state="idle" ), row( persona_id="busyA", state="busy" ), row( persona_id="busyB", state="busy" ) ]
-    assert sequence.begin( rows, start ) == [ ( "close", "idle1" ) ]
-    assert sequence.handle_result( "busyA", start + timedelta( seconds=30 ) ) == [ ( "close", "busyA" ) ]
-    sequence.handle_exit( "idle1" )
-    sequence.handle_exit( "busyA" )
-    assert sequence.list_due_actions( start + timedelta( seconds=179 ) ) == []
-    assert sequence.list_due_actions( start + timedelta( seconds=180 ) ) == [ ( "close", "busyB" ) ]
-    assert sequence.list_due_actions( start + timedelta( seconds=190 ) ) == [ ( "term", "busyB" ) ]
-    assert sequence.list_due_actions( start + timedelta( seconds=200 ) ) == [ ( "kill", "busyB" ) ]
-    assert sequence.is_finished() and sequence.summarize() == { "drained": 2, "cut": 0, "killed": 1 }
 
 
 def test_crash_guard_three_in_ten_minutes():
@@ -414,66 +389,6 @@ def test_a_row_that_is_closed_or_has_no_process_never_reattaches_and_a_closed_ro
     inherited = { name: number for number, name in enumerate( build_descriptor_names( "a" ) + build_descriptor_names( "b" ), 3 ) }
     plan, stray = plan_reattach( rows, inherited, alive=lambda process_id: True )
     assert plan == { "a": "resume_pending" } and sorted( stray ) == [ 3, 4, 5, 6, 7, 8 ]
-
-
-def test_a_stop_closes_an_awaiting_human_engine_at_once_and_a_cut_outcome_stands_after_the_exit():
-    """
-    Verify StopSequence closes awaiting-human engines immediately and keeps a cut outcome.
-
-    Ensures:
-        - An awaiting-human engine is closed at begin and ignores result events.
-        - Escalation to term and kill follows grace_seconds, while a busy engine closes after drain_seconds.
-        - A cut outcome on a busy engine remains set after handle_exit is called.
-
-    Raises:
-        - nothing
-    """
-    sequence = StopSequence( drain_seconds=5, grace_seconds=2 )
-    start    = at( "2026-11-10 22:00:00" )
-    assert sequence.begin( [ row( persona_id="w", state="awaiting_human" ), row( persona_id="b", state="busy" ) ], start ) == [ ( "close", "w" ) ]
-    assert sequence.handle_result( "w", start ) == []                     # not draining: a result changes nothing
-    assert sequence.list_due_actions( start + timedelta( seconds=2 ) ) == [ ( "term", "w" ) ]
-    assert sequence.list_due_actions( start + timedelta( seconds=5 ) ) == [ ( "kill", "w" ), ( "close", "b" ) ]
-    sequence.handle_exit( "b" )
-    assert sequence.outcome[ "b" ] == "cut"
-
-
-def test_a_stop_with_a_zero_drain_closes_a_busy_engine_without_waiting():
-    """
-    Verify zero drain immediately closes a busy engine and records a cut outcome.
-
-    Ensures:
-        - list_due_actions returns a close action for the busy engine at the start time.
-        - outcome records the busy engine as cut.
-
-    Raises:
-        - nothing
-    """
-    sequence = StopSequence( drain_seconds=0, grace_seconds=10 )
-    start    = at( "2026-11-10 22:00:00" )
-    sequence.begin( [ row( persona_id="b", state="busy" ) ], start )
-    assert sequence.list_due_actions( start ) == [ ( "close", "b" ) ]
-    assert sequence.outcome == { "b": "cut" }
-
-
-def test_the_summary_counts_cut_and_killed_apart():
-    """
-    Verify that StopSequence.summarize counts drained, cut, and killed personas separately.
-
-    Ensures:
-        - `StopSequence.summarize()` reports one drained, one cut, and zero killed personas.
-
-    Raises:
-        - AssertionError when the summary counts do not match.
-    """
-    sequence = StopSequence( drain_seconds=1, grace_seconds=1 )
-    start    = at( "2026-11-10 22:00:00" )
-    sequence.begin( [ row( persona_id="x", state="busy" ), row( persona_id="y", state="busy" ) ], start )
-    sequence.handle_result( "x", start )
-    sequence.handle_exit( "x" )
-    sequence.list_due_actions( start + timedelta( seconds=1 ) )
-    sequence.handle_exit( "y" )
-    assert sequence.summarize() == { "drained": 1, "cut": 1, "killed": 0 }
 
 
 def test_the_crash_guard_counts_only_inside_the_window_and_a_count_of_one_fires_at_once():
@@ -822,3 +737,39 @@ def test_a_kernel_down_for_twelve_days_runs_each_due_job_once_from_the_persisted
     assert sorted( ran ) == sorted( names )
     assert scheduler.tick( now + timedelta( seconds=30 ) ) == {}
     assert read_last_run( path, NEW_YORK )[ "archive.sweep" ] == now
+
+
+def test_the_stop_budget_fits_the_defaults_and_refuses_one_second_more():
+    """
+    Verify the plain stop's budget as the lifecycle spec's reference tests have it.
+
+    Ensures:
+        - the defaults, 180 and 10, take 220 of the unit's 230 seconds and pass
+        - 190 and 10 is the limit itself and passes; 191 and 10, or 180 and 16, is refused
+    """
+    assert get_stop_budget_seconds( 180, 10 ) == 220
+    check_stop_budget( 180, 10 )
+    check_stop_budget( 190, 10 )
+    with pytest.raises( ValueError, match="kernel stop drain seconds \\(191\\)" ):
+        check_stop_budget( 191, 10 )
+    with pytest.raises( ValueError ):
+        check_stop_budget( 180, 16 )
+
+
+def test_the_card_wait_at_the_stop_is_what_is_left_of_the_units_limit():
+    """
+    Verify the stop's card wait shrinks to what is left before the margin.
+
+    It never goes below nought.
+    """
+    assert [ get_stop_card_wait_seconds( elapsed ) for elapsed in ( 0, 210, 215, 225, 400 ) ] == [ 10, 10, 5, 0, 0 ]
+
+
+def test_the_units_stop_limit_is_the_templates_timeout_stop_sec():
+    """
+    Verify UNIT_STOP_LIMIT_SECONDS repeats the unit template's `TimeoutStopSec`.
+
+    So the budget is checked against the unit's own number.
+    """
+    template = ( Path( lifecycle.__file__ ).parent / "lupin-kernel.service" ).read_text()
+    assert f"TimeoutStopSec={UNIT_STOP_LIMIT_SECONDS}\n" in template

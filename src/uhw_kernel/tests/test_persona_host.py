@@ -218,7 +218,7 @@ class Kit:
                                                     "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
-                                             crash_loop_count=3, crash_loop_minutes=10 ) )
+                                             stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10 ) )
         ( tmp_path / "manifests" ).mkdir( exist_ok=True )          # a second Kit on the same folder is the kernel started again
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), lambda card, **context: self.cards.append( card ), zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
@@ -1939,7 +1939,7 @@ def test_a_plain_stop_keeps_every_persona_alive_for_the_next_start_and_a_message
             persona_id = await kit.spawn( client )
             await kit.finish()
             conversation = kit.registry.get_row( persona_id ).conversation_id
-            assert await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 ) == "drained"
+            assert await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 ) == "drained"
             stored = Registry( tmp_path / "kernel" / "registry.json" )
             stored.load()
             row = stored.get_row( persona_id )
@@ -1986,7 +1986,7 @@ def test_two_messages_at_once_to_a_persona_with_no_session_launch_one_engine( tm
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
-            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
             before = kit.launches
             row    = kit.registry.get_row( persona_id )
             await asyncio.gather( kit.host.deliver( row, build_message( persona_id, "one", 1 ) ), kit.host.deliver( row, build_message( persona_id, "two", 2 ) ) )
@@ -2177,7 +2177,7 @@ def test_a_plain_stop_rewrites_only_a_busy_row_and_leaves_an_awaiting_human_row_
                 persona_id = await kit.spawn( client )
                 await kit.finish()
                 kit.registry.update_row( persona_id, { "state": state } )
-                await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+                await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
                 kept[ state ] = kit.registry.get_row( persona_id ).state
             assert kept == { "busy": "idle", "awaiting_human": "awaiting_human", "idle": "idle" }
             await kit.stop_all()
@@ -2237,7 +2237,7 @@ def test_the_launch_files_are_written_before_the_engine_starts_on_a_spawn_and_on
             persona_id = await kit.spawn( client )
             await kit.finish()
             assert target.read_text() == f"agent definition for {persona_id}"
-            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1 )
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
             target.unlink()
             await client.post( f"/personas/{persona_id}/messages", json={ "text": "wake", "channel": "operator" } )
             assert target.is_file()

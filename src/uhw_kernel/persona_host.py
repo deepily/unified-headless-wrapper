@@ -1417,13 +1417,16 @@ class PersonaHost:
 
     # ------------------------------------------------------------------ dismiss, respin, adopt
 
-    async def stop_session( self, row, by, drain_seconds=0 ):
+    async def stop_session( self, row, by, drain_seconds=0, grace_seconds=None ):
         """
         Stop a persona's engine session and release its descriptors.
 
+        Requires:
+            - grace_seconds is None (`persona stop`'s fixed waits) or `kernel stop grace seconds` (the kernel's stop)
+
         Ensures:
             - The persona's descriptors are released.
-            - A busy engine gets `drain_seconds`, then SIGTERM, then SIGKILL.
+            - A busy engine gets `drain_seconds`, then SIGTERM, then SIGKILL; with `grace_seconds`, each signal waits that long.
             - Returns the stop outcome, or None when no session exists.
 
         Raises:
@@ -1432,7 +1435,7 @@ class PersonaHost:
         session = self.sessions.get( row.persona_id )
         self.release_descriptors( row.persona_id )
         if session is None: return None
-        outcome = await session.stop( by=by, drain_seconds=drain_seconds )
+        outcome = await session.stop( by=by, drain_seconds=drain_seconds, term_seconds=grace_seconds, kill_seconds=grace_seconds )
         launch  = self.launch_kills.get( row.persona_id )               # kept, not dropped: the engine's end may still read it
         if launch is not None: launch.stop()                            # the watch ends when the persona is stopped (row 206, point 1)
         if isinstance( session.process, AdoptedProcess ): session.process.close()
@@ -1441,12 +1444,15 @@ class PersonaHost:
         if log is not None: await log.close()
         return outcome
 
-    async def stop_for_kernel( self, row, drain_seconds ):
+    async def stop_for_kernel( self, row, drain_seconds, grace_seconds ):
         """
         Stop the persona's session for a kernel stop and preserve its registry row.
 
+        Requires:
+            - drain_seconds is what is left of `kernel stop drain seconds` since the stop began; grace_seconds is `kernel stop grace seconds`
+
         Ensures:
-            - Stops the persona's engine and keeps its conversation so the next start plans it `resume_pending`.
+            - Stops the persona's engine (stdin closed, SIGTERM after one grace, SIGKILL after another) and keeps its conversation so the next start plans it `resume_pending`.
             - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged.
             - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` when the outcome is `cut` or `killed`.
             - Returns the stop outcome (`drained`, `cut`, or `killed`), or `None` when the persona had no session.
@@ -1456,7 +1462,7 @@ class PersonaHost:
         """
         persona_id = row.persona_id
         kept       = "idle" if row.state == "busy" else row.state                    # read before the stop: the session's own stop closes the row
-        outcome    = await self.stop_session( row, "kernel_stop", drain_seconds )
+        outcome    = await self.stop_session( row, "kernel_stop", drain_seconds, grace_seconds )
         self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": outcome in ( "cut", "killed" ) } )
         return outcome
 

@@ -67,13 +67,13 @@ def build_error_response( error ):
 
 # ---------------------------------------------------------------- 2. starting, ready, stopping
 
-ANSWERS_WHILE_STOPPING = { ( "POST", "/gate" ), ( "POST", "hold" ), ( "DELETE", "hold" ) }
+ANSWERS_WHILE_STOPPING = { ( "POST", "/gate" ), ( "POST", "hold" ), ( "DELETE", "hold" ), ( "POST", "interrupt" ) }
 
 def find_state_refusal( state, method, path ):
     """
     Return a refusal error when the kernel state blocks the request, or None.
 
-    `starting` admits `/health` alone. `stopping` admits GET reads, the gate, and the hold.
+    `starting` admits `/health` alone. `stopping` admits GET reads, the gate, the hold and the interrupt.
 
     Ensures:
         - returns None when `state` is `ready` or `path` is `/health`
