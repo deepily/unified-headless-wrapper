@@ -8,8 +8,9 @@ Open decision 11 was ruled a: this test is written and run before Section G chan
 Its first run is the probe of the descriptor store in the kernel's own shape (probes 1 and 2).
 Probes 6, 9 and 10 run on the same unit. Every probe's answer is written to `lifecycle-2-probe.json` and printed.
 A clause the kernel as built does not meet is a finding for Section G, and raises `ClauseFailed`.
-The strict expected-failure mark names that class, so the test lands now and turns green when Section G is built.
-A failure of the harness itself raises a plain AssertionError, which the mark never hides.
+A failure of the harness itself raises a plain AssertionError.
+The unit as the installer renders it names its own search path (row 284), so the test adds no search path line.
+The strict expected-failure mark that waited on that line is gone.
 
 Open decision 4 was ruled a, with its fallback. The test installs `lupin-kernel.service` by its real name through the installer.
 The installer runs with `LUPIN_ROOT` naming a local clone of lupin's checkout (open decision 12).
@@ -162,53 +163,35 @@ def list_persona_scopes():
     return [ line.split()[ 0 ] for line in run.stdout.splitlines() if line.strip() ]
 
 
-def build_engine_path():
+def render_unit_lines( text, home=None ):
     """
-    Build the search path under which the kernel in the unit finds this shell's engine.
+    Add the test's own home line to a rendered unit (probe 6).
 
-    The user manager's search path does not hold `~/.local/bin`, where `agy` is installed on the test VM.
-    The kernel runs the bare name `agy` (seat 1's question 1, ruled a by María).
-
-    Ensures:
-        - returns `<folder of agy>:<the user manager's search path>`
-
-    Raises:
-        - AssertionError when this shell finds no `agy`
-    """
-    engine = shutil.which( "agy" )
-    assert engine, "this shell finds no agy on its PATH"
-    manager = run_user_systemctl( "show-environment", check=False ).stdout
-    managed = next( ( line.split( "=", 1 )[ 1 ] for line in manager.splitlines() if line.startswith( "PATH=" ) ), "/usr/bin:/bin" )
-    return f"{os.path.dirname( engine )}:{managed}"
-
-
-def render_unit_lines( text, home=None, path=None ):
-    """
-    Add the test's own `Environment=` lines to a rendered unit.
+    The search path is the unit's own line (row 284), never the test's.
 
     Requires:
         - text is the unit the installer rendered, holding one `[Service]` line
 
     Ensures:
-        - returns text with `Environment=HOME=<home>` and `Environment=PATH=<path>` added after `[Service]`, each only when given
-        - returns text unchanged when neither is given
+        - returns text with `Environment=HOME=<home>` added after `[Service]` when home is given
+        - returns text unchanged when it is not
 
     Raises:
         - nothing
     """
-    lines = "".join( f"Environment={name}={value}\n" for name, value in ( ( "HOME", home ), ( "PATH", path ) ) if value is not None )
-    return text.replace( "[Service]\n", f"[Service]\n{lines}", 1 )
+    if home is None: return text
+    return text.replace( "[Service]\n", f"[Service]\nEnvironment=HOME={home}\n", 1 )
 
 
-def install_unit( environment, home=None, path=None ):
+def install_unit( environment, home=None ):
     """
-    Render and install the unit through the installer, with an optional home and search path.
+    Render and install the unit through the installer, with an optional home.
 
     Requires:
         - environment holds `LUPIN_ROOT` naming the test's clone
 
     Ensures:
-        - the unit file is the installer's rendering, with the lines `render_unit_lines` adds for home and path
+        - the unit file is the installer's rendering, its search path line as rendered, with the home line `render_unit_lines` adds
         - the user manager is reloaded
 
     Raises:
@@ -216,7 +199,7 @@ def install_unit( environment, home=None, path=None ):
     """
     installed = subprocess.run( [ "bash", str( INSTALLER ), "Lupin: Testing", sys.executable ], capture_output=True, text=True, env=environment, timeout=60 )
     assert installed.returncode == 0, installed.stderr
-    UNIT_FILE.write_text( render_unit_lines( UNIT_FILE.read_text( encoding="utf-8" ), home, path ), encoding="utf-8" )
+    UNIT_FILE.write_text( render_unit_lines( UNIT_FILE.read_text( encoding="utf-8" ), home ), encoding="utf-8" )
     run_user_systemctl( "daemon-reload" )
 
 
@@ -635,10 +618,6 @@ def run_kill_probe( kernel_log, idle, before, record ):
     record[ "probe_9" ] = seen
 
 
-@pytest.mark.xfail( strict=True, raises=ClauseFailed,
-                    reason=( "the unit as install-lupin-kernel.sh renders it gives the kernel the user manager's PATH, which does not hold "
-                             "~/.local/bin, so `agy` is not found and the start writes engine.login { state: lapsed } (seat 1, run of "
-                             "2026-12-07 18:43; María's ruling on question 1); every clause of G1 held on the kernel as built" ) )
 def test_lifecycle_2_a_restart_of_the_unit_takes_back_an_idle_and_a_busy_real_engine_and_posts_the_busy_result( tmp_path ):
     """
     Lifecycle-2 (kernel lifecycle spec, line 552), with probes 6, 9 and 10 on the same unit.
@@ -686,9 +665,7 @@ def test_lifecycle_2_a_restart_of_the_unit_takes_back_an_idle_and_a_busy_real_en
             os.environ[ SOCKET_VARIABLE ] = str( kernel_directory / "kernel.sock" )
         record[ "jobs_written" ] = jobs_written
         install_unit( environment, home )
-        check_rendered_unit_finds_engine( kernel_log, clauses, record )
-        record[ "unit_path" ] = build_engine_path()                # María's ruling on question 1 (a): the test's unit names the engine's folder
-        install_unit( environment, home, record[ "unit_path" ] )
+        check_rendered_unit_finds_engine( kernel_log, clauses, record )      # row 284 item 1: the unit as rendered names its own search path
 
         run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
         assert wait_for_kernel( RECORD_SECONDS ), f"no kernel answers after the unit's start: {read_journal_tail( get_journal_mark(), 20 )}"

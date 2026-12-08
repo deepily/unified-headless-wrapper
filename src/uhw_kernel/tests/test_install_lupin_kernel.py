@@ -3,6 +3,7 @@ Tests for `build_settings_block_word` and `install-lupin-kernel.sh`.
 
 Runs the installer with stand-ins for `systemctl` and `loginctl` on the path. Every settings file is a fake under a temporary folder.
 """
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -12,6 +13,13 @@ PACKAGE   = pathlib.Path( __file__ ).resolve().parent.parent
 FRAGMENT  = PACKAGE / "settings_block.sh"
 INSTALLER = PACKAGE / "install-lupin-kernel.sh"
 TEMPLATE  = 'Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=__SETTINGS_BLOCK__"'
+
+# Row 284 item 1 (kernel lifecycle spec, amendment of 2026-12-07; reference `rows_gate_reference.py` in the console spec's amendment of that date)
+UNIT_PATH_LINE  = "Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+SYSTEM_FOLDERS  = ( "/usr/local/bin", "/usr/bin", "/bin" )
+ENGINES         = ( "agy", "jetski", "claude" )
+INSTALL_WARNING = ( "warning: no engine (agy, jetski, claude) is on the unit's search path (~/.local/bin, /usr/local/bin, /usr/bin, /bin); "
+                    "the kernel will read the sign-in as lapsed until one is." )
 
 
 def write_fake_settings( root, held ):
@@ -282,6 +290,62 @@ class TestInstaller( unittest.TestCase ):
         self.assertNotIn( "enable --now", calls )
         self.assertIn( "not enabled, not started", said )
 
+    def test_the_unit_names_its_own_search_path_after_the_two_environment_lines( self ):
+        """
+        Verify the template's one fixed search path line, ruled for row 284.
+
+        Ensures:
+            - the rendered unit holds `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin` once, `%h` left for systemd, directly after
+              the two `Environment=` lines that stood before it
+
+        Raises:
+            - AssertionError when the line is missing, altered, doubled or misplaced
+        """
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", "@good@" ] )
+        self.assertEqual( code, 0, said )
+        lines = unit.splitlines()
+        self.assertEqual( lines.count( UNIT_PATH_LINE ), 1 )
+        index = lines.index( UNIT_PATH_LINE )
+        self.assertTrue( lines[ index - 2 ].startswith( "Environment=LUPIN_ROOT=" ) and lines[ index - 1 ].startswith( 'Environment="LUPIN_CONFIG_MGR_CLI_ARGS=' ) )
+
+    def test_with_no_engine_on_the_units_search_path_the_installer_warns_in_one_line_and_still_installs( self ):
+        """
+        Verify the installer warns, and still installs, when no engine is on the unit's path.
+
+        The home is the test's empty folder, and the three system folders are this host's.
+        The expected answer is read from those folders by the same rule.
+
+        Ensures:
+            - the unit is written and the exit code is 0 either way
+            - standard error holds the ruled warning line exactly once when no engine is in the four folders, and not at all otherwise
+
+        Raises:
+            - AssertionError when the warning's presence does not follow the folders, or the install is refused
+        """
+        code, _, said, unit, calls = run_installer( [ "Lupin: Testing", "@good@" ] )
+        self.assertEqual( code, 0, said )
+        self.assertIsNotNone( unit )
+        self.assertIn( "systemctl --user daemon-reload", calls )
+        found = [ engine for engine in ENGINES if any( os.path.isfile( f"{folder}/{engine}" ) and os.access( f"{folder}/{engine}", os.X_OK ) for folder in SYSTEM_FOLDERS ) ]
+        self.assertEqual( said.splitlines().count( INSTALL_WARNING ), 0 if found else 1, said )
+
+    def test_an_engine_in_the_homes_local_bin_silences_the_warning( self ):
+        """
+        Verify an engine in `~/.local/bin`, the path's first folder, is found.
+
+        Ensures:
+            - with an executable `agy` in the test home's `.local/bin`, the install writes no warning line
+
+        Raises:
+            - AssertionError when the warning is printed
+        """
+        def place_engine( work ):
+            """Write an executable `agy` stand-in under the test home's `.local/bin`."""
+            make_interpreter( work / ".local/bin/agy" )
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", "@good@" ], prepare=place_engine )
+        self.assertEqual( code, 0, said )
+        self.assertNotIn( INSTALL_WARNING, said )
+
     def test_a_path_holding_a_run_of_underscores_is_not_mistaken_for_a_placeholder( self ):
         """
         Verify the installer accepts a folder name with four underscores in a row.
@@ -496,7 +560,7 @@ class TestInstaller( unittest.TestCase ):
                 ( site / module / "__init__.py" ).write_text( "__version__ = '16.0'\n" )
 
         code, _, said, unit, _ = run_installer( [ "Lupin: Testing", "/usr/bin/python3" ], prepare=plant_user_site )     # HOME is the temporary work folder
-        self.assertEqual( ( code, said ), ( 0, "" ) )
+        self.assertEqual( ( code, said.replace( INSTALL_WARNING + "\n", "" ) ), ( 0, "" ) )                           # row 284's warning, when no engine is on this host's path, is no refusal
         self.assertIn( "ExecStart=/usr/bin/python3 -m uhw_kernel", unit.splitlines() )
 
     @unittest.skipUnless( pathlib.Path( "/usr/bin/python3" ).exists(), "no system python3 here" )
@@ -520,6 +584,74 @@ class TestInstaller( unittest.TestCase ):
                 ( pathlib.Path( planted ) / f"{module}.py" ).write_text( "__version__ = '99.0'\n" )
             code, _, _, unit, _ = run_installer( [ "Lupin: Testing", "/usr/bin/python3" ], environment_extra={ "PYTHONPATH": planted } )
         self.assertEqual( ( code, unit ), ( 1, None ) )                                      # PYTHONPATH is dropped: the planted files are not found
+
+
+def call_installer_function( call ):
+    """
+    Source the installer and run one bash line against its functions.
+
+    Ensures:
+        - returns ( exit code, standard output ) of `call` run after the installer is sourced (its `main` is not run)
+
+    Raises:
+        - nothing
+    """
+    run = subprocess.run( [ "bash", "-c", f'source "{INSTALLER}"; {call}' ], capture_output=True, text=True )
+    return run.returncode, run.stdout
+
+
+class TestUnitPath( unittest.TestCase ):
+
+    """
+    The unit's search path and the installer's warning, ruled for row 284.
+
+    The three tests are the reference module's, brought to the installer's bash functions.
+    """
+
+    def test_the_folders_are_read_from_the_templates_line_with_the_home_first( self ):
+        """
+        Verify the installer's folders come from the template's own line.
+
+        Ensures:
+            - the four folders the installer searches are the template's `Environment=PATH=` line, `%h` read as the home given
+
+        Raises:
+            - AssertionError when the folders differ
+        """
+        code, said = call_installer_function( 'read_unit_path_folders /home/x' )
+        self.assertEqual( ( code, said.splitlines() ), ( 0, [ "/home/x/.local/bin", "/usr/local/bin", "/usr/bin", "/bin" ] ) )
+
+    def test_an_engine_in_any_folder_is_found_in_the_order_agy_jetski_claude( self ):
+        """
+        Verify engines are found in any folder, in their fixed order.
+
+        Ensures:
+            - an executable `claude` in one folder and `agy` in another are both found, `agy` first; a file that cannot be run is not
+
+        Raises:
+            - AssertionError when the engines found differ
+        """
+        with tempfile.TemporaryDirectory() as work:
+            first, second = pathlib.Path( work ) / "first", pathlib.Path( work ) / "second"
+            make_interpreter( second / "agy" )
+            make_interpreter( first / "claude" )
+            ( first / "jetski" ).write_text( "" )                                            # present, not executable
+            code, said = call_installer_function( f'find_engines_on_unit_path /home/x "{first}" "{second}"' )
+        self.assertEqual( ( code, said.splitlines() ), ( 0, [ "agy", "claude" ] ) )
+
+    def test_the_warning_is_one_line_and_only_when_no_engine_is_found( self ):
+        """
+        Verify the warning is one line, printed only when no engine is found.
+
+        Ensures:
+            - `build_install_warning` prints nothing for a found engine and the ruled line, alone, for none
+
+        Raises:
+            - AssertionError when the warning's text or presence differs
+        """
+        self.assertEqual( call_installer_function( 'build_install_warning agy' ), ( 0, "" ) )
+        code, said = call_installer_function( 'build_install_warning ""' )
+        self.assertEqual( ( code, said ), ( 0, INSTALL_WARNING + "\n" ) )
 
 
 if __name__ == "__main__":
