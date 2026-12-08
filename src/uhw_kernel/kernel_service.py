@@ -521,7 +521,9 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
-        - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain sessions, and log `kernel.stopped`.
+        - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain every session at once, and log `kernel.stopped`.
+        - Through the drain the API answers as `stopping`; the personas' Lupin sockets close at its beginning.
+        - The server ends, and its socket file is removed, after the last engine; the registry is flushed, then the cards are waited for.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
         - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
         - Every shutdown path flushes the registry and removes the socket file.
@@ -568,27 +570,27 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     if crashed: reasons.append( "crashed" )
     stopper.cancel()
     stop.set()
-    services.state = "stopping"
+    services.state = "stopping"                                 # the API answers as `stopping` until the last engine has ended (G5)
     reason         = reasons[ 0 ]
     live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
     write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
-    server.should_exit = True
+    for helper in helpers: await helper
+    await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
+    await host.close_sockets()                                  # the personas' Lupin sockets close at the stop's beginning: a frame now waits in Lupin
+    if reason == "stop":
+        outcomes = await stop_every_session( host, context.registry, state.runtime, began )
+        write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
+                                   "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
+    server.should_exit = True                                   # the server ends after the last engine, not before (G5)
     failure = None
     try:
         await task
     except Exception as error:
         failure = error
-    for helper in helpers: await helper
-    await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
-    await host.close_sockets()
+    with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
     context.registry.flush()                                    # flushed before the cards are waited for (row 277, ruling 2)
     await state.card_poster.wait_for_posts( get_stop_card_wait_seconds( time.monotonic() - began ) )
     state.card_poster.abandon_pending( write )                  # a card still queued or still under way leaves one record, never nothing
-    with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
-    if reason == "stop":
-        outcomes = await stop_every_session( host, context.registry, state.runtime, began )
-        write( "kernel.stopped", { "drained": outcomes.count( "drained" ), "cut": outcomes.count( "cut" ), "killed": outcomes.count( "killed" ),
-                                   "duration_ms": int( ( time.monotonic() - began ) * 1000 ) } )
     await log.close()
     if crashed: raise failure if failure is not None else RuntimeError( "the control API server ended on its own" )
     return reason
