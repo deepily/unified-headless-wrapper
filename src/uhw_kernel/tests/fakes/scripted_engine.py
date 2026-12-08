@@ -9,6 +9,7 @@ Environment variables:
 - `SCRIPT_INIT_ID`: opening conversation ID (default `--conversation`, else a new ID).
 - `SCRIPT_IGNORE_SIGINT`: `1` ignores `SIGINT`.
 - `SCRIPT_IGNORE_TERM`: `1` ignores `SIGTERM`.
+- `SCRIPT_HOLD_AFTER_STDIN`: `1` stays open, idle, after stdin closes (an idle engine that only SIGKILL ends, with `SCRIPT_IGNORE_TERM`).
 - `SCRIPT_EXIT_DELAY`: seconds before exit after `SIGINT` (default `0`).
 - `SCRIPT_PERMISSION`: opening permission word in `normal` mode (default `always-proceed`).
 - `SCRIPT_CRASH_MARKER`: file path that makes `crash` exit only while absent, then creates it.
@@ -173,3 +174,6 @@ for line in sys.stdin:
                                                         "usage": { "input_tokens": 100, "output_tokens": 2 } } } )
         result( "SUCCESS", "hi" )
     state[ "in_turn" ] = False
+
+if os.environ.get( "SCRIPT_HOLD_AFTER_STDIN" ) == "1":
+    while True: time.sleep( 0.05 )

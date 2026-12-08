@@ -179,10 +179,64 @@ def test_a_missing_record_an_extra_field_and_an_absent_engine_each_fail_naming_t
     runs   = [ StopRun( "run-a", "fake_engine", ( str( tmp_path / "a" ), ) ), StopRun( "run-b", "fake_engine", ( str( tmp_path / "b" ), ) ) ]
     faults = check_stop_runs( runs, FAKE_ENGINES )
     assert len( faults ) == 3
-    assert faults[ 0 ].startswith( "run-a: " ) and "holds 1 voice.result for 2 result frames, 0 interrupted; expected 2" in faults[ 0 ]
+    assert faults[ 0 ].startswith( "run-a: " ) and "holds 1 voice.result for 2 result frames, 0 interrupted, 0 of a refused launch; expected 2" in faults[ 0 ]
     assert faults[ 1 ].startswith( "run-b: " ) and "added ['extra']" in faults[ 1 ]
     assert faults[ 2 ] == "no voice.result on the engine scripted_engine in any registered run"
 
+
+def test_row_282_a_refused_launchs_result_frame_is_left_out_of_the_count( tmp_path ):
+    """
+    Verify a refused launch's result frame is counted apart and expects no record.
+
+    The folder holds a refused launch, then a launch that opens and answers one turn and has one interrupted.
+
+    Ensures:
+        - three result frames: one of a refused launch, one interrupted, one answered with its record.
+        - the refused frame is not read as interrupted, and check_stop_runs reports nothing.
+        - a result frame before the folder's first `session.spawned` counts as opened: a swept folder may begin inside a launch.
+
+    Raises:
+        - AssertionError when a count is wrong or a fault is reported.
+    """
+    opening = ( "engine.frame", { "event_kind": "init", "raw": { "event": "init" }, "bytes": 1 } )
+    write_segment( tmp_path / "a", [ ( "session.spawned", {} ), build_frame( FAILED ), ( "session.launch_refused", {} ),
+                                     ( "session.spawned", {} ), opening, build_frame( SUCCESS ), ( "voice.result", GOOD_RECORD ),
+                                     build_frame( INTERRUPTED ) ] )
+    census = count_voice_census( tmp_path / "a" )
+    assert ( census.result_frames, census.interrupted_frames, census.refused_frames, len( census.voice_results ) ) == ( 3, 1, 1, 1 )
+    assert check_stop_runs( [ StopRun( "run-a", "fake_engine", ( str( tmp_path / "a" ), ) ) ], ( "fake_engine", ) ) == []
+    write_segment( tmp_path / "b", [ build_frame( SUCCESS ), ( "voice.result", GOOD_RECORD ) ] )
+    assert count_voice_census( tmp_path / "b" ).refused_frames == 0
+
+
+def test_row_282_a_real_refused_launch_on_the_scripted_engine_writes_no_record_and_passes_the_census( tmp_path ):
+    """
+    Verify the census on a real log folder of a launch the scripted engine refuses.
+
+    Ensures:
+        - the launch is refused, and its log holds one result frame, read as a refused launch's, and no `voice.result`.
+        - check_stop_runs over that folder reports nothing but the absent record of the engine as a whole.
+
+    Raises:
+        - AssertionError when the launch is not refused or the census faults.
+    """
+    async def go():
+        """Ensures: the log folder of one refused launch, closed."""
+        folder      = tmp_path / "log"
+        harness     = Harness( tmp_path, environment={ "SCRIPT_MODE": "refuse" }, is_new=True )
+        session_log = SessionLog( folder, "a1b2c3d4", LogSettings( segment_max_megabytes=10, frame_max_kilobytes=64 ), clock=FixedClock(), zone=ZONE )
+        await session_log.start()
+        harness.session.collab.log = TeeLog( harness.log, session_log )
+        assert await harness.session.start() == "refused"
+        assert "session.launch_refused" in harness.log.kinds()
+        await session_log.close()
+        return folder
+
+    folder = asyncio.run( go() )
+    census = count_voice_census( folder )
+    assert ( census.result_frames, census.interrupted_frames, census.refused_frames, len( census.voice_results ) ) == ( 1, 0, 1, 0 )
+    assert check_stop_runs( [ StopRun( "refused", "scripted_engine", ( str( folder ), ) ) ], ( "scripted_engine", ) ) == [
+        "no voice.result on the engine scripted_engine in any registered run" ]
 
 def test_the_register_returns_each_run_in_order_and_refuses_an_engine_detail_14_does_not_name( tmp_path ):
     """

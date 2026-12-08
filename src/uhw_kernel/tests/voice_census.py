@@ -3,8 +3,11 @@ Voice-5's census: every `voice.result` a run wrote, read back from its log folde
 
 The voice-out spec's Section 8 names fifteen fields, and each record carries those and no other.
 Each engine that detail 14 names needs at least one record.
-Each folder's records equal its result frames, less interrupted turns.
+Each folder's records equal its result frames, less interrupted turns and less the result frames of refused launches.
 An interrupted turn gets no `voice.result`, which row 225 leaves unruled.
+A refused launch has no turn and gets none either (row 282, question 4).
+Its result frame is one that no opening frame of its launch precedes.
+A launch begins at its `session.spawned` record.
 Each run registers its log folders with `register_stop_run`.
 `list_stop_run_logs` reads them back, so a failure names its run.
 The fakes' half runs in the unit tier; the real engine's half reads the stop's test VM runs.
@@ -35,10 +38,11 @@ class StopRun:
 
 @dataclass( frozen=True )
 class VoiceCensus:
-    """One log folder's result frames, its interrupted frames, and its `voice.result` records."""
+    """One log folder's result frames, interrupted and refused frames, and voice records."""
     result_frames      : int
     interrupted_frames : int
     voice_results      : tuple
+    refused_frames     : int = 0
 
 
 def register_stop_run( register_path, run, engine, log_folders ):
@@ -110,17 +114,24 @@ def count_voice_census( log_folder ):
 
     Ensures:
         - returns a `VoiceCensus` over every segment, oldest first.
+        - a result frame read after a `session.spawned` record and before any opening (`init`) frame of that launch is counted
+          in `refused_frames`, not in `interrupted_frames`; frames before the folder's first `session.spawned` count as opened,
+          since a swept folder may begin inside a launch.
 
     Raises:
         - json.JSONDecodeError when a complete line is not JSON.
     """
-    frames, interrupted, results = 0, 0, []
+    frames, interrupted, refused, results, opened = 0, 0, 0, [], True
     for record in read_records( Path( log_folder ), follow=False ):
-        if record[ "kind" ] == "voice.result": results.append( record[ "data" ] )
-        elif record[ "kind" ] == "engine.frame" and record[ "data" ].get( "event_kind" ) == "result":
+        kind = record[ "kind" ]
+        if kind == "voice.result": results.append( record[ "data" ] )
+        elif kind == "session.spawned": opened = False                       # a launch begins; its opening frame is still to come
+        elif kind == "engine.frame" and record[ "data" ].get( "event_kind" ) == "init": opened = True
+        elif kind == "engine.frame" and record[ "data" ].get( "event_kind" ) == "result":
             frames += 1
-            if is_interrupted_frame( record[ "data" ][ "raw" ] ): interrupted += 1
-    return VoiceCensus( frames, interrupted, tuple( results ) )
+            if not opened: refused += 1                                       # a refused launch's frame: no turn, no voice record
+            elif is_interrupted_frame( record[ "data" ][ "raw" ] ): interrupted += 1
+    return VoiceCensus( frames, interrupted, tuple( results ), refused )
 
 
 def find_field_faults( record ):
@@ -153,7 +164,8 @@ def check_stop_runs( runs, engines ):
 
     Ensures:
         - one line for each record whose keys differ from the fifteen.
-        - one line for each log folder whose records differ from its result frames less its interrupted frames.
+        - one line for each log folder whose records differ from its result frames less its interrupted frames and less its
+          refused launches' result frames.
         - one line for each engine of `engines` with no record in any run.
         - returns an empty list when Voice-5 holds.
 
@@ -164,10 +176,10 @@ def check_stop_runs( runs, engines ):
     for run in runs:
         for folder in run.log_folders:
             census   = count_voice_census( folder )
-            expected = census.result_frames - census.interrupted_frames
+            expected = census.result_frames - census.interrupted_frames - census.refused_frames
             if len( census.voice_results ) != expected:
                 faults.append( f"{run.run}: {folder} holds {len( census.voice_results )} voice.result for {census.result_frames} result frames, "
-                               f"{census.interrupted_frames} interrupted; expected {expected}" )
+                               f"{census.interrupted_frames} interrupted, {census.refused_frames} of a refused launch; expected {expected}" )
             for index, record in enumerate( census.voice_results ):
                 fault = find_field_faults( record )
                 if fault: faults.append( f"{run.run}: {folder} voice.result {index + 1}: {fault}" )
