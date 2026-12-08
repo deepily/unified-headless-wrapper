@@ -322,7 +322,7 @@ def test_the_table_describes_each_job_and_status_carries_five_fields():
     Ensures:
         - before a run since the start: `last_status` and `detail` null; `last_run` from `jobs.json`
         - after a run: `last_status` "ok", the detail, `next_run` one cadence on; a job that does nothing shows "the not-built words"
-        - `/status`'s entry is name, last_run, next_run, last_status and detail, the not-built words for a job that does nothing (K1)
+        - `/status`'s entry is name, last_run, next_run, last_status and detail, the not-built words for a job that does nothing
     """
     now = at( "2026-12-07 10:00:00" )
     table, _, _ = make_table( last_run={ "usage.rollup": now - timedelta( days=1 ) }, now=now )

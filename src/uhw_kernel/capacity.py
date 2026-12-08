@@ -343,7 +343,7 @@ OOMD_STOPPED_WORDS    = ( "inactive", "failed", "activating", "deactivating", "r
 
 def build_oomd_reading( active_answer, pressure_answer ):
     """
-    Build `host.oomd` from the two answers of `systemctl` read at the start (plan row K1, K-R2).
+    Build `host.oomd` from the two answers of `systemctl` read at the start.
 
     Requires:
         - each answer is None when the command could not be run, else ( exit code, standard output )

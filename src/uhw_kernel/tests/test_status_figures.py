@@ -1,10 +1,10 @@
 """
-The figures of `/status` after a start (plan row K1, Contract-7's second half on the fakes).
+The figures of `/status` after a start, Contract-7's second half on the fakes.
 
-A start runs through `main` on a fake Lupin, with the kernel's own `prepare_service` as its prepare step on a planted registry; the
-fields it writes into `kernel.started` are handed to `build_services`, whose `describe_status` is what `GET /status` serves. The two
-start figures Contract-7's live run cannot plant, `start.crash_looping` and `start.schema_migrated_from`, are proved here, with the
-job table's `last_status` words `failed` and `running`, `PersonaSockets.count_sockets`, and the reading of systemd-oomd.
+A start runs through `main` on a fake Lupin, with the kernel's own `prepare_service` as its prepare step on a planted registry.
+The fields it writes into `kernel.started` are handed to `build_services`, whose `describe_status` is what `GET /status` serves.
+Two start figures cannot be planted on the live run: `start.crash_looping` and `start.schema_migrated_from`. They are proved here.
+So are the job table's `last_status` words `failed` and `running`, the sockets' count, and the reading of systemd-oomd.
 """
 import asyncio
 import copy
@@ -39,7 +39,7 @@ OOMD = { "active": True, "user_service_pressure": "kill" }
 
 def build_stand_in_host( count_sockets=None ):
     """
-    Build the host `build_services` reads, with nothing behind it but the sockets' count.
+    Build the host `build_services` reads, with only the sockets' count behind it.
 
     Ensures:
         - returns a namespace holding every attribute `build_services` takes from the host; `count_sockets()` answers `count_sockets`
@@ -57,7 +57,9 @@ def build_stand_in_host( count_sockets=None ):
 
 def start_on( tmp_path, plant ):
     """
-    Start a kernel through `main` on a fake Lupin, `prepare_service` its prepare step, after `plant( kernel_directory )`.
+    Start a kernel through `main` on a fake Lupin after `plant( kernel_directory )`.
+
+    `prepare_service` is the start's prepare step.
 
     Ensures:
         - returns ( the data of the one `kernel.started`, the `/status` figures `build_services` describes from the fields written )
@@ -72,7 +74,7 @@ def start_on( tmp_path, plant ):
         plant( directory )
         kept      = {}
         def prepare( state, home ):
-            """Ensures: the kernel's own preparation, its context kept for the test; returns its later fields."""
+            """Ensures: the kernel's own preparation, its context kept; returns its later fields."""
             store, _          = build_store()
             kept[ "context" ] = prepare_service( state, home, store=store )
             return kept[ "context" ].later_fields
@@ -95,7 +97,7 @@ def build_row( persona_id, **changes ):
 
 def test_a_start_on_a_crash_looping_row_writes_it_in_kernel_started_and_status_shows_it( tmp_path ):
     """
-    A kernel started on a registry with one row whose `crash_looping` is true (plan row K1's first unit test).
+    A kernel started on a registry with one row whose `crash_looping` is true.
 
     Ensures:
         - `kernel.started { crash_looping: [ id ] }`, and `/status`'s `start.crash_looping` is the same list
@@ -118,7 +120,7 @@ def test_a_start_on_a_crash_looping_row_writes_it_in_kernel_started_and_status_s
 
 def test_a_start_on_an_older_registry_names_the_old_schema_in_kernel_started_and_status( tmp_path ):
     """
-    A kernel started on a registry of the schema number before `due_since` (plan row K1's second unit test, detail 12).
+    A kernel started on a registry of the schema number before `due_since` (detail 12).
 
     Ensures:
         - `kernel.started { schema_migrated_from: 1 }`, and `/status`'s `start.schema_migrated_from` is 1
@@ -136,10 +138,10 @@ def test_a_start_on_an_older_registry_names_the_old_schema_in_kernel_started_and
 
 def test_status_names_every_host_memory_field_and_counts_the_sockets_through_the_host( tmp_path ):
     """
-    `/status`'s `host.memory` and `sockets` as `build_services` describes them (plan row K1, S2-K1 and K-R3).
+    `/status`'s `host.memory` and `sockets` as `build_services` describes them.
 
     Ensures:
-        - the five `host.memory` fields beyond `total_bytes` are present and null until Phase 2
+        - the five `host.memory` fields beyond `total_bytes` are present and null until the capacity check is built
         - `sockets` is the host's `count_sockets()` at each read, not a constant
 
     Raises:
@@ -158,7 +160,7 @@ def test_status_names_every_host_memory_field_and_counts_the_sockets_through_the
 
 def test_the_sockets_are_counted_connected_when_their_connection_was_accepted():
     """
-    `PersonaSockets.count_sockets` (plan row K1, K-R3).
+    `PersonaSockets.count_sockets` counts held and connected sockets.
 
     Ensures:
         - `total` is the sockets held; `connected` those whose `connected_at` is set
@@ -175,7 +177,7 @@ def test_the_sockets_are_counted_connected_when_their_connection_was_accepted():
 
 def test_the_host_counts_no_sockets_while_it_has_none():
     """
-    `PersonaHost.count_sockets` while `host.sockets` is None (plan row K1, K-R3).
+    `PersonaHost.count_sockets` while `host.sockets` is None.
 
     Ensures:
         - `{ connected: 0, total: 0 }`, and the sockets' own count once they exist
@@ -191,7 +193,7 @@ def test_the_host_counts_no_sockets_while_it_has_none():
 
 def test_the_oomd_reading_is_null_where_an_answer_cannot_be_read():
     """
-    `build_oomd_reading` of `systemctl`'s two answers (plan row K1, K-R2).
+    `build_oomd_reading` of `systemctl`'s two answers.
 
     Ensures:
         - `active` True for `active`, False for another state word, None for an answer that is no state word or no answer
@@ -209,7 +211,7 @@ def test_the_oomd_reading_is_null_where_an_answer_cannot_be_read():
 
 def test_reading_oomd_runs_the_two_commands_and_a_command_that_cannot_run_is_null():
     """
-    `read_host_oomd` runs `systemctl is-active systemd-oomd` and the kernel unit's `ManagedOOMMemoryPressure` (plan row K1, K-R2).
+    `read_host_oomd` runs the two `systemctl` commands and reads their answers.
 
     Ensures:
         - the two commands are run in that order and their answers read
@@ -235,7 +237,12 @@ def test_reading_oomd_runs_the_two_commands_and_a_command_that_cannot_run_is_nul
 
 
 def build_scheduler( actions ):
-    """Ensures: a scheduler of three jobs, `off.job` switched off, each with the action `actions` names or one that does nothing."""
+    """
+    Build a scheduler of three jobs, `off.job` switched off.
+
+    Ensures:
+        - each job has the action `actions` names, or one that does nothing
+    """
     names = ( "first.job", "second.job", "off.job" )
     jobs  = [ Job( name, Every( 3600 ), actions.get( name, lambda now: {} ), enabled=( name != "off.job" ) ) for name in names ]
     return Scheduler( jobs )
@@ -243,7 +250,7 @@ def build_scheduler( actions ):
 
 def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_zone_of_now():
     """
-    `Scheduler.describe_jobs( now )` (plan row K1, K-R1).
+    `Scheduler.describe_jobs( now )` describes every job of the table.
 
     Ensures:
         - one row per job of the table, the job switched off included, in the table's order
@@ -264,7 +271,9 @@ def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_
 
 def test_last_status_is_failed_after_an_action_that_raises_and_running_while_an_action_is_held():
     """
-    `last_status`'s two words on the fakes (plan row K1, K-K1): `failed` and `running`; `ok` is Contract-7's catch-up.
+    `last_status`'s two words on the fakes: `failed` and `running`.
+
+    The third word, `ok`, is Contract-7's catch-up.
 
     Ensures:
         - an action that raises gives `failed` in `/status`'s `jobs`
@@ -301,7 +310,12 @@ def test_last_status_is_failed_after_an_action_that_raises_and_running_while_an_
 
 
 def build_status_document():
-    """Ensures: a `/status` document as Contract-7 expects it after Lifecycle-2's restart, read at 10:00 New York time."""
+    """
+    Build a `/status` document as Contract-7 expects it after Lifecycle-2's restart.
+
+    Ensures:
+        - the document read at 10:00 New York time
+    """
     job = lambda name: { "name": name, "last_run": "2026-12-07T09:59:00-05:00", "next_run": "2026-12-07T10:59:00-05:00", "last_status": None, "detail": None }
     return { "kernel": { "state": "ready", "version": "0.0.1", "api_version": 1, "api_minimum": 1, "process_id": 4121, "started_at": "2026-12-07T09:59:00-05:00",
                          "settings_sha256": "0" * 64, "settings_changed_since_start": False, "invariants": [], "previous_run": { "stopped_at": "…", "reason": "restart" } },
@@ -315,7 +329,7 @@ def build_status_document():
 
 def test_contract_7s_clause_holds_on_a_document_as_ruled_and_names_each_part_that_does_not():
     """
-    `check_status_after_restart`, the clause Contract-7's live run calls after Lifecycle-2's restart (plan row K1).
+    `check_status_after_restart`, the clause Contract-7's live run calls.
 
     Ensures:
         - a document as ruled passes

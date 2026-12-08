@@ -1153,7 +1153,7 @@ class PersonaHost:
 
     def count_sockets( self ):
         """
-        Count the persona sockets for `/status`'s `sockets`, through the host (plan row K1, K-R3).
+        Count the persona sockets for `/status`'s `sockets`, through the host.
 
         Ensures:
             - returns `PersonaSockets.count_sockets()`, or `{ connected: 0, total: 0 }` while the host has no sockets

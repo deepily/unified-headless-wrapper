@@ -1,11 +1,10 @@
 """
-Contract-7's second half: the `/status` document read after Lifecycle-2's restart (plan row K1; the plan's stop row for Contract-7).
+Contract-7's second half: the `/status` document read after Lifecycle-2's restart.
 
-`check_status_after_restart` is the clause, kept apart from the test VM test that restarts the kernel under its unit, so that the
-clause is proved on a planted document in the unit tier and called, unchanged, on the live one. Every key of the control API spec's
-Section 10.2 as amended is asserted present (`settings_sha256` and `settings_changed_since_start` by the amendment of 2026-11-30);
-`fleet` is asserted present, as built, not null (María's ruling of 2026-12-07 on the plan's "null"); the five `host.memory` fields
-beyond `total_bytes` are null until Phase 2 (S2-K1).
+`check_status_after_restart` is the clause, kept apart from the test VM test that restarts the kernel under its unit. It is proved
+on a planted document in the unit tier and called, unchanged, on the live one. Every key of the control API spec's Section 10.2,
+as amended for `settings_sha256`, is asserted present. `fleet` is asserted present as built, not null, by María's ruling on the
+plan's word. The five `host.memory` fields beyond `total_bytes` are null until the capacity check is built.
 """
 from datetime import datetime
 

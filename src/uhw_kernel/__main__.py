@@ -456,7 +456,7 @@ def bind_slice( budget_bytes, run=subprocess.run ):
 
 def read_host_oomd( run=subprocess.run ):
     """
-    Read systemd-oomd's state once at the start, beside `slice_bound` (plan row K1, K-R2).
+    Read systemd-oomd's state once at the start, beside `slice_bound`.
 
     Ensures:
         - runs `systemctl is-active systemd-oomd` and `systemctl --user show lupin-kernel -p ManagedOOMMemoryPressure --value`,

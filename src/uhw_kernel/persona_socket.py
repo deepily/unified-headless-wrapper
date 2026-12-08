@@ -424,7 +424,7 @@ class PersonaSockets:
 
     def count_sockets( self ):
         """
-        Count this kernel's persona sockets for `/status` (plan row K1, K-R3).
+        Count this kernel's persona sockets for `/status`.
 
         Ensures:
             - returns `{ connected, total }`: `total` the sockets held, `connected` those whose current connection was accepted

@@ -181,7 +181,7 @@ class Scheduler:
 
     def describe_jobs( self, now ):
         """
-        Describe every job of the table, a job switched off included (plan row K1).
+        Describe every job of the table, a job switched off included.
 
         Requires:
             - now is an aware datetime in the application's zone (`kernel_clock.get_now( zone )`), the moment of reading

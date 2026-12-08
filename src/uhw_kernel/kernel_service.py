@@ -424,8 +424,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
     Ensures:
         - returns a KernelServices whose engine operations delegate to `host` (a `PersonaHost`)
         - `jobs`, the kernel's `JobTable` when given, backs `GET /jobs`, `POST /jobs/{name}/run` and `/status`'s `jobs`
-        - `/status`'s `host.memory` names the five fields beyond `total_bytes` as null until Phase 2's capacity check (S2-K1)
-        - `/status`'s `host.oomd` is `fields[ "oomd" ]`, read once at the start; its `sockets` is `host.count_sockets()` at each read (plan row K1)
+        - `/status`'s `host.memory` names the five fields beyond `total_bytes` as null until the capacity check is built
+        - `/status`'s `host.oomd` is `fields[ "oomd" ]`, read once at the start; its `sockets` is `host.count_sockets()` at each read
 
     Raises:
         - nothing

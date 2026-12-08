@@ -262,12 +262,12 @@ class JobTable:
 
     def describe_status_jobs( self ):
         """
-        Describe the table for `/status`'s `jobs` (control API spec, Section 10.2; plan row K1).
+        Describe the table for `/status`'s `jobs` (control API spec, Section 10.2).
 
         Ensures:
             - returns `name`, `last_run`, `next_run`, `last_status` and `detail` of each job, a job switched off included
             - `detail` is the last run's `detail.skipped` when the action said it did nothing (`tree.sweep` and `usage.rollup`:
-              "not built in Phase 1"), null otherwise
+              the not-built words), null otherwise
 
         Raises:
             - nothing
