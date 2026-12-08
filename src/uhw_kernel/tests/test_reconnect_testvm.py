@@ -1,7 +1,7 @@
 """
 Verify persona socket reconnect on the test VM when port 8000 restarts.
 
-Marked `testvm`, this test is deselected by default and runs one at a time. It restarts port 8000 through `restart_guard.py` after waiting for idle state and no active deploy. The run counts only when `judge_restart` confirms the restart was its own; otherwise it skips via `pytest.skip`. This test must not be wrapped in `run_with_one_rerun` because a rerun would issue a second server restart. It checks before the restart that the test persona is idle with a live engine process, and verifies `socket.dropped` and `socket.connected` with `down_seconds` in the persona log, then the reconnect's catch-up: `socket.caught_up`, or `socket.catch_up_failed` with its reason, a skipped catch-up being a failure (Kernel-7's own line, plan row J3), and prints guard readings as JSON without credentials. The test account kernel signs in via the `lupin` section of `~/.lupin/config` and never touches port 7999.
+Marked `testvm`, this test is deselected by default and runs one at a time. It restarts port 8000 through `restart_guard.py` after waiting for idle state and no active deploy. The run counts only when `judge_restart` confirms the restart was its own; otherwise it skips via `pytest.skip`. This test must not be wrapped in `run_with_one_rerun` because a rerun would issue a second server restart. Before the restart it checks that the test persona is idle with a live engine process. It verifies `socket.dropped` and `socket.connected` with `down_seconds` in the persona log. It then reads the reconnect's catch-up: `socket.caught_up`, or `socket.catch_up_failed` with its reason. A skipped catch-up, neither record written, is a failure (Kernel-7's own line). It prints guard readings as JSON without credentials. The test account kernel signs in via the `lupin` section of `~/.lupin/config` and never touches port 7999.
 """
 import json
 import os
@@ -82,7 +82,7 @@ def find_catch_up_after_reconnect( log_directory ):
 
 def assert_engine_is_live( persona_id, expected_process_id=None ):
     """
-    Assert the persona is idle with a live engine process, the same one when `expected_process_id` is given.
+    Assert the persona is idle with a live engine process, unchanged when one is expected.
 
     Ensures:
         - returns the row's `process_id`
