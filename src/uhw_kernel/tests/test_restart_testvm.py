@@ -292,6 +292,23 @@ def read_status():
     return json.loads( out ) if code == 0 else None
 
 
+def read_disabled_job_names():
+    """
+    Read the names of the jobs switched off, from `lupin kernel jobs --json`.
+
+    `/status` does not carry `enabled`, so the names come from `GET /jobs`.
+
+    Ensures:
+        - returns a frozenset of the names whose `enabled` is false; an empty one when no kernel answers
+
+    Raises:
+        - nothing
+    """
+    code, out, _ = run_command( "kernel", "jobs", "--json" )
+    if code != 0: return frozenset()
+    return frozenset( job[ "name" ] for job in json.loads( out )[ "jobs" ] if not job[ "enabled" ] )
+
+
 def dismiss_personas( persona_ids ):
     """
     Dismiss each persona through the kernel and wait for its row to close.
@@ -588,7 +605,7 @@ def judge_restart( kernel_log, idle, busy, before, restart_began, record, clause
     figure = ( status or {} ).get( "start", {} ).get( "reattached" )
     seen[ "status_start" ] = ( status or {} ).get( "start" )
     clauses.check( "lupin kernel status shows reattached: 2", figure == 2, seen[ "status_start" ] )
-    judge_status_after_restart( status, read_oomd_answer(), moment, clauses, seen )
+    judge_status_after_restart( status, read_oomd_answer(), moment, clauses, seen, read_disabled_job_names() )
     record[ "restart" ] = seen
 
 
@@ -608,7 +625,7 @@ def read_oomd_answer():
     return run.stdout.strip()
 
 
-def judge_status_after_restart( status, oomd_answer, moment, clauses, seen ):
+def judge_status_after_restart( status, oomd_answer, moment, clauses, seen, disabled_names=frozenset() ):
     """
     Check Contract-7's second half on the `/status` read after the restart.
 
@@ -617,6 +634,7 @@ def judge_status_after_restart( status, oomd_answer, moment, clauses, seen ):
     Requires:
         - status is the parsed `lupin kernel status --json` document, or None when no kernel answered
         - oomd_answer is `read_oomd_answer()`; moment is the aware time taken just before the document was read
+        - disabled_names is `read_disabled_job_names()`: the jobs whose `next_run` the clause does not hold to `moment`
 
     Ensures:
         - one clause, held when `check_status_after_restart` passes; seen[ "contract_7" ] holds the answer and the first part not held
@@ -625,11 +643,11 @@ def judge_status_after_restart( status, oomd_answer, moment, clauses, seen ):
         - nothing
     """
     try:
-        check_status_after_restart( status, oomd_answer, moment )
+        check_status_after_restart( status, oomd_answer, moment, disabled_names=disabled_names )
         problem = None
     except ( AssertionError, KeyError, TypeError, ValueError ) as error:
         problem = f"{type( error ).__name__}: {error}"
-    seen[ "contract_7" ] = { "oomd_answer": oomd_answer, "moment": moment.isoformat(), "problem": problem }
+    seen[ "contract_7" ] = { "oomd_answer": oomd_answer, "moment": moment.isoformat(), "disabled_jobs": sorted( disabled_names ), "problem": problem }
     clauses.check( "Contract-7: /status after the restart holds every Section 10.2 key and its figures", problem is None, seen[ "contract_7" ] )
 
 

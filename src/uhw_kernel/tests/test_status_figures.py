@@ -354,3 +354,25 @@ def test_contract_7s_clause_holds_on_a_document_as_ruled_and_names_each_part_tha
                 spoil( lambda document: document.pop( "fleet" ) ) ]
     for document in spoiled:
         with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
+
+
+def test_contract_7s_clause_does_not_hold_a_switched_off_jobs_next_run_to_the_moment_of_reading():
+    """
+    Contract-7 does not hold a switched-off job's `next_run` to the moment of reading.
+
+    A job switched off never runs, so its `next_run` stays where its last run left it (María's ruling).
+
+    Ensures:
+        - a past `next_run` on `memento.verify` passes when `memento.verify` is named switched off
+        - the same document fails when it is not named, and a switched-off job still needs a `next_run`
+
+    Raises:
+        - AssertionError when the clause refuses the switched-off job or passes the others
+    """
+    moment   = datetime( 2026, 12, 7, 10, 0, 0, tzinfo=ZONE )
+    document = build_status_document()
+    document[ "jobs" ][ 0 ].update( { "next_run": "2026-12-07T03:30:00-05:00" } )
+    check_status_after_restart( document, "inactive", moment, disabled_names=frozenset( { "memento.verify" } ) )
+    with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
+    document[ "jobs" ][ 0 ].update( { "next_run": None } )
+    with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment, disabled_names=frozenset( { "memento.verify" } ) )
