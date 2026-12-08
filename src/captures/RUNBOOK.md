@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 287: the seven details of the amendment on an engine whose row does not name its process (confirmed 2026-12-07). Nothing owed to run by Rick; the note for the builder
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && src/captures/row287_scope_details_facts.sh    # zero tokens, about 20 s; its own slice and unit names, removed at the end; starts no kernel and no engine
+```
+
+Run 2026-12-07 at 21:57 (US East Coast): `src/captures/out/row287-scope-details-facts-lupin-host-test-20261207.txt`. On systemd 249: the two commands return 0 and 5 on a living scope and 1 and 5 on a name with no scope, from a shell and from inside a service of the same service manager; with the service manager out of reach the first returns 1; a scope whose process the memory cap killed is gone at once and its name is free, with `--collect` and without; both commands on a name with no scope take 0.010 s; the service manager gives a start 90 s and the fleet's size cap is 14.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. ROW 287 IS CONFIRMED: Rick took all seven details of the amendment on an engine whose row does not name its process on 2026-12-07 at 22:06 US East Coast, seven for seven as planning recommended; pushed in the commit titled "Row 287: the scope amendment's seven details confirmed; row 290 raised". Full text: the kernel lifecycle spec's last amendment (row 287), with the changed function and six tests. Five details stand as written; two gain a sentence. DETAIL 6 asks nothing of you: the place is the session's one launch function, immediately before the engine's command, waited for off the loop, which is what you built (session.py line 410 in your clone at 4fc316e). DETAIL 3 asks one change: at a start, after the first scope command that returns no status (None: it did not finish in its 5 seconds, or could not be run), end_scopes_at_start runs no further command in that start; an exit status that is not 0 is an answer and the step goes on; at a launch both commands still run. The reason: 14 rows x 2 commands x 5 s = 140 s, against the 90 s the service manager gives a start. The amendment's end_scopes_at_start replaces yours; Lifecycle-9 gains the six tests, twenty-one in all, and one case on the fakes. Measured and nothing to build: a scope whose process the memory cap killed leaves its name free, so no reset-failed is needed. Your seven questions of 21:40 are row 290 of "Outstanding actions" now; none is answered yet. No answer is needed unless something here cannot be built; if so, notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Row 264: what finds an engine whose row does not name its process (ruled 2026-12-07). Nothing owed to run by Rick; the note for the builder
 
 ```bash
