@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**27 of 147 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, afternoon, after rows 291 and 282: **the builder's last seven questions of the Kernel-7 stage are answered, twelve decisions, nine as recommended and three otherwise; planning owes the builder no answer on the stage but one new question (row 298).
+**26 of 147 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, afternoon, after row 285: **the builder's build of the seven rulings of its rows gate is read by planning and stands as ruled in every part; nothing was ruled and no row is raised.** Forty facts by a zero-token script, none failing (`src/captures/out/row285-rows-gate-build-read-lupin-host-test-20261208.txt`).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -184,7 +184,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
 - [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
-**Before Kernel-7, fifth to be built (7 of 22 left)**
+**Before Kernel-7, fifth to be built (6 of 22 left)**
 
 - [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 - [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
@@ -198,7 +198,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 281** · a session, then the builder · send the builder the note on rows 277 and 276: the review's open items are ruled and the reviewed plan is corrected
 - [x] **Row 282** · a session, then Rick if it is a choice · answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)
 - [x] **Row 284** · a session, then Rick if it is a choice · answer the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage; none holds a step (the first, the unit's PATH, was ruled 2026-12-07)
-- [ ] **Row 285** · the builder, then a session · the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry
+- [x] **Row 285** · the builder, then a session · the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry
 - [x] **Row 287** · Rick · confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)
 - [x] **Row 290** · a session, then Rick if it is a choice · answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)
 - [ ] **Row 288** · the builder, then a session · the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry

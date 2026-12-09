@@ -1,0 +1,64 @@
+Row 285: the builder's build of the seven rulings of its rows gate, read on lupin-host-test, 2026-12-08 13:48 (US East Coast)
+
+1. What is read
+   this checkout: 980f559 Rows 291 and 282: the builder's last seven questions ruled; rows 297 to 300 raised
+   uncommitted files under src/uhw_kernel: 0
+   ok    463b6b7 is in this checkout's history · 12-07 21:05 [UHW] Row 284 item 1: the unit names its own search path; the installer warns when no engine is on
+   ok    6a8d5f0 is in this checkout's history · 12-07 21:05 [UHW] Row 214 item 1: an adopted engine's kill watch begins at adoption, its told count seeded fro
+   ok    badc8cc is in this checkout's history · 12-07 21:09 [UHW] Rows 214 and 284: docstrings brought under the docstring gate
+   ok    0c18028 is in this checkout's history · 12-07 21:02 [UHW] Row 197: the level table gains 61 rows, SILENT and MAPPED_BY_CONTENT, and the completeness t
+   ok    bba35c6 is in this checkout's history · 12-07 21:07 [UHW] Rows 197, 201 and 225: the new docstrings brought under the docstring linter
+   ok    adbe81a is in this checkout's history · 12-07 21:00 [UHW] Row 201 item 4: INTERRUPT_EXIT_SECONDS and the default of QuotaPolicy.sample_max_age removed
+   ok    cf35bdd is in this checkout's history · 12-07 21:03 [UHW] Row 225 item 3: Voice-4's clause, an interrupted result writes neither voice record and post
+   ok    the builder's entry of 2026-12-07 21:40 is in BUILD.md here
+
+2. The unit's search path (ruling 1)
+   ok    the template holds the ruled line once · line 10
+   ok    it stands directly after the two Environment= lines that stood
+   ok    the installer holds the ruled warning, letter for letter, once
+   ok    the installer looks for agy, jetski and claude, in that order
+   ok    the installer prints the warning to standard error after it writes the unit, and returns on no failure of it
+   ok    Lifecycle-2's test file writes no Environment=PATH= line of its own
+   ok    Lifecycle-2's test file holds no expected-failure mark
+   the builder's kept log of Lifecycle-2 under the unit as rendered (.claude/worktrees/k7-g1/io/tmp/maria-testvm-regression-badc8cc.log):
+      first line: Test VM run of commit badc8cc, tree clean, started 2026-12-07 21:14 EST
+      tests/test_restart_testvm.py::test_lifecycle_2_a_restart_of_the_unit_takes_back_an_idle_and_a_busy_real_engine_and_posts_the_busy_result PASSED [100%]
+      ================ 1 passed, 1771 deselected in 220.21s (0:03:40) ================
+   ok    that log shows one test passed, none failed and none an expected failure
+
+3. The level table (ruling 2 to 4), against the reference module inlined in the console spec's amendment
+   ok    the amendment's rows number 61, seven of them read from their data · 61, 7
+   ok    each of the 61 has its ruled level in the build, the seven on 26 planted records each
+   ok    the build's SILENT is the five ruled · engine.meter, gate.allow, host.memory, memory.sample, registry.written
+   ok    the build's MAPPED_BY_CONTENT is the two ruled · engine.frame, engine.stdin
+   ok    no kind of the writer's list is without a place
+   ok    no kind stands in two places
+   ok    no place names a kind the writer refuses
+   ok    the five failures are alerts
+   ok    the 403 words and the 500 word, worked out from the control API's table, are the reference's
+   as the build stands: the writer's list 110 kinds, the level table 103, SILENT 5, MAPPED_BY_CONTENT 2 (109, 102, 5 and 2 in the builder's entry)
+
+4. The four fixed numbers (ruling 5)
+   ok    interrupt_exit holds no INTERRUPT_EXIT_SECONDS
+   ok    decide_interrupting_step's limit has no default
+   ok    QuotaPolicy.sample_max_age has no default
+   ok    session.py keeps TICK_SECONDS, STOP_TERM_SECONDS and STOP_KILL_SECONDS at 0.5, 10 and 5
+
+5. The memory-kill counter of an engine taken back at the start (ruling 6)
+   ok    get_seeded_kill_count answers as the reference on None, 0, 2 and 7 · [(None, 0, 0), (0, 0, 0), (2, 2, 2), (7, 7, 7)]
+   ok    persona_host.py calls begin_adopted_kill_watch once, where an engine is taken back
+   ok    it sets the launch's count to KillCount( get_seeded_kill_count( count ) ) and begins the watch on the row's scope
+
+6. The clauses' tests, each run by its name on the fakes (rulings 2, 6 and 7)
+   ok    Console-1, the seven kinds read from their data · test_console_1_the_seven_kinds_read_from_their_data_give_each_of_their_levels: 1 passed in 0.41s
+   ok    Console-1, the five failures in the conversation view · test_console_1_the_five_failures_are_shown_in_the_conversation_view: 1 passed in 0.37s
+   ok    the completeness test · test_every_kind_of_the_writer_stands_in_exactly_one_place: 1 passed in 0.36s
+   ok    the completeness test fails on each of its three faults · test_the_completeness_check_fails_on_each_of_its_three_faults: 1 passed in 0.34s
+   ok    Capacity-3, a file reading 2, then 3 · test_capacity_3_an_adopted_engine_whose_file_reads_two_tells_nothing_and_a_rise_to_three_tells_one_kill: 1 passed in 3.82s
+   ok    Capacity-3, an unreadable file · test_capacity_3_an_adopted_engine_whose_file_is_unreadable_at_adoption_counts_from_zero: 1 passed in 28.34s
+   ok    Voice-4, an interrupted result · test_voice_4_an_interrupted_result_writes_neither_record_and_posts_nothing: 1 passed in 1.14s
+
+7. The unit tests of the seven files the wave touched for these rulings, whole
+   ok    all pass · 263 passed in 5.63s
+
+0 failing

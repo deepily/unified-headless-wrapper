@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 285: the builder's build of the seven rulings of its rows gate, read by planning (2026-12-08). Nothing owed to run by Rick
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper && python3 src/captures/row285_rows_gate_build_read.py    # zero tokens, about 45 s; reads this checkout's build and the specs and one kept log in the builder's clone, runs the clauses' unit tests on the fakes; starts no kernel and no engine
+```
+
+Run 2026-12-08 at 13:48 (US East Coast): `src/captures/out/row285-rows-gate-build-read-lupin-host-test-20261208.txt`. Forty facts, none failing. The unit's template holds the ruled search-path line where the amendment puts it, and the installer the ruled warning, letter for letter; each of the amendment's 61 rows has its ruled level in the build, the seven read from their data agreeing with the reference module on 26 planted records each, and every kind of the writer's list stands in exactly one place (110 kinds as the build stands); the two copies of a setting are gone and the three constants stand; an engine taken back at the start gets its watch, counting from the file's reading; the clauses of Console-1, Capacity-3 and Voice-4 each pass when run by name. Lifecycle-2 under the unit as the installer renders it is the builder's kept log of 2026-12-07 21:14, read and not run again: 1 passed in 220 s, no expected failure.
+
 ## Rows 291 and 282: the builder's last seven questions of the Kernel-7 stage (ruled 2026-12-08). Nothing owed to run by Rick; the note for the builder
 
 ```bash
