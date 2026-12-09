@@ -14,7 +14,7 @@ from pathlib import Path
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.tests.test_persona_host import Kit
 from uhw_kernel.tests.test_session import Harness, finish, wait_until
-from uhw_kernel.watch import read_records_newest_first
+from uhw_kernel.log.segment_reader import read_records_newest_first
 
 
 def run( coroutine ):

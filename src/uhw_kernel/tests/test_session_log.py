@@ -12,7 +12,7 @@ import pytest
 from uhw_kernel import session_log
 from uhw_kernel.kernel_clock import read_seconds
 from uhw_kernel.kernel_service import read_previous_run
-from uhw_kernel.watch import read_records_newest_first
+from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.session_log import CATALOGUE, LogSettings, SessionLog, cap_data, is_durable_kind
 
 ZONE         = ZoneInfo( "America/New_York" )
@@ -1094,3 +1094,52 @@ def test_the_kinds_the_integration_review_found_missing_are_in_the_catalogue():
     for kind in ( "fleet.admitted", "fleet.refused", "engine.quota_exhausted", "engine.pool_reopened", "session.turn_deferred", "session.hibernated",
                   "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked", "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree" ):
         assert kind in CATALOGUE, kind
+
+
+def write_sequences( path, sequences, tail=b"" ):
+    """Ensures: writes one complete JSON line per sequence number to `path`, then `tail` raw."""
+    path.write_bytes( b"".join( json.dumps( { "sequence": number, "text": "é" * 40 } ).encode( "utf-8" ) + b"\n" for number in sequences ) + tail )
+
+
+def test_read_last_sequence_takes_the_last_line_of_the_newest_segment( tmp_path, monkeypatch ):
+    """
+    Verify that the writer reads the newest segment's last complete line, not the maximum.
+
+    Requires:
+        - `tmp_path` and `monkeypatch` are pytest fixtures.
+
+    Ensures:
+        - with a window far smaller than the file, the answer is still the last line's sequence;
+        - a segment that begins with a higher number than it ends with proves the earlier lines were not read;
+        - a half-written last line is ignored and the line before it answers.
+
+    Raises:
+        - nothing
+    """
+    monkeypatch.setattr( session_log, "TAIL_WINDOW_BYTES", 64 )
+    segment = tmp_path / "a.jsonl"
+    write_sequences( segment, [ 99, 3, 4, 5, 6 ] )
+    assert session_log.read_last_sequence( [ segment ] ) == 6
+    write_sequences( segment, [ 1, 2, 3 ], tail=b'{"sequence": 4, "te' )
+    assert session_log.read_last_sequence( [ segment ] ) == 3
+
+
+def test_read_last_sequence_falls_back_to_an_older_segment_when_the_newest_has_no_valid_line( tmp_path ):
+    """
+    Verify that an empty or garbled newest segment sends the search to the one before.
+
+    Requires:
+        - `tmp_path` is a pytest fixture.
+
+    Ensures:
+        - returns the older segment's last sequence, and 0 when no segment holds a line.
+
+    Raises:
+        - nothing
+    """
+    older, newest = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    write_sequences( older, [ 1, 2 ] )
+    newest.write_bytes( b"not json\n" )
+    assert session_log.read_last_sequence( [ older, newest ] ) == 2
+    newest.write_bytes( b"" ); older.write_bytes( b"" )
+    assert session_log.read_last_sequence( [ older, newest ] ) == 0

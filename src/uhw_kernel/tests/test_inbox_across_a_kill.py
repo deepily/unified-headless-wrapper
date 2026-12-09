@@ -18,7 +18,7 @@ from uhw_kernel.socket_catch_up import build_direct_message
 from uhw_kernel.tests.test_persona_host import Kit
 from uhw_kernel.tests.test_persona_socket import ADDRESS, KEY, PASSWORD, FakeConnection, FakeLupin, dm_item, signed_in
 from uhw_kernel.tests.test_session import wait_until
-from uhw_kernel.watch import read_records_newest_first
+from uhw_kernel.log.segment_reader import read_records_newest_first
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo( "America/New_York" )

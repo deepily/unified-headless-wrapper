@@ -170,30 +170,43 @@ def list_segment_paths( directory ):
     return sorted( Path( directory ).glob( "*" + SEGMENT_SUFFIX ) )
 
 
+TAIL_WINDOW_BYTES = 64 * 1024                                 # how much of a segment's end the first look reads
+
+
 def read_last_sequence( segment_paths ):
     """
     Read the last sequence number from a log directory's segments.
 
-    Scans segments from newest to oldest and stops at incomplete trailing lines.
+    Reads the end of the newest segment, not the whole file: sequences only rise, so the last parsable complete line
+    holds the highest. A segment with no valid line sends the search to the one before it.
 
     Requires:
         - segment_paths lists the segments of one log directory, oldest first.
 
     Ensures:
-        - Returns the highest sequence from the newest segment with a complete, parsable line.
+        - Returns the sequence of the last complete, parsable line of the newest segment that has one.
+        - A line cut short by a crash (no trailing newline) is never read.
         - Returns 0 when no segment holds a valid line.
 
     Raises:
         - OSError when a segment file cannot be opened.
     """
     for path in reversed( segment_paths ):
-        last = 0
         with open( path, "rb" ) as segment:
-            for line in segment:
-                if not line.endswith( b"\n" ): break                  # a line cut short by a crash
-                try:    last = max( last, int( json.loads( line )[ "sequence" ] ) )
-                except ( ValueError, KeyError, TypeError ): continue
-        if last: return last
+            size   = segment.seek( 0, 2 )
+            window = TAIL_WINDOW_BYTES
+            while True:
+                start = max( 0, size - window )
+                segment.seek( start )
+                tail  = segment.read( size - start )
+                end   = tail.rfind( b"\n" )
+                lines = tail[ :end + 1 ].split( b"\n" )[ :-1 ] if end >= 0 else []
+                if start > 0 and lines: lines = lines[ 1: ]           # the first line of a window that starts mid-file may be cut at its head
+                for line in reversed( lines ):
+                    try:    return int( json.loads( line )[ "sequence" ] )
+                    except ( ValueError, KeyError, TypeError ): continue
+                if start == 0: break
+                window *= 2
     return 0
 
 

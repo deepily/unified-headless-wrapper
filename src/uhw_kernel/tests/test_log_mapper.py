@@ -357,3 +357,27 @@ def test_console_1_the_socket_levels_and_the_two_inbox_levels_of_row_212():
     assert level( "socket.caught_up", { "answers": 0, "direct_messages": 200, "queued": 200, "cut": True } ) == mapper.NOTICE
     assert ( level( "socket.dropped", {} ), level( "socket.catch_up_failed", {} ), level( "socket.sign_in_refused", {} ) ) == ( mapper.NOTICE, mapper.NOTICE, mapper.ALERT )
     assert ( level( "inbox.received", {} ), level( "inbox.written", {} ) ) == ( mapper.INFO, mapper.INFO )
+
+
+def test_mapper_watch_and_session_log_import_without_fastapi_or_uvicorn():
+    """
+    Verify that the mapper, the watch and the session log import without fastapi or uvicorn.
+
+    Requires:
+        - the `uhw_kernel` package is importable by the interpreter that runs the tests.
+
+    Ensures:
+        - a fresh interpreter, with both packages blocked, imports the three modules and exits 0.
+
+    Raises:
+        - nothing
+    """
+    import subprocess, sys
+    program = ( "import sys\n"
+                "class Block:\n"
+                "    def find_spec( self, name, path=None, target=None ):\n"
+                "        if name.split( '.' )[ 0 ] in ( 'fastapi', 'uvicorn' ): raise ModuleNotFoundError( name )\n"
+                "sys.meta_path.insert( 0, Block() )\n"
+                "import uhw_kernel.log.mapper, uhw_kernel.watch, uhw_kernel.session_log\n" )
+    done = subprocess.run( [ sys.executable, "-c", program ], capture_output=True, text=True, env={ **__import__( "os" ).environ, "PYTHONPATH": ":".join( sys.path ) } )
+    assert done.returncode == 0, done.stderr
