@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**32 of 154 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, late night, after row 303: **the eight probe scripts of the plan for phase 5 are written, and every one was run against a stand-in engine at zero tokens; none has been run against the real engine, which is the builder's row 304, probe 2 first.** `src/captures/row303_probe_<n>_<what>.sh`, eight, over `row303_tool_gate_probe.py` and `row303_stand_in_hook.py`; the commands are the RUNBOOK's top block. **They cost 21 short turns of the real engine, not eight:** 1, 5, 2, 1, 7, 1, 1 and 3. **Found in the public record while writing them, and not measured:** the vendor's own document on hooks, shipped with the engine on this host (`~/.gemini/antigravity-cli/builtin/skills/agy-customizations/docs/hooks.md`, dated 2026-12-08).
+**31 of 154 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, towards midnight, after rows 304, 308 and 309: **the eight probes are run on the real engine, the builder's thirteen points are read, and twelve decisions wait for Rick; none is put, since he was away.** **The probes (the builder, 21:49 to 21:51, agy 1.5.27, 21 turns, `4cfa694`; planning read the eight files).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -211,10 +211,10 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (7 of 8 left)**
+**Before Kernel-6, sixth to be built (6 of 8 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
-- [ ] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
+- [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
 - [ ] **Row 308** · a session, then Rick · read the builder's thirteen points on the draft plan for phase 5 (`BUILD.md`, 2026-12-08 21:25) and correct the plan where they hold
 - [ ] **Row 309** · a session, then Rick · set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints
 - [ ] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
