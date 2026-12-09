@@ -2,6 +2,57 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 20:45 · Advice for the phase 5 stage plan (Kernel-6, the gate and its shim), asked by planning on Rick's word of 20:09 (no gate named)
+
+### 1. What the gate meets first in the build as it stands
+
+- **Every real engine launched today has a hook that points at nothing.** `build_hooks_document` (`launch.py:173-186`) writes `.agents/hooks.json` with the set name `uhw-kernel`, a PreToolUse matcher of `*`, the command `<python> -m uhw_kernel.shim.jetski_family_hook` and a timeout of 10 s (`SHIM_TIMEOUT_SECONDS`). The module does not exist: there is no `src/uhw_kernel/shim/`. No record says what AGY does when the hook exits non-zero on an import error. The test VM tests pass only because they avoid tools: `test_watch_testvm.py:79` asserts no `tool_start`, and Voice-2's document turn is an xfail when it calls a tool (`test_outbound_testvm.py:332, 429`). **The plan's first step should be the shim's existence and its fail-safe, before any rule.**
+- **No `/gate` route.** `api.py` serves `/status`, `/personas`, `/respin`, `/messages`, `/interrupt` and `/jobs` only. Yet `ANSWERS_WHILE_STOPPING` already admits `POST /gate` and the two hold routes (`control_api.py:70`), proved on the pure function only (`test_control_api.py:66-67`). The plan must name the route's request (`{persona_id, parent_conversation_id, call}`), its reply (`{allow, reason, rule, mode, ticket?}`) and the `Lupin-Client: shim/<build>` header (phase 1 spec Section 10). It must also say whether the hold routes come in this stage (TurnEnd-3 needs them).
+- **The stop assumes nothing of the gate.** `Session.stop` (`session.py:1178`) and `PersonaHost.stop_for_kernel` wait on the busy state alone. Contract-2's live test sends no gate call. The cut run asserts *no* tool-gate call. So "a busy engine's `/gate` call is answered during the drain" needs a driver: the scripted engine's `hold-tool` opens a step but never calls a hook. A fake that runs `hooks.json` (a stand-in hook calling the real shim) is the missing piece for Contract-2's half and for an interrupt during a tool step.
+- **Pure pieces ready on fakes:** `builtin_tools.py` (`build_gate_shapes`, `find_unknown`, `compare_vetting_reply`, `build_unknown_tool_record`), the six `gate.*` record kinds in `session_log.py:24, 42`, `gate.deny` at ALERT in the watch, `turn_end.declare_hold`, and `Session.report_model( name, "hook_payload" )`. That last one is called only by tests: no code reads a hook payload yet.
+- **Settings with no reader:** `kernel gate retry seconds` (`kernel_settings.py:102`) is read by nothing. The unreachable policy (retry each second, then `allow` on `test`, `deny` on `production`, `gate.unreachable {decision, waited_ms}`) names two host classes, but the code has three: `development` is in `kernel_settings.py:17`. **The plan must say what `development` does when the gate is unreachable.**
+
+### 2. What to probe on the real engines first
+
+Seen already (captures C1, C2, C3, C12, C13, C17, t23):
+- The payload keys on AGY: `artifactDirectoryPath, conversationId, modelName, stepIdx, toolCall {name, args}, transcriptPath, workspacePaths`. Jetski adds `agentName, callerContext, executionId, isBattleMode, lastUserInput, parentConversationId, rootConversationId`.
+- A deny is `{"allow_tool": false, "deny_reason": R}` with exit 0. The turn still ends SUCCESS, and the model sees the reason.
+- `modelName` is the engine's listed name (t23, AGY 1.5.20). It was empty on one AGY day (C13, 10-23).
+- MCP calls reach the hook as `call_mcp_tool` on Jetski; AGY's MCP coverage was uneven (C3).
+- Hooks do not fire inside AGY subagents (C12).
+
+Never seen, and to be probed before building on it:
+- (a) **the kernel's own `hooks.json`** (named set `uhw-kernel`, no event name in argv; the probes passed `pre_tool`) firing at all on AGY 1.5.26;
+- (b) **a hook that exits non-zero or cannot import:** a block, an allow, or an engine error? This decides the fail-safe;
+- (c) **a hook that runs past its 10 s timeout;**
+- (d) **a hook that calls a Unix socket** with the persona's environment (`LUPIN_KERNEL_SOCKET`) under the scope's memory cap;
+- (e) `modelName` on today's engine version, for Pressure-6;
+- (f) what an MCP call looks like on AGY 1.5.26.
+
+Probe (b) first: today's personas already run with a hook that fails.
+
+### 3. What I would do differently from the Kernel-7 plan
+
+- **Fewer details "set without a click".** Four rulings rows arrived after the build began (284, 287, 290, 291 and 282), each re-opening details the plan had set. Put each choice the builder will meet in "Open decisions" and rule it before the first wave, even when the answer looks obvious.
+- **Probes before the plan, tied to a requirement.** Steps 22 and 23 (probe scripts) ended overtaken: the build had gone round them. List each probe beside the requirement it decides, run it before the draft is frozen, and drop any probe no requirement waits on.
+- **Test VM tests that clean up after themselves.** Two of today's failures were the tests', not the kernel's. The cut run left its persona registered (`fd4226d`), and Contract-7 assumed every job runs while `memento.verify` is switched off (`396c8ef`). Require of every test VM test: no registry row left open, no scope left, independence from the order of the tier, and preconditions read from the settings rather than assumed.
+- **Reference modules with their tests worked.** Copying `stop_and_start_words.py` and its 18 tests left nothing to interpret. Do the same for the shim's mapping table, the gate's reply builder and the unreachable policy. Say in the plan that a seat copies the reference functions as functions, not as inline logic (it took a second pass on rows 291 and 282).
+- **Step size and the stop.** Waves of four or five seats in detached trees, each merged and run from a clean copy, worked. The whole test VM tier takes 18 to 20 minutes: plan one whole run per wave, not per seat. Name the stop's runs, and keep the tier's tests independent so one run proves the stop.
+
+### 4. Missing from planning's list
+
+- **Kernel-6's own line:** an implementer's `invoke_subagent` is denied with the rule's reason, and a deny row is in the session log (phase 1 spec `:290`).
+- **The shim itself:** mapping `toolCall` with the binary's table by `LUPIN_ENGINE`, always exiting 0, treating a 503 as a refused connection, and the record fields `{rule, role, tool, arguments_digest, mode, call_id, args_sha256}`.
+- **The unreachable policy** and `gate.unreachable`, with the `development` question above.
+- **The hold and release routes** (TurnEnd-3 rides on them), with `kernel turn end hold max seconds` and `kernel interrupt hold seconds`.
+- **The model report from the hook payload** (Pressure-6's equality depends on it, and Kernel-3's model line at `test_kernel_testvm.py:183`).
+- **Voice-2's document turn,** now an xfail "owed to phase 5" (`test_outbound_testvm.py:332, 429`).
+- **Mode-2's last clause** needs a real tool turn, which needs the shim (the entry of 2026-12-02, item 7).
+- **Contract-4's other halves:** the idle re-spin of `upgrade_pending`, and `trigger: upgrade`.
+- **On fakes only in Phase 1, to keep out of the test VM list:** the `engine_login` rule (Quota-11, t22 `:43`) and the Approval rule (D49, the `tool_approval` ticket, `ask_wait`).
+
+**Gates.** None.
+
 ## 2026-12-08 20:10 · Planning's row 302 built: the start and stop cards ask Lupin not to ring; steps 22 and 23 dropped as overtaken (no gate named)
 
 | Item | Built | Commit |
