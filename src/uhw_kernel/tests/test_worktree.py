@@ -359,3 +359,32 @@ def test_empty_folders_are_never_removed_when_the_stop_is_not_above_them( tmp_pa
     assert ( tmp_path / "one" / "two" ).exists()
     remove_empty_folders( tmp_path / "one" / "two", tmp_path / "one" / "two" )
     assert ( tmp_path / "one" / "two" ).exists()
+
+
+def test_the_kernel_written_instruction_files_are_ignored_in_a_created_tree_and_the_exclude_is_not_doubled( main, tmp_path ):
+    """
+    Verify a created tree ignores the three kernel-written instruction paths, once each.
+
+    Requires:
+        - main is a scratch git checkout with one commit; tmp_path is a writable directory.
+
+    Ensures:
+        - `git check-ignore` reports each of the three paths ignored inside the created tree.
+        - The tracked file is not ignored.
+        - A second call (reuse) and a second persona's tree leave each pattern in the exclude file exactly once.
+        - The main checkout's working tree reports no change.
+
+    Raises:
+        - AssertionError when a path is not ignored or a pattern is written twice.
+    """
+    first  = create_worktree( main, tmp_path / "trees", PERSONA )
+    path   = Path( first[ "path" ] )
+    ignored = lambda name: subprocess.run( [ "git", "-C", str( path ), "check-ignore", "-q", name ] ).returncode == 0
+    assert ignored( "AGENTS.md" ) and ignored( ".agents/agents/implementer.md" ) and ignored( ".claude/settings.json" ) and ignored( ".claude/settings.local.json" )
+    assert not ignored( "tracked.txt" )
+    create_worktree( main, tmp_path / "trees", PERSONA )
+    create_worktree( main, tmp_path / "trees", "cd34ab12" )
+    exclude = Path( git( path, "rev-parse", "--git-path", "info/exclude" ).strip() )
+    lines   = exclude.read_text().splitlines()
+    assert all( lines.count( pattern ) == 1 for pattern in worktree.EXCLUDED_PATTERNS )
+    assert git( main, "status", "--porcelain" ) == ""

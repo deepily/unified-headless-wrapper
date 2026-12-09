@@ -1374,7 +1374,7 @@ def test_an_override_the_template_does_not_admit_is_refused_by_name_before_admis
             norole  = await client.post( "/personas", json={ "count": 1 } )
         return harness, unknown, zero, extra, norole
     harness, unknown, zero, extra, norole = run( go() )
-    assert unknown.status_code == 422 and unknown.json()[ "error" ] == { "code": "unknown_field", "message": "'colour' is not an override; the overrides are engine, model, project, brief, voice_preference, seed_memento, billing.", "retryable": False, "detail": { "field": "colour" } }
+    assert unknown.status_code == 422 and unknown.json()[ "error" ] == { "code": "unknown_field", "message": "'colour' is not an override; the overrides are engine, model, project, brief, voice_preference, seed_memento, billing, fallback_model.", "retryable": False, "detail": { "field": "colour" } }
     assert zero.status_code == 422 and zero.json()[ "error" ][ "detail" ][ "field" ] == "count"
     assert extra.json()[ "error" ][ "code" ] == "unknown_field" and norole.status_code == 400 and harness.registry.rows == {}
 
@@ -1529,3 +1529,51 @@ def test_an_open_call_shows_on_the_row_with_its_age_and_in_the_interrupt_reply( 
     call = shown.json()[ "open_call" ]
     assert call[ "call_id" ] == "4" and call[ "tool" ] == "run_command" and isinstance( call[ "age_seconds" ], int ) and call[ "age_seconds" ] >= 0
     assert listed.json()[ "rows" ][ 0 ][ "open_call" ][ "call_id" ] == "4" and reply.json()[ "open_call" ][ "call_id" ] == "4"
+
+
+# ---------------------------------------------------------------- spawn overrides
+
+def test_every_override_the_manifest_admits_gets_through_post_personas_fallback_model_included( tmp_path ):
+    """
+    Verify POST /personas admits every key of `manifest.OVERRIDE_KEYS`, with no second list.
+
+    Requires:
+        - tmp_path is a writable directory provided by pytest.
+
+    Ensures:
+        - `api.OVERRIDE_KEYS` is the very tuple of `manifest.OVERRIDE_KEYS`.
+        - A spawn carrying one admitted key is never answered `unknown_field`, for every admitted key.
+        - A key outside the list is still answered 422 `unknown_field`.
+
+    Raises:
+        - AssertionError when any key is refused as unknown or the unknown key is let through.
+    """
+    from uhw_kernel import manifest as manifest_module
+    assert api_module.OVERRIDE_KEYS is manifest_module.OVERRIDE_KEYS and "fallback_model" in api_module.OVERRIDE_KEYS
+    values = { "engine": "claude", "model": "opus-5.5-high", "project": "p", "brief": "b", "voice_preference": [ "*" ],
+               "seed_memento": "m", "billing": "subscription", "fallback_model": "opus-5.5-high" }
+    assert sorted( values ) == sorted( manifest_module.OVERRIDE_KEYS )                 # the table above misses no admitted key
+
+    async def go():
+        """
+        Post one spawn per admitted key and one with an unknown key, then stop the harness.
+
+        Ensures:
+            - Returns a dict of key to response, with the unknown key under `bogus`.
+
+        Raises:
+            - nothing
+        """
+        harness  = Harness( tmp_path )
+        answers  = {}
+        async with harness.client() as client:
+            for key, value in values.items():
+                answers[ key ] = await client.post( "/personas", json={ "role": "implementer", "overrides": { key: value } } )
+            answers[ "bogus" ] = await client.post( "/personas", json={ "role": "implementer", "overrides": { "bogus": "x" } } )
+        await harness.finish()
+        return answers
+    answers = run( go() )
+    for key in values:
+        refused_as_unknown = answers[ key ].status_code == 422 and answers[ key ].json()[ "error" ][ "code" ] == "unknown_field"
+        assert not refused_as_unknown, f"{key} was refused as unknown_field: {answers[ key ].text}"
+    assert answers[ "bogus" ].status_code == 422 and answers[ "bogus" ].json()[ "error" ][ "code" ] == "unknown_field"

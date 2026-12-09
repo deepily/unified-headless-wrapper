@@ -19,6 +19,7 @@ STATUS_REUSED      = "reused"
 STATUS_REFUSED     = "refused"
 LEVEL_INFO         = "info"
 LEVEL_ALERT        = "alert"
+EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", ".claude/settings*.json" )
 
 
 def run_git( directory, *arguments ):
@@ -54,7 +55,37 @@ def remove_empty_folders( folder, stop ):
         folder = folder.parent
 
 
-def create_worktree( main, worktree_root, persona_id, setup=() ):
+def append_exclude_patterns( tree ):
+    """
+    Add the kernel-written instruction files to the git exclude file of a tree.
+
+    Requires:
+        - `tree` is a Path to a git working tree, linked or not.
+
+    Ensures:
+        - Each line of `EXCLUDED_PATTERNS` is in the exclude file that git reads for `tree`
+          (`info/exclude` in the common git directory, shared by every linked tree of the repository).
+        - A line already present is not written again, so a second call changes nothing.
+        - Returns the list of lines this call appended.
+        - Writes nothing when git cannot name the exclude file.
+
+    Raises:
+        - OSError when the exclude file cannot be read or written.
+    """
+    located = run_git( tree, "rev-parse", "--git-path", "info/exclude" )
+    if located.returncode != 0: return []
+    exclude_file = Path( located.stdout.strip() )
+    if not exclude_file.is_absolute(): exclude_file = Path( tree ) / exclude_file
+    exclude_file.parent.mkdir( parents=True, exist_ok=True )
+    present = exclude_file.read_text().splitlines() if exclude_file.exists() else []
+    missing = [ pattern for pattern in EXCLUDED_PATTERNS if pattern not in present ]
+    if missing:
+        separator = "\n" if exclude_file.exists() and exclude_file.read_text() and not exclude_file.read_text().endswith( "\n" ) else ""
+        with exclude_file.open( "a" ) as handle: handle.write( separator + "\n".join( missing ) + "\n" )
+    return missing
+
+
+def create_worktree( main,worktree_root, persona_id, setup=() ):
     """
     Create or reuse a locked git worktree for a persona and run its setup commands.
 
@@ -94,6 +125,7 @@ def create_worktree( main, worktree_root, persona_id, setup=() ):
             return { "path": str( path ), "status": STATUS_REFUSED, "reason": added.stderr.strip(), "setup": [] }
         status = STATUS_CREATED
     run_git( main, "worktree", "lock", "--reason", f"{LOCK_REASON_PREFIX}{persona_id}", str( path ) )     # already locked is not a failure
+    append_exclude_patterns( path )
     steps = [ { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } for command in setup ]
     return { "path": str( path ), "status": status, "base_commit": run_git( path, "rev-parse", "HEAD" ).stdout.strip(), "setup": steps }
 
