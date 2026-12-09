@@ -171,10 +171,15 @@ STAGES = [
         ( 13, 'Rick (host run)', 'C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)' ),
         ( 121, 'a session, then Rick', 'the sign-in and quota spec\'s older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"' ),
         ( 166, 'a session, then Rick', 'the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)' ),
-        ( 179, 'a session, then Rick', 'the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: two names of the credential ruling that no setting holds' ),
         ( 280, 'a session, at the draft of phase 6', 'say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8' ),
     ] ),
     ( "Before Kernel-6", [
+        ( 303, 'a session', "write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)" ),
+        ( 304, 'the builder, then a session', "the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted" ),
+        ( 305, 'Rick', "confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted" ),
+        ( 179, 'a session, then Rick', "the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5" ),
+        ( 307, 'a session', "write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave" ),
+        ( 306, 'a session, then Rick', "give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)" ),
     ] ),
     ( "Before Kernel-7", [
         ( 167, 'a session, then Rick', 'the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)' ),

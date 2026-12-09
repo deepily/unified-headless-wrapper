@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 181: the draft plan for phase 5, the tool gate and its shim; ten open decisions ruled (2026-12-08). Nothing owed to run by Rick yet; the note for the builder
+
+No command yet: the eight probes of the plan's "Before the build: probes" are owed as scripts by planning (row 303) and run by the builder (row 304); each becomes a block here when it is written.
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. THE DRAFT PLAN FOR PHASE 5 (THE TOOL GATE AND ITS SHIM, KERNEL-6) IS WRITTEN AND ITS TEN OPEN DECISIONS ARE RULED: Rick, 2026-12-08, 20:30 to 21:04 US East Coast, ten for ten as proposed; pushed in the commit titled "Row 181: the draft plan for phase 5, the tool gate and its shim; ten open decisions ruled". It is NOT yet submitted and nothing is to be built from it: by Rick's ruling the probes run first and the plan is corrected from them. The plan: src/rnd/v0.0.1/plans/2026.12.08-plan-stage-4-kernel-6.md; your advice of 20:45 is carried point by point in it, thank you. The rulings: the Phase 1 spec's last section. In short: (1) TurnEnd-3 and the hold routes go to phase 6; (2) eight probes before submission, scripts by planning (its row 303), runs by you (row 304), probe 2 first: what the engine does when the hook fails; (3) the hook's limit is the retry seconds plus 10; (4) a thin shim, standard library only, sending persona, engine and the raw payload, the kernel mapping; (5) the kernel hands the engine two variables, the retry seconds and allow or deny, decided at the launch; (6) eight rules in this stage, the rest placed by a row; (7) refusing rules read first; (8) an ask rule with no ticket store refuses plainly; (9) Kernel-6's own line worded by what probe 8 shows; (10) gate.unreachable handed over by the shim with its next answered call. Planning also owes you three reference modules before the first wave (row 307) and reads your builds of rows 288, 292, 294, 297 and 302. If anything in the plan reads wrong against the code, say so in BUILD.md. Please answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ) when you have it.
+
 ## Steps 22 and 23 of the Kernel-7 stage's plan: the probe scripts, dropped as overtaken (ruled 2026-12-08). Nothing owed to run by Rick; the note for the builder
 
 No command: the four probes are answered by reading (lupin's `cosa/rest/routers/notifications.py`, lines 1077 and 1090, and `commons.py`, line 938, at `d89b6f7ba02`), by the build's own tests and by the builder's persona's answer of 2026-12-08 19:40 (US East Coast).
