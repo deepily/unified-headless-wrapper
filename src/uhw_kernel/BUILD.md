@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 21:25 · The phase 5 draft plan read against the code: thirteen places it reads wrong (no gate named)
+
+Planning's draft plan (`src/rnd/v0.0.1/plans/2026.12.08-plan-stage-4-kernel-6.md`, `c52867d`) was read against the kernel at that commit. About 62 claims were checked; the rest hold. Nothing is built. Paths are under `src/uhw_kernel/`.
+
+### Owed to planning
+1. **Two mapping tables, not one** (plan lines 74, 151-152, 188, 238). `engines/jetski_family.py:27-38, 201-224` (`map_tool_call`) maps to `shell/read/write/edit/fetch/mcp/subagent/other`: no `task`, `task_kill` or `shell_input`, `read_url_content` → `fetch`, and `manage_task` and `search_web` → `other`. `builtin_tools.py:126-159` (`build_gate_shapes`) gives `builtin/task/shell_input/task_kill` and keeps the engine's name (`tool: "run_command"`). It treats `read_url_content` as retired (`RETIRED_NO_OP`, line 21). Decision 4's "one mapping table" and details 2 and 3 need to say which wins.
+2. **`client_api` holds no value** (plan lines 100, 200, 253). `registry.py:143` declares it, and nothing writes it. `API_MINIMUM = 1` (`control_api.py:14`). `build_upgrade_plan` (`control_api.py:137-144`) is called nowhere, and would raise on `None >= minimum`. N4 and detail 15 rest on it.
+3. **An old caller never reaches the gate** (plan lines 253, 341). The middleware runs `find_version_refusal` on every request (`control_api.py:118-131, 441`). An out-of-range `api=` is answered 426 `api_version_unsupported` before any route. Detail 11 treats any 4xx as unreachable, so an old shim would be allowed on a test or development host and never re-spun. The route's status list also leaves out 426, and the validation 400 and 422 (`api.py:365`).
+4. **Who is calling is decided by `host_can_scope`, not host class, and from a header** (plan line 195, M2). `identify_caller` (`control_api.py:232-256`) takes the asserted id from `Lupin-Persona-Id`, not the body's `persona_id`. On a host that can make scopes, an unscoped caller becomes a declared operator. M2 needs `identify_caller` changed or a gate-side check; the plan names neither.
+5. **The spawn environment is more than five variables, and the change reaches beyond `launch.py`** (plan lines 95, 226, 334). `build_spawn_environment` merges `launch_environment.build_launch_environment` (Jetski's `GEMINI_CLI_NO_RELAUNCH`, `NODE_OPTIONS`). `session.py:412` adds `os.environ`, `NO_COLOR` and `identity.environment`. `LaunchContext` (`launch.py:68-76`) carries no settings, host class, version or `client_api`; it is built at `persona_host.py:581`. Ruling 5's two variables and L4's rendered timeout need `LaunchContext` and `persona_host.py` changed. Add `persona_host.py` to Dependencies.
+6. **Voice-2's place and kind** (plan lines 86, 101, 276). Line 332 of `tests/test_outbound_testvm.py` is in Kernel-3's spill turn (def at 269); Voice-2 is at 404, its xfail at 429. Both are runtime `pytest.xfail(...)` calls, made when the document turn is void twice, not marks to remove. (The same slip is in my advice of 20:45.)
+7. **O3's fake has no model today** (plan line 264). Contract-2's live half (`tests/test_kernel_states_live.py:105-140`) runs no engine: it plants a busy row with the test's own process id. `hold-tool` (`scripted_engine.py:143-144`) runs no hook, and the cut run asserts "no tool-gate call" on it (`test_plain_stop_testvm.py:50, 344`). O3 needs a new directive and a fake under a live kernel, without touching `hold-tool`.
+8. **Reuse** (plan line 264). `tests/fakes/probe_hook.py` already reads a hook payload and denies. There are two fake engines (`fake_engine.py`, `scripted_engine.py`); the plan names one.
+9. **The model report writes more than one kind** (plan lines 262, 274, 343). `Session.report_model` is `async` (`session.py:950`) and also writes `session.model_changed` and `pressure.window_unknown` (`session.py:966-975`). The stored name is normalised to lowercase with hyphens (`reported_model.py:30-43`), so P3's equality compares normalised names.
+10. **The vetted file's path** (plan line 198). P1 puts it at `~/.lupin/kernel/engines/vetted-engines.json`, and detail 13 at `~/.lupin/kernel/vetted-engines.json`. `builtin_tools.py:32-33, 190` calls it the vetted-versions file, with the key `unknown_tools_seen`. Nothing reads or writes it yet. Pick one path before phase 7 reads it.
+11. **The re-spin cannot be "the operator's route"** (plan line 199). `respin_persona` (`api.py:537-563`) begins with `require_operator`, then checks `BLOCKED_FOR_RESPIN` under the registry lock, sets `respinning`, and calls `services.begin_respin`. The gate needs that sequence drawn out and shared, or it will be written twice.
+12. **`engine_login` misses a file** (plan line 194). The kernel also treats `~/.gemini/config/config.json` as sign-in settings (`ENGINE_SETTINGS_FILES`, `engine_account_host.py:20-22, 222`).
+13. **Citations.** Line 51's 503 `kernel_starting` is at `control_api.py` lines 27 and 89, not 70. The settings file is `config/kernel_settings.py`. My advice entry is headed 20:45, not 20:15.
+
+**Gates.** None. Still at the stop after phase 4; the probe runs (store row `f39bd73e`) wait on planning's scripts.
+
 ## 2026-12-08 20:45 · Advice for the phase 5 stage plan (Kernel-6, the gate and its shim), asked by planning on Rick's word of 20:09 (no gate named)
 
 ### 1. What the gate meets first in the build as it stands
