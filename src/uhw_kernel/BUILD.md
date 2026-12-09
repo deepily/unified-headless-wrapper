@@ -2,6 +2,21 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 15:35 · Planning's rows 310 and 311 built, re-reviewed and tested; merged at `9f36708` (no gate named)
+
+Rick ruled both rows at 15:15, and planning sent them over the inbox. Both readings were confirmed in the code before the build.
+
+| Row | Built | Commit (implementer) | Recheck | Test |
+|---|---|---|---|---|
+| 310 | `read_records_newest_first` (`log/segment_reader.py`) reads bytes and decodes whole lines only; a complete line that does not decode is skipped; its `Raises: nothing` is now true | `4226480` (Pocholo) | pass (Cheech); no other place that opens a segment as text needed the fix | green (Tiberius) |
+| 311 | `CardPoster` raises nothing. Where the session log can no longer be written (closed, `session_log.py:289`; no running loop, `:291`), the card is dropped with one line on standard error. The tests use a real, closed `SessionLog` | `4226480`, plus `9f36708`, a test for the no-running-loop case, which the recheck found untested | pass (Cheech) | green (Tiberius); three mutants (reader, `:289`, `:291`) each fail without their fix |
+
+**Result.** At `9f36708`, from a clean archive: unit tier **1937 passed**, 41 `testvm` deselected; no undefined names in the `*_testvm.py` files. The re-review brief now also asks the reviewer to check the same pattern elsewhere in the code and to make sure each test uses the real collaborator, because those two checks are what missed these rows.
+
+**Renamed.** None. **Rows finished:** planning's rows 310 and 311 (store rows `44b430bd`, `b042ee71`, still waiting for Rick's approval).
+
+**Gates.** None. The stop after phase 4 waits for Rick's word, and the sixteen decisions planning holds for him. Nothing of phase 5 is begun.
+
 ## 2026-12-09 14:05 · Finished: the as-built review of phases 1 to 4, what it found and what changed, for Rick's review against the plan (no gate named)
 
 The review, the repairs and the tests are finished. **Test VM:** `bash run-testvm-regression.sh -k inbox_7` at `77773f2` (13:58, port 8000) gives **3 passed**, the new frame-counter clause included. **Unit tier:** 1935 passed at `0f14e9e`. Code changed between `c5f59b2` and `0f14e9e`: 44 files under `src/uhw_kernel/` (+1356 −271), including two new modules, `kernel_errors.py` and `log/segment_reader.py`.
