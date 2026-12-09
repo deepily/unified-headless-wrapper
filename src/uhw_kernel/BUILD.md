@@ -2,6 +2,39 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 14:05 · Finished: the as-built review of phases 1 to 4, what it found and what changed, for Rick's review against the plan (no gate named)
+
+The review, the repairs and the tests are finished. **Test VM:** `bash run-testvm-regression.sh -k inbox_7` at `77773f2` (13:58, port 8000) gives **3 passed**, the new frame-counter clause included. **Unit tier:** 1935 passed at `0f14e9e`. Code changed between `c5f59b2` and `0f14e9e`: 44 files under `src/uhw_kernel/` (+1356 −271), including two new modules, `kernel_errors.py` and `log/segment_reader.py`.
+
+Rick asked that each change be put to him, to rule whether it **agrees** with the plan or **departs** from it (an improvement the plan should take up). Every row below is one of the two. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`.
+
+### Changes that bring the code to the plan (agrees: confirm only)
+| Phase | Found by the review | Changed |
+|---|---|---|
+| 1 | The writer read the whole newest log segment at start, not its last line (R27) | reads the last line, as the spec says |
+| 2 | The pressure re-spin wrote `respin.requested` twice, and no test could fail if its call were removed (F1, part) | one record per crossing, via `begin_respin( …, record_request= )`; a test asserts one call. The zero-drain stop itself is **unchanged** (owed to planning, below) |
+| 3 | Nothing wrote `AGENTS.md`, `.agents/`, `.claude/settings*.json` to the git exclude file (B1, missing; launch spec line 163) | `create_worktree` writes them once, in the common git directory |
+| 3 | `POST /personas` refused the `fallback_model` override that the spec admits (B2) | `api.py` uses `manifest.OVERRIDE_KEYS`: one list, not two |
+| 4 | No per-kind frame counter, so Inbox-7's "the reader's count for its kind rises by one" could not be asserted (E2b, missing) | `PersonaSocket.frame_kinds`, summed into `/status.sockets.frame_kinds`; Inbox-7 asserts it, and passed on the test VM |
+| 4 | The sweep's no-symlink guard and the "frame during the drain starts no session" sentence were untested (F3d, G5b); two wirings were pinned only on the test VM (4b nit 2) | tests only; each guard's mutant now fails |
+
+### Changes that depart from the plan's text (Rick to rule: keep, and amend the plan, or undo)
+| Phase | Found | Changed, and how it departs |
+|---|---|---|
+| 1 | `lupin persona watch` dies on a half-written line with a non-ASCII character (R35). **The spec's own reference code (console spec 6.1) has the same bug** | the tail reads bytes and decodes whole lines. The console spec's reference code should take the fix |
+| 1 | The mapper imported `control_api` for the 403 and 500 words, so the mapper, the watch and the session log needed FastAPI (R33) | the words moved to a new standard-library module, `kernel_errors.py`, which both import. Row 197's one source for the words still holds, but in a module the layout does not list |
+| 1 | `jetski_family.is_model_report` was dead code; the session calls `reported_model.is_report` itself (R11) | the wrapper is removed. Amendment row 158 places that gate in the adapter, and it now lives only in the session |
+| 1 | The ledger-rebuild reader lived in `watch.py`, which the layout gives only the tail (R38) | moved to a new module, `log/segment_reader.py`, which the layout does not list |
+| 2 | The interrupted tool's name went into the interrupt block unsanitized: a crafted name could forge a `[dm …]` header (F4) | `inbox.py` puts it through `sanitize`. This is behaviour the spec does not describe |
+| 2 | Dead guard `respawned_recently` (F6); abbreviation `collab` (D71); 80 of 139 definitions short of Requires, Ensures or Raises (F2) | guard removed; `collab` → `collaborators` (left in `PersonaSocket`); docstrings completed |
+| 4 | A card handed over after the kernel's loop closed raised `RuntimeError` (4b nit 3) | it writes one `advice.undelivered` (`LOOP_CLOSED_ERROR`) |
+| 4 | The frame counter adds a field to `/status` | `/status.sockets` gains `frame_kinds`, and Contract-7's expected keys changed with it. **The control API contract spec should list the field** |
+
+### Questions only Rick or planning can answer (no code changed)
+The seven points of the 13:30 entry: (1) R41, the verbatim copy of `configuration_manager.py` against the docstring mandate; (2) **the pressure re-spin cuts a busy turn with a zero drain**, where ruling 4 asks for a handshake: which phase builds it, and should the session only advise until then?; (3) the envelope after an interrupt that cut no tool call; (4) reuse outcome lines for phases 1 to 4, written after the fact or not; (5) D7, whether "never raises" allows a refusal on a bad method; (6) the DM cursor after a ledger rebuild; (7) D1g, the separator for joined spoken lines (line 742).
+
+**Gates.** None. The as-built record of phases 1 to 4 exists. The stop after phase 4 waits for Rick's word, and nothing of phase 5 is begun.
+
 ## 2026-12-09 14:00 · The as-built repairs of phases 1 to 4, each re-reviewed and tested, merged at `0f14e9e` (no gate named)
 
 Each repair was written by an implementer seat in its own detached worktree. A tester seat then checked it on a clean copy of the commit, re-running every mutant itself. A reviewer seat that had not written it rechecked each assigned line against the original record. The records are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`: `ready-phase-N.md` (the implementer's), `test-phase-N.md` (the tester's), `recheck-phase-N.md` (the reviewer's).
