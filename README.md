@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**31 of 152 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, night, after the draft of the plan for phase 5 (row 181).
+**32 of 154 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, late night, after row 303: **the eight probe scripts of the plan for phase 5 are written, and every one was run against a stand-in engine at zero tokens; none has been run against the real engine, which is the builder's row 304, probe 2 first.** `src/captures/row303_probe_<n>_<what>.sh`, eight, over `row303_tool_gate_probe.py` and `row303_stand_in_hook.py`; the commands are the RUNBOOK's top block. **They cost 21 short turns of the real engine, not eight:** 1, 5, 2, 1, 7, 1, 1 and 3. **Found in the public record while writing them, and not measured:** the vendor's own document on hooks, shipped with the engine on this host (`~/.gemini/antigravity-cli/builtin/skills/agy-customizations/docs/hooks.md`, dated 2026-12-08).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -211,10 +211,12 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (6 of 6 left)**
+**Before Kernel-6, sixth to be built (7 of 8 left)**
 
-- [ ] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
+- [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [ ] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
+- [ ] **Row 308** · a session, then Rick · read the builder's thirteen points on the draft plan for phase 5 (`BUILD.md`, 2026-12-08 21:25) and correct the plan where they hold
+- [ ] **Row 309** · a session, then Rick · set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints
 - [ ] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
 - [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
 - [ ] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave

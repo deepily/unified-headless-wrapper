@@ -176,6 +176,8 @@ STAGES = [
     ( "Before Kernel-6", [
         ( 303, 'a session', "write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)" ),
         ( 304, 'the builder, then a session', "the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted" ),
+        ( 308, 'a session, then Rick', "read the builder's thirteen points on the draft plan for phase 5 (`BUILD.md`, 2026-12-08 21:25) and correct the plan where they hold" ),
+        ( 309, 'a session, then Rick', "set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints" ),
         ( 305, 'Rick', "confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted" ),
         ( 179, 'a session, then Rick', "the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5" ),
         ( 307, 'a session', "write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave" ),

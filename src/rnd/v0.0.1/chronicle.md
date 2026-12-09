@@ -1764,3 +1764,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The plan; amendments to six specs; the note for the builder; five rows, among them the probes as rows of planning's own and a home for every rule left out.
 
 **Process.** One question was put wrong: planning said a chief of staff's tool list carries the subagent tool, which the role table denies for AGY, and Rick ruled on it before the error was seen. It was put again within the minute and ruled on the corrected text; the first answer is recorded as withdrawn. The cause was writing an option from memory of a table read an hour before, with the line on screen. The builder's advice changed the plan's order and its method: the shim first, the probes before submission, every detail ruled before the first wave. The census by a helper kept the session's own reading for the checks, at the cost of citations this session did not read itself; the plan says which. The eighteen details were not put tonight and the plan is not submitted: it waits for its probes, by Rick's own ruling.
+
+## 2026-12-08 · Row 303, the eight probe scripts of the plan for phase 5 → written; run against a stand-in engine only; no decision row
+
+**Asked.** The row's title alone, at 21:17 (US East Coast): write the eight probes the draft plan for the tool gate and its shim waits on, so that the builder can run them, the second first.
+
+**Read.** The plan's probe table and its Section L; the kernel's `launch.py` at `f28e324` for the hooks document and the launch line; the capture scripts of 2026-10-15, which are the form. And, before any script, the public record: the vendor's document on hooks that ships with the engine on the test VM, which had not been read in any earlier session. Lupin's checkout stood at `a7269e75174`.
+
+**Found.** The document answers on paper much of what the probes ask, and twice against the plan. A workspace hook that exits non-zero, names a missing program, runs past its limit or prints unreadable text fails open: the tool runs. And the verdict it describes is `decision` with `reason`; the keys the October captures measured, and the plan prints, are not in it. The limit is in seconds. If the engine behaves as its document says, the shim's own rule (always a verdict, always exit 0) is the only fail-safe there is.
+
+**Ruled.** Nothing. The document is a reason to measure, not a measurement.
+
+**Written.** One program holding the eight probes, one stand-in hook, eight scripts named for what they ask, the RUNBOOK's block and the note for the builder. The probes cost 21 short turns of the real engine, not eight, because "cannot be started", the shapes of an allow and three roles are each several cases. Probe 5 was widened to three refusals. Rows 308 (the builder's thirteen points on the plan, pulled this session) and 309 (the document set beside the probes' results) are raised.
+
+**Process.** The scripts could not be tried on the real engine without spending the builder's row, so a stand-in engine was written into the program: it runs the hooks as the document describes and let every probe be run at zero tokens. It found two faults in the script. What it shows about `agy` is nothing, and its files are kept out of the tracked folder so that nobody reads them as results.
