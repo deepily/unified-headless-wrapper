@@ -6,7 +6,7 @@ Provides launch line building, user frames, interrupt handling, frame parsing, a
 import shutil
 import signal
 
-from uhw_kernel import launch_mode, reported_model
+from uhw_kernel import launch_mode
 from uhw_kernel.events import EngineEvent
 
 BINARIES               = ( "agy", "jetski" )
@@ -222,16 +222,3 @@ def map_tool_call( tool_name, arguments, workspace=None ):
         mapped[ common_key ] = next( ( arguments[ key ] for key in engine_keys if key in arguments ), None )
     if common == "shell" and mapped[ "cwd" ] is None: mapped[ "cwd" ] = workspace
     return { "tool": common, "arguments": mapped }
-
-
-def is_model_report( engine, source ):
-    """
-    Check whether a model name from `source` is the engine's own report.
-
-    Ensures:
-        - Returns True only when `source` carries the engine's own report, never the opening frame.
-
-    Raises:
-        - ValueError when `engine` or `source` is outside `reported_model`'s tables.
-    """
-    return reported_model.is_report( engine, source )

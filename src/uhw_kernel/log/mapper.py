@@ -2,7 +2,7 @@
 Map kernel log records to display blocks.
 
 Pure: no side effects or I/O. It uses the standard library, `outbound_rules`, `socket_catch_up`, and the control API's
-table of error words (`control_api.CATALOGUE`, for the level of `api.refused`).
+table of error words (`kernel_errors.CATALOGUE`, for the level of `api.refused`).
 Each call takes one log envelope and returns one block or None.
 The caller owns the bounded call_id to tool index.
 A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.
@@ -14,7 +14,7 @@ A unit test keeps it so with `find_unplaced_kinds`, `find_kinds_placed_twice` an
 import json
 
 from uhw_kernel import outbound_rules
-from uhw_kernel.control_api import CATALOGUE as ERROR_CATALOGUE
+from uhw_kernel.kernel_errors import CATALOGUE as ERROR_CATALOGUE
 from uhw_kernel.socket_catch_up import get_socket_level
 
 ALERT  = "alert"

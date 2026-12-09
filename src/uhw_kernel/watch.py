@@ -102,39 +102,15 @@ def read_records( directory, poll_seconds=0.25, follow=True ):
             if not follow: return
             time.sleep( poll_seconds ); continue
         current = segments[ 0 ]
-        with current.open() as handle:
+        with current.open( "rb" ) as handle:                                # bytes, so a seek back lands on the line's first byte
             while True:
-                line = handle.readline()
-                if line.endswith( "\n" ): yield json.loads( line ); continue
+                start = handle.tell()
+                line  = handle.readline()
+                if line.endswith( b"\n" ): yield json.loads( line.decode( "utf-8" ) ); continue
                 newer = any( path > current for path in directory.glob( "*.jsonl" ) )
                 if newer or not follow: break
-                handle.seek( handle.tell() - len( line ) ); time.sleep( poll_seconds )
+                handle.seek( start ); time.sleep( poll_seconds )
         done.add( current )
-
-
-def read_records_newest_first( directory ):
-    """
-    Yield complete JSON object records, newest segment and newest line first.
-
-    Requires:
-        - directory is a Path holding *.jsonl segments
-
-    Ensures:
-        - segments are read lazily, one at a time, as the caller consumes records
-        - a caller that stops early reads no further segments
-        - a partial last line without a trailing newline is skipped
-        - a complete line that does not parse as a JSON object is skipped
-        - a missing directory or one with no segments yields nothing
-
-    Raises:
-        - nothing
-    """
-    for segment in sorted( directory.glob( "*.jsonl" ), reverse=True ):
-        with segment.open() as handle: lines = [ line for line in handle.readlines() if line.endswith( "\n" ) ]
-        for line in reversed( lines ):
-            try:    record = json.loads( line )
-            except ValueError: continue                       # a complete line that does not parse is skipped, as `read_last_sequence` skips it
-            if isinstance( record, dict ): yield record
 
 
 def render( block, colour ):

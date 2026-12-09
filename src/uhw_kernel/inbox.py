@@ -281,7 +281,7 @@ class Ledger:
             - `read_records()` yields the persona's session-log records newest first.
             - Each record is a dictionary with `kind`, `timestamp`, and `data`.
             - `read_records()` is consumed only as far as needed.
-            - The kernel binds `watch.read_records_newest_first` as the reader.
+            - The kernel binds `read_records_newest_first` as the reader.
 
         Ensures:
             - A readable file is loaded and `None` is returned.

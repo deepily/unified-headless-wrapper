@@ -54,7 +54,7 @@ from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollab
 from uhw_kernel.session_log import SessionLog
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
-from uhw_kernel.watch import read_records_newest_first
+from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )

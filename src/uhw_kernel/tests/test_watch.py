@@ -16,6 +16,7 @@ import unittest
 import pytest
 
 from uhw_kernel import watch
+from uhw_kernel.log.segment_reader import read_records_newest_first
 
 STDERR_LINES = 14
 
@@ -359,7 +360,7 @@ def test_the_newest_first_reader_gives_the_newest_segment_first_and_each_segment
     """
     write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.one", {} ), ( "01:00:01", "a.two", {} ) ] )
     write_segment( tmp_path, "2026.12.01-120000.jsonl", [ ( "12:00:00", "b.one", {} ), ( "12:00:01", "b.two", {} ) ] )
-    assert [ record[ "kind" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "b.two", "b.one", "a.two", "a.one" ]
+    assert [ record[ "kind" ] for record in read_records_newest_first( tmp_path ) ] == [ "b.two", "b.one", "a.two", "a.one" ]
 
 
 def test_the_newest_first_reader_leaves_a_partial_last_line_and_a_missing_folder_is_empty( tmp_path ):
@@ -378,8 +379,8 @@ def test_the_newest_first_reader_leaves_a_partial_last_line_and_a_missing_folder
     """
     line = make_record( "12:00:01", "session.spawned", {} )
     ( tmp_path / "2026.12.01-120000.jsonl" ).write_text( line + line[ :20 ] )
-    assert len( list( watch.read_records_newest_first( tmp_path ) ) ) == 1
-    assert list( watch.read_records_newest_first( tmp_path / "nowhere" ) ) == []
+    assert len( list( read_records_newest_first( tmp_path ) ) ) == 1
+    assert list( read_records_newest_first( tmp_path / "nowhere" ) ) == []
 
 
 def test_the_newest_first_reader_reads_a_segment_only_when_the_one_after_it_is_used_up( tmp_path ):
@@ -399,7 +400,7 @@ def test_the_newest_first_reader_reads_a_segment_only_when_the_one_after_it_is_u
     """
     write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.one", {} ) ] )
     write_segment( tmp_path, "2026.12.01-120000.jsonl", [ ( "12:00:00", "b.one", {} ) ] )
-    reader = watch.read_records_newest_first( tmp_path )
+    reader = read_records_newest_first( tmp_path )
     assert next( reader )[ "kind" ] == "b.one"
     write_segment( tmp_path, "2026.12.01-000000.jsonl", [ ( "01:00:00", "a.changed", {} ) ] )     # rewritten after the first record was taken
     assert next( reader )[ "kind" ] == "a.changed"                                                 # so it was not read before it was needed
@@ -426,7 +427,7 @@ def test_a_ledger_rebuilt_from_a_real_directory_takes_the_newest_ids_and_cursors
     write_segment( tmp_path, "2026.12.01-120000.jsonl", [
         ( "12:00:00", "inbox.received", { "kind": "dm" } ), ( "12:00:01", "inbox.written", { "notification_id": "new" } ) ] )
     ledger = Ledger( str( tmp_path / "inbox.json" ), ZoneInfo( "America/New_York" ) )
-    assert ledger.load( lambda: watch.read_records_newest_first( tmp_path ) ) == { "from_log_lines": 4, "ids_found": 2 }
+    assert ledger.load( lambda: read_records_newest_first( tmp_path ) ) == { "from_log_lines": 4, "ids_found": 2 }
     assert ledger.acknowledged == [ "old", "new" ]
     assert ledger.dm_cursor == "2026-12-01T12:00:00.000000-05:00"
 
@@ -447,7 +448,7 @@ def test_the_newest_first_reader_skips_a_complete_line_that_does_not_parse_or_is
     """
     good = make_record( "12:00:00", "inbox.written", { "notification_id": "kept" } )
     ( tmp_path / "2026.12.01-120000.jsonl" ).write_text( good + "not json at all\n" + "[1, 2]\n" + "\n" + make_record( "12:00:02", "inbox.written", { "notification_id": "later" } ) )
-    assert [ record[ "data" ][ "notification_id" ] for record in watch.read_records_newest_first( tmp_path ) ] == [ "later", "kept" ]
+    assert [ record[ "data" ][ "notification_id" ] for record in read_records_newest_first( tmp_path ) ] == [ "later", "kept" ]
 
 
 def test_a_row_shows_the_clock_its_line_carries_and_a_z_line_is_not_converted():
@@ -562,3 +563,29 @@ class TheClockOfALine( unittest.TestCase ):
         """
         source = inspect.getsource( watch.cut_clock )
         for word in ( "import time", "datetime", "zoneinfo", "environ", "open(" ): self.assertNotIn( word, source.split( '"""', 2 )[ 2 ], word )
+
+
+def test_following_a_half_written_line_with_a_multibyte_character_yields_it_whole( tmp_path ):
+    """
+    Verify that a line cut inside a multibyte character is read whole once finished.
+
+    Requires:
+        - `tmp_path` is a writable directory provided by pytest.
+
+    Ensures:
+        - the reader yields the record, with its "café │ …" text intact, and does not raise.
+
+    Raises:
+        - nothing
+    """
+    full    = make_record( "12:00:01", "voice.posted", { "line": "café │ …" } ).replace( "\\u00e9", "é" ).replace( "\\u2502", "│" ).replace( "\\u2026", "…" )
+    encoded = full.encode( "utf-8" )
+    cut     = encoded.index( "│".encode( "utf-8" ) ) + 1             # inside the three bytes of the box-drawing bar
+    segment = tmp_path / "segment-000001.jsonl"
+    segment.write_bytes( encoded[ :cut ] )
+    taken   = []
+    reader  = threading.Thread( target=lambda: taken.extend( itertools.islice( watch.read_records( tmp_path, poll_seconds=0.01, follow=True ), 1 ) ), daemon=True )
+    reader.start(); time.sleep( 0.1 )                                 # the reader has seen the fragment and gone back to its start
+    with segment.open( "ab" ) as handle: handle.write( encoded[ cut: ] )
+    reader.join( timeout=5 )
+    assert [ record[ "data" ][ "line" ] for record in taken ] == [ "café │ …" ]

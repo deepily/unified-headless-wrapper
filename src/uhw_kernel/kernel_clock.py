@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from uhw_kernel.control_api import KernelError
+from uhw_kernel.kernel_errors import KernelError
 
 ZONE_SETTING = "app timezone"
 STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(",

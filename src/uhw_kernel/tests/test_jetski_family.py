@@ -264,23 +264,6 @@ def test_unlisted_tool_maps_to_other():
     assert adapter.map_tool_call( "search_web", { "q": 1 } ) == { "tool": "other", "arguments": { "name": "search_web", "args": { "q": 1 } } }
 
 
-def test_report_rule_is_closed_and_refuses_the_opening_frame():
-    """
-    Verify adapter.is_model_report rejects opening_frame and unknown values.
-
-    Ensures:
-        - adapter.is_model_report returns False for "agy" with "opening_frame".
-        - adapter.is_model_report returns True for "jetski" with "hook_payload".
-        - adapter.is_model_report raises ValueError for "fake" with "hook_payload".
-
-    Raises:
-        - AssertionError when an assertion fails.
-    """
-    assert not adapter.is_model_report( "agy", "opening_frame" )
-    assert adapter.is_model_report( "jetski", "hook_payload" )
-    with pytest.raises( ValueError ): adapter.is_model_report( "fake", "hook_payload" )
-
-
 def test_the_family_queues_mid_turn_input_and_names_where_display_text_sits():
     """
     Verify mid-turn input queueing, text path lookup, and call ID extraction.
