@@ -216,7 +216,7 @@ class Harness:
         session = self.sessions.get( row.persona_id )
         if session is None: return 1
         await session.deliver( message )
-        return len( session.collab.inbox.queue )
+        return len( session.collaborators.inbox.queue )
 
     def describe_status( self ):
         """
@@ -1205,7 +1205,7 @@ def test_contract_6_an_interrupt_with_the_default_hold_on_a_busy_engine( tmp_pat
         session = engine.session
         harness = Harness( tmp_path )
         harness.add_row( "a1b2c3d4", state="idle", process_id=10 )
-        session.collab.write_row = harness.registry.build_row_writer( "a1b2c3d4" )
+        session.collaborators.write_row = harness.registry.build_row_writer( "a1b2c3d4" )
         harness.sessions[ "a1b2c3d4" ] = session
         await session.start()
         await session.deliver( engine.message( "hold-tool" ) )
@@ -1514,7 +1514,7 @@ def test_an_open_call_shows_on_the_row_with_its_age_and_in_the_interrupt_reply( 
         session = engine.session
         harness = Harness( tmp_path )
         harness.add_row( "a1b2c3d4", state="idle", process_id=10 )
-        session.collab.write_row = harness.registry.build_row_writer( "a1b2c3d4" )
+        session.collaborators.write_row = harness.registry.build_row_writer( "a1b2c3d4" )
         harness.sessions[ "a1b2c3d4" ] = session
         await session.start()
         await session.deliver( engine.message( "hold-tool" ) )

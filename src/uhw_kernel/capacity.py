@@ -23,6 +23,9 @@ def format_gibibytes( byte_count ):
 
     Ensures:
         - returns the count in gibibytes with one decimal, as "8.0"
+
+    Raises:
+        - nothing
     """
     return f"{byte_count / GIBIBYTE:.1f}"
 
@@ -73,6 +76,9 @@ def get_running_rows( rows ):
 
     Ensures:
         - returns the rows whose state is neither closed nor hibernated (provisioning rows count)
+
+    Raises:
+        - nothing
     """
     return [ row for row in rows if row.state not in ( "closed", "hibernated" ) ]
 
@@ -84,6 +90,9 @@ def sum_committed_bytes( rows, table ):
 
     Ensures:
         - returns the reserve bytes of every running row, summed
+
+    Raises:
+        - KeyError when a running row's engine has no row in `table`
     """
     return sum( table[ row.engine ].reserve_bytes for row in get_running_rows( rows ) )
 
@@ -116,6 +125,9 @@ def count_fitting( engine, rows, host, table ):
 
     Ensures:
         - returns how many more of the engine fit in the budget at its reserve
+
+    Raises:
+        - KeyError when `table` has no row for `engine`
     """
     reserve = table[ engine ].reserve_bytes
     return max( 0, ( host.budget_bytes - sum_committed_bytes( rows, table ) ) // reserve )
@@ -163,7 +175,13 @@ class MemoryLines:
     respins_at  : list = field( default_factory=list )   # epoch seconds of memory re-spins
 
     def rearm( self ):
-        """Ensures: both lines may be crossed again (a respawn, or a ratio below the notice line)."""
+        """
+        Ensures:
+            - both lines may be crossed again (a respawn, or a ratio below the notice line).
+
+        Raises:
+            - nothing
+        """
         self.notice_seen = self.respin_seen = False
 
     def evaluate( self, current_bytes, cap_bytes, host, now, action_preference="respin" ):
@@ -174,6 +192,9 @@ class MemoryLines:
         Ensures:
             - returns ( line, action ) for a crossing, or ( None, None )
             - the third memory re-spin inside the window is `advise`
+
+        Raises:
+            - nothing
         """
         ratio = current_bytes / cap_bytes
         if ratio < host.notice_ratio:
@@ -195,8 +216,16 @@ class MemoryLines:
 
 def get_memory_status( current_bytes, cap_bytes, capped, host ):
     """
+    Return the roster's memory status for one persona.
+
+    Requires:
+        - current_bytes is the persona's memory in bytes or None; cap_bytes is its cap; capped says whether a cap applies; host has the two ratios
+
     Ensures:
         - returns the roster's memory status: uncapped, unknown, respin, notice or ok
+
+    Raises:
+        - nothing
     """
     if not capped:        return "uncapped"
     if cap_bytes is None: return "unknown"
@@ -222,6 +251,9 @@ class HostPressure:
 
         Ensures:
             - returns True on an upward crossing (write host.pressure), False otherwise; hysteresis at the rearm ratio
+
+        Raises:
+            - nothing
         """
         ratio = slice_current_bytes / host.budget_bytes if host.budget_bytes else 1.0
         if not self.under_pressure and ( ratio >= host.host_pressure_ratio or pressure_stall_average_60 >= PRESSURE_STALL_LIMIT ):
@@ -232,7 +264,16 @@ class HostPressure:
         return False
 
     def get_idle_hibernate_minutes( self, host ):
-        """Ensures: returns the idle limit in force: the shorter one while under pressure."""
+        """
+        Requires:
+            - host has the idle limits and the pressure state
+
+        Ensures:
+            - returns the idle limit in force: the shorter one while under pressure.
+
+        Raises:
+            - nothing
+        """
         return host.idle_hibernate_minutes_under_pressure if self.under_pressure else host.idle_hibernate_minutes
 
 
@@ -263,7 +304,16 @@ class CgroupReader:
 
     @staticmethod
     def _read_file( path ):
-        """Ensures: returns the file's text, or None for any OSError."""
+        """
+        Requires:
+            - path is a file path
+
+        Ensures:
+            - returns the file's text, or None for any OSError.
+
+        Raises:
+            - nothing
+        """
         try:
             with open( path ) as handle: return handle.read()
         except OSError:
@@ -271,7 +321,16 @@ class CgroupReader:
 
     @staticmethod
     def _find_stat_value( text, key ):
-        """Ensures: returns the whole number after the key in a stat file's text, or None."""
+        """
+        Requires:
+            - text is a stat file's text; key is the field name
+
+        Ensures:
+            - returns the whole number after the key in a stat file's text, or None.
+
+        Raises:
+            - nothing
+        """
         for line in ( text or "" ).splitlines():
             name, _, value = line.partition( " " )
             if name == key: return int( value )
@@ -310,6 +369,9 @@ def build_scope_command( persona_id, cap_bytes, engine_arguments ):
 
     Sets MemoryMax and disables swap without setting MemoryHigh.
 
+    Requires:
+        - persona_id is a string; cap_bytes is a positive number of bytes; engine_arguments is the engine's argument list
+
     Ensures:
         - returns the systemd-run argument list wrapping engine_arguments
 
@@ -324,6 +386,9 @@ def build_scope_command( persona_id, cap_bytes, engine_arguments ):
 def build_slice_command( budget_bytes ):
     """
     Build the systemctl command that bounds the fleet slice at the given memory budget.
+
+    Requires:
+        - budget_bytes is a positive number of bytes
 
     Ensures:
         - returns the argv list for systemctl --user set-property on lupin-personas.slice
@@ -372,6 +437,9 @@ def build_oomd_reading( active_answer, pressure_answer ):
 def decide_uncapped_disposition( host_class, reason ):
     """
     Decide whether to refuse or start uncapped when no scope can be made.
+
+    Requires:
+        - host_class is a host class name; reason says why no scope could be made
 
     Ensures:
         - returns "refuse" when the host class requires every safeguard (production), else "start_uncapped"

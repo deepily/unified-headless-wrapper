@@ -285,7 +285,7 @@ def test_a_document_written_in_a_real_turn_still_exists_after_the_session_ends( 
         """
         harness = Harness( tmp_path )
         poster  = Poster()
-        harness.session.collab.post_reply = poster
+        harness.session.collaborators.post_reply = poster
         harness.session.settings = dataclasses.replace( harness.session.settings, voice_out=VoiceOutSettings( str( root ), True, 2000 ) )
         await harness.session.start()
         await harness.session.deliver( harness.message( "malformed:document_mode_missing" ) )   # a `<<<document` block with no mode: transient

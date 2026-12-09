@@ -225,7 +225,7 @@ def test_lifecycle_4_three_crashes_of_a_fake_engine_hold_the_launch_and_a_fourth
         guard   = CrashGuard( 3, 10 )
         harness = Harness( tmp_path )
         session = harness.session
-        session.collab.record_crash = lambda now: guard.record( "a1b2c3d4", now )
+        session.collaborators.record_crash = lambda now: guard.record( "a1b2c3d4", now )
         await session.start()
         for number in range( 3 ):
             await session.deliver( harness.message( "crash" ) )
@@ -297,9 +297,9 @@ def test_lifecycle_4_three_kills_set_the_rows_flag_and_the_send_route_answers_he
             reply    = await client.post( f"/personas/{persona_id}/messages", json={ "text": "fourth", "channel": "operator" } )
             body     = reply.json()
             session  = kit.host.sessions[ persona_id ]
-            assert reply.status_code == 200 and body[ "disposition" ] == "held_crash_looping" and body[ "queued_position" ] == len( session.collab.inbox.queue ) >= 1
+            assert reply.status_code == 200 and body[ "disposition" ] == "held_crash_looping" and body[ "queued_position" ] == len( session.collaborators.inbox.queue ) >= 1
             await asyncio.sleep( 0.2 )
-            assert kit.launches == launches and session.process is None and session.collab.inbox.queue[ -1 ].text == "fourth"
+            assert kit.launches == launches and session.process is None and session.collaborators.inbox.queue[ -1 ].text == "fourth"
             await kit.stop_all()
     run( go() )
 
@@ -329,6 +329,65 @@ def test_a_respin_clears_the_flag_and_the_guard_and_starts_the_engine_for_the_he
             session = kit.host.sessions[ persona_id ]
             assert session.process is not None and session.launch_blocked == set()
             await wait_until( lambda: any( "fourth" in text for text in read_envelopes( kit, persona_id ) ) )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_begin_respin_writes_one_request_record_unless_the_caller_already_did( tmp_path ):
+    """
+    Verify `begin_respin` writes one `respin.requested` unless the caller already did.
+
+    Ensures:
+        - an operator re-spin adds exactly one `respin.requested` record
+        - a re-spin with `record_request=False` (the pressure path) adds none
+
+    Raises:
+        - AssertionError when a count differs
+    """
+    async def go():
+        """Ensures: the two counts are one and then none."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            written = []
+            original = kit.host.write_persona_record
+            kit.host.write_persona_record = lambda persona, kind, data: ( written.append( ( persona, kind, data ) ), original( persona, kind, data ) )[ 1 ]
+            def count_requests():
+                """Ensures: the number of `respin.requested` writes seen so far."""
+                return sum( 1 for _, kind, _ in written if kind == "respin.requested" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            assert count_requests() == 1
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", record_request=False )
+            assert count_requests() == 1
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_sessions_request_respin_asks_the_host_without_a_second_record( tmp_path ):
+    """
+    Verify `request_respin` reaches `begin_respin` with `record_request=False`.
+
+    Ensures:
+        - one call to `begin_respin` with trigger `pressure` and `record_request` False
+
+    Raises:
+        - AssertionError when the call or its flag differs
+    """
+    async def go():
+        """Ensures: one host call that writes no second record."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            calls = []
+            async def record_call( row, trigger, record_request=True ):
+                """Ensures: the call is noted."""
+                calls.append( ( row.persona_id, trigger, record_request ) )
+            kit.host.begin_respin = record_call
+            kit.host.sessions[ persona_id ].collaborators.request_respin( persona_id, "pressure" )
+            await asyncio.sleep( 0.1 )
+            assert calls == [ ( persona_id, "pressure", False ) ]
             await kit.stop_all()
     run( go() )
 
@@ -502,8 +561,8 @@ def test_the_crash_that_fires_the_guard_sends_looping_even_when_its_memory_kill_
             fired = guard.record( "a1b2c3d4", now )
             if fired: session.advise( build_crash_loop_advice( session.identity.name, 3, 10 ) )
             return fired
-        session.collab.record_crash = record_crash
-        session.collab.is_kill_told = lambda process: True
+        session.collaborators.record_crash = record_crash
+        session.collaborators.is_kill_told = lambda process: True
         await session.start()
         for number in range( 3 ):
             await session.deliver( harness.message( "crash" ) )

@@ -30,6 +30,9 @@ def sanitize( body ):
 
     Ensures:
         - every line that would parse as a header is prefixed with one space; nothing is cut (Section 3.3, rule 5)
+
+    Raises:
+        - nothing
     """
     return "\n".join( ( " " + line ) if HEADER_PATTERN.match( line ) else line for line in body.splitlines() )
 
@@ -170,7 +173,7 @@ def render_envelope( messages, *, zone, interrupted_tool=None, rider=None, now=N
     now    = time.time() if now is None else now
     blocks = []
     if interrupted_tool:
-        blocks.append( f"[kernel {format_clock( now, zone, False )}] " + INTERRUPT_BODY.format( tool=interrupted_tool ) )
+        blocks.append( f"[kernel {format_clock( now, zone, False )}] " + INTERRUPT_BODY.format( tool=sanitize( interrupted_tool ) ) )
     for message in messages: blocks.append( build_block( message, now, zone, expand_skill ) )
     parts = []
     if rider and rider.get( "prepend" ): parts.append( rider[ "prepend" ] )
@@ -211,7 +214,16 @@ class Ledger:
         self.dm_cursor      = None
 
     def has_seen( self, notification_id ):
-        """Ensures: True when the id is among the acknowledged."""
+        """
+        Requires:
+            - notification_id is a string
+
+        Ensures:
+            - True when the id is among the acknowledged.
+
+        Raises:
+            - nothing
+        """
         return notification_id in self.acknowledged
 
     def acknowledge( self, messages ):
@@ -223,6 +235,9 @@ class Ledger:
             - their ids are appended oldest first, the oldest dropped past 500 (FIFO); an id already held is not held twice
             - the answers and dm cursors move forward to the newest answer or dm acknowledged, never back
             - the file is rewritten atomically
+
+        Raises:
+            - OSError when the ledger file cannot be written
         """
         for message in messages:
             if message.notification_id not in self.acknowledged: self.acknowledged.append( message.notification_id )
@@ -232,7 +247,16 @@ class Ledger:
         self.save()
 
     def advance_cursor( self, cursor, seconds ):
-        """Ensures: the later of the cursor and the instant, as a cursor string."""
+        """
+        Requires:
+            - cursor is a cursor string or None; seconds is the instant in epoch seconds
+
+        Ensures:
+            - the later of the cursor and the instant, as a cursor string.
+
+        Raises:
+            - nothing
+        """
         if cursor is not None and parse_cursor( cursor, self.zone ) >= int( seconds ): return cursor
         return format_cursor( seconds, self.zone )
 
@@ -397,6 +421,9 @@ class Inbox:
 
         After writing the envelope to stdin, the caller calls `acknowledge( messages, turn_id, rider )`. If the write fails, the caller calls `requeue( messages )`.
 
+        Requires:
+            - interrupted_tool is None or the name of the cut tool call; rider is None or a mapping with optional `prepend` and `append`
+
         Ensures:
             - returns None when the queue is empty
             - otherwise empties the queue and returns `( envelope, messages )`
@@ -415,6 +442,9 @@ class Inbox:
 
         Preserves message order so a failed write loses nothing.
 
+        Requires:
+            - messages are the InboundMessage a failed write took off the queue
+
         Ensures:
             - Messages are at the head of the queue in their given order.
 
@@ -429,6 +459,9 @@ class Inbox:
 
         A message recorded as `inbox.undelivered` after it was queued is taken off. It is then not also delivered later, as
         the inbox envelope spec's amendment for row 277 rules.
+
+        Requires:
+            - notification_id is a string
 
         Ensures:
             - returns True when a message with `notification_id` was queued, and it no longer is
@@ -498,6 +531,9 @@ class Inbox:
     def rebuild_ledger( self, read_records ):
         """
         Load the ledger and record a rebuild event when rebuilt.
+
+        Requires:
+            - read_records is a callable returning the log's records
 
         Ensures:
             - The ledger is loaded.

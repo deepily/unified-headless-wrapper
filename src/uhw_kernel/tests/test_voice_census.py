@@ -226,7 +226,7 @@ def test_row_282_a_real_refused_launch_on_the_scripted_engine_writes_no_record_a
         harness     = Harness( tmp_path, environment={ "SCRIPT_MODE": "refuse" }, is_new=True )
         session_log = SessionLog( folder, "a1b2c3d4", LogSettings( segment_max_megabytes=10, frame_max_kilobytes=64 ), clock=FixedClock(), zone=ZONE )
         await session_log.start()
-        harness.session.collab.log = TeeLog( harness.log, session_log )
+        harness.session.collaborators.log = TeeLog( harness.log, session_log )
         assert await harness.session.start() == "refused"
         assert "session.launch_refused" in harness.log.kinds()
         await session_log.close()
@@ -299,7 +299,7 @@ async def run_fake_engine( tmp_path, engine ):
     session_log = SessionLog( folder, "a1b2c3d4", LogSettings( segment_max_megabytes=10, frame_max_kilobytes=64 ), clock=FixedClock(), zone=ZONE )
     await session_log.start()
     harness.build_launch_line  = build_launch_line( engine )
-    harness.session.collab.log = TeeLog( harness.log, session_log )
+    harness.session.collaborators.log = TeeLog( harness.log, session_log )
     session = harness.session
     assert await session.start() == "started"
     await session.deliver( harness.message( "hello" ) )
