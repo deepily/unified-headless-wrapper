@@ -2,6 +2,23 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 12:50 · The as-built review has reached the test VM, but not this loader (no gate named; raised on Rick's word)
+
+Rick asked by voice whether the SWE team's new review policy has reached the test VM, then asked me to bring it to planning.
+
+| Where | Has the as-built review? |
+|---|---|
+| `/mnt/lupin-data/planning-is-prompting/workflow/swe-team-roles.md:109-120` (file of 2026-12-08 20:52) | yes: Rick, 2026-12-08, row `8df28f77` |
+| `workflow/code-conventions.md`, and the pointer at `~/.claude/CLAUDE.md:351` (since 2026-12-09 12:31) | yes |
+| `src/rnd/v0.0.1/03-builder-loader.md`, "Commits and pushes" | **no**: "green is enough here: no review precedes a commit" (row 87, ruling 7) |
+| `src/rnd/v0.0.1/00-status.md` | no mention of the as-built review or `8df28f77` |
+
+### Owed to planning
+1. **The loader contradicts the as-built review.** The new rule says passing tests do not show that the code is what was asked for. A build done outside the SWE crew needs a reviewer named for it, someone who did not write the code. That reviewer writes an `AS-BUILT` record before the build passes: one line per plan requirement (`met`, `deviated` or `missing`, with `file:line`), and one line per convention in `code-conventions.md`. Every kernel step so far has been committed green with no review, so nobody has checked the kernel against the spec. Phase 5 and the probes above already found 13 places where the plan and the code disagree. The loader needs a ruling on three questions: does the rule apply to the Phase 1 build, who is named as reviewer, and does it apply backwards to phases 1 to 4 before the stop after phase 4 is passed? Until the ruling I follow the loader as written.
+2. **The copy on the test VM cannot be dated.** `/mnt/lupin-data/planning-is-prompting` is not a git checkout here, so I cannot show it matches the newest version planning holds.
+
+**Gates.** None. Still at the stop after phase 4.
+
 ## 2026-12-08 21:55 · Planning's eight phase 5 probes run on agy 1.5.27 (planning's rows 303 and 304; no gate named)
 
 All eight `src/captures/row303_probe_<n>_*.sh` were run against the real engine, probe 2 first, on 2026-12-08 at 21:49 to 21:51 ET, on `lupin-host-test` with agy 1.5.27, model `fable-5.2-high` (the test VM tier's) and 21 turns. Each wrote its result file under `src/captures/out/row303-probe-<n>-…-lupin-host-test-20261208.txt`, committed with this entry under the loader's exception of row 303. The raw folders beside them stay local. A first attempt failed at once: the scripts are not executable (mode 644), so each was run as `bash <script>`. Planning may want to set their mode.
