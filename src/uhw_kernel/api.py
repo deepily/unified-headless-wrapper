@@ -24,6 +24,7 @@ from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, buil
                                      decide_send_disposition, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
+from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
 from uhw_kernel.registry import AdmissionRefusal, PersonaRow
 
@@ -32,7 +33,6 @@ CHANNEL_OF_MESSAGE  = { "operator": "cli", "console": "console" }      # `Inboun
 RESPIN_TRIGGERS     = ( "operator", "persona", "pressure", "memory", "upgrade" )
 WAIT_LIMIT_SECONDS  = 60
 KEY_LIMIT_LENGTH    = 128
-OVERRIDE_KEYS       = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing" )
 BLOCKED_FOR_RESPIN  = ( "provisioning", "respinning", "dismissing" )
 
 
