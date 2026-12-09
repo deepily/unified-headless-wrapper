@@ -1336,12 +1336,12 @@ class PersonaHost:
         Count the persona sockets for `/status`'s `sockets`, through the host.
 
         Ensures:
-            - returns `PersonaSockets.count_sockets()`, or `{ connected: 0, total: 0 }` while the host has no sockets
+            - returns `PersonaSockets.count_sockets()`, or `{ connected: 0, total: 0, frame_kinds: {} }` while the host has no sockets
 
         Raises:
             - nothing
         """
-        return { "connected": 0, "total": 0 } if self.sockets is None else self.sockets.count_sockets()
+        return { "connected": 0, "total": 0, "frame_kinds": {} } if self.sockets is None else self.sockets.count_sockets()
 
     def has_room_to_wake( self, row ):
         """

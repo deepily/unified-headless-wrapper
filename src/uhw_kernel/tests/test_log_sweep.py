@@ -376,3 +376,31 @@ def test_the_start_carries_the_two_settings_it_already_read():
                "kernel log retain minutes": "777", "kernel log persona max megabytes": "300" }
     assert build_sweep_settings( read_kernel_settings( pairs ) ) == SweepSettings( 777, 300 )
     assert "sweep_settings" in { item.name for item in fields( start_module.RuntimeSettings ) }
+
+
+def test_a_sweep_never_follows_a_link_out_of_the_folder( tmp_path ):
+    """
+    Verify a link in an unregistered folder is listed as itself; nothing behind it is deleted.
+
+    Builds an unregistered folder, ten days old, holding a file and a symbolic link to a folder outside it.
+    The link's own time is aged too, so the folder falls past the retention. The outside folder holds a file of the same age.
+
+    Ensures:
+        - the row lists `f.txt` and `link`, and no `link/keep.txt`
+        - after `apply_sweep` the outside file is still there
+
+    Raises:
+        - AssertionError when the outside file is listed or deleted
+    """
+    ten_days = 60 * 60 * 24 * 10
+    outside  = tmp_path / "outside"
+    keep     = write_file( outside / "keep.txt", ten_days )
+    folder   = build_kernel( tmp_path )[ 0 ] / STRAY
+    write_file( folder / "f.txt", ten_days )
+    link     = folder / "link"
+    link.symlink_to( outside, target_is_directory=True )
+    os.utime( link, ( NOW_SECONDS - ten_days, NOW_SECONDS - ten_days ), follow_symlinks=False )
+    rows     = classify( tmp_path, { LIVE: "idle" } )
+    assert [ row.build_record_data()[ "deleted" ] for row in rows ] == [ [ "f.txt", "link" ] ]
+    apply_sweep( rows, lambda kind, data: None )
+    assert keep.exists(), "the sweep deleted a file outside the folder, through a link"

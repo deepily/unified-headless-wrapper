@@ -36,6 +36,21 @@ STALE_ASKER       = "deadbeef"                      # an asker no persona holds:
 # ------------------------------------------------------------------------------------------------------------ reading the log
 
 
+def read_frame_kind_count( kind ):
+    """
+    Read the reader's count for one frame kind from `lupin kernel status --json`.
+
+    Ensures:
+        - returns `sockets.frame_kinds[ kind ]`, or 0 when the kernel has seen no such frame
+
+    Raises:
+        - AssertionError when the status command fails
+    """
+    code, out, err = run_command( "kernel", "status", "--json" )
+    assert code == 0, err
+    return json.loads( out )[ "sockets" ][ "frame_kinds" ].get( kind, 0 )
+
+
 def get_log_directory( row ):
     """Ensures: the persona's log folder, as its row names it."""
     assert row[ "log_dir" ], row
@@ -318,6 +333,7 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
     Ensures:
         - With no human connected, `voice.posted` reports `delivered` true on the persona listener socket.
         - The reply's own socket frame produces no extra turn, no `inbox.*` envelope, and no ledger entry.
+        - The reader's count for the kind `task` rises by one (`/status` `sockets.frame_kinds`; written, not run).
         - The persona log records `socket.connected` and `socket.caught_up`.
         - Any `socket.dropped` event from an external port 8000 restart is followed by `socket.connected` with `down_seconds`.
         - A live `notification_responded` event matches the owed item's notification ID.
@@ -336,6 +352,7 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
 
             # 1 and 2: nobody connected
             before = len( read_envelopes( get_log_directory( row ) ) )
+            tasks_before = read_frame_kind_count( "task" )                            # the kind of a persona's own reply
             code, _, err = run_command( "persona", "send", persona_id, PRESENT_PROMPT, "--json" )
             assert code == 0, err
             turn   = wait_for_posted_after( row, before )
@@ -343,6 +360,7 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
             assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, SOCKET_PATH ), posted
             reply_id = posted[ "notification_id" ]
             time.sleep( SETTLE_SECONDS )                                              # the reply's own frame arrives on the socket meanwhile
+            assert read_frame_kind_count( "task" ) == tasks_before + 1, "the reader's count for the reply's own frame did not rise by one"   # written, not run (E2b)
             after = read_envelopes( get_log_directory( row ) )[ before: ]
             turns = [ envelope for envelope in after if envelope[ "kind" ] == "engine.stdin" ]
             assert len( turns ) == 1, f"{len( turns )} turns after the persona's own reply: its frame began one"

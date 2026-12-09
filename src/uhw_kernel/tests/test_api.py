@@ -233,7 +233,7 @@ class Harness:
                  "start": { "reattached": 12, "resume_pending": 2, "crash_looping": [], "upgrade_pending": [], "schema_migrated_from": None },
                  "host": { "class": "test", "persona_account_privileged": True, "can_scope": False, "slice_bound": True,
                            "oomd": { "active": True, "user_service_pressure": "kill" }, "memory": { "total_bytes": 0 } },
-                 "sockets": { "connected": 14, "total": 14 }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ] }
+                 "sockets": { "connected": 14, "total": 14, "frame_kinds": {} }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ] }
 
     def add_row( self, persona_id, role="implementer", **changes ):
         """

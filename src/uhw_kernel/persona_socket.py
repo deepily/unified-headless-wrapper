@@ -22,6 +22,7 @@ from uhw_kernel.manager_advice import ALERT, build_human_card
 from uhw_kernel.socket_catch_up import ( build_answer_message, build_answers_request, build_direct_message, build_direct_messages_request,
                                          build_socket_record, get_next_cursor, get_retry_wait, read_answers, read_direct_messages,
                                          takes_answer )
+from uhw_kernel.socket_frames import name_frame_kind
 from uhw_kernel.socket_sign_in import SUBSCRIBED_EVENTS, build_refusal_card
 
 REFUSED_WORD = "sign_in_refused"          # the word of the refusal's card, as `post_card` takes it
@@ -90,6 +91,7 @@ class PersonaSocket( BaseWebSocketListener ):
         self.dropped_at    = None           # when the last accepted connection ended, until the next one is accepted
         self.connected_at  = None           # when the current connection was accepted
         self.catch_up_task = None
+        self.frame_kinds   = {}             # frames the reader has seen on this socket, by kind (`name_frame_kind`): taken or passed over
         self.catch_up_owed = False          # this connect's catch-up found no session: it runs when one is built (`resume_catch_up`)
         options = {} if collaborators.connect is None else { "connect": collaborators.connect }
         super().__init__( LISTENER_PREFIX + persona_id, self.handle_event, list( SUBSCRIBED_EVENTS ), collaborators.url,
@@ -148,9 +150,10 @@ class PersonaSocket( BaseWebSocketListener ):
 
     async def handle_event( self, event_type, event_data ):
         """
-        Forward an event frame to `self.collab.deliver` and log any raised exception.
+        Count an event frame under its kind, then forward it to `self.collab.deliver`.
 
         Ensures:
+            - `self.frame_kinds` for the frame's kind (`name_frame_kind`) rises by one, whether the frame is taken or passed over.
             - The event is passed to `self.collab.deliver` with `self.persona_id`.
             - Any raised exception is logged by its class name without stopping the socket.
 
@@ -158,6 +161,8 @@ class PersonaSocket( BaseWebSocketListener ):
             - nothing
         """
         try:
+            kind = name_frame_kind( event_type, event_data, [ self.persona_id ] )
+            self.frame_kinds[ kind ] = self.frame_kinds.get( kind, 0 ) + 1
             await self.collab.deliver( self.persona_id, event_type, event_data )
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: frame handler failed: {type( problem ).__name__}" )
@@ -427,14 +432,17 @@ class PersonaSockets:
         Count this kernel's persona sockets for `/status`.
 
         Ensures:
-            - returns `{ connected, total }`: `total` the sockets held, `connected` those whose current connection was accepted
-              (`connected_at` set)
+            - returns `{ connected, total, frame_kinds }`: `total` the sockets held, `connected` those whose current connection was
+              accepted (`connected_at` set), `frame_kinds` the sum over the sockets of the frames each reader has seen, by kind
 
         Raises:
             - nothing
         """
         connected = sum( 1 for socket, _ in self.sockets.values() if socket.connected_at is not None )
-        return { "connected": connected, "total": len( self.sockets ) }
+        kinds     = {}
+        for socket, _ in self.sockets.values():
+            for kind, count in socket.frame_kinds.items(): kinds[ kind ] = kinds.get( kind, 0 ) + count
+        return { "connected": connected, "total": len( self.sockets ), "frame_kinds": kinds }
 
     def resume_catch_up( self, persona_id ):
         """

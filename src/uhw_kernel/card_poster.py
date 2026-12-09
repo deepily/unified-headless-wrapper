@@ -10,10 +10,11 @@ from uhw_kernel.card_post import build_card_request, is_posted
 from uhw_kernel.lupin_sender import send_request_in_thread
 from uhw_kernel.manager_advice import UNDELIVERED, build_undelivered_fields
 
-POST_METHOD      = "POST"
-CARD_CHANNEL     = "card"
-NOT_POSTED_ERROR = "not posted before the kernel stopped: the shared sender's time limit is not named"
-CUT_SHORT_ERROR  = "not posted before the kernel stopped: the stop's wait for its cards ran out"
+POST_METHOD       = "POST"
+CARD_CHANNEL      = "card"
+NOT_POSTED_ERROR  = "not posted before the kernel stopped: the shared sender's time limit is not named"
+LOOP_CLOSED_ERROR = "not posted: the kernel's event loop had closed"
+CUT_SHORT_ERROR   = "not posted before the kernel stopped: the stop's wait for its cards ran out"
 
 
 class CardPoster:
@@ -70,6 +71,7 @@ class CardPoster:
         Ensures:
             - before `begin_serving`: ( card, context ) is appended to `pending` and nothing is sent
             - once serving: one post of the card is scheduled on the kernel's event loop, from that loop or from any other thread
+            - once serving, a card handed over after the kernel's loop has closed is not sent: one `advice.undelivered` is written
             - raises nothing and waits for nothing
         """
         context = { "persona_id": persona_id, "level": level, "word": word }
@@ -81,7 +83,11 @@ class CardPoster:
         except RuntimeError:
             running = None
         if running is self.loop: self.schedule_post( card, context )
-        else: self.loop.call_soon_threadsafe( self.schedule_post, card, context )
+        else:
+            try:
+                self.loop.call_soon_threadsafe( self.schedule_post, card, context )
+            except RuntimeError:                                          # `Event loop is closed`: the kernel has stopped
+                self.write_undelivered( self.write_record, context, None, None, LOOP_CLOSED_ERROR )
 
     def begin_serving( self, write_record, timeout_seconds ):
         """

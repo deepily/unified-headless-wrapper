@@ -169,10 +169,11 @@ def test_the_sockets_are_counted_connected_when_their_connection_was_accepted():
         - AssertionError when either count differs
     """
     sockets = PersonaSockets( types.SimpleNamespace() )
-    assert sockets.count_sockets() == { "connected": 0, "total": 0 }
-    sockets.sockets = { "a": ( types.SimpleNamespace( connected_at=5.0 ), None ), "b": ( types.SimpleNamespace( connected_at=None ), None ),
-                        "c": ( types.SimpleNamespace( connected_at=7.0 ), None ) }
-    assert sockets.count_sockets() == { "connected": 2, "total": 3 }
+    assert sockets.count_sockets() == { "connected": 0, "total": 0, "frame_kinds": {} }
+    sockets.sockets = { "a": ( types.SimpleNamespace( connected_at=5.0, frame_kinds={ "task": 1, "answer": 2 } ), None ),
+                        "b": ( types.SimpleNamespace( connected_at=None, frame_kinds={ "task": 3 } ), None ),
+                        "c": ( types.SimpleNamespace( connected_at=7.0, frame_kinds={} ), None ) }
+    assert sockets.count_sockets() == { "connected": 2, "total": 3, "frame_kinds": { "task": 4, "answer": 2 } }
 
 
 def test_the_host_counts_no_sockets_while_it_has_none():
@@ -186,7 +187,7 @@ def test_the_host_counts_no_sockets_while_it_has_none():
         - AssertionError when the count differs
     """
     host = types.SimpleNamespace( sockets=None )
-    assert PersonaHost.count_sockets( host ) == { "connected": 0, "total": 0 }
+    assert PersonaHost.count_sockets( host ) == { "connected": 0, "total": 0, "frame_kinds": {} }
     host.sockets = types.SimpleNamespace( count_sockets=lambda: { "connected": 3, "total": 4 } )
     assert PersonaHost.count_sockets( host ) == { "connected": 3, "total": 4 }
 
@@ -323,7 +324,7 @@ def build_status_document():
              "host": { "class": "test", "persona_account_privileged": False, "can_scope": True, "slice_bound": True,
                        "oomd": { "active": False, "user_service_pressure": None }, "memory": { "total_bytes": 1 } | dict.fromkeys( LATER_MEMORY_FIELDS ) },
              "fleet": { "by_state": { "idle": 2 }, "running": 2, "size_cap": 14, "skeleton_crew": False },
-             "sockets": { "connected": 2, "total": 2 },
+             "sockets": { "connected": 2, "total": 2, "frame_kinds": { "task": 1 } },
              "jobs": [ job( name ) for name in ( "memento.verify", "archive.sweep", "log.sweep", "tree.sweep", "usage.rollup" ) ] }
 
 
@@ -376,3 +377,25 @@ def test_contract_7s_clause_does_not_hold_a_switched_off_jobs_next_run_to_the_mo
     with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
     document[ "jobs" ][ 0 ].update( { "next_run": None } )
     with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment, disabled_names=frozenset( { "memento.verify" } ) )
+
+
+def test_status_jobs_are_the_job_tables_rows_at_each_read( tmp_path ):
+    """
+    `/status`'s `jobs` as `build_services` describes them, through the job table.
+
+    Ensures:
+        - `jobs` is `describe_status_jobs()` of the table given, read at each read
+        - with no table, `jobs` is empty
+
+    Raises:
+        - AssertionError when the rows are not the table's
+    """
+    store, _ = build_store()
+    context  = prepare_service( build_state(), str( tmp_path ), store=store )
+    state    = build_state()
+    state.runtime.host_config = types.SimpleNamespace( total_bytes=1 )
+    rows     = [ { "name": name, "last_run": None, "next_run": None, "last_status": None } for name in ( "memento.verify", "log.sweep" ) ]
+    table    = types.SimpleNamespace( describe_status_jobs=lambda: [ dict( row ) for row in rows ] )
+    host     = build_stand_in_host()
+    assert build_services( state, build_fields(), context, lambda kind, data: None, host, jobs=table ).describe_status()[ "jobs" ] == rows
+    assert build_services( state, build_fields(), context, lambda kind, data: None, host ).describe_status()[ "jobs" ] == []

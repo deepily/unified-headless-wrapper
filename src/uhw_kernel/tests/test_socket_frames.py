@@ -237,3 +237,23 @@ class WhatTheSocketPassesOver( unittest.TestCase ):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_frame_is_counted_under_its_taken_kind_or_else_its_own_type_word():
+    """
+    Verify `name_frame_kind` names a taken frame as `read_frame_kind` does, else by its word.
+
+    Ensures:
+        - an answer event is `answer`
+        - a persona's own reply (type `task`) is `task`; with no `type` the `notification_type` word is used
+        - a frame with no notification names its event; one with neither names `unknown`
+
+    Raises:
+        - AssertionError when a name differs
+    """
+    from uhw_kernel.socket_frames import name_frame_kind
+    assert name_frame_kind( "notification_responded", {}, [ "p1" ] ) == "answer"
+    assert name_frame_kind( "notification_queue_update", { "notification": { "job_id": "p1", "type": "task" } }, [ "p1" ] ) == "task"
+    assert name_frame_kind( "notification_queue_update", { "notification": { "job_id": "p1", "notification_type": "alert" } }, [ "p1" ] ) == "alert"
+    assert name_frame_kind( "ping", None, [ "p1" ] ) == "ping"
+    assert name_frame_kind( None, None, [ "p1" ] ) == "unknown"

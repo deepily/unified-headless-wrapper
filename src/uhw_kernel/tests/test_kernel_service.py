@@ -1023,6 +1023,150 @@ def test_the_personas_sockets_close_before_the_stop_waits_for_its_helpers_and_st
     assert order == [ "sockets closed", "helper ended", "session stop" ]
 
 
+def test_a_frame_arriving_during_the_drain_starts_no_session( tmp_path ):
+    """
+    Verify a frame Lupin sends while the kernel drains is neither delivered nor written.
+
+    Runs a real persona socket over a fake connection whose one frame is held back until the drain has begun, then released.
+
+    Ensures:
+        - the frame is not handed to delivery,, so no session is started
+        - the same frame, released while the socket is still held, is delivered (the held-back frame is a real one)
+
+    Raises:
+        - AssertionError when the frame reaches delivery after the stop began
+    """
+    from uhw_kernel.persona_socket import PersonaSockets
+    from uhw_kernel.tests.test_persona_socket import FakeConnection, FakeLupin, Harness, PERSONA, signed_in
+
+    class HeldFrameConnection( FakeConnection ):
+        """A connection that yields its frame only after `gate` is set."""
+
+        def __init__( self, gate, frame ):
+            """Ensures: one frame, held until `gate` is set; the connection otherwise holds open."""
+            super().__init__( [], end="hold" )
+            self.gate, self.frame = gate, frame
+
+        async def iterate( self ):
+            """Ensures: yields the frame once `gate` is set, then holds until closed."""
+            await self.gate.wait()
+            yield json.dumps( self.frame )
+            await self.released.wait()
+
+    frame     = { "type": "x", "n": 1 }
+    delivered = []
+
+    async def deliver( persona_id, event_type, event_data ):
+        """Ensures: the frame is placed in `delivered` as a session start would be."""
+        delivered.append( event_data[ "n" ] )
+
+    async def run_scenario( stop_with_frame_released ):
+        """Ensures: the kernel served on real sockets; the frame released at the drain or before it."""
+        gate    = asyncio.Event()
+        harness = Harness( tmp_path, FakeLupin( [ HeldFrameConnection( gate, frame ) ], signed_in() ), voice_name=None, deliver=deliver )
+        sockets = PersonaSockets( harness.collaborators )
+        await harness.start()
+        sockets.sockets[ PERSONA ] = ( harness.socket, harness.task )
+        for _ in range( 100 ):
+            if harness.socket.is_connected: break
+            await asyncio.sleep( 0.02 )
+        assert harness.socket.is_connected
+        home    = tempfile.mkdtemp()
+        store, _ = build_store()
+        context = prepare_service( build_state(), home, store=store )
+        context.registry.rows[ "aaaa0001" ] = build_row( "aaaa0001", state="busy" )
+
+        async def stop_for_kernel( row, drain_seconds, grace_seconds ):
+            """Ensures: the frame is released during the drain and given a moment; the turn is drained."""
+            if stop_with_frame_released:
+                gate.set()
+                await asyncio.sleep( 0.2 )
+            return "drained"
+
+        unused = lambda *arguments: None
+        host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
+                                        write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
+                                        has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
+                                        run_memory_sampler=lambda stop: stop.wait(), close_sockets=sockets.close, start_open_sockets=unused,
+                                        run_memento_verify=lambda now: { "due": [] } )
+        ready  = asyncio.Event()
+        task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
+        await asyncio.wait_for( ready.wait(), 10 )
+        if not stop_with_frame_released:
+            gate.set()                                                           # the control: the frame arrives while the socket is still held
+            for _ in range( 100 ):
+                if delivered: break
+                await asyncio.sleep( 0.02 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        assert await asyncio.wait_for( task, 10 ) == "stop"
+
+    asyncio.run( run_scenario( False ) )
+    assert delivered == [ 1 ], "a frame sent while the socket is held is delivered"
+    delivered.clear()
+    asyncio.run( run_scenario( True ) )
+    assert delivered == [], "a frame arriving during the drain reached delivery"
+
+
+def test_serve_kernel_ticks_the_job_table_after_ready_and_ends_it_at_the_stop( monkeypatch ):
+    """
+    Verify `serve_kernel` ticks the job table after `READY=1` and ends it at the stop.
+
+    Replaces `build_job_table` with a stand-in that records `run_ticks` and `wait_for_forced_runs`.
+
+    Ensures:
+        - `run_ticks` is started after the readiness notice, and is given the stop event, which is set at the stop
+        - `wait_for_forced_runs` is awaited once, after the ticker has been told to stop
+
+    Raises:
+        - AssertionError when the ticker is never started or never told to stop
+    """
+    order = []
+
+    class StandInTable:
+        """A job table that records how the kernel drives it."""
+
+        async def run_ticks( self, stop ):
+            """Ensures: the start is placed in `order`; the end too, once `stop` is set."""
+            order.append( "ticks started" )
+            await stop.wait()
+            order.append( "ticks ended" )
+
+        async def wait_for_forced_runs( self ):
+            """Ensures: the wait is placed in `order`."""
+            order.append( "forced runs awaited" )
+
+        def describe_status_jobs( self ):
+            """Ensures: no rows."""
+            return []
+
+    monkeypatch.setattr( kernel_service, "build_job_table", lambda *arguments, **keywords: StandInTable() )
+    home    = tempfile.mkdtemp()
+    store, sent = build_store()
+    context = prepare_service( build_state(), home, store=store )
+    unused  = lambda *arguments: None
+
+    async def close_sockets():
+        """Ensures: nothing."""
+
+    host    = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
+                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
+                                     deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=lambda stop: stop.wait(),
+                                     close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] },
+                                     count_sockets=lambda: { "connected": 0, "total": 0, "frame_kinds": {} } )
+
+    async def scenario():
+        """Ensures: the kernel served on fakes and stopped by SIGTERM once ready; returns its reason."""
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=lambda: order.append( "ready" ), host=host ) )
+        for _ in range( 100 ):                                                   # two seconds, then the stop either way: a missing ticker fails below
+            if "ticks started" in order: break
+            await asyncio.sleep( 0.02 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    assert order[ :2 ] == [ "ready", "ticks started" ] and "ticks ended" in order and order[ -1 ] == "forced runs awaited", order
+
+
 def read_kernel_log( context ):
     """Ensures: every record of the kernel's log under the context's folder, in order."""
     return [ json.loads( line ) for path in sorted( Path( context.log_directory ).glob( "*.jsonl" ) ) for line in path.read_text().splitlines() ]
