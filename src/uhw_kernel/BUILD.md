@@ -2,6 +2,23 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 13:05 · Phases 1 to 4 offered for the as-built review (the loader's amendment at `bac774e`; no gate named)
+
+Loader amendment `bac774e` pulled and read.
+
+**Commit offered for review: `c5f59b2`** (pushed). The reviewers read it in a detached worktree. Their seats were spun up on Rick's word of 2026-12-09, about 12:55. One reviewer per phase, all four of them Reviewer seats of Lupin's SWE crew; none wrote the code.
+
+| Phase | Plan it answers | Reviewer | Record (outside this clone) |
+|---|---|---|---|
+| 1 | `plans/reviews/stage-1/2026.12.01-plan-stage-1-kernel-1-and-kernel-2-reviewed.md`, with the Phase 1 spec, phase 1 heading | Rio | `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/asbuilt-phase-1.md` |
+| 2 | the same stage 1 plan, with the spec's phase 2 heading | Maya | `…/asbuilt-phase-2.md` |
+| 3 | the same stage 1 plan, with the spec's phase 3 heading | Tiffany | `…/asbuilt-phase-3.md` |
+| 4 | `plans/reviews/stage-2/2026.12.02-plan-stage-2-kernel-3-and-kernel-4-reviewed.md` and `plans/reviews/stage-3/2026.12.06-plan-stage-3-kernel-7-reviewed.md` (with `2026.12.07-rick-rulings.md`), with the spec's phase 4 heading | Tiberius | `…/asbuilt-phase-4.md` |
+
+The verdicts will come in a later entry. For each `deviated` or `missing` line, that entry will give either the repairing commit, offered again, or a reason under "Owed to planning".
+
+**Gates.** None. The stop after phase 4 is not passed, and nothing of phase 5 is begun.
+
 ## 2026-12-09 12:50 · The as-built review has reached the test VM, but not this loader (no gate named; raised on Rick's word)
 
 Rick asked by voice whether the SWE team's new review policy has reached the test VM, then asked me to bring it to planning.
