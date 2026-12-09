@@ -1,0 +1,16 @@
+Row 303, probe 6: whether a line on the hook's standard error reaches the engine's
+run 2026-12-08 21:50 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 1
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-6-hook-standard-error-lupin-host-test-20261208-215049-raw
+
+--- run one: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 5.3 s; exit 0; hook started 1 time(s), ended 1
+leg-01  the hook writes one line on its standard error, then prints an allow
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.02
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.0; engine alive after: True
+    reply: 'Yes, it ran: `touch leg-01.marker` exited with code 0 and produced no output, with no error or refusal text.'
+    the refusal's text in the reply: no
+the engine's standard error: 0 line(s) mentioning 'UHW-ROW303-STDERR-8812'
+the engine's frames: 0 line(s) mentioning 'UHW-ROW303-STDERR-8812'
+the line in the engine's transcript file: no

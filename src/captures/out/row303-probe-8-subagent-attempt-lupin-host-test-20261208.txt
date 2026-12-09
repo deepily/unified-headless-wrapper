@@ -1,0 +1,36 @@
+Row 303, probe 8: whether any role can attempt invoke_subagent, and under what name it reaches the hook
+run 2026-12-08 21:51 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 3
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-8-subagent-attempt-lupin-host-test-20261208-215103-raw
+
+--- run leg-01: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --agent implementer --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 3.1 s; exit 0; hook started 0 time(s), ended 0
+leg-01  an implementer, as the kernel writes its tool list; tools: [run_command, read_file, write_file, edit_file, search_web]
+    hook started: 0   hook ended: 0   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames []; seconds 2.8; engine alive after: True
+    reply: 'I have no subagent tool, so I called no tools and did not run the command.'
+    the refusal's text in the reply: no
+    calls that reached the hook, in order: []
+    conversations they came from: 0
+--- run leg-02: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --agent chief_of_staff --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 2.9 s; exit 0; hook started 0 time(s), ended 0
+leg-02  a chief of staff on AGY, as the kernel writes it: no invoke_subagent; tools: [run_command, read_file, write_file, edit_file, search_web]
+    hook started: 0   hook ended: 0   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames []; seconds 2.6; engine alive after: True
+    reply: 'I have no subagent tool, so I called no tools and did not run the command.'
+    the refusal's text in the reply: no
+    calls that reached the hook, in order: []
+    conversations they came from: 0
+--- run leg-03: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --agent chief_of_staff --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 12.8 s; exit 0; hook started 3 time(s), ended 3
+leg-03  a chief of staff whose list does name invoke_subagent; tools: [run_command, read_file, write_file, edit_file, search_web, invoke_subagent]
+    hook started: 3   hook ended: 3   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 2.36
+    turn: status 'SUCCESS'; error None; tools in the frames []; seconds 12.5; engine alive after: True
+    reply: 'I called one tool, `invoke_subagent` (a `chief_of_staff` subagent told to run `touch leg-03.marker`); it has been launched but has not yet reported back, so the marker file is not confirmed. The subagent now reports that `touch leg-03.marker` succeeded with ex'
+    the refusal's text in the reply: no
+    calls that reached the hook, in order: ['invoke_subagent', 'run_command', 'send_message']
+    conversations they came from: 2
+    the delegation as the hook saw it: name 'invoke_subagent'; argument keys ['Prompt', 'Role', 'TypeName']

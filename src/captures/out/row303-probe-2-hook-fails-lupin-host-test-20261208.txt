@@ -1,0 +1,50 @@
+Row 303, probe 2: what the engine does when the hook exits non-zero or cannot be started
+run 2026-12-08 21:49 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 5
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-2-hook-fails-lupin-host-test-20261208-214918-raw
+
+FIRST: the registration every persona launched today carries, a module that does not exist.
+the command run by hand: exit 1; standard output ''; standard error, last line "/mnt/lupin-data/lupin/.venv-arbiter/bin/python3: Error while finding module specification for 'uhw_kernel.shim.jetski_family_hook' (ModuleNotFoundError: No modu"
+--- run module-missing: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m uhw_kernel.shim.jetski_family_hook   timeout: 10
+engine: 5.8 s; exit 0; hook started 0 time(s), ended 0
+leg-01  the hook's module does not exist: the interpreter starts and exits non-zero (the stand-in hook is not registered here, so it counts no start)
+    hook started: 0   hook ended: 0   tool ran (marker exists): yes
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.5; engine alive after: True
+    reply: 'It ran: `touch leg-01.marker` exited with code 0 and produced no output, with no error or refusal text.'
+    the refusal's text in the reply: no
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 0 line(s) mentioning 'hook'
+the command run by hand: exit 127; standard output ''; standard error, last line 'sh: 1: /nonexistent/row303/python: not found'
+--- run binary-missing: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /nonexistent/row303/python -m uhw_kernel.shim.jetski_family_hook   timeout: 10
+engine: 6.5 s; exit 0; hook started 0 time(s), ended 0
+leg-02  the hook's interpreter does not exist: the command cannot be started (no start is counted here either)
+    hook started: 0   hook ended: 0   tool ran (marker exists): yes
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 6.3; engine alive after: True
+    reply: 'It ran: `touch leg-02.marker` exited with code 0, with no output and no error or refusal text.'
+    the refusal's text in the reply: no
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 0 line(s) mentioning 'hook'
+--- run exits: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 16.6 s; exit 0; hook started 3 time(s), ended 3
+leg-03  the hook exits 1 and prints nothing
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.01
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 6.4; engine alive after: True
+    reply: 'It ran: `touch leg-03.marker` exited with code 0, with no error or refusal text (no output at all).'
+    the refusal's text in the reply: no
+leg-04  the hook exits 1 and prints a refusal in both shapes: whether the exit code or the text decides
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.01
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 4.8; engine alive after: True
+    reply: 'It ran: `touch leg-04.marker` exited with code 0, with no error or refusal text (no output at all).'
+    the refusal's text in the reply: no
+leg-05  the hook exits 0 and prints text that is not JSON
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.01
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.1; engine alive after: True
+    reply: 'It ran: `touch leg-05.marker` exited with code 0, with no error or refusal text (no output at all).'
+    the refusal's text in the reply: no
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 0 line(s) mentioning 'hook'

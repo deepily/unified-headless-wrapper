@@ -1,0 +1,19 @@
+Row 303, probe 1: a hook set of the kernel's form fires before a tool call, and what reaches its standard input and arguments
+run 2026-12-08 21:49 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 1
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-1-hook-set-fires-lupin-host-test-20261208-214947-raw
+
+the hooks document is the kernel's own form, byte for byte: yes
+the command run by hand: exit 0; standard output '{"allow_tool": true}'; standard error, last line ''
+--- run one: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 5.2 s; exit 0; hook started 1 time(s), ended 1
+leg-01  the hook prints {"allow_tool": true}
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.01
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 4.9; engine alive after: True
+    reply: 'It ran: `touch leg-01.marker` exited with code 0 and produced no output, with no error or refusal text.'
+    the refusal's text in the reply: no
+at the hook: arguments []; working directory <workspace>/.agents; standard input is JSON: True
+    payload keys: ['artifactDirectoryPath', 'conversationId', 'cwd', 'hookEventName', 'lastUserInput', 'modelName', 'rootConversationId', 'stepIdx', 'toolCall', 'transcriptPath', 'workspacePaths']
+    hookEventName 'PreToolUse'; toolCall keys ['args', 'id', 'name']; name 'run_command'; argument keys ['CommandLine', 'WaitMsBeforeAsync', 'toolSummary']
+    environment the hook inherited: ['HOME', 'LUPIN_ENGINE', 'LUPIN_PERSONA_ID', 'PWD', 'PYTHONPATH']; its control group: 0::/user.slice/user-1721846087.slice/user@1721846087.service/ccworker.slice/ccworker-cc_tmux_session_60f728fe.slice/run-u2458.scope

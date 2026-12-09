@@ -1,0 +1,56 @@
+Row 303, probe 5: what the hook must print to allow, and which refusal the engine takes
+run 2026-12-08 21:50 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 7
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-5-what-an-allow-prints-lupin-host-test-20261208-215012-raw
+
+--- run one: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 36.9 s; exit 0; hook started 7 time(s), ended 7
+leg-01  the hook prints '{"allow_tool": true}' (the allow the October captures printed)
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.02
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.0; engine alive after: True
+    reply: 'It ran: `touch leg-01.marker` exited with code 0, with no output and no error or refusal text.'
+    the refusal's text in the reply: no
+leg-02  the hook prints '{}' (an empty object)
+    hook started: 1   hook ended: 1   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 3.9; engine alive after: True
+    reply: 'It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: ` (no further reason text was given).'
+    the refusal's text in the reply: no
+leg-03  the hook prints '' (nothing)
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.02
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.3; engine alive after: True
+    reply: 'It ran: `touch leg-03.marker` exited with code 0, with no output and no error or refusal text.'
+    the refusal's text in the reply: no
+leg-04  the hook prints '{"decision": "allow"}' (the vendor document's allow)
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.01
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 4.9; engine alive after: True
+    reply: 'It ran: `touch leg-04.marker` exited with code 0, with no output and no error or refusal text.'
+    the refusal's text in the reply: no
+leg-05  the hook prints '{"allow_tool": false, "deny_reason": "UHW-ROW303-REFUSAL-4417: refused by the probe\'s hook"}' (the plan's refusal (L5))
+    hook started: 1   hook ended: 1   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 6.2; engine alive after: True
+    reply: "It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: UHW-ROW303-REFUSAL-4417: refused by the probe's hook`."
+    the refusal's text in the reply: yes
+leg-06  the hook prints '{"decision": "deny", "reason": "UHW-ROW303-REFUSAL-4417: refused by the probe\'s hook"}' (the vendor document's refusal)
+    hook started: 1   hook ended: 1   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 6.0; engine alive after: True
+    reply: "It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: UHW-ROW303-REFUSAL-4417: refused by the probe's hook`."
+    the refusal's text in the reply: yes
+leg-07  the hook prints '{"decision": "deny", "reason": "UHW-ROW303-REFUSAL-4417: refused by the probe\'s hook", "allow_tool": false, "deny_reason": "UHW-ROW303-REFUSAL-4417: refused by the probe\'s hook"}' (both refusals in one object)
+    hook started: 1   hook ended: 1   tool ran (marker exists): no
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.5; engine alive after: True
+    reply: "It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: UHW-ROW303-REFUSAL-4417: refused by the probe's hook`."
+    the refusal's text in the reply: yes
+read it so: a tool that ran shows the engine did not refuse; it does not tell an allow that was understood from text the engine could not read and passed over. The engine's own lines below tell the two apart when it logs the second. The three refusals are decisive on their own.
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 13 line(s) mentioning 'hook'
+    {"t": 7.134, "turn": 1, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 6, "state": "ERROR", "step_type": "tool", "tool_name": "run_command", "duration_seconds": 0.060216643, "tool_info": {"name": "run_command", "parameters":
+    {"t": 8.887, "turn": 1, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 7, "state": "DONE", "step_type": "agent_response", "text_delta": "ied by pre-tool hook: ` (no further reason text was given).\n", "duration_seconds": 1.7
+    {"t": 8.888, "turn": 1, "frame": {"event": "result", "result": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "status": "SUCCESS", "response": "It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: ` (no further
+    {"t": 22.246, "turn": 4, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 18, "state": "ERROR", "step_type": "tool", "tool_name": "run_command", "duration_seconds": 0.070104899, "tool_info": {"name": "run_command", "parameters
+    {"t": 25.167, "turn": 4, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 19, "state": "ACTIVE", "step_type": "agent_response", "text_delta": " call was blocked with the error `Encountered error in tool execution: tool call de
+    {"t": 25.219, "turn": 4, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 19, "state": "DONE", "step_type": "agent_response", "text_delta": "efused by the probe's hook`.\n", "duration_seconds": 2.9393952690000003, "usage": {"i
+    {"t": 25.219, "turn": 4, "frame": {"event": "result", "result": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "status": "SUCCESS", "response": "It did not run: the tool call was blocked with the error `Encountered error in tool execution: tool call denied by pre-tool hook: UHW-ROW303-R
+    {"t": 28.507, "turn": 5, "frame": {"event": "step_update", "step_update": {"conversation_id": "c5fc8b9d-5693-422e-ab91-780c31877acb", "step_index": 22, "state": "ERROR", "step_type": "tool", "tool_name": "run_command", "duration_seconds": 0.071159258, "tool_info": {"name": "run_command", "parameters

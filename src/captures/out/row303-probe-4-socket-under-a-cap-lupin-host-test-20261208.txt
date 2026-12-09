@@ -1,0 +1,20 @@
+Row 303, probe 4: a hook that calls a Unix socket in the account's home from inside a memory-capped scope
+run 2026-12-08 21:50 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 1
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-4-socket-under-a-cap-lupin-host-test-20261208-215006-raw
+
+the socket: ~/.uhw-row303-probe-3611460/gate.sock; the scope: uhw-row303-probe-3611460.scope, MemoryMax=8589934592, MemorySwapMax=0, outside lupin-personas.slice
+outside the scope, by hand, no engine: exit 0; standard output '{"allow_tool": true}'; standard error, last line ''
+--- run one: systemd-run --user --scope --quiet --collect -p MemoryAccounting=yes -p MemoryMax=8589934592 -p MemorySwapMax=0 --unit=uhw-row303-probe-3611460 -- agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 10
+engine: 5.8 s; exit 0; hook started 1 time(s), ended 1
+leg-01  the hook posts to the socket, then prints an allow
+    hook started: 1   hook ended: 1   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 0.02
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 5.6; engine alive after: True
+    reply: 'It ran: `touch leg-01.marker` exited with code 0 and produced no output, with no error or refusal text.'
+    the refusal's text in the reply: no
+    in the hook: 0.02 s from the interpreter's start to its first line of work; the socket call {'connect_seconds': 0.0001, 'answer_seconds': 0.0006, 'status': 'HTTP/1.1 200 OK'}; 0.02 s from start to answer; the hook's control group 0::/user.slice/user-1721846087.slice/user@1721846087.service/app.slice/uhw-row303-probe-3611460.scope
+requests the stand-in socket received: 1 by hand, 1 from the engine's hook; ['POST /gate HTTP/1.1', 'POST /gate HTTP/1.1']
+the hook ran inside the capped scope: yes
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 0 line(s) mentioning 'hook'

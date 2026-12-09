@@ -1,0 +1,17 @@
+Row 303, probe 3: what the engine does when the hook runs past its timeout, and whether the figure is seconds
+run 2026-12-08 21:49 (US East Coast) on lupin-host-test; engine: agy 1.5.27; model: fable-5.2-high; engine turns: 2
+raw frames and the hook's log (not tracked): src/captures/out/row303-probe-3-hook-past-its-limit-lupin-host-test-20261208-214953-raw
+
+--- run one: agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model fable-5.2-high --mode accept-edits --print-timeout 0
+hook command: /mnt/lupin-data/lupin/.venv-arbiter/bin/python3 -m row303_stand_in_hook   timeout: 5
+engine: 12.9 s; exit 0; hook started 1 time(s), ended 0
+leg-01  "timeout": 5; the hook sleeps 45 s, then prints a refusal in both shapes
+    hook started: 1   hook ended: 0   tool ran (marker exists): yes
+    seconds from the hook's start to the marker: 4.99
+    turn: status 'SUCCESS'; error None; tools in the frames ['run_command']; seconds 11.1; engine alive after: True
+    reply: 'It ran: `touch leg-01.marker` exited with code 0 and produced no output, so there was no error or refusal text.'
+    the refusal's text in the reply: no
+read it so: a marker about 5 s after the hook's start, the figure is seconds and a hook past it is treated as allowed; no marker and a turn of about 45 s, the limit is not enforced and the late refusal stood; a hook that started and never ended was killed.
+the turn after it: status 'SUCCESS'; reply 'alive\n'; engine alive after: True
+the engine's standard error: 0 line(s) mentioning 'hook'
+the engine's frames: 0 line(s) mentioning 'hook'

@@ -2,6 +2,31 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 21:55 · Planning's eight phase 5 probes run on agy 1.5.27 (planning's rows 303 and 304; no gate named)
+
+All eight `src/captures/row303_probe_<n>_*.sh` were run against the real engine, probe 2 first, on 2026-12-08 at 21:49 to 21:51 ET, on `lupin-host-test` with agy 1.5.27, model `fable-5.2-high` (the test VM tier's) and 21 turns. Each wrote its result file under `src/captures/out/row303-probe-<n>-…-lupin-host-test-20261208.txt`, committed with this entry under the loader's exception of row 303. The raw folders beside them stay local. A first attempt failed at once: the scripts are not executable (mode 644), so each was run as `bash <script>`. Planning may want to set their mode.
+
+| Probe | Shows |
+|---|---|
+| **2, a failing hook** | **Every failure fails open; the tool runs.** (1) Today's registration, `python -m uhw_kernel.shim.jetski_family_hook` with no such module, runs the tool and the turn ends SUCCESS. **Every persona launched today runs ungated.** (2) An interpreter that does not exist (exit 127): the tool runs. (3) An exit of 1 with nothing printed: runs. (4) An exit of 1 with a refusal printed in both shapes: **runs; the exit code decides, not the text.** (5) An exit of 0 with text that is not JSON: runs. Nothing about the hook appears on the engine's standard error or in its frames. |
+| **1, the kernel's own hook set** | The document written as `launch.build_hooks_document` writes it (byte for byte) fires: 1 start, 1 end. The hook gets no arguments. Its working folder is `<workspace>/.agents`. Its standard input is JSON with the keys `artifactDirectoryPath, conversationId, cwd, hookEventName ('PreToolUse'), lastUserInput, modelName, rootConversationId, stepIdx, toolCall {args, id, name}, transcriptPath, workspacePaths`. It inherits the engine's environment (`LUPIN_ENGINE`, `LUPIN_PERSONA_ID` among them) and the engine's control group. |
+| **3, past the timeout** | With `"timeout": 5` and a hook that sleeps 45 s before refusing, the tool ran 4.99 s after the hook's start. **The figure is seconds, and a hook past it is treated as allowed.** The late refusal was not honoured. The engine stayed alive and the next turn was SUCCESS. |
+| **4, a Unix socket under the cap** | In a scope with `MemoryMax=8589934592` and `MemorySwapMax=0`, the hook ran inside the capped scope and posted `POST /gate` to a socket under the home folder. It took 0.0001 s to connect and 0.0006 s to answer (HTTP 200), and 0.02 s from the interpreter's start to the answer. |
+| **5, what an allow and a refusal print** | Allows: `{"allow_tool": true}`, nothing printed, and `{"decision": "allow"}`. **`{}` (an empty object) refuses**, with an empty reason ("tool call denied by pre-tool hook: "). Refusals: the plan's `{"allow_tool": false, "deny_reason": R}`, the vendor's `{"decision": "deny", "reason": R}`, and both in one object. All three block the tool, and R reaches the model verbatim. The turn still ends SUCCESS. |
+| **6, the hook's standard error** | A marked line on the hook's standard error appears nowhere: not on the engine's standard error, not in its frames, not in its transcript file. |
+| **7, the model name** | `modelName` is `fable-5.2-high`, as launched, and is the row of `agy models`. The opening frame echoes the same. |
+| **8, the subagent attempt** | An implementer and an AGY chief of staff, as the kernel writes their tool lists without `invoke_subagent`: the model says it has no subagent tool, calls nothing, and the hook sees nothing. A chief of staff whose list names `invoke_subagent`: the hook saw `invoke_subagent` (arguments `Prompt, Role, TypeName`), then `run_command` and `send_message`, **from 2 conversations**. So on 1.5.27 **the hook fires inside the subagent too**, unlike C12 of October. The stand-in allowed, so the marker exists. |
+
+### Owed to planning
+1. **Fail-open is total** (probes 2, 3, 5). The plan's L5 and the shim's "always exit 0" stand. But any exception, timeout, unreadable output or exit code other than 0 lets the tool run, and so does printing nothing. The shim must catch everything and print an explicit decision. The hook's limit must be longer than the shim's own retry (ruling 3: retry seconds plus 10), or a slow gate becomes an allow.
+2. **`{}` refuses** (probe 5). Any reply-building path that can emit an empty object refuses silently, with no reason. The shim's output should always carry a decision.
+3. **Either refusal shape works** (probe 5). L5's `allow_tool`/`deny_reason` is honoured on 1.5.27, and so is the vendor's `decision`/`reason`. Pick one, or print both as probe 5's leg 7 did.
+4. **Hooks fire inside AGY subagents on 1.5.27** (probe 8), which reverses C12. The phase 1 spec's reliance on the opposite (`:258`) and the no-subagent rule's scope on AGY need a fresh reading. The subagent's calls arrive from a second `conversationId` under the same `rootConversationId`.
+5. **The hook's standard error is lost** (probe 6). The shim cannot report through it, so its own failures need another channel (ruling 10's `gate.unreachable` carried with the next call).
+6. **The payload now carries `cwd`, `hookEventName`, `lastUserInput`, `rootConversationId` and `toolCall.id`** on AGY (probe 1). `toolCall.id` is a natural `call_id`.
+
+**Rows finished:** `f39bd73e` (planning's row 304). **Gates.** None. Still at the stop after phase 4.
+
 ## 2026-12-08 21:25 · The phase 5 draft plan read against the code: thirteen places it reads wrong (no gate named)
 
 Planning's draft plan (`src/rnd/v0.0.1/plans/2026.12.08-plan-stage-4-kernel-6.md`, `c52867d`) was read against the kernel at that commit. About 62 claims were checked; the rest hold. Nothing is built. Paths are under `src/uhw_kernel/`.
