@@ -2,6 +2,51 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 13:30 · The as-built review of phases 1 to 4 at `c5f59b2`: phase 1 passes, phases 2 to 4 re-loop (no gate named)
+
+The records are outside this clone, in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`. Each one lists its requirements first, then gives `met`, `deviated` or `missing` with `file:line`, a line for each convention, the check behind each line, and the reviewer's retro deposit. Every reviewer ran the unit tier: 1919 passed.
+
+| Phase | Record | Reviewer | Verdict | Met · deviated · missing |
+|---|---|---|---|---|
+| 1 | `asbuilt-phase-1.md` | Rio | **pass** | 34 · 6 · 0 (2 not reviewed: R13, R42) |
+| 2 | `asbuilt-phase-2.md` | Maya | re-loop | 32 · 3 · 0 |
+| 3 | `asbuilt-phase-3.md` | Tiffany | re-loop | 25 · 1 · 1 |
+| 4, part A | `asbuilt-phase-4.md` | Tiberius | re-loop | 19 · 2 · 1 |
+| 4, part B | `asbuilt-phase-4b.md` | Sam | pass for its sections | 19 · 1 · 0 |
+
+### Each deviated or missing line, and where it goes
+The repairs are being built now, one implementer seat per phase, each in a detached worktree. Each repairing commit will be named in a later entry and offered to a reviewer again. That reviewer is not the seat that wrote the repair. Tiberius reviewed phase 4 part A and is now its implementer, so phase 4 goes to a different reviewer.
+
+| Phase · line | Finding | Disposition |
+|---|---|---|
+| 1 · R35 | `watch.py:111` counts characters where it needs bytes; the tail dies on a half-written non-ASCII line | repair (store row `c79bab85`) |
+| 1 · R33 | `log/mapper.py` imports `control_api`, so the mapper, the watch and the session log need FastAPI | repair (store row `aab44664`) |
+| 1 · R11 | `is_model_report` is dead code; the session calls `reported_model.is_report` itself | repair: wrapper removed |
+| 1 · R27 | the writer reads the whole newest segment, not its last line | repair |
+| 1 · R38 | the ledger-rebuild reader lives in `watch.py` | repair: its own module |
+| 1 · R41 | `configuration_manager.py` has docstrings the lupin original lacks | **owed to planning**, item 1 |
+| 2 · R13a (F1) | the pressure re-spin writes `respin.requested` twice and its call is untested; it cuts a busy turn with a zero drain | repair of the double record and the test; **the drain is owed to planning**, item 2 |
+| 2 · R2 (F3) | an interrupt that cuts no tool call produces no interrupt block | **owed to planning**, item 3 |
+| 2 · R33 (F5) | no REUSE-OUTCOME lines for phase 2 | **owed to planning**, item 4 |
+| 2 · F4, F6, `collab`, docstrings | unsanitized tool name; dead guard; abbreviation; incomplete contracts | repair |
+| 3 · B1 | nothing writes `AGENTS.md`, `.agents/`, `.claude/settings*.json` to the git exclude file | repair |
+| 3 · B2 | `api.py:35` refuses the `fallback_model` override the spec admits | repair: one override list |
+| 4 · E2b | no per-kind frame counter in `/status`, so Inbox-7's clause cannot be asserted | repair |
+| 4 · F3d | the sweep's no-symlink guard is untested (its mutant survives) | repair |
+| 4 · G5b | the plan's "a frame during the drain starts no session" test is a proxy | repair |
+| 4 · D1g | the separator for joined spoken lines is not named by the spec | **owed to planning**, already asked at this log's line 742 |
+| 4 · D7 | `send_request` raises `ValueError` on a bad method before sending; the plan says it never raises | **owed to planning**, item 5 |
+
+### Owed to planning
+1. **R41.** The loader asks for a verbatim copy of lupin's `configuration_manager.py`. The global mandates ask for Design by Contract docstrings, so the copy carries docstrings the original lacks; as syntax trees, with the docstrings removed, the two are identical. Which rule wins? The relocation's comparison will show the difference.
+2. **The pressure re-spin's drain.** At the respin line, `PersonaHost.begin_respin` stops the session with a zero drain and cuts a busy turn. The context-exhaustion spec, ruling 4, asks for a handshake instead: request now, wait for the turn's end, memento, respawn. This log has listed that handshake as not built. Which phase builds it? Until then, should the session only advise?
+3. **An interrupt that cuts no tool call** (inbox spec 3.3, rule 3). What does the next envelope say when the model was writing text and no tool call was open?
+4. **Reuse outcome lines for phases 1 to 4.** The plans list the outcome lines the build was meant to confirm when the code landed, and phase 2 confirmed none. The reviewers could not run `check_exists` on the test VM (no spend ledger). Should the build write them now, after the fact?
+5. **D7.** Does "never raises" allow a refusal before sending, for a call that breaks its own precondition (a bad method)?
+6. **Also from phase 2:** after a ledger rebuild, a missing `dm` cursor seeds to now, so a DM sent while the kernel was down is not pulled (`inbox.py:491-493`). That follows the spec's first-run rule. Was the rule meant for a rebuild too?
+
+**Gates.** None. The stop after phase 4 is not passed, and nothing of phase 5 is begun.
+
 ## 2026-12-09 13:05 · Phases 1 to 4 offered for the as-built review (the loader's amendment at `bac774e`; no gate named)
 
 Loader amendment `bac774e` pulled and read.
