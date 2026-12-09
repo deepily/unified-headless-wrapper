@@ -19,7 +19,9 @@ from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor
 from uhw_kernel.manager_advice import ALERT, UNDELIVERED, advise_manager
 from uhw_kernel.persona_host import PersonaHost
+from uhw_kernel.log.segment_reader import read_records_newest_first as read_records
 from uhw_kernel.tests.test_engine_account_host import FakeAgy
+from uhw_kernel.tests.test_session_log import open_log
 
 LUPIN     = "http://lupin.test:8000"
 OWNER     = "owner@example.org"
@@ -538,29 +540,71 @@ def test_source_4_the_engine_accounts_lapse_card_reaches_the_post():
     assert list_undelivered( records ) == []
 
 
-def test_a_card_handed_over_after_the_kernels_loop_has_closed_is_one_undelivered_record_and_raises_nothing():
+def test_a_card_handed_over_after_the_kernels_loop_and_log_have_closed_is_dropped_with_one_line_on_standard_error( tmp_path, capsys ):
     """
-    Verify `post_card` after its loop has closed writes one `advice.undelivered`.
+    Verify a card handed over after the loop and the real log have closed raises nothing.
 
     Ensures:
-        - the call from outside the closed loop returns, sends nothing, and writes one record naming the closed loop
+        - the call from outside the closed loop returns and sends nothing
+        - exactly one line goes to standard error, naming the persona and the closed loop
+        - no record reaches the log
 
     Raises:
-        - AssertionError when nothing or more than one record is written, or when the call raises
+        - AssertionError when the call raises, or the standard error holds other than one line, or a record is written
     """
-    records, sent = [], []
+    sent = []
     async def refuse( *arguments, **keywords ):
         """Ensures: the send is placed in `sent`; the answer is none."""
         sent.append( arguments )
         return NO_ANSWER
 
-    poster        = CardPoster( LUPIN, OWNER, KEY, [], send=refuse )
+    poster = CardPoster( LUPIN, OWNER, KEY, [], send=refuse )
+    log    = open_log( tmp_path )
 
     async def serve():
-        """Ensures: the poster serves on this loop until it ends."""
-        poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), TIMEOUT )
+        """Ensures: the poster serves on the real log, which then closes."""
+        await log.start()
+        poster.begin_serving( log.append, TIMEOUT )
+        await log.close()
 
     asyncio.run( serve() )
+    capsys.readouterr()
     poster.post_card( CARD, persona_id="a1b2c3d4", level=ALERT, word="killed" )
-    assert sent == [] and [ kind for kind, _ in records ] == [ UNDELIVERED ]
-    assert "loop had closed" in records[ 0 ][ 1 ][ "error" ]
+    lines = capsys.readouterr().err.splitlines()
+    assert sent == [] and len( lines ) == 1
+    assert "a1b2c3d4" in lines[ 0 ] and "loop had closed" in lines[ 0 ]
+    assert [ record for record in read_records( tmp_path ) if record[ "kind" ] == UNDELIVERED ] == []
+
+
+def test_a_card_handed_over_with_no_loop_running_and_the_log_still_open_is_dropped_with_one_line_on_standard_error( tmp_path, capsys ):
+    """
+    Verify a card handed over after the loop ended, the real log still open, raises nothing.
+
+    Ensures:
+        - `SessionLog.append` finds no running loop, and the poster drops the card
+        - exactly one line goes to standard error, naming the persona
+        - nothing is sent
+
+    Raises:
+        - AssertionError when the call raises, or the standard error holds other than one line
+    """
+    sent = []
+    async def refuse( *arguments, **keywords ):
+        """Ensures: the send is placed in `sent`; the answer is none."""
+        sent.append( arguments )
+        return NO_ANSWER
+
+    poster = CardPoster( LUPIN, OWNER, KEY, [], send=refuse )
+    log    = open_log( tmp_path )
+
+    async def serve():
+        """Ensures: the poster serves on the open log; the loop ends, the log stays open."""
+        await log.start()
+        poster.begin_serving( log.append, TIMEOUT )
+
+    asyncio.run( serve() )
+    assert not log.closed
+    capsys.readouterr()
+    poster.post_card( CARD, persona_id="a1b2c3d4", level=ALERT, word="killed" )
+    lines = capsys.readouterr().err.splitlines()
+    assert sent == [] and len( lines ) == 1 and "a1b2c3d4" in lines[ 0 ] and "no running event loop" in lines[ 0 ]

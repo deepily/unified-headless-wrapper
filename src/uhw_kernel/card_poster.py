@@ -5,6 +5,7 @@ Post kernel cards to Lupin and record undelivered outcomes.
 """
 
 import asyncio
+import sys
 
 from uhw_kernel.card_post import build_card_request, is_posted
 from uhw_kernel.lupin_sender import send_request_in_thread
@@ -71,7 +72,7 @@ class CardPoster:
         Ensures:
             - before `begin_serving`: ( card, context ) is appended to `pending` and nothing is sent
             - once serving: one post of the card is scheduled on the kernel's event loop, from that loop or from any other thread
-            - once serving, a card handed over after the kernel's loop has closed is not sent: one `advice.undelivered` is written
+            - once serving, a card handed over after the kernel's loop has closed is not sent: one `advice.undelivered` is written, or, where the log is closed too, one line on standard error
             - raises nothing and waits for nothing
         """
         context = { "persona_id": persona_id, "level": level, "word": word }
@@ -177,12 +178,16 @@ class CardPoster:
         Ensures:
             - Writes one `advice.undelivered` record with persona_id, level, word, channel set to "card", error, http_status, and status.
             - The card's message is never written.
+            - Where the log can no longer be written (`write_record` raises `RuntimeError`: the log is closed, or no loop is running), the card is dropped with one line on standard error.
 
         Raises:
             - nothing
         """
         fields = build_undelivered_fields( context[ "persona_id" ], context[ "level" ], context[ "word" ], CARD_CHANNEL, error )
-        write_record( UNDELIVERED, { **fields, "http_status": http_status, "status": status } )
+        try:
+            write_record( UNDELIVERED, { **fields, "http_status": http_status, "status": status } )
+        except RuntimeError as refusal:
+            print( f"card dropped, the log cannot be written ({refusal}): persona {context[ 'persona_id' ]}, level {context[ 'level' ]}, word {context[ 'word' ]}, {error}", file=sys.stderr )
 
     def abandon_pending( self, write_record ):
         """

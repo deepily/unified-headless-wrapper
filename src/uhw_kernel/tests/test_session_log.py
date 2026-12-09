@@ -1143,3 +1143,21 @@ def test_read_last_sequence_falls_back_to_an_older_segment_when_the_newest_has_n
     assert session_log.read_last_sequence( [ older, newest ] ) == 2
     newest.write_bytes( b"" ); older.write_bytes( b"" )
     assert session_log.read_last_sequence( [ older, newest ] ) == 0
+
+
+def test_the_newest_first_reader_skips_a_last_line_cut_inside_a_two_byte_character_and_a_complete_line_that_will_not_decode( tmp_path ):
+    """
+    Verify the newest-first reader skips a cut multi-byte last line and an undecodable line.
+
+    Ensures:
+        - a complete record, a complete line of invalid UTF-8, then a newline-less last line ending after the first byte of a two-byte character: only the complete record is read
+        - an older segment is still read after the newer one
+
+    Raises:
+        - AssertionError when the records differ, or `UnicodeDecodeError` is raised
+    """
+    ( tmp_path / "a.jsonl" ).write_bytes( b'{"sequence": 1}\n' )
+    cut = '{"sequence": 3, "text": "caf\u00e9"}'.encode( "utf-8" )[ :-3 ]            # ends on the first byte of the two-byte "\u00e9"
+    assert cut[ -1 ] == 0xC3
+    ( tmp_path / "b.jsonl" ).write_bytes( b'{"sequence": 2}\n' + b'\xff\xfe broken\n' + cut )
+    assert [ record[ "sequence" ] for record in read_records_newest_first( tmp_path ) ] == [ 2, 1 ]

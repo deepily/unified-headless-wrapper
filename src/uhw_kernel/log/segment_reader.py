@@ -17,16 +17,16 @@ def read_records_newest_first( directory ):
     Ensures:
         - segments are read lazily, one at a time, as the caller consumes records
         - a caller that stops early reads no further segments
-        - a partial last line without a trailing newline is skipped
-        - a complete line that does not parse as a JSON object is skipped
+        - a partial last line without a trailing newline is skipped, even where it ends inside a multi-byte character
+        - a complete line that does not decode as UTF-8, or does not parse as a JSON object, is skipped
         - a missing directory or one with no segments yields nothing
 
     Raises:
         - nothing
     """
     for segment in sorted( directory.glob( "*.jsonl" ), reverse=True ):
-        with segment.open() as handle: lines = [ line for line in handle.readlines() if line.endswith( "\n" ) ]
+        with segment.open( "rb" ) as handle: lines = [ line for line in handle.readlines() if line.endswith( b"\n" ) ]       # bytes: a last line cut inside a character is dropped before any decode
         for line in reversed( lines ):
-            try:    record = json.loads( line )
-            except ValueError: continue                       # a complete line that does not parse is skipped, as `read_last_sequence` skips it
+            try:    record = json.loads( line.decode( "utf-8" ) )
+            except ValueError: continue                       # a complete line that does not decode or parse is skipped (`UnicodeDecodeError` is a `ValueError`)
             if isinstance( record, dict ): yield record
