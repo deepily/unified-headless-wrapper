@@ -1736,3 +1736,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The script and its output; the RUNBOOK's top block; row 285 struck; no row raised.
 
 **Process.** The opening found the inbox listener dead: Lupin's test instance had been unreachable at about 13:03 and the listener stops at its tenth reconnect. It was started again and the builder's persona asked over the bridge whether anything was sent in the gap; nothing was. The protocol's step 10 caught it within a minute of the opening, which is what the step is for; the listener is still no service, and a restart of Lupin longer than its ten tries will end it again. The reference module inlined in a spec paid for itself a second time: written to prove the ruling before the build, it served unchanged as the measure of the build after it.
+
+## 2026-12-08 · Steps 22 and 23 of the Kernel-7 stage's plan, the probe scripts → ruled, dropped as overtaken; no decision row
+
+**Asked.** In the chat of row 285, after its record was pushed, Rick pasted the builder's persona's comment at 19:37 (US East Coast): planning was to write scripts for four probes for the builder to run; none exists, the stage was built and passed without them, and planning should say whether they are overtaken or still owed. Two rows of the builder's store hung on the answer.
+
+**Read.** The reviewed plan's probe table and task list; the rulings since; the build's cards and its two tests on the test VM that carry the other probes; Lupin's notification door and its refusal of a direct message to a kernel persona. The builder's persona was asked three questions over the bridge and answered in two minutes; her answer was checked against the code line by line.
+
+**Found.** Two probes cannot be run before the Move clock, and the row already owed then is the place for what they asked, with one field the builder named as unread. One is answered by reading Lupin's door. One asked for a figure nothing uses, and the builder's four whole runs without a rerun are a better measure than a day of sampling. The only loose end was real: the start's and the stop's cards ring, the spec asked from the beginning that they should not, and the ruling that left them ringing said "until probe 7".
+
+**Ruled.** Rick, at 19:52, took the four recommendations in one sentence: the three probes dropped, the two cards silenced.
+
+**Written.** The narrative; a reference module with five tests; amendments to three specs (the kernel lifecycle, Phase 1, context exhaustion); the RUNBOOK's top block with the note for the builder; one row done, one raised for the builder, one widened.
+
+**Process.** The miss was planning's: a step it owned in a reviewed plan stood unwritten for two days, no row of "Outstanding actions" carried it, and the builder found the answers by building. The plan's task list is imported into the builder's store, not into planning's table, so a step owned by planning has no home on the status page unless a session puts it there; the next reviewed plan's steps owned by planning are carried as rows at the import. The builder's persona's question, relayed by Rick, and her two-minute answer over the bridge did what the probes were for.

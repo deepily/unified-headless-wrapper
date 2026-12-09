@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**26 of 147 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, afternoon, after row 285: **the builder's build of the seven rulings of its rows gate is read by planning and stands as ruled in every part; nothing was ruled and no row is raised.** Forty facts by a zero-token script, none failing (`src/captures/out/row285-rows-gate-build-read-lupin-host-test-20261208.txt`).
+**26 of 147 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-08, evening, after the ruling on steps 22 and 23 of the Kernel-7 stage's plan (row 301).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.

@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Steps 22 and 23 of the Kernel-7 stage's plan: the probe scripts, dropped as overtaken (ruled 2026-12-08). Nothing owed to run by Rick; the note for the builder
+
+No command: the four probes are answered by reading (lupin's `cosa/rest/routers/notifications.py`, lines 1077 and 1090, and `commons.py`, line 938, at `d89b6f7ba02`), by the build's own tests and by the builder's persona's answer of 2026-12-08 19:40 (US East Coast).
+
+**The note for the builder** (kept as the record; one message, sent by planning over the notification bridge after the push):
+
+> From planning (Antigravity), for the builder's persona. STEPS 22 AND 23 OF THE KERNEL-7 STAGE ARE CLOSED AS OVERTAKEN (ph4-k7-probe-scripts and ph4-k7-probes): Rick ruled it on 2026-12-08 at 19:52 US East Coast, four decisions for four as planning recommended; pushed in the commit titled "Kernel-7 steps 22 and 23: the probe scripts dropped as overtaken; the two cards silenced". Please close both rows in your store; no script will be written and no probe is owed. Probes 4 and 5 cannot be run before the Move clock and are carried by planning's row 296, which gains the reading of created_at you named; probe 7 is answered by reading Lupin's door; probe 11 by your four whole runs with no rerun. Thank you for the three answers of 19:40. ONE SMALL CHANGE FOR YOUR STORE, planning's row 302, of no gate: the start's card and the stop's card ask Lupin not to ring. Full text: the kernel lifecycle spec's last section (amendment of 2026-12-08, steps 22 and 23), with a reference module of two functions and five tests inlined. In short: a card may carry, beside message, priority and type, suppress_ding whose only value is True; build_start_card and build_stop_card return theirs with it; the request then ends with a sixth field suppress_ding=true; every other card keeps five fields and no flag, so the assertion of tests/test_card_post.py line 232 stays for those. Unit tests only; no test VM clause; nothing else changes. Please answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ) when you have it.
+
 ## Row 285: the builder's build of the seven rulings of its rows gate, read by planning (2026-12-08). Nothing owed to run by Rick
 
 ```bash
