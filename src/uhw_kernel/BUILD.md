@@ -2,6 +2,16 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 15:40 · Wiki: the ten wiki-librarian rollup rows of 2026-12-09, written and reviewed; merged at `344418a` (no gate named)
+
+On Rick's voice order of 2026-12-09. Maya wrote nine new capability pages and updated the cards page and `INDEX.md` (`fe8512b`, refreshed at `c587a90` for row 311's card poster). They cover `frame_delivery`, `events`, `engines`, `engine_account_host`, `engine_account`, `deferred_wake`, `credential_invariants`, `control_api`, `context_window_lookup` and `card_post`. Tiberius reviewed them: every claim on the pages is true against the code at `c587a90`, and the record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/recheck-wiki-rollups.md`. Only `src/docs/wiki/` changed.
+
+**Lint** (lupin's symbol index, `lint`, run with lupin's Python 3.10 environment; the 3.13 one fails every page's pin): before, 9 `orphan_package`, 1 `orphan` and 2 `stale` for the ten modules; after, none for them, and nothing `stale` or `dangling` anywhere. 44 `orphan_package` remain, for other modules.
+
+**Why two were flagged again after 2026-12-08:** those pages covered `uhw_kernel.api`, not `control_api.py`, which had never been covered. The `card_post` page had fallen behind the code (`silence_card`, `build_card_query`'s `suppress_ding`, `CardPoster` after `183be90`).
+
+**Rows finished:** the ten wiki-librarian rollup rows. **Gates.** None.
+
 ## 2026-12-09 15:35 · Planning's rows 310 and 311 built, re-reviewed and tested; merged at `9f36708` (no gate named)
 
 Rick ruled both rows at 15:15, and planning sent them over the inbox. Both readings were confirmed in the code before the build.
