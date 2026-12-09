@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-08 20:10 · Planning's row 302 built: the start and stop cards ask Lupin not to ring; steps 22 and 23 dropped as overtaken (no gate named)
+
+| Item | Built | Commit |
+|---|---|---|
+| Row 302 (Rick, 19:52) | a card may carry `suppress_ding`, whose only value is True. `build_start_card` and `build_stop_card` return theirs with it, and their query ends with a sixth field `suppress_ding=true`. Every other card keeps five fields and no flag (`tests/test_card_post.py` line 232 holds for those). The reference's five tests are in `tests/test_card_post.py`; `tests/test_kernel_cards.py` checks each of the two cards' queries | `5c20361` |
+| Steps 22 and 23 (the probe scripts and their runs) | dropped in the store as overtaken (rows `67fd29aa`, `8722bd7f`). Probes 4 and 5 go to planning's row 296; 7 and 11 are answered (the answers of 19:40) | none |
+| Step 21 (Lupin's side) | closed: `t15_kernel_settings_for_lupin_files.py --check` shows 0 faults under `[Lupin: Testing]`, and the memento switch is false | none |
+
+**Tests.** Unit tier on a clean copy of `5c20361`: first run 1 failed and 1918 passed, the failing test not captured; a rerun on a fresh copy gave **1919 passed**, 41 deselected. Filed as an intermittent failure (bug row `1f38de9e`). No test VM clause; the test VM tier was not rerun, because no test VM test reads the two cards' fields.
+
+**Renamed.** None. New: `card_post.silence_card`, `SUPPRESS_DING`.
+
+**Rows finished:** `7a0df094` (row 302), `ee7ae44c` (step 21). **Gates.** Kernel-7 stays green; still at the stop after phase 4, for Rick's word.
+
 ## 2026-12-08 13:50 · Rows 291 and 282 built (planning's row 297); the whole test VM tier green at 6bfcbd3 (Kernel-7 holds)
 
 | Item | Built | Commit |
