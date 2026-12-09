@@ -536,3 +536,31 @@ def test_source_4_the_engine_accounts_lapse_card_reaches_the_post():
     run_serving( poster, lambda poster: monitor.poll() )
     assert len( door.requests ) == 1 and "has lapsed" in door.list_queries()[ 0 ][ "message" ]
     assert list_undelivered( records ) == []
+
+
+def test_a_card_handed_over_after_the_kernels_loop_has_closed_is_one_undelivered_record_and_raises_nothing():
+    """
+    Verify `post_card` after its loop has closed writes one `advice.undelivered`.
+
+    Ensures:
+        - the call from outside the closed loop returns, sends nothing, and writes one record naming the closed loop
+
+    Raises:
+        - AssertionError when nothing or more than one record is written, or when the call raises
+    """
+    records, sent = [], []
+    async def refuse( *arguments, **keywords ):
+        """Ensures: the send is placed in `sent`; the answer is none."""
+        sent.append( arguments )
+        return NO_ANSWER
+
+    poster        = CardPoster( LUPIN, OWNER, KEY, [], send=refuse )
+
+    async def serve():
+        """Ensures: the poster serves on this loop until it ends."""
+        poster.begin_serving( lambda kind, data: records.append( ( kind, data ) ), TIMEOUT )
+
+    asyncio.run( serve() )
+    poster.post_card( CARD, persona_id="a1b2c3d4", level=ALERT, word="killed" )
+    assert sent == [] and [ kind for kind, _ in records ] == [ UNDELIVERED ]
+    assert "loop had closed" in records[ 0 ][ 1 ][ "error" ]

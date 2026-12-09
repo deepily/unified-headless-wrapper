@@ -2241,3 +2241,43 @@ def test_the_hosts_frame_method_hands_the_frame_to_the_delivery_module_and_gives
         monkeypatch.undo()
         assert await kit.host.deliver_frame( PERSONA, "x", { "type": "x" } ) is None             # the placeholder
     run( go() )
+
+
+# ---- the reader's count for each frame kind (stage 2 E2b) -------------------------------------------------------------------------
+
+def test_a_frame_passed_over_raises_its_kinds_count_by_one( tmp_path ):
+    """
+    Verify the reader counts each frame under its kind, whether taken or passed over.
+
+    Feeds a persona's own reply (kind `task`, passed over), a second one, and an answer frame to `handle_event`.
+
+    Requires:
+        - `tmp_path` is a writable temporary directory for the test harness.
+
+    Ensures:
+        - `frame_kinds[ "task" ]` is 1 after the first passed-over frame and 2 after the second
+        - `frame_kinds[ "answer" ]` is 1 after the answer frame, whose delivery raised
+        - `PersonaSockets.count_sockets` carries the same counts as `frame_kinds`
+
+    Raises:
+        - AssertionError when a count differs
+    """
+    reply  = { "notification": { "job_id": PERSONA, "type": "task", "message": "my own reply" } }
+
+    async def deliver( persona_id, event_type, event_data ):
+        """Raise on an answer frame, so the count is shown not to depend on delivery."""
+        if event_type == "notification_responded": raise RuntimeError( "fault" )
+
+    async def go():
+        """Ensures: the three frames handled, and the counts asserted after each."""
+        harness = Harness( tmp_path, FakeLupin( [], signed_in() ), deliver=deliver )
+        await harness.socket.handle_event( "notification_queue_update", reply )
+        assert harness.socket.frame_kinds == { "task": 1 }
+        await harness.socket.handle_event( "notification_queue_update", reply )
+        assert harness.socket.frame_kinds == { "task": 2 }
+        await harness.socket.handle_event( "notification_responded", { "notification_id": "n1", "response_value": "yes" } )
+        assert harness.socket.frame_kinds == { "task": 2, "answer": 1 }
+        sockets         = PersonaSockets( harness.collaborators )
+        sockets.sockets = { PERSONA: ( harness.socket, None ) }
+        assert sockets.count_sockets()[ "frame_kinds" ] == { "task": 2, "answer": 1 }
+    run( go() )

@@ -15,6 +15,7 @@ QUEUE_EVENT            = "notification_queue_update"
 HUMAN_MESSAGE          = "user_initiated_message"
 ACTION_TITLE           = "action:"
 ADMITTED_PAYLOAD_KINDS = ( "dm_grade", )
+UNKNOWN_KIND           = "unknown"
 
 
 def read_frame_kind( event, data, registered_ids, admitted_payload_kinds=ADMITTED_PAYLOAD_KINDS ):
@@ -61,3 +62,26 @@ def takes_frame( event, data, registered_ids ):
         - nothing
     """
     return read_frame_kind( event, data, registered_ids ) is not None
+
+
+def name_frame_kind( event, data, registered_ids ):
+    """
+    Name the kind a frame is counted under by the reader.
+
+    Requires:
+        - the arguments are those of `read_frame_kind`.
+
+    Ensures:
+        - returns the kind `read_frame_kind` names when it names one.
+        - for a frame passed over, returns the notification's own `type` (or `notification_type`) word when it is a non-empty
+          string, else the event name when that is a non-empty string, else `UNKNOWN_KIND`.
+
+    Raises:
+        - nothing
+    """
+    kind = read_frame_kind( event, data, registered_ids )
+    if kind is not None: return kind
+    notification = data.get( "notification" ) if isinstance( data, dict ) else None
+    word         = ( notification.get( "type" ) or notification.get( "notification_type" ) ) if isinstance( notification, dict ) else None
+    if isinstance( word, str ) and word: return word
+    return event if isinstance( event, str ) and event else UNKNOWN_KIND

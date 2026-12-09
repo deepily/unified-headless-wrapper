@@ -14,7 +14,7 @@ SECTION_10_2_KEYS = {
     "start"   : { "reattached", "resume_pending", "crash_looping", "upgrade_pending", "schema_migrated_from" },
     "host"    : { "class", "persona_account_privileged", "can_scope", "slice_bound", "oomd", "memory" },
     "fleet"   : { "by_state", "running", "size_cap", "skeleton_crew" },
-    "sockets" : { "connected", "total" },
+    "sockets" : { "connected", "total", "frame_kinds" },
 }
 LATER_MEMORY_KEYS = ( "budget_bytes", "committed_bytes", "slice_current_bytes", "psi_some_avg60", "under_pressure" )
 JOB_KEYS          = { "name", "last_run", "next_run", "last_status", "detail" }
