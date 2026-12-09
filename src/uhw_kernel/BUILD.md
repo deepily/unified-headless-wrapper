@@ -2,6 +2,29 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 14:00 · The as-built repairs of phases 1 to 4, each re-reviewed and tested, merged at `0f14e9e` (no gate named)
+
+Each repair was written by an implementer seat in its own detached worktree. A tester seat then checked it on a clean copy of the commit, re-running every mutant itself. A reviewer seat that had not written it rechecked each assigned line against the original record. The records are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`: `ready-phase-N.md` (the implementer's), `test-phase-N.md` (the tester's), `recheck-phase-N.md` (the reviewer's).
+
+| Phase | Repair commit (implementer) | Recheck (reviewer) | Test (tester) | Merged at |
+|---|---|---|---|---|
+| 1 | `5f8a4f7` (Tiffany): R35, R33, R11, R27, R38 | pass (Rio) | green, 1922 passed, 3 mutants (Mr Radio) | `18212e9` |
+| 3 | `8ae3031` (Mr Radio): B1, B2 | pass (Krishna) | green, 1921 passed, 3 mutants (Rachel) | `18212e9` |
+| 4 | `183be90` (Tiberius): E2b, F3d, G5b, part B's nits 2 and 3 | pass (Mr Radio) | green in 3 runs, 1926 passed, 8 mutants (Sam) | `9a77d31` |
+| 2 | `b456ee1` (Cheech): F1's double record and its test, F2, F4, F6, `collab` → `collaborators` | pass (Tiffany) | green, 1923 passed, 4 mutants (Maya) | `0f14e9e` |
+
+**Result.** At `0f14e9e`, from a clean archive: `env -u PYTHONPATH ../../.venv/bin/python -m pytest tests/ -q -m "not testvm"` in `src/uhw_kernel/` gives **1935 passed, 41 `testvm` deselected**. `pyflakes` over the `*_testvm.py` files finds no undefined name. The test VM tier was not run.
+
+**Renamed, old beside new:** `collab` → `collaborators` (phase 2 modules; `PersonaSocket.collab` is left for phase 3's module, and the recheck says this does not block). `read_records_newest_first` moved from `watch.py` to `log/segment_reader.py`. `jetski_family.is_model_report` was removed. `begin_respin` gained a `record_request` flag; the recheck confirms that the zero-drain stop is unchanged. The ready files list every name.
+
+**Still open.**
+- **The Inbox-7 clause for the frame counter (E2b)** is written in `tests/test_inbound_testvm.py` and has not been run. It needs a test VM run before the stop after phase 4.
+- **Tests the testers wrote but nobody merged:** Rachel, a missing-newline case for the git exclude file; Mr Radio, two window-edge tests for the watch; Maya, a test pinning the zero-drain stop. They are patches in the test files named in the table, and pass on the commits.
+- **A flaky test:** the one failure Tiberius saw did not recur in Sam's three runs. Its cause is unknown.
+- The six points owed to planning in the entry of 13:30 stand. D1g stays owed from line 742.
+
+**Gates.** None. The as-built review record of phases 1 to 4 now exists, with every deviated or missing line repaired or owed to planning. Passing the stop after phase 4 is Rick's word. Nothing of phase 5 is begun.
+
 ## 2026-12-09 13:30 · The as-built review of phases 1 to 4 at `c5f59b2`: phase 1 passes, phases 2 to 4 re-loop (no gate named)
 
 The records are outside this clone, in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`. Each one lists its requirements first, then gives `met`, `deviated` or `missing` with `file:line`, a line for each convention, the check behind each line, and the reviewer's retro deposit. Every reviewer ran the unit tier: 1919 passed.
