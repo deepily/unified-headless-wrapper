@@ -19,3 +19,12 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-cli-jobs]]: the job and log-sweep commands. `uhw_kernel.cli`
 - [[uhw-kernel-startup]]: the kernel's start, refusal checks and host preparation. `uhw_kernel.__main__`
 - [[uhw-kernel-startup-settings]]: runtime and document settings built at start. `uhw_kernel.__main__`
+- [[uhw-kernel-frame-delivery]]: delivery of inbound socket frames to a persona's inbox, undelivered-message records, answer receipts and the shared data types. `uhw_kernel.frame_delivery`, `uhw_kernel.events`
+- [[uhw-kernel-engine-adapter]]: the Jetski-family engine adapter (launch line, frames, tool mapping) and the context-window lookup. `uhw_kernel.engines`, `uhw_kernel.context_window_lookup`
+- [[uhw-kernel-engine-account-meter]]: reading the usage meter, model placement and engine error classes. `uhw_kernel.engine_account`
+- [[uhw-kernel-engine-account]]: the engine account's state, quota admission, turn gating and refusal words. `uhw_kernel.engine_account`
+- [[uhw-kernel-engine-account-host]]: the usage meter run, sign-in lapse cards, token file modes and credit switches. `uhw_kernel.engine_account_host`
+- [[uhw-kernel-deferred-wake-advice]]: the wording and levels of the six deferred-wake causes. `uhw_kernel.deferred_wake`
+- [[uhw-kernel-credential-invariants]]: credential file and service sign-in checks at kernel start. `uhw_kernel.credential_invariants`
+- [[uhw-kernel-control-api-callers]]: who is calling the kernel's socket. `uhw_kernel.control_api`
+- [[uhw-kernel-control-api-rules]]: kernel states, contract version and the rules behind the routes. `uhw_kernel.control_api`
