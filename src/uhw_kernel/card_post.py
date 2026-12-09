@@ -3,7 +3,8 @@ Build Lupin card notification requests and read the target owner address.
 
 The setting `kernel lupin owner file` names a file containing the recipient address sent
 as `target_user`. Cards are sent to `/api/notify` under `kernel@lupin.deepily.ai` with no
-title or `kernel_event` marker. All other fields use Lupin's defaults. Query parameters
+title or `kernel_event` marker. All other fields use Lupin's defaults. The start's and the stop's cards
+ask Lupin not to ring: their query sends `suppress_ding` as a sixth field (planning's row 302). Query parameters
 carry the card fields, and `X-API-Key` carries the API key. A card is considered posted
 only when the status is 200 to 299 and `delivered` is true. Cards match the dict returned
 by `manager_advice.build_human_card`. This module uses the standard library only.
@@ -14,6 +15,7 @@ from urllib.parse import urlencode
 LUPIN_OWNER_FILE = "kernel lupin owner file"
 KERNEL_SENDER    = "kernel@lupin.deepily.ai"
 CARD_FIELDS      = ( "message", "priority", "type" )
+SUPPRESS_DING    = "suppress_ding"                    # the notification door's flag (lupin, `cosa/rest/routers/notifications.py`)
 NOTIFY_PATH      = "/api/notify"
 KEY_HEADER       = "X-API-Key"
 
@@ -45,24 +47,44 @@ def read_owner_address( path ):
         raise ValueError( f"{LUPIN_OWNER_FILE}: {full} does not hold one address" )
     return address
 
-def build_card_query( card, owner_address ):
+def silence_card( card ):
     """
-    Build the five-field query dict the kernel sends for a notification card.
+    Return a copy of a card that asks Lupin not to ring.
 
     Requires:
-        - `card` contains only `message`, `priority`, and `type`, each a non-blank string.
+        - `card` is a dict of the card's fields.
+
+    Ensures:
+        - Returns a new dict holding `card`'s fields and `suppress_ding` set to True.
+        - Leaves `card` itself unchanged.
+
+    Raises:
+        - nothing
+    """
+    return { **card, SUPPRESS_DING: True }
+
+def build_card_query( card, owner_address ):
+    """
+    Build the query dict the kernel sends for a notification card.
+
+    Requires:
+        - `card` contains `message`, `priority`, and `type`, each a non-blank string, and nothing else but, at most, `suppress_ding` set to True.
         - `owner_address` is a non-blank string, such as the value returned by `read_owner_address`.
 
     Ensures:
         - Returns a dict with `message`, `priority`, `type`, `target_user`, and `sender_id` in that order.
+        - A silenced card's query ends with a sixth field, `suppress_ding`, the text `true`; any other card's query has no such field.
         - Omits `title`, `payload`, and all other fields so Lupin uses its defaults.
 
     Raises:
         - ValueError when `card` has missing, extra, blank, or non-string fields.
+        - ValueError when `card` holds `suppress_ding` with any value but True.
         - ValueError when `owner_address` is blank or not a string.
     """
-    if set( card ) != set( CARD_FIELDS ):
+    if set( card ) - { SUPPRESS_DING } != set( CARD_FIELDS ):
         raise ValueError( f"a card holds {', '.join( CARD_FIELDS )}, not {', '.join( sorted( map( str, card ) ) )}" )
+    if SUPPRESS_DING in card and card[ SUPPRESS_DING ] is not True:
+        raise ValueError( f"a card's {SUPPRESS_DING}, when present, is True" )
     for field in CARD_FIELDS:
         if not isinstance( card[ field ], str ) or card[ field ].strip() == "":
             raise ValueError( f"a card's {field} is a text that is not blank" )
@@ -71,6 +93,7 @@ def build_card_query( card, owner_address ):
     query = { field: card[ field ] for field in CARD_FIELDS }
     query[ "target_user" ] = owner_address
     query[ "sender_id" ]   = KERNEL_SENDER
+    if SUPPRESS_DING in card: query[ SUPPRESS_DING ] = "true"
     return query
 
 def build_card_request( lupin_url, card, owner_address, key ):

@@ -19,6 +19,7 @@ from pathlib import Path
 import uvicorn
 
 from uhw_kernel.api import KernelServices, build_application
+from uhw_kernel.card_post import silence_card
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
@@ -299,7 +300,7 @@ def build_stop_card( drained, cut, killed ):
         - drained, cut and killed are the counts `kernel.stopped` carries; each persona stopped is in exactly one
 
     Ensures:
-        - returns the card in the kernel lifecycle spec's words, at priority `low`, with no fourth field:
+        - returns the card in the kernel lifecycle spec's words, at priority `low`, silenced (`suppress_ding` True, row 302):
           "Kernel stopping: <n> personas drained, <m> cut." when killed is 0, and
           "Kernel stopping: <n> personas drained, <m> cut, <k> killed." when it is not (rows 291 and 282)
         - the noun is "persona" when drained is 1
@@ -308,7 +309,7 @@ def build_stop_card( drained, cut, killed ):
         - nothing
     """
     clause = f", {killed} killed" if killed != 0 else ""
-    return build_human_card( INFO, f"Kernel stopping: {count_personas( drained )} drained, {cut} cut{clause}." )
+    return silence_card( build_human_card( INFO, f"Kernel stopping: {count_personas( drained )} drained, {cut} cut{clause}." ) )
 
 
 def build_start_card( now, zone, reason, reattached, resume_pending, crash_looping ):
@@ -322,7 +323,7 @@ def build_start_card( now, zone, reason, reattached, resume_pending, crash_loopi
 
     Ensures:
         - returns the card in the spec's words ("Kernel restarted at <HH:MM:SS> (<reason>): <n> personas reattached,
-          <m> resume on their next message, <k> crash-looping."), at priority `low`
+          <m> resume on their next message, <k> crash-looping."), at priority `low`, silenced (`suppress_ding` True, row 302)
         - the time is the hour, minute and second in the application's zone, with no date and no offset (rows 291 and 282)
         - the noun is "persona" when reattached is 1; the middle clause reads "1 resumes on its next message" when
           resume_pending is 1
@@ -331,8 +332,8 @@ def build_start_card( now, zone, reason, reattached, resume_pending, crash_loopi
         - nothing
     """
     resumed = "1 resumes on its next message" if resume_pending == 1 else f"{resume_pending} resume on their next message"
-    return build_human_card( INFO, f"Kernel restarted at {get_now( zone, now ).strftime( CLOCK_SHAPE )} ({reason}): "
-                                   f"{count_personas( reattached )} reattached, {resumed}, {crash_looping} crash-looping." )
+    return silence_card( build_human_card( INFO, f"Kernel restarted at {get_now( zone, now ).strftime( CLOCK_SHAPE )} ({reason}): "
+                                                 f"{count_personas( reattached )} reattached, {resumed}, {crash_looping} crash-looping." ) )
 
 
 def is_process_alive( process_id ):

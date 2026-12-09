@@ -25,9 +25,14 @@ ZONE = ZoneInfo( "America/New_York" )
 NOW  = 1765212903                                              # 2025-12-08 11:55:03 in New York
 
 
-def test_the_stop_card_is_in_the_specs_words_at_low_priority_with_no_fourth_field():
-    """Verify the stop's card: the spec's sentence, priority `low`, type `info`, nothing else."""
-    assert build_stop_card( 2, 1, 0 ) == { "message": "Kernel stopping: 2 personas drained, 1 cut.", "priority": "low", "type": "info" }
+def test_the_stop_card_is_in_the_specs_words_at_low_priority_and_silenced():
+    """
+    Verify the stop's card in full.
+
+    Ensures:
+        - the spec's sentence, priority `low`, type `info`, `suppress_ding` True (row 302), and nothing else
+    """
+    assert build_stop_card( 2, 1, 0 ) == { "message": "Kernel stopping: 2 personas drained, 1 cut.", "priority": "low", "type": "info", "suppress_ding": True }
 
 
 @pytest.mark.parametrize( "reason", START_REASONS )
@@ -37,11 +42,11 @@ def test_the_start_card_names_each_of_the_five_reasons_and_its_three_counts( rea
 
     Ensures:
         - the spec's sentence, the local time as `HH:MM:SS`, the reason in brackets and the three counts
-        - priority `low`, type `info`
+        - priority `low`, type `info`, `suppress_ding` True (row 302)
     """
     card = build_start_card( 1765152000, ZONE, reason, 2, 3, 1 )
     assert card == { "message": f"Kernel restarted at 19:00:00 ({reason}): 2 personas reattached, 3 resume on their next message, 1 crash-looping.",
-                     "priority": "low", "type": "info" }
+                     "priority": "low", "type": "info", "suppress_ding": True }
 
 
 def test_the_stop_card_has_no_third_clause_when_nothing_was_killed():
@@ -170,11 +175,13 @@ def test_a_plain_stop_posts_one_card_after_the_drain_with_its_counts_and_it_is_n
     Ensures:
         - on a first start no start card is posted
         - after the drain one card says two drained, one cut and one killed, at priority `low` (rows 291 and 282)
+        - the card's query ends with `suppress_ding=true` (row 302)
         - no `advice.undelivered` is written
     """
     reason, cards, context = serve_on_fakes( None, [], [], {}, signal.SIGTERM, outcomes=( "drained", "cut", "drained", "killed" ) )
     assert reason == "stop"
     assert [ ( card[ "message" ], card[ "priority" ], card[ "type" ] ) for card in cards ] == [ ( "Kernel stopping: 2 personas drained, 1 cut, 1 killed.", "low", "info" ) ]
+    assert list( cards[ 0 ].items() )[ -1 ] == ( "suppress_ding", "true" )
     assert [ line for line in read_kernel_log( context ) if line[ "kind" ] == "advice.undelivered" ] == []
 
 
@@ -193,6 +200,7 @@ def test_a_start_that_is_not_the_first_posts_its_card_with_the_reason_and_the_co
 
     Ensures:
         - one card: `(watchdog)`, 1 reattached, 2 resume on their next message, 1 crash-looping, at priority `low`
+        - the card's query ends with `suppress_ding=true` (row 302)
     """
     rows = [ build_row( "aaaa0001", process_id=11, state="busy" ), build_row( "aaaa0002", process_id=12 ), build_row( "aaaa0003", crash_looping=True ),
              build_row( "aaaa0004", state="closed", crash_looping=True ) ]
@@ -201,3 +209,4 @@ def test_a_start_that_is_not_the_first_posts_its_card_with_the_reason_and_the_co
     message = cards[ 0 ][ "message" ]
     assert message.startswith( "Kernel restarted at " ) and cards[ 0 ][ "priority" ] == "low"
     assert message.endswith( " (watchdog): 1 persona reattached, 2 resume on their next message, 1 crash-looping." ), message
+    assert list( cards[ 0 ].items() )[ -1 ] == ( "suppress_ding", "true" )

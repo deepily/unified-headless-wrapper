@@ -5,7 +5,7 @@ import unittest
 from urllib.parse import parse_qsl, urlsplit
 
 from uhw_kernel.card_post import ( CARD_FIELDS, KERNEL_SENDER, KEY_HEADER, LUPIN_OWNER_FILE, build_card_query, build_card_request,
-                        is_posted, read_owner_address )
+                        is_posted, read_owner_address, silence_card )
 
 ALERT = { "message": "Ada did not start: its engine refused the launch.", "priority": "high", "type": "alert" }
 OWNER = "owner@example.org"
@@ -385,3 +385,84 @@ class TestWhatCountsAsPosted( unittest.TestCase ):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTheCardThatAsksLupinNotToRing( unittest.TestCase ):
+
+    """
+    Tests the silenced card of planning's row 302, which asks Lupin not to ring.
+
+    A silenced card's query ends with a sixth field, `suppress_ding=true`; every other card keeps its five fields and no flag.
+    """
+    CARD = { "message": "Kernel stopping: 2 personas drained, 0 cut.", "priority": "low", "type": "info" }
+
+    def test_a_plain_card_sends_five_fields_and_no_flag( self ):
+        """
+        Verify a card that is not silenced sends its five fields and no flag.
+
+        Ensures:
+            - The query's keys are message, priority, type, target_user and sender_id, in that order.
+            - The sender is the kernel's own name.
+
+        Raises:
+            - AssertionError when the keys or the sender differ.
+        """
+        query = build_card_query( self.CARD, OWNER )
+        self.assertEqual( list( query ), [ "message", "priority", "type", "target_user", "sender_id" ] )
+        self.assertEqual( query[ "sender_id" ], KERNEL_SENDER )
+
+    def test_a_silenced_card_sends_the_flag_as_the_sixth_field( self ):
+        """
+        Verify a silenced card's query ends with `suppress_ding`, the text `true`.
+
+        Ensures:
+            - The query's keys are the five fields followed by suppress_ding.
+            - The flag's value is the text "true".
+
+        Raises:
+            - AssertionError when the keys or the flag's value differ.
+        """
+        query = build_card_query( silence_card( self.CARD ), OWNER )
+        self.assertEqual( list( query ), [ "message", "priority", "type", "target_user", "sender_id", "suppress_ding" ] )
+        self.assertEqual( query[ "suppress_ding" ], "true" )
+
+    def test_silencing_leaves_the_card_given_unchanged( self ):
+        """
+        Verify silence_card returns a copy and does not change the card given.
+
+        Ensures:
+            - The card given holds no suppress_ding after silence_card.
+
+        Raises:
+            - AssertionError when the card given was changed.
+        """
+        silence_card( self.CARD )
+        self.assertNotIn( "suppress_ding", self.CARD )
+
+    def test_a_flag_that_is_not_true_is_refused( self ):
+        """
+        Verify a suppress_ding of any value but True is refused.
+
+        Ensures:
+            - build_card_query raises ValueError for False, "true", 1 and None.
+
+        Raises:
+            - AssertionError when any of those values is accepted.
+        """
+        for value in ( False, "true", 1, None ):
+            with self.subTest( value=value ):
+                with self.assertRaises( ValueError ): build_card_query( { **self.CARD, "suppress_ding": value }, OWNER )
+
+    def test_any_other_added_field_and_any_missing_field_are_refused( self ):
+        """
+        Verify a field added, a field missing and a blank field are each refused.
+
+        Ensures:
+            - build_card_query raises ValueError for an added title, a missing type and a blank message.
+
+        Raises:
+            - AssertionError when any of those cards is accepted.
+        """
+        with self.assertRaises( ValueError ): build_card_query( { **self.CARD, "title": "x" }, OWNER )
+        with self.assertRaises( ValueError ): build_card_query( { "message": "m", "priority": "low" }, OWNER )
+        with self.assertRaises( ValueError ): build_card_query( { **self.CARD, "message": " " }, OWNER )
