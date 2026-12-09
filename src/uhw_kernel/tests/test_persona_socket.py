@@ -1201,7 +1201,7 @@ def test_the_hosts_delivery_asks_for_the_skipped_catch_up_only_when_it_woke_the_
         kit   = build_kit( tmp_path, FakeLupin( [], signed_in() ) )
         asked = []
         kit.host.sockets = types.SimpleNamespace( resume_catch_up=lambda persona_id: asked.append( persona_id ) )
-        built = types.SimpleNamespace( deliver=lambda message, via: asyncio.sleep( 0 ), collab=types.SimpleNamespace( inbox=types.SimpleNamespace( queue=[] ) ) )
+        built = types.SimpleNamespace( deliver=lambda message, via: asyncio.sleep( 0 ), collaborators=types.SimpleNamespace( inbox=types.SimpleNamespace( queue=[] ) ) )
 
         async def wake_session( row ):
             """
@@ -2136,13 +2136,13 @@ def test_a_caught_up_direct_message_wakes_an_idle_persona_and_the_engine_runs_th
             persona_id = await kit.spawn( client )
             await kit.finish()
             session = kit.host.sessions[ persona_id ]
-            await wait_until( lambda: session.collab.inbox.ledger.dm_cursor is not None )           # the first connect seeded the cursor
+            await wait_until( lambda: session.collaborators.inbox.ledger.dm_cursor is not None )           # the first connect seeded the cursor
             lupin.routes[ "/api/dm/list" ] = [ ( 200, { "messages": [ dm_item( 1, to=persona_id ) ] } ) ]
             turns = session.turn_id
             await kit.host.sockets.sockets[ persona_id ][ 0 ].run_catch_up()
             await wait_until( lambda: session.turn_id == turns + 1 and session.state.value == "idle" )
-            assert session.collab.inbox.ledger.has_seen( "m-0001" )                                     # written to the engine, then recorded
-            inbox, seen, write = session.collab.inbox, [], session.collab.inbox.write_record
+            assert session.collaborators.inbox.ledger.has_seen( "m-0001" )                                     # written to the engine, then recorded
+            inbox, seen, write = session.collaborators.inbox, [], session.collaborators.inbox.write_record
             inbox.write_record = lambda kind, data, turn_id=None: ( seen.append( ( kind, data ) ), write( kind, data, turn_id ) )[ 1 ]
             from uhw_kernel.events import InboundMessage
             again = InboundMessage( persona_id, "m-0001", "dm", None, "hello 1", False, time.time() )

@@ -143,7 +143,7 @@ def test_log_2_a_fake_engine_past_the_segment_size_and_across_a_local_midnight_l
         """
         harness, log = open_harness_log( tmp_path, folder, clock )
         await log.start()
-        harness.log = harness.session.collab.log = log
+        harness.log = harness.session.collaborators.log = log
         await harness.session.start()
         await run_numbered_turns( harness, range( 1, 7 ), clock=clock, step_before={ 6: 20 * 60 } )
         await harness.session.stop()
@@ -195,7 +195,7 @@ def test_console_2_the_watch_following_a_live_log_prints_every_numbered_text_onc
         """
         harness, log = open_harness_log( tmp_path, folder, time )
         await log.start()
-        harness.log = harness.session.collab.log = log
+        harness.log = harness.session.collaborators.log = log
         await harness.session.start()
         await run_numbered_turns( harness, numbers )
         await harness.session.stop()

@@ -585,7 +585,7 @@ class PersonaHost:
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
-            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger ) ),
+            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
@@ -1171,7 +1171,7 @@ class PersonaHost:
                 await self.record_process( row.persona_id, session )
             except Exception as error:                                                     # the session has the message: a fault now is no failed delivery (row 284, item 3a)
                 print( f"uhw-kernel: the engine process of persona {row.persona_id} was not recorded after a delivery: {type( error ).__name__}", file=sys.stderr )
-            return len( session.collab.inbox.queue )
+            return len( session.collaborators.inbox.queue )
 
     def get_crash_guard( self ):
         """
@@ -1254,7 +1254,7 @@ class PersonaHost:
         """
         if row.resume_reason != "kernel_restart": return False
         block = build_kernel_block( get_now( self.get_zone(), self.clock.time() ), "restarted", RESTARTED_SENTENCE )
-        session.collab.inbox.requeue( [ session.build_kernel_message( block ) ] )
+        session.collaborators.inbox.requeue( [ session.build_kernel_message( block ) ] )
         return True
 
     def requeue_crash_block( self, session, row ):
@@ -1390,7 +1390,7 @@ class PersonaHost:
     def get_inbox( self, persona_id ):
         """Ensures: the persona's Inbox as its session holds it now, or None when it has no session."""
         session = self.sessions.get( persona_id )
-        return None if session is None else session.collab.inbox
+        return None if session is None else session.collaborators.inbox
 
     async def deliver_pulled( self, persona_id, message ):
         """
@@ -1553,12 +1553,15 @@ class PersonaHost:
         except Exception as error:                                      # a row never stays `dismissing`: the persona is alive and says why it is not gone
             self.registry.update_row( row.persona_id, { "state": "idle", "dismiss": { "status": "failed", "error": f"{type( error ).__name__}: {error}" } } )
 
-    async def begin_respin( self, row, trigger ):
+    async def begin_respin( self, row, trigger, record_request=True ):
         """
         Stop the current persona session, clear its conversation, and start a fresh session.
 
+        Requires:
+            - `row` is a registry row; `trigger` names the cause; `record_request` is False only when the caller already wrote `respin.requested`.
+
         Ensures:
-            - `respin.requested` is written with `trigger`.
+            - `respin.requested` is written with `trigger` once, unless `record_request` is False (the pressure path, whose session already wrote the record of its crossing).
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
@@ -1568,7 +1571,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+        if record_request: self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
                 row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
@@ -1576,7 +1579,7 @@ class PersonaHost:
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_after_dismissal", "error": None } )
                     return
                 held = self.sessions.get( row.persona_id )
-                kept = list( held.collab.inbox.queue ) if held is not None and CRASH_LOOPING in held.launch_blocked else []   # a crash loop keeps its messages (row 167, ruling 1)
+                kept = list( held.collaborators.inbox.queue ) if held is not None and CRASH_LOOPING in held.launch_blocked else []   # a crash loop keeps its messages (row 167, ruling 1)
                 await self.stop_session( row, "respin" )
                 self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning", "resume_reason": None } )
@@ -1585,7 +1588,7 @@ class PersonaHost:
                 self.resume_catch_up( row.persona_id )                                  # a sessionless persona respun: its skipped catch-up runs now
                 await session.start()
                 if kept:
-                    session.collab.inbox.requeue( kept )
+                    session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     if session.state.value == "idle": await session.write_next_turn()    # the held messages go to the fresh engine as its first turn
                 await self.record_process( row.persona_id, session )

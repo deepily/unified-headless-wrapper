@@ -50,7 +50,7 @@ def run_one_turn( tmp_path, monkeypatch, text ):
         message = harness.message( text )
         log     = SessionLog( folder, "a1b2c3d4", LogSettings( 64, 1024 ), zone=ZONE )
         await log.start()
-        harness.log = harness.session.collab.log = log                                  # the session's and the inbox's records alike
+        harness.log = harness.session.collaborators.log = log                                  # the session's and the inbox's records alike
         await harness.session.start()
         await harness.session.deliver( message )
         await wait_until( lambda: harness.session.state == SessionState.idle )

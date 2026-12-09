@@ -147,7 +147,7 @@ async def wake_and_catch_up( kit, lupin, persona_id ):
     assert persona_id not in kit.host.sessions
     await kit.host.deliver( kit.registry.get_row( persona_id ), build_direct( persona_id, 3 ) )
     await wait_until( lambda: read_kinds( read_persona_records( kit, persona_id ), "socket.caught_up" ) )
-    await wait_until( lambda: len( read_kinds( read_persona_records( kit, persona_id ), "voice.result" ) ) >= 1 and kit.registry.get_row( persona_id ).state == "idle" and not kit.host.sessions[ persona_id ].collab.inbox.queue )
+    await wait_until( lambda: len( read_kinds( read_persona_records( kit, persona_id ), "voice.result" ) ) >= 1 and kit.registry.get_row( persona_id ).state == "idle" and not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
 
 
 def test_inbox_4_a_kernel_killed_between_the_write_and_the_ledger_writes_the_message_once_more_after_the_waking_turn( tmp_path ):
@@ -175,7 +175,7 @@ def test_inbox_4_a_kernel_killed_between_the_write_and_the_ledger_writes_the_mes
         row = first.registry.get_row( persona_id )
         await first.host.deliver( row, build_direct( persona_id, 1 ) )
         await wait_until( lambda: first.registry.get_row( persona_id ).state == "idle" and ( read_ledger( first, persona_id ) or {} ).get( "acknowledged" ) == [ "m-0001" ] )
-        ledger = first.host.sessions[ persona_id ].collab.inbox.ledger
+        ledger = first.host.sessions[ persona_id ].collaborators.inbox.ledger
 
         def die():
             """Raises: OSError, as a kernel killed at the ledger's write leaves it unwritten."""

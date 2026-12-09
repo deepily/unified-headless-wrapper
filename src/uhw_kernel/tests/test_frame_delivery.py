@@ -430,7 +430,7 @@ def test_a_frame_taken_is_written_once_to_the_inbox_and_runs_as_a_turn_and_a_rep
             assert await deliver_frame( kit.host, persona_id, UPDATE, frame ) == "message"       # a repeat: the ledger stops it
             await asyncio.sleep( 0.2 )
             assert session.turn_id == 1
-            assert session.collab.inbox.ledger.has_seen( "n-live-1" ) and session.collab.inbox.queue == []
+            assert session.collaborators.inbox.ledger.has_seen( "n-live-1" ) and session.collaborators.inbox.queue == []
             await kit.stop_all()
     run( go() )
 
@@ -470,8 +470,8 @@ def test_a_frame_passed_over_adds_nothing_to_the_ledger_and_begins_no_turn( tmp_
             own     = make_update( persona=persona_id, type="task", message="The build is green.", direction="ai_to_human" )
             assert await deliver_frame( kit.host, persona_id, UPDATE, own ) is None
             await asyncio.sleep( 0.2 )
-            assert session.turn_id == before and not session.collab.inbox.ledger.has_seen( "n-0001" )
-            assert session.state.value == "idle" and session.collab.inbox.queue == []
+            assert session.turn_id == before and not session.collaborators.inbox.ledger.has_seen( "n-0001" )
+            assert session.state.value == "idle" and session.collaborators.inbox.queue == []
             await kit.stop_all()
     run( go() )
 
@@ -641,7 +641,7 @@ def test_the_acknowledgement_waits_for_the_logs_sync_of_the_ledger_write_and_the
                 - nothing
             """
             ran.append( ( harness.ledger.has_seen( "a1" ), len( harness.log.of( "engine.stdin" ) ) ) )
-        harness.session.collab.send_receipt = receipt
+        harness.session.collaborators.send_receipt = receipt
         await harness.session.start()
         delivery = asyncio.ensure_future( harness.session.deliver( InboundMessage( **build_message_from_frame( "answer", make_answer_frame( notification_id="a1" ), PERSONA, FixedClock().time(), ZONE ) ) ) )
         await wait_until( lambda: pending )
@@ -680,7 +680,7 @@ def test_an_answer_that_was_never_written_is_not_acknowledged( tmp_path ):
         """
         harness = Harness( tmp_path )
         sender  = FakeSender()
-        harness.session.collab.send_receipt = build_receipt_sender( "http://localhost:8000", "k", 10, send=sender )
+        harness.session.collaborators.send_receipt = build_receipt_sender( "http://localhost:8000", "k", 10, send=sender )
         await harness.session.start()
         harness.session.state = session_module.SessionState.busy                      # a turn runs: the answer is queued, not written
         harness.session.process.stdin.close()
@@ -769,11 +769,11 @@ def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time
         - `tmp_path` is a writable temporary directory.
 
     Ensures:
-        - `collab.send_receipt` is callable when `sender_timeout_seconds` is set.
-        - `collab.send_receipt` is `None` when `sender_timeout_seconds` is `None`.
+        - `collaborators.send_receipt` is callable when `sender_timeout_seconds` is set.
+        - `collaborators.send_receipt` is `None` when `sender_timeout_seconds` is `None`.
 
     Raises:
-        - AssertionError when `collab.send_receipt` does not match the timeout setting.
+        - AssertionError when `collaborators.send_receipt` does not match the timeout setting.
     """
     async def go():
         """
@@ -782,7 +782,7 @@ def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time
         Runs with sender_timeout_seconds set to 10 and to None while stubbing start_socket to return False.
 
         Ensures:
-            - collab.send_receipt is callable when sender_timeout_seconds is 10 and None when it is None.
+            - collaborators.send_receipt is callable when sender_timeout_seconds is 10 and None when it is None.
             - All sessions are stopped via kit.stop_all() after each case.
 
         Raises:
@@ -797,7 +797,7 @@ def test_the_host_hands_each_session_a_receipt_sender_when_the_sender_has_a_time
             async with kit.client() as client:
                 persona_id = await kit.spawn( client )
                 await kit.finish()
-                send_receipt = kit.host.sessions[ persona_id ].collab.send_receipt
+                send_receipt = kit.host.sessions[ persona_id ].collaborators.send_receipt
                 assert callable( send_receipt ) if limit is not None else send_receipt is None
                 await kit.stop_all()
     run( go() )
@@ -838,7 +838,7 @@ def test_a_sessions_written_answer_is_acknowledged_through_its_receipt( tmp_path
             persona_id = await kit.spawn( client )
             await kit.finish()
             sender = FakeSender()
-            kit.host.sessions[ persona_id ].collab.send_receipt = build_receipt_sender( "http://localhost:8000", "not-a-real-key", 10, send=sender )
+            kit.host.sessions[ persona_id ].collaborators.send_receipt = build_receipt_sender( "http://localhost:8000", "not-a-real-key", 10, send=sender )
             frame = make_answer_frame( persona=persona_id, notification_id="a-host-1" )
             assert await deliver_frame( kit.host, persona_id, frame[ "type" ], frame ) == "answer"
             await wait_until( lambda: sender.calls )
@@ -1128,7 +1128,7 @@ def test_inbox_10_a_fault_after_the_session_took_the_message_is_not_undelivered(
             await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
             assert [ kind for kind, _ in kit.records[ before: ] if kind == "inbox.undelivered" ] == []
             assert kit.cards == []
-            assert session.collab.inbox.ledger.has_seen( "n-v-284" )
+            assert session.collaborators.inbox.ledger.has_seen( "n-v-284" )
             told = [ line for line in capsys.readouterr().err.splitlines() if "RuntimeError" in line ]
             assert len( told ) == 1 and persona_id in told[ 0 ] and "SECRET" not in told[ 0 ]
             await kit.stop_all()
@@ -1197,7 +1197,7 @@ def test_a_fault_after_the_message_is_queued_takes_it_off_the_queue( tmp_path ):
             frame = make_update( persona=persona_id, id="n-queued-1", message="speak to me" )
             assert await deliver_frame( kit.host, persona_id, UPDATE, frame ) is None
             assert [ ( kind, data[ "notification_id" ], data[ "error" ] ) for kind, data in written ] == [ ( "inbox.undelivered", "n-queued-1", "BrokenPipeError" ) ]
-            assert session.collab.inbox.queue == [] and not session.collab.inbox.ledger.has_seen( "n-queued-1" )
+            assert session.collaborators.inbox.queue == [] and not session.collaborators.inbox.ledger.has_seen( "n-queued-1" )
             del session.write_next_turn
             await kit.stop_all()
     run( go() )

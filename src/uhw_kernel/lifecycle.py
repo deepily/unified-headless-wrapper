@@ -56,11 +56,29 @@ class DescriptorStore:
         self.sender      = self.send_notification if sender is None else sender
 
     def push( self, name, descriptors ):
-        """Ensures: `FDSTORE=1` with the name and the descriptors is sent."""
+        """
+        Requires:
+            - name is a descriptor name; descriptors is a list of open file descriptors
+
+        Ensures:
+            - `FDSTORE=1` with the name and the descriptors is sent.
+
+        Raises:
+            - OSError when the socket operation fails
+        """
         return self.sender( f"FDSTORE=1\nFDNAME={name}\n", list( descriptors ) )
 
     def remove( self, name ):
-        """Ensures: `FDSTOREREMOVE=1` with the name is sent."""
+        """
+        Requires:
+            - name is a descriptor name already pushed
+
+        Ensures:
+            - `FDSTOREREMOVE=1` with the name is sent.
+
+        Raises:
+            - OSError when the socket operation fails
+        """
         return self.sender( f"FDSTOREREMOVE=1\nFDNAME={name}\n", [] )
 
     def read_inherited( self ):
@@ -85,6 +103,9 @@ class DescriptorStore:
 
         A leading `@` in the socket path selects an abstract Unix socket.
 
+        Requires:
+            - text is the datagram's text; descriptors is a list of open file descriptors
+
         Ensures:
             - returns True after sending `text` with `descriptors` as SCM_RIGHTS ancillary data
             - returns False when NOTIFY_SOCKET is unset or empty
@@ -104,6 +125,9 @@ class DescriptorStore:
 def build_descriptor_names( persona_id ):
     """
     Return the three descriptor names a persona's pipes are parked under.
+
+    Requires:
+        - persona_id is a non-empty string
 
     Ensures:
         - returns `persona-<id>-in`, `persona-<id>-out`, and `persona-<id>-err` in that order.
@@ -125,6 +149,9 @@ def plan_reattach( rows, inherited, alive ):
     Ensures:
         - a row reattaches when it names a live process and all three of its descriptors came back; every other non-closed row
           resumes lazily; returns ( plan, stray ) where stray lists the descriptors no reattached row uses, to be closed
+
+    Raises:
+        - nothing
     """
     plan, used = {}, set()
     for row in rows:
@@ -249,8 +276,12 @@ def discard_partial_line( buffer ):
 
     Requires:
         - buffer is bytes
+
     Ensures:
         - returns ( discarded_bytes, remainder ); a buffer with no newline is discarded whole
+
+    Raises:
+        - nothing
     """
     cut = buffer.find( b"\n" )
     if cut < 0: return len( buffer ), b""
@@ -337,6 +368,9 @@ class CrashGuard:
         """
         Record a crash for a persona and report whether the crash threshold is met.
 
+        Requires:
+            - persona_id is a string; now is an aware datetime
+
         Ensures:
             - The crash at `now` is recorded for `persona_id` and older sightings outside `self.window` are dropped.
             - Returns True when at least `self.count` crashes for this persona lie within the window ending at `now`.
@@ -349,7 +383,16 @@ class CrashGuard:
         return len( hits ) >= self.count
 
     def clear( self, persona_id ):
-        """Ensures: the persona's crashes are forgotten (a re-spin or a dismissal resets the guard)."""
+        """
+        Requires:
+            - persona_id is a string
+
+        Ensures:
+            - the persona's crashes are forgotten (a re-spin or a dismissal resets the guard).
+
+        Raises:
+            - nothing
+        """
         self.sightings.pop( persona_id, None )
 
 
@@ -360,9 +403,13 @@ def build_crash_block( now, reason, interrupted=None ):
     Requires:
         - now is an aware datetime; reason is one word or phrase for the head; interrupted is the header line and text of the
           message the crash cut, or None
+
     Ensures:
         - head `[kernel HH:MM:SS crashed <reason>]`, one sentence, and, when there was a message, the second sentence and that
           message repeated; the kernel repeats the text and never re-runs the turn
+
+    Raises:
+        - nothing
     """
     head = f"[kernel {now.strftime( '%H:%M:%S' )} crashed {reason}]"
     body = f"Your previous turn ended without a result at {now.strftime( '%H:%M' )}."
@@ -371,7 +418,16 @@ def build_crash_block( now, reason, interrupted=None ):
 
 
 def build_kernel_block( now, kind, sentence ):
-    """Ensures: `[kernel HH:MM:SS <kind>]`, a newline and the sentence."""
+    """
+    Requires:
+        - now is an aware datetime; kind is the block's kind word; sentence is its text
+
+    Ensures:
+        - `[kernel HH:MM:SS <kind>]`, a newline and the sentence.
+
+    Raises:
+        - nothing
+    """
     return f"[kernel {now.strftime( '%H:%M:%S' )} {kind}]\n{sentence}"
 
 

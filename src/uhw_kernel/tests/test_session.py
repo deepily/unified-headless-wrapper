@@ -150,6 +150,7 @@ class Harness:
         self.log, self.blocks, self.cards, self.kernel_records, self.rows, self.alerts = FakeLog(), [], [], [], [], []
         self.environment = dict( environment or {} )
         self.fail_card = False
+        self.respin_requests = []
         pressure = PressureSettings( context_windows=build_table(), class_boundary_tokens=500000, notice_ratio={ "1m": 0.40, "200k": 0.60 },
                                      respin_ratio={ "1m": 0.50, "200k": 0.75 }, compaction_drop_fraction=0.50, action=overrides.pop( "action", "respin" ),
                                      respin_ratio_override=None, compaction_action=overrides.pop( "compaction_action", "none" ) )
@@ -164,6 +165,7 @@ class Harness:
                                               write_block=lambda manager_id, block, wakes: self.blocks.append( ( manager_id, block, wakes ) ),
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
                                               write_row=lambda fields: self.rows.append( fields ), post_alert=self.alerts.append,
+                                              request_respin=lambda persona_id, trigger: self.respin_requests.append( ( persona_id, trigger ) ),
 )
         self.session = Session( identity, SessionSettings( **settings ), collaborators, tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 )
 
@@ -518,8 +520,8 @@ def test_capacity_3_the_engines_end_reads_the_kill_count_at_once_and_a_crash_aft
             ( tmp_path / str( told ) ).mkdir()
             harness = Harness( tmp_path / str( told ), environment={ "SCRIPT_CRASH_MARKER": str( tmp_path / f"crashed-{told}" ) } )
             session, ended, asked = harness.session, [], []
-            session.collab.read_kills_at_engine_end = lambda process: ended.append( ( process, "session.crashed" in harness.log.kinds() ) )
-            session.collab.is_kill_told             = lambda process: ( asked.append( process ), told )[ 1 ]
+            session.collaborators.read_kills_at_engine_end = lambda process: ended.append( ( process, "session.crashed" in harness.log.kinds() ) )
+            session.collaborators.is_kill_told             = lambda process: ( asked.append( process ), told )[ 1 ]
             await session.start()
             launched = session.process
             await session.deliver( harness.message( "crash" ) )
@@ -1268,6 +1270,43 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
     run( go() )
 
 
+def test_pressure_1_the_respin_line_calls_request_respin_once_for_each_crossing( tmp_path ):
+    """
+    Verify the session calls `request_respin` once for each upward crossing.
+
+    Requires:
+        - tmp_path is a writable temporary directory provided by pytest.
+
+    Ensures:
+        - Crossing the notice line makes no call.
+        - Crossing the re-spin line makes one call with the persona id and the trigger `pressure`.
+        - Staying above the line makes no second call.
+
+    Raises:
+        - AssertionError when the call count or arguments differ.
+    """
+    async def go():
+        """
+        Drive one session over both lines and count the `request_respin` calls.
+
+        Ensures:
+            - The recorded calls are none, then one, then still one.
+
+        Raises:
+            - AssertionError when a count or argument differs.
+        """
+        harness = Harness( tmp_path, action="respin" )
+        await start_with_model( harness )
+        await send_and_wait( harness, "usage:160000:1000" )
+        assert harness.respin_requests == []
+        await send_and_wait( harness, "usage:200000" )
+        assert harness.respin_requests == [ ( "a1b2c3d4", "pressure" ) ]
+        await send_and_wait( harness, "usage:210000" )
+        assert harness.respin_requests == [ ( "a1b2c3d4", "pressure" ) ]
+        await finish( harness )
+    run( go() )
+
+
 def test_pressure_1_a_card_refused_with_a_400_keeps_the_block_and_writes_one_undelivered_record( tmp_path ):
     """
     Verify a rejected pressure card keeps the block and logs one undelivered record.
@@ -1999,7 +2038,7 @@ def test_the_receipt_waits_for_the_log_to_sync_every_inbox_written_record( tmp_p
             asyncio.get_running_loop().call_later( 0.3, finish_sync )
             return late
         harness.log.append = slow_append
-        harness.session.collab.send_receipt = lambda messages: events.append( "receipt" )
+        harness.session.collaborators.send_receipt = lambda messages: events.append( "receipt" )
         await harness.session.start()
         await harness.session.deliver( harness.message( "hello" ) )
         await wait_until( lambda: "receipt" in events )
@@ -2328,12 +2367,12 @@ def test_the_snap_check_reads_the_engine_binary_not_the_scope_wrapper( tmp_path,
         wrapper.symlink_to( sys.executable )                                              # stands for `systemd-run`: the command's first word
         wrapped = [ str( wrapper ) ] + argv[ 1: ]
         monkeypatch.setattr( adapter.shutil, "which", lambda name: "/snap/bin/wrapper" if name == str( wrapper ) else "/usr/bin/python3" )
-        harness.session.collab.build_launch = lambda conversation_id: Launch( argv, wrapped, {} )
+        harness.session.collaborators.build_launch = lambda conversation_id: Launch( argv, wrapped, {} )
         assert await harness.session.start() == "started"                                 # the wrapper resolves under /snap/ and is not asked about
         await finish( harness )
         other = Harness( tmp_path / "second" if ( tmp_path / "second" ).mkdir() is None else tmp_path )
         monkeypatch.setattr( adapter.shutil, "which", lambda name: "/snap/bin/agy" if name == "agy" else "/usr/bin/python3" )
-        other.session.collab.build_launch = lambda conversation_id: Launch( [ "agy" ], wrapped, {} )
+        other.session.collaborators.build_launch = lambda conversation_id: Launch( [ "agy" ], wrapped, {} )
         with pytest.raises( RuntimeError, match="agy" ): await other.session.start()
         assert other.log.of( "session.spawned" ) == []
         other.session.monitor_task.cancel()

@@ -33,6 +33,9 @@ class Daily:
 
         Ensures:
             - returns the first instant after `last` at which the wall clock of `zone` reads `time_of_day`
+
+        Raises:
+            - nothing
         """
         local     = get_now( self.zone, last.timestamp() )
         candidate = datetime.combine( local.date(), self.time_of_day, tzinfo=self.zone )
@@ -40,7 +43,13 @@ class Daily:
         return candidate
 
     def describe_cadence( self ):
-        """Ensures: returns `daily at HH:MM`, the wall-clock time in the application's zone."""
+        """
+        Ensures:
+            - returns `daily at HH:MM`, the wall-clock time in the application's zone.
+
+        Raises:
+            - nothing
+        """
         return f"daily at {self.time_of_day.strftime( '%H:%M' )}"
 
 
@@ -50,11 +59,26 @@ class Every:
     seconds : int
 
     def find_next_after( self, last ):
-        """Ensures: returns `last` plus the interval."""
+        """
+        Requires:
+            - last is an aware datetime
+
+        Ensures:
+            - returns `last` plus the interval.
+
+        Raises:
+            - nothing
+        """
         return last + timedelta( seconds=self.seconds )
 
     def describe_cadence( self ):
-        """Ensures: returns `every N s`."""
+        """
+        Ensures:
+            - returns `every N s`.
+
+        Raises:
+            - nothing
+        """
         return f"every {self.seconds} s"
 
 
@@ -104,6 +128,9 @@ class Scheduler:
         """
         Return the names of enabled, non-running jobs that are due at now.
 
+        Requires:
+            - now is an aware datetime
+
         Ensures:
             - returns the names of enabled jobs that are not currently running.
             - includes jobs that have never run or whose next scheduled time is at or before now.
@@ -118,6 +145,9 @@ class Scheduler:
         """
         Say whether a job's cadence makes it due at now, running or not.
 
+        Requires:
+            - name is a job of the table; now is an aware datetime
+
         Ensures:
             - true for an enabled job that has never run or whose next time is at or before now; false for a disabled job
 
@@ -130,13 +160,28 @@ class Scheduler:
 
     def tick( self, now ):
         """
+        Requires:
+            - now is an aware datetime
+
         Ensures:
             - every due job runs once; returns { name: ok } for the jobs that ran
+
+        Raises:
+            - nothing
         """
         return { name: self.force( name, now ) for name in self.list_due_jobs( now ) }
 
     def is_running( self, name ):
-        """Ensures: returns true while a run of the job `name` has begun and not finished."""
+        """
+        Requires:
+            - name is a job of the table
+
+        Ensures:
+            - returns true while a run of the job `name` has begun and not finished.
+
+        Raises:
+            - nothing
+        """
         return name in self.running
 
     def begin_run( self, name, forced=False ):
@@ -219,6 +264,9 @@ class Scheduler:
             - a job already running writes `job.skipped { name, reason: running }` and returns None
             - otherwise `job.started { name[, forced] }`, the run, `job.finished { name, ok, duration_ms, detail }`; a raise is
               `ok: false` with `detail.error`; `last_run[name]` is `now` either way and is persisted; returns ok
+
+        Raises:
+            - nothing
         """
         job = self.jobs[ name ]
         if name in self.running:
@@ -233,6 +281,9 @@ class Scheduler:
 def run_action( action, now ):
     """
     Run one job's action and read its result.
+
+    Requires:
+        - action is a callable returning a dictionary or None; now is the run's instant
 
     Ensures:
         - returns ( detail, ok ): the action's dictionary (empty for None) and its `ok` key, true when absent

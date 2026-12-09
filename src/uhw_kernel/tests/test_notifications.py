@@ -96,14 +96,14 @@ def build_harness( tmp_path, post_reply=None ):
 
     Ensures:
         - Returns a `Harness` rooted at `tmp_path` with its session launch outcome marked started.
-        - Sets `harness.session.collab.post_reply` to `post_reply`.
+        - Sets `harness.session.collaborators.post_reply` to `post_reply`.
         - Spawns no subprocesses.
 
     Raises:
         - nothing
     """
     harness = Harness( tmp_path )
-    harness.session.collab.post_reply = post_reply
+    harness.session.collaborators.post_reply = post_reply
     harness.session.launch_outcome    = launch_outcome.STARTED
     return harness
 
@@ -511,7 +511,7 @@ def test_the_inbox_rider_is_written_as_the_persona_has_it( tmp_path ):
         - AssertionError when inbox_rider is not True on the first voice.result entry.
     """
     harness = build_harness( tmp_path, None )
-    harness.session.collab.get_rider = lambda: { "prepend": "p", "append": "a", "rider_version": "1" }
+    harness.session.collaborators.get_rider = lambda: { "prepend": "p", "append": "a", "rider_version": "1" }
     end_turn( harness, "Hello there." )
     assert harness.log.of( "voice.result" )[ 0 ][ "inbox_rider" ] is True
 
@@ -597,7 +597,7 @@ def test_a_malformed_reply_from_the_scripted_engine_reaches_a_loopback_door_repa
             - AssertionError when session.start() does not return "started
         """
         harness = Harness( tmp_path )
-        harness.session.collab.post_reply = build_reply_poster( lupin.url, "secret-key", OWNER, PERSONA, SENDER, 3 )
+        harness.session.collaborators.post_reply = build_reply_poster( lupin.url, "secret-key", OWNER, PERSONA, SENDER, 3 )
         session = harness.session
         assert await session.start() == "started"
         await session.deliver( harness.message( "malformed:spoken_over_three" ) )
