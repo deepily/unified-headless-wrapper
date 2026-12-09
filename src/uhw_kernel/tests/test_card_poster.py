@@ -574,3 +574,37 @@ def test_a_card_handed_over_after_the_kernels_loop_and_log_have_closed_is_droppe
     assert sent == [] and len( lines ) == 1
     assert "a1b2c3d4" in lines[ 0 ] and "loop had closed" in lines[ 0 ]
     assert [ record for record in read_records( tmp_path ) if record[ "kind" ] == UNDELIVERED ] == []
+
+
+def test_a_card_handed_over_with_no_loop_running_and_the_log_still_open_is_dropped_with_one_line_on_standard_error( tmp_path, capsys ):
+    """
+    Verify a card handed over after the loop ended, the real log still open, raises nothing.
+
+    Ensures:
+        - `SessionLog.append` finds no running loop, and the poster drops the card
+        - exactly one line goes to standard error, naming the persona
+        - nothing is sent
+
+    Raises:
+        - AssertionError when the call raises, or the standard error holds other than one line
+    """
+    sent = []
+    async def refuse( *arguments, **keywords ):
+        """Ensures: the send is placed in `sent`; the answer is none."""
+        sent.append( arguments )
+        return NO_ANSWER
+
+    poster = CardPoster( LUPIN, OWNER, KEY, [], send=refuse )
+    log    = open_log( tmp_path )
+
+    async def serve():
+        """Ensures: the poster serves on the open log; the loop ends, the log stays open."""
+        await log.start()
+        poster.begin_serving( log.append, TIMEOUT )
+
+    asyncio.run( serve() )
+    assert not log.closed
+    capsys.readouterr()
+    poster.post_card( CARD, persona_id="a1b2c3d4", level=ALERT, word="killed" )
+    lines = capsys.readouterr().err.splitlines()
+    assert sent == [] and len( lines ) == 1 and "a1b2c3d4" in lines[ 0 ] and "no running event loop" in lines[ 0 ]
