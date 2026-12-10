@@ -10,7 +10,7 @@ setting and builds sign-in lapse records. Depends only on `configuration_tables`
 import re
 from dataclasses import dataclass
 
-from uhw_kernel.config.configuration_tables import ConfigurationError, get_required_value, normalize_model_name
+from uhw_kernel.config.configuration_tables import ConfigurationError, check_word, get_required_value, normalize_model_name
 
 METER_SECONDS            = "kernel engine meter seconds"
 METER_MAX_AGE_SECONDS    = "kernel engine meter max age seconds"
@@ -102,11 +102,7 @@ def parse_overage( pairs ):
     Raises:
         - ConfigurationError when the overage key is missing or not an allowed word
     """
-    value = get_required_value( pairs, OVERAGE )
-    word  = value.strip().lower()
-    if word not in OVERAGE_WORDS:
-        raise ConfigurationError( OVERAGE, f"not one of the following values [{', '.join( OVERAGE_WORDS )}]: {value!r}" )
-    return word
+    return check_word( OVERAGE, get_required_value( pairs, OVERAGE ), OVERAGE_WORDS )
 
 def load_pool_names( pairs ):
     """

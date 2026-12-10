@@ -9,6 +9,7 @@ import json
 import re
 import time
 import types
+import unittest.mock
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -2281,3 +2282,24 @@ def test_a_frame_passed_over_raises_its_kinds_count_by_one( tmp_path ):
         sockets.sockets = { PERSONA: ( harness.socket, None ) }
         assert sockets.count_sockets()[ "frame_kinds" ] == { "task": 2, "answer": 1 }
     run( go() )
+
+
+def test_the_wait_draws_from_the_reconnect_bounds_and_matches_the_old_schedule_for_attempts_one_to_twelve():
+    """
+    Verify the reconnect wait keeps the old schedule for attempts 1 to 12.
+
+    Ensures:
+        - at the bottom of the draw the delay is the lower bound, at the top the upper bound, each equal to the old formula's
+        - the old formula is `min( initial * factor ** min( attempt, 16 ), maximum )` with a downward jitter of half
+
+    Raises:
+        - AssertionError when a bound differs from the old schedule for any attempt from 1 to 12
+    """
+    listener = PersonaSocket( PERSONA, None, types.SimpleNamespace( url="http://lupin.test", read_credentials=None, gate=None, sleep=None, connect=None ) )
+    for attempt in range( 1, 13 ):
+        old_base = min( 1.0 * 2.0 ** min( attempt, 16 ), 10.0 )
+        listener._attempt = attempt
+        with unittest.mock.patch( "uhw_kernel.lupin_listener.random.uniform", lambda low, high: low ):
+            assert listener._get_next_delay() == old_base * 0.5
+        with unittest.mock.patch( "uhw_kernel.lupin_listener.random.uniform", lambda low, high: high ):
+            assert listener._get_next_delay() == old_base

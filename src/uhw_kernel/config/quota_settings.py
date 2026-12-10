@@ -5,7 +5,7 @@ All four keys are required: spawn floor, reserve, reserve mode, and reserve role
 """
 from dataclasses import dataclass
 
-from uhw_kernel.config.configuration_tables import ConfigurationError, get_required_value
+from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word, get_required_value
 
 SPAWN_FLOOR   = "kernel engine quota spawn floor"
 RESERVE       = "kernel engine quota reserve"
@@ -36,21 +36,12 @@ def parse_open_fraction( pairs, key ):
     Raises:
         - ConfigurationError naming the key when it is missing, not a number, or outside that range
     """
-    value = get_required_value( pairs, key )
-    try:
-        number = float( value )
-    except ValueError:
-        raise ConfigurationError( key, f"not a number: {value!r}" ) from None
-    if not 0 < number < 1:
-        raise ConfigurationError( key, f"outside the range above 0 and below 1: {value!r}" )
-    return number
+    return check_fraction( key, get_required_value( pairs, key ), False )
 
 def parse_reserve_mode( pairs ):
     """Raises: ConfigurationError when the key is missing or its word is not one of the three."""
-    word = get_required_value( pairs, RESERVE_MODE ).strip().lower()
-    if word not in RESERVE_MODES:
-        raise ConfigurationError( RESERVE_MODE, f"not one of the following values [{', '.join( RESERVE_MODES )}]: {word!r}" )
-    return word
+    value = get_required_value( pairs, RESERVE_MODE )
+    return check_word( RESERVE_MODE, value, RESERVE_MODES, shown=value.strip().lower() )
 
 def parse_reserved_roles( pairs, roles ):
     """
