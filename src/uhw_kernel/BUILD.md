@@ -2,6 +2,41 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-10 15:55 · Duplicate fold row c95ace00 (items 1, 3 to 5, 7 to 10) and bug 8edc08aa; merged at `c5a0ace` (no gate named)
+
+Two implementers folded the 9 December duplicate check's rulings (Tiffany's triage, `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/dupcheck-4a482f9c.md`); a third fixed the flaky `test_cli.py`. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/`. No behaviour change a caller can reach.
+
+| Item | Built | Commit (implementer) | Test | Review |
+|---|---|---|---|---|
+| 1 | `whoami` returns `control_api.build_actor` (moved from `api.py`, which imports it back: `api` imports `control_api`) | `c2c5857` (John) | green, 1972 (Sam) | pass (Tiffany) |
+| 3 | `log/mapper.get_level_of_worktree` delegates to `worktree.find_record_level`, now tolerant of a record with no `setup` | `c2c5857` | green | pass |
+| 4 | `AdoptedProcess.is_running` calls `is_process_alive`, moved to `persona_host` (`kernel_service` imports it back) | `c2c5857` | green | pass |
+| 5 | `PersonaHost.run_on_loop` keeps its shortcut, then calls `job_table.run_on_loop` | `2112d60` (Maya) | green, 1973 (Clayton) | pass (Rachel) |
+| 7 | one fraction checker, `configuration_tables.check_fraction`, for `_parse_fraction`, `parse_open_fraction`, `parse_ratio` | `2112d60` | green | pass |
+| 8 | one word checker, `configuration_tables.check_word`, for `parse_word`, `parse_reserve_mode`, `parse_overage` | `2112d60` | green | pass |
+| 9 | `manager_advice.build_held_advice` holds the one action check and suffix | `2112d60` | green | pass |
+| 10 | `lupin_listener._get_next_delay` draws from `socket_admission.get_reconnect_bounds` | `2112d60` | green | pass |
+| 6 | already built in row aba4bc2a (`file_reading.find_field_value`) | — | — | — |
+| 2, 11 | **stopped**: two specs gave different rules for a model name's key (below); ruled by Rick at row 331, now being built | — | — | — |
+| Gaps | the tester's three tests for six surviving mutants (fold 5 had none) | `b79072c` (Maya) | — | — |
+| Wiki | the control-api and service pages name the moved functions | `29a34a1` (John) | lint clean | — |
+| Bug 8edc08aa | `test_cli.py`'s server fixture waited for the socket file, not for `server.started` (bind before listen); the same in `test_control_api.py:208` | `e3b10c5`, `8b0e5be` (Tiberius) | 100 of 100 paired | re-loop for a docstring, then pass (Krishna) |
+
+**Behaviour differences, ruled unreachable by the reviewers.** `get_reconnect_bounds( 0 )` raises where the old delay returned (the attempt is raised before each call, `lupin_listener.py:173` and `:182`, checked by María on `2112d60`); `run_on_loop` awaits an awaitable result (its one caller, `persona_host.py:773`, passes a plain function, checked by María); `parse_word` now strips (its loader strips first, `kernel_settings.py:144`); `find_record_level` tolerates a record with no `setup` (no caller writes one).
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `c5a0ace` | 1979 passed, 41 `testvm` deselected |
+| `test_cli.py` paired, 50 pairs (Tiberius), 25 pairs (Krishna) | `e3b10c5`, `8b0e5be` | all green; before the fix 98 of 100 |
+
+**Renamed, old beside new.** `api.build_actor` → `control_api.build_actor`; `kernel_service.is_process_alive` → `persona_host.is_process_alive` (still importable from `kernel_service`); `configuration_tables._parse_fraction`'s core → `check_fraction`. New: `check_word`, `manager_advice.build_held_advice`. Removed: `lupin_listener.EXPONENT_LIMIT`.
+
+**Owed to planning.** Items 2 and 11: the turn-end policy spec (`2026.11.10-t15-turn-end-policy-spec.md:398`, `:491-496`) gave a hyphen for each colon and each equals sign, and the context exhaustion spec (`2026.11.09-t23-context-exhaustion-spec.md:1853`, `:2018`) one hyphen for a run; the kernel wrote table keys by the first and looked them up by the second. **Ruled by Rick, row 331 (planning `8e1c98c`): one hyphen for a run.**
+
+**Follow-on rows filed, held for Rick's approval.** `2c861552` (four more copies of the same checks, Rachel's review); `0f2f7699` (P4: `kernel_service.claim_socket` can delete a live kernel's socket when a second kernel starts in its bind-to-listen gap, Krishna's review).
+
+**Rows finished:** bug 8edc08aa. **Gates.** None.
+
 ## 2026-12-10 14:40 · Ten wiki-librarian rollup tickets: capability pages written; merged at `ef9263d` (no gate named)
 
 The wiki-librarian tick of 2026-12-10 filed ten rollup tickets (`launch`, `kernel_service`, `kernel_errors`, `kernel_clock`, `jobs`, `job_table`, `interrupt_exit`, `inbox`, `file_reading`, `cli`), on the order Rick gave for the first ten on 2026-12-09. Chloe wrote eleven new pages and refreshed six under `src/docs/wiki/capabilities/`, with their `INDEX.md` lines; no code changed. Ready file: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/ready-wiki-rollups.md`. `cli` was flagged again because `respin_persona` (row 316) was new; five pins were stale from row 316 and row aba4bc2a, and their text now says what changed.
