@@ -183,7 +183,7 @@ def parse_switch( setting, value ):
     Lupin's own reader treats any word other than `true` as false without raising an error. The kernel rejects all other values.
 
     Requires:
-        - `value` is a string.
+        - `value` is a string, already trimmed of surrounding white space when it arrives (its one caller passes it so).
         - `setting` has a `name` attribute.
 
     Ensures:
@@ -192,10 +192,7 @@ def parse_switch( setting, value ):
     Raises:
         - `ConfigurationError` when `value.lower()` is neither `"true"` nor `"false"`.
     """
-    word = value.lower()
-    if word not in ( "true", "false" ):
-        raise ConfigurationError( setting.name, f"not one of the following values [true, false]: {value!r}" )
-    return word == "true"
+    return check_word( setting.name, value, ( "true", "false" ) ) == "true"
 
 def parse_word( setting, value ):
     """
