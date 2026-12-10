@@ -9,11 +9,11 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.get_present_value@7804755e0b
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_whole@e4a6d554b7
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_ratio@dc8990020e
-  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_switch@1c4db70bfc
+  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_switch@40de2af7b5
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_word@e263481d1a
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_path@68366f8ec4
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_sentence@ecc2a68b24
-  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_kinds@e8a8548e25
+  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_kinds@3fdfda9b14
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_section@82278f459d
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.check_relations@4d12f546f2
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.read_kernel_settings@55b6fcb8e4
