@@ -2,6 +2,25 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-10 16:10 · Duplicate fold row c95ace00, items 2 and 11, by Rick's ruling of row 331; merged at `4ef59e3` (no gate named)
+
+The two items stopped in the entry below, built after Rick ruled row 331 (planning `8e1c98c`): a run of colons, equals signs and spaces becomes one hyphen.
+
+| Item | Built | Commit (John) | Test | Review |
+|---|---|---|---|---|
+| 2 | one `normalize_model_name`, `re.sub( r"[:=\s]+", "-", name.strip().lower() )`, in `config/configuration_tables.py`; the copies in `reported_model.py` and `context_window_lookup.py` removed. All seven places a key is written or looked up (context keys, the load check, the window lookup, `reported_model`, the price keys in `engine_account_settings.py`, lines 139 and 182) use it | `0e64e90` | green, 1981 (Tiffany) | pass (Krishna) |
+| 11 | `get_context_window` accepts a model of `None`; `find_context_window` removed, its callers repointed | `0e64e90` | green | pass |
+| Gaps | Sam's two tests (exit codes, `PermissionError`) and Tiffany's (a separator at a name's edge; the price keys) | `0e64e90`, `63dcfe6` | — | — |
+| Wiki | pages follow the one rule and the one lookup; seat B's five parse pins refreshed, `check_fraction` and `check_word` paged | `6aabea9`, `3834cd5` | lint clean (John) | — |
+
+**Keys.** No context or price key in lupin's `lupin-app.ini` has adjacent separators (María, grep of the file), so no real key moves; a hand-written key with adjacent separators would no longer match (Krishna).
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `4ef59e3` | 1984 passed, 41 `testvm` deselected |
+
+**Renamed.** Removed: `reported_model.normalize_model_name`, `context_window_lookup.normalize_model_name`, `context_window_lookup.find_context_window`. **Rows finished:** c95ace00. **Gates.** None.
+
 ## 2026-12-10 15:55 · Duplicate fold row c95ace00 (items 1, 3 to 5, 7 to 10) and bug 8edc08aa; merged at `c5a0ace` (no gate named)
 
 Two implementers folded the 9 December duplicate check's rulings (Tiffany's triage, `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/dupcheck-4a482f9c.md`); a third fixed the flaky `test_cli.py`. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/`. No behaviour change a caller can reach.
