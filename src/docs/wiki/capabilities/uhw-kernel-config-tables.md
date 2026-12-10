@@ -7,12 +7,12 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.EngineMemory@df83760288
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.MemorySettings@294b22e63e
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ContextPressure@3c6ddf5e24
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.normalize_model_name@93db307a9f
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.normalize_model_name@c665648658
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_key@0f4bbbd1a2
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_key@7edefac8e3
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_whole_number@8f372039e7
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_windows@2f3329a589
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_context_window@5125ea9091
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_context_window@143e19f617
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory@0b64b6d057
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_engine_memory@5d3be67e78
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_required_value@cc84448c38
@@ -28,7 +28,7 @@ These modules read the kernel's tables of per-model and per-engine limits, and t
 ## Tables
 - `ConfigurationError` is raised when a key under one of the two prefixes cannot be read. It carries the key and the reason.
 - `ContextWindow` holds the token limits of a model's context window, and `EngineMemory` the memory limits of an engine. `MemorySettings` holds the memory thresholds and respin window, and `ContextPressure` the six context pressure thresholds. All four are immutable.
-- `normalize_model_name`, `build_context_key` and `build_memory_key` build the configuration key for a model or engine. `parse_whole_number` and `get_required_value` read one value or raise.
-- `load_context_windows`, `load_memory`, `load_memory_settings` and `load_context_pressure` build the tables and records from pairs. `get_context_window` looks up the row for an engine and model, and `get_engine_memory` the row for an engine.
+- `normalize_model_name` turns each run of colons, equals signs or spaces into one hyphen. `build_context_key` and `build_memory_key` build the configuration key for a model or engine. `parse_whole_number` and `get_required_value` read one value or raise.
+- `load_context_windows`, `load_memory`, `load_memory_settings` and `load_context_pressure` build the tables and records from pairs. `get_context_window` looks up the row for an engine and model, and returns `None` for a model of `None`. `get_engine_memory` returns the row for an engine.
 - `build_context_lines` and `build_memory_lines` build aligned lines for a person to read.
 
