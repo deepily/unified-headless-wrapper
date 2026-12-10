@@ -9,7 +9,6 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.claim_socket@20b1668849
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage@78465bd439
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine@5971d6d518
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.is_process_alive@8faf5bd94d
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back@1ebc31dd14
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan@1a4565d33e
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service@2a0a67bb11
@@ -27,5 +26,5 @@ pins:
 ## Rows a killed kernel left
 - `apply_start_plan` reads the descriptor store, settles the rows in passage, then applies the reattach plan to the rows as settled.
 - `settle_rows_in_passage` settles each row left `provisioning`, `dismissing` or `respinning`. It returns one `registry.row_settled` payload per row.
-- `is_process_alive` says whether a process id exists. `kill_engine` sends SIGKILL to the engine's process group, or to the process alone.
+- `kill_engine` sends SIGKILL to the engine's process group, or to the process alone.
 - `end_scopes_not_taken_back` ends the memory scope of each settled row and each row marked `resume_pending`. It returns one `session.scope_ended` payload per scope ended.

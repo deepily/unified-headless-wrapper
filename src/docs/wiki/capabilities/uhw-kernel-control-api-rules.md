@@ -10,7 +10,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_interrupt@9ec89999f6
   - unified-headless-wrapper-builder:uhw_kernel.control_api.validate_patch@773eca0d90
   - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_send_disposition@9806d4329f
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.create_application@4985e86c86
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.create_application@6ed5619eb3
 ---
 # Control API: states, versions and route rules
 
