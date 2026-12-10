@@ -1488,3 +1488,151 @@ def test_a_refused_second_kernel_leaves_the_first_ones_live_socket_in_place():
     finally:
         server.close()
         kernel_service.release_socket_lock( first )
+
+
+def is_socket_lock_held( socket_path ):
+    """
+    Report whether some process holds the socket lock beside socket_path.
+
+    It probes with a descriptor of its own.
+
+    Requires:
+        - the lock file `<socket_path>.lock` exists
+
+    Ensures:
+        - returns True when a non-blocking exclusive flock on a fresh descriptor is refused, and False otherwise
+        - a lock this probe takes is released before it returns
+
+    Raises:
+        - nothing
+    """
+    import fcntl
+    descriptor = os.open( socket_path + kernel_service.LOCK_SUFFIX, os.O_RDWR )
+    try:
+        fcntl.flock( descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB )
+    except BlockingIOError:
+        return True
+    finally:
+        os.close( descriptor )
+    return False
+
+
+def test_the_socket_lock_is_released_when_the_process_holding_it_is_killed( tmp_path ):
+    """
+    Verify the system releases the socket lock of a kernel that dies without cleanup.
+
+    A child process takes the lock with `take_socket_lock` and is killed with SIGKILL, so no `release_socket_lock` runs.
+
+    Ensures:
+        - while the child lives, `prepare_service` on the same home raises ServiceRefused
+        - once the child is killed, a start succeeds, though the lock file is still on disk
+
+    Raises:
+        - AssertionError when the start is not refused while the child lives, or is refused after it died
+    """
+    import subprocess
+    import sys
+    store, _     = build_store()
+    directory    = Path( kernel_service.get_kernel_directory( str( tmp_path ) ) )
+    directory.mkdir( parents=True, exist_ok=True )
+    socket_path  = str( directory / kernel_service.SOCKET_NAME )
+    package_root = str( Path( kernel_service.__file__ ).parent.parent )
+    script       = ( "import sys, time; from uhw_kernel.kernel_service import take_socket_lock; "
+                     "take_socket_lock( sys.argv[ 1 ] ); print( 'held', flush=True ); time.sleep( 60 )" )
+    child        = subprocess.Popen( [ sys.executable, "-c", script, socket_path ], stdout=subprocess.PIPE, text=True,
+                                     env={ **os.environ, "PYTHONPATH": package_root } )
+    try:
+        assert child.stdout.readline().strip() == "held"
+        with pytest.raises( ServiceRefused, match="already serving" ): prepare_service( build_state(), str( tmp_path ), store=store )
+    finally:
+        child.kill()
+        child.wait( timeout=10 )
+        child.stdout.close()
+    assert os.path.exists( socket_path + kernel_service.LOCK_SUFFIX )
+    context = prepare_service( build_state(), str( tmp_path ), store=store )
+    assert is_socket_lock_held( socket_path )
+    kernel_service.release_socket_lock( context )
+    assert not is_socket_lock_held( socket_path )
+
+
+def test_a_lock_file_left_on_disk_with_no_holder_does_not_block_a_start( tmp_path ):
+    """
+    Verify a lock file nobody holds, as one a stopped kernel leaves, lets a start through.
+
+    Ensures:
+        - with `kernel.sock.lock` already on disk, and holding text, `prepare_service` succeeds and its context holds the lock
+        - the start does not truncate or remove the lock file
+
+    Raises:
+        - AssertionError when the start is refused, or the lock is not held, or the file is changed
+    """
+    store, _  = build_store()
+    directory = Path( kernel_service.get_kernel_directory( str( tmp_path ) ) )
+    directory.mkdir( parents=True, exist_ok=True )
+    lock_path = directory / ( kernel_service.SOCKET_NAME + kernel_service.LOCK_SUFFIX )
+    lock_path.write_text( "left by an earlier kernel" )
+    context   = prepare_service( build_state(), str( tmp_path ), store=store )
+    try:
+        assert context.lock_descriptor is not None and is_socket_lock_held( context.socket_path )
+        assert lock_path.read_text() == "left by an earlier kernel"
+    finally:
+        kernel_service.release_socket_lock( context )
+
+
+def test_a_kernel_that_loses_the_claim_leaves_the_winners_socket_and_lock_in_place_on_its_way_out():
+    """
+    Verify a refused kernel removes nothing of the winner's, on its way out included.
+
+    The winner holds the lock with its socket bound and listening. The loser runs `build_entry_points`' `prepare`, the path `main` takes.
+    It is refused, and `main` then returns 78 without further cleanup. So the state after the refusal is the state on its way out.
+
+    Ensures:
+        - the loser's `prepare` raises ServiceRefused, and holds no context
+        - the winner's socket file and lock file are still on disk, and the lock is still held, by the winner's descriptor
+        - the winner's socket still accepts a connection
+
+    Raises:
+        - AssertionError when any of the winner's socket, lock file or lock is gone after the refusal
+    """
+    home      = build_socket_directory()                                 # the socket path under it must stay short
+    store, _  = build_store()
+    winner    = prepare_service( build_state(), home, store=store )
+    lock_path = winner.socket_path + kernel_service.LOCK_SUFFIX
+    server    = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM )
+    try:
+        server.bind( winner.socket_path )
+        server.listen()
+        prepare, _ = kernel_service.build_entry_points( home )
+        with pytest.raises( ServiceRefused, match="already serving" ): prepare( build_state(), home )
+        assert os.path.exists( winner.socket_path ) and os.path.exists( lock_path )
+        assert is_socket_lock_held( winner.socket_path )
+        with socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ) as client: client.connect( winner.socket_path )
+    finally:
+        server.close()
+        kernel_service.release_socket_lock( winner )
+    assert not is_socket_lock_held( winner.socket_path )
+
+
+def test_the_socket_lock_descriptor_is_not_inherited_by_child_processes( tmp_path ):
+    """
+    Verify the lock's descriptor is close-on-exec.
+
+    A persona process the kernel spawns then cannot keep the lock after the kernel dies.
+
+    Ensures:
+        - the context's lock descriptor is not inheritable
+        - a child started with `close_fds=False` cannot see the descriptor
+
+    Raises:
+        - AssertionError when the descriptor is inheritable or open in the child
+    """
+    import subprocess
+    import sys
+    store, _ = build_store()
+    context  = prepare_service( build_state(), str( tmp_path ), store=store )
+    try:
+        assert not os.get_inheritable( context.lock_descriptor )
+        script = f"import os, sys; sys.exit( 1 if os.path.exists( '/proc/self/fd/{context.lock_descriptor}' ) else 0 )"
+        assert subprocess.run( [ sys.executable, "-c", script ], close_fds=False, timeout=30 ).returncode == 0
+    finally:
+        kernel_service.release_socket_lock( context )
