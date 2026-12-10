@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**30 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-10, midday, after rows 312 and 324: **the plan for the tool gate holds every ruling made on it, and one thing stands before its submission: Rick's confirmation of eleven values the recording set without a click (row 323, its narrative written and unread).
+**29 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-10, afternoon, second session, after rows 323 and 325: **the plan for the tool gate is ready for Rick to submit to the cascaded review; nothing stands before its submission.** **Row 323 is ruled, eleven decisions:** Rick accepted ten as recommended in one sentence on reading the narrative and had the tenth, the start's refusal of a production host set to allow, reworded; told by the report that the seventh had not been put separately, he changed it too, so that `from_subagent` is on every record of a call, true or false. The refusal reads : "A production host may not let tools run while the kernel cannot be reached, and this host is set to do so. Set `kernel gate unreachable decision = deny`, or correct `kernel host class` if this is not a production host." Every "set while recording" mark is out of the plan; the Phase 1, kernel lifecycle and turn-end policy specs are amended, and two reference modules are inlined again (`caller_word.py`, 9 tests; `gate_reply.py`, among the 70).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -212,7 +212,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (5 of 14 left)**
+**Before Kernel-6, sixth to be built (4 of 14 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
@@ -225,7 +225,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**
 - [ ] **Row 322** · a session, then Rick · say in which stage the voice tool server is started for kernel personas, in Phase 2 (its tool list is read and the seven entries are written, 2026-12-09)
 - [x] **Row 312** · Rick, then a session · read the narrative on saying plainly that a caller's word is taken on a host that cannot make scopes, and rule its six decisions; the design then goes into the plan (Rick, 2026-12-09)
-- [ ] **Row 323** · Rick, in a session · read the narrative and confirm or change the eleven values the recording set without a click (the setting's name for an unreachable kernel first); the plan for the tool gate is then submitted
+- [x] **Row 323** · Rick, in a session · read the narrative and confirm or change the eleven values the recording set without a click (the setting's name for an unreachable kernel first); the plan for the tool gate is then submitted
 - [x] **Row 324** · a session · write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs
 - [ ] **Row 320** · Rick or the development server · the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy
 

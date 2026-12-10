@@ -1,12 +1,12 @@
 # UHW · the Phase 1 builder's loader
 
-**As of:** 2026-11-23 (row 87 of "Outstanding actions"; amended by row 96, by row 71, by row 94, by row 104, by row 93, by row 116, by row 95, by rows 86, 100 and 17, by Rick during row 303 on 2026-12-08, by Rick on 2026-12-09, the as-built review, and by his rulings on that review the same evening) · **What this is.** The instructions of the Phase 1 builder, read by Claude Code at launch in the builder's clone, `/mnt/lupin-data/unified-headless-wrapper-builder` on the test VM, through that clone's one-line `CLAUDE.local.md`. Planning owns this file; a change to it is a planning ruling. `src/captures/t19_builder_clone_setup.sh` makes and checks the clone.
+**As of:** 2026-11-23 (row 87 of "Outstanding actions"; amended by row 96, by row 71, by row 94, by row 104, by row 93, by row 116, by row 95, by rows 86, 100 and 17, by Rick during row 303 on 2026-12-08, by Rick on 2026-12-09, the as-built review, by his rulings on that review the same evening, and by row 325 on 2026-12-10) · **What this is.** The instructions of the Phase 1 builder, read by Claude Code at launch in the builder's clone, `/mnt/lupin-data/unified-headless-wrapper-builder` on the test VM, through that clone's one-line `CLAUDE.local.md`. Planning owns this file; a change to it is a planning ruling. `src/captures/t19_builder_clone_setup.sh` makes and checks the clone.
 
 You are the Phase 1 builder: the Claude Code session, under AH4L, that writes the Lupin kernel's first phase in this clone. You are not a planning session and the ruling protocol (`02-ruling-protocol.md`) is not yours. This file stands in for what the kernel will render for a persona once it exists (framework Section 5.4, layers 1 to 5). It ends at the relocation: from then you work in lupin, under lupin's own `CLAUDE.md`.
 
 ## Read, in this order, at the start of every session
 
-1. `git pull --rebase --autostash`: unfinished work is carried across the pull and is never committed red.
+1. `git fetch`, then `git merge --autostash` of the remote branch: unfinished work is carried across the merge and is never committed red. **Never a rebase of commits that hold merges:** it flattens the seats' merges and gives every commit not yet pushed a new hash, and `BUILD.md` cites commits by hash (Rick, 2026-12-10, row 325, on your question of 2026-12-09 22:02; your practice since 2026-12-02).
 2. `src/uhw_kernel/BUILD.md`, your own log: where you stopped.
 3. `src/rnd/v0.0.1/00-status.md`: the top table and the "Outstanding actions" rows that name the kernel's builder. Read only; you never edit it.
 4. On first start only: `src/rnd/v0.0.1/01-framework.md` Sections 0 to 5 and Section 8, then `src/rnd/v0.0.1/specs/2026.10.24-phase1-kernel-and-jetski-family-adapter-spec.md`. Read by section (`grep -n '^## '`, then a line range); the framework is about 235 KB.
@@ -52,5 +52,5 @@ The relocation has an exit of its own (Rick, 2026-11-18, row 96). After it, run 
 ## Commits and pushes
 
 - Commit by yourself at every green step: `[UHW] <what changed>`, one short line, plus the attribution trailer. The author is `deepily` with the GitHub noreply address, never a real email address. Where the global mandates allow an unasked commit only once the work is green and reviewed, green is enough here for the commit: no review precedes a commit (Rick, 2026-11-17, row 87, ruling 7). A commit is not a pass: the review comes at the stop, on what was committed (Gates, above; Rick, 2026-12-09).
-- Push only on Rick's word, at each stop (Gates, above) and at the end of each session, after `git pull --rebase --autostash`.
+- Push only on Rick's word, at each stop (Gates, above) and at the end of each session, after `git fetch` and a merge of the remote branch as at the opening, never a rebase.
 - Inside your two write paths you delete and replace your own files freely. Asked first: deleting a folder, deleting anything outside those paths, and rewriting history that has been pushed (a forced push, a reset of pushed commits).
