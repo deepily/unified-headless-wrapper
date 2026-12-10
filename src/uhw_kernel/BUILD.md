@@ -2,6 +2,12 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 22:04 · The stop after phase 4 passed, on Rick's word (Kernel gates of phases 1 to 4 stand)
+
+Rick answered yes at 22:04 to "Row 316 is done and pushed. Does the stop after phase four pass?" (a voice card, his own click). The four conditions of ruling 18 are met: the repairs of rulings 1 and 7 (`9f36708`), the dropped-frame test run on the test VM (row 316's entry), the fifty runs of ruling 17, and R13 and R42 of phase 1 reviewed. The as-built records of phases 1 to 4 and their rechecks are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`.
+
+**Next.** Phase 5 waits for planning's corrected plan for the tool gate. The two duplicate-check rows (`aba4bc2a`, `c95ace00`) become workable now; they start tomorrow, not before tonight's last call.
+
 ## 2026-12-09 22:02 · Row 316: what Rick ruled on the as-built review of phases 1 to 4, built, tested and re-reviewed; merged at `c1e49fa` (no gate named)
 
 Planning's row 316 (`b96be70`), the eighteen rulings of 2026-12-09 (the Phase 1 spec's amendment of that date, from line 4198). Two implementers, one tester per commit, one reviewer who wrote none of it. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`.
