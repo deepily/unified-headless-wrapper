@@ -166,6 +166,7 @@ LEVELS = {
     "watch.held_turn"         : ALERT,
     "session.resume_mismatch" : ALERT,
     "respin.without_memento"  : ALERT,
+    "turn.cut"                : ALERT,
     "ask.escalated"           : ALERT,
     "ask.expired"             : ALERT,
     "session.launch_refused"  : ALERT,

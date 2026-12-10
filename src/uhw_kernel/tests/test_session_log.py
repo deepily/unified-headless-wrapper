@@ -1185,6 +1185,144 @@ def test_read_last_sequence_with_the_default_window_on_a_file_larger_than_it( tm
     assert session_log.read_last_sequence( [ segment ] ) == 2000
 
 
+def record_tail_reads( monkeypatch ):
+    """
+    Make `read_last_sequence` report the size of each read it makes.
+
+    Requires:
+        - `monkeypatch` is the pytest fixture.
+
+    Ensures:
+        - returns a list that gains the byte count of every `read` the function makes on a segment, in order.
+
+    Raises:
+        - nothing
+    """
+    sizes = []
+
+    class RecordingFile:
+        """Ensures: wraps a binary file and notes the size asked of each `read`."""
+        def __init__( self, path, mode ):
+            """Ensures: opens `path` with `mode`."""
+            self.file = open( path, mode )
+
+        def __enter__( self ):
+            """Ensures: returns this wrapper."""
+            return self
+
+        def __exit__( self, *error ):
+            """Ensures: closes the file."""
+            self.file.close()
+
+        def seek( self, offset, whence=0 ):
+            """Ensures: returns the file's own answer."""
+            return self.file.seek( offset, whence )
+
+        def read( self, count ):
+            """Ensures: notes `count`, then returns what the file reads."""
+            sizes.append( count )
+            return self.file.read( count )
+
+    monkeypatch.setattr( session_log, "open", RecordingFile, raising=False )
+    return sizes
+
+
+def write_window_probe( path ):
+    """
+    Write the 234-byte segment the window-reading tests share.
+
+    Requires:
+        - `path` is a writable file path.
+
+    Ensures:
+        - holds ten valid lines (sequence 1 to 10), then three lines that are not JSON, each 18 bytes with its newline.
+
+    Raises:
+        - nothing
+    """
+    path.write_bytes( b"".join( b'{"sequence": %3d}\n' % number for number in range( 1, 11 ) ) + ( b"x" * 17 + b"\n" ) * 3 )
+
+
+def test_the_first_window_that_starts_inside_a_line_reads_exactly_that_window_and_keeps_the_next_line( tmp_path, monkeypatch ):
+    """
+    Verify the window is not widened and the line after the cut head is kept.
+
+    Requires:
+        - `tmp_path` and `monkeypatch` are pytest fixtures.
+
+    Ensures:
+        - a window of 84 bytes starts inside line 9; the one read of 84 bytes holds line 10, which is returned.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    write_window_probe( segment )
+    sizes = record_tail_reads( monkeypatch )
+    monkeypatch.setattr( session_log, "TAIL_WINDOW_BYTES", 84 )
+    assert session_log.read_last_sequence( [ segment ] ) == 10
+    assert sizes == [ 84 ]
+
+
+def test_a_window_that_finds_nothing_doubles_each_time( tmp_path, monkeypatch ):
+    """
+    Verify the window doubles until it holds a valid line.
+
+    Requires:
+        - `tmp_path` and `monkeypatch` are pytest fixtures.
+
+    Ensures:
+        - from a window of 1 byte the reads are 1, 2, 4, 8, 16, 32, 64 and 128 bytes, and line 10 is returned.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    write_window_probe( segment )
+    sizes = record_tail_reads( monkeypatch )
+    monkeypatch.setattr( session_log, "TAIL_WINDOW_BYTES", 1 )
+    assert session_log.read_last_sequence( [ segment ] ) == 10
+    assert sizes == [ 1, 2, 4, 8, 16, 32, 64, 128 ]
+
+
+def test_the_cut_head_of_a_window_is_never_read_even_when_it_parses( tmp_path, monkeypatch ):
+    """
+    Verify the first line of a window that starts mid-file is dropped, even if it parses.
+
+    Requires:
+        - `tmp_path` and `monkeypatch` are pytest fixtures.
+
+    Ensures:
+        - a damaged line `garbage{"sequence": 999}` is never read as 999, whatever the window size, so line 2 is returned.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    segment.write_bytes( b'{"sequence": 1}\n{"sequence": 2}\n' + b'garbage{"sequence": 999}\n' )
+    for window in range( 1, segment.stat().st_size + 2 ):
+        monkeypatch.setattr( session_log, "TAIL_WINDOW_BYTES", window )
+        assert session_log.read_last_sequence( [ segment ] ) == 2, window
+
+
+def test_a_last_line_that_parses_but_has_no_newline_is_never_read( tmp_path ):
+    """
+    Verify a final line with no newline is left out even when it is complete JSON.
+
+    Requires:
+        - `tmp_path` is a pytest fixture.
+
+    Ensures:
+        - after lines 1 and 2, a last line `{"sequence": 3}` with no newline gives 2.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    segment.write_bytes( b'{"sequence": 1}\n{"sequence": 2}\n{"sequence": 3}' )
+    assert session_log.read_last_sequence( [ segment ] ) == 2
+
+
 def test_the_newest_first_reader_skips_a_last_line_cut_inside_a_two_byte_character_and_a_complete_line_that_will_not_decode( tmp_path ):
     """
     Verify the newest-first reader skips a cut multi-byte last line and an undecodable line.

@@ -51,7 +51,7 @@ CATALOGUE = frozenset( {
     "turn_end.release", "turn_end.looked_in", "turn_end.stalled", "turn_end.idle_card",
     # added by the integration review (B1): kinds the built modules write that Section 4 and its amendments name elsewhere
     "fleet.admitted", "fleet.refused", "engine.quota_exhausted", "engine.pool_reopened", "engine.login", "engine.overage",
-    "session.turn_deferred", "session.hibernated", "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked",
+    "turn.cut", "session.turn_deferred", "session.hibernated", "watch.idle_advised", "inbox.suppressed", "inbox.broadcast_acked",
     "gate.grant", "gate.grant_refused", "persona.setting", "provision.worktree",
     "api.refused", "api.version_refused", "upgrade.pending", "fleet.reassigned",      # the control API contract, Sections 12 and 15
     "socket.connected", "socket.dropped", "socket.sign_in_refused", "socket.caught_up", "socket.catch_up_failed",   # row 212, ruling 2
