@@ -5,7 +5,8 @@ Verifies normalization, placeholder handling, and event recording for each launc
 """
 import unittest
 
-from uhw_kernel.context_window_lookup import ContextWindow, build_table, find_context_window, should_narrate_unknown_window
+from uhw_kernel.config.configuration_tables import get_context_window
+from uhw_kernel.context_window_lookup import ContextWindow, build_table, should_narrate_unknown_window
 from uhw_kernel.reported_model import LEVELS, MODEL_CHANGED, MODEL_REPORTED, REPORT_SOURCES, SOURCES, begin_launch, is_placeholder_name, is_report, read_report
 
 
@@ -147,7 +148,7 @@ class ReportedModelTest( unittest.TestCase ):
         reading, records = read_reports( [ "claude-fable-5-1", "claude-fable-5-1", "claude-fable-5-2", "claude-fable-5-2" ] )
         self.assertEqual( reading.model, "claude-fable-5-1" )
         self.assertEqual( records, [ ( MODEL_CHANGED, { "from": "claude-fable-5-1", "to": "claude-fable-5-2" } ) ] )
-        self.assertEqual( find_context_window( self.table, "claude", reading.model ), ContextWindow( 1000000, 987000 ) )
+        self.assertEqual( get_context_window( self.table, "claude", reading.model ), ContextWindow( 1000000, 987000 ) )
 
     def test_an_unlisted_later_name_narrates_nothing( self ):
         """
@@ -177,7 +178,7 @@ class ReportedModelTest( unittest.TestCase ):
         """
         reading, records = read_reports( [ "auto", "fable-5.1-high" ] )
         self.assertEqual( reading.model, "auto" )
-        self.assertIsNone( find_context_window( self.table, "agy", reading.model ) )
+        self.assertIsNone( get_context_window( self.table, "agy", reading.model ) )
         self.assertEqual( records, [ ( MODEL_CHANGED, { "from": "auto", "to": "fable-5.1-high" } ) ] )
 
     def test_each_other_name_is_recorded_once_and_a_return_to_the_first_is_not( self ):
@@ -319,7 +320,7 @@ class ReportedModelTest( unittest.TestCase ):
         reading, records = read_launch( "agy", frames )
         self.assertEqual( reading.model, "fable-5.1-high" )
         self.assertEqual( records, [ ( MODEL_REPORTED, { "model": "fable-5.1-high" } ) ] )
-        self.assertEqual( find_context_window( self.table, "agy", reading.model ), ContextWindow( 1000000, 256000 ) )
+        self.assertEqual( get_context_window( self.table, "agy", reading.model ), ContextWindow( 1000000, 256000 ) )
 
     def test_the_opening_frame_passed_as_a_report_is_the_mistake_ruled_out( self ):
         """

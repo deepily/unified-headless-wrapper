@@ -5,10 +5,11 @@ A session holds the first model name an engine reports after launch. Later repor
 
 Sessions track two model names: requested and reported. The requested name comes from the manifest's `model:` line, stored as `model_requested` on `session.spawned` and in every `model` field. The reported name comes from the engine, recorded once per launch as `session.model_reported` and stored as `reported_model` on the registry row. An opening frame echoes the requested name and is never a report.
 
-The `is_report` function checks both `REPORT_SOURCES` and `SOURCES`, raising `ValueError` for unknown engines or sources. This module is dependency-free.
+The `is_report` function checks both `REPORT_SOURCES` and `SOURCES`, raising `ValueError` for unknown engines or sources. Names are normalized by `config.configuration_tables.normalize_model_name`.
 """
 import collections
-import re
+
+from uhw_kernel.config.configuration_tables import normalize_model_name
 
 MODEL_REPORTED = "session.model_reported"
 MODEL_CHANGED  = "session.model_changed"
@@ -21,23 +22,6 @@ REPORT_SOURCES = { "agy": "hook_payload", "jetski": "hook_payload", "claude": "r
 
 ModelReading = collections.namedtuple( "ModelReading", "model other_names" )
 ModelReading.__doc__ = "model: the name held, None from the launch until the first report. other_names: later names already recorded."
-
-
-def normalize_model_name( name ):
-    """
-    Return a lowercase model name with separators replaced by hyphens.
-
-    Requires:
-        - `name` is a string.
-
-    Ensures:
-        - Result is stripped of leading and trailing whitespace and lowercased.
-        - Each run of colons, equals signs, or whitespace becomes a single hyphen.
-
-    Raises:
-        - nothing
-    """
-    return re.sub( r"[:=\s]+", "-", name.strip().lower() )
 
 
 def is_placeholder_name( name ):

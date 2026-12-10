@@ -222,6 +222,7 @@ class TheModelNameIsNormalized( unittest.TestCase ):
         self.assertEqual( normalize_model_name( " a=b  c " ), "a-b-c" )
         self.assertEqual( normalize_model_name( "claude-fable-5-1[1m]" ), "claude-fable-5-1[1m]" )
         self.assertEqual( normalize_model_name( "vendor/model.2" ), "vendor/model.2" )
+        self.assertEqual( normalize_model_name( "a: b=c" ), "a-b-c" )
 
     def test_a_name_with_a_colon_and_capitals_finds_its_row( self ):
         """

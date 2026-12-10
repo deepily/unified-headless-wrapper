@@ -12,7 +12,8 @@ import uuid
 from dataclasses import dataclass
 
 from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
-from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
+from uhw_kernel.config.configuration_tables import get_context_window
+from uhw_kernel.context_window_lookup import should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
@@ -1129,7 +1130,7 @@ class Session:
             - nothing
         """
         settings = self.settings.pressure
-        row      = find_context_window( settings.context_windows, self.identity.engine, self.reading.model )
+        row      = get_context_window( settings.context_windows, self.identity.engine, self.reading.model )
         if row is None:
             await self.write_row( { "pressure": { "ratio": None, "status": "unknown", "measured_at": self.collaborators.clock.time() } } )
             return
