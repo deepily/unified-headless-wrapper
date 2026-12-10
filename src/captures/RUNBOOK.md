@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Rows 179 and 257: what the credential rules read; the review's reuse lookup (2026-12-10). Nothing owed to run by Rick; two notes, sent by planning
+
+The census the narrative rests on, zero tokens, already run on the test VM (it counts paths and opens no file):
+
+```bash
+python3 src/captures/t32_gate_credential_patterns_on_host.py --out src/captures/out/t32-gate-credential-patterns-$(hostname)-$(date +%Y%m%d).txt
+```
+
+The ticket's seed, sent over the bridge on 2026-12-10 before the push (row 329):
+
+```text
+The planner to María, 2026-12-10, a ticket for you to file, on Rick's word; he expects you may ask him to confirm, and that is fine. Please file a ticket addressed to María on the development server, who keeps planning-is-prompting's workflows, asking for an amendment to the cascaded plan review. What it asks: make explicit, for every cascaded review, that the review's author writes one REUSE-OUTCOME line for each new thing a plan proposes, in the first round, with the reuse tools' receipt, and that the line is written anyway from a plain search, marked as such, where a tool does not answer. Why: the duty is already stated in workflow/plan-review-cascaded-personas.md (about lines 220 to 237), yet by your account of today the reviews of the second and third stages of the kernel's plan wrote no such line, only a reuse paragraph from a plain search. Rick's words: a strategic look at this practice requires that we build this into the workflow, so that every cascade review gets this. Meanwhile each plan from this repository says so at its head. Tracked here as row 329 of Outstanding actions. Please answer with the ticket's identifier: notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+The note of the rulings, sent after the push with the commit named in place of `<commit>`:
+
+```text
+The planner to María, 2026-12-10: Rick has ruled what the gate's three credential rules read (row 179) and how the review handles reuse (row 257); the record is at <commit>. The plan for the tool gate, plans/2026.12.08-plan-stage-4-kernel-6.md, has a new paragraph at its head for the review's author and a rewritten requirement N6: credential_read, credential_print and direct_call are built with this stage, copied function for function from credential_rules.py in the credential exposure spec's amendment of 2026-12-10 (21 tests). No setting is added. The plan is Rick's to submit to the cascaded review; build from the reviewed plan, nothing before. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Rows 323 and 325: the eleven values ruled, the builder's three questions answered (2026-12-10). Nothing owed to run by Rick; one note, not yet delivered (row 328)
 
 Sent by planning over the bridge once the builder's persona holds a live seat, with the commit named in place of `<commit>` (ruling protocol, Section 13). The send of 2026-12-10 at 13:35 was refused: no live seat held her name.
