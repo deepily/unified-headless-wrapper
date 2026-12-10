@@ -357,7 +357,7 @@ class TheReconnectWaits( unittest.TestCase ):
         """
         Verify reconnect bounds match BaseWebSocketListener._get_next_delay() extremes.
 
-        Patches random.uniform to return 0.5 and 1.0 across attempts 1, 2, 3, 4, 5, and 50.
+        Patches random.uniform to return its lower and upper bound across attempts 1, 2, 3, 4, 5, and 50.
 
         Ensures:
             - get_reconnect_bounds(attempt) matches the listener's delay extremes for each tested attempt.
@@ -369,8 +369,8 @@ class TheReconnectWaits( unittest.TestCase ):
         for attempt in ( 1, 2, 3, 4, 5, 50 ):
             listener._attempt = attempt
             waits = []
-            for fraction in ( 0.5, 1.0 ):
-                with mock.patch.object( lupin_listener.random, "uniform", lambda low, high, fraction=fraction: fraction ):
+            for pick in ( min, max ):
+                with mock.patch.object( lupin_listener.random, "uniform", lambda low, high, pick=pick: pick( low, high ) ):
                     waits.append( listener._get_next_delay() )
             self.assertEqual( tuple( waits ), get_reconnect_bounds( attempt ) )
 

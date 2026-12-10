@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from uhw_kernel.config.configuration_tables import ConfigurationError
+from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word
 from uhw_kernel.socket_sign_in import SECTION_FORM, SETTING as SIGN_IN_SECTION
 
 HOST_CLASS            = "kernel host class"
@@ -174,13 +174,7 @@ def parse_ratio( setting, value ):
     Raises:
         - ConfigurationError naming the setting
     """
-    try:
-        number = float( value )
-    except ValueError:
-        raise ConfigurationError( setting.name, f"not a number: {value!r}" ) from None
-    if not ( 0 < number <= 1 if setting.closed else 0 < number < 1 ):
-        raise ConfigurationError( setting.name, f"outside the range above 0 and {'at most' if setting.closed else 'below'} 1: {value!r}" )
-    return number
+    return check_fraction( setting.name, value, setting.closed )
 
 def parse_switch( setting, value ):
     """
@@ -211,10 +205,7 @@ def parse_word( setting, value ):
     Raises:
         - ConfigurationError naming the setting
     """
-    word = value.lower()
-    if word not in setting.words:
-        raise ConfigurationError( setting.name, f"not one of the following values [{', '.join( setting.words )}]: {value!r}" )
-    return word
+    return check_word( setting.name, value, setting.words )
 
 def parse_path( setting, value ):
     """

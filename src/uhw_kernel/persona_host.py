@@ -36,6 +36,7 @@ from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
+from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
@@ -824,11 +825,7 @@ class PersonaHost:
             - whatever `function` raises
         """
         if self.loop is None or get_loop_if_running() is not None: return function()
-
-        async def call():
-            """Ensures: `function`'s result, run on the loop."""
-            return function()
-        return asyncio.run_coroutine_threadsafe( call(), self.loop ).result()
+        return run_on_loop( self.loop, function )
 
     async def record_process( self, persona_id, session ):
         """

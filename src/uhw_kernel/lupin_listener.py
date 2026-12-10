@@ -11,11 +11,8 @@ from urllib.parse import quote
 
 import websockets
 
-from uhw_kernel.lupin_listener_figures import ( RECONNECT_BACKOFF_FACTOR, RECONNECT_INITIAL_DELAY, RECONNECT_JITTER_FRACTION,
-                                                RECONNECT_MAX_DELAY )
+from uhw_kernel.socket_admission import get_reconnect_bounds
 from uhw_kernel.socket_sign_in import ACCEPTED, classify_sign_in_answer
-
-EXPONENT_LIMIT = 16        # 2.0 ** 16 is far past RECONNECT_MAX_DELAY / RECONNECT_INITIAL_DELAY: the cap is reached long before
 
 
 def build_socket_address( url, session_id ):
@@ -138,8 +135,7 @@ class BaseWebSocketListener:
             - never exceeds RECONNECT_MAX_DELAY, jitter included
             - grows exponentially until it reaches the cap, and stays there for any number of attempts
         """
-        base = min( RECONNECT_INITIAL_DELAY * ( RECONNECT_BACKOFF_FACTOR ** min( self._attempt, EXPONENT_LIMIT ) ), RECONNECT_MAX_DELAY )
-        return base * random.uniform( 1.0 - RECONNECT_JITTER_FRACTION, 1.0 )
+        return random.uniform( *get_reconnect_bounds( self._attempt ) )
 
     def _log( self, message ):
         """

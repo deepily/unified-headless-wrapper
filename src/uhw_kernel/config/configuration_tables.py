@@ -264,16 +264,42 @@ def get_required_value( pairs, key ):
         raise ConfigurationError( key, "missing: the key is required" )
     return pairs[ key ]
 
-def _parse_fraction( pairs, key, closed ):
-    """Ensures: a number above 0 and at most 1 (closed) or below 1 (not closed)."""
-    value = get_required_value( pairs, key )
+def check_fraction( name, value, closed ):
+    """
+    Check that a setting's text is a number in (0, 1] when closed, or (0, 1) when not.
+
+    Ensures:
+        - returns the number
+
+    Raises:
+        - ConfigurationError naming `name` when the text is not a number or lies outside the range
+    """
     try:
         number = float( value )
     except ValueError:
-        raise ConfigurationError( key, f"not a number: {value!r}" ) from None
+        raise ConfigurationError( name, f"not a number: {value!r}" ) from None
     if not ( 0 < number <= 1 if closed else 0 < number < 1 ):
-        raise ConfigurationError( key, f"outside the range above 0 and {'at most' if closed else 'below'} 1: {value!r}" )
+        raise ConfigurationError( name, f"outside the range above 0 and {'at most' if closed else 'below'} 1: {value!r}" )
     return number
+
+def check_word( name, value, words, shown=None ):
+    """
+    Check that a setting's text, stripped and lowercased, is one of the allowed words.
+
+    Ensures:
+        - returns the stripped, lowercased word
+
+    Raises:
+        - ConfigurationError naming `name` when the word is not allowed; the error shows `shown` when given, else `value`
+    """
+    word = value.strip().lower()
+    if word not in words:
+        raise ConfigurationError( name, f"not one of the following values [{', '.join( words )}]: {( value if shown is None else shown )!r}" )
+    return word
+
+def _parse_fraction( pairs, key, closed ):
+    """Ensures: a number above 0 and at most 1 (closed) or below 1 (not closed)."""
+    return check_fraction( key, get_required_value( pairs, key ), closed )
 
 def _check_notice_below_respin( pairs, notice_key, respin_key ):
     """

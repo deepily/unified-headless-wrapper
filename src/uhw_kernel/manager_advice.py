@@ -93,6 +93,25 @@ def build_unmerged_advice( name, commits, branch ):
     return Advice( ALERT, UNMERGED, f"{name} was dismissed with {build_count( commits, 'commit' )} its working line lacks, on {branch}. The branch is kept. "
                                     "Reassign it: someone must merge it or finish its work." )
 
+def build_held_advice( what, action ):
+    """
+    Build the alert advice shared by a held call and a quiet turn.
+
+    Requires:
+        - `what` is the sentence saying what is held.
+        - `action` is the manifest's `watch.held_turn_action` (`advise` or `interrupt`).
+
+    Ensures:
+        - Returns an `Advice` alert holding `what` and whether the turn was interrupted.
+
+    Raises:
+        - ValueError when `action` is neither `advise` nor `interrupt`.
+    """
+    if action not in ( ADVISE, INTERRUPT ):
+        raise ValueError( f"watch.held_turn_action is advise or interrupt, not {action!r}" )
+    after = " It has been interrupted." if action == INTERRUPT else " It is not interrupted: its settings say advise only."
+    return Advice( ALERT, HELD, what + after )
+
 def build_held_call_advice( name, tool, age_seconds, action ):
     """
     Build alert advice for a tool call held past its threshold.
@@ -106,11 +125,7 @@ def build_held_call_advice( name, tool, age_seconds, action ):
     Raises:
         - ValueError when `action` is neither `advise` nor `interrupt`.
     """
-    if action not in ( ADVISE, INTERRUPT ):
-        raise ValueError( f"watch.held_turn_action is advise or interrupt, not {action!r}" )
-    what = f"{name}'s call to {tool} has been open for {build_count( int( age_seconds ), 'second' )} with nothing from the engine."
-    after = " It has been interrupted." if action == INTERRUPT else " It is not interrupted: its settings say advise only."
-    return Advice( ALERT, HELD, what + after )
+    return build_held_advice( f"{name}'s call to {tool} has been open for {build_count( int( age_seconds ), 'second' )} with nothing from the engine.", action )
 
 def build_quiet_turn_advice( name, age_seconds, action ):
     """
@@ -127,11 +142,7 @@ def build_quiet_turn_advice( name, age_seconds, action ):
     Raises:
         - `ValueError` when `action` is neither `advise` nor `interrupt`.
     """
-    if action not in ( ADVISE, INTERRUPT ):
-        raise ValueError( f"watch.held_turn_action is advise or interrupt, not {action!r}" )
-    what = f"{name}'s turn has had nothing from the engine for {build_count( int( age_seconds ), 'second' )}."
-    after = " It has been interrupted." if action == INTERRUPT else " It is not interrupted: its settings say advise only."
-    return Advice( ALERT, HELD, what + after )
+    return build_held_advice( f"{name}'s turn has had nothing from the engine for {build_count( int( age_seconds ), 'second' )}.", action )
 
 def build_refused_launch_cause( engine_sentence ):
     """
