@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Rows 323 and 325: the eleven values ruled, the builder's three questions answered (2026-12-10). Nothing owed to run by Rick; one note, not yet delivered (row 328)
+
+Sent by planning over the bridge once the builder's persona holds a live seat, with the commit named in place of `<commit>` (ruling protocol, Section 13). The send of 2026-12-10 at 13:35 was refused: no live seat held her name.
+
+```text
+The planner to Mr Radio, through María, 2026-12-10: Rick confirmed the setting's name on 2026-12-10. It is kernel gate unreachable decision, with the values deny and allow: deny under [Lupin: Baseline], allow under [Lupin: Development] alone. Lupin's two files may now gain it (row 320 of "Outstanding actions"). Its help line is in the kernel lifecycle spec's amendments of 2026-12-09 and 2026-12-10 and is a starting text, reworded freely in lupin's file. One thing changed that you may see in a start's output: a production host set to allow is refused with the reason "A production host may not let tools run while the kernel cannot be reached, and this host is set to do so. Set kernel gate unreachable decision = deny, or correct kernel host class if this is not a production host." The record is at <commit> of unified-headless-wrapper. For you, María: the eleven values marked "set while recording" in the plan for the tool gate are ruled, nine as set, that one reworded, and one changed: from_subagent is on every record of a call, true or false, never left out; the plan is Rick's to submit to the cascaded review, and you build from the reviewed plan, nothing before. Your three questions of 2026-12-09 22:02 are ruled, each as recommended (row 325): the re-spin route answers 202 in every case, as you built it, and the spec is corrected, so nothing changes; the manager's line for a memory crossing is merged into row 209 and is not yet ruled, so build nothing for it; your loader now says git fetch and a merge, never a rebase of commits that hold merges (03-builder-loader.md, step 1 of the opening and the push rule). Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Row 319: the plan for the tool gate corrected and recorded (2026-12-09, night). Nothing owed to run by Rick; two notes, sent by planning after the push
 
 Each is sent over the bridge with the commit named in place of `<commit>` (ruling protocol, Section 13).
