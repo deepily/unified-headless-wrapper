@@ -60,6 +60,12 @@ import sys
 sys.path.insert( 0, str( pathlib.Path( __file__ ).resolve().parent ) )
 import t15_kernel_settings_without_splainer_line as record_names
 
+# Settings ruled after the settings module of the turn-end policy spec was written (its amendment for row 145), added to
+# that module when it is loaded, so that their bounds are read (row 324). name: ( the words allowed, where it was ruled ).
+WORD_SETTINGS_ADDED = {
+    "kernel gate unreachable decision" : ( ( "deny", "allow" ), "kernel lifecycle spec, amendment of 2026-12-09 (row 319), part 2" ),
+}
+UNREACHABLE_DECISION = "kernel gate unreachable decision"
 ENFORCED        = False      # row 326: False suspends `--check` (it reports and exits 0); True, or `--enforce`, restores the verdict
 DEFAULT_LUPIN   = pathlib.Path( "/mnt/lupin-data/lupin" )
 SETTINGS_FILE   = "src/conf/lupin-app.ini"
@@ -239,6 +245,8 @@ def load_settings_module():
     module = types.ModuleType( "kernel_settings" )
     sys.modules[ "kernel_settings" ] = module          # the module's dataclass looks itself up by name
     exec( compile( source, "kernel_settings.py (from the spec)", "exec" ), module.__dict__ )
+    held = { setting.name for setting in module.SETTINGS }
+    module.SETTINGS = type( module.SETTINGS )( list( module.SETTINGS ) + [ module.describe_word( name, *words ) for name, ( words, _ ) in WORD_SETTINGS_ADDED.items() if name not in held ] )
     return module, ConfigurationError
 
 def normalize_line( text ):
@@ -291,6 +299,10 @@ def find_faults( lupin, block, settings, lines ):
             module.read_kernel_settings( resolved )
         except error_class as error:
             faults.append( f"outside its bounds under [{block}]: {error.key} ({error.reason})" )
+
+    for host_block, host_class in RULED_CLASSES.items():        # row 312, decision 6: a host that requires every safeguard may not allow
+        if host_block in blocks and host_class in module.SAFEGUARDED_CLASSES and resolve_block( blocks, host_block ).get( UNREACHABLE_DECISION, "" ).strip().lower() == "allow":
+            faults.append( f"[{host_block}] states `{UNREACHABLE_DECISION} = allow` on a host that requires every safeguard: the kernel refuses to start" )
 
     known = set( settings )
     for blocks_name, own in blocks.items():

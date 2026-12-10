@@ -1822,3 +1822,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The plan, corrected in one pass: the twelve rulings and the nineteen as decisions 47 to 77, two tables of every text a persona reads and of what each refused tool points to, the requirements of the shim, the route and the rules rewritten from them. The shim's reference module, with the other two corrected: 70 tests. Amendments to five specs; eight decision rows and two risks in the framework. The design for row 312 as a narrative of six decisions. The settings check changed, with a test file. Rows 323 to 325.
 
 **Process.** The handoff said the facts were established and not to research again, and that held for the rulings; it did not hold for the line numbers, which a merge had moved after the handoff was written. Citations are the one kind of fact a handoff cannot carry across a commit. The session's own slip was the date: it read the clock in UTC and wrote the next day's date into seven files before the close's reading of the local clock showed it.
+
+## 2026-12-10 · row 312, saying plainly that a caller's word is taken → six decisions; row 324, the one table's reference module; no decision number
+
+**Asked.** Rick had read the narrative overnight and accepted every recommendation but the fourth, on which he asked why only an asserted caller's record should be marked, and why a host that can make scopes should not say so on every record.
+
+**Read.** The identification's three kinds in the code; the two tables of the engine's tools whole; the settings module's relations; for the builder's questions, the amendment she cites and her loader.
+
+**Found.** The fourth recommendation rested on tidiness: fewer bytes, a mark that stands out. Against it stood four things, the first decisive: a record that carries no field cannot be told from one written before the field existed. Planning said so and changed its recommendation before he ruled.
+
+**Ruled.** One sentence, used unchanged everywhere; the status command's first line and the kernel's start; a record at every start, at `notice`; `caller_identity` on every record of a call, always, with one of three words; three documents; and a start that refuses a production host set to allow tool calls when the kernel cannot be reached.
+
+**Written.** The plan, the Phase 1, kernel lifecycle and control API contract specs, the framework. Then, with Rick away: the reference module of the one table of built-in tools, which derives the old constants from twenty-six rows and leaves their values unchanged; the settings check taught the new setting; and two narratives for him to read, eleven confirmations and the builder's three questions.
+
+**Process.** "Absence means the good case" is the same mistake in a log as in a settings file, and Rick had already ruled against it there (no host class in the baseline block, so that no host runs without its safeguards by omission). The recommendation should have been checked against that ruling before it was put. The narrative for the eleven confirmations now points at the one place where the same reasoning might be applied again, the mark on a subagent's call.

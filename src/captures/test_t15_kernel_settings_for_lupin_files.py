@@ -58,6 +58,37 @@ class TheSplainerLines( unittest.TestCase ):
         self.assertEqual( check.find_reworded_lines( { "kernel gate retry seconds": "How  long the hook keeps trying.   Required." }, SETTINGS, LINES ), [] )
 
 
+class TheSettingForAnUnreachableKernel( unittest.TestCase ):
+
+    def test_the_settings_module_the_check_runs_holds_it_with_its_two_words( self ):
+        module, _ = check.load_settings_module()
+        found = [ setting for setting in module.SETTINGS if setting.name == "kernel gate unreachable decision" ]
+        self.assertEqual( [ ( setting.kind, setting.words ) for setting in found ], [ ( "word", ( "deny", "allow" ) ) ] )
+
+    def find_pair_faults( self, production_value, development_value ):
+        lupin = pathlib.Path( tempfile.mkdtemp() )
+        ( lupin / "src/conf" ).mkdir( parents=True )
+        ( lupin / check.SETTINGS_FILE ).write_text( SETTINGS_TEXT + f"""
+[Lupin: Production]
+inherits = Lupin: Baseline
+kernel host class = production
+kernel gate unreachable decision = {production_value}
+
+[Lupin: Development]
+inherits = Lupin: Baseline
+kernel host class = development
+kernel gate unreachable decision = {development_value}
+""", encoding="utf-8" )
+        ( lupin / check.SPLAINER_FILE ).write_text( "[default]\n", encoding="utf-8" )
+        faults, _ = check.find_faults( lupin, check.TEST_VM_BLOCK, SETTINGS, LINES )
+        return [ fault for fault in faults if "requires every safeguard" in fault ]
+
+    def test_a_production_block_set_to_allow_is_a_fault_and_a_development_block_is_not( self ):
+        self.assertEqual( len( self.find_pair_faults( "allow", "allow" ) ), 1 )
+        self.assertIn( "[Lupin: Production]", self.find_pair_faults( "allow", "deny" )[ 0 ] )
+        self.assertEqual( self.find_pair_faults( "deny", "allow" ), [] )
+
+
 class TheSuspendedCheck( unittest.TestCase ):
 
     FAULTS, NOTES = [ "no splainer line: kernel gate retry seconds", "missing or blank under [Lupin: Testing]: kernel gate retry seconds" ], [ "a note" ]
