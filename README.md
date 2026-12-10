@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**29 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-10, afternoon, second session, after rows 323 and 325: **the plan for the tool gate is ready for Rick to submit to the cascaded review; nothing stands before its submission.** **Row 323 is ruled, eleven decisions:** Rick accepted ten as recommended in one sentence on reading the narrative and had the tenth, the start's refusal of a production host set to allow, reworded; told by the report that the seventh had not been put separately, he changed it too, so that `from_subagent` is on every record of a call, true or false. The refusal reads : "A production host may not let tools run while the kernel cannot be reached, and this host is set to do so. Set `kernel gate unreachable decision = deny`, or correct `kernel host class` if this is not a production host." Every "set while recording" mark is out of the plan; the Phase 1, kernel lifecycle and turn-end policy specs are amended, and two reference modules are inlined again (`caller_word.py`, 9 tests; `gate_reply.py`, among the 70).
+**27 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-10, afternoon, second session, after rows 179 and 257: **the plan for the tool gate is ready for Rick to submit to the cascaded review, with its three credential rules in it and a paragraph at its head for the review's author.** **Row 179 is ruled, four decisions as recommended and one finding:** the patterns of key files are a fixed list in code, the spec's nine and the named key file; the direct-call rule names the kernel's own Lupin server and its socket; one rule refuses and two observe; no setting is added. The credential exposure spec is amended, with `credential_rules.py` (21 tests).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -50,12 +50,12 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 | 5 | the tool gate and its shim | Kernel-6 |
 | 6 | interrupt and resume on the real engine | Kernel-5 and Kernel-8 |
 
-#### Owed to the builder now (13 of 32 left)
+#### Owed to the builder now (12 of 32 left)
 
 - [ ] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
 - [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
-- [ ] **Row 257** · a session, then Rick · say whether each stage of the cascaded review runs a code-reuse lookup for every module the plan names; the plan for Kernel-5 to Kernel-8 would be the first to carry it
+- [x] **Row 257** · a session, then Rick · say whether each stage of the cascaded review runs a code-reuse lookup for every module the plan names; the plan for Kernel-5 to Kernel-8 would be the first to carry it
 - [x] **Row 258** · a session, then the builder · send the builder the note that tells it what was ruled on the plan for Kernel-5 to Kernel-8, over the bridge after the push
 - [x] **Row 261** · a session, then the builder · send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included
 - [x] **Row 262** · the builder, then a session · the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning
@@ -212,14 +212,14 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (4 of 14 left)**
+**Before Kernel-6, sixth to be built (3 of 14 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
 - [x] **Row 308** · a session, then Rick · read the builder's thirteen points on the draft plan for phase 5 (`BUILD.md`, 2026-12-08 21:25) and correct the plan where they hold
 - [x] **Row 309** · a session, then Rick · set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints
 - [x] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
-- [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
+- [x] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
 - [x] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave
 - [ ] **Row 306** · a session, then Rick · give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)
 - [x] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**

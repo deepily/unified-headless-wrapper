@@ -1864,3 +1864,21 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative's table; one amendment to the context exhaustion spec; a note on row 209; the loader's two lines; the note for the builder, with row 323's, in the RUNBOOK (row 328).
 
 **Process.** Rick asked for context before the second question and the question went up without it, while the ping said it was written: the tool calls were sent before the text. The context came after his answer, with the offer to change it. When context is asked for, it is written in the reply first and the question is put under it, as was done for the third. A second fault in the same context: it named the test VM as a host that cannot make scopes, from no measurement; Rick pushed back, and one command showed `systemd-run` there. A claim about a host is read from the host before it is said (Section 3 of the ruling protocol).
+
+## 2026-12-10 · rows 179 and 257, what stands before the review of the tool gate's plan → seven decisions and one finding; no decision number
+
+**Asked.** With the plan ready, Rick asked for the issues it depends on to be condensed into one narrative and one walk-through before he launched the cascaded review.
+
+**Read.** The plan's table of open rows; the credential exposure spec where it names what the three rules read; the ruling of 2026-11-30 on the start's paths; lupin's settings; the unread page of 2026-12-07 on the reuse lookup; a census of the patterns on the test VM. The builder's persona was asked two questions over the bridge and answered in a minute.
+
+**Found.** Two rows bore on the review and the rest did not. For the first, Rick had already ruled the sister question (a fixed list in code), so the recommendation followed it. For the second, the facts had moved since the page was written: the index is on, and the tools answer by the builder's account; and no earlier review in this fleet had written the lines the review's own rules require. The spec's code for matching a command against a pattern would have matched nothing.
+
+**Ruled.** A fixed list of patterns in code, the nine and the named key file; the kernel's own server and its socket; one rule refuses, two observe. The review's own lookup; no waiting on the tools; the lines from the review's author, said at the head of the plan. Rick added the strategic half himself: the generic workflow must say it for every review, by a ticket to its keeper.
+
+**Written.** The narrative; a reference module of 21 tests in the spec's amendment; the plan's head and its requirement for the three rules; a sentence in the protocol; the ticket's seed and the note in the RUNBOOK.
+
+**Process.** Three statements to Rick in this chat were wrong and each was caught by him or by a later reading: a host named as unable to make scopes, a ruled question called open, and a file reported written that he could not see. The third was true and still useless to him: the viewer hides names that look like secrets. A file is reported written when it can be opened where he reads it. All seven rulings were recorded in one pass this time, after the finding's click, not before.
+
+## 2026-12-10 · row 331, a model's name with a colon → one decision; no decision number
+
+**Asked.** The builder's persona, over the bridge: two specs make a key from a model's name by different rules, which blocks her merging three copies of one function. **Read.** Both specs' functions, and lupin's keys in use. **Found.** The words agree and the code does not: one hyphen for each colon in one, one for a whole run of separators in the other; no key in use differs. **Ruled.** One hyphen for a run. **Written.** An amendment in each spec. **Process.** Her message lay unread for fifty minutes because the inbox was read only when a timer asked; it is read at each turn while the builder is working.
