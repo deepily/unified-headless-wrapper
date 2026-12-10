@@ -1002,11 +1002,11 @@
       "steps": [
         {
           "key": "ph5-rick-rulings",
-          "name": "Rick's rulings on the reviewed plan: the model server (gap 6 ruled at 68838cf)",
+          "name": "Rick's rulings on the reviewed plan (both ruled 2026-12-10)",
           "item_class": "decision",
           "priority": "P2",
           "owner_role": "operator",
-          "acceptance": "Rick rules whether `lupin-model-server` is protected by the liveness rule (enforce; proposed yes), recorded for planning's amendments. Gap 6, the kept line's `at`, is already ruled (Rick's three rulings, recorded by planning at 68838cf: lazy import in read_application_time, LUPIN_APP_TIMEZONE as the fifth launch variable, at: null when no time can be made, decided_at on gate.unreachable)",
+          "acceptance": "Recorded for planning's amendments: `lupin-model-server` is NOT protected by the liveness rule (Rick, 16:53: the GPU rule protects the cards' hand-tuned memory, not the services wrapping them; N7's table leaves it out); gap 6, the kept line's `at`, ruled at 68838cf (lazy import in read_application_time, LUPIN_APP_TIMEZONE as the fifth launch variable, at: null when no time can be made, decided_at on gate.unreachable)",
           "gate_class": "operator"
         },
         {
@@ -1015,7 +1015,7 @@
           "item_class": "gate",
           "priority": "P2",
           "owner_role": "planning",
-          "acceptance": "The Phase 1 spec's reference modules amended with their tests: the kept-line file claimed by rename (item F), with M8 reading every gate-unreachable.jsonl.*; the deadline disarmed in run's finally; `at` and `decided_at` as amended at 68838cf (done); PLAIN_CHANNEL for ask_question's plain entry. Decision 58's sentence for Kernel-6's real clause uses P1's three log signals",
+          "acceptance": "The Phase 1 spec's reference modules amended with their tests: the kept-line file claimed by rename (item F), with M8 reading every gate-unreachable.jsonl.*; the deadline disarmed in run's finally; `at` and `decided_at` as amended at 68838cf (done); PLAIN_CHANNEL for ask_question's plain entry. Decision 58's sentence for Kernel-6's real clause uses P1's three log signals; N7's \"awaiting Rick\" mark on lupin-model-server dropped (not protected)",
           "depends_on": [
             "ph5-rick-rulings"
           ]
