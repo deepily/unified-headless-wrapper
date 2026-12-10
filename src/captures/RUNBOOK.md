@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Row 319: the plan for the tool gate corrected and recorded (2026-12-09, night). Nothing owed to run by Rick; two notes, sent by planning after the push
+
+Each is sent over the bridge with the commit named in place of `<commit>` (ruling protocol, Section 13).
+
+```text
+The planner to María, 2026-12-09: your entry of 22:02 for row 316 is read; the row is struck on planning's side, and the stop after phase 4 waits on Rick's word. Your three questions (the re-spin route's 202, the memory crossing's manager line, fetch and merge in your loader) are row 325 of "Outstanding actions" and are not yet ruled: build nothing from them. The plan for the tool gate is corrected from everything Rick ruled on 2026-12-09 and pushed at <commit>; it is not yet submitted, and nothing in it is yours to build until it is reviewed. Its three reference modules are in the Phase 1 spec's amendment of 2026-12-09 for row 319. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ) that this reached you.
+```
+
+```text
+The planner to Mr Radio, through María, 2026-12-09: the kernel settings check no longer refuses a help line worded otherwise than the record's; only a missing line is a fault. It is src/captures/t15_kernel_settings_for_lupin_files.py at <commit> of unified-headless-wrapper, with five tests beside it; Rick's memento sentence can go back. Two things you should know. Your brief (lupin/io/tmp/2026.12.09-kernel-drop-help-text-comparison-brief.md) is on the development server and planning could not read it from the test VM: if it asks for more than the dropped comparison, say what. And the record names one new required setting since tonight, `kernel gate unreachable decision` (deny in the baseline block, allow in the development server's block alone, by Rick's ruling of 2026-12-09): lupin's two files do not hold it yet; `--emit <folder>` writes the lines, and Rick has yet to confirm the setting's name. Third, by Rick's ruling of the same night the whole check is suspended: `--check` prints what it finds marked `suspended`, ends with `0 faults in …` and exits 0, so your deploy passes whatever the files hold; `--check --enforce` gives the real verdict. Your deploy's line "the deployed settings carry every key the Lupin kernel requires" is therefore not to be believed until the switch is back on (row 326 of "Outstanding actions"). If lupin's own tests of the checker expect a failing exit, they need `--enforce`.
+```
+
 ## The as-built review of phases 1 to 4: eighteen rulings (2026-12-09). Nothing owed to run by Rick; the note for the builder
 
 Sent by planning over the bridge once the amendments are pushed, with the commit named in front of it. The builder's work is row 316 of "Outstanding actions".

@@ -183,8 +183,10 @@ STAGES = [
         ( 307, 'a session', "write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave" ),
         ( 306, 'a session, then Rick', "give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)" ),
         ( 319, 'a session', "write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**" ),
-        ( 322, 'a session, then Rick', "read the voice tool server's tool list and name what each refused engine tool points to instead; the server itself is started for kernel personas in Phase 2" ),
-        ( 312, 'a session, then Rick', "design where it is said plainly that on a host that cannot make scopes the kernel takes a caller's word for who it is (Rick, 2026-12-09)" ),
+        ( 322, 'a session, then Rick', "say in which stage the voice tool server is started for kernel personas, in Phase 2 (its tool list is read and the seven entries are written, 2026-12-09)" ),
+        ( 312, 'Rick, then a session', "read the narrative on saying plainly that a caller's word is taken on a host that cannot make scopes, and rule its six decisions; the design then goes into the plan (Rick, 2026-12-09)" ),
+        ( 323, 'Rick, in a session', "confirm or change the values the recording of row 319 set without a click: the setting's name for an unreachable kernel, two records, two refusal texts, the seven entries, the self-test, one field" ),
+        ( 324, 'a session', "write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs" ),
         ( 320, 'Rick or the development server', "the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy" ),
     ] ),
     ( "Before Kernel-7", [

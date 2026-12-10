@@ -25,14 +25,28 @@ but the five grants); every starting value is in the baseline block; the test VM
 `[Lupin: Testing]`, which states the host's class and the three facts about the host itself; and after the first write
 `lupin-app.ini` is the one place a value lives. So `--check` fails on a setting that is missing, a value outside its
 bounds (the fifty settings of `kernel_settings.py`, run as the spec holds it), a host fact in the baseline block, a
-block that does not state its ruled class, a splainer line that is missing or differs, or a `kernel` name the record
+block that does not state its ruled class, a splainer line that is missing, or a `kernel` name the record
 does not name. It never fails on a value that differs from the record's starting value.
+
+Ruled 2026-12-09 (row 315; Rick's card ruling, passed on by Mr Radio and confirmed by Rick to planning): `--check`
+no longer fails when a splainer line in lupin's file is worded otherwise than the record's. Lupin's file is where a
+help line lives once it is written, as its value does; only a missing line is a fault. Lines that differ are counted
+in the closing note and named by the report, never refused.
 
 Ruled 2026-11-29 (row 150): `--check` also fails on a setting whose splainer line in the record says neither
 "Required" nor "Optional", or both (the grants excepted until row 7 rules them); on an optional setting left blank,
 which the kernel refuses; and while lupin's settings reader still reads no splainer line. Its closing note says
 whether the bounds were looked at: they are not while a required setting is missing. `kernel lupin root` is withdrawn
 (the root is the variable LUPIN_ROOT), so `[Lupin: Testing]` states the host's class and two facts, not three.
+
+Ruled 2026-12-09 (row 326; Rick, the same night: the check "is basically breaking auto deployment from the dev to
+the test VM server"): **the check is suspended.** While `ENFORCED` below is False, `--check` still finds and prints
+everything, each line marked `suspended`, then prints `0 faults in …` and exits 0, which is what lupin's deploy reads
+as a pass (`lupin-vm.sh`, `preflight-vm.sh`). `--check --enforce` gives the real verdict and the real exit code. The
+kernel's own start is not changed: it still refuses a missing or ill-typed setting, so the kernel's tests on a host
+whose files fall short fail until the switch is turned back on, on Rick's word.
+
+    python3 src/captures/t15_kernel_settings_for_lupin_files.py --check --enforce       # the verdict, while suspended
 
 It writes nothing without `--emit`, and never writes lupin. The list of settings and the ledgers of withdrawn names
 are those of `t15_kernel_settings_without_splainer_line.py`, imported, so the two scripts cannot count differently.
@@ -46,6 +60,7 @@ import sys
 sys.path.insert( 0, str( pathlib.Path( __file__ ).resolve().parent ) )
 import t15_kernel_settings_without_splainer_line as record_names
 
+ENFORCED        = False      # row 326: False suspends `--check` (it reports and exits 0); True, or `--enforce`, restores the verdict
 DEFAULT_LUPIN   = pathlib.Path( "/mnt/lupin-data/lupin" )
 SETTINGS_FILE   = "src/conf/lupin-app.ini"
 SPLAINER_FILE   = "src/conf/lupin-app-splainer.ini"
@@ -229,6 +244,10 @@ def load_settings_module():
 def normalize_line( text ):
     return " ".join( text.split() )
 
+def find_reworded_lines( splainer, settings, lines ):
+    """Ensures: the settings whose line in lupin's splainer is worded otherwise than the record's last. Not faults (row 315)."""
+    return [ name for name in settings if name in splainer and normalize_line( splainer[ name ] ) != normalize_line( get_latest( lines[ name ] )[ 3 ] ) ]
+
 def find_faults( lupin, block, settings, lines ):
     """
     Requires: lupin is a checkout; block is the block a kernel runs under on this host
@@ -279,10 +298,8 @@ def find_faults( lupin, block, settings, lines ):
             if name.startswith( "kernel " ) and name not in known: faults.append( f"[{blocks_name}] holds a `kernel` name the record does not name: {name}" )
     splainer = read_blocks( lupin / SPLAINER_FILE ).get( "default", {} )
     for name in settings:
-        if name not in splainer:
-            faults.append( f"no splainer line: {name}" )
-        elif normalize_line( splainer[ name ] ) != normalize_line( get_latest( lines[ name ] )[ 3 ] ):
-            faults.append( f"splainer line differs from the record's: {name}" )
+        if name not in splainer: faults.append( f"no splainer line: {name}" )
+    reworded = find_reworded_lines( splainer, settings, lines )
     for name in splainer:
         if name.startswith( "kernel " ) and name not in known: faults.append( f"the splainer holds a `kernel` name the record does not name: {name}" )
     reader = lupin / READER_FILE
@@ -291,8 +308,24 @@ def find_faults( lupin, block, settings, lines ):
     elif DOUBLED_ROOT in reader.read_text( encoding="utf-8" ):
         faults.append( f"lupin's settings reader reads no splainer line: it puts the project root in front of the splainer's path a second time ({READER_FILE})" )
     bounds = f"the bounds of {len( module.SETTINGS )} checked" if bounds_read else "no bound looked at, because a required setting is missing"
-    notes.append( f"{len( required )} required settings checked under [{block}]; {bounds}; {len( settings )} splainer lines compared; no value compared with the record's" )
+    notes.append( f"{len( required )} required settings checked under [{block}]; {bounds}; {len( settings )} splainer lines looked for, {len( reworded )} worded otherwise than the record's, which is no fault; no value compared with the record's" )
+    if reworded: notes.append( "worded otherwise in lupin's splainer: " + ", ".join( reworded ) )
     return faults, notes
+
+def build_check_lines( faults, notes, lupin, block, enforced ):
+    """
+    Requires: faults and notes as find_faults returns them
+    Ensures : the lines `--check` prints. Enforced: each fault as `fault: …` and a last line `<n> faults in …`. Suspended
+              (row 326): each as `suspended: …`, one line saying how many there would be, and a last line `0 faults in …`,
+              which lupin's deploy reads as a pass.
+    """
+    word  = "fault" if enforced else "suspended"
+    shown = [ f"{word}: {fault}" for fault in faults[ :40 ] ]
+    if len( faults ) > 40: shown.append( f"... and {len( faults ) - 40} more" )
+    shown += [ f"note : {note}" for note in notes ]
+    if enforced: return shown + [ f"{len( faults )} faults in {lupin} under [{block}]" ]
+    shown.append( f"note : THE CHECK IS SUSPENDED (row 326, Rick, 2026-12-09): {len( faults )} would be faults; nothing is refused; --check --enforce gives the verdict" )
+    return shown + [ f"0 faults in {lupin} under [{block}] are enforced while the check is suspended" ]
 
 def print_report( lupin, settings, values, lines, sorted_settings ):
     head = run_quietly( [ "git", "-C", str( lupin ), "log", "--oneline", "-1", "--format=%h" ] ).strip() or "no HEAD read"
@@ -339,11 +372,8 @@ def main( arguments ):
     if "--check" in arguments:
         block = arguments[ arguments.index( "--block" ) + 1 ] if "--block" in arguments else TEST_VM_BLOCK
         faults, notes = find_faults( lupin, block, settings, lines )
-        for fault in faults[ :40 ]: print( f"fault: {fault}" )
-        if len( faults ) > 40: print( f"... and {len( faults ) - 40} more" )
-        for note in notes: print( f"note : {note}" )
-        print( f"{len( faults )} faults in {lupin} under [{block}]" )
-        return 1 if faults else 0
+        for line in build_check_lines( faults, notes, lupin, block, ENFORCED or "--enforce" in arguments ): print( line )
+        return 1 if faults and ( ENFORCED or "--enforce" in arguments ) else 0
     print_report( lupin, settings, values, lines, sorted_settings )
     if "--emit" in arguments:
         folder = pathlib.Path( arguments[ arguments.index( "--emit" ) + 1 ] )
