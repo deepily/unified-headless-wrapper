@@ -28,3 +28,14 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-credential-invariants]]: credential file and service sign-in checks at kernel start. `uhw_kernel.credential_invariants`
 - [[uhw-kernel-control-api-callers]]: who is calling the kernel's socket. `uhw_kernel.control_api`
 - [[uhw-kernel-control-api-rules]]: kernel states, contract version and the rules behind the routes. `uhw_kernel.control_api`
+- [[uhw-kernel-launch]]: a persona's launch command, environment, prompt layers and startup files. `uhw_kernel.launch`
+- [[uhw-kernel-service-start]]: preparing the kernel's start: the socket claim and rows a killed kernel left. `uhw_kernel.kernel_service`
+- [[uhw-kernel-service-start-reason]]: the previous run, the start reason, and the stop and start cards. `uhw_kernel.kernel_service`
+- [[uhw-kernel-service-serve]]: serving the control API, the watchdog and the plain stop. `uhw_kernel.kernel_service`
+- [[uhw-kernel-clock]]: the application's zone and every time the kernel reads or writes. `uhw_kernel.kernel_clock`
+- [[uhw-kernel-shared-readers]]: the refusal error with its catalogue, and the two shared file readers. `uhw_kernel.kernel_errors`, `uhw_kernel.file_reading`
+- [[uhw-kernel-jobs]]: the job scheduler, its cadences, the five default jobs and `jobs.json`. `uhw_kernel.jobs`
+- [[uhw-kernel-job-table]]: the job table on the kernel loop: ticks, forced runs and the dry run. `uhw_kernel.job_table`
+- [[uhw-kernel-interrupt-exit]]: the bound on an interrupted engine's exit and the protocol-interrupt probe. `uhw_kernel.interrupt_exit`
+- [[uhw-kernel-inbox]]: the inbox envelope grammar and the delivery ledger. `uhw_kernel.inbox`
+- [[uhw-kernel-inbox-queue]]: one persona's inbox queue, acknowledgement and catch-up. `uhw_kernel.inbox`
