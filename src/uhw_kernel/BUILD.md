@@ -2,6 +2,22 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-10 18:25 · Bug f3add99e (the wider socket race at kernel start); merged at `84080ee` (no gate named)
+
+Found by the as-built review of bug 0f2f7699's fix (the entry below), and approved by Rick. After the claim, the start went on to bind its socket, and asyncio deletes any socket file it finds when it binds. A second kernel starting in that gap deleted the first kernel's live socket. The fix had an implementer (John), a tester who did not write it (Chloé), and a Reviewer seat who wrote neither (Tiberius). Review record: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/review-bindrace-0287417.md`. It was sent back once and passed on the repair.
+
+| What | Built | Commits | Test |
+|---|---|---|---|
+| The lock | `take_socket_lock` holds an `flock` on `kernel.sock.lock` beside the socket (close-on-exec); a second kernel gets `ServiceRefused`. It is taken **before** the registry loads and released by `release_socket_lock` only **after** the final registry flush and the log's close, so no second kernel starts on a half-written registry. A kernel that loses the claim never reaches `serve_kernel`, so it cannot delete the winner's socket on its way out | `0287417` (John), `1d94b7f` (the order around the registry, from the review), `871643b` (two test nits) | John's two tests fail on `8164c20` with DID NOT RAISE; the test at the final flush fails if the release is moved back before it (Chloé, Tiberius) |
+| Tester's tests | the lock is freed when its holder is killed (SIGKILL); a lock file with no holder does not block a start; a losing kernel leaves the winner's socket and lock in place; the lock's descriptor is close-on-exec | `67955f3` (Chloé) | — |
+| Wiki | pins for service-start and service-serve refreshed | in `0287417`, `1d94b7f` | — |
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `84080ee` | 1996 passed, 41 `testvm` deselected |
+
+No `*_testvm.py` names a changed function (grep). **Renamed.** None; new: `take_socket_lock`, `release_socket_lock`, the field `lock_descriptor`. **Rows finished:** f3add99e. **Gates.** None.
+
 ## 2026-12-10 17:30 · Bug 0f2f7699 (claim_socket race) and task 2c861552 (duplicate-fold twins); merged at `7f28396`, wiki at `eda0563` (no gate named)
 
 Two rows from the as-built reviews of 2026-12-10, each with an implementer, a tester who did not write it, and a Reviewer seat (Rio) who wrote neither. Review records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/review-p4-socket-8a85c77.md` and `review-p5-twins-8393b7a.md`. Each was sent back once and passed on its second look.
