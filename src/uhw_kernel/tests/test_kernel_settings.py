@@ -582,6 +582,32 @@ class TestHostClass( unittest.TestCase ):
             requires_every_safeguard( "dev" )
         self.assertEqual( caught.exception.reason, "not one of the following values [development, test, production]: 'dev'" )
 
+class TestPayloadKinds( unittest.TestCase ):
+
+    """
+    Verify the refusal text for an unknown payload kind in kernel settings.
+
+    Pins the message byte for byte so the shared word check cannot change it.
+    """
+    def test_an_unknown_kind_is_refused_with_the_word_check_message( self ):
+        """
+        Verify the unknown-kind refusal names the setting and shows the stripped, lowercased kind.
+
+        Ensures:
+            - a known kind is read as a tuple, whatever its case and spacing.
+            - an unknown kind is refused with the exact reason and key.
+            - the refused kind is shown stripped and lowercased, not as written.
+
+        Raises:
+            - AssertionError when the key or the reason differs by a byte.
+        """
+        name = "kernel inbox admitted payload kinds"
+        self.assertEqual( read_kernel_settings( build_pairs( kernel_inbox_admitted_payload_kinds=" DM_Grade " ) )[ name ], ( "dm_grade", ) )
+        error = get_refusal( build_pairs( kernel_inbox_admitted_payload_kinds="dm_grade, Bogus " ) )
+        self.assertEqual( error.key, name )
+        self.assertEqual( error.reason, "not one of the following values [dm_grade]: 'bogus'" )
+        self.assertEqual( str( error ), f"{name}: not one of the following values [dm_grade]: 'bogus'" )
+
 class TestSplainerLines( unittest.TestCase ):
 
     """
