@@ -77,6 +77,7 @@ class RespinBody( BaseModel ):
     trigger : str           = "operator"
     engine  : Optional[str] = None
     model   : Optional[str] = None
+    now     : bool          = False        # true cuts a running turn; false waits for the turn's end (ruling 10)
 
 
 @dataclass
@@ -91,7 +92,7 @@ class KernelServices:
     - Callable write_persona_record(persona_id, kind, data) appends to one persona log.
     - Callable resolve_requests(body: SpawnBody) -> [dict] returns validated child row fields and raises KernelError on refusal.
     - Async callable provision(row, request) handles post-reply worktree, voice, vetting, and engine start.
-    - Async callables begin_dismissal(row) and begin_respin(row, trigger) run after the reply.
+    - Async callables begin_dismissal(row) and begin_respin(row, trigger, wait_for_turn_end=False) run after the reply.
     - Callable has_room_to_wake(row) -> bool checks whether the host has room to wake one persona (was `can_fit_wake`).
     - Async callable deliver(row, message) -> queued_position delivers a message or wakes the persona.
     - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
@@ -545,9 +546,10 @@ def build_application( services ):
             - The persona exists and is neither closed nor in `BLOCKED_FOR_RESPIN`.
 
         Ensures:
-            - The persona row state is updated to `"respinning"` under the registry lock.
-            - `services.begin_respin` is scheduled to run after the HTTP 202 reply.
-            - Returns the described persona row.
+            - An idle persona, or any persona when `body.now` is true, is set to `"respinning"` under the registry lock and
+              `services.begin_respin` runs after the reply; a running turn is cut by it (`lupin persona respin --now`).
+            - A busy persona with `body.now` false is left as it is: `services.begin_respin` runs with `wait_for_turn_end=True` and re-spins it when its turn ends, with no limit on the wait.
+            - Returns the described persona row; a waiting re-spin adds `waiting: true`.
 
         Raises:
             - KernelError when the persona is closed or in `BLOCKED_FOR_RESPIN`.
@@ -559,9 +561,11 @@ def build_application( services ):
             if row.state == "closed": raise KernelError( "persona_closed", f"Persona {persona_id} is closed.", closed_at=row.closed_at )
             if row.state in BLOCKED_FOR_RESPIN:
                 raise KernelError( "respawn_blocked", f"Persona {persona_id} is {row.state} and cannot be re-spun now.", state=row.state )
-            services.registry.update_row( persona_id, { "state": "respinning" } )
-        start_after_reply( services, services.begin_respin( row, body.trigger ) )
-        return describe_row_of( services, row )
+            waiting = row.state == "busy" and not body.now
+            if not waiting: services.registry.update_row( persona_id, { "state": "respinning" } )
+        start_after_reply( services, services.begin_respin( row, body.trigger, wait_for_turn_end=waiting ) )
+        described = describe_row_of( services, row )
+        return { **described, "waiting": True } if waiting else described
 
     # ------------------------------------------------------------------ settings, send, interrupt
 

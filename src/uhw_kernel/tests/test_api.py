@@ -86,6 +86,7 @@ class Harness:
         """
         self.kernel_records, self.persona_records = [], []
         self.provisioned, self.dismissed, self.respun, self.delivered = [], [], [], []
+        self.respun_waiting = []
         self.has_room, self.provision_seconds, self.fault = has_room, provision_seconds, fault
         self.registry = Registry( tmp_path / "registry.json" )
         self.sessions = {}
@@ -182,7 +183,7 @@ class Harness:
         """
         self.dismissed.append( row.persona_id )
 
-    async def begin_respin( self, row, trigger ):
+    async def begin_respin( self, row, trigger, wait_for_turn_end=False ):
         """
         Record a respin request for the given persona and trigger.
 
@@ -191,11 +192,13 @@ class Harness:
 
         Ensures:
             - (row.persona_id, trigger) is appended to self.respun.
+            - (row.persona_id, trigger) is appended to self.respun_waiting too when `wait_for_turn_end` is true.
 
         Raises:
             - nothing
         """
         self.respun.append( ( row.persona_id, trigger ) )
+        if wait_for_turn_end: self.respun_waiting.append( ( row.persona_id, trigger ) )
 
     async def deliver( self, row, message ):
         """
@@ -851,6 +854,48 @@ def test_respin_takes_each_trigger_and_refuses_another_and_answers_202_with_a_re
     assert [ reply.status_code for reply in replies ] == [ 202 ] * 5 and [ reply.json()[ "state" ] for reply in replies ] == [ "respinning" ] * 5
     assert [ trigger for _, trigger in harness.respun ] == list( triggers )
     assert bad.status_code == 422 and bad.json()[ "error" ][ "detail" ][ "field" ] == "trigger" and default.status_code == 409
+
+
+def test_respin_of_a_busy_persona_waits_unless_now_is_sent( tmp_path ):
+    """
+    Verify the route waits for a busy persona's turn and cuts only when the body says `now`.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - a busy persona without `now` is answered 202 with `waiting: true`, stays `busy`, and `begin_respin` gets `wait_for_turn_end`.
+        - a busy persona with `now: true` is answered 202 without `waiting`, set `respinning`, and `begin_respin` gets no wait.
+        - an idle persona is answered without `waiting` and set `respinning`.
+
+    Raises:
+        - AssertionError when an answer, a state, or a call differs.
+    """
+    async def go():
+        """
+        Post the three requests to three seeded rows.
+
+        Ensures:
+            - returns the replies, the harness, and the rows' states.
+
+        Raises:
+            - nothing
+        """
+        harness = Harness( tmp_path )
+        harness.add_row( "00000001", state="busy" )
+        harness.add_row( "00000002", state="busy" )
+        harness.add_row( "00000003", state="idle" )
+        async with harness.client() as client:
+            waits = await client.post( "/personas/00000001/respin", json={} )
+            cuts  = await client.post( "/personas/00000002/respin", json={ "now": True } )
+            idles = await client.post( "/personas/00000003/respin", json={} )
+        await harness.finish()
+        return waits, cuts, idles, harness
+    waits, cuts, idles, harness = run( go() )
+    assert waits.status_code == 202 and waits.json()[ "waiting" ] is True and waits.json()[ "state" ] == "busy"
+    assert cuts.status_code == 202 and "waiting" not in cuts.json() and cuts.json()[ "state" ] == "respinning"
+    assert idles.status_code == 202 and "waiting" not in idles.json() and idles.json()[ "state" ] == "respinning"
+    assert harness.respun_waiting == [ ( "00000001", "operator" ) ] and len( harness.respun ) == 3
 
 
 # ---------------------------------------------------------------- Contract-7: reads that wait for nothing

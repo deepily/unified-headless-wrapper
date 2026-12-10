@@ -1,8 +1,9 @@
 """
 Command-line client for `lupin kernel` and `lupin persona` over the kernel Unix socket.
 
-It implements `lupin kernel run|status|jobs`, `lupin kernel job run <name>`, `lupin kernel sweep [--apply]` and `lupin persona spawn|send|list|stop|watch` against the control API.
+It implements `lupin kernel run|status|jobs`, `lupin kernel job run <name>`, `lupin kernel sweep [--apply]` and `lupin persona spawn|send|list|stop|respin|watch` against the control API.
 Connections use `LUPIN_KERNEL_SOCKET`, defaulting to `~/.lupin/kernel/kernel.sock`, and send `Lupin-Client: cli/<build> api=<n>`.
+`respin` waits for a busy persona's turn to end; `respin --now` cuts the turn.
 Spawn and stop requests include a fresh `Idempotency-Key` per invocation, reused if the single retry runs.
 Exit codes are 0 (done), 1 (refused), 2 (usage), and 3 (kernel unreachable or not ready).
 The `watch` subcommand delegates to `watch.py`, and manifest loading uses PyYAML alongside the standard library.
@@ -41,6 +42,7 @@ USAGE            = """usage: lupin kernel run
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
        lupin persona stop <persona id> [--json]
+       lupin persona respin <persona id> [--now] [--json]
        lupin persona watch <persona id> [conversation|work|everything] [--no-follow]"""
 
 
@@ -300,6 +302,28 @@ def stop_persona( arguments, out, err ):
     return EXIT_DONE
 
 
+def respin_persona( arguments, out, err ):
+    """
+    Re-spin a persona, waiting for its turn to end unless `--now` is given.
+
+    Ensures:
+        - the re-spin is sent with a fresh key; `--now` sends `now: true`, which cuts a running turn.
+        - a persona that is busy and not cut prints `re-spin requested: <name> re-spins when its turn ends` and returns done.
+        - any other answer prints the `respinning` row.
+
+    Raises:
+        - UsageError when the command does not take exactly one persona id.
+    """
+    positional, options = read_options( arguments, ( "--json", "--now" ), () )
+    if len( positional ) != 1: raise UsageError( "respin takes a persona id" )
+    status, document = call_kernel( "POST", f"/personas/{positional[ 0 ]}/respin", body={ "trigger": "operator", "now": "--now" in options }, key=uuid.uuid4().hex )
+    if status != 202: print_refusal( status, document, err ); return EXIT_REFUSED
+    if "--json" in options: print( json.dumps( document ), file=out )
+    elif document.get( "waiting" ): print( f"re-spin requested: {document[ 'name' ]} re-spins when its turn ends", file=out )
+    else: print( format_row( document ), file=out )
+    return EXIT_DONE
+
+
 def show_status( arguments, out, err ):
     """Ensures: the status page as aligned `name  value` lines, or raw with `--json`."""
     positional, options = read_options( arguments, ( "--json", ), () )
@@ -499,7 +523,7 @@ def run_kernel():
 
 
 KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job, "sweep": sweep_logs }
-PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "watch": watch_persona }
+PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "respin": respin_persona, "watch": watch_persona }
 
 
 def main( arguments, out=None, err=None, kernel_runner=None ):
