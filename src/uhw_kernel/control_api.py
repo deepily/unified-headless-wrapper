@@ -15,8 +15,9 @@ API_VERSION, API_MINIMUM = 1, 1          # the kernel answers every contract in 
 
 # ---------------------------------------------------------------- 1. the error body
 
-# the error words and `KernelError` live in `kernel_errors` (standard library only); re-exported here
 from uhw_kernel.file_reading import read_text_file
+
+# the error words and `KernelError` live in `kernel_errors` (standard library only); re-exported here
 from uhw_kernel.kernel_errors import CATALOGUE, KernelError
 
 def build_error_response( error ):

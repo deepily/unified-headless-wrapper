@@ -6,8 +6,8 @@ Every component is pure except CgroupReader, whose file reads are injectable. Th
 
 from dataclasses import dataclass, field
 
-from uhw_kernel.file_reading import find_field_value, read_text_file
 from uhw_kernel.config.kernel_settings import requires_every_safeguard
+from uhw_kernel.file_reading import find_field_value, read_text_file
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
 from uhw_kernel.persona_name import get_name_of
