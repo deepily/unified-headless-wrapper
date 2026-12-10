@@ -1730,6 +1730,69 @@ def test_interrupt_1_an_urgent_message_in_a_turn_with_no_tool_open_still_opens_t
     run( go() )
 
 
+def test_interrupt_1_a_non_urgent_interrupt_with_no_tool_open_opens_the_next_turn_with_no_notice( tmp_path ):
+    """
+    Verify only an urgent cause gets the bare notice when no tool call is open.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - a pressure-compaction interrupt with no tool open leaves `interrupted_tool` as `None`.
+        - the next envelope, carrying an ordinary queued message, holds no interrupt notice.
+
+    Raises:
+        - AssertionError when the notice appears or `interrupted_tool` is not `None`.
+    """
+    async def go():
+        """
+    Verify each branch of `get_sender_of`, in order of precedence.
+
+        Ensures:
+            - the clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        harness = Harness( tmp_path, environment={ "SCRIPT_EXIT_DELAY": "0.5" } )
+        session = harness.session
+        await session.start()
+        await session.deliver( harness.message( "quiet" ) )
+        await wait_until( lambda: session.state == SessionState.busy and not session.has_open_call() )
+        await session.deliver( harness.message( "later" ) )
+        await session.interrupt( "pressure_compaction" )
+        assert session.interrupted_tool is None
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 and session.state == SessionState.idle )
+        assert "interrupted" not in sent( harness, 1 ) and sent( harness, 1 ).endswith( "later" )
+        await finish( harness )
+    run( go() )
+
+
+@pytest.mark.parametrize( "fields, expected", [
+    ( { "sender_persona_id": "p1234567", "sender_name": "Ada", "broadcast_from": "human", "channel": "web" }, "p1234567" ),
+    ( { "sender_name": "Ada", "broadcast_from": "human", "channel": "web" }, "Ada" ),
+    ( { "broadcast_from": "human", "channel": "web" }, "human" ),
+    ( { "channel": "web" }, "web" ),
+    ( {}, None ),
+] )
+def test_get_sender_of_names_the_persona_then_the_name_then_the_broadcast_then_the_channel( fields, expected ):
+    """
+    Verify each branch of `get_sender_of` in order of precedence.
+
+    Requires:
+        - `fields` are the sender fields of an `InboundMessage`, the rest left empty.
+
+    Ensures:
+        - the first present of persona id, name, broadcast origin and channel is returned, else `None`.
+
+    Raises:
+        - AssertionError when a branch is skipped or out of order.
+    """
+    message = InboundMessage( "a1b2c3d4", "n-1", "dm", fields.get( "channel" ), "hello", False, 0.0, sender_name=fields.get( "sender_name" ),
+                              sender_persona_id=fields.get( "sender_persona_id" ), broadcast_from=fields.get( "broadcast_from" ) )
+    assert session_module.get_sender_of( message ) == expected
+
+
 def test_interrupt_2_an_engine_that_ignores_the_signal_is_killed_at_the_limit_and_the_session_respawns( tmp_path ):
     """
     Verify an engine ignoring the interrupt signal is force-killed and respawned.
