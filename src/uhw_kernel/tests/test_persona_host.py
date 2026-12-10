@@ -2748,3 +2748,27 @@ def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the
             await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
             await kit.stop_all()
     run( go() )
+
+
+def test_an_adopted_process_is_running_while_its_process_exists_and_not_after_it_is_reaped():
+    """
+    Verify AdoptedProcess.is_running answers through is_process_alive.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - True for this test's own process id; False for a child already waited on.
+
+    Raises:
+        - AssertionError when either answer is wrong.
+    """
+    from uhw_kernel.persona_host import AdoptedProcess, is_process_alive
+    child = subprocess.Popen( [ "true" ] )
+    child.wait()
+    assert is_process_alive( os.getpid() ) and not is_process_alive( child.pid )
+    holder = AdoptedProcess.__new__( AdoptedProcess )
+    holder.pid = os.getpid()
+    assert holder.is_running()
+    holder.pid = child.pid
+    assert not holder.is_running()

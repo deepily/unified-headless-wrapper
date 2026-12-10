@@ -20,7 +20,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
-from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_error_response, create_application, decide_interrupt,
+from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
@@ -127,11 +127,6 @@ class KernelServices:
     clock                  : object = time
     idempotency            : dict   = field( default_factory=dict )
     tasks                  : set    = field( default_factory=set )
-
-
-def build_actor( caller ):
-    """Ensures: the `actor` every record a route writes carries."""
-    return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )

@@ -226,6 +226,19 @@ def identify_caller( process_id, client_header, asserted_persona_id=None, host_c
     if asserted_persona_id and not host_can_scope:  return Caller( "persona", asserted_persona_id, "asserted", api )
     return Caller( "operator", name, "declared", api )
 
+def build_actor( caller ):
+    """
+    Build the `actor` every record a route writes carries, and the body `/whoami` answers.
+
+    Requires:
+        - caller provides `kind`, `name`, and `identity` attributes
+
+    Ensures:
+        - returns a dict with keys `kind`, `name`, and `identity` read from caller
+    """
+    return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
+
+
 def require_operator( caller ):
     """
     Verify that the caller is an operator.
@@ -448,7 +461,6 @@ def create_application( kernel, on_refusal=None ):
         Raises:
             - nothing
         """
-        caller = request.state.caller
-        return { "kind": caller.kind, "name": caller.name, "identity": caller.identity }
+        return build_actor( request.state.caller )
 
     return application

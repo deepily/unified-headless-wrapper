@@ -113,6 +113,29 @@ class LaunchKills:
         self.stopped.set()
 
 
+def is_process_alive( process_id ):
+    """
+    Check whether a process with that id exists.
+
+    Requires:
+        - process_id is an integer
+
+    Ensures:
+        - returns True if the process exists or cannot be signalled due to permissions
+        - returns False if no process with process_id exists
+
+    Raises:
+        - nothing
+    """
+    try:
+        os.kill( process_id, 0 )
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 class AdoptedProcess:
     """
     An engine this kernel did not start, shaped like an asyncio subprocess.
@@ -151,13 +174,7 @@ class AdoptedProcess:
         Raises:
             - nothing
         """
-        try:
-            os.kill( self.pid, 0 )
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-        return True
+        return is_process_alive( self.pid )
 
     def close( self ):
         """

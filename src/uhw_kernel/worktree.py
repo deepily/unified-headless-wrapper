@@ -132,15 +132,20 @@ def create_worktree( main,worktree_root, persona_id, setup=() ):
 
 def find_record_level( result ):
     """
+    Return the level of a `provision.worktree` record.
+
     Requires:
-        - result is what `create_worktree` returned
+        - result is what `create_worktree` returned, or the `data` of a `provision.worktree` record; `setup`, when absent or None, counts as no steps
 
     Ensures:
         - returns `alert` when the tree was refused or a setup step failed, else `info`: the level of the persona's
-          `provision.worktree` record (fleet spec, Section 14)
+          `provision.worktree` record (fleet spec, Section 14); the log mapper reads this one rule
+
+    Raises:
+        - nothing
     """
-    if result[ "status" ] == STATUS_REFUSED or any( step[ "exit_code" ] != 0 for step in result[ "setup" ] ): return LEVEL_ALERT
-    return LEVEL_INFO
+    failed = any( step.get( "exit_code" ) != 0 for step in result.get( "setup" ) or [] )
+    return LEVEL_ALERT if result.get( "status" ) == STATUS_REFUSED or failed else LEVEL_INFO
 
 
 def build_record_fields( result ):
