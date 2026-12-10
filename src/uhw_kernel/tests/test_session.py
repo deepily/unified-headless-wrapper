@@ -1746,7 +1746,7 @@ def test_interrupt_1_a_non_urgent_interrupt_with_no_tool_open_opens_the_next_tur
     """
     async def go():
         """
-    Verify each branch of `get_sender_of`, in order of precedence.
+        Queue a message in a quiet turn, interrupt for compaction, and read the next envelope.
 
         Ensures:
             - the clauses of the enclosing test.
