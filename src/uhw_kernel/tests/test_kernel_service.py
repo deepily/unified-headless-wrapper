@@ -4,11 +4,14 @@ Tests for the kernel service startup, serving, and shutdown paths using fakes.
 Covers the registry, the one-kernel socket check, and the reattach plan. Also verifies socket binding, readiness signaling, and both stop and restart shutdowns.
 """
 import asyncio
+import fcntl
 import json
 import math
 import os
 import signal
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -464,8 +467,6 @@ def test_a_living_engine_of_a_settled_row_is_really_killed( tmp_path ):
     Raises:
         - AssertionError when the child outlives the start
     """
-    import subprocess
-    import sys
     child    = subprocess.Popen( [ sys.executable, "-c", "import time; time.sleep( 60 )" ], start_new_session=True )
     registry = Registry( tmp_path / "registry.json" )
     registry.rows = { "aaaa0001": build_row( "aaaa0001", state="respinning", process_id=child.pid ) }
@@ -1506,7 +1507,6 @@ def is_socket_lock_held( socket_path ):
     Raises:
         - nothing
     """
-    import fcntl
     descriptor = os.open( socket_path + kernel_service.LOCK_SUFFIX, os.O_RDWR )
     try:
         fcntl.flock( descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB )
@@ -1530,8 +1530,6 @@ def test_the_socket_lock_is_released_when_the_process_holding_it_is_killed( tmp_
     Raises:
         - AssertionError when the start is not refused while the child lives, or is refused after it died
     """
-    import subprocess
-    import sys
     store, _     = build_store()
     directory    = Path( kernel_service.get_kernel_directory( str( tmp_path ) ) )
     directory.mkdir( parents=True, exist_ok=True )
@@ -1602,8 +1600,19 @@ def test_a_kernel_that_loses_the_claim_leaves_the_winners_socket_and_lock_in_pla
     try:
         server.bind( winner.socket_path )
         server.listen()
+
+        def answer_one_health_request():
+            """Ensures: answers one `/health` request with process 4242, so the probe returns at once."""
+            connection, _ = server.accept()
+            with connection:
+                connection.recv( 4096 )
+                connection.sendall( b'HTTP/1.0 200 OK\r\n\r\n{"process_id": 4242}' )
+
+        thread = threading.Thread( target=answer_one_health_request, daemon=True )
+        thread.start()
         prepare, _ = kernel_service.build_entry_points( home )
         with pytest.raises( ServiceRefused, match="already serving" ): prepare( build_state(), home )
+        thread.join( timeout=5 )
         assert os.path.exists( winner.socket_path ) and os.path.exists( lock_path )
         assert is_socket_lock_held( winner.socket_path )
         with socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ) as client: client.connect( winner.socket_path )
@@ -1626,8 +1635,6 @@ def test_the_socket_lock_descriptor_is_not_inherited_by_child_processes( tmp_pat
     Raises:
         - AssertionError when the descriptor is inheritable or open in the child
     """
-    import subprocess
-    import sys
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     try:
