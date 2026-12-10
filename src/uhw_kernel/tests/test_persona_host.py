@@ -27,7 +27,7 @@ from uhw_kernel.control_api import KernelError, identify_caller
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
-from uhw_kernel.lifecycle import DescriptorStore
+from uhw_kernel.lifecycle import CrashGuard, DescriptorStore
 from uhw_kernel.manifest import write_rendered_manifest
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
 from uhw_kernel.persona_host import KillCounterCalls, PersonaHost
@@ -221,7 +221,7 @@ class Kit:
                                                     "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
-                                             stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10 ) )
+                                             stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10, build_crash_guard=lambda: CrashGuard( 3, 10 ) ) )
         ( tmp_path / "manifests" ).mkdir( exist_ok=True )          # a second Kit on the same folder is the kernel started again
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), lambda card, **context: self.cards.append( card ), zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),

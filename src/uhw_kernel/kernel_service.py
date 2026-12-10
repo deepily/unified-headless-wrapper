@@ -26,7 +26,7 @@ from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
 from uhw_kernel.job_table import build_job_table
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, get_zone, read_seconds
-from uhw_kernel.manager_advice import INFO, build_human_card
+from uhw_kernel.manager_advice import INFO, build_count, build_human_card
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, find_names_to_release, is_engine_living, plan_reattach,
                                    get_stop_card_wait_seconds, settle_row_in_passage )
 from uhw_kernel.persona_host import PersonaHost
@@ -289,7 +289,7 @@ def count_personas( count ):
     Raises:
         - nothing
     """
-    return f"{count} persona" if count == 1 else f"{count} personas"
+    return build_count( count, "persona" )
 
 
 def build_stop_card( drained, cut, killed ):

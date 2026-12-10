@@ -31,12 +31,13 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
+from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.jobs import Daily
-from uhw_kernel.lifecycle import ( CrashGuard, build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
@@ -281,7 +282,7 @@ def find_scope_path( persona_id, process_id, read=None ):
     Raises:
         - nothing
     """
-    read = read or CgroupReader._read_file
+    read = read or read_text_file
     text = read( f"/proc/{process_id}/cgroup" )
     for line in ( text or "" ).splitlines():
         if line.startswith( "0::" ) and line.rstrip().endswith( f"/lupin-persona-{persona_id}.scope" ):
@@ -919,7 +920,7 @@ class PersonaHost:
             - nothing
         """
         if row.cgroup_path is None: return
-        text   = ( self.read_cgroup_file or CgroupReader._read_file )( f"{row.cgroup_path}/memory.events" )
+        text   = ( self.read_cgroup_file or read_text_file )( f"{row.cgroup_path}/memory.events" )
         try: count = None if text is None else read_oom_kill_count( text )
         except ValueError: count = None
         launch = self.get_launch_kills( row.persona_id, process )
@@ -978,7 +979,7 @@ class PersonaHost:
         launch = self.launch_kills.get( persona_id )
         row    = self.registry.get_row( persona_id )
         if launch is None or launch.process is not process or row is None or row.cgroup_path is None: return
-        if find_kills_at_engine_end( launch, self.read_cgroup_file or CgroupReader._read_file, row.cgroup_path ): self.tell_kill( persona_id, launch )
+        if find_kills_at_engine_end( launch, self.read_cgroup_file or read_text_file, row.cgroup_path ): self.tell_kill( persona_id, launch )
 
     def is_kill_told( self, persona_id, process ):
         """
@@ -1191,7 +1192,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        if self.crash_guard is None: self.crash_guard = CrashGuard( self.state.runtime.crash_loop_count, self.state.runtime.crash_loop_minutes )
+        if self.crash_guard is None: self.crash_guard = self.state.runtime.build_crash_guard()
         return self.crash_guard
 
     def record_crash( self, persona_id, now ):

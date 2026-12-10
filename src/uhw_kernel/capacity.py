@@ -6,6 +6,7 @@ Every component is pure except CgroupReader, whose file reads are injectable. Th
 
 from dataclasses import dataclass, field
 
+from uhw_kernel.file_reading import find_field_value, read_text_file
 from uhw_kernel.config.kernel_settings import requires_every_safeguard
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
@@ -292,49 +293,15 @@ class CgroupReader:
 
         Ensures:
             - self.path is set to scope_path
-            - self.read uses read if given, otherwise self._read_file
+            - self.read uses read if given, otherwise read_text_file
             - self.peak is initialized to 0
 
         Raises:
             - nothing
         """
         self.path = scope_path
-        self.read = read or self._read_file
+        self.read = read or read_text_file
         self.peak = 0
-
-    @staticmethod
-    def _read_file( path ):
-        """
-        Requires:
-            - path is a file path
-
-        Ensures:
-            - returns the file's text, or None for any OSError.
-
-        Raises:
-            - nothing
-        """
-        try:
-            with open( path ) as handle: return handle.read()
-        except OSError:
-            return None
-
-    @staticmethod
-    def _find_stat_value( text, key ):
-        """
-        Requires:
-            - text is a stat file's text; key is the field name
-
-        Ensures:
-            - returns the whole number after the key in a stat file's text, or None.
-
-        Raises:
-            - nothing
-        """
-        for line in ( text or "" ).splitlines():
-            name, _, value = line.partition( " " )
-            if name == key: return int( value )
-        return None
 
     def sample( self ):
         """
@@ -353,7 +320,7 @@ class CgroupReader:
         current_text = self.read( f"{self.path}/memory.current" )
         if current_text is None: return None
         current   = int( current_text )
-        anon      = self._find_stat_value( self.read( f"{self.path}/memory.stat" ), "anon" )
+        anon      = find_field_value( self.read( f"{self.path}/memory.stat" ), "anon" )
         peak_text = self.read( f"{self.path}/memory.peak" )
         self.peak = int( peak_text ) if peak_text is not None else max( self.peak, current )
         events    = self.read( f"{self.path}/memory.events" )

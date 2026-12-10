@@ -10,6 +10,8 @@ bottom three functions handle file calls. This module has no external dependenci
 import os
 import select
 
+from uhw_kernel.file_reading import find_field_value
+
 GONE, STOPPED = "gone", "stopped"       # how a watch ends: the scope's file can no longer be read; the kernel stopped it
 
 
@@ -23,10 +25,8 @@ def read_oom_kill_count( memory_events_text ):
     Raises:
         - ValueError when the `oom_kill` line value is not an integer.
     """
-    for line in memory_events_text.splitlines():
-        words = line.split()
-        if len( words ) == 2 and words[ 0 ] == "oom_kill": return int( words[ 1 ] )
-    return 0
+    count = find_field_value( memory_events_text, "oom_kill" )
+    return 0 if count is None else count
 
 
 def get_seeded_kill_count( count_at_adoption ):

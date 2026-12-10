@@ -16,6 +16,7 @@ API_VERSION, API_MINIMUM = 1, 1          # the kernel answers every contract in 
 # ---------------------------------------------------------------- 1. the error body
 
 # the error words and `KernelError` live in `kernel_errors` (standard library only); re-exported here
+from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.kernel_errors import CATALOGUE, KernelError
 
 def build_error_response( error ):
@@ -182,10 +183,7 @@ def read_cgroup( process_id ):
     Raises:
         - nothing
     """
-    try:
-        with open( f"/proc/{process_id}/cgroup" ) as handle: return handle.read()
-    except OSError:
-        return None
+    return read_text_file( f"/proc/{process_id}/cgroup" )
 
 @dataclass( frozen=True )
 class Caller:
