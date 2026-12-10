@@ -158,6 +158,42 @@ def test_a_socket_bound_but_not_yet_listening_is_not_removed_when_its_kernel_sta
     assert len( waits ) == 2
 
 
+def test_a_real_kernel_between_bind_and_listen_keeps_its_socket_when_a_second_kernel_claims_it():
+    """
+    Verify the real probe and the default arguments spare a kernel that binds, pauses, then listens and answers `/health`.
+
+    Uses a real Unix socket, bound at once and listening only 0.3 seconds later, as a starting kernel does; no stub probe and no
+    grace or wait argument, so the test names nothing the repair added.
+
+    Ensures:
+        - claim_socket raises ServiceRefused naming process 4242 once the kernel listens.
+        - The kernel's socket file remains on disk and the kernel accepts a connection.
+
+    Raises:
+        - AssertionError when the live kernel's socket file was removed.
+    """
+    path   = os.path.join( build_socket_directory(), "kernel.sock" )
+    server = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM )
+    server.bind( path )                                           # bound, not listening: a connection is refused
+
+    def serve_after_a_pause():
+        threading.Event().wait( 0.3 )
+        server.listen()
+        connection, _ = server.accept()
+        with connection:
+            connection.recv( 4096 )
+            connection.sendall( b'HTTP/1.0 200 OK\r\n\r\n{"process_id": 4242}' )
+
+    thread = threading.Thread( target=serve_after_a_pause, daemon=True )
+    thread.start()
+    try:
+        with pytest.raises( ServiceRefused, match="process 4242" ): claim_socket( path )
+        assert os.path.exists( path )
+    finally:
+        thread.join( timeout=5 )
+        server.close()
+
+
 def test_a_fresh_socket_file_nobody_answers_on_is_removed_once_the_grace_has_passed():
     """
     Verify a fresh socket file that never answers is removed after the starting grace.
