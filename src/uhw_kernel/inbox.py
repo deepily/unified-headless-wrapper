@@ -19,6 +19,8 @@ KINDS           = ( "voice", "dm", "answer", "kernel", "broadcast" )
 HEADER_PATTERN  = re.compile( r"^\[(voice|dm|answer|kernel|broadcast|inbox)\b" )
 COUNT_LINE      = "[inbox: {count} messages, oldest first. They are separate messages, not one conversation.]"
 INTERRUPT_BODY  = "Your previous turn was interrupted during the tool call `{tool}` by the urgent message below."
+INTERRUPT_BARE  = "Your previous turn was interrupted by the urgent message below."
+NO_TOOL         = ""            # `interrupted_tool` value for an interrupt with no tool call open; None means no interrupt
 TIME_ONLY       = "%H:%M:%S"
 DATE_AND_TIME   = "%Y-%m-%d %H:%M:%S"
 
@@ -165,15 +167,17 @@ def render_envelope( messages, *, zone, interrupted_tool=None, rider=None, now=N
     Ensures:
         - Returns a string joining rider prepend, an optional count line, message blocks, and rider append with blank lines.
         - Includes the count line when there are two or more blocks, counting the interrupt block.
-        - Places the `kernel` interrupt block first when `interrupted_tool` is given.
+        - Places the `kernel` interrupt block first when `interrupted_tool` is not None.
+        - The block names the tool call when `interrupted_tool` is a name, and omits the tool clause when it is `NO_TOOL`.
 
     Raises:
         - nothing
     """
     now    = time.time() if now is None else now
     blocks = []
-    if interrupted_tool:
-        blocks.append( f"[kernel {format_clock( now, zone, False )}] " + INTERRUPT_BODY.format( tool=sanitize( interrupted_tool ) ) )
+    if interrupted_tool is not None:
+        body = INTERRUPT_BODY.format( tool=sanitize( interrupted_tool ) ) if interrupted_tool else INTERRUPT_BARE
+        blocks.append( f"[kernel {format_clock( now, zone, False )}] " + body )
     for message in messages: blocks.append( build_block( message, now, zone, expand_skill ) )
     parts = []
     if rider and rider.get( "prepend" ): parts.append( rider[ "prepend" ] )
@@ -422,7 +426,7 @@ class Inbox:
         After writing the envelope to stdin, the caller calls `acknowledge( messages, turn_id, rider )`. If the write fails, the caller calls `requeue( messages )`.
 
         Requires:
-            - interrupted_tool is None or the name of the cut tool call; rider is None or a mapping with optional `prepend` and `append`
+            - interrupted_tool is None (no interrupt), `NO_TOOL` (interrupted with no tool call open) or the name of the cut tool call; rider is None or a mapping with optional `prepend` and `append`
 
         Ensures:
             - returns None when the queue is empty

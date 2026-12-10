@@ -352,6 +352,23 @@ def test_the_interrupt_block_opens_the_envelope_names_the_tool_and_is_counted():
                          "[voice 13:02:11 urgent]\nhello" )
 
 
+def test_an_interrupt_with_no_tool_call_open_still_opens_with_the_notice():
+    """
+    Verify an interrupt with no tool call open still opens the envelope with the notice.
+
+    Ensures:
+        - `NO_TOOL` renders the notice `Your previous turn was interrupted by the urgent message below.`
+        - `None` renders no notice at all.
+
+    Raises:
+        - AssertionError when the notice is missing, carries a tool clause, or appears for `None`.
+    """
+    envelope = render_envelope( [ make_voice( urgent=True ) ], interrupted_tool=inbox_module.NO_TOOL, zone=ZONE, now=NOW )
+    assert envelope == ( "[inbox: 2 messages, oldest first. They are separate messages, not one conversation.]\n\n"
+                         "[kernel 13:10:00] Your previous turn was interrupted by the urgent message below.\n\n"
+                         "[voice 13:02:11 urgent]\nhello" )
+    assert "kernel" not in render_envelope( [ make_voice( urgent=True ) ], interrupted_tool=None, zone=ZONE, now=NOW )
+
 def test_the_rider_goes_outside_the_blocks_and_the_count_line():
     """
     Verify that rider text wraps outside message blocks and the inbox count header.

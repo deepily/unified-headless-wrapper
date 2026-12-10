@@ -1145,6 +1145,46 @@ def test_read_last_sequence_falls_back_to_an_older_segment_when_the_newest_has_n
     assert session_log.read_last_sequence( [ older, newest ] ) == 0
 
 
+def test_read_last_sequence_is_right_for_every_window_size_including_exact_line_boundaries( tmp_path, monkeypatch ):
+    """
+    Verify the tail read gives the last line's sequence for every window size and tail.
+
+    Requires:
+        - `tmp_path` and `monkeypatch` are pytest fixtures.
+
+    Ensures:
+        - for each window of 1 to 400 bytes, with and without a half-written tail, the answer is the last complete line.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    for tail, expected in ( ( b"", 40 ), ( b'{"sequence": 41, "te', 40 ) ):
+        write_sequences( segment, [ 60 - n for n in range( 0 ) ] + list( range( 1, 41 ) ), tail=tail )
+        for window in range( 1, 401 ):
+            monkeypatch.setattr( session_log, "TAIL_WINDOW_BYTES", window )
+            assert session_log.read_last_sequence( [ segment ] ) == expected, ( window, tail )
+
+
+def test_read_last_sequence_with_the_default_window_on_a_file_larger_than_it( tmp_path ):
+    """
+    Verify the default window on a file well over 64 KiB.
+
+    Requires:
+        - `tmp_path` is a pytest fixture.
+
+    Ensures:
+        - the last line's sequence is returned for a segment of about 200 KiB.
+
+    Raises:
+        - nothing
+    """
+    segment = tmp_path / "a.jsonl"
+    write_sequences( segment, list( range( 1, 2001 ) ) )
+    assert segment.stat().st_size > 3 * session_log.TAIL_WINDOW_BYTES
+    assert session_log.read_last_sequence( [ segment ] ) == 2000
+
+
 def test_the_newest_first_reader_skips_a_last_line_cut_inside_a_two_byte_character_and_a_complete_line_that_will_not_decode( tmp_path ):
     """
     Verify the newest-first reader skips a cut multi-byte last line and an undecodable line.

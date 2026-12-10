@@ -18,6 +18,7 @@ DEFAULT_LUPIN_ROOT = "/mnt/lupin-data/lupin"
 LINTER_RELATIVE    = "src/cosa/repo/doc_lint/docstring_lint.py"
 PROBE_SECONDS      = 60
 LINT_SECONDS       = 300
+VERBATIM_COPIES    = ( "config/configuration_manager.py", )       # copied from another repository; exempt from the docstring mandate (ruling 9)
 LINT_SCRIPT        = """
 import json, pathlib, sys
 sys.path.insert( 0, sys.argv[ 1 ] + "/src" )
@@ -154,15 +155,15 @@ def find_missing_docstrings( paths ):
 
 def list_package_files():
     """
-    List every Python file of the package, tests included.
+    List every Python file of the package, tests included, except the verbatim copies.
 
     Ensures:
-        - Returns a sorted list of paths, with no cache folders.
+        - Returns a sorted list of paths, with no cache folders and none of `VERBATIM_COPIES`.
 
     Raises:
         - nothing
     """
-    return sorted( path for path in PACKAGE.rglob( "*.py" ) if "__pycache__" not in path.parts )
+    return sorted( path for path in PACKAGE.rglob( "*.py" ) if "__pycache__" not in path.parts and path.relative_to( PACKAGE ).as_posix() not in VERBATIM_COPIES )
 
 
 class TestDocstringGate( unittest.TestCase ):

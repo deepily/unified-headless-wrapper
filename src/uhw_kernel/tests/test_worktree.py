@@ -388,3 +388,24 @@ def test_the_kernel_written_instruction_files_are_ignored_in_a_created_tree_and_
     lines   = exclude.read_text().splitlines()
     assert all( lines.count( pattern ) == 1 for pattern in worktree.EXCLUDED_PATTERNS )
     assert git( main, "status", "--porcelain" ) == ""
+
+
+def test_an_exclude_file_without_a_final_newline_keeps_its_last_line_intact( main, tmp_path ):
+    """
+    Verify an exclude line with no trailing newline is not fused with the first added pattern.
+
+    Requires:
+        - main is a scratch git checkout with one commit; tmp_path is a writable directory.
+
+    Ensures:
+        - The old line survives as its own line and every pattern is present once.
+
+    Raises:
+        - AssertionError when lines are fused or a pattern is missing.
+    """
+    exclude = Path( git( main, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude" ).strip() )
+    exclude.parent.mkdir( parents=True, exist_ok=True )
+    exclude.write_text( "scratch.tmp" )
+    create_worktree( main, tmp_path / "trees", PERSONA )
+    lines = exclude.read_text().splitlines()
+    assert "scratch.tmp" in lines and all( lines.count( pattern ) == 1 for pattern in worktree.EXCLUDED_PATTERNS )

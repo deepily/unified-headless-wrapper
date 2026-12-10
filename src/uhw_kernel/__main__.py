@@ -396,13 +396,13 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
         raise StartRefused( "the settings reader holds no splainer lines: lupin-app-splainer.ini has no [default] section" ) from None
     pairs = { key: manager.get( key, silent=True ) for key in manager.get_keys() }
     try:
-        values            = read_kernel_settings( pairs )
+        context_windows   = load_context_windows( pairs, KNOWN_ENGINES )
+        context_pressure  = load_context_pressure( pairs )
+        values            = read_kernel_settings( pairs )                       # after the tables' loaders, so a bad table row is named first (row 142)
         try:
             check_stop_budget( values[ STOP_DRAIN ], values[ STOP_GRACE ] )    # a stop that could outlast the unit's limit is refused here (row 277, ruling 2)
         except ValueError as problem:
             raise ConfigurationError( STOP_DRAIN, str( problem ) ) from None
-        context_windows   = load_context_windows( pairs, KNOWN_ENGINES )
-        context_pressure  = load_context_pressure( pairs )
         reader            = AdmissionConfigurationReader( manager, KNOWN_ENGINES, KNOWN_ROLES, read_launch_overrides( environment ) )
         account_settings  = load_account_settings( pairs )
         connection        = load_lupin_connection( pairs )

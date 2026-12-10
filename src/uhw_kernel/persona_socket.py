@@ -86,13 +86,13 @@ class PersonaSocket( BaseWebSocketListener ):
         """
         self.persona_id    = persona_id
         self.voice_name    = voice_name
-        self.collab        = collaborators
-        self.connects      = 0              # accepted connects of the kernel's run: the next `socket.connected`'s `attempt` less one
-        self.dropped_at    = None           # when the last accepted connection ended, until the next one is accepted
-        self.connected_at  = None           # when the current connection was accepted
+        self.collaborators = collaborators
+        self.connects      = 0      # accepted connects of the kernel's run: the next `socket.connected`'s `attempt` less one
+        self.dropped_at    = None   # when the last accepted connection ended, until the next one is accepted
+        self.connected_at  = None   # when the current connection was accepted
         self.catch_up_task = None
-        self.frame_kinds   = {}             # frames the reader has seen on this socket, by kind (`name_frame_kind`): taken or passed over
-        self.catch_up_owed = False          # this connect's catch-up found no session: it runs when one is built (`resume_catch_up`)
+        self.frame_kinds   = {}     # frames the reader has seen on this socket, by kind (`name_frame_kind`): taken or passed over
+        self.catch_up_owed = False  # this connect's catch-up found no session: it runs when one is built (`resume_catch_up`)
         options = {} if collaborators.connect is None else { "connect": collaborators.connect }
         super().__init__( LISTENER_PREFIX + persona_id, self.handle_event, list( SUBSCRIBED_EVENTS ), collaborators.url,
                           collaborators.read_credentials, self.send_sign_in, collaborators.gate, sleep=collaborators.sleep, **options )
@@ -110,22 +110,22 @@ class PersonaSocket( BaseWebSocketListener ):
         Raises:
             - nothing
         """
-        headers = { KEY_HEADER: self.collab.key, "Content-Type": "application/json" }
-        return await self.collab.send( address, headers, "POST", self.collab.timeout_seconds, body=body )
+        headers = { KEY_HEADER: self.collaborators.key, "Content-Type": "application/json" }
+        return await self.collaborators.send( address, headers, "POST", self.collaborators.timeout_seconds, body=body )
 
     def write_socket_record( self, kind, **fields ):
         """
         Build and write a socket lifecycle record to this persona's log.
 
         Ensures:
-            - Validates fields via `build_socket_record` and writes the record to `self.collab`.
+            - Validates fields via `build_socket_record` and writes the record to `self.collaborators`.
             - Logs any write or validation error instead of propagating it.
 
         Raises:
             - nothing
         """
         try:
-            self.collab.write_record( self.persona_id, kind, build_socket_record( kind, **fields ) )
+            self.collaborators.write_record( self.persona_id, kind, build_socket_record( kind, **fields ) )
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: cannot write {kind}: {type( problem ).__name__}" )
 
@@ -143,18 +143,18 @@ class PersonaSocket( BaseWebSocketListener ):
         """
         self.write_socket_record( "socket.sign_in_refused", http_status=http_status )
         try:
-            self.collab.post_card( build_human_card( ALERT, build_refusal_card( self.collab.section, http_status ) ),
+            self.collaborators.post_card( build_human_card( ALERT, build_refusal_card( self.collaborators.section, http_status ) ),
                                    persona_id=self.persona_id, level=ALERT, word=REFUSED_WORD )
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: cannot post the refusal's card: {type( problem ).__name__}" )
 
     async def handle_event( self, event_type, event_data ):
         """
-        Count an event frame under its kind, then forward it to `self.collab.deliver`.
+        Count an event frame under its kind, then forward it to `self.collaborators.deliver`.
 
         Ensures:
             - `self.frame_kinds` for the frame's kind (`name_frame_kind`) rises by one, whether the frame is taken or passed over.
-            - The event is passed to `self.collab.deliver` with `self.persona_id`.
+            - The event is passed to `self.collaborators.deliver` with `self.persona_id`.
             - Any raised exception is logged by its class name without stopping the socket.
 
         Raises:
@@ -163,7 +163,7 @@ class PersonaSocket( BaseWebSocketListener ):
         try:
             kind = name_frame_kind( event_type, event_data, [ self.persona_id ] )
             self.frame_kinds[ kind ] = self.frame_kinds.get( kind, 0 ) + 1
-            await self.collab.deliver( self.persona_id, event_type, event_data )
+            await self.collaborators.deliver( self.persona_id, event_type, event_data )
         except Exception as problem:
             self._log( f"{self.LOG_PREFIX} {self.persona_id}: frame handler failed: {type( problem ).__name__}" )
 
@@ -194,10 +194,10 @@ class PersonaSocket( BaseWebSocketListener ):
         finally:
             self.end_catch_up()
             if self.connected_at is not None:
-                held = self.collab.clock() - self.connected_at
+                held = self.collaborators.clock() - self.connected_at
                 self.connected_at = None
                 if self._running:
-                    self.dropped_at = self.collab.clock()
+                    self.dropped_at = self.collaborators.clock()
                     self.write_socket_record( "socket.dropped", reason=reason, held_seconds=round( held, 1 ) )
 
     async def _on_connected( self ):
@@ -212,7 +212,7 @@ class PersonaSocket( BaseWebSocketListener ):
         Raises:
             - nothing
         """
-        now                = self.collab.clock()
+        now                = self.collaborators.clock()
         down               = None if self.dropped_at is None else round( now - self.dropped_at, 1 )
         self.connects     += 1
         self.connected_at  = now
@@ -267,7 +267,7 @@ class PersonaSocket( BaseWebSocketListener ):
             - asyncio.CancelledError when the task is cancelled.
         """
         try:
-            inbox = self.collab.get_inbox( self.persona_id )
+            inbox = self.collaborators.get_inbox( self.persona_id )
             if inbox is None:                                              # no session yet (hibernated, a take-over that failed, a session being replaced): owed until one is built
                 self.catch_up_owed = True
                 self.write_socket_record( "socket.catch_up_failed", pull="answers", http_status=None, attempt=1 )
@@ -302,7 +302,7 @@ class PersonaSocket( BaseWebSocketListener ):
                 continue
             new += 1
             try:
-                await self.collab.deliver_pulled( self.persona_id, message )
+                await self.collaborators.deliver_pulled( self.persona_id, message )
             except Exception as problem:
                 self._log( f"{self.LOG_PREFIX} {self.persona_id}: a caught-up message was not delivered: {type( problem ).__name__}" )
         return new
@@ -328,11 +328,11 @@ class PersonaSocket( BaseWebSocketListener ):
         while True:
             attempt        += 1
             address, headers = build_request()
-            status, reply   = await self.collab.send( address, headers, "GET", self.collab.timeout_seconds )
+            status, reply   = await self.collaborators.send( address, headers, "GET", self.collaborators.timeout_seconds )
             result          = read( status, reply )
             if result is not None: return result
             self.write_socket_record( "socket.catch_up_failed", pull=pull, http_status=status, attempt=attempt )
-            await self.collab.sleep( get_retry_wait( attempt ) * random.uniform( 1.0 - RECONNECT_JITTER_FRACTION, 1.0 ) )
+            await self.collaborators.sleep( get_retry_wait( attempt ) * random.uniform( 1.0 - RECONNECT_JITTER_FRACTION, 1.0 ) )
 
     async def pull_answers( self, inbox ):
         """
@@ -350,7 +350,7 @@ class PersonaSocket( BaseWebSocketListener ):
         if not self.voice_name: return []
         taken, since = [], inbox.ledger.answers_cursor
         while True:
-            items = await self.ask( "answers", lambda: build_answers_request( self.collab.url, self.voice_name, self.persona_id, since, self.collab.key ),
+            items = await self.ask( "answers", lambda: build_answers_request( self.collaborators.url, self.voice_name, self.persona_id, since, self.collaborators.key ),
                                     read_answers )
             for item in items:
                 if not takes_answer( item, self.persona_id ): continue
@@ -376,7 +376,7 @@ class PersonaSocket( BaseWebSocketListener ):
         """
         since = inbox.ledger.dm_cursor
         if since is None: return [], False
-        items, cut = await self.ask( "direct_messages", lambda: build_direct_messages_request( self.collab.url, self.persona_id, since, self.collab.key ),
+        items, cut = await self.ask( "direct_messages", lambda: build_direct_messages_request( self.collaborators.url, self.persona_id, since, self.collaborators.key ),
                                      lambda status, reply: read_direct_messages( status, reply, self.persona_id, inbox.zone ) )
         messages = []
         for item in items:

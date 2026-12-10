@@ -40,6 +40,7 @@ def send_request( address, headers, method, timeout_seconds, open_url=urllib.req
 
     Raises:
         - ValueError before sending if method is not `GET` or `POST`, headers lacks `X-API-Key`, or body is given with `GET`.
+        - TypeError before sending if body cannot be written as JSON.
     """
     if method not in SENDER_METHODS:
         raise ValueError( f"the shared sender sends {' or '.join( SENDER_METHODS )}, not {method!r}" )

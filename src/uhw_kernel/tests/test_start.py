@@ -757,6 +757,26 @@ def test_splainer_2_every_kernel_setting_the_kernel_reads_has_a_line_in_the_real
     assert find_unexplained_settings( lines, [ setting.name for setting in SETTINGS if setting.name not in pending ] ) == []
 
 
+def test_a_bad_table_row_and_a_bad_scalar_together_name_the_table_row( tmp_path ):
+    """
+    Verify the start reads the tables' loaders before the scalar settings (row 142).
+
+    Ensures:
+        - with one misspelled context window row and one bad scalar setting, the refusal names the table row
+        - with the table row mended, the same start names the scalar
+
+    Raises:
+        - AssertionError when the scalar is named first
+    """
+    table_row = "kernel context windows agy fable-5.1-high ceiling tokens"
+    scalar    = "kernel stop drain seconds"
+    with FakeLupin() as lupin:
+        both   = refusal_of( build_start_root( tmp_path / "both", lupin.url, edits={ table_row: "many", scalar: "ten" } ) )
+        scalar_only = refusal_of( build_start_root( tmp_path / "scalar", lupin.url, edits={ scalar: "ten" } ) )
+    assert both.startswith( f"{table_row}:" )
+    assert scalar_only.startswith( f"{scalar}:" )
+
+
 @pytest.mark.parametrize( "drain, grace, refused", [ ( "180", "10", False ), ( "190", "10", False ), ( "191", "10", True ), ( "180", "16", True ) ] )
 def test_g2_a_start_refuses_settings_under_which_a_stop_could_outlast_the_units_limit( tmp_path, drain, grace, refused ):
     """

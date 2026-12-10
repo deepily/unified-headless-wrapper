@@ -905,7 +905,7 @@ def test_the_key_is_in_no_repr_of_the_collaborators( tmp_path ):
         - AssertionError when either repr contains the key or harness.collaborators repr contains key=.
     """
     harness = Harness( tmp_path, FakeLupin() )
-    assert KEY not in repr( harness.collaborators ) and KEY not in repr( harness.socket.collab ) and "key=" not in repr( harness.collaborators )
+    assert KEY not in repr( harness.collaborators ) and KEY not in repr( harness.socket.collaborators ) and "key=" not in repr( harness.collaborators )
 
 
 def test_every_record_holds_numbers_booleans_null_and_one_word_only( tmp_path ):
