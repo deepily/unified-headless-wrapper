@@ -10,7 +10,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.__main__.read_total_memory_bytes@67ae13e59e
   - unified-headless-wrapper-builder:uhw_kernel.__main__.detect_privileged_account@a2de7cc9b8
   - unified-headless-wrapper-builder:uhw_kernel.__main__.build_settings_reader@b10881609e
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks@75012f4d3a
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks@bf7115a1f0
   - unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice@d590aa253d
   - unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd@e54aa1ebee
   - unified-headless-wrapper-builder:uhw_kernel.__main__.prepare_engine_account@3c62166abc
@@ -24,7 +24,7 @@ pins:
 
 - `main` is the kernel's start: it runs the refusals, prepares the host, writes `kernel.started` and serves. `run_service` starts it in the current user's home and returns an exit code.
 - `StartEnded` signals that startup ends with an `exit_code`. `StartRefused` is code 78, never retried by the unit. `StartFailed` is code 1, used when Lupin gives no usable answer; the unit retries five times, five seconds apart.
-- `run_start_checks` runs every refusal in order and changes nothing on disk. `StartState` holds what is known once they pass; its key is never printed.
+- `run_start_checks` runs every refusal in order, the stop drain and grace budget among them, and changes nothing on disk. `StartState` holds what is known once they pass; its key is never printed.
 - `read_launch_overrides` returns the launch variable's words beyond its first three. `build_settings_reader` builds the copied ConfigurationManager from them.
 - `read_total_memory_bytes` returns host `MemTotal` or raises `StartRefused`. `detect_privileged_account` reports passwordless sudo or docker group membership.
 - `read_host_oomd` records systemd-oomd's state. `bind_slice` binds `lupin-personas.slice` to a byte budget.

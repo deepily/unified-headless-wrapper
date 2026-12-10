@@ -5,7 +5,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerAddress@a3aae0d655
   - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerProtocol@262cb7c4a1
   - unified-headless-wrapper-builder:uhw_kernel.control_api.find_persona_of_cgroup@dc3fa8e1c7
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.read_cgroup@719f53d64d
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.read_cgroup@fc6f1e64c8
   - unified-headless-wrapper-builder:uhw_kernel.control_api.Caller@494779a52f
   - unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller@440ad31c43
   - unified-headless-wrapper-builder:uhw_kernel.control_api.require_operator@b0ce8ffa46
@@ -16,7 +16,7 @@ pins:
 `uhw_kernel.control_api` identifies each caller of the kernel's socket. It is a different module from `uhw_kernel.api`, which builds the routes ([[uhw-kernel-control-api]]). See [[uhw-kernel-control-api-rules]] for the rest of `control_api`.
 
 - `PeerProtocol` records each connection's user, process and cgroup in a `PeerAddress`. The cgroup is read once, when the connection opens.
-- `read_cgroup` returns a process's cgroup text, or `None` when it cannot be read.
+- `read_cgroup` returns a process's cgroup text through `file_reading.read_text_file`, or `None` when it cannot be read.
 - `find_persona_of_cgroup` returns the persona whose scope that text names, or `None`.
 - `Caller` is the immutable record of a caller's kind (`persona` or `operator`), name, identity and contract version.
 - `identify_caller` returns a persona witnessed by its cgroup, a persona asserted when the host cannot scope, or a declared operator.
