@@ -86,14 +86,12 @@ def normalize_model_name( name ):
         - name is a string
 
     Ensures:
-        - returns name stripped, lowercased, and with runs of whitespace, colons, and equals signs replaced by hyphens
+        - returns name stripped, lowercased, and with each run of whitespace, colons, and equals signs replaced by one hyphen
 
     Raises:
         - nothing
     """
-    name = name.strip().lower()
-    name = re.sub( r"\s+", "-", name )
-    return name.replace( ":", "-" ).replace( "=", "-" )
+    return re.sub( r"[:=\s]+", "-", name.strip().lower() )
 
 def build_context_key( engine, model, quantity ):
     """
@@ -198,12 +196,16 @@ def get_context_window( table, engine, model ):
 
     Normalizes `model` with `normalize_model_name` before querying `table`.
 
+    Requires:
+        - model is the model name from the engine's first report after launch, or `None` before it
+
     Ensures:
-        - returns the matching row, or `None` if unlisted (`pressure.window_unknown`)
+        - returns the matching row, or `None` if unlisted (`pressure.window_unknown`) or if `model` is `None`
 
     Raises:
         - nothing
     """
+    if model is None: return None
     return table.get( ( engine, normalize_model_name( model ) ) )
 
 def load_memory( pairs, engines ):

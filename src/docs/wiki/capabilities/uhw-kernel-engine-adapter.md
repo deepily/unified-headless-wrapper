@@ -11,10 +11,8 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.get_call_id@a05df37da0
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame@167cd82142
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.map_tool_call@21ceec306c
-  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.normalize_model_name@c665648658
   - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_table@c49b4dbbca
-  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.find_context_window@e947d3387e
-  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@a3a0a4a6cc
+  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@31d80a3374
 ---
 # Jetski-family engine adapter and context windows
 
@@ -29,6 +27,5 @@ pins:
 - `find_text_path` returns the key path to the display text for an event kind, or `None`. `get_call_id` returns a step update's index as text.
 - `map_tool_call` maps an engine tool call to a common tool name and keys. An unknown tool becomes `other`.
 - `build_table` builds the context-window lookup from rows of engine, model, window and ceiling. The default table holds eight rows.
-- `normalize_model_name` lowercases a name and turns each run of colons, equals signs or spaces into one hyphen.
-- `find_context_window` returns the row for the engine and reported model. It returns `None` before the first report or for an unknown model.
+- Lookups go through `config.configuration_tables.get_context_window`, which returns `None` before the first report or for an unknown model. See [[uhw-kernel-config-tables]].
 - `should_narrate_unknown_window` is true when a model is reported but has no row.

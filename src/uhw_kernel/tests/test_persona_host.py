@@ -2772,3 +2772,29 @@ def test_an_adopted_process_is_running_while_its_process_exists_and_not_after_it
     assert holder.is_running()
     holder.pid = child.pid
     assert not holder.is_running()
+
+
+def test_a_process_this_user_may_not_signal_still_counts_as_alive( monkeypatch ):
+    """
+    Verify is_process_alive answers True when the signal is refused for lack of permission.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - True when os.kill raises PermissionError; False when it raises ProcessLookupError.
+
+    Raises:
+        - AssertionError when either answer is wrong.
+    """
+    from uhw_kernel import persona_host
+    def refuse( process_id, signal_number ):
+        """Raises: PermissionError, as a process of another user does."""
+        raise PermissionError
+    def lack( process_id, signal_number ):
+        """Raises: ProcessLookupError, as a process that does not exist does."""
+        raise ProcessLookupError
+    monkeypatch.setattr( persona_host.os, "kill", refuse )
+    assert persona_host.is_process_alive( 1 )
+    monkeypatch.setattr( persona_host.os, "kill", lack )
+    assert not persona_host.is_process_alive( 1 )

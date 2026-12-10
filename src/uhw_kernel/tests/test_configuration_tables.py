@@ -222,6 +222,40 @@ class TheModelNameIsNormalized( unittest.TestCase ):
         self.assertEqual( normalize_model_name( " a=b  c " ), "a-b-c" )
         self.assertEqual( normalize_model_name( "claude-fable-5-1[1m]" ), "claude-fable-5-1[1m]" )
         self.assertEqual( normalize_model_name( "vendor/model.2" ), "vendor/model.2" )
+        self.assertEqual( normalize_model_name( "a: b=c" ), "a-b-c" )
+
+    def test_separators_at_the_edges_and_side_by_side_each_leave_one_hyphen( self ):
+        """
+        Verify normalize_model_name keeps one hyphen for a separator run, including at the ends.
+
+        Ensures:
+            - A trailing or leading separator after the strip becomes one hyphen, kept.
+            - A name of separators only becomes one hyphen.
+            - Mixed adjacent separators `:`, `=` and whitespace in any order become one hyphen.
+
+        Raises:
+            - AssertionError when any normalized output differs from the expected value.
+        """
+        self.assertEqual( normalize_model_name( "a:" ), "a-" )
+        self.assertEqual( normalize_model_name( ":a" ), "-a" )
+        self.assertEqual( normalize_model_name( "::" ), "-" )
+        self.assertEqual( normalize_model_name( "a =: b" ), "a-b" )
+        self.assertEqual( normalize_model_name( "a:\t=b" ), "a-b" )
+
+    def test_a_configured_name_with_side_by_side_separators_is_found_by_the_same_name( self ):
+        """
+        Verify a row set as `Vendor: Model` is found as `Vendor: Model` and as `vendor-model`.
+
+        Ensures:
+            - Both the load and the lookup apply the one rule, so `Vendor: Model` and `vendor-model` find the same row.
+
+        Raises:
+            - AssertionError when either lookup misses.
+        """
+        lines = build_base_lines() + build_context_lines( [ ( "claude", "Vendor: Model", 200000, 187000 ) ] )
+        table = load_context_windows( read_pairs( lines ), ENGINES )
+        self.assertEqual( get_context_window( table, "claude", "Vendor: Model" ), ContextWindow( 200000, 187000 ) )
+        self.assertEqual( get_context_window( table, "claude", "vendor-model" ), ContextWindow( 200000, 187000 ) )
 
     def test_a_name_with_a_colon_and_capitals_finds_its_row( self ):
         """

@@ -427,3 +427,22 @@ def test_a_record_with_no_steps_listed_is_info_and_a_missing_status_is_not_a_ref
     assert find_record_level( { "status": "reused", "setup": None } ) == "info"
     assert find_record_level( { "status": "reused" } ) == "info"
     assert find_record_level( { "status": "refused", "setup": None } ) == "alert"
+
+
+def test_a_setup_step_with_a_nonzero_negative_or_missing_exit_code_is_an_alert():
+    """
+    Verify find_record_level reads any exit code other than 0 as a failed step.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - alert for exit code 1, -9 (killed by a signal) and an absent `exit_code`; info when every step exits 0.
+
+    Raises:
+        - AssertionError when the level differs.
+    """
+    assert find_record_level( { "status": "created", "setup": [ { "exit_code": 0 } ] } ) == "info"
+    assert find_record_level( { "status": "created", "setup": [ { "exit_code": 1 } ] } ) == "alert"
+    assert find_record_level( { "status": "created", "setup": [ { "exit_code": -9 } ] } ) == "alert"
+    assert find_record_level( { "status": "created", "setup": [ { "command": "make" } ] } ) == "alert"

@@ -3,8 +3,8 @@ capability: uhw-kernel-config-quota
 pin_algorithm: py3.10.xb57c13
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.QuotaSettings@6d13f1733f
-  - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.parse_open_fraction@090f09fd31
-  - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.parse_reserve_mode@10dceb5860
+  - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.parse_open_fraction@bd6752d059
+  - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.parse_reserve_mode@854f93b75a
   - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.parse_reserved_roles@dccd3eae72
   - unified-headless-wrapper-builder:uhw_kernel.config.quota_settings.load_quota_settings@dbd30ee396
 ---
