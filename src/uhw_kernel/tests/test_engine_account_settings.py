@@ -322,6 +322,23 @@ class PricesAreOneKeyForEachNumber( unittest.TestCase ):
         self.assertIsNone( get_model_price( prices, "gemini-pro-next" ) )
         self.assertEqual( load_prices( TIMINGS ), {} )
 
+    def test_a_model_spelled_with_side_by_side_separators_finds_its_price_by_one_hyphen( self ):
+        """
+        Verify the price key and the price lookup share the one separator rule.
+
+        Ensures:
+            - A row written through `build_price_key` for `Vendor:=Model` loads under `vendor-model`.
+            - `get_model_price` finds it by `Vendor:=Model` and by `vendor-model`.
+
+        Raises:
+            - AssertionError when either lookup misses.
+        """
+        pairs  = { build_price_key( "Vendor:=Model", quantity ): value for quantity, value in ( ( "input", "3" ), ( "output", "15" ), ( "cache read", "0.3" ) ) }
+        prices = load_prices( pairs )
+        self.assertEqual( list( prices ), [ "vendor-model" ] )
+        self.assertEqual( get_model_price( prices, "Vendor:=Model" ), ModelPrice( 3.0, 15.0, 0.3 ) )
+        self.assertEqual( get_model_price( prices, "vendor-model" ), ModelPrice( 3.0, 15.0, 0.3 ) )
+
     def test_a_partial_row_is_refused_by_the_missing_key( self ):
         """
         Verify load_prices rejects a partial price row and reports the missing key.
