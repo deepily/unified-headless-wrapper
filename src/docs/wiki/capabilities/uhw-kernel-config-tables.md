@@ -16,6 +16,8 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory@0b64b6d057
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_engine_memory@5d3be67e78
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_required_value@cc84448c38
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_fraction@335b0883ab
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_word@2b06d812d0
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory_settings@700f21d28b
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_pressure@08327a9c1b
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_lines@d22eb474ec
@@ -30,5 +32,6 @@ These modules read the kernel's tables of per-model and per-engine limits, and t
 - `ContextWindow` holds the token limits of a model's context window, and `EngineMemory` the memory limits of an engine. `MemorySettings` holds the memory thresholds and respin window, and `ContextPressure` the six context pressure thresholds. All four are immutable.
 - `normalize_model_name` turns each run of colons, equals signs or spaces into one hyphen. `build_context_key` and `build_memory_key` build the configuration key for a model or engine. `parse_whole_number` and `get_required_value` read one value or raise.
 - `load_context_windows`, `load_memory`, `load_memory_settings` and `load_context_pressure` build the tables and records from pairs. `get_context_window` looks up the row for an engine and model, and returns `None` for a model of `None`. `get_engine_memory` returns the row for an engine.
+- `check_fraction` checks that a text is a number above 0 and at most 1 when closed, or below 1 when open. `check_word` checks that a text is one of the allowed words. Each raises `ConfigurationError` naming the setting; the callers keep their own bound and error words.
 - `build_context_lines` and `build_memory_lines` build aligned lines for a person to read.
 
