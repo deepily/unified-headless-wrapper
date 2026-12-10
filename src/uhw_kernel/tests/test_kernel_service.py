@@ -160,10 +160,10 @@ def test_a_socket_bound_but_not_yet_listening_is_not_removed_when_its_kernel_sta
 
 def test_a_real_kernel_between_bind_and_listen_keeps_its_socket_when_a_second_kernel_claims_it():
     """
-    Verify the real probe and the default arguments spare a kernel that binds, pauses, then listens and answers `/health`.
+    Verify a kernel that binds, pauses, then listens keeps its socket by default.
 
-    Uses a real Unix socket, bound at once and listening only 0.3 seconds later, as a starting kernel does; no stub probe and no
-    grace or wait argument, so the test names nothing the repair added.
+    Uses a real Unix socket, bound at once and listening 0.3 seconds later, as a starting kernel does.
+    It uses no stub probe and no grace or wait argument, so it names nothing the repair added.
 
     Ensures:
         - claim_socket raises ServiceRefused naming process 4242 once the kernel listens.
@@ -177,6 +177,7 @@ def test_a_real_kernel_between_bind_and_listen_keeps_its_socket_when_a_second_ke
     server.bind( path )                                           # bound, not listening: a connection is refused
 
     def serve_after_a_pause():
+        """Ensures: listens after 0.3 seconds, then answers one `/health` request with process 4242."""
         threading.Event().wait( 0.3 )
         server.listen()
         connection, _ = server.accept()
