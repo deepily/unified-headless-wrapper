@@ -276,3 +276,20 @@ def test_contract_5_the_cgroup_read_at_connection_time_decides_even_after_the_ca
     persona, gone = asyncio.run( ask( PeerAddress( "1001", 7, scope ), "/whoami" ) ), asyncio.run( ask( PeerAddress( "1001", 7, None ), "/whoami" ) )
     health = asyncio.run( ask( PeerAddress( "1001", 7, None ), "/health" ) )
     assert persona.json()[ "kind" ] == "persona" and gone.status_code == 403 and gone.json()[ "error" ][ "code" ] == "caller_unidentified" and health.status_code == 200
+
+
+def test_the_actor_a_record_carries_is_the_callers_kind_name_and_identity():
+    """
+    Verify build_actor reads exactly kind, name, and identity from the caller.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - build_actor returns a dict of those three fields and no other.
+
+    Raises:
+        - AssertionError when a field is missing, extra, or changed.
+    """
+    caller = Caller( "persona", "maria", "a1b2c3d4", 1 )
+    assert build_actor( caller ) == { "kind": "persona", "name": "maria", "identity": "a1b2c3d4" }

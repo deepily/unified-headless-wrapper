@@ -29,7 +29,7 @@ from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, g
 from uhw_kernel.manager_advice import INFO, build_count, build_human_card
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, find_names_to_release, is_engine_living, plan_reattach,
                                    get_stop_card_wait_seconds, settle_row_in_passage )
-from uhw_kernel.persona_host import PersonaHost
+from uhw_kernel.persona_host import PersonaHost, is_process_alive
 from uhw_kernel.registry import Registry, RegistryError
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, end_scopes_at_start, run_scope_command
 from uhw_kernel.session_log import SessionLog
@@ -334,17 +334,6 @@ def build_start_card( now, zone, reason, reattached, resume_pending, crash_loopi
     resumed = "1 resumes on its next message" if resume_pending == 1 else f"{resume_pending} resume on their next message"
     return silence_card( build_human_card( INFO, f"Kernel restarted at {get_now( zone, now ).strftime( CLOCK_SHAPE )} ({reason}): "
                                                  f"{count_personas( reattached )} reattached, {resumed}, {crash_looping} crash-looping." ) )
-
-
-def is_process_alive( process_id ):
-    """Ensures: whether a process with that id exists."""
-    try:
-        os.kill( process_id, 0 )
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
 
 
 def kill_engine( process_id ):

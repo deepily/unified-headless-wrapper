@@ -1,8 +1,8 @@
 """
 Map kernel log records to display blocks.
 
-Pure: no side effects or I/O. It uses the standard library, `outbound_rules`, `socket_catch_up`, and the control API's
-table of error words (`kernel_errors.CATALOGUE`, for the level of `api.refused`).
+Pure: no side effects or I/O. It uses the standard library, `outbound_rules`, `socket_catch_up` and `worktree` (the level of `provision.worktree`).
+It also reads the control API's table of error words (`kernel_errors.CATALOGUE`, for the level of `api.refused`).
 Each call takes one log envelope and returns one block or None.
 The caller owns the bounded call_id to tool index.
 A kernel block has role "kernel", kind "kernel", a name equal to the record's kind, and a level.
@@ -16,6 +16,7 @@ import json
 from uhw_kernel import outbound_rules
 from uhw_kernel.kernel_errors import CATALOGUE as ERROR_CATALOGUE
 from uhw_kernel.socket_catch_up import get_socket_level
+from uhw_kernel.worktree import find_record_level
 
 ALERT  = "alert"
 NOTICE = "notice"
@@ -111,8 +112,7 @@ def get_level_of_worktree( data ):
     Ensures:
         - returns alert when the tree was refused or a setup step ended with an exit code other than 0, info otherwise
     """
-    failed = any( step.get( "exit_code" ) != 0 for step in data.get( "setup" ) or [] )
-    return ALERT if data.get( "status" ) == "refused" or failed else INFO
+    return find_record_level( data )
 
 
 def get_level_of_resume_deferred( data ):

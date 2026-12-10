@@ -409,3 +409,21 @@ def test_an_exclude_file_without_a_final_newline_keeps_its_last_line_intact( mai
     create_worktree( main, tmp_path / "trees", PERSONA )
     lines = exclude.read_text().splitlines()
     assert "scratch.tmp" in lines and all( lines.count( pattern ) == 1 for pattern in worktree.EXCLUDED_PATTERNS )
+
+
+def test_a_record_with_no_steps_listed_is_info_and_a_missing_status_is_not_a_refusal():
+    """
+    Verify find_record_level treats an absent or None `setup` as no steps.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - returns info for `setup` None or absent and no refusal; returns alert for a refusal with `setup` None.
+
+    Raises:
+        - AssertionError when the level differs.
+    """
+    assert find_record_level( { "status": "reused", "setup": None } ) == "info"
+    assert find_record_level( { "status": "reused" } ) == "info"
+    assert find_record_level( { "status": "refused", "setup": None } ) == "alert"
