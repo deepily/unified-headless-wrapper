@@ -204,8 +204,13 @@ def test_contract_live_socket_reports_the_calling_process():
     """
     kernel, path = Kernel(), os.path.join( tempfile.mkdtemp(), "kernel.sock" )
     server = uvicorn.Server( uvicorn.Config( create_application( kernel ), uds=path, http=PeerProtocol, log_level="error" ) )
-    threading.Thread( target=server.run, daemon=True ).start()
-    while not os.path.exists( path ): time.sleep( 0.05 )
+    thread = threading.Thread( target=server.run, daemon=True )
+    thread.start()
+    # The socket file appears at bind, before listen; `started` is set once the server accepts connections
+    deadline = time.monotonic() + 10
+    while not server.started:
+        if not thread.is_alive() or time.monotonic() > deadline: raise RuntimeError( f"The test kernel did not start listening at {path}." )
+        time.sleep( 0.005 )
     client = httpx.Client( transport=httpx.HTTPTransport( uds=path ), base_url="http://kernel", headers={ "Lupin-Client": "cli/0.0.1 api=1" } )
     assert client.get( "/whoami" ).json() == { "kind": "operator", "name": "cli", "identity": "declared" }
     health = client.get( "/health" )

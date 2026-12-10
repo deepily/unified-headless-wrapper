@@ -37,7 +37,7 @@ class Server:
             - `self.server` runs `self.harness.application` with `PeerProtocol` on `self.thread`.
 
         Raises:
-            - nothing
+            - RuntimeError when the server thread dies or is not listening within ten seconds.
         """
         self.harness = Harness( tmp_path, **kwargs )
         self.path    = str( tmp_path / "kernel.sock" )
