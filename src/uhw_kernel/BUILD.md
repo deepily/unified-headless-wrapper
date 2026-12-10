@@ -8,15 +8,15 @@ Two rows from the as-built reviews of 2026-12-10, each with an implementer, a te
 
 | Row | Built | Commits | Test | Review |
 |---|---|---|---|---|
-| 0f2f7699 (P4) | `claim_socket` (`kernel_service.py`) probes again, every 0.1 s, a socket file younger than `BIND_GRACE_SECONDS` (1 s) before removing it, so a kernel between bind and listen keeps its socket. The total wait is capped at the grace period, so a dead file dated ahead of the clock is still removed | `1ad0304` (Krishna), `7cb6865` (the cap, from the review), `677cc65` (a comment's column) | Chloé's real-socket test `8a85c77` (bind, 0.3 s pause, listen) fails on `fa8ddbc` with DID NOT RAISE and passes on the fix; Krishna's future-dated dead file never finishes on the old code | pass on second look (Rio) |
-| 2c861552 (P5) | `parse_kinds` and `parse_switch` (`config/kernel_settings.py`) call `check_word`; no behaviour change. Left as they are: `configuration_reread.py:80` (accepts 0, `check_fraction` refuses it) and `requires_every_safeguard` (the safety gate keeps its strict refusal) | `23c0332` (Chloé), `8adc073` (`parse_switch`, from the review) | Krishna's pin of the unknown-kind message, `8393b7a`, passes before and after | pass on second look (Rio) |
+| Bug 0f2f7699, the socket race | `claim_socket` (`kernel_service.py`) probes again, every 0.1 s, a socket file younger than `BIND_GRACE_SECONDS` (1 s) before removing it, so a kernel between bind and listen keeps its socket. The total wait is capped at the grace period, so a dead file dated ahead of the clock is still removed | `1ad0304` (Krishna), `7cb6865` (the cap, from the review), `677cc65` (a comment's column) | Chloé's real-socket test `8a85c77` (bind, 0.3 s pause, listen) fails on `fa8ddbc` with DID NOT RAISE and passes on the fix; Krishna's future-dated dead file never finishes on the old code | pass on second look (Rio) |
+| Task 2c861552, the duplicate checks | `parse_kinds` and `parse_switch` (`config/kernel_settings.py`) call `check_word`; no behaviour change. Left as they are: `configuration_reread.py:80` (accepts 0, `check_fraction` refuses it) and `requires_every_safeguard` (the safety gate keeps its strict refusal) | `23c0332` (Chloé), `8adc073` (`parse_switch`, from the review) | Krishna's pin of the unknown-kind message, `8393b7a`, passes before and after | pass on second look (Rio) |
 | Wiki | pins for `claim_socket`, `parse_switch`, `parse_kinds`; the `claim_socket` line names the bind grace | `eda0563` (Krishna) | lint: no stale or dangling pins; the 36 orphan findings are unchanged | — |
 
 | Run | At | Result |
 |---|---|---|
 | Unit tier, clean archive (María) | `7f28396` | 1989 passed, 41 `testvm` deselected |
 
-**Filed from the review.** Bug `f3add99e` (P4, held for Rick's approval): asyncio deletes any socket file when it binds, so the gap from the claim (`kernel_service.py:503`) to the bind (`:649`) is a wider form of the same race.
+**Filed from the review.** Bug `f3add99e` (held for Rick's approval): asyncio deletes any socket file when it binds, so the gap from the claim (`kernel_service.py:503`) to the bind (`:649`) is a wider form of the same race.
 
 **Renamed.** `STARTING_GRACE_SECONDS` → `BIND_GRACE_SECONDS` (inside the same commits; never merged under the old name). **Rows finished:** 0f2f7699, 2c861552. **Gates.** None.
 
