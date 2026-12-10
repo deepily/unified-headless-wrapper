@@ -1878,3 +1878,7 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; a reference module of 21 tests in the spec's amendment; the plan's head and its requirement for the three rules; a sentence in the protocol; the ticket's seed and the note in the RUNBOOK.
 
 **Process.** Three statements to Rick in this chat were wrong and each was caught by him or by a later reading: a host named as unable to make scopes, a ruled question called open, and a file reported written that he could not see. The third was true and still useless to him: the viewer hides names that look like secrets. A file is reported written when it can be opened where he reads it. All seven rulings were recorded in one pass this time, after the finding's click, not before.
+
+## 2026-12-10 · row 331, a model's name with a colon → one decision; no decision number
+
+**Asked.** The builder's persona, over the bridge: two specs make a key from a model's name by different rules, which blocks her merging three copies of one function. **Read.** Both specs' functions, and lupin's keys in use. **Found.** The words agree and the code does not: one hyphen for each colon in one, one for a whole run of separators in the other; no key in use differs. **Ruled.** One hyphen for a run. **Written.** An amendment in each spec. **Process.** Her message lay unread for fifty minutes because the inbox was read only when a timer asked; it is read at each turn while the builder is working.
