@@ -130,8 +130,50 @@ def test_a_dead_socket_file_is_removed_and_a_missing_one_is_left_alone():
     path = os.path.join( build_socket_directory(), "kernel.sock" )
     claim_socket( path )
     Path( path ).write_text( "" )
+    os.utime( path, ( 1, 1 ) )                                    # long dead: older than the starting grace
     claim_socket( path, probe=lambda given: None )
     assert not os.path.exists( path )
+
+
+def test_a_socket_bound_but_not_yet_listening_is_not_removed_when_its_kernel_starts_answering():
+    """
+    Verify claim_socket spares a fresh socket whose kernel is between bind and listen.
+
+    Uses a probe that is refused twice, as a bound but not listening socket refuses, then answers with process 4121.
+
+    Ensures:
+        - claim_socket waits and probes again while the file is within the starting grace.
+        - claim_socket then raises ServiceRefused naming process 4121.
+        - The socket file remains on disk.
+
+    Raises:
+        - AssertionError when the live kernel's socket file was removed.
+    """
+    path    = os.path.join( build_socket_directory(), "kernel.sock" )
+    answers = [ None, None, 4121 ]
+    waits   = []
+    with socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ) as bound: bound.bind( path )   # bound, not listening
+    with pytest.raises( ServiceRefused, match="process 4121" ): claim_socket( path, probe=lambda given: answers.pop( 0 ), wait=waits.append )
+    assert os.path.exists( path )
+    assert len( waits ) == 2
+
+
+def test_a_fresh_socket_file_nobody_answers_on_is_removed_once_the_grace_has_passed():
+    """
+    Verify a fresh socket file that never answers is removed after the starting grace.
+
+    Ensures:
+        - claim_socket probes repeatedly, waiting between probes, then removes the file.
+
+    Raises:
+        - AssertionError when the file remains or no wait took place.
+    """
+    path = os.path.join( build_socket_directory(), "kernel.sock" )
+    Path( path ).write_text( "" )
+    waits = []
+    claim_socket( path, probe=lambda given: None, grace_seconds=0.3, wait=lambda seconds: ( waits.append( seconds ), os.utime( path, ( 1, 1 ) ) ) )
+    assert not os.path.exists( path )
+    assert len( waits ) == 1
 
 
 def test_a_live_kernel_on_the_socket_is_a_refusal_naming_its_process():

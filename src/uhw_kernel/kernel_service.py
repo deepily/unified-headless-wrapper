@@ -41,6 +41,8 @@ BOOT_ID_PATH       = "/proc/sys/kernel/random/boot_id"
 START_REASONS      = ( "restart", "stop", "crash", "watchdog", "boot" )
 KERNEL_DIRECTORY   = ".lupin/kernel"
 PROBE_SECONDS      = 2.0
+STARTING_GRACE_SECONDS = 1.0                                      # a socket file younger than this may belong to a kernel between bind and listen
+RETRY_SECONDS      = 0.1
 READY_NOTIFICATION = "READY=1\n"
 CLOCK_SHAPE        = "%H:%M:%S"                                   # the time on the start's card, in the application's zone, as a kernel block carries it (rows 291 and 282)
 LATER_MEMORY_FIELDS = ( "budget_bytes", "committed_bytes", "slice_current_bytes", "psi_some_avg60", "under_pressure" )   # Phase 2, with the capacity check: null until then (S2-K1)
@@ -100,22 +102,37 @@ def probe_kernel( path, timeout=PROBE_SECONDS ):
         return 0
 
 
-def claim_socket( path, probe=probe_kernel ):
+def claim_socket( path, probe=probe_kernel, grace_seconds=STARTING_GRACE_SECONDS, wait=time.sleep ):
     """
     Ensure only one kernel claims the socket path, removing any stale socket file.
 
+    A refused probe cannot tell a dead file from a kernel that has bound the socket and not yet begun to listen. A file younger than
+    `grace_seconds` is therefore probed again, every `RETRY_SECONDS`, until it answers or comes of age; only then is it removed.
+    A file already older than the grace is stale at once, so an ordinary restart is not delayed.
+
+    Requires:
+        - grace_seconds is not negative; wait is a function taking seconds
+
     Ensures:
         - an absent path is left untouched
-        - a stale socket file with no answering kernel is removed
+        - a stale socket file with no answering kernel, and older than the grace, is removed at once
+        - a fresh socket file is removed only after probes across the remaining grace all found no kernel
 
     Raises:
         - ServiceRefused when another kernel answers on the path, naming its process if known
     """
     if not os.path.exists( path ): return
     other = probe( path )
-    if other is None:
-        os.unlink( path )
-        return
+    while other is None:
+        try:
+            remaining = grace_seconds - ( time.time() - os.stat( path ).st_mtime )
+        except FileNotFoundError:
+            return
+        if remaining <= 0:
+            with contextlib.suppress( FileNotFoundError ): os.unlink( path )
+            return
+        wait( min( RETRY_SECONDS, remaining ) )
+        other = probe( path )
     raise ServiceRefused( f"another kernel is already serving {path}" + ( f" (process {other})" if other else "" ) )
 
 
