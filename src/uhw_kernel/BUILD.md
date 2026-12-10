@@ -2,6 +2,17 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-10 14:40 · Ten wiki-librarian rollup tickets: capability pages written; merged at `ef9263d` (no gate named)
+
+The wiki-librarian tick of 2026-12-10 filed ten rollup tickets (`launch`, `kernel_service`, `kernel_errors`, `kernel_clock`, `jobs`, `job_table`, `interrupt_exit`, `inbox`, `file_reading`, `cli`), on the order Rick gave for the first ten on 2026-12-09. Chloe wrote eleven new pages and refreshed six under `src/docs/wiki/capabilities/`, with their `INDEX.md` lines; no code changed. Ready file: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/ready-wiki-rollups.md`. `cli` was flagged again because `respin_persona` (row 316) was new; five pins were stale from row 316 and row aba4bc2a, and their text now says what changed.
+
+| Run | At | Result |
+|---|---|---|
+| Wiki lint, Lupin's 3.10 interpreter, `--root` this clone (Chloe) | `ef9263d` | 0 findings for the ten; 0 `stale`, `dangling`, `unindexed`, `pin_algorithm_*` |
+| The same lint, rerun (María) | `ef9263d` | the same: 36 `orphan_package` lines, all for other modules |
+
+**Renamed.** None. **Rows finished:** the ten rollup tickets. **Gates.** None.
+
 ## 2026-12-09 22:25 · Duplicate check row 90088687: three duplicates and one extension folded into shared code (store row aba4bc2a); merged at `2cf8049` (no gate named)
 
 Started on Rick's prompt after the stop after phase 4 passed. Krishna's triage of the duplicate check is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/dupcheck-90088687.md`. No behaviour changes.
