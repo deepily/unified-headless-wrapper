@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**33 of 159 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-09, late evening, after the as-built review of phases 1 to 4 and row 305: **every decision that stood before the plan for the tool gate is ruled, and none of the day's rulings on that plan is yet written into it (row 319).
+**32 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-09, night, third session, after row 319: **everything ruled on the plan for the tool gate is written into it and recorded; it waits on one design (row 312, written and unread by Rick).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -184,9 +184,9 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
 - [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
 
-**Before Kernel-7, fifth to be built (7 of 23 left)**
+**Before Kernel-7, fifth to be built (6 of 23 left)**
 
-- [ ] **Row 316** · the builder, then Rick · the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**
+- [x] **Row 316** · the builder, then Rick · the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**
 - [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
 - [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
 - [x] **Row 264** · a session, then Rick · say what finds an engine started for a new persona whose row the kernel was killed before naming; the start that closes the row does not look for it
@@ -212,7 +212,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (7 of 12 left)**
+**Before Kernel-6, sixth to be built (7 of 14 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
@@ -220,11 +220,13 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 309** · a session, then Rick · set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints
 - [x] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
 - [ ] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
-- [ ] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave
+- [x] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave
 - [ ] **Row 306** · a session, then Rick · give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)
-- [ ] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**
-- [ ] **Row 322** · a session, then Rick · read the voice tool server's tool list and name what each refused engine tool points to instead; the server itself is started for kernel personas in Phase 2
-- [ ] **Row 312** · a session, then Rick · design where it is said plainly that on a host that cannot make scopes the kernel takes a caller's word for who it is (Rick, 2026-12-09)
+- [x] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**
+- [ ] **Row 322** · a session, then Rick · say in which stage the voice tool server is started for kernel personas, in Phase 2 (its tool list is read and the seven entries are written, 2026-12-09)
+- [ ] **Row 312** · Rick, then a session · read the narrative on saying plainly that a caller's word is taken on a host that cannot make scopes, and rule its six decisions; the design then goes into the plan (Rick, 2026-12-09)
+- [ ] **Row 323** · Rick, in a session · confirm or change the values the recording of row 319 set without a click: the setting's name for an unreachable kernel, two records, two refusal texts, the seven entries, the self-test, one field
+- [ ] **Row 324** · a session · write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs
 - [ ] **Row 320** · Rick or the development server · the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy
 
 #### Build phase 6: interrupt and resume on the real engine (closes Kernel-5 and Kernel-8)
