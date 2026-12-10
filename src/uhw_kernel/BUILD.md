@@ -2,6 +2,107 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 22:02 · Row 316: what Rick ruled on the as-built review of phases 1 to 4, built, tested and re-reviewed; merged at `c1e49fa` (no gate named)
+
+Planning's row 316 (`b96be70`), the eighteen rulings of 2026-12-09 (the Phase 1 spec's amendment of that date, from line 4198). Two implementers, one tester per commit, one reviewer who wrote none of it. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`.
+
+| Item | Built | Commit (implementer) | Test | Recheck |
+|---|---|---|---|---|
+| 1 (ruling 10) | Context and memory crossings advise only, at `alert`, until the memento handshake; the manager line is the amendment's sentence; `lupin persona respin <id>` waits for the turn's end, `--now` cuts; a cut writes `turn.cut` at `alert` with each message's id, kind, sender and text | `a6cbc7e` (Maya) | green (Chloe) | pass (Rachel) |
+| 2 (ruling 11) | An urgent interrupt with no tool open opens the next turn with the bare notice: `inbox.NO_TOOL` in the renderer (`dcdcf09`), passed by `Session.interrupt()` and reset by `respawn()` (`a6cbc7e`) | `dcdcf09` (Tiffany), `a6cbc7e` (Maya) | green | pass |
+| 3 (ruling 9) | `config/configuration_manager.py` carries no added docstring; its diff with lupin's original is empty; the docstring gate gains `VERBATIM_COPIES` | `dcdcf09` | green | pass |
+| 4 (ruling 13) | `lupin_sender.send_request`'s `Raises` names `TypeError` for a body that is not JSON; run and confirmed | `dcdcf09` | green | pass |
+| 5 (ruling 6) | The docstring naming the removed flag corrected (`session.py`); `collab` renamed `collaborators` in `persona_socket.py` | `dcdcf09`, `a6cbc7e` | green | pass |
+| 6 (ruling 16) | The three tester sets: two merged as they were (`test_worktree.py`, `test_session_log.py`), the third rewritten to ruling 10 (`test_engine_crash.py`) | `dcdcf09`, `a6cbc7e` | green | pass |
+| 7 (ruling 12) | The 45 reuse lines, below | — | — | drafted by Sam (reviewer) |
+| 8 (ruling 17) | `test_cli.py` fifty times alone and fifty beside a second run, below | — | Rachel | — |
+| 9 (ruling 18) | The dropped-frame test run on the test VM after the merge, output kept in the records folder, below | — | María | — |
+| 10 (ruling 18) | R13 and R42 of phase 1 reviewed (Sam): R13 deviated, now built (`session.spawned` carries the engine version read at each launch, `a6cbc7e`); R42 met, its nit built (`read_kernel_settings` runs after the tables' loaders, `__main__.py:399-406`, `dcdcf09`) | `a6cbc7e`, `dcdcf09` | green | pass |
+
+**Repairs the checks asked for.** Seat B alone was not green: its no-tool notice was never written until seat A passed `NO_TOOL` (Chloe, Rachel). The session-log window tests merged under item 6 killed none of five mutants; `cae0a39` (Tiffany) adds five tests that kill all five, and puts `turn.cut` in `CATALOGUE` and `LEVELS`. The merge `2824572` (B, then A) left two guards no test pinned, `cause != "urgent"` in `interrupt()` and the branches of `get_sender_of`; `0e17048` (Maya) adds tests that kill all five mutants, and `c1e49fa` corrects a docstring one of them had taken from another test (Rachel: pass on both).
+
+**Tests run.**
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `2824572` | 1959 passed, 41 `testvm` deselected |
+| Unit tier, clean archive (Chloe) | `2824572` | 1959 passed; 12 mutants across both seats fail |
+| Unit tier, clean archive (Chloe) | `0e17048` | 1965 passed; the five new mutants and an order swap fail |
+| `test_session.py` and the docstring gate (Rachel) | `c1e49fa` (one docstring line after `0e17048`) | 61 passed |
+| `*_testvm.py`, pyflakes | `2824572` | 20 warnings, as at `b96be70`, all unused fixture imports; no undefined names |
+| Item 9, `run-testvm-regression.sh -k inbox_7`, port 8000 | `2824572`, tree clean | 3 passed in 69 s (`testvm-inbox-7-2824572.log` in the records folder) |
+| Item 8, `test_cli.py` alone | `b96be70` | 50 of 50 runs passed |
+| Item 8, `test_cli.py` beside a second run | `b96be70` | 98 of 100 runs passed: one failure each in `test_spawn_without_a_wait_prints_the_provisioning_row_and_a_count_makes_a_batch` (empty standard output, `test_cli.py:134`) and `test_each_invocation_sends_a_fresh_idempotency_key_and_the_retry_reuses_its_own` (the store held 1 key, not 2, `test_cli.py:239`); cause not diagnosed; bug row `8edc08aa` (`fifty-runs-test-cli.md`) |
+
+**Renamed, old beside new.** `PersonaSocket.collab` → `PersonaSocket.collaborators`. New names: `begin_respin( …, wait_for_turn_end, carry_queue )`, `respin_waiting`, `release_waiting_respin`, `read_launch_engine_version`, `record_turn_cut`, `get_sender_of`, collaborators `turn_ended` and `read_engine_version`, `inbox.NO_TOOL`, `inbox.INTERRUPT_BARE`, `VERBATIM_COPIES`, the route body field `now`, the command `persona respin`.
+
+**Item 7, the reuse lines of phases 1 to 4** (ruling 12). Drafted by Sam at `b96be70` from the four reviewed plans, by reading and grep; no lookup tool was run, so each line ends "(not looked up)". Line numbers are for `b96be70`. Line 29 bundles the plan's remaining reference files of phase 3; one file of that row was not matched to a line.
+
+**Phase 1** (11 lines)
+
+1. A1, planned *extend* the prototype's types: extended, the four types renamed `EngineEvent`, `InboundMessage`, `ResponsePyramid`, `SessionState` (`events.py:15`, `:38`, `:63`, `:84`) (not looked up).
+2. A2, planned *extend* the prototype's `JetskiFamily.parse`: extended as module functions, `parse_frame` (`engines/jetski_family.py:158`), `build_launch_line` (`:53`), `build_user_frame` (`:80`), `build_interrupt_frame` (`:85`), `map_tool_call` (`:201`); the mode word comes from `launch_mode.build_mode_arguments` (`:73`) (not looked up).
+3. A3, planned *extend* `parse_pyramid` of the capture probe: extended and renamed, `pyramid.parse_pyramid` (`pyramid.py:125`) with the slug, document and spill added (`:195`, `:253`, `:283`) (not looked up).
+4. A4, planned *genuinely-new*: built new, `SessionLog` (`session_log.py:213`, `append` at `:273`), the one writer, calling `redact` (`:16`) and the segment size roll (`:416`); lupin's `secret_redaction.py` was not used (not looked up).
+5. A5, planned *genuinely-new (unsearched)*: built new, the level table `LEVELS` and `get_level` (`log/mapper.py:162`, `:275`), `map_record` (`:365`), `watch.read_records` (`watch.py:86`) and `watch` (`:140`); the ledger reader `read_records_newest_first` sits in `log/segment_reader.py:10`, not in `watch.py` (not looked up).
+6. A6, planned *reuse-as-is* the `ConfigurationManager`, *genuinely-new (unsearched)* readers: the copy is `config/configuration_manager.py`; the readers are new, `read_kernel_settings` (`config/kernel_settings.py:304`), `load_context_windows` (`config/configuration_tables.py:163`), `load_account_settings` (`config/engine_account_settings.py:188`) and `build_refusal_text` (`config/configuration_splainer.py:22`) (not looked up).
+7. A7, planned *genuinely-new (unsearched)*: built new, the naming scan lives with the tests, `scan_package` (`tests/engine_neutral_names.py:74`) run by `tests/test_naming.py`, not inside the package (not looked up).
+8. The copied `configuration_manager.py`, planned *reuse-as-is*, verbatim: copied (`config/configuration_manager.py`, 1069 lines); the build added two docstrings that ruling 9 withdraws, row 316 item 3 (not looked up).
+9. A8, planned *genuinely-new*: built new, `redact` (`redaction.py:20`), imported by `session_log.py:16` and `pyramid.py:17` (not looked up).
+10. A9, planned *reuse-as-is* the copy and *genuinely-new (unsearched)* the stand-in: the stand-in is new, `register_stand_in` registers it as `cosa.utils.util` (`config/utility_stand_in.py:80`, name at `:11`), with the four calls at `:15`, `:34`, `:48`, `:63` (not looked up).
+11. The seven reference files (`configuration_tables.py`, `configuration_splainer.py`, `kernel_settings.py`, `engine_account_settings.py`, `reported_model.py`, `launch_mode.py`, `engine_neutral_names.py`), planned *reuse-as-is*: all present, copied under the naming rule (`config/configuration_tables.py`, `config/configuration_splainer.py`, `config/kernel_settings.py`, `config/engine_account_settings.py`, `reported_model.py:77`, `launch_mode.py:39`, `tests/engine_neutral_names.py:1`); the last sits in `tests/`, not the package (not looked up).
+
+**Phase 2** (8 lines)
+
+12. B1, planned *genuinely-new*: built new, `Session` (`session.py:207`), `pump_standard_output` (`:696`), `interrupt` (`:1235`), `respawn` (`:1300`) (not looked up).
+13. B2, planned *genuinely-new (unsearched)*: built new, `allow_launch` (`session.py:567`) over `decide_launch_outcome` (`launch_outcome.py:28`) (not looked up).
+14. B3, planned *extend* lupin's occupancy formula by a rewrite: rewritten, `compute_occupancy` (`session.py:169`), `assess_pressure` (`:1095`), over the table `find_context_window` (`context_window_lookup.py:57`); no import from lupin (not looked up).
+15. B4, planned *genuinely-new (unsearched)*: built new, `sanitize` (`inbox.py:26`), `Ledger` (`:186`), `Inbox` (`:359`), `receive` (`:389`), `catch_up` (`:503`), `rebuild_ledger` (`:531`) (not looked up).
+16. B5, planned *genuinely-new*, no reuse of lupin's `job_cron.py`: built new, `Scheduler` (`jobs.py:98`), `Daily` (`:24`), and `DescriptorStore` (`lifecycle.py:33`), `plan_reattach` (`:141`), `CrashGuard` (`:345`) (not looked up).
+17. B6, planned *genuinely-new (unsearched)*: built new, `admit` (`admission.py:38`) (not looked up).
+18. B7, planned *genuinely-new*: built new, `check_capacity` (`capacity.py:136`), `HostPressure` (`:239`), `CgroupReader` (`:282`); the one `/proc/meminfo` reader is in the start, `__main__.py:274` (not looked up).
+19. The reference files of phase 2 (`launch_outcome.py`, `manager_advice.py`, `deferred_wake.py`, `interrupt_exit.py`, `configuration_reread.py`, `quota_settings.py`, `engine_account.py`, `context_window_lookup.py`), planned *reuse-as-is*, the last *extend*: all present (`launch_outcome.py:28`, `manager_advice.py:273`, `deferred_wake.py:41`, `interrupt_exit.py:18`, `config/configuration_reread.py:88`, `config/quota_settings.py:74`, `engine_account.py:182`, `context_window_lookup.py:57`) (not looked up).
+
+**Phase 3** (10 lines)
+
+20. C1, planned *genuinely-new (unsearched)*: built new, `Registry` (`registry.py:259`), `PersonaRow` (`:98`) (not looked up).
+21. C2, planned *genuinely-new (unsearched)* `manifest.py`, copies of `builtin_tools.py` and `launch_mode.py`: manifest new (`manifest.py:124`, `:216`); the two copies present (`builtin_tools.py:44`, `launch_mode.py:39`) (not looked up).
+22. C3, planned *genuinely-new (unsearched)* `launch.py`, a copy of `launch_environment.py`: launch new (`launch.py:226`); the copy present (`launch_environment.py:24`) (not looked up).
+23. C4, planned *extend* lupin's `persona_normalization.py` by a ruled copy, `api.py` new: the copy is `persona_name.py` (`:17`, `:94`); the API is new, `build_application` (`api.py:293`) (not looked up).
+24. C5, planned *genuinely-new*: built new, the command line `main` (`cli.py:505`) with `run_job` (`:425`) and `run_kernel` (`:487`) (not looked up).
+25. C6, planned *genuinely-new*, replacing lupin's `seat_worktree.py`: built new, `create_worktree` (`worktree.py:88`) (not looked up).
+26. C7, planned *reuse-as-is* five reference files, `__main__.py` new: all present (`lupin_root.py:21`, `settings_digest.py:47`, `lupin_connection.py:28`, `card_post.py:99`, `credential_invariants.py:34`); the start is new (`__main__.py:538`) (not looked up).
+27. C8, planned *extend* lupin's `install-bounce-watcher.sh` as the model: built as a modelled rewrite, `install-lupin-kernel.sh:1-3` says so, with `lupin-kernel.service` (not looked up).
+28. C9, planned *reuse-as-is* `engine_account.py`: present (`engine_account.py:182`, `check_admission` at `:303`) (not looked up).
+29. The rest of phase 3's reference files, planned *reuse-as-is*: the registry's sender-id builder, the tool list and the rest are in place (`registry.py:77`, `builtin_tools.py:126`, `launch_environment.py:24`); one file named in the plan's table was not matched to a line (not looked up).
+
+**Phase 4** (16 lines)
+
+30. D1, planned *extend-existing* `reply_post.py`: used as the builder, `build_reply_query` (`reply_post.py:22`), `build_reply_request` (`:59`), `read_answer` (`:77`); the poster is `notifications.build_reply_poster` (`notifications.py:127`), called from `Session.handle_result` (`session.py:978`) (not looked up).
+31. D2, planned *reuse-as-is* `finalize_pyramid`: reused, `pyramid.finalize_pyramid` (`pyramid.py:306`), `write_document` (`:253`), `build_link_line` (`:217`), `cut_abstract_head` (`:283`) (not looked up).
+32. D3, planned *reuse-as-is* `parse_pyramid`: reused, `pyramid.parse_pyramid` (`pyramid.py:125`) (not looked up).
+33. D4, planned *extend-existing* `card_post`: extended, `build_card_request` (`card_post.py:99`), `is_posted` (`:116`), now called by `CardPoster` (`card_poster.py:21`, imports at `:11`) (not looked up).
+34. D5, planned *genuinely-new* boundary module: built new, `lupin_compat.py:10` holds `LISTENER_PREFIX`, and re-exports the listener copy at `:12-13` (not looked up).
+35. D6, planned *reuse-as-is* `watch.py`: reused, `read_records` (`watch.py:86`), `watch` (`:140`) (not looked up).
+36. D7, planned *extend-existing* `lupin_client`'s request handling: not extended, a separate shared sender was built, `send_request` (`lupin_sender.py:24`) and `send_request_in_thread` (`:62`); `lupin_client.py:64` still makes its own `urllib` request (not looked up).
+37. `reply_post.py` importing `NOTIFY_PATH` and `KEY_HEADER` from `card_post`, planned *reuse-as-is*: reused as planned (`reply_post.py:14`, definitions at `card_post.py:19-20`); `socket_catch_up.py:14` re-declares `KEY_HEADER = "X-API-Key"` instead of importing it (not looked up).
+38. E1, planned *genuinely-new*, mirror lupin's listener: copied rather than mirrored, row 217: `BaseWebSocketListener` (`lupin_listener.py:40`) with the figures in `lupin_listener_figures.py:7-13`, reached through `lupin_compat.py:12`; the persona's socket subclasses it (`persona_socket.py:63`) (not looked up).
+39. E2, planned *reuse-as-is* `socket_frames.py`: reused, `read_frame_kind` (`socket_frames.py:21`), `takes_frame` (`:53`) (not looked up).
+40. E3, planned *extend-existing* `Inbox.receive`: reused as planned, `Inbox.receive` (`inbox.py:389`), reached from the socket's frame path (`frame_delivery.py:22-31` holds the constants of that path) (not looked up).
+41. E4, planned *reuse-as-is* `Inbox.catch_up`, *extend-existing* the reconnect: catch-up reused (`inbox.py:503`), driven by `PersonaSocket.run_catch_up` (`persona_socket.py:254`); the reconnect bounds are in `socket_admission.get_reconnect_bounds` (`:113`) and `socket_catch_up.get_retry_wait` (`:284`) (not looked up).
+42. E4's two fetchers, planned *extend-existing* lupin's `_fetch_owed` and `_fetch_inbox`: built as request builders and readers, `build_answers_request` (`socket_catch_up.py:87`), `read_answers` (`:125`), `build_direct_messages_request` (`:229`), `read_direct_messages` (`:248`), each sent through the shared sender (not looked up).
+43. E5, planned *reuse-as-is* TurnEnd-1's behaviour in `session.py`: the behaviour is `start_for_queue` (`session.py:590`); `turn_end.decide_turn_end` exists (`turn_end.py:180`) but `session.py` has no reference to `turn_end`, so it is not connected (not looked up).
+44. E6, planned *reuse-as-is*, no new code, a test VM case of D1 and E2: present as test VM cases, `test_kernel_4_words_sent_from_a_signed_in_client…` (`tests/test_inbound_testvm.py:283`) and `test_kernel_3_say_hello…` (`tests/test_outbound_testvm.py:269`) (not looked up).
+45. The socket counts, planned *extend-existing* `/status`'s `sockets`: extended, `host.count_sockets()` at `kernel_service.py:528`, no longer a fixed 0 of 0 (not looked up).
+
+**Rows finished:** 316 (planning's "Outstanding actions"). **Gates.** None; the stop after phase 4 passes on Rick's word.
+
+**Owed to planning**
+
+1. **The re-spin route's status code.** The context exhaustion spec's amendment of 2026-12-09 (line 5078) says the route answers 202 with `{ waiting: true }` while it waits, "and 200 as today" when the persona was idle or `now` was sent. Today's route answers 202 in every case, and four tests pin it, so "as today" and "200" disagree. Built: 202 in every case, `waiting: true` added when it waits. If 200 was meant, it is a one-line change.
+2. **The memory crossing has no manager line.** The amendment's manager sentence is written for the context crossing only. The memory crossing is recorded at `alert` and sends the manager no line, as `advise` did before. Should it carry the same sentence?
+3. **How the builder pulls.** The loader's first step is `git pull --rebase --autostash`. Since 2026-12-02 I sync by `git fetch` and a merge of `origin/<branch>` instead, because a rebase pull flattened the local merges of seat commits on 2026-12-01 and again on 2026-12-02 (origin unchanged the second time) and staled every hash this log cites. Should the loader say fetch and merge? The planner pointed out the difference on 2026-12-09.
+
 ## 2026-12-09 15:40 · Wiki: the ten wiki-librarian rollup rows of 2026-12-09, written and reviewed; merged at `344418a` (no gate named)
 
 On Rick's voice order of 2026-12-09. Maya wrote nine new capability pages and updated the cards page and `INDEX.md` (`fe8512b`, refreshed at `c587a90` for row 311's card poster). They cover `frame_delivery`, `events`, `engines`, `engine_account_host`, `engine_account`, `deferred_wake`, `credential_invariants`, `control_api`, `context_window_lookup` and `card_post`. Tiberius reviewed them: every claim on the pages is true against the code at `c587a90`, and the record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/recheck-wiki-rollups.md`. Only `src/docs/wiki/` changed.
