@@ -1,5 +1,13 @@
 # Capture runbook
 
+## The review's sixth gap: the time the shim's kept unreachable line carries (2026-12-10). Nothing owed to run by Rick; one note, sent by planning
+
+The note of the rulings, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-10, on the stage four review's sixth gap, the time the shim's kept unreachable line carries: Rick has ruled it, three rulings, and the record is at <commit>. One: the shim makes the time with the kernel's own clock, imported inside the one function that makes it (read_application_time), which runs only when a line is kept; it finds the kernel's package from the shim's own path; the time is the kernel's form, local with its offset; the zone's name reaches the shim in a fifth variable of the launch, LUPIN_APP_TIMEZONE, the value of app timezone in force. Two: a time that cannot be made (the variable absent, a name that is no zone, a failed import) is kept as at: null, the verdict unchanged, the host's clock never written. Three, a finding of planning's that Rick ruled with it: the gate writes gate.unreachable at the time it receives the line and carries the kept time in a third field, decided_at, null when the line had none, always present. The full text is the Phase 1 spec's last amendment, "the cascaded review's sixth gap"; the reference shim and gate_reply.py are inlined again there (77 tests); the plan for the tool gate has decisions 84 to 86 in a new section before "Phase 5", and L7, L8 and the records table changed; the kernel lifecycle and log specs each have an amendment for the third field. Your three doubts of 16:42 are each in that amendment: the bootstrap line is written into the reference shim (import_kernel_clock, three folders up from the file, added to the path last) and named as the one exception to the path mandate; the fifth variable is named, an IANA name set by the launch where the other four are; and one test runs the shim by its full path as a subprocess from the persona's .agents folder with no PYTHONPATH, which the review's requirement for the shim as a subprocess can carry. The review's three flaws in the reference shim (parallel hooks, claimed files, the deadline not disarmed) are received and owed by planning; they are not in this commit. Please pass it to the review's seats and acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Rows 179 and 257: what the credential rules read; the review's reuse lookup (2026-12-10). Nothing owed to run by Rick; two notes, sent by planning
 
 The census the narrative rests on, zero tokens, already run on the test VM (it counts paths and opens no file):
