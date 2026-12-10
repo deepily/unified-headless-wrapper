@@ -41,7 +41,7 @@ BOOT_ID_PATH       = "/proc/sys/kernel/random/boot_id"
 START_REASONS      = ( "restart", "stop", "crash", "watchdog", "boot" )
 KERNEL_DIRECTORY   = ".lupin/kernel"
 PROBE_SECONDS      = 2.0
-BIND_GRACE_SECONDS = 1.0                                         # a socket file younger than this may belong to a kernel between bind and listen
+BIND_GRACE_SECONDS = 1.0                                          # a socket file younger than this may belong to a kernel between bind and listen
 RETRY_SECONDS      = 0.1
 READY_NOTIFICATION = "READY=1\n"
 CLOCK_SHAPE        = "%H:%M:%S"                                   # the time on the start's card, in the application's zone, as a kernel block carries it (rows 291 and 282)
