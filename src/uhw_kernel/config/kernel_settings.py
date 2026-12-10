@@ -246,8 +246,7 @@ def parse_kinds( setting, value ):
     for kind in ( item.strip().lower() for item in value.split( "," ) ):
         if kind == "":
             raise ConfigurationError( setting.name, f"an empty kind in the list: {value!r}" )
-        if kind not in KNOWN_PAYLOAD_KINDS:
-            raise ConfigurationError( setting.name, f"not one of the following values [{', '.join( KNOWN_PAYLOAD_KINDS )}]: {kind!r}" )
+        check_word( setting.name, kind, KNOWN_PAYLOAD_KINDS )
         if kind in kinds:
             raise ConfigurationError( setting.name, f"a kind written twice: {kind!r}" )
         kinds.append( kind )
