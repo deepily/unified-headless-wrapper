@@ -2,7 +2,7 @@
 capability: uhw-kernel-service-serve
 pin_algorithm: py3.10.xb57c13
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel@81e3a0fc9a
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel@197c763848
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_entry_points@21070c7b86
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_services@79084561ff
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions@9f24f0e772

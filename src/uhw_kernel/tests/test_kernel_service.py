@@ -1437,3 +1437,54 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
     assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 2
+
+
+def test_a_second_kernel_is_refused_between_the_first_ones_claim_and_its_bind( tmp_path ):
+    """
+    Verify a kernel that has claimed the socket path keeps it until its socket is removed.
+
+    The first kernel has claimed the path and not yet bound, so no socket file exists for `claim_socket` to probe. Without a lock, a second kernel
+    passes its claim as well, and its bind in `serve_kernel` deletes whatever socket the first has bound by then. It names no argument the repair added.
+
+    Ensures:
+        - a second `prepare_service` on the same home raises ServiceRefused while the first kernel's context is unserved, and again on a third try
+        - once the first kernel's lock is released, a start succeeds
+
+    Raises:
+        - AssertionError when the second start is not refused or the released path cannot be claimed
+    """
+    store, _ = build_store()
+    first    = prepare_service( build_state(), str( tmp_path ), store=store )
+    with pytest.raises( ServiceRefused, match="already serving" ): prepare_service( build_state(), str( tmp_path ), store=store )
+    with pytest.raises( ServiceRefused, match="already serving" ): prepare_service( build_state(), str( tmp_path ), store=store )
+    kernel_service.release_socket_lock( first )
+    assert first.lock_descriptor is None
+    kernel_service.release_socket_lock( first )                     # a second release does nothing
+    again = prepare_service( build_state(), str( tmp_path ), store=store )
+    kernel_service.release_socket_lock( again )
+
+
+def test_a_refused_second_kernel_leaves_the_first_ones_live_socket_in_place():
+    """
+    Verify a refused start neither removes the live socket nor drops the winner's lock.
+
+    Ensures:
+        - with the first kernel's socket bound and listening at the path, a second `prepare_service` raises ServiceRefused
+        - the socket file is still there, and the first kernel's lock is still held
+
+    Raises:
+        - AssertionError when the socket file is gone or the lock was released by the refused start
+    """
+    home     = build_socket_directory()                              # the socket path under it must stay short
+    store, _ = build_store()
+    first    = prepare_service( build_state(), home, store=store )
+    server   = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM )
+    try:
+        server.bind( first.socket_path )
+        server.listen()
+        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store )
+        assert os.path.exists( first.socket_path ) and first.lock_descriptor is not None
+        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store )
+    finally:
+        server.close()
+        kernel_service.release_socket_lock( first )
