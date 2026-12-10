@@ -2,6 +2,32 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-09 22:25 · Duplicate check row 90088687: three duplicates and one extension folded into shared code (store row aba4bc2a); merged at `2cf8049` (no gate named)
+
+Started on Rick's prompt after the stop after phase 4 passed. Krishna's triage of the duplicate check is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/dupcheck-90088687.md`. No behaviour changes.
+
+| Finding | Built | Commit (implementer) |
+|---|---|---|
+| d-7987aea001, duplicate | One file reader, `file_reading.read_text_file` (`file_reading.py:5`): `capacity.py:303`, `persona_host.py:285`, `:923`, `:982` and `control_api.read_cgroup` (`control_api.py:186`) use it; `read_boot_id` differs and stays | `198899f` (Krishna) |
+| d-f1b9cec9f9, duplicate | `PersonaHost.get_crash_guard` (`persona_host.py:1195`) calls `runtime.build_crash_guard()` | `198899f` |
+| d-e3de00c427, duplicate | `count_personas` (`kernel_service.py:292`) calls `build_count( count, "persona" )` | `198899f` |
+| d-5c9f7a7ce1, extension | One field reader, `file_reading.find_field_value` (`file_reading.py:22`): `read_oom_kill_count` keeps 0 for an absent field, `CgroupReader.sample` keeps `None`. The shared rule takes a line of exactly two words, as the out-of-memory reader did; `memory.stat` lines always have two | `198899f` |
+| Review nits | Two imports put in order (`capacity.py`, `control_api.py`) | `93ebf74` |
+| Test gaps | `tests/test_file_reading.py`, four tests: the two-word rule and the scope of the read error, which no test pinned (the tester's patch, with a class docstring and a shorter summary added for the docstring gate) | `2cf8049` |
+
+**Checks.** Reviewer (Tiffany): pass on `198899f` and `93ebf74`; each caller's behaviour kept; no twin needs the fold (`recheck-dup-aba4bc2a.md`). Tester (Clayton): green on `198899f`, 1965 passed; two mutants survived the existing suite and the patch closes them (`test-dup-aba4bc2a.md`); at `2cf8049` both fail their new tests (Clayton).
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `93ebf74` | 1965 passed, 41 `testvm` deselected |
+| Unit tier, clean archive (Clayton) | `198899f` | 1965 passed |
+| `*_testvm.py`, pyflakes (María) | `93ebf74` | no undefined names |
+| `test_file_reading.py` and the docstring gate (Krishna) | `2cf8049` | 6 passed |
+
+**Renamed, old beside new.** `CgroupReader._read_file` → `file_reading.read_text_file`; `CgroupReader._find_stat_value` → `file_reading.find_field_value`. New: `RuntimeSettings.build_crash_guard` is now called by the host (it existed); the module `file_reading.py`.
+
+**Rows finished:** store row aba4bc2a. **Gates.** None.
+
 ## 2026-12-09 22:04 · The stop after phase 4 passed, on Rick's word (Kernel gates of phases 1 to 4 stand)
 
 Rick answered yes at 22:04 to "Row 316 is done and pushed. Does the stop after phase four pass?" (a voice card, his own click). The four conditions of ruling 18 are met: the repairs of rulings 1 and 7 (`9f36708`), the dropped-frame test run on the test VM (row 316's entry), the fifty runs of ruling 17, and R13 and R42 of phase 1 reviewed. The as-built records of phases 1 to 4 and their rechecks are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.09/`.
