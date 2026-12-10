@@ -572,3 +572,41 @@ def test_the_crash_that_fires_the_guard_sends_looping_even_when_its_memory_kill_
         assert session.launch_blocked == { CRASH_LOOPING }
         await finish( harness )
     run( go() )
+
+
+def test_begin_respin_stops_with_no_drain_only_when_it_cuts_and_stops_nothing_while_it_waits( tmp_path ):
+    """
+    Verify `begin_respin` cuts with no drain and stops nothing while it waits.
+
+    Ensures:
+        - an idle persona's re-spin, with either `record_request`, stops the session once, by `respin`, with no drain and no grace.
+        - a busy persona's re-spin that waits for the turn's end makes no stop call and leaves its trigger in `respin_waiting`.
+        - a busy persona's re-spin that does not wait cuts it: one stop call, no drain, no grace.
+
+    Raises:
+        - AssertionError when a stop call carries a drain or grace, or a waiting re-spin stops the session.
+    """
+    async def go():
+        """Ensures: four re-spins and the stop calls the clauses of the enclosing test expect."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            stops    = []
+            original = kit.host.stop_session
+            async def watch( row, by, *args, **kwargs ):
+                """Ensures: the call's arguments are noted, then forwarded."""
+                stops.append( ( by, args, kwargs ) )
+                return await original( row, by, *args, **kwargs )
+            kit.host.stop_session = watch
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", record_request=False )
+            assert stops == [ ( "respin", (), {} ), ( "respin", (), {} ) ]
+            session = kit.host.sessions[ persona_id ]
+            session.state = SessionState.busy                                                   # a turn is running
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", wait_for_turn_end=True )
+            assert len( stops ) == 2 and kit.host.respin_waiting == { persona_id: "operator" } and kit.host.sessions[ persona_id ] is session
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            assert stops[ 2: ] == [ ( "respin", (), {} ) ] and kit.host.respin_waiting == {}
+            await kit.stop_all()
+    run( go() )

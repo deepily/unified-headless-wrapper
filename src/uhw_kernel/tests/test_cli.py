@@ -361,6 +361,37 @@ def test_stop_prints_the_dismissing_row_and_a_manager_with_reports_is_refused( k
     assert code == 0 and "dismissing" in out and kernel.harness.dismissed == [ "bbbbbbbb" ]
 
 
+def test_respin_of_a_busy_persona_prints_that_it_waits_and_now_cuts_it( kernel ):
+    """
+    Verify `lupin persona respin` waits for a busy turn, and `--now` cuts it.
+
+    Requires:
+        - kernel provides a test harness fixture supporting row setup and respin tracking.
+
+    Ensures:
+        - a busy persona prints `re-spin requested: <name> re-spins when its turn ends` and the command returns 0.
+        - `--now` prints the `respinning` row and asks the kernel for no wait.
+        - an idle persona prints the `respinning` row.
+        - a missing persona id is a usage error.
+
+    Raises:
+        - AssertionError when an exit code, a line, or a recorded call differs.
+    """
+    kernel.harness.add_row( "bbbbbbbb", state="busy" )
+    kernel.harness.add_row( "cccccccc", state="busy" )
+    kernel.harness.add_row( "dddddddd", state="idle" )
+    name = json.loads( lupin( "persona", "list", "--json" )[ 1 ] )[ "rows" ][ 0 ][ "name" ]
+    code, out, err = lupin( "persona", "respin", "bbbbbbbb" )
+    assert code == 0 and err == "" and out == f"re-spin requested: {name} re-spins when its turn ends\n"
+    code, out, err = lupin( "persona", "respin", "cccccccc", "--now" )
+    assert code == 0 and out.startswith( "cccccccc  respinning" ) and "waiting" not in out
+    code, out, err = lupin( "persona", "respin", "dddddddd" )
+    assert code == 0 and out.startswith( "dddddddd  respinning" )
+    time.sleep( 0.2 )
+    assert kernel.harness.respun_waiting == [ ( "bbbbbbbb", "operator" ) ] and [ persona for persona, _ in kernel.harness.respun ] == [ "bbbbbbbb", "cccccccc", "dddddddd" ]
+    assert lupin( "persona", "respin" )[ 0 ] == 2
+
+
 def test_status_prints_aligned_lines_or_the_raw_page( kernel ):
     """
     Verify kernel status prints aligned text lines and a JSON object with expected keys.

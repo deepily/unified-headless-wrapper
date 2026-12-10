@@ -47,11 +47,16 @@ def build_pressure_advice( name, ratio, ceiling_tokens, action ):
     """
     Build pressure advice for a persona that crossed its re-spin line.
 
+    The kernel re-spins nothing by itself until the memento handshake is built.
+    So both settings yield an alert and only the wording differs.
+
     Requires:
         - `action` is the manifest's `pressure.action` value, either `respin` or `advise`.
 
     Ensures:
-        - Returns an `Advice` item with info severity for `respin` or alert severity for `advise`.
+        - Returns an `Advice` item with alert severity for either value.
+        - For `respin` the line says the kernel re-spins by itself only once the memento handshake is built.
+        - For `advise` the line says the settings say advise only.
 
     Raises:
         - ValueError when `action` is neither `respin` nor `advise`.
@@ -60,7 +65,7 @@ def build_pressure_advice( name, ratio, ceiling_tokens, action ):
         raise ValueError( f"pressure.action is respin or advise, not {action!r}" )
     where = f"{name} is at {ratio:.0%} of its {ceiling_tokens:,}-token ceiling."
     if action == RESPIN:
-        return Advice( INFO, PRESSURE, where + " It re-spins when its turn ends." )
+        return Advice( ALERT, PRESSURE, where + " Nothing re-spins it: the kernel re-spins by itself only once the memento handshake is built." )
     return Advice( ALERT, PRESSURE, where + " Nothing re-spins it: its settings say advise only." )
 
 def build_compaction_advice( name ):

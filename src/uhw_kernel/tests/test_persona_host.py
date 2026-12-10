@@ -456,7 +456,7 @@ def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_th
 
     Ensures:
         - The registry row and session identity store the engine version `"1.5.22-fake"`.
-        - The kit records `"agy"` in `versions_read` and stops all sessions.
+        - The kit records `"agy"` twice in `versions_read` and stops all sessions.
 
     Raises:
         - AssertionError when the recorded engine version or version read list does not match.
@@ -467,7 +467,7 @@ def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_th
 
         Ensures:
             - The registry row and host session identity record engine version "1.5.22-fake".
-            - Only the "agy" engine version is read, and all host sessions are stopped.
+            - Only the "agy" engine version is read, twice (the session built, its launch), and all host sessions are stopped.
 
         Raises:
             - AssertionError when the registry row, session identity, or read versions do not match.
@@ -477,7 +477,7 @@ def test_adapter_rule_2_each_spawn_reads_the_engines_version_into_the_row_and_th
             persona_id = await kit.spawn( client )
             await kit.finish()
             row     = kit.registry.get_row( persona_id )
-            assert row.engine_version == "1.5.22-fake" and kit.versions_read == [ "agy" ]
+            assert row.engine_version == "1.5.22-fake" and kit.versions_read == [ "agy", "agy" ]      # one for the session built, one for its launch
             assert kit.host.sessions[ persona_id ].identity.engine_version == "1.5.22-fake"
             await kit.stop_all()
     run( go() )
@@ -973,16 +973,16 @@ def test_memory_notice_is_written_once_per_crossing_and_never_re_spins( tmp_path
     run( go() )
 
 
-def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigger_memory( tmp_path ):
+def test_memory_respin_line_is_crossed_once_and_re_spins_nobody_until_the_handshake_is_built( tmp_path ):
     """
-    Verify that repeated respin samples emit each line once and trigger one memory respin.
+    Verify that repeated respin samples emit each line once and re-spin nobody.
 
     Requires:
         - tmp_path is a writable temporary directory.
 
     Ensures:
         - Two respin-level samples record both respin and notice lines once at 330 MiB of 400 MiB.
-        - The persona is re-spun once with "memory" as the trigger.
+        - The respin line is recorded with action `advise` at level `alert`, and the persona is never re-spun.
 
     Raises:
         - AssertionError when recorded lines or respin calls do not match expected values.
@@ -996,7 +996,7 @@ def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigge
 
         Ensures:
             - `watched(records)` records the respin and notice lines once each at 330 MiB.
-            - `respins` records one memory respin for the persona.
+            - `respins` stays empty and no `respin.requested` record is written.
             - All kit services are stopped before returning.
 
         Raises:
@@ -1007,8 +1007,8 @@ def test_memory_respin_line_is_crossed_once_and_re_spins_the_persona_with_trigge
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
             await sample( "respin" ); await sample( "respin" )
             first = { "current_bytes": 330 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "ratio": 0.825 }
-            assert watched( records ) == [ first | { "line": "respin", "action": "respin" }, first | { "line": "notice", "action": "none" } ]   # each line once, whatever the order
-            assert respins == [ ( persona_id, "memory" ) ]
+            assert watched( records ) == [ first | { "line": "respin", "action": "advise", "level": "alert" }, first | { "line": "notice", "action": "none" } ]   # each line once, whatever the order
+            assert respins == []
             await kit.stop_all()
     run( go() )
 
@@ -1109,29 +1109,29 @@ def test_a_delivery_to_the_same_engine_keeps_the_memory_lines_and_the_peak( tmp_
     run( go() )
 
 
-def test_the_third_memory_respin_inside_the_window_is_advise_at_alert_level_and_does_not_re_spin( tmp_path ):
+def test_every_memory_respin_crossing_is_advise_at_alert_level_and_none_re_spins( tmp_path ):
     """
-    Verify the third memory respin in the window advises at alert level without re-spinning.
+    Verify each respin-line crossing under `respin` advises at alert and re-spins nobody.
 
     Requires:
         - tmp_path is a writable temporary directory for the test kit.
 
     Ensures:
-        - The first two respin samples trigger respins and the third emits an alert-level advise action.
-        - Exactly two respins occur and all kit resources are stopped.
+        - Three respin crossings record action `advise` each, at level `alert`, and no re-spin occurs.
+        - All kit resources are stopped.
 
     Raises:
-        - AssertionError when the recorded actions, respin count, or alert record do not match.
+        - AssertionError when an action is not advise, an alert is missing, or a re-spin occurs.
     """
     async def go():
         """
-        Verify that repeated respin pressure escalates to an advise alert on the third cycle.
+        Verify three respin crossings under the `respin` setting all advise at alert level.
 
         Drives three alternating respin and low memory samples against a scoped memory rig, then stops the kit.
 
         Ensures:
-            - The first two respin samples trigger respins and the third triggers advise.
-            - Exactly one alert record is emitted with the advise action.
+            - Every respin-line record carries the advise action and the alert level.
+            - No re-spin is requested.
             - All kit services are stopped before returning.
 
         Raises:
@@ -1141,10 +1141,9 @@ def test_the_third_memory_respin_inside_the_window_is_advise_at_alert_level_and_
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
             for _ in range( 3 ): await sample( "respin" ); await sample( "low" )
-            actions = [ data[ "action" ] for data in watched( records ) if data[ "line" ] == "respin" ]
-            assert actions == [ "respin", "respin", "advise" ] and len( respins ) == 2
-            alerts = [ data for data in watched( records ) if data.get( "level" ) == "alert" ]
-            assert len( alerts ) == 1 and alerts[ 0 ][ "action" ] == "advise"
+            crossings = [ data for data in watched( records ) if data[ "line" ] == "respin" ]
+            assert [ data[ "action" ] for data in crossings ] == [ "advise" ] * 3 and [ data.get( "level" ) for data in crossings ] == [ "alert" ] * 3
+            assert respins == []
             await kit.stop_all()
     run( go() )
 
@@ -2467,4 +2466,285 @@ def test_a_settled_row_equals_what_the_built_failed_spawn_and_dismissal_write( t
         shape = lambda persona_id: { key: value for key, value in dataclasses.asdict( kit.registry.get_row( persona_id ) ).items() if key not in ( "persona_id", "closed_at", "updated_at", "workspace" ) }
         assert shape( "aaaa0001" ) == shape( "aaaa0002" ) and shape( "aaaa0001" )[ "state" ] == "closed"
         assert shape( "aaaa0003" ) == shape( "aaaa0004" ) and shape( "aaaa0003" )[ "dismiss" ] == { "status": "done", "stop": None }
+    run( go() )
+
+
+# ---------------------------------------------------------------- the operator's re-spin waits for the turn's end
+
+def read_persona_records( kit, persona_id, kind ):
+    """
+    Read the records of one kind from a persona's log, oldest first.
+
+    Requires:
+        - the persona's row names a `log_dir`.
+
+    Ensures:
+        - returns the `data` of each record of `kind` that the persona's logs hold.
+
+    Raises:
+        - nothing
+    """
+    from uhw_kernel.log.segment_reader import read_records_newest_first
+    return [ record[ "data" ] for record in reversed( list( read_records_newest_first( Path( kit.registry.get_row( persona_id ).log_dir ) ) ) ) if record[ "kind" ] == kind ]
+
+
+async def wait_until( condition, seconds=10 ):
+    """
+    Wait until a condition holds.
+
+    Ensures:
+        - returns once `condition()` is true.
+
+    Raises:
+        - AssertionError when it is still false after `seconds`.
+    """
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline, "the condition never held"
+        await asyncio.sleep( 0.02 )
+
+
+def test_the_operators_respin_of_a_busy_persona_waits_for_the_turns_end_and_cuts_nothing( tmp_path ):
+    """
+    Verify a re-spin without `now` leaves a busy turn running and re-spins when it ends.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the route answers 202 with `waiting: true` and the row stays `busy` with its engine process.
+        - no `turn.cut` is written; the turn's reply arrives.
+        - once the turn ends the persona is re-spun: a new process and conversation, one `respin.requested`.
+
+    Raises:
+        - AssertionError when the turn is cut, the answer lacks `waiting`, or no re-spin follows.
+    """
+    async def go():
+        """
+        Drive a one-second turn, ask for a re-spin in the middle of it, and watch it happen after.
+
+        Ensures:
+            - the three clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            before = dataclasses.replace( kit.registry.get_row( persona_id ) )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "sleep:1", 1 ) )
+            await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
+            reply = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await kit.finish()
+            assert reply.status_code == 202 and reply.json()[ "waiting" ] is True and reply.json()[ "state" ] == "busy"
+            assert kit.registry.get_row( persona_id ).process_id == before.process_id and persona_id in kit.host.respin_waiting
+            await wait_until( lambda: kit.registry.get_row( persona_id ).process_id not in ( None, before.process_id ), seconds=20 )
+            await kit.finish()
+            after = kit.registry.get_row( persona_id )
+            assert after.conversation_id != before.conversation_id and persona_id not in kit.host.respin_waiting
+            assert read_persona_records( kit, persona_id, "turn.cut" ) == []
+            assert [ data[ "trigger" ] for data in read_persona_records( kit, persona_id, "respin.requested" ) ] == [ "operator" ]
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_with_now_cuts_the_busy_turn_and_writes_one_turn_cut_holding_the_messages( tmp_path ):
+    """
+    Verify `now` cuts a running turn and records the cut with its messages' text.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the route answers 202 without `waiting`.
+        - exactly one `turn.cut` is written: `by` is `operator_respin` and `messages` holds the sent message's id, kind, sender and text.
+        - the persona is re-spun at once.
+
+    Raises:
+        - AssertionError when the record is missing, doubled, or lacks the text.
+    """
+    async def go():
+        """
+        Hold a turn open on a tool call, re-spin with `now`, and read the log.
+
+        Ensures:
+            - the three clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            before = dataclasses.replace( kit.registry.get_row( persona_id ) )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "hold-tool please", 7 ) )
+            await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
+            reply = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator", "now": True } )
+            await kit.finish()
+            assert reply.status_code == 202 and "waiting" not in reply.json()
+            cuts = read_persona_records( kit, persona_id, "turn.cut" )
+            assert len( cuts ) == 1 and cuts[ 0 ][ "by" ] == "operator_respin"
+            assert [ ( message[ "notification_id" ], message[ "kind" ], message[ "sender" ] ) for message in cuts[ 0 ][ "messages" ] ] == [ ( "n-7", "voice", "web" ) ]
+            assert "hold-tool please" in cuts[ 0 ][ "messages" ][ 0 ][ "text" ] and cuts[ 0 ][ "level" ] == "alert"
+            assert kit.registry.get_row( persona_id ).process_id != before.process_id
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_of_an_idle_persona_writes_no_turn_cut_and_waits_for_nothing( tmp_path ):
+    """
+    Verify an idle persona is re-spun at once, with no `waiting` and no `turn.cut`.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the answer is 202 without `waiting`, and the persona has a new process.
+        - no `turn.cut` is written.
+
+    Raises:
+        - AssertionError when either clause fails.
+    """
+    async def go():
+        """
+        Re-spin an idle persona and read its log.
+
+        Ensures:
+            - the two clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            before = dataclasses.replace( kit.registry.get_row( persona_id ) )
+            reply  = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await kit.finish()
+            assert reply.status_code == 202 and "waiting" not in reply.json() and kit.registry.get_row( persona_id ).process_id != before.process_id
+            assert read_persona_records( kit, persona_id, "turn.cut" ) == []
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_dismissal_drops_a_respin_that_waits( tmp_path ):
+    """
+    Verify a waiting re-spin is forgotten when the persona is dismissed.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - after `begin_dismissal` the host's waiting list holds no entry for the persona.
+
+    Raises:
+        - AssertionError when the entry survives.
+    """
+    async def go():
+        """
+        Register a waiting re-spin, dismiss the persona, and read the waiting list.
+
+        Ensures:
+            - the clause of the enclosing test.
+
+        Raises:
+            - AssertionError when the entry survives.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            kit.host.respin_waiting[ persona_id ] = "operator"
+            await kit.host.begin_dismissal( kit.registry.get_row( persona_id ) )
+            assert persona_id not in kit.host.respin_waiting
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_records_the_engine_version_read_at_that_launch_and_updates_the_row( tmp_path ):
+    """
+    Verify `session.spawned` and the registry row carry the version each launch read.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - after a spawn and a re-spin with the binary's version changed between them, the log holds two `session.spawned` records with the two versions.
+        - the registry row holds the newest version.
+
+    Raises:
+        - AssertionError when a record holds a version read before its launch.
+    """
+    async def go():
+        """
+        Spawn, change the fake version, re-spin, and read the two records.
+
+        Ensures:
+            - the clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            versions = iter( f"1.5.{number}" for number in range( 100 ) )
+
+            async def read_next( engine ):
+                """Ensures: each read answers a version of its own, so none is stale for the launch after it."""
+                return next( versions )
+            kit.host.read_version = read_next
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            spawned = [ data[ "engine_version" ] for data in read_persona_records( kit, persona_id, "session.spawned" ) ]
+            assert spawned == [ "1.5.1", "1.5.3" ]                                       # reads 0 and 2 built the sessions; reads 1 and 3 belonged to their launches
+            assert kit.registry.get_row( persona_id ).engine_version == "1.5.3"
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the_new_engine( tmp_path ):
+    """
+    Verify a message queued during a waited turn is written to the new engine.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - a second message queued while the first turn runs is not written before the re-spin.
+        - after the re-spin it is written to the new session as that session's first turn.
+
+    Raises:
+        - AssertionError when the queued message is lost or written to the old engine.
+    """
+    async def go():
+        """
+        Queue a message in a running turn, wait for the re-spin, and read the log.
+
+        Ensures:
+            - the clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            before = dataclasses.replace( kit.registry.get_row( persona_id ) )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "sleep:1", 1 ) )
+            await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
+            await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await wait_until( lambda: kit.registry.get_row( persona_id ).process_id not in ( None, before.process_id ), seconds=20 )
+            await kit.finish()
+            written = [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ]
+            assert written == [ "n-1", "n-2" ]
+            await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            await kit.stop_all()
     run( go() )

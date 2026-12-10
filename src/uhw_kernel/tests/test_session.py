@@ -151,6 +151,7 @@ class Harness:
         self.environment = dict( environment or {} )
         self.fail_card = False
         self.respin_requests = []
+        self.engine_versions = []                      # the versions the next launches read, oldest first; empty reads none
         pressure = PressureSettings( context_windows=build_table(), class_boundary_tokens=500000, notice_ratio={ "1m": 0.40, "200k": 0.60 },
                                      respin_ratio={ "1m": 0.50, "200k": 0.75 }, compaction_drop_fraction=0.50, action=overrides.pop( "action", "respin" ),
                                      respin_ratio_override=None, compaction_action=overrides.pop( "compaction_action", "none" ) )
@@ -166,8 +167,12 @@ class Harness:
                                               post_card=self.post_card, write_record=lambda name, fields: self.kernel_records.append( ( name, fields ) ),
                                               write_row=lambda fields: self.rows.append( fields ), post_alert=self.alerts.append,
                                               request_respin=lambda persona_id, trigger: self.respin_requests.append( ( persona_id, trigger ) ),
-)
+                                              read_engine_version=self.read_engine_version )
         self.session = Session( identity, SessionSettings( **settings ), collaborators, tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 )
+
+    async def read_engine_version( self ):
+        """Ensures: returns the next version of `engine_versions`, or None when none is left."""
+        return self.engine_versions.pop( 0 ) if self.engine_versions else None
 
     def build_launch_line( self, conversation_id ):
         """
@@ -1140,6 +1145,46 @@ def test_launch_1_an_open_call_held_under_interrupt_is_interrupted_and_the_sessi
     run( go() )
 
 
+def test_launch_1_each_launch_records_the_engine_version_read_for_it_and_a_failed_read_keeps_the_built_one( tmp_path ):
+    """
+    Verify `session.spawned` carries the version read at that launch.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the first launch records the first version read and the respawn records the second.
+        - a launch whose read returns nothing records the identity's version.
+
+    Raises:
+        - AssertionError when a `session.spawned` record carries a stale version.
+    """
+    async def go():
+        """
+        Launch, change the fake version, respawn, then launch once more with no read.
+
+        Ensures:
+            - the clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        harness = Harness( tmp_path, held_turn_seconds=1, held_turn_action="interrupt" )
+        harness.session.identity.engine_version = "built-1.0"
+        harness.engine_versions = [ "read-1.1", "read-1.2" ]
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "hold-tool" ) )
+        await wait_until( lambda: len( harness.log.of( "session.respawn" ) ) == 1, 8 )
+        await wait_until( lambda: harness.session.state == SessionState.idle )
+        assert [ data[ "engine_version" ] for data in harness.log.of( "session.spawned" ) ] == [ "read-1.1", "read-1.2" ]
+        await harness.session.deliver( harness.message( "hold-tool" ) )
+        await wait_until( lambda: len( harness.log.of( "session.respawn" ) ) == 2, 8 )
+        await wait_until( lambda: harness.session.state == SessionState.idle )
+        assert [ data[ "engine_version" ] for data in harness.log.of( "session.spawned" ) ] == [ "read-1.1", "read-1.2", "built-1.0" ]
+        await finish( harness )
+    run( go() )
+
+
 def test_launch_1_a_first_turn_with_usage_and_no_model_name_writes_one_pressure_unmeasured_and_tells_no_one( tmp_path ):
     """
     Verify two idle turns log one unmeasured pressure event with no blocks or cards.
@@ -1240,7 +1285,7 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
 
         Ensures:
             - Each upward threshold crossing logs one watch.pressure record with expected fields.
-            - Crossing the respin threshold emits a pressure respin request, block, and info card.
+            - Crossing the respin threshold writes no `respin.requested` and emits the alert block and card of the amendment's line.
             - Further usage above the respin threshold does not log duplicate pressure records.
 
         Raises:
@@ -1257,52 +1302,50 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
         assert last_pressure( harness )[ "status" ] == "notice" and harness.blocks == []
         await send_and_wait( harness, "usage:200000" )
         respin = harness.log.of( "watch.pressure" )[ 1 ]
-        assert respin[ "line" ] == "respin" and respin[ "action" ] == "respin" and respin[ "ratio" ] == round( 200000 / 256000, 4 )
+        assert respin[ "line" ] == "respin" and respin[ "action" ] == "advise" and respin[ "ratio" ] == round( 200000 / 256000, 4 )
         assert last_pressure( harness )[ "status" ] == "over_budget"
-        request = harness.log.of( "respin.requested" )
-        assert len( request ) == 1 and request[ 0 ][ "trigger" ] == "pressure"
-        assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ] == ( "[kernel 12:00:00 info pressure a1b2c3d4]\n"
-                                                                            "Alpha is at 78% of its 256,000-token ceiling. It re-spins when its turn ends." )
-        assert harness.blocks[ 0 ][ 2 ] is False and harness.cards == [ { "message": harness.blocks[ 0 ][ 1 ].split( "\n", 1 )[ 1 ], "priority": "low", "type": "info" } ]
+        assert harness.log.of( "respin.requested" ) == [] and harness.respin_requests == []
+        assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ] == ( "[kernel 12:00:00 alert pressure a1b2c3d4]\n"
+                                                                            "Alpha is at 78% of its 256,000-token ceiling. Nothing re-spins it: "
+                                                                            "the kernel re-spins by itself only once the memento handshake is built." )
+        assert harness.blocks[ 0 ][ 2 ] is True and harness.cards[ 0 ][ "priority" ] == "high" and harness.cards[ 0 ][ "message" ] == harness.blocks[ 0 ][ 1 ].split( "\n", 1 )[ 1 ]
         await send_and_wait( harness, "usage:210000" )
         assert len( harness.log.of( "watch.pressure" ) ) == 2                                     # one record for each upward crossing
         await finish( harness )
     run( go() )
 
 
-def test_pressure_1_the_respin_line_calls_request_respin_once_for_each_crossing( tmp_path ):
+def test_pressure_1_the_respin_line_never_calls_request_respin_until_the_handshake_is_built( tmp_path ):
     """
-    Verify the session calls `request_respin` once for each upward crossing.
+    Verify the session never calls `request_respin`, whatever `pressure.action` says.
 
     Requires:
         - tmp_path is a writable temporary directory provided by pytest.
 
     Ensures:
         - Crossing the notice line makes no call.
-        - Crossing the re-spin line makes one call with the persona id and the trigger `pressure`.
-        - Staying above the line makes no second call.
+        - Crossing the re-spin line under the `respin` setting makes no call and writes no `respin.requested`.
+        - Staying above the line makes no call.
 
     Raises:
-        - AssertionError when the call count or arguments differ.
+        - AssertionError when a call or a record appears.
     """
     async def go():
         """
         Drive one session over both lines and count the `request_respin` calls.
 
         Ensures:
-            - The recorded calls are none, then one, then still one.
+            - The recorded calls stay empty and the session is not stopped.
 
         Raises:
-            - AssertionError when a count or argument differs.
+            - AssertionError when a call, a record, or a stop appears.
         """
         harness = Harness( tmp_path, action="respin" )
         await start_with_model( harness )
         await send_and_wait( harness, "usage:160000:1000" )
-        assert harness.respin_requests == []
         await send_and_wait( harness, "usage:200000" )
-        assert harness.respin_requests == [ ( "a1b2c3d4", "pressure" ) ]
         await send_and_wait( harness, "usage:210000" )
-        assert harness.respin_requests == [ ( "a1b2c3d4", "pressure" ) ]
+        assert harness.respin_requests == [] and harness.log.of( "respin.requested" ) == [] and harness.log.of( "session.stopped" ) == []
         await finish( harness )
     run( go() )
 
@@ -1315,21 +1358,21 @@ def test_pressure_1_a_card_refused_with_a_400_keeps_the_block_and_writes_one_und
         - tmp_path is a writable temporary directory provided by pytest.
 
     Ensures:
-        - A failed card delivery with a respin action leaves one block and no cards.
-        - One advice.undelivered kernel record is written for channel card and word pressure.
-        - One respin.requested log entry is recorded.
+        - A failed card delivery with a respin setting leaves one block and no cards.
+        - One advice.undelivered kernel record is written for channel card, level alert and word pressure.
+        - No respin.requested log entry is recorded.
 
     Raises:
         - AssertionError when any delivery, record, or log assertion fails.
     """
     async def go():
         """
-        Verify failed card delivery records advice.undelivered and still requests a respin.
+        Verify failed card delivery records advice.undelivered and requests no respin.
 
         Ensures:
             - One block is recorded and no cards are delivered.
             - The kernel records a single advice.undelivered event for the card channel.
-            - One respin.requested entry is logged and the harness finishes cleanly.
+            - No respin.requested entry is logged and the harness finishes cleanly.
 
         Raises:
             - AssertionError when any card failure, kernel record, or respin expectation fails.
@@ -1341,8 +1384,8 @@ def test_pressure_1_a_card_refused_with_a_400_keeps_the_block_and_writes_one_und
         assert len( harness.blocks ) == 1 and harness.cards == []
         assert [ name for name, _ in harness.kernel_records ] == [ "advice.undelivered" ]
         fields = harness.kernel_records[ 0 ][ 1 ]
-        assert fields[ "channel" ] == "card" and fields[ "persona_id" ] == "a1b2c3d4" and fields[ "level" ] == "info" and fields[ "word" ] == "pressure"
-        assert len( harness.log.of( "respin.requested" ) ) == 1
+        assert fields[ "channel" ] == "card" and fields[ "persona_id" ] == "a1b2c3d4" and fields[ "level" ] == "alert" and fields[ "word" ] == "pressure"
+        assert harness.log.of( "respin.requested" ) == []
         await finish( harness )
     run( go() )
 
@@ -1642,6 +1685,47 @@ def test_interrupt_1_an_engine_that_exits_after_the_signal_is_waited_for_and_the
         cut = sent( harness, 1 )
         assert cut.startswith( "[inbox: 2 messages" ) and "interrupted during the tool call `run_command` by the urgent message below." in cut and cut.endswith( "\nstop-it" )
         assert "session.crashed" not in harness.log.kinds() and "session.resume_mismatch" not in harness.log.kinds()
+        await finish( harness )
+    run( go() )
+
+
+def test_interrupt_1_an_urgent_message_in_a_turn_with_no_tool_open_still_opens_the_next_turn_with_the_notice( tmp_path ):
+    """
+    Verify an urgent interrupt with no open tool writes the notice without a tool clause.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - the respawned engine's first envelope opens with the notice that names no tool call.
+        - a second interrupt-free turn after it carries no notice.
+
+    Raises:
+        - AssertionError when the notice is missing, names a tool, or repeats.
+    """
+    async def go():
+        """
+        Interrupt a quiet turn with an urgent message, then send an ordinary message.
+
+        Ensures:
+            - the clauses of the enclosing test.
+
+        Raises:
+            - AssertionError when a clause fails.
+        """
+        harness = Harness( tmp_path, environment={ "SCRIPT_EXIT_DELAY": "0.2" } )
+        session = harness.session
+        await session.start()
+        await session.deliver( harness.message( "quiet" ) )
+        await wait_until( lambda: session.state == SessionState.busy and not session.has_open_call() )
+        assert await session.deliver( harness.message( "stop-it", urgent=True ) ) == DISPOSITION_QUEUED
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 2 and session.state == SessionState.idle )
+        assert session.interrupted_tool is None                                    # read once by the respawn
+        cut = sent( harness, 1 )
+        assert cut.startswith( "[inbox: 2 messages" ) and "Your previous turn was interrupted by the urgent message below." in cut and "tool call" not in cut and cut.endswith( "\nstop-it" )
+        await session.deliver( harness.message( "plain" ) )
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 3 and session.state == SessionState.idle )
+        assert "interrupted" not in sent( harness, 2 )
         await finish( harness )
     run( go() )
 

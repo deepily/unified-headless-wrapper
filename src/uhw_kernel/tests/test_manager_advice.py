@@ -11,10 +11,11 @@ from uhw_kernel import manager_advice as advice
 Persona = collections.namedtuple( "Persona", "persona_id name manager_id" )
 
 INFO_SENTENCES = {
-    "pressure":   "Ada is at 76% of its 256,000-token ceiling. It re-spins when its turn ends.",
     "compacted":  "Ada's engine compacted its context. It has been asked to write its memento.",
     "hibernated": "Ada has been hibernated for 24 hours. It keeps its place in the fleet until it is dismissed.",
 }
+RESPIN_SETTING_SENTENCE = ( "Ada is at 76% of its 256,000-token ceiling. Nothing re-spins it: "
+                            "the kernel re-spins by itself only once the memento handshake is built." )
 ALERT_SENTENCES = {
     "unmerged": "Ada was dismissed with 3 commits its working line lacks, on persona/ada. The branch is kept. "
                 "Reassign it: someone must merge it or finish its work.",
@@ -143,6 +144,21 @@ class TestSentences( unittest.TestCase ):
         alerts  = { line.word: line.body for line in lines if line.level == "alert" }
         self.assertEqual( infos, INFO_SENTENCES )
         self.assertEqual( alerts, ALERT_SENTENCES )
+
+    def test_the_line_for_a_respin_setting_says_nothing_re_spins_until_the_handshake_is_built( self ):
+        """
+        Verify the pressure line under `respin` is the ruled alert and promises no re-spin.
+
+        Ensures:
+            - the line is an alert with the word `pressure` and the exact sentence of the amendment.
+            - the line does not say the persona re-spins when its turn ends.
+
+        Raises:
+            - AssertionError when the level, word, or sentence differs.
+        """
+        line = advice.build_pressure_advice( "Ada", 0.7612, 256000, "respin" )
+        self.assertEqual( ( line.level, line.word, line.body ), ( "alert", "pressure", RESPIN_SETTING_SENTENCE ) )
+        self.assertNotIn( "when its turn ends", line.body )
 
     def test_a_held_call_that_was_interrupted_says_so( self ):
         """
@@ -293,7 +309,7 @@ class TestBlockAndCard( unittest.TestCase ):
         Verify that built advice heads never collide with turn-end policy heads.
 
         Ensures:
-            - `build_all()` produces seven distinct level-and-word heads.
+            - `build_all()` produces six distinct level-and-word heads: both pressure lines are alerts and share one.
             - No head matches `report idle`, `report stalled`, `alert deferred`, or `info deferred`.
             - No head starts with `report`.
 
@@ -301,7 +317,7 @@ class TestBlockAndCard( unittest.TestCase ):
             - `AssertionError` when any uniqueness or collision check fails.
         """
         heads = { f"{line.level} {line.word}" for line in build_all() }
-        self.assertEqual( len( heads ), 7 )
+        self.assertEqual( len( heads ), 6 )
         self.assertFalse( heads & { "report idle", "report stalled", "alert deferred", "info deferred" } )
         self.assertFalse( [ head for head in heads if head.startswith( "report" ) ] )
 

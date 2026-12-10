@@ -15,7 +15,7 @@ from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode,
 from uhw_kernel.context_window_lookup import find_context_window, should_narrate_unknown_window
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.inbox import build_block
+from uhw_kernel.inbox import NO_TOOL, build_block
 from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, decide_stop_outcome, discard_partial_line
@@ -138,6 +138,8 @@ class SessionCollaborators:
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
+    - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
+    - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
@@ -158,12 +160,24 @@ class SessionCollaborators:
     get_rider                : object = None
     send_receipt             : object = None
     request_respin           : object = None
+    read_engine_version      : object = None
+    turn_ended               : object = None
     read_kills_at_engine_end : object = None
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
     release_descriptors      : object = None
     free_scope               : object = None
+
+
+def get_sender_of( message ):
+    """
+    Name who sent a message.
+
+    Ensures:
+        - returns the sending persona's id, else the sender's name, else the broadcast's origin, else the human channel, else `None`.
+    """
+    return message.sender_persona_id or message.sender_name or message.broadcast_from or message.channel
 
 
 def compute_occupancy( usage ):
@@ -444,7 +458,8 @@ class Session:
 
         Ensures:
             - The persona's scope name is freed first, through `collaborators.free_scope`, when one is given.
-            - The process runs in its own process group and `session.spawned` is recorded.
+            - The process runs in its own process group and `session.spawned` is recorded with the engine version read for this launch.
+            - A launch whose version read returns nothing records the version the session was built with.
             - Launch outcome is decided once by `launch_outcome.decide_launch_outcome`.
             - A started launch leaves the state idle, or closed on a resume mismatch.
             - A refused or silent launch ends the process and blocks further launches.
@@ -460,13 +475,15 @@ class Session:
         self.reset_launch_state()
         environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         if self.collaborators.free_scope is not None: await self.collaborators.free_scope()       # immediately before `systemd-run` (row 264, ruling 4)
+        engine_version = self.identity.engine_version
+        if self.collaborators.read_engine_version is not None: engine_version = await self.collaborators.read_engine_version() or engine_version   # each launch reads again: the binary updates itself
         self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )
         self.launched_at = self.collaborators.clock.monotonic()
         await self.record( "session.spawned", { "argv": command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
                                                  "conversation_id_requested": self.conversation_id, "kit_commit": self.identity.kit_commit,
-                                                 "mandates_sha256": self.identity.mandates_sha256, "engine_version": self.identity.engine_version,
+                                                 "mandates_sha256": self.identity.mandates_sha256, "engine_version": engine_version,
                                                  "model_requested": self.identity.model_requested }, durable=True )
         self.pumps = [ asyncio.create_task( self.pump_standard_output( self.process ) ),
                        asyncio.create_task( self.pump_standard_error( self.process ) ) ]
@@ -1004,6 +1021,7 @@ class Session:
         if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
+        if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
         if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken (TurnEnd-7 is phase 6's)
 
     # ------------------------------------------------------------------ voice out
@@ -1103,8 +1121,9 @@ class Session:
             - Writes the persona `pressure` row with `ratio`, `status`, and `measured_at`.
             - Sets `status` to `unknown` and `ratio` to null when no context window row exists.
             - Records one `watch.pressure` event per upward crossing of the notice and respin lines.
-            - At the respin line, advises the manager and requests a respin when configured.
-            - Treats a drop beyond `compaction_drop_fraction` without a recent respawn as implicit compaction.
+            - At the respin line, tells the manager at `alert`, writes no `respin.requested`, and does not stop the session, whatever `pressure.action` says.
+            - The line's `watch.pressure` record carries `action: advise` (the kernel's act), while the manager's wording follows the setting.
+            - Treats a drop beyond `compaction_drop_fraction` as implicit compaction.
 
         Raises:
             - nothing
@@ -1126,15 +1145,31 @@ class Session:
         for line, threshold in ( ( "notice", notice ), ( "respin", respin ) ):
             if ratio < threshold or line in self.crossed: continue
             self.crossed.add( line )
-            action = settings.action if line == "respin" else "none"
+            action = "advise" if line == "respin" else "none"                    # until the memento handshake is built the kernel advises at the line, whatever `pressure.action` says (ruling 10)
             await self.record( "watch.pressure", { "occupancy_tokens": occupancy, "window_tokens": row.window_tokens, "ceiling_tokens": row.ceiling_tokens,
                                                     "ratio": round( ratio, 4 ), "line": line, "action": action, "model": self.reading.model,
                                                     "source": "step_update" } )
             if line != "respin": continue
-            if action == "respin":
-                await self.record( "respin.requested", { "request_id": uuid.uuid4().hex[ :8 ], "attempt": 1, "trigger": "pressure" }, durable=True )
-                if self.collaborators.request_respin is not None: self.collaborators.request_respin( self.identity.persona_id, "pressure" )
-            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, action ) )
+            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, settings.action ) )
+
+    async def record_turn_cut( self, by ):
+        """
+        Write `turn.cut`, the record of a cut turn and its messages.
+
+        Requires:
+            - `by` names who cuts the turn (`operator_respin`).
+            - The caller calls this once, immediately before it stops a busy session.
+
+        Ensures:
+            - Writes one `turn.cut` record at `alert` with `by` and `messages`: one `{ notification_id, kind, sender, text }` for each message of `in_flight`.
+            - Writes nothing when the session is not busy, so a turn that is not cut leaves no record.
+
+        Raises:
+            - nothing
+        """
+        if self.state != SessionState.busy: return
+        messages = [ { "notification_id": message.notification_id, "kind": message.kind, "sender": get_sender_of( message ), "text": message.text } for message in self.in_flight ]
+        await self.record( "turn.cut", { "by": by, "level": "alert", "messages": messages }, durable=True )
 
     async def handle_compaction( self, before, after, explicit, stall_seconds ):
         """
@@ -1241,6 +1276,7 @@ class Session:
 
         Ensures:
             - Records `session.interrupt` with `cause`, `open_call_id`, and optional `actor` and `hold_seconds`.
+            - An `urgent` interrupt with no tool call open keeps `NO_TOOL`, so the next envelope opens with the notice and no tool clause.
             - For an operator interrupt, requeues a `kernel` message naming the interrupted tool and `reason`.
             - Moves the state to `interrupting` and sends SIGINT to the process group.
             - Starts a task to watch process exit via `interrupt_exit.decide_interrupting_step` until exit or timeout kill.
@@ -1252,7 +1288,7 @@ class Session:
         if self.state != SessionState.busy or self.process is None: return
         open_call = next( iter( self.open_calls ), None )
         tool      = self.open_calls[ open_call ][ 0 ] if open_call is not None else None
-        self.interrupted_tool = tool
+        self.interrupted_tool = tool if tool is not None or cause != "urgent" else NO_TOOL      # an urgent interrupt with no tool open still opens the next turn with the notice
         data = { "cause": cause, "open_call_id": open_call }
         if actor is not None: data[ "actor" ] = actor
         if hold_seconds is not None: data[ "hold_seconds" ] = hold_seconds
@@ -1312,7 +1348,7 @@ class Session:
         await self.set_state( SessionState.respawning, "process exit" )
         await self.record( "session.respawn", { "conversation_id": self.conversation_id, "attempt": self.respawn_attempts }, durable=True )
         self.process = None
-        interrupted_tool = self.interrupted_tool
+        interrupted_tool, self.interrupted_tool = self.interrupted_tool, None                   # read once: a later respawn names no old interrupt
         outcome = await self.launch( "respawn" )
         if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
         if any( message.kind != "kernel" for message in self.collaborators.inbox.queue ): await self.write_next_turn( interrupted_tool=interrupted_tool )
