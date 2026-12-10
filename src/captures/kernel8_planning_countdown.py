@@ -182,8 +182,13 @@ STAGES = [
         ( 179, 'a session, then Rick', "the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5" ),
         ( 307, 'a session', "write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave" ),
         ( 306, 'a session, then Rick', "give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)" ),
+        ( 319, 'a session', "write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**" ),
+        ( 322, 'a session, then Rick', "read the voice tool server's tool list and name what each refused engine tool points to instead; the server itself is started for kernel personas in Phase 2" ),
+        ( 312, 'a session, then Rick', "design where it is said plainly that on a host that cannot make scopes the kernel takes a caller's word for who it is (Rick, 2026-12-09)" ),
+        ( 320, 'Rick or the development server', "the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy" ),
     ] ),
     ( "Before Kernel-7", [
+        ( 316, 'the builder, then Rick', "the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**" ),
         ( 167, 'a session, then Rick', 'the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)' ),
         ( 263, 'Rick', "confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)" ),
         ( 264, 'a session, then Rick', "say what finds an engine started for a new persona whose row the kernel was killed before naming; the start that closes the row does not look for it" ),
