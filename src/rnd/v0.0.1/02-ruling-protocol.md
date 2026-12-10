@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182, by Rick during row 198, twice by Rick on 2026-12-04, before the day's session and after row 199, by Rick on 2026-12-06 after rows 251, 259 and 260, and by Rick on 2026-12-08 after row 284) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182, by Rick during row 198, twice by Rick on 2026-12-04, before the day's session and after row 199, by Rick on 2026-12-06 after rows 251, 259 and 260, by Rick on 2026-12-08 after row 284, and in Section 13 on 2026-12-09, from lupin's guide) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -162,7 +162,14 @@ export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
     --to-persona maria --sender-id agy.planner@lupin.deepily.ai
 ```
 
-`✓ Notification sent: queued` is success. An exit of 1 names the personas that are live (she is not running), or every seat holding her name (choose one with `--job-id`). The message is typed into her pane once it is idle and held while she is busy. It stands alone: it says who is asking, what is asked, and that she answers with `notify( job_id="agy-00000001", priority="medium", suppress_ding=True )`; at `high` Lupin reads her answer aloud to Rick.
+**When a seat is named by `--job-id`** (two seats hold her name), the three flags the persona's name would have filled are written out, or her seat's listener ignores the message while the sender still prints `queued` (five sends were lost so on 2026-12-09):
+
+```bash
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async "<the question>" \
+    --type user_initiated_message --job-id <seat hash> --direction ai_to_ai --sender-id agy.planner@lupin.deepily.ai
+```
+
+`✓ Notification sent: queued` says the server took the message, not that her seat did: the proof of delivery is a line `Buffered message` or `Injected message via tmux` in `~/.claude/lupin-sessions/cc-listener-<seat hash>.log`, or her acknowledgement, which every note asks for. `✓ Notification sent: queued` is the command's success. An exit of 1 names the personas that are live (she is not running), or every seat holding her name (choose one with `--job-id`). The message is typed into her pane once it is idle and held while she is busy. It stands alone: it says who is asking, what is asked, and that she answers with `notify( job_id="agy-00000001", priority="medium", suppress_ding=True )`; at `high` Lupin reads her answer aloud to Rick.
 
 **Read.** After asking, set a two-minute timer and read; go on with other work meanwhile. The reader prints each new message once, as a line of JSON, and nothing when there is nothing new:
 
