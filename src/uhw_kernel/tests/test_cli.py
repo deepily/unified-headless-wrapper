@@ -33,18 +33,22 @@ class Server:
 
         Ensures:
             - `self.harness` holds the initialized `Harness` instance.
-            - `self.path` points to an existing `kernel.sock` file in `tmp_path`.
+            - `self.path` points to a `kernel.sock` socket in `tmp_path` that is listening, not only bound.
             - `self.server` runs `self.harness.application` with `PeerProtocol` on `self.thread`.
 
         Raises:
-            - nothing
+            - RuntimeError when the server thread dies or is not listening within ten seconds.
         """
         self.harness = Harness( tmp_path, **kwargs )
         self.path    = str( tmp_path / "kernel.sock" )
         self.server  = uvicorn.Server( uvicorn.Config( self.harness.application, uds=self.path, http=PeerProtocol, log_level="error" ) )
         self.thread  = threading.Thread( target=self.server.run, daemon=True )
         self.thread.start()
-        while not os.path.exists( self.path ): time.sleep( 0.02 )
+        # The socket file appears at bind, a moment before listen; `started` is set once the server accepts connections
+        deadline = time.monotonic() + 10
+        while not self.server.started:
+            if not self.thread.is_alive() or time.monotonic() > deadline: raise RuntimeError( f"The test kernel did not start listening at {self.path}." )
+            time.sleep( 0.005 )
 
     def stop( self ):
         """
