@@ -11,6 +11,7 @@ import signal
 import socket
 import tempfile
 import threading
+import time
 import types
 from datetime import datetime
 from pathlib import Path
@@ -193,6 +194,29 @@ def test_a_real_kernel_between_bind_and_listen_keeps_its_socket_when_a_second_ke
     finally:
         thread.join( timeout=5 )
         server.close()
+
+
+def test_a_dead_socket_file_dated_ahead_of_the_clock_is_removed_within_the_grace():
+    """
+    Verify a dead socket file with a future timestamp cannot extend the wait past the grace.
+
+    Dates the file one day ahead and uses a probe that never answers and a recording wait.
+
+    Ensures:
+        - claim_socket removes the file.
+        - the seconds waited in total do not exceed the grace.
+
+    Raises:
+        - AssertionError when the file remains or the total wait exceeds the grace.
+    """
+    path   = os.path.join( build_socket_directory(), "kernel.sock" )
+    Path( path ).write_text( "" )
+    future = time.time() + 86400
+    os.utime( path, ( future, future ) )
+    waits  = []
+    claim_socket( path, probe=lambda given: None, grace_seconds=0.5, wait=waits.append )
+    assert not os.path.exists( path )
+    assert sum( waits ) <= 0.5 + 1e-9
 
 
 def test_a_fresh_socket_file_nobody_answers_on_is_removed_once_the_grace_has_passed():
