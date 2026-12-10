@@ -16,6 +16,7 @@ import socket
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional
 
 import uvicorn
 
@@ -68,7 +69,7 @@ class ServiceContext:
     later_fields   : dict
     plan           : dict = field( default_factory=dict )
     started_at     : str  = ""
-    lock_descriptor: int  = None                                     # the socket lock, held from the claim to the end of `serve_kernel`
+    lock_descriptor: Optional[ int ] = None                          # the socket lock, held from before the registry is read to the end of `serve_kernel`
 
 
 def get_kernel_directory( home ):
@@ -145,7 +146,7 @@ def claim_socket( path, probe=probe_kernel, grace_seconds=BIND_GRACE_SECONDS, wa
 
 def take_socket_lock( path, probe=probe_kernel ):
     """
-    Take the exclusive lock on the socket path, held from the claim to the socket's removal.
+    Take the exclusive lock on the kernel directory, held until the kernel has written.
 
     Between the claim and the bind, and again between the bind and the listen, `claim_socket` finds no live socket. Asyncio's Unix-server bind
     deletes any file at the path. A second kernel starting in that window would delete the first one's live socket.
@@ -528,7 +529,7 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
 
     Ensures:
         - Returns a ServiceContext with the loaded registry, socket path, and start plan.
-        - the context holds the socket lock until `serve_kernel` has removed the socket; a refused start holds none.
+        - the context holds the socket lock, taken before the registry is read, until `serve_kernel` has flushed it and closed the log; a refused start holds none.
         - later_fields holds previous_run, reattached, resume_pending, crash_looping, schema_migrated_from, boot_id and start_reason.
         - start_reason is `decide_start_reason` of the previous run in the log, this boot identifier and the unit's `stop-result`, which is
           read and removed after the socket is claimed, so that a refused start leaves it in place.
@@ -537,7 +538,7 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     Raises:
         - ServiceRefused when app timezone is missing or unknown, checked before touching disk.
         - ServiceRefused when the registry cannot be read or migrated.
-        - ServiceRefused when a live kernel already holds the socket, or holds its lock from its claim until its socket is bound and removed.
+        - ServiceRefused when a live kernel already holds the socket, or holds its lock, taken before the registry is read and held until its registry is flushed and its log closed.
     """
     try:
         zone = get_zone( state.pairs )
@@ -549,13 +550,13 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     store         = DescriptorStore() if store is None else store
     os.makedirs( directory, mode=0o700, exist_ok=True )              # the socket is unreachable to others whatever mode its own file has while it is bound
     os.chmod( directory, 0o700 )
-    registry      = Registry( os.path.join( directory, REGISTRY_NAME ) )
+    registry        = Registry( os.path.join( directory, REGISTRY_NAME ) )
+    lock_descriptor = take_socket_lock( socket_path, probe )         # before the registry is read, and held until `serve_kernel` has flushed it: one kernel at a time owns the directory
     try:
-        registry.load()
-    except RegistryError as error:
-        raise ServiceRefused( str( error ) )
-    lock_descriptor = take_socket_lock( socket_path, probe )         # before the claim, and held through the bind in `serve_kernel`: one kernel at a time owns the path
-    try:
+        try:
+            registry.load()
+        except RegistryError as error:
+            raise ServiceRefused( str( error ) )
         claim_socket( socket_path, probe )
         stop_result = read_stop_result( directory )                  # read and removed only once no refusal can follow
         boot_id     = read_boot_id( boot_id_path )
@@ -685,7 +686,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - The server ends, and its socket file is removed, after the last engine; the registry is flushed, then the cards are waited for.
         - `SIGUSR1` logs `kernel.stopping` (`restart`) without touching running engines.
         - When the control API server exits on its own, it logs `kernel.stopping` (`crashed`).
-        - Every shutdown path flushes the registry and removes the socket file, then releases the socket lock.
+        - Every shutdown path flushes the registry and removes the socket file, then releases the socket lock after the registry flush and the log's close.
         - Returns `"stop"` or `"restart"` after a signal-driven shutdown.
 
     Raises:
@@ -754,11 +755,11 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     except Exception as error:
         failure = error
     with contextlib.suppress( FileNotFoundError ): os.unlink( context.socket_path )
-    release_socket_lock( context )                              # after the unlink: no other kernel can own the path while this one's file is still there
     context.registry.flush()                                    # flushed before the cards are waited for (row 277, ruling 2)
     await state.card_poster.wait_for_posts( get_stop_card_wait_seconds( time.monotonic() - began ) )
     state.card_poster.abandon_pending( write )                  # a card still queued or still under way leaves one record, never nothing
     await log.close()
+    release_socket_lock( context )                              # last: the socket, the registry and the log are all this kernel's until now
     if crashed: raise failure if failure is not None else RuntimeError( "the control API server ended on its own" )
     return reason
 

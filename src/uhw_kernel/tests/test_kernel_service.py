@@ -1482,9 +1482,9 @@ def test_a_refused_second_kernel_leaves_the_first_ones_live_socket_in_place():
     try:
         server.bind( first.socket_path )
         server.listen()
-        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store )
+        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store, probe=lambda path: None )
         assert os.path.exists( first.socket_path ) and first.lock_descriptor is not None
-        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store )
+        with pytest.raises( ServiceRefused ): prepare_service( build_state(), home, store=store, probe=lambda path: None )
     finally:
         server.close()
         kernel_service.release_socket_lock( first )
@@ -1636,3 +1636,47 @@ def test_the_socket_lock_descriptor_is_not_inherited_by_child_processes( tmp_pat
         assert subprocess.run( [ sys.executable, "-c", script ], close_fds=False, timeout=30 ).returncode == 0
     finally:
         kernel_service.release_socket_lock( context )
+
+
+def test_a_second_kernel_is_refused_until_the_first_has_flushed_its_registry():
+    """
+    Verify the socket lock outlasts the socket file, through the final registry flush.
+
+    At each registry flush after readiness, tries a second `prepare_service` on the same home and records whether it was refused.
+
+    Ensures:
+        - the final flush, which comes after the socket file was removed, runs with a second start refused
+        - once `serve_kernel` has returned, a start succeeds
+
+    Raises:
+        - AssertionError when a second start was accepted at any flush, or none was tried after the socket was removed
+        - TimeoutError when `serve_kernel` does not stop within 10 seconds
+    """
+    home            = build_socket_directory()
+    store, sent     = build_store()
+    context         = prepare_service( build_state(), home, store=store )
+    original_flush  = context.registry.flush
+    attempts        = []
+
+    def flush_and_try_a_second_start():
+        """Ensures: records whether a second start is refused once the socket is gone; then flushes."""
+        if not os.path.exists( context.socket_path ) and [ item for item in sent if item[ 0 ] == "READY=1\n" ]:
+            try:
+                prepare_service( build_state(), home, store=build_store()[ 0 ] )
+                attempts.append( "accepted" )
+            except ServiceRefused:
+                attempts.append( "refused" )
+        original_flush()
+
+    context.registry.flush = flush_and_try_a_second_start
+
+    async def scenario():
+        """Ensures: runs the kernel until ready, sends SIGTERM and returns what it returns."""
+        task = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home ) )
+        while not [ item for item in sent if item[ 0 ] == "READY=1\n" ]: await asyncio.sleep( 0.02 )
+        os.kill( os.getpid(), signal.SIGTERM )
+        return await asyncio.wait_for( task, 10 )
+
+    assert asyncio.run( scenario() ) == "stop"
+    assert attempts and set( attempts ) == { "refused" }
+    kernel_service.release_socket_lock( prepare_service( build_state(), home, store=store ) )
