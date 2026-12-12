@@ -2,7 +2,7 @@
 Acceptance tests for the start's reading of the kept lines a persona's folder still holds.
 
 Written from the plan's cells alone, apart from the code.
-Each test plants a registry and persona folders, runs a start on the stand-in host of `test_kernel_service`, and reads the kernel's log.
+Each test plants a registry and persona folders, starts the live kernel through `__main__.main`, and reads the kernel's log.
 The shim writes `gate-unreachable.jsonl` in the persona's folder.
 The start renames it to `gate-unreachable.jsonl.reading`, reads it, writes one `gate.unreachable` to the kernel's log for each line, and deletes it.
 
@@ -10,14 +10,21 @@ Not tested here:
 - The records written before the first `/gate` request is answered. That needs the order in which serving binds its socket and writes them, which the plan leaves to the build.
 - The line a shim writes after the rename. That is the shim's side.
 """
-import asyncio
 import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from uhw_kernel.kernel_service import prepare_service
 from uhw_kernel.registry import Registry
-from uhw_kernel.tests.test_kernel_service import build_row, build_state, build_store, read_kernel_log, run_until_stopped
+from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
+from uhw_kernel.tests.start_support import build_start_root
+from uhw_kernel.tests.test_documents_start import read_log
+from uhw_kernel.tests.test_kernel_service import build_row
+from uhw_kernel.tests.test_kernel_states_live import KERNEL_LAUNCH, SOURCE_ROOT, STOP_SECONDS, wait_for_state
 
 LIVE, CLOSED = "aaaa0001", "aaaa0002"
 FILE, READING = "gate-unreachable.jsonl", "gate-unreachable.jsonl.reading"
@@ -55,15 +62,47 @@ def build_text( lines ):
 
 def start_and_read( home ):
     """
-    Run one start on the stand-in host and return the kernel's `gate.unreachable` records.
+    Start the live kernel on a planted home folder and return its `gate.unreachable` records.
+
+    Requires:
+        - home holds a planted `.lupin/kernel` folder, as `plant_start` makes it.
 
     Ensures:
-        - the kernel served until ready and was stopped; the records are the `data` of each `gate.unreachable` in the log, in order.
+        - the kernel starts through `__main__.main`, as the live harness does, serves until ready, and is stopped by a signal.
+        - the planted persona folders are replaced by what the start left, so `list_folder` shows the files that remain.
+        - returns the `data` of each `gate.unreachable` of the kernel's log, in order.
     """
-    store, _ = build_store()
-    context  = prepare_service( build_state(), home, store=store )
-    asyncio.run( run_until_stopped( context, home ) )
-    return [ record[ "data" ] for record in read_kernel_log( context ) if record[ "kind" ] == "gate.unreachable" ]
+    work = Path( tempfile.mkdtemp( prefix="m8-", dir="/tmp" ) )
+    try:
+        with FakeLupin() as lupin:
+            root    = build_start_root( work, lupin.url )
+            live    = Path( root[ "home" ] ) / ".lupin" / "kernel"
+            planted = Path( home ) / ".lupin" / "kernel"
+            live.mkdir( mode=0o700, parents=True, exist_ok=True )
+            shutil.copytree( planted, live, dirs_exist_ok=True )
+            environment = { key: value for key, value in os.environ.items() if not key.startswith( "LUPIN_" ) and key != "PYTHONPATH" }
+            environment.update( root[ "environment" ], HOME=root[ "home" ], PYTHONPATH=SOURCE_ROOT )
+            output  = work / "kernel-output.txt"
+            sink    = output.open( "w" )
+            released_start, released_drain = str( work / "start" ), str( work / "drain" )
+            process = subprocess.Popen( [ sys.executable, "-c", KERNEL_LAUNCH, root[ "home" ], LIVE, released_start, released_drain ], env=environment,
+                                        stdout=sink, stderr=subprocess.STDOUT )
+            try:
+                Path( released_start ).touch(); Path( released_drain ).touch()
+                wait_for_state( str( live / "kernel.sock" ), "ready", process, output )
+                process.send_signal( signal.SIGTERM )
+                process.wait( timeout=STOP_SECONDS )
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait( timeout=STOP_SECONDS )
+                sink.close()
+            records = read_log( root[ "home" ] )
+            shutil.rmtree( planted / "personas", ignore_errors=True )
+            if ( live / "personas" ).exists(): shutil.copytree( live / "personas", planted / "personas" )
+    finally:
+        shutil.rmtree( work, ignore_errors=True )
+    return [ record[ "data" ] for record in records if record[ "kind" ] == "gate.unreachable" ]
 
 
 def list_folder( home, persona_id ):
