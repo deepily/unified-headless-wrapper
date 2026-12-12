@@ -40,7 +40,8 @@ from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
-from uhw_kernel.launch import SHIM_FILE, LaunchContext, build_launch, write_launch_files
+from uhw_kernel import launch as launch_module
+from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
@@ -280,19 +281,19 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
     return lines[ 0 ].strip() if process.returncode == 0 and lines else None
 
 
-async def find_shim_refusal( python, shim_file=SHIM_FILE, seconds=SELF_TEST_SECONDS ):
+async def find_shim_refusal( python, shim_file=None, seconds=SELF_TEST_SECONDS ):
     """
     Run the shim's self-test and name why a launch must be refused, if it must.
 
     Requires:
-        - python is the interpreter the hook runs under; shim_file is the shim's path.
+        - python is the interpreter the hook runs under; shim_file is the shim's path, or None for the launch's own `SHIM_FILE`, read when called.
 
     Ensures:
         - Returns None when the file is present, readable and answers `--self-test` as `is_self_test_answer` judges within `seconds`.
         - Otherwise returns the cause as text: absent, unreadable, the exit code, a wrong answer, or timed out.
         - A process that outruns `seconds` is killed with its group; never raises.
     """
-    path = Path( shim_file )
+    path = Path( launch_module.SHIM_FILE if shim_file is None else shim_file )
     if not path.is_file(): return f"the shim file is absent: {path}"
     if not os.access( path, os.R_OK ): return f"the shim file is unreadable: {path}"
     try:
