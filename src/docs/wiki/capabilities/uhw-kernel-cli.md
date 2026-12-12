@@ -17,7 +17,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.cli.list_personas@149be658d4
   - unified-headless-wrapper-builder:uhw_kernel.cli.stop_persona@99b21edd9f
   - unified-headless-wrapper-builder:uhw_kernel.cli.respin_persona@93b159bf03
-  - unified-headless-wrapper-builder:uhw_kernel.cli.show_status@4e7b81484f
+  - unified-headless-wrapper-builder:uhw_kernel.cli.show_status@6de15eb1be
   - unified-headless-wrapper-builder:uhw_kernel.cli.watch_persona@9a5945bf33
   - unified-headless-wrapper-builder:uhw_kernel.cli.run_kernel@7a4413a332
   - unified-headless-wrapper-builder:uhw_kernel.cli.main@7c2ae07277
@@ -37,4 +37,4 @@ pins:
 - `list_personas` and `format_row` print one line per persona. `stop_persona` sends the dismissal.
 - `respin_persona` re-spins a persona (`--now`, `--json`). It waits for the persona's turn to end unless `--now` cuts the turn, and says so when the persona is busy.
 - `watch_persona` tails a persona's log; `--no-follow` prints and exits.
-- `show_status` prints the status page as `name value` lines, using `flatten_status`.
+- `show_status` prints the status page as `name value` lines, using `flatten_status`. On a host that cannot make scopes it prints the one sentence of `caller_word` first.

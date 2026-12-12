@@ -13,7 +13,6 @@ import asyncio
 import contextlib
 import os
 import select
-import shutil
 import signal
 import sys
 import threading
@@ -32,6 +31,7 @@ from uhw_kernel.control_api import KernelError
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
+from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
@@ -359,7 +359,7 @@ class PersonaHost:
         self.build_persona_launch = build_persona_launch
         self.find_main_checkout  = find_main_checkout if find_main_checkout is not None else ( lambda project: Path( state.root ) )
         self.manifest_directory  = manifest_directory if manifest_directory is not None else os.path.join( home, ".lupin", "manifests" )
-        self.use_scope           = shutil.which( "systemd-run" ) is not None if use_scope is None else use_scope
+        self.use_scope           = find_host_can_scope() if use_scope is None else use_scope
         self.run_scope_command   = run_scope_command
         self.zone                = zone
         self.session_settings    = session_settings

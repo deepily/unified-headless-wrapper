@@ -21,7 +21,7 @@ from pathlib import Path
 
 from uhw_kernel.capacity import OOMD_ACTIVE_COMMAND, OOMD_PRESSURE_COMMAND, HostConfig, build_oomd_reading, build_slice_command
 from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
-from uhw_kernel.caller_word import UNREACHABLE_SETTING
+from uhw_kernel.caller_word import UNREACHABLE_SETTING, build_start_lines, build_start_record
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.config.configuration_manager import ConfigurationManager
 from uhw_kernel.config.configuration_reread import AdmissionConfigurationReader
@@ -33,6 +33,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_setti
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, check_stop_budget
@@ -558,7 +559,7 @@ async def write_started( state, home, later_fields, preceding_records=() ):
 
 
 def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice, account_run=run_process, account_sleep=time.sleep,
-          prepare=None, read_oomd=read_host_oomd, **checks ):
+          prepare=None, read_oomd=read_host_oomd, read_can_scope=find_host_can_scope, **checks ):
     """
     The kernel's start.
 
@@ -568,14 +569,16 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
           (a test passes a fake `agy`, since the default runs the real one); prepare( state, home ) -> dict, when given, runs the registry, socket
           and reattach steps and returns the later fields of `kernel.started` (it raises ServiceRefused); serve( state, fields ) is called
           with the state and the fields written, when given, and is the serving loop; read_oomd() -> dict reads `host.oomd`
-          once (a test passes a stand-in, since the default runs `systemctl`); `checks` go to `run_start_checks` (tests)
+          once (a test passes a stand-in, since the default runs `systemctl`); read_can_scope() -> bool says whether the host makes
+          scopes (a test passes a stand-in; the default is the one `PersonaHost.use_scope` takes); `checks` go to `run_start_checks` (tests)
 
     Ensures:
         - `kernel.started` carries `slice_bound` and `oomd`, read once here, beside the later fields
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
           on disk has changed
         - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
-          reason, one `kernel.gate_unreachable_allows` when the gate setting says `allow`, then `kernel.started`, calls `serve` when given, and returns 0
+          reason, one `kernel.gate_unreachable_allows` when the gate setting says `allow`, one
+          `kernel.callers_asserted` on a host that cannot make scopes, then `kernel.started`, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
     home        = os.path.expanduser( "~" ) if home is None else home
@@ -589,6 +592,10 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     if state.documents.record is not None: records.append( ( DOCUMENTS_OFF_KIND, state.documents.record ) )
     allows = build_gate_allows_record( state.values )
     if allows is not None: records.append( allows )
+    can_scope = read_can_scope()
+    for line in build_start_lines( can_scope ): print( line, file=stderr )
+    asserted = build_start_record( can_scope )
+    if asserted is not None: records.append( asserted )
     try:
         later = {} if prepare is None else prepare( state, home )
     except ServiceRefused as refused:
