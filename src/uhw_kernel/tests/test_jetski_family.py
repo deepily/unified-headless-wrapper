@@ -228,7 +228,7 @@ def test_tool_tables_cover_both_spellings():
     """
     Verify that adapter.map_tool_call normalizes supported tool calls and arguments.
 
-    Covers shell, file read, write, edit, URL fetch, MCP, and subagent mappings, including workspace fallback and alternate edit spellings.
+    Covers shell, file read, write, edit, MCP, subagent, search and task mappings, and the retired URL read, including workspace fallback and alternate edit spellings.
 
     Ensures:
         - Each supported tool call maps to its expected canonical tool name and arguments.
@@ -244,7 +244,9 @@ def test_tool_tables_cover_both_spellings():
     edit = adapter.map_tool_call( "replace_file_content", { "TargetFile": "/f", "TargetContent": "a", "ReplacementContent": "b" } )
     assert edit[ "arguments" ] == { "path": "/f", "old": "a", "new": "b" }
     assert adapter.map_tool_call( "edit_file", { "Path": "/f", "Target": "a", "Replacement": "b" } )[ "arguments" ][ "new" ] == "b"
-    assert adapter.map_tool_call( "read_url_content", { "Url": "u" } ) == { "tool": "fetch", "arguments": { "url": "u" } }
+    assert adapter.map_tool_call( "read_url_content", { "Url": "u" } ) == { "tool": "other", "arguments": { "name": "read_url_content", "args": { "Url": "u" } } }
+    assert adapter.map_tool_call( "search_web", { "query": "q" } ) == { "tool": "search", "arguments": { "query": "q" } }
+    assert adapter.map_tool_call( "manage_task", { "Action": "kill", "TaskId": "t1" } ) == { "tool": "task", "arguments": { "action": "kill", "task_id": "t1", "input": None } }
     mcp = adapter.map_tool_call( "call_mcp_tool", { "ServerName": "s", "ToolName": "t", "Arguments": { "k": 1 } } )
     assert mcp == { "tool": "mcp", "arguments": { "server": "s", "tool": "t", "arguments": { "k": 1 } } }
     sub = adapter.map_tool_call( "invoke_subagent", { "Prompt": "p", "Role": "r", "TypeName": "t" } )
@@ -261,7 +263,7 @@ def test_unlisted_tool_maps_to_other():
     Raises:
         - AssertionError when the mapped payload does not match the expected dictionary.
     """
-    assert adapter.map_tool_call( "search_web", { "q": 1 } ) == { "tool": "other", "arguments": { "name": "search_web", "args": { "q": 1 } } }
+    assert adapter.map_tool_call( "teleport", { "q": 1 } ) == { "tool": "other", "arguments": { "name": "teleport", "args": { "q": 1 } } }
 
 
 def test_the_family_queues_mid_turn_input_and_names_where_display_text_sits():

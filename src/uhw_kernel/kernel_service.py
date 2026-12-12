@@ -22,7 +22,7 @@ import uvicorn
 
 from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.card_post import silence_card
-from uhw_kernel.config.kernel_settings import POST_TIMEOUT
+from uhw_kernel.config.kernel_settings import POST_TIMEOUT, requires_every_safeguard
 from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
@@ -600,7 +600,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
         begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
-        build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs )
+        build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
+        every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ) )
 
 
 def build_kernel_job_actions( home, values, host ):
