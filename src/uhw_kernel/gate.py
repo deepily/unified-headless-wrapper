@@ -178,6 +178,22 @@ def build_reply( decision ):
     return reply
 
 
+def build_unreachable_record( kept_line ):
+    """
+    Build the fields of one `gate.unreachable` from a line the shim kept and handed over.
+
+    Ensures:
+        - Returns `decision` and `waited_ms` as the shim kept them, and `decided_at`, the time the shim's policy decided, as the line carries it.
+        - `decided_at` is None when the line carries no time or a blank one; the field is always present.
+        - Returns None for a line the gate cannot read: not an object, a missing field, a `decision` that is neither allow nor deny, or a `waited_ms` that is not an integer.
+        - The record's own time is the time the gate writes it, as for every record.
+    """
+    if not isinstance( kept_line, dict ): return None
+    decision, waited_ms, at = kept_line.get( "decision" ), kept_line.get( "waited_ms" ), kept_line.get( "at" )
+    if decision not in ( ALLOW, "deny" ) or isinstance( waited_ms, bool ) or not isinstance( waited_ms, int ): return None
+    return { "decision": decision, "waited_ms": waited_ms, "decided_at": at if isinstance( at, str ) and at.strip() else None }
+
+
 def is_subagent_call( conversation_id, root_conversation_id, parent_conversation_id ):
     """
     Say whether a call is a subagent's.

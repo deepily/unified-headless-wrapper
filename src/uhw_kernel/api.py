@@ -25,7 +25,7 @@ from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, buil
 from uhw_kernel.builtin_tools import build_gate_shapes
 from uhw_kernel.engines.jetski_family import map_tool_call
 from uhw_kernel.events import InboundMessage
-from uhw_kernel.gate import build_record, build_reply, decide, is_subagent_call, mint_call_id
+from uhw_kernel.gate import build_record, build_reply, build_unreachable_record, decide, is_subagent_call, mint_call_id
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
@@ -80,6 +80,7 @@ class GateBody( BaseModel ):
     persona_id : str
     engine     : str
     payload    : dict
+    unreachable: Optional[list] = None       # the lines the shim kept while the kernel could not be reached; the items stay untyped, since one bad line must not refuse the call
 
 
 class RespinBody( BaseModel ):
@@ -781,6 +782,7 @@ def build_application( services ):
 
         Ensures:
             - The caller is the persona the body names, or the request is refused before any row is read.
+            - Each readable line of `body.unreachable` is written as one `gate.unreachable` before the call is judged; a line that cannot be read is skipped and the call is still answered.
             - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
             - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.
             - Awaits `services.settle_gate` after the decision and before the reply, when it is set.
@@ -792,6 +794,9 @@ def build_application( services ):
         caller = request.state.caller
         require_gate_caller( caller, body.persona_id, services.every_safeguard_required )
         row    = find_row( services, body.persona_id )
+        for kept_line in body.unreachable or []:                       # after the caller and the row are known, before the call is judged
+            fields = build_unreachable_record( kept_line )
+            if fields is not None: services.write_persona_record( row.persona_id, "gate.unreachable", fields )
         read   = read_tool_payload( body.payload )
         call   = build_gate_call( body.engine, read, row.workspace )
         decision = decide( services.gate_rules, call, row )

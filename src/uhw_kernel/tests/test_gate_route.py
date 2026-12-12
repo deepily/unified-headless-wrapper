@@ -197,3 +197,82 @@ def test_settle_gate_gets_the_row_the_call_the_decision_and_the_sessions_engine_
     run( post_gate( build_harness( tmp_path / "a", rules=[ Rule( "liveness", ENFORCE, lambda call, row: "no" ) ], settle=settle, session=session ) ) )
     run( post_gate( build_harness( tmp_path / "b", settle=settle ) ) )
     assert given == [ ( PERSONA_ID, "run_command", "liveness", "1.5.27" ), ( PERSONA_ID, "run_command", None, "1.5.1" ) ]
+
+
+async def post_with_lines( harness, lines, headers=None ):
+    """Post the standard call with kept lines and return the response."""
+    return await post_gate( harness, { **BODY, "unreachable": lines }, headers )
+
+
+LINE  = { "decision": "deny", "waited_ms": 30000, "at": "2026-12-10T16:05:11-05:00" }
+OTHER = { "decision": "allow", "waited_ms": 0, "at": None }
+
+
+def test_each_carried_line_is_one_gate_unreachable_written_before_the_call_is_judged( tmp_path ):
+    """
+    Verify the kept lines the shim hands over.
+
+    Ensures:
+        - One line gives one `gate.unreachable`, two give two, and none gives none.
+        - The record carries `decision`, `waited_ms` and `decided_at`, and comes before the call's own record.
+
+    Raises:
+        - AssertionError when the records differ.
+    """
+    for lines, expected in ( ( [], 0 ), ( [ LINE ], 1 ), ( [ LINE, OTHER ], 2 ) ):
+        harness = build_harness( tmp_path / str( expected ) )
+        assert run( post_with_lines( harness, lines ) ).status_code == 200
+        kinds = [ kind for _, kind, _ in harness.persona_records ]
+        assert kinds == [ "gate.unreachable" ] * expected + [ "gate.allow" ]
+    assert harness.persona_records[ 0 ][ 2 ] == { "decision": "deny", "waited_ms": 30000, "decided_at": "2026-12-10T16:05:11-05:00" }
+    assert harness.persona_records[ 1 ][ 2 ] == { "decision": "allow", "waited_ms": 0, "decided_at": None }
+
+
+@pytest.mark.parametrize( "bad", [ { "decision": "deny" }, { "waited_ms": 5 }, { "decision": "deny", "waited_ms": "30000" }, { "decision": "maybe", "waited_ms": 5 },
+                                   { "decision": "allow", "waited_ms": True }, { "decision": 1, "waited_ms": 5 }, "text", 7, None, [ 1 ] ] )
+def test_a_line_the_gate_cannot_read_is_skipped_and_the_call_is_still_answered( tmp_path, bad ):
+    """
+    Verify an unreadable line changes no verdict.
+
+    Ensures:
+        - A line with a missing field, a field of the wrong type, or no object at all leaves no record.
+        - The good line beside it is written, and the call is judged and answered 200.
+
+    Raises:
+        - AssertionError when a record is written for the bad line or the call is refused.
+    """
+    harness  = build_harness( tmp_path )
+    response = run( post_with_lines( harness, [ bad, LINE ] ) )
+    assert response.status_code == 200
+    assert [ kind for _, kind, _ in harness.persona_records ] == [ "gate.unreachable", "gate.allow" ]
+
+
+def test_a_refused_caller_and_an_unknown_persona_write_no_kept_line( tmp_path ):
+    """
+    Verify nothing is written before the caller and the row pass.
+
+    Ensures:
+        - A 403 (another persona's header) and a 404 (no such row) leave no record, so the shim keeps its lines.
+
+    Raises:
+        - AssertionError when a record is written.
+    """
+    harness = build_harness( tmp_path )
+    refused = run( post_with_lines( harness, [ LINE ], { **HEADERS, "Lupin-Persona-Id": "bbbbbbbb" } ) )
+    absent  = run( post_gate( harness, { **BODY, "persona_id": "zzzzzzzz", "unreachable": [ LINE ] }, headers={ **HEADERS, "Lupin-Persona-Id": "zzzzzzzz" } ) )
+    assert ( refused.status_code, absent.status_code, harness.persona_records ) == ( 403, 404, [] )
+
+
+def test_a_body_with_kept_lines_and_an_unknown_field_is_422( tmp_path ):
+    """
+    Verify the house rule `extra=forbid` still holds beside `unreachable`.
+
+    Ensures:
+        - 422 `unknown_field`, and nothing written.
+
+    Raises:
+        - AssertionError when the status or the records differ.
+    """
+    harness  = build_harness( tmp_path )
+    response = run( post_gate( harness, { **BODY, "unreachable": [ LINE ], "surprise": 1 } ) )
+    assert ( response.status_code, response.json()[ "error" ][ "code" ], harness.persona_records ) == ( 422, "unknown_field", [] )
