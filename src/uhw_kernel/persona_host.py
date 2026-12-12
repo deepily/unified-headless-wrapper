@@ -635,7 +635,7 @@ class PersonaHost:
         else:      inbox.rebuild_ledger( lambda: read_records_newest_first( Path( directory ) / "log" ) )   # a missing or unreadable inbox.json is rebuilt from the log (Inbox-4, J2)
         memory = self.state.admission_reader.configuration.memory[ row.engine ]
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope,
-                                        int( self.state.pairs[ GATE_RETRY_SETTING ] ), read_unreachable_decision( self.state.pairs.get( UNREACHABLE_SETTING ) ),
+                                        self.state.values[ GATE_RETRY_SETTING ], read_unreachable_decision( self.state.values[ UNREACHABLE_SETTING ] ),
                                         self.kernel_version, API_VERSION, zone.key )
         collaborators = SessionCollaborators(
             log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,

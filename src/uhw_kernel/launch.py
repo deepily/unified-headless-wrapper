@@ -70,17 +70,17 @@ Direct messages to other personas: KISS, 3LoL, NoMC C2C, NoAA, WaHH. Verdict fir
 @dataclass
 class LaunchContext:
     """What the kernel hands a launch beside the manifest and the row."""
-    persona_directory : str            # `personas/<persona_id>`: where the layer files and the prompt record are written
-    kernel_socket     : str            # `LUPIN_KERNEL_SOCKET`
-    api_url           : str            # `LUPIN_API_URL`
-    python            : str            # the interpreter the hook shim runs under
-    memory            : object         # the engine's EngineMemory row (`reserve_bytes`, `cap_bytes`, `heap_mebibytes`)
-    use_scope         : bool           # False when the host cannot make a scope and the class allows an uncapped start
+    persona_directory         : str    # `personas/<persona_id>`: where the layer files and the prompt record are written
+    kernel_socket             : str    # `LUPIN_KERNEL_SOCKET`
+    api_url                   : str    # `LUPIN_API_URL`
+    python                    : str    # the interpreter the hook shim runs under
+    memory                    : object # the engine's EngineMemory row (`reserve_bytes`, `cap_bytes`, `heap_mebibytes`)
+    use_scope                 : bool   # False when the host cannot make a scope and the class allows an uncapped start
     gate_retry_seconds        : int    # `LUPIN_GATE_RETRY_SECONDS`: the value of `kernel gate retry seconds`
     gate_unreachable_decision : str    # `LUPIN_GATE_UNREACHABLE`: `allow` only when `kernel gate unreachable decision` says `allow`, else `deny`
-    client_build      : str            # `LUPIN_CLIENT_BUILD`: the kernel's version word
-    client_api        : int            # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
-    application_timezone : str         # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
+    client_build              : str    # `LUPIN_CLIENT_BUILD`: the kernel's version word
+    client_api                : int    # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
+    application_timezone      : str    # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
 
 
 @dataclass
