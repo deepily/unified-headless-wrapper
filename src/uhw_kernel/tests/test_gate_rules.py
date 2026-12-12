@@ -198,6 +198,27 @@ def test_history_finds_each_pattern( command, act, target ):
     assert rules.find_history_key( call, ROW ) == ( "history", "/w", act, target )
 
 
+@pytest.mark.parametrize( "command, act, target", [ ( "echo a; git status; git rev-parse HEAD; git reset --hard; echo \"exit=$?\"", "reset_hard", "" ),
+                                                    ( "git status && git push -f origin main", "push_force", "main" ),
+                                                    ( "git status\ngit branch -D old", "branch_delete", "old" ),
+                                                    ( "git log | git stash drop", "stash_drop", "" ),
+                                                    ( "git status -s; git reset --hard HEAD~1", "reset_hard", "HEAD~1" ) ] )
+def test_history_finds_a_rewrite_inside_a_compound_line( command, act, target ):
+    """
+    Verify a rewrite after `;`, `&&`, a pipe or a new line is found, and an option of an earlier part is not read as its own.
+
+    Ensures:
+        - Each part of the line is judged alone.
+    """
+    call = build_call( "agy", "run_command", { "CommandLine": command }, "/w" )
+    assert rules.find_history_key( call, ROW ) == ( "history", "/w", act, target )
+
+
+def test_history_passes_a_compound_line_of_harmless_parts():
+    """Verify a compound line with no rewrite in any part is allowed, even with `-f` in another part."""
+    for command in ( "echo a; git status; git rev-parse HEAD", "git fetch && git push origin main", "rm -f x; git reset --soft HEAD~1" ): assert decide_shell( command ).allowed, command
+
+
 def test_history_passes_a_harmless_line():
     """Verify an ordinary git command is allowed."""
     for command in ( "git status", "git push origin main", "git commit -m x", "git reset --soft HEAD~1", "git branch -d done" ): assert decide_shell( command ).allowed, command

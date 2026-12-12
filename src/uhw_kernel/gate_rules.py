@@ -549,13 +549,15 @@ def find_history_key( call, row ):
     Ensures:
         - The key is the act, not the spelling, so `-f` and `--force` are one approval.
         - A command line and the same text sent to a running command give one key.
+        - Each part of a compound line is judged alone, split as `list_program_words` splits it, so a rewrite after `;`, `&&`, `|` or a new line is found.
 
     Raises:
         - nothing
     """
     for text in find_command_texts( call ):
-        found = find_history_act( split_command( text ) )
-        if found is not None: return ( HISTORY_RULE, find_work_folder( call, row ), found[ 0 ], found[ 1 ] )
+        for part in PART_SEPARATORS.split( text ):
+            found = find_history_act( split_command( part ) )
+            if found is not None: return ( HISTORY_RULE, find_work_folder( call, row ), found[ 0 ], found[ 1 ] )
     return None
 
 
