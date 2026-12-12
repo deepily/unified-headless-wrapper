@@ -21,7 +21,7 @@ from uhw_kernel.settings_digest import compute_settings_digest
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.test_engine_account import usage_today
 from uhw_kernel.tests.test_engine_account_host import FakeAgy
-from uhw_kernel.tests.start_support import ( BLOCK_WORD, OWNER_ADDRESS, SIGN_IN_PASSWORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_real_settings,
+from uhw_kernel.tests.start_support import ( BLOCK_WORD, OWNER_ADDRESS, SIGN_IN_PASSWORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_committed_settings,
                                               replace_setting )
 
 def build_account_arguments( outcome=None ):
@@ -557,7 +557,7 @@ def test_the_privilege_check_reads_the_docker_group_and_sudo():
 
 def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp_path ):
     """
-    Verify that startup maps all 53 settings into the runtime and admission components.
+    Verify that startup maps all 54 settings into the runtime and admission components.
 
     Starts the kernel against a fake Lupin server in a temporary directory. Checks log, host, stop, crash guard, memento, and session settings against loaded values.
 
@@ -565,7 +565,7 @@ def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp
         - tmp_path is a writable directory for building the start root.
 
     Ensures:
-        - All 53 settings load and propagate to runtime and admission configurations.
+        - All 54 settings load and propagate to runtime and admission configurations.
 
     Raises:
         - AssertionError when any setting count, default, or mapped value does not match.
@@ -573,7 +573,7 @@ def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp
     with FakeLupin() as lupin:
         state = start_with( build_start_root( tmp_path, lupin.url ) )
     values, runtime = state.values, state.runtime
-    assert len( values ) == len( SETTINGS ) == 53
+    assert len( values ) == len( SETTINGS ) == 54
     assert values[ "kernel lupin post timeout seconds" ] == 10                      # row 222: the starting value
     assert ( runtime.log_settings.segment_max_megabytes, runtime.log_settings.frame_max_kilobytes ) == ( values[ "kernel log segment max megabytes" ], values[ "kernel log frame max kilobytes" ] )
     host, admission = runtime.host_config, state.admission_reader.configuration
@@ -748,7 +748,7 @@ def test_splainer_2_every_kernel_setting_the_kernel_reads_has_a_line_in_the_real
     Raises:
         - AssertionError when any non-pending kernel setting is missing from the splainer file.
     """
-    ini, splainer = read_real_settings()
+    ini, splainer = read_committed_settings()
     import configparser
     parser = configparser.ConfigParser( interpolation=None )
     parser.read_string( splainer )

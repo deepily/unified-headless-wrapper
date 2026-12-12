@@ -10,9 +10,11 @@ causing the guard to hold the restart. Port 7999 and its container are never rea
 touched. `restart_the_server` restarts only `lupin-rest-test` once clearance is
 granted.
 """
+import contextlib
 import os
 import subprocess
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import restart_guard as guard
 from uhw_kernel.kernel_clock import get_now
@@ -234,3 +236,63 @@ def get_local_now( zone ):
         - returns the present moment as an aware datetime in zone, built by the kernel's clock module
     """
     return get_now( zone )
+
+
+def find_restart_between( before, after ):
+    """
+    Say whether the test server restarted between two readings.
+
+    Requires:
+        - before and after are readings from `take_reading`
+
+    Ensures:
+        - returns None when either container start time is unreadable or the two are equal
+        - otherwise returns the sentence a test reports itself not run with, naming both readings
+
+    Raises:
+        - nothing
+    """
+    if before[ "started" ] is None or after[ "started" ] is None or before[ "started" ] == after[ "started" ]: return None
+    return f"not run: port 8000 restarted mid-turn, readings {before[ 'started' ].isoformat()} then {after[ 'started' ].isoformat()}"
+
+
+def skip_if_restarted( before, after ):
+    """
+    Report a test that found the server restarted as not run, never as passed.
+
+    Ensures:
+        - calls `pytest.skip` with `find_restart_between`'s sentence when the server restarted; does nothing otherwise
+
+    Raises:
+        - pytest.skip.Exception when the readings differ
+    """
+    import pytest
+    reason = find_restart_between( before, after )
+    if reason is not None: pytest.skip( reason )
+
+
+@contextlib.contextmanager
+def require_server_unrestarted( take=None ):
+    """
+    Run a block that reads the test server; a restart meanwhile reports it not run.
+
+    Requires:
+        - take() returns a reading as `take_reading` does; None takes the live readings in the application's zone
+
+    Ensures:
+        - reads on entry and again when the block ends, whether it ended well or with an exception
+        - skips the test with the not-run sentence when the two container start times differ, so a failure a restart caused is not reported as the test's own
+        - lets an exception of the block propagate when the server did not restart
+
+    Raises:
+        - pytest.skip.Exception when the server restarted
+    """
+    if take is None:
+        from uhw_kernel.tests.lupin_clone import read_test_server_settings
+        zone = ZoneInfo( read_test_server_settings()[ "app timezone" ] )
+        take = lambda: take_reading( run_command_for_text, read_text_of, lambda: get_local_now( zone ), zone )
+    before = take()
+    try:
+        yield
+    finally:
+        skip_if_restarted( before, take() )

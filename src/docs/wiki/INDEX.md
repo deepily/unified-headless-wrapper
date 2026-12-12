@@ -32,6 +32,7 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-service-start]]: preparing the kernel's start: the socket claim and rows a killed kernel left. `uhw_kernel.kernel_service`
 - [[uhw-kernel-service-start-reason]]: the previous run, the start reason, and the stop and start cards. `uhw_kernel.kernel_service`
 - [[uhw-kernel-service-serve]]: serving the control API, the watchdog and the plain stop. `uhw_kernel.kernel_service`
+- [[uhw-kernel-caller-word]]: the sentence a host that cannot make scopes says, and the refused pair of gate settings. `uhw_kernel.caller_word`
 - [[uhw-kernel-clock]]: the application's zone and every time the kernel reads or writes. `uhw_kernel.kernel_clock`
 - [[uhw-kernel-shared-readers]]: the refusal error with its catalogue, and the two shared file readers. `uhw_kernel.kernel_errors`, `uhw_kernel.file_reading`
 - [[uhw-kernel-jobs]]: the job scheduler, its cadences, the five default jobs and `jobs.json`. `uhw_kernel.jobs`

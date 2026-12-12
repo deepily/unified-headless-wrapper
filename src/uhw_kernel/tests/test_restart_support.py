@@ -272,6 +272,8 @@ def test_a_clearance_is_used_once():
 
 
 ALLOWED_TO_NAME_THE_SERVER = { "restart_guard.py", "tests/restart_support.py", "tests/test_reconnect_testvm.py", "tests/test_restart_guard.py" }
+ALLOWED_TO_LIST_CONTAINERS = { "lupin_compat.py" }                                  # the one list of Lupin's containers, which restart_guard reads (the gate's plan, N7)
+ALLOWED_TO_REFUSE_DOCKER   = { "gate_rules.py", "tests/test_gate_rules.py", "tests/test_gate_rules_acceptance.py" }         # the gate's rules refuse these commands and its tests spell them; neither runs docker
 
 
 def list_package_texts():
@@ -354,7 +356,7 @@ def test_the_test_servers_container_is_named_in_the_four_files_only():
     """
     Verify that only the allowed files name the test server container or drive docker.
 
-    A stop, kill, compose restart, or one-string docker restart all name the container. Restricting the name prevents other files from restarting or stopping it. Only __main__.py and tests/test_start.py may additionally mention docker because they reference the docker group.
+    A stop, kill, compose restart, or one-string docker restart all name the container. Restricting the name prevents other files from restarting or stopping it. Only __main__.py and tests/test_start.py may additionally mention docker because they reference the docker group. The container list in lupin_compat.py and the gate's rules and their tests may name it, since they refuse these commands and run none.
 
     Ensures:
         - Only the allowed files name the test server container.
@@ -364,8 +366,8 @@ def test_the_test_servers_container_is_named_in_the_four_files_only():
         - AssertionError when any other file names the container or drives docker.
     """
     texts = list( list_package_texts() )
-    assert find_files_naming_the_server( texts ) <= ALLOWED_TO_NAME_THE_SERVER
-    assert find_files_driving_docker( texts ) <= ALLOWED_TO_NAME_THE_SERVER | { "__main__.py", "tests/test_start.py" }       # these two name the docker *group*
+    assert find_files_naming_the_server( texts ) <= ALLOWED_TO_NAME_THE_SERVER | ALLOWED_TO_LIST_CONTAINERS | ALLOWED_TO_REFUSE_DOCKER
+    assert find_files_driving_docker( texts ) <= ALLOWED_TO_NAME_THE_SERVER | ALLOWED_TO_REFUSE_DOCKER | { "__main__.py", "tests/test_start.py" }       # these two name the docker *group*
 
 
 def test_the_census_catches_each_spelling_of_a_stray_restart_stop_or_compose():

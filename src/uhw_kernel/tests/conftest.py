@@ -48,3 +48,60 @@ def pytest_runtest_makereport( item, call ):
         redacted = redact_account( text )
         if redacted != text: report.longrepr = redacted
     report.sections = [ ( title, redact_account( content ) ) for title, content in report.sections ]
+
+
+def reverse_items( items ):
+    """
+    Return the collected tests in reverse order.
+
+    Ensures:
+        - returns a new list, the last test first; the argument is left as it is
+    """
+    return list( reversed( items ) )
+
+
+def pytest_addoption( parser ):
+    """Add `--reverse-order`, which runs the collected tests last to first."""
+    parser.addoption( "--reverse-order", action="store_true", default=False, help="run the collected tests in reverse order" )
+
+
+def pytest_collection_modifyitems( config, items ):
+    """
+    Reverse the order of the collected tests when `--reverse-order` is given.
+
+    Ensures:
+        - `items` holds the same tests, last to first, when the option is set; unchanged otherwise
+    """
+    if config.getoption( "--reverse-order" ): items[ : ] = reverse_items( items )
+
+
+@pytest.fixture
+def host_guard():
+    """
+    Give a test that starts a kernel a guard that fails it if it leaves the host changed.
+
+    Ensures:
+        - yields a `HostGuard` the test tells which registry files, folders and allowed folders to watch
+        - checks the host when the test ends and fails the test naming each row, scope, file and checkout line left changed
+    """
+    from uhw_kernel.tests.lupin_clone import ACCOUNT_REGISTRY, HostGuard
+    guard = HostGuard( registry=ACCOUNT_REGISTRY )
+    yield guard
+    guard.check()
+
+
+@pytest.fixture( autouse=True )
+def leave_host_as_found( request ):
+    """
+    Fail a test VM test that leaves a scope, a stray checkout change or a worktree behind.
+
+    Ensures:
+        - a test marked `testvm` that does not ask for `host_guard` itself gets a guard that checks the host when the test ends
+        - every other test is untouched, so the unit tier never reads the host
+    """
+    if request.node.get_closest_marker( "testvm" ) is None or "host_guard" in request.fixturenames:
+        yield
+        return
+    guard = request.getfixturevalue( "host_guard" )
+    yield
+    return guard

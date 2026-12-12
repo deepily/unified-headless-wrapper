@@ -54,7 +54,7 @@ def build_state():
                                                                                   "kernel log retain minutes": 20160, "kernel log persona max megabytes": 128,
                                                                                   "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False,
                                                                                   "kernel archive retention days": 30 },
-                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={ "app timezone": "America/New_York" }, root="/lupin" )
+                                  account_privileged=False, admission_reader=FakeReader(), monitor=None, pending_cards=pending, pairs={ "app timezone": "America/New_York", "kernel lupin url": "http://lupin.test", "kernel lupin key file": "/home/test/.lupin/test.key" }, root="/lupin" )
 
 
 def build_fields():

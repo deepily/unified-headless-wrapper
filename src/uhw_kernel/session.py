@@ -146,6 +146,7 @@ class SessionCollaborators:
     - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
+    - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     """
     log                      : object
@@ -169,6 +170,7 @@ class SessionCollaborators:
     record_crash             : object = None
     release_descriptors      : object = None
     free_scope               : object = None
+    check_shim               : object = None
 
 
 def get_sender_of( message ):
@@ -458,6 +460,7 @@ class Session:
             - No process is running and launch is not blocked.
 
         Ensures:
+            - A shim that is absent, unreadable or fails its self-test refuses the launch, through `collaborators.check_shim`, before any process starts.
             - The persona's scope name is freed first, through `collaborators.free_scope`, when one is given.
             - The process runs in its own process group and `session.spawned` is recorded with the engine version read for this launch.
             - A launch whose version read returns nothing records the version the session was built with.
@@ -471,6 +474,7 @@ class Session:
             - nothing
         """
         launch  = self.collaborators.build_launch( self.conversation_id )
+        if self.collaborators.check_shim is not None: await self.collaborators.check_shim()      # absent, unreadable or failing: the launch is refused with the cause named
         command = launch.command
         adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()

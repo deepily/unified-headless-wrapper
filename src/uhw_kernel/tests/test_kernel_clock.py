@@ -17,6 +17,9 @@ from uhw_kernel.kernel_clock import ZONE_SETTING, find_stray_clock_reads, format
 EAST = ZoneInfo( "America/New_York" )
 
 
+SHIM_FILE = "shim/jetski_family_hook.py"      # exempt by name: a process of its own that may import nothing of the kernel (Rick, 2026-12-11)
+
+
 class TheZone( unittest.TestCase ):
 
     """
@@ -360,7 +363,8 @@ class StrayClockReads( unittest.TestCase ):
         """
         Verify that no package module outside tests or kernel_clock reads a clock directly.
 
-        Scans every Python file under uhw_kernel with find_stray_clock_reads, skipping the tests tree and kernel_clock.py.
+        Scans every Python file under uhw_kernel with find_stray_clock_reads, skipping the tests tree, kernel_clock.py and the shim.
+        The shim is a process of its own and imports nothing of the kernel, so it makes the time itself. The exemption is the file, not the pattern.
 
         Ensures:
             - The assertion passes when no stray clock reads are found.
@@ -372,7 +376,7 @@ class StrayClockReads( unittest.TestCase ):
         strays  = {}
         for path in sorted( package.rglob( "*.py" ) ):
             relative = path.relative_to( package )
-            if relative.parts[ 0 ] == "tests" or relative.name == "kernel_clock.py": continue
+            if relative.parts[ 0 ] == "tests" or relative.name == "kernel_clock.py" or relative.as_posix() == SHIM_FILE: continue
             found = find_stray_clock_reads( path.read_text( encoding="utf-8" ) )
             if found: strays[ str( relative ) ] = found
         self.assertEqual( strays, {} )

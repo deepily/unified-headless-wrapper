@@ -144,7 +144,8 @@ def build_session( tmp_path, model ):
     workspace.mkdir( parents=True )
     manifest  = fill_template( parse_manifest( TEMPLATE.format( model=model, workspace=workspace ) ), PERSONA, "lupin", SENDER )
     context   = launch.LaunchContext( persona_directory=str( tmp_path / "personas" / PERSONA ), kernel_socket=str( tmp_path / "kernel.sock" ),
-                                      api_url="http://localhost:8000", python=shutil.which( "python3" ), memory=EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=False )
+                                      api_url="http://localhost:8000", python=shutil.which( "python3" ), memory=EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=False,
+                                      gate_retry_seconds=30, gate_unreachable_decision="deny", client_build="0.0.1", client_api=1, application_timezone="America/New_York" )
     launched  = launch.build_launch( manifest, Row( workspace ), context )
     launch.write_launch_files( launched.files )
     log       = RecordingLog()

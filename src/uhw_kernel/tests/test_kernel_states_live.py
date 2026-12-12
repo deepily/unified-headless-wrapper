@@ -5,11 +5,12 @@ It stops with one busy engine.
 
 The kernel runs as a plain process on a temporary home, with a fake Lupin and a copy of Lupin's settings, as Log-3's does.
 It never runs under the unit and never in the account's home, and nothing here talks to port 8000 or 7999.
-The registry holds one planted `busy` row naming a live process, and the launch hands back its three descriptors.
+The registry holds one planted `busy` row naming a scripted engine held in a tool step, and the launch hands back its three descriptors.
 So the start's own plan marks the row `reattach`, with no hook in the kernel's code.
 The launch script stands in for the take-over and for the busy engine's drain, each waiting on a file the test writes.
 Each state is read from `/health`'s own field.
 """
+import json
 import os
 import shutil
 import signal
@@ -23,6 +24,7 @@ import httpx
 import pytest
 
 from uhw_kernel import cli
+from uhw_kernel.control_api import API_VERSION
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.start_support import build_start_root
@@ -30,10 +32,13 @@ from uhw_kernel.tests.start_support import build_start_root
 SOURCE_ROOT    = str( Path( cli.__file__ ).resolve().parents[ 1 ] )
 PERSONA        = "0b0b0b0b"
 STATE_SECONDS  = 60
+ENGINE_SCRIPT  = Path( __file__ ).parent / "fakes" / "scripted_engine.py"
 STOP_SECONDS   = 30
 KERNEL_LAUNCH  = """
-import asyncio, os, sys, types
+import asyncio, os, shutil, sys, types
 from uhw_kernel import __main__ as start, kernel_service, lifecycle, persona_host
+real_which = shutil.which
+shutil.which = lambda name, *rest, **keywords: None if name == "systemd-run" else real_which( name, *rest, **keywords )     # no scopes: the gate takes a persona's word
 home, persona_id, released_start, released_drain = sys.argv[ 1: 5 ]
 pipes = [ end for _ in range( 3 ) for end in os.pipe() ][ ::2 ]
 lifecycle.DescriptorStore.read_inherited = lambda self: dict( zip( lifecycle.build_descriptor_names( persona_id ), pipes ) )
@@ -44,9 +49,13 @@ async def wait_for_file( path ):
 async def interrupt( trigger, **details ):
     open( released_drain + ".interrupted", "w" ).close()
 
+async def report_model( name, source ):
+    return None
+
 async def adopt( self, row, descriptors ):
     await wait_for_file( released_start )
-    self.sessions[ row.persona_id ] = types.SimpleNamespace( describe_open_call=lambda: None, interrupt=interrupt, process=None )
+    self.sessions[ row.persona_id ] = types.SimpleNamespace( describe_open_call=lambda: None, interrupt=interrupt, process=None, report_model=report_model,
+                                                              identity=types.SimpleNamespace( engine="agy", engine_version="1.5.22" ) )
     return True
 
 async def stop_for_kernel( self, row, drain_seconds, grace_seconds ):
@@ -61,6 +70,20 @@ prepare, serve = kernel_service.build_entry_points( home )
 sys.exit( start.main( home=home, prepare=prepare, serve=serve, bind=lambda budget: False,
                       account_run=lambda command, seconds, environment=None: ( None, "" ) ) )
 """
+
+
+def launch_busy_engine():
+    """
+    Start a scripted engine and hold it in a tool step, as the row's planted engine.
+
+    Ensures:
+        - returns the running process, which has been told `hold-tool` and so sits in an open tool step until it is killed
+        - the caller owns the process and kills it
+    """
+    process = subprocess.Popen( [ sys.executable, str( ENGINE_SCRIPT ) ], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True )
+    process.stdin.write( json.dumps( { "message": { "content": "hold-tool" } } ) + "\n" )
+    process.stdin.flush()
+    return process
 
 
 def ask( socket_path, method, path, body=None ):
@@ -120,8 +143,9 @@ def test_contract_2_second_half_a_live_kernel_held_in_starting_then_stopping_wit
             kernel = Path( built[ "home" ] ) / ".lupin" / "kernel"
             kernel.mkdir( mode=0o700 )
             registry = Registry( str( kernel / "registry.json" ) )
+            engine   = launch_busy_engine()
             registry.rows[ PERSONA ] = PersonaRow( PERSONA, "worker", "agy", "fable-5.1-high", "uhw", f"agy.cli@uhw.deepily.ai#{PERSONA}", "/w",
-                                                   state="busy", process_id=os.getpid() )
+                                                   state="busy", process_id=engine.pid, client_api=API_VERSION )
             registry.flush()
             socket_path, released_start, released_drain = str( kernel / "kernel.sock" ), str( work / "start" ), str( work / "drain" )
             environment = { key: value for key, value in os.environ.items() if not key.startswith( "LUPIN_" ) and key != "PYTHONPATH" }
@@ -147,6 +171,8 @@ def test_contract_2_second_half_a_live_kernel_held_in_starting_then_stopping_wit
                 Path( released_drain ).touch()
                 code = process.wait( timeout=STOP_SECONDS )
             finally:
+                engine.kill()
+                engine.wait( timeout=STOP_SECONDS )
                 if process.poll() is None:
                     process.kill()
                     process.wait( timeout=STOP_SECONDS )

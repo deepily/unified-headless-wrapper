@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from uhw_kernel.caller_word import UNREACHABLE_SETTING, find_refused_pair
 from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word
 from uhw_kernel.socket_sign_in import SECTION_FORM, SETTING as SIGN_IN_SECTION
 
@@ -100,6 +101,7 @@ SETTINGS = (
     describe_whole(  "kernel crash loop count", 1 ),
     describe_whole(  "kernel crash loop minutes", 1 ),
     describe_whole(  "kernel gate retry seconds", 0 ),
+    describe_word(   UNREACHABLE_SETTING, "deny", "allow" ),             # added 2026-12-11 (L10, decision 34): fifty-four settings
     describe_whole(  "kernel memento verify max age hours", 1 ),
     describe_whole(  "kernel archive retention days", 1 ),
     describe_switch( "kernel job memento verify enabled" ),
@@ -270,16 +272,17 @@ PARSERS = MappingProxyType( {
 
 def check_relations( values ):
     """
-    Verify the three bounds that relate two kernel settings.
+    Verify the four relations between kernel settings.
 
     Requires:
-        - `values` contains the six keys checked by the cross-setting bounds.
+        - `values` contains the eight keys checked by the cross-setting relations, each already valid alone.
 
     Ensures:
-        - All three cross-setting bounds hold when the call returns.
+        - All four cross-setting relations hold when the call returns.
+        - The fourth: a host class that requires every safeguard does not hold `kernel gate unreachable decision = allow`.
 
     Raises:
-        - ConfigurationError when any of the three bounds fails, naming the bounded setting.
+        - ConfigurationError when any of the four fails, naming the related setting; the fourth names both settings in its reason.
     """
     if values[ "kernel log persona max megabytes" ] < 2 * values[ "kernel log segment max megabytes" ]:
         raise ConfigurationError( "kernel log persona max megabytes", "below twice `kernel log segment max megabytes`: the two newest segments are always kept" )
@@ -287,6 +290,8 @@ def check_relations( values ):
         raise ConfigurationError( "kernel host pressure rearm", "not below `kernel host pressure ratio`" )
     if values[ "kernel interrupt hold seconds" ] > values[ "kernel turn end hold max seconds" ]:
         raise ConfigurationError( "kernel interrupt hold seconds", "above `kernel turn end hold max seconds`" )
+    refused = find_refused_pair( requires_every_safeguard( values[ HOST_CLASS ] ), values[ UNREACHABLE_SETTING ] )
+    if refused is not None: raise ConfigurationError( *refused )
 
 def read_kernel_settings( pairs ):
     """

@@ -41,6 +41,7 @@ def build_error_response( error ):
 
 # ---------------------------------------------------------------- 2. starting, ready, stopping
 
+EXEMPT_FROM_CONTRACT   = { ( "POST", "/gate" ) }     # a caller of any contract number reaches the gate, which refuses by the persona's row (N4)
 ANSWERS_WHILE_STOPPING = { ( "POST", "/gate" ), ( "POST", "hold" ), ( "DELETE", "hold" ), ( "POST", "interrupt" ) }
 
 def find_state_refusal( state, method, path ):
@@ -109,11 +110,16 @@ def find_version_refusal( client_api, version=API_VERSION, minimum=API_MINIMUM )
 # ---------------------------------------------------------------- 4. old callers after an upgrade
 
 def build_upgrade_plan( rows, version=API_VERSION, minimum=API_MINIMUM ):
-    """After a start: who runs as is, who is re-spun when next idle, who is re-spun now."""
+    """
+    After a start: who runs as is, who is re-spun when next idle, who is re-spun now.
+
+    Ensures:
+        - A row that holds no contract number counts as below the minimum and is re-spun now.
+    """
     plan = { "current": [], "upgrade_pending": [], "respin_now": [] }
     for row in rows:
         if row.state == "closed": continue
-        key = "current" if row.client_api == version else "upgrade_pending" if row.client_api >= minimum else "respin_now"
+        key = "current" if row.client_api == version else "respin_now" if row.client_api is None or row.client_api < minimum else "upgrade_pending"
         plan[ key ].append( row.persona_id )
     return plan
 
@@ -267,6 +273,31 @@ def require_self_or_operator( caller, persona_id ):
     """
     if caller.kind == "persona" and caller.name != persona_id:
         raise KernelError( "not_your_persona", f"Persona {caller.name} cannot change persona {persona_id}.", persona_id=persona_id )
+
+def require_gate_caller( caller, persona_id, every_safeguard_required ):
+    """
+    Refuse a gate request whose caller is not the persona the body names.
+
+    The gate mirrors `require_self_or_operator` and does not call it, because that function lets the operator through and its sentence speaks of changing a persona.
+
+    Requires:
+        - caller provides `kind`, `name` and `identity` attributes, as `identify_caller` gives them.
+
+    Ensures:
+        - Returns None when the caller is a persona whose name is `persona_id`, witnessed or asserted.
+        - An asserted caller is believed, except where every safeguard is required.
+
+    Raises:
+        - KernelError `not_your_persona` for a caller that is no persona, whichever host it is on: the operator has no hook.
+        - KernelError `not_your_persona` for a persona that names another persona.
+        - KernelError `not_your_persona` for an asserted persona where every safeguard is required.
+    """
+    if caller.kind != "persona":
+        raise KernelError( "not_your_persona", "The tool gate answers a persona's own hook, and this caller is no persona.", persona_id=persona_id )
+    if caller.name != persona_id:
+        raise KernelError( "not_your_persona", f"Persona {caller.name} cannot ask the tool gate about a call of persona {persona_id}.", persona_id=persona_id )
+    if caller.identity == "asserted" and every_safeguard_required:
+        raise KernelError( "not_your_persona", "This host requires every safeguard, so the kernel does not take a caller's word for which persona it is.", persona_id=persona_id )
 
 # ---------------------------------------------------------------- 6. interrupt
 
@@ -422,7 +453,8 @@ def create_application( kernel, on_refusal=None ):
                 if on_refusal is not None: on_refusal( request, refusal, None )
                 return build_error_response( refusal )
             caller = Caller( "operator", "unknown", "declared", None )
-        refusal = find_state_refusal( kernel.state, request.method, request.url.path ) or find_version_refusal( caller.client_api )
+        exempt  = ( request.method, request.url.path ) in EXEMPT_FROM_CONTRACT
+        refusal = find_state_refusal( kernel.state, request.method, request.url.path ) or ( None if exempt else find_version_refusal( caller.client_api ) )
         if refusal:
             if on_refusal is not None: on_refusal( request, refusal, caller )
             return build_error_response( refusal )

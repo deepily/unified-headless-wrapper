@@ -16,7 +16,7 @@ import pytest
 from uhw_kernel import launch, launch_environment, launch_mode
 from uhw_kernel.config.configuration_tables import ConfigurationError, EngineMemory, load_memory
 from uhw_kernel.config.kernel_settings import HOST_CLASS, read_kernel_settings
-from uhw_kernel.launch import ( LAYER_FILES, Launch, LaunchContext, build_agent_definition, build_format_rules_version, build_hooks_document,
+from uhw_kernel.launch import ( LAYER_FILES, SHIM_FILE, Launch, LaunchContext, build_agent_definition, build_format_rules_version, build_hooks_document,
                                 build_kernel_contract, build_launch, build_layers, build_mandates, build_spawn_environment, build_system_prompt,
                                 read_launch_opening_seconds, write_launch_files )
 from uhw_kernel.manifest import ROLES, fill_template, parse_manifest
@@ -76,7 +76,8 @@ def make_context( tmp_path, engine_memory=None, use_scope=True ):
         - nothing
     """
     return LaunchContext( persona_directory=str( tmp_path / "personas" / PERSONA ), kernel_socket="/run/kernel.sock", api_url="http://localhost:8000",
-                          python="/venv/bin/python", memory=engine_memory or EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=use_scope )
+                          python="/venv/bin/python", memory=engine_memory or EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=use_scope,
+                          gate_retry_seconds=30, gate_unreachable_decision="deny", client_build="0.0.1", client_api=1, application_timezone="America/New_York" )
 
 
 def make_row( tmp_path, conversation_id=None ):
@@ -303,15 +304,15 @@ def test_capacity_8_the_launch_sends_the_heap_variables_to_jetski_alone( tmp_pat
     assert "NODE_OPTIONS" not in plain
 
 
-def test_the_environment_holds_the_five_variables_and_no_key( tmp_path ):
+def test_the_environment_holds_the_ten_variables_and_no_key( tmp_path ):
     """
-    Verify build_spawn_environment returns the five expected variables and no key or token.
+    Verify build_spawn_environment returns the ten expected variables and no key or token.
 
     Requires:
         - `tmp_path` is a writable temporary directory path.
 
     Ensures:
-        - The returned mapping equals the five expected Lupin environment variables.
+        - The returned mapping equals the five identity variables and the shim's five.
         - No variable name in the mapping contains the key or token substring.
 
     Raises:
@@ -319,7 +320,9 @@ def test_the_environment_holds_the_five_variables_and_no_key( tmp_path ):
     """
     environment = build_spawn_environment( make_manifest(), make_row( tmp_path ), make_context( tmp_path ) )
     assert environment == { "LUPIN_PERSONA_ID": PERSONA, "LUPIN_SENDER_ID": SENDER, "LUPIN_ENGINE": "agy",
-                            "LUPIN_KERNEL_SOCKET": "/run/kernel.sock", "LUPIN_API_URL": "http://localhost:8000" }
+                            "LUPIN_KERNEL_SOCKET": "/run/kernel.sock", "LUPIN_API_URL": "http://localhost:8000",
+                            "LUPIN_GATE_RETRY_SECONDS": "30", "LUPIN_GATE_UNREACHABLE": "deny", "LUPIN_CLIENT_BUILD": "0.0.1",
+                            "LUPIN_CLIENT_API": "1", "LUPIN_APP_TIMEZONE": "America/New_York" }
     assert not [ name for name in environment if "KEY" in name or "TOKEN" in name ]
 
 
@@ -457,9 +460,9 @@ def test_the_hook_entry_names_the_shim_for_every_tool():
     Raises:
         - AssertionError when the generated hooks document does not match the expected structure.
     """
-    document = json.loads( build_hooks_document( "/venv/bin/python" ) )
+    document = json.loads( build_hooks_document( "/venv/bin/python", 0 ) )
     assert document == { "uhw-kernel": { "PreToolUse": [ { "matcher": "*", "hooks": [
-        { "type": "command", "command": "/venv/bin/python -m uhw_kernel.shim.jetski_family_hook", "timeout": 10 } ] } ] } }
+        { "type": "command", "command": f"/venv/bin/python {SHIM_FILE}", "timeout": 10 } ] } ] } }
 
 
 def test_the_mandates_copy_is_the_worktrees_claude_files_in_order_and_empty_without_them( tmp_path ):

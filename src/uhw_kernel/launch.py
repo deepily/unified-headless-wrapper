@@ -1,24 +1,26 @@
 """
 Build a persona's launch command, environment, and startup files.
 
-`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers `uhw_kernel.shim.jetski_family_hook`, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
+`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers the shim file by its full path, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
 """
 import hashlib
+import importlib.util
 import json
 import os
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from uhw_kernel import capacity, launch_environment, manifest as manifest_module
 from uhw_kernel.engines import jetski_family
+from uhw_kernel.shim.jetski_family_hook import render_hook_limit
 
 LAYER_FILES            = ( "kernel-contract.md", "role-charter.md", "instructions.md", "format-rules.md" )   # layers 1 to 4, in this order
 SYSTEM_PROMPT_FILE     = "system-prompt.md"
 AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
 MANDATES_FILE          = "AGENTS.md"
-SHIM_MODULE            = "uhw_kernel.shim.jetski_family_hook"
-SHIM_TIMEOUT_SECONDS   = 10
+SHIM_FILE              = Path( importlib.util.find_spec( "uhw_kernel.shim.jetski_family_hook" ).origin )
 HOOK_SET_NAME          = "uhw-kernel"
 LAUNCH_OPENING_KEY     = "kernel launch opening seconds"
 ASK_ROUTE_DIRECT       = "ask directly with `converse` or an `ask_*` tool"
@@ -68,12 +70,17 @@ Direct messages to other personas: KISS, 3LoL, NoMC C2C, NoAA, WaHH. Verdict fir
 @dataclass
 class LaunchContext:
     """What the kernel hands a launch beside the manifest and the row."""
-    persona_directory : str            # `personas/<persona_id>`: where the layer files and the prompt record are written
-    kernel_socket     : str            # `LUPIN_KERNEL_SOCKET`
-    api_url           : str            # `LUPIN_API_URL`
-    python            : str            # the interpreter the hook shim runs under
-    memory            : object         # the engine's EngineMemory row (`reserve_bytes`, `cap_bytes`, `heap_mebibytes`)
-    use_scope         : bool           # False when the host cannot make a scope and the class allows an uncapped start
+    persona_directory         : str    # `personas/<persona_id>`: where the layer files and the prompt record are written
+    kernel_socket             : str    # `LUPIN_KERNEL_SOCKET`
+    api_url                   : str    # `LUPIN_API_URL`
+    python                    : str    # the interpreter the hook shim runs under
+    memory                    : object # the engine's EngineMemory row (`reserve_bytes`, `cap_bytes`, `heap_mebibytes`)
+    use_scope                 : bool   # False when the host cannot make a scope and the class allows an uncapped start
+    gate_retry_seconds        : int    # `LUPIN_GATE_RETRY_SECONDS`: the value of `kernel gate retry seconds`
+    gate_unreachable_decision : str    # `LUPIN_GATE_UNREACHABLE`: `allow` only when `kernel gate unreachable decision` says `allow`, else `deny`
+    client_build              : str    # `LUPIN_CLIENT_BUILD`: the kernel's version word
+    client_api                : int    # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
+    application_timezone      : str    # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
 
 
 @dataclass
@@ -170,19 +177,24 @@ def build_agent_definition( manifest, system_prompt ):
     return f"---\nname: {manifest.role}\ndescription: Lupin persona, role {manifest.role}.\ntools: [{tools}]\n---\n\n" + system_prompt
 
 
-def build_hooks_document( python ):
+def build_hooks_document( python, retry_seconds ):
     """
     Build the `.agents/hooks.json` document with the shim as the PreToolUse hook.
 
+    Requires:
+        - retry_seconds is a whole number of seconds, the value of `kernel gate retry seconds`.
+
     Ensures:
         - Returns indented JSON with a trailing newline in the named-set form.
-        - Registers the shim command using `python` for every tool with the configured timeout.
+        - Registers the shim command for every tool.
+        - The hook's `timeout` is the shim's `render_hook_limit` for `retry_seconds`: the retry seconds plus 10.
+        - The command is `python` and the shim file's full path, each quoted with `shlex.quote`, so a path with a space is one word.
 
     Raises:
         - nothing
     """
-    command = f"{python} -m {SHIM_MODULE}"
-    document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": SHIM_TIMEOUT_SECONDS } ] } ] } }
+    command = f"{shlex.quote( str( python ) )} {shlex.quote( str( SHIM_FILE ) )}"
+    document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": render_hook_limit( retry_seconds ) } ] } ] } }
     return json.dumps( document, indent=2 ) + "\n"
 
 
@@ -210,6 +222,7 @@ def build_spawn_environment( manifest, row, context ):
 
     Ensures:
         - Returns `LUPIN_PERSONA_ID`, `LUPIN_SENDER_ID`, `LUPIN_ENGINE`, `LUPIN_KERNEL_SOCKET`, and `LUPIN_API_URL`, with no API key.
+        - Returns the shim's five: `LUPIN_GATE_RETRY_SECONDS`, `LUPIN_GATE_UNREACHABLE`, `LUPIN_CLIENT_BUILD`, `LUPIN_CLIENT_API` and `LUPIN_APP_TIMEZONE`, each as text.
         - Merges engine runtime settings from `launch_environment.build_launch_environment`.
         - For Jetski, includes the relaunch switch and heap limit when a heap is set.
         - For AGY, adds no extra runtime variables because its bound is the scope cap.
@@ -218,7 +231,10 @@ def build_spawn_environment( manifest, row, context ):
         - nothing
     """
     environment = { "LUPIN_PERSONA_ID": row.persona_id, "LUPIN_SENDER_ID": row.sender_id, "LUPIN_ENGINE": manifest.engine,
-                    "LUPIN_KERNEL_SOCKET": context.kernel_socket, "LUPIN_API_URL": context.api_url }
+                    "LUPIN_KERNEL_SOCKET": context.kernel_socket, "LUPIN_API_URL": context.api_url,
+                    "LUPIN_GATE_RETRY_SECONDS": str( context.gate_retry_seconds ), "LUPIN_GATE_UNREACHABLE": context.gate_unreachable_decision,
+                    "LUPIN_CLIENT_BUILD": context.client_build, "LUPIN_CLIENT_API": str( context.client_api ),
+                    "LUPIN_APP_TIMEZONE": context.application_timezone }
     environment.update( launch_environment.build_launch_environment( manifest.engine, context.memory ) )
     return environment
 
@@ -254,7 +270,7 @@ def build_launch( manifest, row, context ):
     files[ str( persona_directory / SYSTEM_PROMPT_FILE ) ]                        = prompt
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
     files[ str( workspace / MANDATES_FILE ) ]                                     = build_mandates( workspace )
-    files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python )
+    files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python, context.gate_retry_seconds )
     return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files )
 
 

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from uhw_kernel.capacity import OOMD_ACTIVE_COMMAND, OOMD_PRESSURE_COMMAND, HostConfig, build_oomd_reading, build_slice_command
 from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
+from uhw_kernel.caller_word import UNREACHABLE_SETTING, build_start_lines, build_start_record
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.config.configuration_manager import ConfigurationManager
 from uhw_kernel.config.configuration_reread import AdmissionConfigurationReader
@@ -32,6 +33,8 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_setti
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.host_scope import find_host_can_scope
+from uhw_kernel.kept_lines import collect_records_at_start, delete_files
 from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, check_stop_budget
@@ -44,6 +47,7 @@ from uhw_kernel.outbound_rules import resolve_documents
 from uhw_kernel.pyramid import DOCUMENT_FOLDERS
 from uhw_kernel.session import PressureSettings, SessionSettings, VoiceOutSettings
 from uhw_kernel.session_log import LogSettings, SessionLog
+from uhw_kernel.shim.jetski_family_hook import must_record_at_start
 from uhw_kernel.settings_digest import compute_settings_digest
 
 KERNEL_VERSION = "0.0.1"
@@ -56,6 +60,7 @@ SPILL_SETTING      = "kernel voice out abstract spill characters"
 STOP_DRAIN         = "kernel stop drain seconds"
 STOP_GRACE         = "kernel stop grace seconds"
 DOCUMENTS_OFF_KIND = "voice.documents_off"
+GATE_ALLOWS_KIND   = "kernel.gate_unreachable_allows"
 
 
 class StartEnded( Exception ):
@@ -510,6 +515,25 @@ def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep
     return records
 
 
+def build_gate_allows_record( values ):
+    """
+    Build the record of an allowing gate, written at a start whose setting says allow.
+
+    Requires:
+        - values is what `read_kernel_settings` returned
+
+    Ensures:
+        - returns ( `kernel.gate_unreachable_allows`, { setting, value } ) when `kernel gate unreachable decision` is `allow`
+        - returns None otherwise
+
+    Raises:
+        - nothing
+    """
+    value = values[ UNREACHABLE_SETTING ]
+    if not must_record_at_start( value ): return None
+    return GATE_ALLOWS_KIND, { "setting": UNREACHABLE_SETTING, "value": value }
+
+
 async def write_started( state, home, later_fields, preceding_records=() ):
     """
     Write preceding records and a durable kernel.started event to the kernel log.
@@ -536,7 +560,7 @@ async def write_started( state, home, later_fields, preceding_records=() ):
 
 
 def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice, account_run=run_process, account_sleep=time.sleep,
-          prepare=None, read_oomd=read_host_oomd, **checks ):
+          prepare=None, read_oomd=read_host_oomd, read_can_scope=find_host_can_scope, **checks ):
     """
     The kernel's start.
 
@@ -546,14 +570,16 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
           (a test passes a fake `agy`, since the default runs the real one); prepare( state, home ) -> dict, when given, runs the registry, socket
           and reattach steps and returns the later fields of `kernel.started` (it raises ServiceRefused); serve( state, fields ) is called
           with the state and the fields written, when given, and is the serving loop; read_oomd() -> dict reads `host.oomd`
-          once (a test passes a stand-in, since the default runs `systemctl`); `checks` go to `run_start_checks` (tests)
+          once (a test passes a stand-in, since the default runs `systemctl`); read_can_scope() -> bool says whether the host makes
+          scopes (a test passes a stand-in; the default is the one `PersonaHost.use_scope` takes); `checks` go to `run_start_checks` (tests)
 
     Ensures:
         - `kernel.started` carries `slice_bound` and `oomd`, read once here, beside the later fields
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
           on disk has changed
         - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
-          reason, then `kernel.started`, calls `serve` when given, and returns 0
+          reason, one `kernel.gate_unreachable_allows` when the gate setting says `allow`, one
+          `kernel.callers_asserted` on a host that cannot make scopes, one `gate.unreachable` for each kept line `prepare` left in an open row's folder, then `kernel.started`; the kept files are deleted only after those records are written, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
     home        = os.path.expanduser( "~" ) if home is None else home
@@ -565,13 +591,24 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
         return ended.exit_code
     records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
     if state.documents.record is not None: records.append( ( DOCUMENTS_OFF_KIND, state.documents.record ) )
+    allows = build_gate_allows_record( state.values )
+    if allows is not None: records.append( allows )
+    can_scope = read_can_scope()
+    for line in build_start_lines( can_scope ): print( line, file=stderr )
+    asserted = build_start_record( can_scope )
+    if asserted is not None: records.append( asserted )
     try:
         later = {} if prepare is None else prepare( state, home )
     except ServiceRefused as refused:
         print( str( refused ), file=stderr )
         return EXIT_CONFIGURATION_REFUSED
+    kept_entries = []
+    if prepare is not None:
+        kept_records, kept_entries = collect_records_at_start( home )      # the lines the shims kept for a kernel that was not there; their files stay until the records are in the log
+        records.extend( kept_records )
     host    = { "slice_bound": bind( state.runtime.host_config.budget_bytes ), "oomd": read_oomd() }
     fields  = asyncio.run( write_started( state, home, { **host, **later }, records ) )
+    delete_files( kept_entries )                                    # only now: a failure before this point loses no line
     if serve is not None: serve( state, fields )
     return 0
 
