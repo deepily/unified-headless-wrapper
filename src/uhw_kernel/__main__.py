@@ -34,6 +34,7 @@ from uhw_kernel.credential_invariants import KernelRefused, check_credential_inv
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
 from uhw_kernel.host_scope import find_host_can_scope
+from uhw_kernel.kept_lines import read_records_at_start
 from uhw_kernel.kernel_clock import get_zone
 from uhw_kernel.kernel_service import ServiceRefused, build_entry_points
 from uhw_kernel.lifecycle import EXIT_CONFIGURATION_REFUSED, CrashGuard, check_stop_budget
@@ -578,7 +579,7 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
           on disk has changed
         - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
           reason, one `kernel.gate_unreachable_allows` when the gate setting says `allow`, one
-          `kernel.callers_asserted` on a host that cannot make scopes, then `kernel.started`, calls `serve` when given, and returns 0
+          `kernel.callers_asserted` on a host that cannot make scopes, one `gate.unreachable` for each kept line `prepare` left in an open row's folder, then `kernel.started`, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
     home        = os.path.expanduser( "~" ) if home is None else home
@@ -601,6 +602,7 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
     except ServiceRefused as refused:
         print( str( refused ), file=stderr )
         return EXIT_CONFIGURATION_REFUSED
+    if prepare is not None: records.extend( read_records_at_start( home ) )      # the lines the shims kept for a kernel that was not there, before the API serves
     host    = { "slice_bound": bind( state.runtime.host_config.budget_bytes ), "oomd": read_oomd() }
     fields  = asyncio.run( write_started( state, home, { **host, **later }, records ) )
     if serve is not None: serve( state, fields )

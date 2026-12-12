@@ -1,10 +1,12 @@
 """
 Read, at every start, the unreachable lines a persona's shim kept and no call carried.
 
-A shim keeps one line in the persona's state folder each time it decided a call while the kernel could not be reached. The next answered call carries the lines to the gate. Lines that no call carried are read here, once, before the control API serves. Each becomes one `gate.unreachable` in the kernel's log, with the persona's id, and its file is deleted.
+A shim keeps one line in the persona's state folder each time it decided a call while the kernel could not be reached. The next answered call carries the lines to the gate. Lines that no call carried are read here, once, in the kernel's start, before the control API serves. Each becomes one `gate.unreachable` in the kernel's log, with the persona's id, and its file is deleted.
 """
 import os
 
+from uhw_kernel.kernel_service import REGISTRY_NAME, get_kernel_directory
+from uhw_kernel.registry import Registry
 from uhw_kernel.shim import jetski_family_hook as shim
 
 RECORD_KIND  = "gate.unreachable"
@@ -95,3 +97,25 @@ def read_kept_lines_at_start( rows, home, write_record, read_lines=None, find_cl
         except OSError: continue
         written += settle_file( folder, claimed, row.persona_id, write_record, read_lines )
     return written
+
+
+def read_records_at_start( home ):
+    """
+    Read the kept lines of every open row and give the records the start writes.
+
+    Requires:
+        - home is the kernel account's home directory
+        - the start's preparation has loaded, settled and flushed the registry
+
+    Ensures:
+        - returns a list of ( kind, data ) pairs, one `gate.unreachable` for each line, in the order read
+        - the files read are deleted, as `read_kept_lines_at_start` does
+
+    Raises:
+        - RegistryError when the registry cannot be read
+    """
+    registry = Registry( os.path.join( get_kernel_directory( home ), REGISTRY_NAME ) )
+    registry.load()
+    records  = []
+    read_kept_lines_at_start( registry.list_rows(), home, lambda kind, data: records.append( ( kind, data ) ) )
+    return records
