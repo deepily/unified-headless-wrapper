@@ -23,9 +23,8 @@ from uhw_kernel import control_api, engine_account_host, lupin_compat
 from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_payload, build_shell_payload
 from uhw_kernel.tests.test_api import run
 
-DOCKER      = "dock" + "er"        # the census guard keeps the word out of every file but the rules and their own tests
 TEST_SERVER = lupin_compat.CONTAINERS[ "test_server" ]
-ROLES   = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )
+ROLES   = ( "chief_of_staf", "manager", "steward", "author", "implementer", "reviewer", "tester" )
 ENGINES = ( "agy", "jetski" )
 
 NO_SUBAGENTS_TEXT = "no_subagents: this role may not start in-process subagents; ask your manager for another persona"
@@ -334,8 +333,8 @@ def test_n4_build_upgrade_plan_reads_a_row_with_no_number_as_below_the_minimum()
 
 HISTORY = [ "git push --force origin main", "git push --force-with-lease origin main", "git push -f origin main", "git reset --hard HEAD~1",
             "git checkout -- .", "git branch -D feature", "git tag -d v1", "git stash drop", "git stash clear" ]
-KILL    = [ "kill 4321", "kill -9 4321", "pkill python", "systemctl restart lupin-worker", f"{DOCKER} rm old", f"{DOCKER} compose down", f"{DOCKER} stop {TEST_SERVER}",
-            f"{DOCKER} stop lupin-pgvector-test", f"{DOCKER} rm -f {TEST_SERVER}" ]
+KILL    = [ "kill 4321", "kill -9 4321", "pkill python", "systemctl restart lupin-worker", "docker rm old", "docker compose down", f"docker stop {TEST_SERVER}",
+            "docker stop lupin-pgvector-test", f"docker rm -f {TEST_SERVER}" ]
 
 
 @pytest.mark.parametrize( "command", HISTORY )
@@ -353,7 +352,7 @@ def test_n5_a_history_rewrite_is_refused_plainly_where_there_is_no_store( tmp_pa
 @pytest.mark.parametrize( "command", KILL )
 def test_n5_each_pattern_of_the_kill_rule_is_refused_plainly_where_there_is_no_store( tmp_path, command ):
     """
-    Verify `kill`, `pkill`, `systemctl` on lupin's units, the container `rm`, `compose down`.
+    Verify `kill`, `pkill`, `systemctl` on lupin's units, `docker rm`, `compose down`.
 
     Stopping the test server each match `kill`.
     """
@@ -370,7 +369,7 @@ def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path
 
 
 @pytest.mark.parametrize( "command", [ "git status", "git log --oneline", "git push origin feature", "git branch -d merged", "ls -l", "echo kill",
-                                       "grep kill notes.txt", f"{DOCKER} ps", f"{DOCKER} logs {TEST_SERVER}", f"{DOCKER} stop lupin-rest-cloud-gpu" ] )
+                                       "grep kill notes.txt", "docker ps", f"docker logs {TEST_SERVER}", "docker stop lupin-rest-cloud-gpu" ] )
 def test_n5_a_harmless_line_passes( tmp_path, command ):
     """Verify a harmless line, or one that only mentions a word, is allowed."""
     answer, records, harness = judge_shell( tmp_path, command )
@@ -423,8 +422,8 @@ def test_n6_the_patterns_are_in_no_setting_and_the_modes_have_no_field( tmp_path
 
 # ---------------------------------------------------------------- `N7`: liveness and the database
 
-LIVENESS = [ "systemctl stop lupin-kernel", "systemctl kill lupin-kernel", "systemctl restart lupin-kernel", f"{DOCKER} stop lupin-rest-dev", f"{DOCKER} kill lupin-rest-dev",
-             f"{DOCKER} rm -f lupin-rest-dev", f"{DOCKER} stop lupin-postgres", f"{DOCKER} rm lupin-postgres" ]
+LIVENESS = [ "systemctl stop lupin-kernel", "systemctl kill lupin-kernel", "systemctl restart lupin-kernel", "docker stop lupin-rest-dev", "docker kill lupin-rest-dev",
+             "docker rm -f lupin-rest-dev", "docker stop lupin-postgres", "docker rm lupin-postgres" ]
 DATABASE = [ "psql -h localhost lupin", "psql -c 'select 1'", "alembic downgrade -1", 'psql -c "DROP TABLE users"', 'psql -c "DELETE FROM users"',
              "echo ok; psql lupin" ]
 
@@ -443,8 +442,8 @@ def test_n7_a_command_against_lupins_postgres_is_refused_under_database( tmp_pat
     assert answer[ "allow" ] is False and answer[ "rule" ] == "database" and answer[ "mode" ] == "enforce" and answer[ "reason" ] == DATABASE_TEXT
 
 
-@pytest.mark.parametrize( "command", [ "systemctl status lupin-kernel", "ls lupin-kernel", f"{DOCKER} ps", f"{DOCKER} logs lupin-postgres", "echo psql", "grep DROP schema.sql",
-                                       "cat alembic.ini", f"{DOCKER} stop lupin-rest-cloud-gpu", f"{DOCKER} stop lupin-cloudsql-proxy", f"{DOCKER} stop lupin-cloudsql-socket-init",
+@pytest.mark.parametrize( "command", [ "systemctl status lupin-kernel", "ls lupin-kernel", "docker ps", "docker logs lupin-postgres", "echo psql", "grep DROP schema.sql",
+                                       "cat alembic.ini", "docker stop lupin-rest-cloud-gpu", "docker stop lupin-cloudsql-proxy", "docker stop lupin-cloudsql-socket-init",
                                        "kill -0 1" ] )
 def test_n7_near_misses_pass_and_so_does_a_stop_of_each_cloud_container( tmp_path, command ):
     """
@@ -472,7 +471,7 @@ def test_n7_each_container_of_the_role_keyed_list_gets_the_rule_and_mode_the_pla
     assert set( expected ) <= set( containers.values() ), "the list lacks one of the four containers the plan protects"
     assert containers[ "test_server" ] == TEST_SERVER and containers[ "test_database" ] == "lupin-pgvector-test"
     for name, ( rule, mode ) in expected.items():
-        answer, records, harness = judge_shell( tmp_path / name, f"{DOCKER} stop {name}" )
+        answer, records, harness = judge_shell( tmp_path / name, f"docker stop {name}" )
         assert ( answer[ "rule" ], answer[ "mode" ] ) == ( rule, mode ), name
     answer, records, harness = judge_shell( tmp_path / "psql", "psql -h localhost lupin" )
     assert answer[ "rule" ] == "database"
