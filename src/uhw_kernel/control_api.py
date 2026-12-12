@@ -41,6 +41,7 @@ def build_error_response( error ):
 
 # ---------------------------------------------------------------- 2. starting, ready, stopping
 
+EXEMPT_FROM_CONTRACT   = { ( "POST", "/gate" ) }     # a caller of any contract number reaches the gate, which refuses by the persona's row (N4)
 ANSWERS_WHILE_STOPPING = { ( "POST", "/gate" ), ( "POST", "hold" ), ( "DELETE", "hold" ), ( "POST", "interrupt" ) }
 
 def find_state_refusal( state, method, path ):
@@ -427,7 +428,8 @@ def create_application( kernel, on_refusal=None ):
                 if on_refusal is not None: on_refusal( request, refusal, None )
                 return build_error_response( refusal )
             caller = Caller( "operator", "unknown", "declared", None )
-        refusal = find_state_refusal( kernel.state, request.method, request.url.path ) or find_version_refusal( caller.client_api )
+        exempt  = ( request.method, request.url.path ) in EXEMPT_FROM_CONTRACT
+        refusal = find_state_refusal( kernel.state, request.method, request.url.path ) or ( None if exempt else find_version_refusal( caller.client_api ) )
         if refusal:
             if on_refusal is not None: on_refusal( request, refusal, caller )
             return build_error_response( refusal )
