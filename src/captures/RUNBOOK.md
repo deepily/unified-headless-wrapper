@@ -1,5 +1,13 @@
 # Capture runbook
 
+## The seven details of the gate's command-line amendment (row 347, 2026-12-12). Nothing owed to run by Rick; one note, sent by planning
+
+The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-12, for the builder: Rick has ruled the seven details of the command-line amendment one at a time, recorded at <commit>, and THREE CHANGE WHAT YOU ARE BUILDING; the tool approvals spec has a second amendment of today (row 347) whose reference module command_parts.py and 22 tests replace the first. One, shells: bash, sh, dash, zsh and rbash, by the last part of the path. Two, the -c: once -c is seen, alone or in a cluster, the text judged is the first later word that is not an option; bash -c -e "psql lupin" runs in bash and the first reference missed it. Three, a shell given a script file, no -c, or its standard input hands over nothing. Four, wider than the shell question and a fault in the gate as merged: timeout 5 psql lupin, nice psql lupin, sudo -u bob psql lupin and timeout 5 pkill -f lupin_kernel are allowed at 1e0f82e. The prefix words are now sudo, env, exec, nohup, time, command, timeout, nice, ionice, setsid, stdbuf, xargs, and when a part begins with a prefix word every later word of that part is tried as the program; a part with no prefix runs its first word only, so echo kill still passes and sudo echo kill is judged as kill. It holds for every rule that reads a command line, so list_program_words in gate_rules.py changes with it. Five, eval hands over all its arguments joined by spaces. Six, a substitution inside double quotes is judged, inside single quotes not. Seven, changed: a quote never closed is read as though it had not been opened, so the text after it is judged. The Tools-4 cases gain: the refused command after timeout 5, after sudo -u bob, handed to bash -c -e, and after an unclosed quote. Add no forms beyond the two amendments. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## The stop after phase 5 and the gate's command rules (rows 344 and 343, 2026-12-12). Nothing owed to run by Rick; one note, sent by planning
 
 Planning's runs of command lines through the gate's own decision function, zero tokens, on a clean copy of `1e0f82e` (scratch, untracked; run from the copy's `src/` with the builder's clone's interpreter):
