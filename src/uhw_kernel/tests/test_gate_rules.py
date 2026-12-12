@@ -316,3 +316,16 @@ def test_the_unknown_tool_reason_ends_in_the_instead_words():
     assert rules.build_unknown_tool_reason( "ask_question", entry ) == start + builtin_tools.PLAIN_CHANNEL
     assert rules.build_unknown_tool_reason( "ask_question", entry, [ "ask_multiple_choice" ] ) == start + "use Lupin's ask_multiple_choice instead"
     assert rules.build_unknown_tool_reason( "teleport" ) == "the tool teleport is not one a persona may use on this engine; " + builtin_tools.DEFAULT_INSTEAD
+
+
+@pytest.mark.parametrize( "command", [ "echo kill", "grep kill notes.txt", "echo psql", "echo pkill -f x", "cat psql.log" ] )
+def test_a_word_that_is_only_an_argument_is_not_a_program( command ):
+    """Verify `kill`, `pkill` and `psql` count only where a program stands."""
+    assert decide_shell( command ).allowed
+
+
+@pytest.mark.parametrize( "command, rule", [ ( "ls; psql -h x", "database" ), ( "true && kill 1", "kill" ), ( "sudo pkill -f x", "kill" ), ( "FOO=1 psql x", "database" ),
+                                             ( "echo a | psql", "database" ), ( "(kill 1)", "kill" ) ] )
+def test_a_program_after_a_separator_or_a_wrapper_is_still_found( command, rule ):
+    """Verify a program in a later part of a line, or behind `sudo` or an assignment, is judged."""
+    assert decide_shell( command ).rule == rule
