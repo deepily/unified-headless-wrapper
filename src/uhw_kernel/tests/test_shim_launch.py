@@ -27,9 +27,9 @@ from uhw_kernel.tests.test_launch import make_manifest, make_row
 PACKAGE        = Path( __file__ ).resolve().parent.parent
 LOGICAL_FIELDS = { "retry"    : "gate_retry_seconds",
                    "decision" : "gate_unreachable_decision",
-                   "version"  : "kernel_version",
-                   "contract" : "api_version",
-                   "zone"     : "app_timezone" }
+                   "version"  : "client_build",
+                   "contract" : "client_api",
+                   "zone"     : "application_timezone" }
 VARIABLES      = { "retry"    : "LUPIN_GATE_RETRY_SECONDS",
                    "decision" : "LUPIN_GATE_UNREACHABLE",
                    "version"  : "LUPIN_CLIENT_BUILD",
