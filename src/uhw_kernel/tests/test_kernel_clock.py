@@ -335,6 +335,20 @@ class StrayClockReads( unittest.TestCase ):
                   "stamp = moment.astimezone( UTC )" ]
         self.assertEqual( [ number for number, _ in find_stray_clock_reads( "\n".join( lines ) ) ], list( range( 1, len( lines ) + 1 ) ) )
 
+    def test_a_host_zone_time_call_of_the_time_module_is_found( self ):
+        """
+        Verify find_stray_clock_reads flags time.strftime, localtime, ctime and asctime.
+
+        Ensures:
+            - Each call, alone on a line, is reported at that line number.
+
+        Raises:
+            - AssertionError when any of the four calls is not reported.
+        """
+        for call in ( "strftime( \"%H:%M\" )", "localtime()", "ctime()", "asctime()" ):
+            with self.subTest( call=call ):
+                self.assertEqual( [ number for number, _ in find_stray_clock_reads( f"stamp = time.{call}" ) ], [ 1 ] )
+
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
         Verify that safe time calls and comments are ignored by find_stray_clock_reads.

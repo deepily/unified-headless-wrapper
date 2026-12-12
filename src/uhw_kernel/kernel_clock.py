@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from uhw_kernel.kernel_errors import KernelError
 
 ZONE_SETTING = "app timezone"
-STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(",
+STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(", r"\btime\.strftime\(", r"\btime\.ctime\(", r"\btime\.asctime\(",
                  r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"\bdatetime\.UTC\b",
                  r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*($|[),])",                                            # `from datetime import UTC`, `UTC` handed on as a zone
                  r"(?i)ZoneInfo\(\s*(key\s*=\s*)?[\"'](Etc/)?(UTC|GMT|Zulu)[\"']", r"\btimezone\(\s*timedelta",
