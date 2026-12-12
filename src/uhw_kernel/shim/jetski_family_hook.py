@@ -33,17 +33,34 @@ STATE_FOLDER                 = os.path.join( ".lupin", "kernel", "personas" )
 
 
 class DeadlineReached( Exception ):
-    """Raised in the handler by the shim's own alarm; the handler prints the policy's verdict."""
+    """
+    Raised in the handler by the shim's own alarm; the handler prints the policy's verdict.
+
+    Requires:
+        - nothing
+
+    Ensures:
+        - Carries no state; its type alone says the shim's deadline was reached.
+
+    Raises:
+        - nothing
+    """
 
 
 def read_unreachable_decision( setting_value ):
     """
     Kernel side, at the launch: give `LUPIN_GATE_UNREACHABLE`'s value.
 
+    Requires:
+        - setting_value is the setting's text, or None when the setting is absent
+
     Ensures:
         - Returns "allow" only when the setting says exactly `allow`.
         - Every other value, a missing one included, gives "deny".
         - No code compares the host's class: a host allows because its own block of the settings says so.
+
+    Raises:
+        - nothing
     """
     return ALLOW if setting_value == ALLOW else DENY
 
@@ -52,8 +69,14 @@ def must_record_at_start( setting_value ):
     """
     Kernel side, at every start: say whether the kernel records an allowing gate.
 
+    Requires:
+        - setting_value is the setting's text, or None when the setting is absent
+
     Ensures:
         - Returns True exactly when `read_unreachable_decision` gives "allow".
+
+    Raises:
+        - nothing
     """
     return read_unreachable_decision( setting_value ) == ALLOW
 
@@ -62,8 +85,14 @@ def render_hook_limit( retry_seconds ):
     """
     Kernel side, at the launch: give `hooks.json`'s `timeout`, in seconds.
 
+    Requires:
+        - retry_seconds is a whole number of seconds
+
     Ensures:
         - Returns the retry seconds plus the hook limit margin.
+
+    Raises:
+        - TypeError when retry_seconds is not a number
     """
     return retry_seconds + HOOK_LIMIT_MARGIN_SECONDS
 
@@ -72,8 +101,14 @@ def get_shim_deadline( retry_seconds ):
     """
     Give the seconds from the shim's start by which it prints a verdict.
 
+    Requires:
+        - retry_seconds is a whole number of seconds
+
     Ensures:
         - Returns the hook's limit less the deadline margin.
+
+    Raises:
+        - TypeError when retry_seconds is not a number
     """
     return render_hook_limit( retry_seconds ) - SHIM_DEADLINE_MARGIN_SECONDS
 
@@ -82,9 +117,15 @@ def read_policy( environment ):
     """
     Read the window and the decision from the spawn's environment.
 
+    Requires:
+        - environment maps variable names to text
+
     Ensures:
         - Returns ( retry_seconds, decision ).
         - A missing or unreadable variable, either one, gives ( 0, "deny" ): refuse after no wait.
+
+    Raises:
+        - nothing
     """
     seconds, decision = environment.get( RETRY_SECONDS_VARIABLE, "" ), environment.get( DECISION_VARIABLE, "" )
     if not seconds.isdigit() or decision not in ( ALLOW, DENY ): return 0, DENY
@@ -102,6 +143,9 @@ def classify_attempt( outcome ):
         - A 200 is the answered kind.
         - A refused connection, a missing socket and a 503 are the retry kind.
         - Everything else is the unreachable kind, decided at once.
+
+    Raises:
+        - nothing
     """
     if outcome == 200: return ANSWERED
     if outcome in ( REFUSED_CONNECTION, MISSING_SOCKET, 503 ): return RETRY
@@ -123,6 +167,9 @@ def await_answer( attempt, retry_seconds, decision, read_clock, sleep ):
         - A window of n seconds with instant refusals makes n attempts, at 0 to n - 1 seconds, and decides at n.
         - No attempt starts after the window has closed, and none is given longer than what is left of it.
         - The first attempt is excepted and gets the full request seconds.
+
+    Raises:
+        - whatever `attempt`, `read_clock` or `sleep` raises, including DeadlineReached from the shim's alarm
     """
     started, first = read_clock(), True
     while True:
@@ -143,8 +190,14 @@ def build_unreachable_line( decision, waited_ms, at ):
     """
     Build the line the shim keeps: the `gate.unreachable` fields and the decision's time.
 
+    Requires:
+        - decision is "allow" or "deny"; waited_ms is a whole number; at is the line's time as text, or None
+
     Ensures:
         - Returns a dict of `decision`, `waited_ms` and `at`.
+
+    Raises:
+        - nothing
     """
     return { "decision": decision, "waited_ms": waited_ms, "at": at }
 
@@ -153,9 +206,15 @@ def read_kept_lines( folder ):
     """
     Return a persona's kept lines, oldest first.
 
+    Requires:
+        - folder is the persona's state folder as a path
+
     Ensures:
         - A missing file gives no lines.
         - An unreadable line is skipped.
+
+    Raises:
+        - nothing
     """
     lines = []
     try:
@@ -172,8 +231,15 @@ def keep_line( folder, line ):
     """
     Append one unreachable line to the persona's file.
 
+    Requires:
+        - folder is the persona's state folder and exists; line is a dict that JSON can write
+
     Ensures:
         - The line is written as one sorted-key JSON line at the end of the file.
+
+    Raises:
+        - OSError when the file cannot be opened or written
+        - TypeError when the line is not JSON-serialisable
     """
     with open( os.path.join( folder, KEPT_LINES_FILE ), "a", encoding="utf-8" ) as file:
         file.write( json.dumps( line, sort_keys=True ) + "\n" )
@@ -183,9 +249,15 @@ def settle_kept_lines( folder, source ):
     """
     After a request that carried the kept lines, empty the file when the gate answered.
 
+    Requires:
+        - folder is the persona's state folder as a path; source is "gate" or "policy"
+
     Ensures:
         - Removes the file when `source` is "gate".
         - Keeps it otherwise.
+
+    Raises:
+        - nothing
     """
     if source != "gate": return
     try: os.remove( os.path.join( folder, KEPT_LINES_FILE ) )
@@ -196,10 +268,16 @@ def build_verdict( allow, reason=None ):
     """
     Build the one object the shim prints, as text.
 
+    Requires:
+        - allow is a boolean; reason is text or None
+
     Ensures:
         - An allow is `{"decision": "allow", "allow_tool": true}`.
         - A refusal is `{"decision": "deny", "reason": R, "allow_tool": false, "deny_reason": R}`, R never empty.
         - Never an empty object, which the engine refuses with no reason a persona can read.
+
+    Raises:
+        - nothing
     """
     if allow: return json.dumps( { "decision": "allow", "allow_tool": True } )
     text = reason if isinstance( reason, str ) and reason.strip() else NO_REASON_GIVEN
@@ -210,9 +288,15 @@ def build_policy_verdict( decision ):
     """
     Build the verdict for when the kernel gave none.
 
+    Requires:
+        - decision is the text of the decision, "allow" or "deny"
+
     Ensures:
         - Returns an allow only when the decision is exactly "allow".
         - Returns a refusal with the unreachable reason otherwise.
+
+    Raises:
+        - nothing
     """
     return build_verdict( True ) if decision == ALLOW else build_verdict( False, UNREACHABLE_REASON )
 
@@ -221,9 +305,15 @@ def build_client_header( environment ):
     """
     Build the `Lupin-Client` header value, `shim/<build> api=<n>`.
 
+    Requires:
+        - environment maps variable names to text
+
     Ensures:
         - A missing build is sent as `unknown`.
         - A missing or non-numeric contract number leaves the `api=` part out.
+
+    Raises:
+        - nothing
     """
     build, contract = environment.get( BUILD_VARIABLE ) or "unknown", environment.get( CONTRACT_VARIABLE, "" )
     return f"shim/{build} api={contract}" if contract.isdigit() else f"shim/{build}"
@@ -233,10 +323,18 @@ def build_request( payload, environment, kept_lines ):
     """
     Return ( headers, body ) for `POST /gate`.
 
+    Requires:
+        - payload is the engine's parsed JSON
+        - environment holds `LUPIN_PERSONA_ID` and `LUPIN_ENGINE`
+        - kept_lines is a list of dicts, possibly empty
+
     Ensures:
         - The body is `{ persona_id, engine, payload }`, the payload as the engine gave it.
         - The body carries `unreachable` when lines are kept.
         - The persona's name is in the header `Lupin-Persona-Id` as well as in the body.
+
+    Raises:
+        - KeyError when `LUPIN_PERSONA_ID` or `LUPIN_ENGINE` is missing from the environment
     """
     persona_id = environment[ PERSONA_VARIABLE ]
     body = { "persona_id": persona_id, "engine": environment[ ENGINE_VARIABLE ], "payload": payload }
@@ -249,8 +347,14 @@ def read_gate_answer( answer ):
     """
     Return ( allow, reason ) from the gate's reply.
 
+    Requires:
+        - answer is the gate's parsed JSON reply, or anything else a failed request left
+
     Ensures:
         - Returns None when the reply is not a verdict, meaning it has no boolean `allow`.
+
+    Raises:
+        - nothing
     """
     if not isinstance( answer, dict ) or not isinstance( answer.get( "allow" ), bool ): return None
     return answer[ "allow" ], answer.get( "reason" )
@@ -260,8 +364,15 @@ def find_state_folder( environment, home ):
     """
     Find the persona's own state folder, where the unreachable line is kept.
 
+    Requires:
+        - environment holds `LUPIN_PERSONA_ID`
+        - home is the user's home folder as a path
+
     Ensures:
         - Returns the path under `home` named for the persona.
+
+    Raises:
+        - KeyError when `LUPIN_PERSONA_ID` is missing from the environment
     """
     return os.path.join( home, STATE_FOLDER, environment[ PERSONA_VARIABLE ] )
 
@@ -282,6 +393,9 @@ def run( standard_input, environment, home, send, read_clock, sleep, read_time, 
         - When the policy decides, one line is kept for the next answered call.
         - When the gate answers, the kept lines it carried are emptied.
         - The shim's own deadline, 3 seconds inside the engine's limit, ends any wait with the policy's verdict.
+
+    Raises:
+        - nothing
     """
     decision = DENY
     try:
@@ -292,7 +406,19 @@ def run( standard_input, environment, home, send, read_clock, sleep, read_time, 
         headers, body = build_request( payload, environment, read_kept_lines( folder ) )
 
         def attempt( seconds ):
-            """Make one request and report a 200 that is no verdict as a failure."""
+            """
+            Make one request and report a 200 that is no verdict as a failure.
+
+            Requires:
+                - seconds is the time the request may take.
+
+            Ensures:
+                - Returns ( outcome, answer ) as `send` gave them.
+                - Returns ( "not_a_verdict", None ) for a 200 whose body has no boolean `allow`.
+
+            Raises:
+                - whatever `send` raises, including DeadlineReached from the shim's alarm
+            """
             outcome, answer = send( headers, body, seconds )
             if outcome == 200 and read_gate_answer( answer ) is None: return "not_a_verdict", None
             return outcome, answer
@@ -316,9 +442,15 @@ def import_kernel_clock():      # pragma: no cover - the live boundary; `read_ap
     """
     Import the kernel's clock, here and nowhere else in the shim.
 
+    Requires:
+        - the shim file stands at `<folder>/uhw_kernel/shim/jetski_family_hook.py`
+
     Ensures:
         - The folder that holds the package is found from the shim's own path and added to the path last.
         - Returns the kernel's ( format_time, get_zone ).
+
+    Raises:
+        - ImportError when the kernel's clock cannot be imported
     """
     folder = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
     if folder not in sys.path: sys.path.append( folder )
@@ -352,8 +484,14 @@ def answer_self_test():
     """
     Give what `--self-test` prints.
 
+    Requires:
+        - nothing
+
     Ensures:
         - Returns the JSON text of the self-test answer, which the launch expects exactly.
+
+    Raises:
+        - nothing
     """
     return json.dumps( SELF_TEST_ANSWER )
 
@@ -362,9 +500,15 @@ def is_self_test_answer( exit_code, standard_output ):
     """
     Kernel side, at the launch: say whether the shim file runs.
 
+    Requires:
+        - exit_code is the process's exit status; standard_output is its output as text
+
     Ensures:
         - Returns True only for exit code 0 and the self-test answer alone on standard output.
         - Returns False for anything that is not JSON.
+
+    Raises:
+        - nothing
     """
     try: return exit_code == 0 and json.loads( standard_output ) == SELF_TEST_ANSWER
     except ( ValueError, TypeError ): return False
@@ -374,16 +518,48 @@ def send_over_socket( socket_path, headers, body, seconds ):       # pragma: no 
     """
     Send one `POST /gate` over the kernel's Unix socket.
 
+    Requires:
+        - socket_path is the kernel's Unix socket as a path
+        - headers is a dict of text; body is a dict that JSON can write
+        - seconds is the time the request may take
+
     Ensures:
         - Returns ( status, parsed answer ) on a reply.
         - Returns the missing-socket word for no socket file and the refused-connection word for no listener.
         - Returns "failed" for any other error, and "not_json" for a 200 whose body is not JSON.
+
+    Raises:
+        - nothing
     """
     import http.client, socket
     class Connection( http.client.HTTPConnection ):
-        """An HTTP connection over a Unix socket."""
+        """
+        An HTTP connection over a Unix socket.
+
+        Requires:
+            - the enclosing call's `socket_path` names a Unix socket.
+
+        Ensures:
+            - Connects to that socket, not to a host and port.
+
+        Raises:
+            - nothing
+        """
         def connect( self ):
-            """Open the Unix socket with the request's time limit."""
+            """
+            Open the Unix socket with the request's time limit.
+
+            Requires:
+                - the enclosing call's `socket_path` and `seconds` are set.
+
+            Ensures:
+                - `self.sock` is a connected Unix stream socket whose time limit is `seconds`.
+
+            Raises:
+                - FileNotFoundError when the socket file is missing
+                - ConnectionRefusedError when no process listens on it
+                - OSError for any other failure to connect
+            """
             self.sock = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ); self.sock.settimeout( seconds ); self.sock.connect( socket_path )
     try:
         connection = Connection( "localhost", timeout=seconds )
@@ -401,9 +577,16 @@ def main( arguments, environment, standard_input, write ):      # pragma: no cov
     """
     Print one line and return 0, always.
 
+    Requires:
+        - arguments is the list of command words after the file; environment maps variable names to text
+        - standard_input has `read()`; write( text ) writes to standard output
+
     Ensures:
         - With `--self-test`, prints the self-test answer.
         - Otherwise prints the verdict of `run`, or the refusal when anything fails.
+
+    Raises:
+        - nothing
     """
     text = None
     try:
@@ -411,10 +594,32 @@ def main( arguments, environment, standard_input, write ):      # pragma: no cov
         else:
             import signal
             def raise_deadline( *_ ):
-                """Raise the deadline in the handler when the alarm fires."""
+                """
+                Raise the deadline in the handler when the alarm fires.
+
+                Requires:
+                    - the arguments are the signal's number and frame, which this ignores.
+
+                Ensures:
+                    - Never returns.
+
+                Raises:
+                    - DeadlineReached always
+                """
                 raise DeadlineReached()
             def arm( seconds ):
-                """Set the alarm that ends the shim's wait."""
+                """
+                Set the alarm that ends the shim's wait.
+
+                Requires:
+                    - seconds is the time from now at which the alarm fires.
+
+                Ensures:
+                    - SIGALRM raises DeadlineReached in this call's thread after `seconds`, at least a millisecond from now.
+
+                Raises:
+                    - nothing
+                """
                 signal.signal( signal.SIGALRM, raise_deadline ); signal.setitimer( signal.ITIMER_REAL, max( seconds, 0.001 ) )
             send = lambda headers, body, seconds: send_over_socket( environment.get( SOCKET_VARIABLE, "" ), headers, body, seconds )
             text = run( standard_input.read(), environment, os.path.expanduser( "~" ), send, time.monotonic, time.sleep,

@@ -4,6 +4,7 @@ Build a persona's launch command, environment, and startup files.
 `build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers the shim file by its full path, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
 """
 import hashlib
+import importlib.util
 import json
 import os
 import shlex
@@ -19,7 +20,8 @@ SYSTEM_PROMPT_FILE     = "system-prompt.md"
 AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
 MANDATES_FILE          = "AGENTS.md"
-SHIM_FILE              = Path( __file__ ).resolve().parent / "shim" / "jetski_family_hook.py"
+SHIM_MODULE            = "uhw_kernel.shim.jetski_family_hook"
+SHIM_FILE              = Path( importlib.util.find_spec( SHIM_MODULE ).origin )
 HOOK_SET_NAME          = "uhw-kernel"
 LAUNCH_OPENING_KEY     = "kernel launch opening seconds"
 ASK_ROUTE_DIRECT       = "ask directly with `converse` or an `ask_*` tool"
