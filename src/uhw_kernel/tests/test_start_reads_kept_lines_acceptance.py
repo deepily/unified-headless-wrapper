@@ -84,7 +84,7 @@ def test_a_kept_file_of_two_lines_gives_two_records_in_the_kernels_log_with_the_
     code, records, kernel = start_with_files( tmp_path, { ( FIRST, KEPT ): build_line( "deny", 11 ) + build_line( "allow", 22 ) } )
     found = read_unreachable( records )
     assert code == 0 and len( found ) == 2, [ record[ "kind" ] for record in records ]
-    assert all( record[ "persona_id" ] == FIRST for record in found )
+    assert all( record[ "data" ][ "persona_id" ] == FIRST for record in found )
     assert sorted( record[ "data" ][ "waited_ms" ] for record in found ) == [ 11, 22 ] and { record[ "data" ][ "decision" ] for record in found } == { "deny", "allow" }
     assert list_leftovers( kernel, FIRST ) == []
 
@@ -113,7 +113,7 @@ def test_a_leftover_reading_file_or_a_claimed_file_is_read_and_removed( tmp_path
     """
     code, records, kernel = start_with_files( tmp_path, { ( FIRST, name ): build_line( "deny", 33 ) } )
     found = read_unreachable( records )
-    assert code == 0 and len( found ) == 1 and found[ 0 ][ "persona_id" ] == FIRST and found[ 0 ][ "data" ][ "waited_ms" ] == 33
+    assert code == 0 and len( found ) == 1 and found[ 0 ][ "data" ][ "persona_id" ] == FIRST and found[ 0 ][ "data" ][ "waited_ms" ] == 33
     assert list_leftovers( kernel, FIRST ) == []
 
 
@@ -147,7 +147,7 @@ def test_a_closed_rows_file_is_not_read_and_gives_no_record( tmp_path ):
     files = { ( FIRST, KEPT ): build_line( "deny", 5 ), ( SECOND, KEPT ): build_line( "deny", 6 ) }
     code, records, kernel = start_with_files( tmp_path, files, closed=( SECOND, ) )
     found = read_unreachable( records )
-    assert code == 0 and [ record[ "persona_id" ] for record in found ] == [ FIRST ]
+    assert code == 0 and [ record[ "data" ][ "persona_id" ] for record in found ] == [ FIRST ]
     assert list_leftovers( kernel, SECOND ) == [ KEPT ]
 
 

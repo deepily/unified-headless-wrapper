@@ -3,19 +3,19 @@ Tests of the start's read of the lines a persona's shim kept and no call carried
 
 Covers the kept file and every claimed file, on real files in a temporary home. Covers a closed row's folder left alone, the file a shim keeps meanwhile, and the records in the kernel's log before the control API serves.
 """
-import asyncio
 import json
 import os
-import signal
 import tempfile
 import types
 
 from uhw_kernel.kept_lines import RECORD_KIND, build_record, read_kept_lines_at_start
-from uhw_kernel.kernel_service import prepare_service, serve_kernel
-from uhw_kernel.lifecycle import build_descriptor_names
+from uhw_kernel.kernel_service import build_entry_points
 from uhw_kernel.registry import Registry
 from uhw_kernel.shim import jetski_family_hook as shim
-from uhw_kernel.tests.test_kernel_service import build_fields, build_row, build_state, build_store
+from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
+from uhw_kernel.tests.start_support import build_start_root
+from uhw_kernel.tests.test_documents_start import read_log, start_main
+from uhw_kernel.tests.test_kernel_service import build_row
 
 FIRST  = { "decision": "deny", "waited_ms": 5, "at": "2026-12-11T20:00:00-05:00" }
 SECOND = { "decision": "allow", "waited_ms": 6, "at": None }
@@ -178,52 +178,33 @@ def test_an_unreadable_line_gives_nothing_and_the_others_still_give_records():
     assert read_at_start( build_rows( "idle" ), home )[ 0 ] == 1 and os.listdir( folder ) == []
 
 
-def test_the_serving_kernel_writes_the_records_to_its_log_before_it_serves_and_before_any_adopt():
+def test_the_start_writes_the_records_before_kernel_started_and_so_before_the_api_serves():
     """
-    Verify the start's order with `serve_kernel`.
+    Verify the start's order through `main` with the real preparation.
 
     Ensures:
-        - when the host is asked to adopt, the persona's kept file is already gone
-        - the kernel's log holds one `gate.unreachable` for the row, with `persona_id`, after the start
+        - the kernel's log holds one `gate.unreachable` for the row's kept line, before `kernel.started`
+        - the kept file is gone by the time the start has returned
 
     Raises:
-        - AssertionError when the file is still there at adoption or the record is missing
+        - AssertionError when the order or the record differs
     """
-    home     = tempfile.mkdtemp()
-    os.makedirs( os.path.join( home, ".lupin", "kernel" ) )
-    registry = Registry( os.path.join( home, ".lupin", "kernel", "registry.json" ) )
-    registry.rows = { "kept0005": build_row( "kept0005", process_id=os.getpid() ) }
-    registry.flush()
-    folder   = make_folder( os.path.join( home ), "kept0005" ); write_lines( folder, FIRST )
-    store, _ = build_store( { "LISTEN_PID": str( os.getpid() ), "LISTEN_FDS": "3", "LISTEN_FDNAMES": ":".join( build_descriptor_names( "kept0005" ) ) } )
-    context  = prepare_service( build_state(), home, store=store )
-    seen     = []
-    async def adopt( row, descriptors ):
-        """Ensures: the folder's content at adoption is recorded."""
-        seen.append( os.listdir( folder ) )
-        return True
-    async def wait_for_stop( stop ):
-        """Ensures: returns once the stop is set."""
-        await stop.wait()
-    async def close_sockets():
-        """Ensures: nothing; the stand-in holds no socket."""
-    unused = lambda *arguments: None
-    host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=unused, write_persona_record=unused,
-                                    resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                    deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
-                                    start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] }, count_sockets=lambda: { "connected": 0, "total": 0 } )
-    async def scenario():
-        """Ensures: the kernel served until ready, then restarted."""
-        ready = asyncio.Event()
-        task  = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
-        await asyncio.wait_for( ready.wait(), 10 )
-        os.kill( os.getpid(), signal.SIGUSR1 )
-        assert await asyncio.wait_for( task, 10 ) == "restart"
-    asyncio.run( scenario() )
-    lines = [ json.loads( line ) for name in sorted( os.listdir( context.log_directory ) ) if name.endswith( ".jsonl" )
-              for line in open( os.path.join( context.log_directory, name ), encoding="utf-8" ).read().splitlines() ]
-    found = [ line[ "data" ] for line in lines if line[ "kind" ] == "gate.unreachable" ]
-    assert seen == [ [] ] and found == [ { "persona_id": "kept0005", "decision": "deny", "waited_ms": 5, "decided_at": "2026-12-11T20:00:00-05:00" } ]
+    work = tempfile.mkdtemp()
+    with FakeLupin() as lupin:
+        root   = build_start_root( work, lupin.url )
+        kernel = os.path.join( root[ "home" ], ".lupin", "kernel" )
+        os.makedirs( kernel, mode=0o700, exist_ok=True )
+        registry = Registry( os.path.join( kernel, "registry.json" ) )
+        registry.rows[ "kept0005" ] = build_row( "kept0005", state="idle" )
+        registry.flush()
+        folder = make_folder( root[ "home" ], "kept0005" ); write_lines( folder, FIRST )
+        prepare, _ = build_entry_points( root[ "home" ] )
+        code, _ = start_main( root, prepare=prepare )
+    records = read_log( root[ "home" ] )
+    kinds   = [ record[ "kind" ] for record in records ]
+    found   = [ record[ "data" ] for record in records if record[ "kind" ] == "gate.unreachable" ]
+    assert code == 0 and kinds.index( "gate.unreachable" ) < kinds.index( "kernel.started" ) and os.listdir( folder ) == []
+    assert found == [ { "persona_id": "kept0005", "decision": "deny", "waited_ms": 5, "decided_at": "2026-12-11T20:00:00-05:00" } ]
 
 
 def test_decided_at_is_a_string_or_none_whatever_the_line_carries():
