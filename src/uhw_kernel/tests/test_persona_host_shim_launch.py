@@ -26,13 +26,29 @@ CONTRACT     = 7                       # differs from `API_MINIMUM`, which is 1,
 
 @pytest.fixture( autouse=True )
 def no_snap( monkeypatch ):
-    """No engine binary resolves to a snap install."""
+    """
+    No engine binary resolves to a snap install.
+
+    Ensures:
+        - no engine binary resolves to a snap install for the test
+
+    Raises:
+        - nothing
+    """
     monkeypatch.setattr( shutil, "which", lambda name: f"/usr/local/bin/{name}" )
 
 
 @pytest.fixture( autouse=True )
 def distinct_contract( monkeypatch ):
-    """Make `API_VERSION` 7 wherever a kernel module holds it, while `API_MINIMUM` stays 1."""
+    """
+    Make `API_VERSION` 7 wherever a kernel module holds it, while `API_MINIMUM` stays 1.
+
+    Ensures:
+        - `API_VERSION` is 7 wherever a kernel module holds it, restored when the test ends
+
+    Raises:
+        - nothing
+    """
     for name, module in list( sys.modules.items() ):
         if name.startswith( "uhw_kernel" ) and "API_VERSION" in vars( module ) and module.API_VERSION == 1: monkeypatch.setattr( module, "API_VERSION", CONTRACT )
 
@@ -47,6 +63,9 @@ def install_real_launch( kit, captured ):
     Ensures:
         - every launch appends the real Launch to `captured`
         - the process started is still the kit's scripted engine
+
+    Raises:
+        - nothing
     """
     def build( manifest, row, context ):
         """
@@ -54,6 +73,9 @@ def install_real_launch( kit, captured ):
 
         Ensures:
             - returns a Launch with the real files and environment and the kit's engine line
+
+        Raises:
+            - nothing
         """
         real = launch.build_launch( manifest, row, context )
         fake = kit.build_launch( manifest, row, context )
@@ -70,6 +92,9 @@ def set_settings( kit, retry=30, decision="deny", host_class="test" ):
         - `state.values` holds the retry seconds as a whole number, the decision and the host's class, as `read_kernel_settings` hands them
         - `state.pairs` is left as the kit made it, empty, so a read of the raw text fails
         - the host's kernel version word is `VERSION_WORD`, which no literal in the code can match
+
+    Raises:
+        - nothing
     """
     kit.host.state.values.update( { RETRY_KEY: retry, DECISION_KEY: decision, CLASS_KEY: host_class } )
     kit.host.kernel_version = VERSION_WORD
@@ -81,6 +106,9 @@ async def read_environment( kit, client ):
 
     Ensures:
         - returns the persona id and the environment of the one launch
+
+    Raises:
+        - nothing
     """
     persona_id = await kit.spawn( client )
     await kit.finish()
@@ -100,7 +128,15 @@ def test_l8_the_context_the_host_builds_follows_the_two_settings( tmp_path, retr
         - AssertionError when a variable is absent or differs
     """
     async def go():
-        """Spawn under the settings and compare the first launch's environment."""
+        """
+        Spawn under the settings and compare the first launch's environment.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit, retry, decision )
         install_real_launch( kit, captured )
@@ -129,7 +165,15 @@ def test_l8_no_code_compares_the_hosts_class_the_setting_alone_decides( tmp_path
         - AssertionError when the variable follows the class instead of the setting
     """
     async def go():
-        """Spawn under the class and decision and read the variable."""
+        """
+        Spawn under the class and decision and read the variable.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit, 30, decision, host_class )
         install_real_launch( kit, captured )
@@ -152,7 +196,15 @@ def test_l8_a_respin_renders_hooks_json_again_from_the_settings_then_in_force( t
         - AssertionError when the file is not rewritten or the second launch repeats the first
     """
     async def go():
-        """Spawn, change the settings, delete the file, re-spin, compare."""
+        """
+        Spawn, change the settings, delete the file, re-spin, compare.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit, 30, "deny" )
         install_real_launch( kit, captured )
@@ -185,7 +237,15 @@ def test_l8_a_spawn_stamps_the_rows_client_api_with_the_contract_number( tmp_pat
         - AssertionError when the row still holds none
     """
     async def go():
-        """Spawn and read the row."""
+        """
+        Spawn and read the row.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit )
         install_real_launch( kit, captured )
@@ -207,7 +267,15 @@ def test_l8_a_respin_stamps_the_rows_client_api_again( tmp_path ):
         - AssertionError when the row keeps the old number
     """
     async def go():
-        """Spawn, put an old number on the row, re-spin, read the row."""
+        """
+        Spawn, put an old number on the row, re-spin, read the row.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit )
         install_real_launch( kit, captured )
@@ -234,7 +302,15 @@ def test_l8_the_stamp_is_written_where_an_engine_process_is_launched_and_not_by_
         - AssertionError when building the session stamps, or the launch does not
     """
     async def go():
-        """Plant a row, build its session, read the row, launch, read the row."""
+        """
+        Plant a row, build its session, read the row, launch, read the row.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit )
         install_real_launch( kit, captured )
@@ -270,7 +346,15 @@ def test_l8_an_adopted_persona_keeps_the_client_api_its_row_already_held( tmp_pa
         - AssertionError when the adoption stamps the row or launches
     """
     async def go():
-        """Plant a row with an old number, adopt a live engine, read the row."""
+        """
+        Plant a row with an old number, adopt a live engine, read the row.
+
+        Ensures:
+            - the test's steps run once and every check of the test is made
+
+        Raises:
+            - AssertionError when a check of the test fails
+        """
         kit, captured = Kit( tmp_path ), []
         set_settings( kit )
         install_real_launch( kit, captured )
