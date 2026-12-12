@@ -65,7 +65,21 @@ The one skip is Voice-2's viewer test, by its own reading (`test_outbound_testvm
 
 | Value | File and line | Clause it reads |
 |---|---|---|
-| A `;` inside quotes also splits a command line, so `git commit -m "a; git reset --hard"` is judged as two parts; this errs toward asking | `gate_rules.py:28` (`PART_SEPARATORS`) | the history rule's clause in Section N (the gate's rules), silent on quoting; the kill rule already splits this way (`gate_rules.py:357`) |
+| A `;` inside quotes also splits a command line, so `git commit -m "a; git reset --hard"` is judged as two parts; this errs toward asking | `gate_rules.py:28` (`PART_SEPARATORS`) | the history rule's clause in Section N (the gate's rules), silent on quoting; the kill rule already splits this way (`gate_rules.py:357`). **A gate decision, so it was owed to planning, not the batch (planning's correction): ruled at `16a6966`, row 343 (quoted text is not judged); rebuilt under that ruling** |
+
+*Added 2026-12-12 17:10, on planning's ruling of row 344 at `16a6966`: every reading the two reviewers marked for the batch in their records (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.12/`).*
+
+| Value | File and line | Clause it reads | Record |
+|---|---|---|---|
+| L9's shim self-test runs in `session.py` at each launch, not inside `build_launch_with_files` | `session.py:477` | L9 "in the same place the hook is rendered" (the builder cannot await there) | `review-L-whole-bcb4480.md` |
+| A shim deadline that falls in the outer `except` (inside `settle_kept_lines`) escapes `run`, and `main` prints the `deny` fallback even on an `allow` host | `shim:499–501`, `:691` | L2 "fails closed"; a window of microseconds | same |
+| `UNREACHABLE_SETTING` is held twice with the same text | `caller_word.py:15`, `shim:21` | L10 "the rule has one home" | same |
+| P5's two tests stay in `test_outbound_testvm.py`, not parametrised by engine | `test_outbound_testvm.py:332`, `:429` | P7 "P1 to P5 once, under `agy`"; moving test VM files is not this stage's scope | `review-M-P-bcb4480.md` |
+| The program check's part split is a regular expression ahead of `split_command`, so a separator inside quotes splits the line and errs toward refusing. **A gate decision: ruled at `16a6966`, row 343** | `gate_rules.py:352` | N7 "near misses pass" | same; also `review-history-compound-tests-da8fa45.md` |
+| The host guard compares rows and stray files against an empty baseline: a row open before the test, in a registry the test later registers, reads as left by the test | `tests/lupin_clone.py`, `HostGuard.check` | P6.b | `review-M-P-bcb4480.md` |
+| The guard applies to every `testvm` test of every stage | `conftest.py:93` | P6 "every test VM test of this stage" | same |
+| M8's read of the kept lines lives in `main`, not in `serve_kernel` | `__main__.py:608` | M8 "at each start, before the control API serves" | same |
+| A stop that meets a dismissal finishes the row as `closed`, rather than leaving `dismissing` for the next start to settle | `abfd63c` | the registry matches the log (bug 3bbf9ca7) | `review-bug-3bbf9ca7-abfd63c-a8e1f25.md` |
 
 ### Owed to planning
 
