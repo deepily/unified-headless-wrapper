@@ -364,7 +364,7 @@ class StrayClockReads( unittest.TestCase ):
         Verify that no package module outside tests or kernel_clock reads a clock directly.
 
         Scans every Python file under uhw_kernel with find_stray_clock_reads, skipping the tests tree, kernel_clock.py and the shim.
-        The shim is a process of its own that may import nothing of the kernel, so it makes the time itself; the exemption is the file, not the pattern.
+        The shim is a process of its own and imports nothing of the kernel, so it makes the time itself. The exemption is the file, not the pattern.
 
         Ensures:
             - The assertion passes when no stray clock reads are found.

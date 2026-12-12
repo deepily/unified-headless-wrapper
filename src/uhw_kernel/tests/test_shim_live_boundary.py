@@ -143,7 +143,7 @@ def test_a_body_that_breaks_main_outside_the_handler_prints_the_outer_fallbacks_
 
 def test_a_body_that_is_not_utf8_in_the_c_locale_gets_the_policys_verdict_from_the_handler( socket_folder, tmp_path ):
     """
-    Pin the C-locale case under ruling 5.
+    Pin the C-locale case: the handler decides.
 
     Requires:
         - The process runs in the C locale, as an engine started with no locale variables does.
