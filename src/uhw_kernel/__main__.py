@@ -21,6 +21,7 @@ from pathlib import Path
 
 from uhw_kernel.capacity import OOMD_ACTIVE_COMMAND, OOMD_PRESSURE_COMMAND, HostConfig, build_oomd_reading, build_slice_command
 from uhw_kernel.card_post import LUPIN_OWNER_FILE, read_owner_address
+from uhw_kernel.caller_word import UNREACHABLE_SETTING
 from uhw_kernel.card_poster import CardPoster
 from uhw_kernel.config.configuration_manager import ConfigurationManager
 from uhw_kernel.config.configuration_reread import AdmissionConfigurationReader
@@ -44,6 +45,7 @@ from uhw_kernel.outbound_rules import resolve_documents
 from uhw_kernel.pyramid import DOCUMENT_FOLDERS
 from uhw_kernel.session import PressureSettings, SessionSettings, VoiceOutSettings
 from uhw_kernel.session_log import LogSettings, SessionLog
+from uhw_kernel.shim.jetski_family_hook import must_record_at_start
 from uhw_kernel.settings_digest import compute_settings_digest
 
 KERNEL_VERSION = "0.0.1"
@@ -56,6 +58,7 @@ SPILL_SETTING      = "kernel voice out abstract spill characters"
 STOP_DRAIN         = "kernel stop drain seconds"
 STOP_GRACE         = "kernel stop grace seconds"
 DOCUMENTS_OFF_KIND = "voice.documents_off"
+GATE_ALLOWS_KIND   = "kernel.gate_unreachable_allows"
 
 
 class StartEnded( Exception ):
@@ -510,6 +513,25 @@ def prepare_engine_account( state, home, run=run_process, clock=time.time, sleep
     return records
 
 
+def build_gate_allows_record( values ):
+    """
+    Build the record of an allowing gate, written at a start whose setting says allow.
+
+    Requires:
+        - values is what `read_kernel_settings` returned
+
+    Ensures:
+        - returns ( `kernel.gate_unreachable_allows`, { setting, value } ) when `kernel gate unreachable decision` is `allow`
+        - returns None otherwise
+
+    Raises:
+        - nothing
+    """
+    value = values[ UNREACHABLE_SETTING ]
+    if not must_record_at_start( value ): return None
+    return GATE_ALLOWS_KIND, { "setting": UNREACHABLE_SETTING, "value": value }
+
+
 async def write_started( state, home, later_fields, preceding_records=() ):
     """
     Write preceding records and a durable kernel.started event to the kernel log.
@@ -553,7 +575,7 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
         - returns 78 after one sentence on standard error for a refusal and 1 for a Lupin that gave no usable answer; nothing
           on disk has changed
         - otherwise writes the engine account's records, one `voice.documents_off` when the documents start check gave a
-          reason, then `kernel.started`, calls `serve` when given, and returns 0
+          reason, one `kernel.gate_unreachable_allows` when the gate setting says `allow`, then `kernel.started`, calls `serve` when given, and returns 0
     """
     environment = os.environ if environment is None else environment
     home        = os.path.expanduser( "~" ) if home is None else home
@@ -565,6 +587,8 @@ def main( environment=None, home=None, stderr=None, serve=None, bind=bind_slice,
         return ended.exit_code
     records = prepare_engine_account( state, home, account_run, sleep=account_sleep )
     if state.documents.record is not None: records.append( ( DOCUMENTS_OFF_KIND, state.documents.record ) )
+    allows = build_gate_allows_record( state.values )
+    if allows is not None: records.append( allows )
     try:
         later = {} if prepare is None else prepare( state, home )
     except ServiceRefused as refused:

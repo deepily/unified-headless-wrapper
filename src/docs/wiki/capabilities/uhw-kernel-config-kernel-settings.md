@@ -15,7 +15,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_sentence@ecc2a68b24
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_kinds@3fdfda9b14
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_section@82278f459d
-  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.check_relations@4d12f546f2
+  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.check_relations@f02f914dbf
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.read_kernel_settings@55b6fcb8e4
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.requires_every_safeguard@1c4753be9e
 ---
@@ -28,6 +28,6 @@ pins:
 - The parsers turn text into a value or reject it.
 - They are `parse_whole`, `parse_ratio`, `parse_switch` (only true or false), `parse_word`, `parse_path` (expands `~`, must end absolute), `parse_sentence`, `parse_kinds` and `parse_section` (a `~/.lupin/config` section name).
 - `describe_whole`, `describe_switch` and `describe_word` give the plain description of what each expects.
-- `check_relations` verifies the three bounds that relate two settings. `read_kernel_settings` parses all settings from pairs into a read-only mapping.
+- `check_relations` verifies the four relations between settings. The fourth refuses `kernel gate unreachable decision = allow` on a host class that requires every safeguard, and names both settings. `read_kernel_settings` parses all settings from pairs into a read-only mapping.
 - `requires_every_safeguard` says whether a host class requires every safeguard.
 

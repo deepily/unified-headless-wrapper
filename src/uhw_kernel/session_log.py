@@ -33,6 +33,7 @@ CATALOGUE = frozenset( {
     "session.scope_ended",                                                   # row 264: a scope no row takes back is ended
     "session.model_changed", "session.model_reported", "session.launch_refused", "session.launch_silent",
     "kernel.started", "kernel.stopping", "kernel.stopped", "kernel.upgraded", "kernel.settings_changed",
+    "kernel.gate_unreachable_allows", "kernel.callers_asserted",                   # Kernel-6, L10 and L11: written at a start, at notice
     "job.started", "job.finished", "job.skipped",
     "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
     "engine.login", "engine.login.mode_fixed", "engine.overage",
