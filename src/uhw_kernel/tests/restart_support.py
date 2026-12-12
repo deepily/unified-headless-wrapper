@@ -10,9 +10,11 @@ causing the guard to hold the restart. Port 7999 and its container are never rea
 touched. `restart_the_server` restarts only `lupin-rest-test` once clearance is
 granted.
 """
+import contextlib
 import os
 import subprocess
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from uhw_kernel import restart_guard as guard
 from uhw_kernel.kernel_clock import get_now
@@ -267,3 +269,30 @@ def skip_if_restarted( before, after ):
     import pytest
     reason = find_restart_between( before, after )
     if reason is not None: pytest.skip( reason )
+
+
+@contextlib.contextmanager
+def require_server_unrestarted( take=None ):
+    """
+    Run a block that reads the test server; a restart meanwhile reports it not run.
+
+    Requires:
+        - take() returns a reading as `take_reading` does; None takes the live readings in the application's zone
+
+    Ensures:
+        - reads on entry and again when the block ends, whether it ended well or with an exception
+        - skips the test with the not-run sentence when the two container start times differ, so a failure a restart caused is not reported as the test's own
+        - lets an exception of the block propagate when the server did not restart
+
+    Raises:
+        - pytest.skip.Exception when the server restarted
+    """
+    if take is None:
+        from uhw_kernel.tests.lupin_clone import read_test_server_settings
+        zone = ZoneInfo( read_test_server_settings()[ "app timezone" ] )
+        take = lambda: take_reading( run_command_for_text, read_text_of, lambda: get_local_now( zone ), zone )
+    before = take()
+    try:
+        yield
+    finally:
+        skip_if_restarted( before, take() )

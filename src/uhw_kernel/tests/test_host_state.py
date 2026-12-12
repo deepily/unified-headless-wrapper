@@ -252,3 +252,45 @@ def test_the_reverse_order_option_runs_the_tests_last_to_first( tmp_path ):
         return [ line.split( "::" )[ 1 ].split()[ 0 ] for line in done.stdout.splitlines() if "::test_" in line and "PASSED" in line ]
     assert order() == [ "test_a", "test_b", "test_c" ]
     assert order( "--reverse-order" ) == [ "test_c", "test_b", "test_a" ]
+
+
+def test_a_restart_during_the_block_reports_the_test_not_run_even_when_the_block_failed():
+    """
+    Verify `require_server_unrestarted` turns a restart into a skip, and no other outcome.
+
+    Ensures:
+        - two readings with different start times skip, whether the block ended well or raised
+        - equal readings let the block's own exception through
+
+    Raises:
+        - AssertionError when a restart is reported as a pass or a failure, or hides an exception when none happened
+    """
+    first, second = datetime( 2026, 12, 11, 9, 0, 0, tzinfo=ZONE ), datetime( 2026, 12, 11, 9, 5, 0, tzinfo=ZONE )
+    def readings( *times ):
+        """Ensures: returns a `take` that gives the readings of these start times in turn."""
+        queue = [ make_reading( moment ) for moment in times ]
+        return lambda: queue.pop( 0 )
+    with pytest.raises( pytest.skip.Exception, match="restarted mid-turn" ):
+        with support.require_server_unrestarted( readings( first, second ) ): pass
+    with pytest.raises( pytest.skip.Exception, match="restarted mid-turn" ):
+        with support.require_server_unrestarted( readings( first, second ) ): raise RuntimeError( "the restart broke it" )
+    with pytest.raises( RuntimeError, match="its own" ):
+        with support.require_server_unrestarted( readings( first, first ) ): raise RuntimeError( "its own" )
+    with support.require_server_unrestarted( readings( first, first ) ): pass
+
+
+def test_the_test_servers_settings_are_the_baseline_with_the_testing_block_over_it( tmp_path ):
+    """
+    Verify `read_test_server_settings` reads the two blocks and lets the testing one win.
+
+    Ensures:
+        - a setting only in the baseline is read, one in both takes the testing value
+
+    Raises:
+        - AssertionError when a value is from the wrong block
+    """
+    from uhw_kernel.tests.lupin_clone import read_test_server_settings
+    folder = tmp_path / "src" / "conf"
+    folder.mkdir( parents=True )
+    ( folder / "lupin-app.ini" ).write_text( "[Lupin: Baseline]\napp timezone = America/New_York\nkernel host class = production\n\n[Lupin: Testing]\nkernel host class = test\n" )
+    assert read_test_server_settings( tmp_path ) == { "app timezone": "America/New_York", "kernel host class": "test" }

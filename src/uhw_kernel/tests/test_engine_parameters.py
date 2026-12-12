@@ -77,7 +77,7 @@ def test_the_tool_turn_tests_name_no_engine_in_a_body_and_take_the_parameter_fro
     tree   = ast.parse( source )
     bodies = [ node for node in ast.walk( tree ) if isinstance( node, ast.FunctionDef ) and node.name.startswith( "test_" ) ]
     named  = [ ( node.name, child.value ) for node in bodies for child in ast.walk( node ) if isinstance( child, ast.Constant ) and child.value in ENGINES ]
-    assert named == [] and "read_test_engines()" in source
+    assert named == [] and "build_parameters()" in source
 
 
 def test_the_collection_lists_each_tool_turn_once_under_each_engine_the_settings_name():
@@ -94,7 +94,7 @@ def test_the_collection_lists_each_tool_turn_once_under_each_engine_the_settings
     done = subprocess.run( [ sys.executable, "-m", "pytest", "--collect-only", "-q", "-m", "testvm", "-p", "no:cacheprovider", str( P_FILE ) ],
                            capture_output=True, text=True, cwd=PACKAGE, env=environment, timeout=120 )
     ids = [ line for line in done.stdout.splitlines() if "::test_p" in line ]
-    assert len( ids ) == 4 and all( "[agy]" in line for line in ids ), done.stdout[ -1500: ]
+    assert len( ids ) == 4 and all( "[agy-" in line for line in ids ), done.stdout[ -1500: ]
     assert sorted( line.split( "::" )[ 1 ][ :8 ] for line in ids ) == [ "test_p1_", "test_p2_", "test_p3_", "test_p4_" ]
 
 
@@ -111,3 +111,40 @@ def test_the_two_document_turns_no_longer_call_xfail():
     tree  = ast.parse( ( TESTS / "test_outbound_testvm.py" ).read_text() )
     calls = [ node.lineno for node in ast.walk( tree ) if isinstance( node, ast.Call ) and isinstance( node.func, ast.Attribute ) and node.func.attr == "xfail" ]
     assert calls == [], calls
+
+
+def test_with_no_engine_named_each_tool_turn_is_collected_once_and_reported_not_run():
+    """
+    Verify an unset `UHW_TEST_ENGINES` gives one skipped parameter, not an empty set.
+
+    Ensures:
+        - `build_parameters` returns one parameter whose skip mark says `not run: UHW_TEST_ENGINES is not set`
+        - with an engine named it returns the plain pairs
+
+    Raises:
+        - AssertionError when the parameter list is empty or the reason does not say not run
+    """
+    from uhw_kernel.tests.engine_parameters import build_parameters
+    parameters = build_parameters( {} )
+    assert len( parameters ) == 1 and parameters[ 0 ].id == "unset"
+    assert parameters[ 0 ].marks[ 0 ].name == "skip" and parameters[ 0 ].marks[ 0 ].kwargs[ "reason" ].startswith( "not run: UHW_TEST_ENGINES is not set" )
+    assert build_parameters( { ENGINES_VARIABLE: "agy", "UHW_TEST_MODEL_AGY": "m" } ) == [ ( "agy", "m" ) ]
+
+
+def test_every_tool_turn_test_is_wrapped_to_read_its_precondition_and_watch_for_a_restart():
+    """
+    Verify each tool-turn test carries the precondition and restart-watch wrapper.
+
+    Ensures:
+        - each test function is decorated with `is_a_real_engine_clause`, and the wrapper calls both `read_preconditions` and `require_server_unrestarted`
+
+    Raises:
+        - AssertionError when a test is not wrapped
+    """
+    tree  = ast.parse( P_FILE.read_text() )
+    tests = [ node for node in ast.walk( tree ) if isinstance( node, ast.FunctionDef ) and node.name.startswith( "test_p" ) ]
+    assert len( tests ) == 4
+    for node in tests:
+        assert any( isinstance( item, ast.Name ) and item.id == "is_a_real_engine_clause" for item in node.decorator_list ), node.name
+    source = P_FILE.read_text()
+    assert "read_preconditions( read_test_server_settings() )" in source and "with require_server_unrestarted()" in source

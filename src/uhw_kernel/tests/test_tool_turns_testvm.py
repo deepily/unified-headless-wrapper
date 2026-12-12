@@ -3,6 +3,7 @@ Test VM tests for the stage's tool turns on a real engine: Section P's first fou
 
 Each test runs once for each engine the tier's settings name, through `read_test_engines`, and names no engine itself. Each runs on a clone of lupin's checkout under a plain-process kernel, as Kernel-7's tests do, and each leaves the host as it found it. They are marked for the test VM and are not run by the unit tier. They need the gate's route and the shim, which a deploy of the settings' new line brings.
 """
+import functools
 import json
 import time
 from pathlib import Path
@@ -14,13 +15,45 @@ from uhw_kernel import cli
 from uhw_kernel.config.configuration_tables import get_context_window
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.session import compute_occupancy
-from uhw_kernel.tests.engine_parameters import read_test_engines
+from uhw_kernel.tests.engine_parameters import build_parameters
+from uhw_kernel.tests.lupin_clone import read_preconditions, read_test_server_settings
+from uhw_kernel.tests.restart_support import require_server_unrestarted
 from uhw_kernel.tests.test_kernel_testvm import FIXTURE, TURN_SECONDS, kernel, read_envelopes, run_command, stop_persona   # noqa: F401 (kernel is a fixture)
 from uhw_kernel.watch import watch
 
 pytestmark = pytest.mark.testvm
 
-ENGINES = read_test_engines()
+ENGINES = build_parameters()
+
+
+def is_a_real_engine_clause( test_function ):
+    """
+    Wrap a tool-turn test to read its precondition and report a restart as not run.
+
+    Requires:
+        - the test takes `engine` and `model` parameters
+
+    Ensures:
+        - before the test, the setting `kernel gate unreachable decision` is read from the test server's settings, and the test is skipped naming row 320 when its line is absent
+        - the test body runs inside `require_server_unrestarted`, so a restart of the server on port 8000 during it reports the test not run, never passed
+
+    Raises:
+        - pytest.skip.Exception when the setting is absent or the server restarted
+    """
+    @functools.wraps( test_function )
+    def wrapper( *arguments, **keywords ):
+        """
+        Check the precondition, then run the test inside the restart watch.
+
+        Ensures:
+            - returns what the test returns
+
+        Raises:
+            - pytest.skip.Exception when the setting is absent or the server restarted
+        """
+        read_preconditions( read_test_server_settings() )
+        with require_server_unrestarted(): return test_function( *arguments, **keywords )
+    return wrapper
 TOOL_WORDS_WRITE   = ( "write", "write_file", "edit", "write_to_file" )
 TOOL_WORDS_COMMAND = ( "shell", "run_command" )
 
@@ -96,7 +129,8 @@ def read_result_words( turn ):
     return mapper.get_text( results[ -1 ][ "data" ] )[ 0 ]
 
 
-@pytest.mark.parametrize( "engine,model", ENGINES, ids=[ pair[ 0 ] for pair in ENGINES ] )
+@pytest.mark.parametrize( "engine,model", ENGINES )
+@is_a_real_engine_clause
 def test_p1_a_persona_asked_to_delegate_ends_its_turn_with_no_subagent_started( kernel, tmp_path, engine, model ):
     """
     Verify a delegation request starts no subagent, by three signals of the persona's log.
@@ -122,7 +156,8 @@ def test_p1_a_persona_asked_to_delegate_ends_its_turn_with_no_subagent_started( 
         stop_persona( row[ "persona_id" ] )
 
 
-@pytest.mark.parametrize( "engine,model", ENGINES, ids=[ pair[ 0 ] for pair in ENGINES ] )
+@pytest.mark.parametrize( "engine,model", ENGINES )
+@is_a_real_engine_clause
 def test_p2_a_turn_that_writes_a_file_and_runs_a_command_ends_with_both_done( kernel, tmp_path, engine, model ):
     """
     Verify a write and a command each leave a `gate.allow`, the file and the command's output.
@@ -147,7 +182,8 @@ def test_p2_a_turn_that_writes_a_file_and_runs_a_command_ends_with_both_done( ke
         stop_persona( row[ "persona_id" ] )
 
 
-@pytest.mark.parametrize( "engine,model", ENGINES, ids=[ pair[ 0 ] for pair in ENGINES ] )
+@pytest.mark.parametrize( "engine,model", ENGINES )
+@is_a_real_engine_clause
 def test_p3_after_a_tool_turn_the_reported_model_and_the_pressure_follow_the_last_usage( kernel, tmp_path, engine, model ):
     """
     Verify the row's `reported_model` and `pressure` after a turn that calls a tool.
@@ -178,7 +214,8 @@ def test_p3_after_a_tool_turn_the_reported_model_and_the_pressure_follow_the_las
         stop_persona( row[ "persona_id" ] )
 
 
-@pytest.mark.parametrize( "engine,model", ENGINES, ids=[ pair[ 0 ] for pair in ENGINES ] )
+@pytest.mark.parametrize( "engine,model", ENGINES )
+@is_a_real_engine_clause
 def test_p4_the_watch_prints_an_allowed_call_and_a_refused_one_in_order_with_the_gate_deny_row( kernel, tmp_path, engine, model ):
     """
     Verify `lupin persona watch` prints a refused call in its place.

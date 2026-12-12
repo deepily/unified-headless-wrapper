@@ -33,3 +33,26 @@ def read_test_engines( environment=None ):
         if not model: raise ValueError( f"{variable} is not set: {ENGINES_VARIABLE} lists {name}, which needs a model" )
         pairs.append( ( name, model ) )
     return pairs
+
+
+NOT_SET_REASON = f"not run: {ENGINES_VARIABLE} is not set, so there is no engine to run on"
+
+
+def build_parameters( environment=None ):
+    """
+    Build the parameter list a real-engine test is collected under.
+
+    Requires:
+        - environment is as `read_test_engines` takes it
+
+    Ensures:
+        - returns `( engine, model )` pairs, one for each engine the settings name
+        - returns, when none is named, one parameter marked as skipped with `NOT_SET_REASON`, so the tier reports the test not run and never drops it as an empty set
+
+    Raises:
+        - ValueError naming the variable when a listed engine has no model
+    """
+    import pytest
+    pairs = read_test_engines( environment )
+    if pairs: return pairs
+    return [ pytest.param( None, None, id="unset", marks=pytest.mark.skip( reason=NOT_SET_REASON ) ) ]

@@ -371,3 +371,25 @@ class HostGuard:
         base  = ( *self.before[ :2 ], [], self.before[ 3 ], [] )
         change = describe_host_change( base, after )
         assert not change, f"the run left the host changed:\n{change}"
+
+
+def read_test_server_settings( checkout=LUPIN_CHECKOUT ):
+    """
+    Read the test server's settings: the baseline block, the testing block over it.
+
+    Requires:
+        - checkout holds the settings file under `src/conf`
+
+    Ensures:
+        - returns a dict of each setting's name to its text, the testing block's value winning
+        - writes nothing
+
+    Raises:
+        - OSError when the file cannot be read
+    """
+    import configparser
+    parser = configparser.ConfigParser( interpolation=None )
+    with open( Path( checkout ) / SETTINGS_FILES[ 0 ], encoding="utf-8" ) as settings_file: parser.read_file( settings_file )
+    pairs = dict( parser.items( "Lupin: Baseline" ) ) if parser.has_section( "Lupin: Baseline" ) else {}
+    if parser.has_section( "Lupin: Testing" ): pairs.update( dict( parser.items( "Lupin: Testing" ) ) )
+    return pairs
