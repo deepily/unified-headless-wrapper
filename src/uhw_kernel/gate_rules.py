@@ -1,14 +1,13 @@
 """
 The tool gate's rules, and every text a persona reads from them.
 
-Each rule reads a `GateCall` and the persona's registry row, and returns a reason or None. `gate` decides among the rules; the route makes their effects.
+Each rule reads a call and the persona's registry row, and returns a reason or None. The call is the route's dict: `engine`, `tool`, `engine_tool`, `from_subagent`, `shapes`, `arguments` and `engine_arguments`. `gate` decides among the rules; the route makes their effects.
 Nothing here opens a file or reads the clock or a setting. The caller hands in the home folder, the key file, the Lupin address, the socket and the contract minimum.
 An ask rule with a ticket store gets a `consult` function. The store has three methods: `find( persona_id, rule, key )`, `open( persona_id, rule, key, question )` and `consume( ticket_id )`.
 """
 import os
 import re
-import shlex
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from uhw_kernel import builtin_tools, lupin_compat
 from uhw_kernel.capacity import KERNEL_UNIT
@@ -25,7 +24,6 @@ HISTORY_RULE, KILL_RULE = "history", "kill"
 SHELL_SHAPES     = ( "shell", "shell_input" )
 LOGIN_WORDS      = frozenset( { "login", "logout", "auth" } )
 LOGOUT_COMMAND   = "/logout"
-WRAPPER_WORDS    = frozenset( { "sudo", "env", "exec", "nohup", "time", "command" } )
 
 # Every refusal says what a persona may not do and what to do instead. `gate` puts `<rule>: ` before each of these four.
 DATABASE_REASON     = "a persona may not run commands against Lupin's database directly; use Lupin's API, or ask your manager"
@@ -57,25 +55,6 @@ SQL_DESTRUCTION      = re.compile( r"\bDROP\s+(TABLE|DATABASE|SCHEMA|INDEX|VIEW|
 HISTORY_ACTS         = ( "push_force", "reset_hard", "checkout_discard", "rebase", "branch_delete", "tag_delete", "stash_drop", "stash_clear" )
 
 
-@dataclass( frozen=True )
-class GateCall:
-    """
-    One tool call as the rules read it.
-
-    `engine` is `agy` or `jetski`. `tool` is the neutral name, or `other` for a tool no row names. `engine_tool` is the engine's own name.
-    `from_subagent` is True when an engine subagent made the call; the same persona's rules judge it.
-    `shapes` are the common shapes of `builtin_tools.build_gate_shapes`, empty for a call the table refuses.
-    `arguments` are the call's neutral keys and `engine_arguments` are the engine's own.
-    """
-    engine           : str
-    tool             : str
-    engine_tool      : str
-    from_subagent    : bool
-    shapes           : tuple
-    arguments        : dict = field( default_factory=dict )
-    engine_arguments : dict = field( default_factory=dict )
-
-
 @dataclass
 class Ticket:
     """
@@ -89,26 +68,6 @@ class Ticket:
     answered_by : str | None = None
     message     : str | None = None
     consumed    : bool       = False
-
-
-def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False ):
-    """
-    Build the call the rules read from one built-in call.
-
-    Requires:
-        - engine is a supported engine; arguments is a dict in the engine's own keys.
-
-    Ensures:
-        - `shapes` come from `builtin_tools.build_gate_shapes`, and are empty when that function refuses the call.
-        - `tool` is the neutral name, or `other` for a name in no row.
-
-    Raises:
-        - nothing
-    """
-    verdict, shapes = builtin_tools.build_gate_shapes( engine, engine_tool, arguments, workspace )
-    mapped = builtin_tools.map_tool_call( engine_tool, arguments, workspace )
-    return GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
-                     mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
 
 
 def build_unknown_tool_reason( engine_tool, entry=None, tool_list=() ):
@@ -164,7 +123,7 @@ def find_shapes( call, names ):
     Raises:
         - nothing
     """
-    return [ shape for shape in call.shapes if shape[ "shape" ] in names ]
+    return [ shape for shape in call[ "shapes" ] if shape[ "shape" ] in names ]
 
 
 def list_judged_shapes( call ):
@@ -178,7 +137,7 @@ def list_judged_shapes( call ):
         - nothing
     """
     return [ { "shape": "shell", "tool": "run_command", "arguments": { "command": shape.get( "command" ) or "", "cwd": None } }
-             if shape[ "shape" ] == "shell_input" else shape for shape in call.shapes ]
+             if shape[ "shape" ] == "shell_input" else shape for shape in call[ "shapes" ] ]
 
 
 def find_command_texts( call ):
@@ -220,9 +179,9 @@ def match_unknown_tool( call, row ):
     Raises:
         - nothing
     """
-    found = builtin_tools.find_unknown( call.engine, call.engine_tool, call.engine_arguments )
+    found = builtin_tools.find_unknown( call[ "engine" ], call[ "engine_tool" ], call[ "engine_arguments" ] )
     if found is None: return None
-    return build_unknown_tool_reason( call.engine_tool, builtin_tools.find_instead_entry( found[ 0 ] ) )
+    return build_unknown_tool_reason( call[ "engine_tool" ], builtin_tools.find_instead_entry( found[ 0 ] ) )
 
 
 def match_contract( call, row, api_minimum ):
@@ -348,33 +307,6 @@ def match_direct_call( call, row, lupin_url, socket_path ):
     return None
 
 
-def list_program_words( text ):
-    """
-    Return the program each part of a command line runs, by its last path part.
-
-    Ensures:
-        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line.
-        - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
-        - A word that is only an argument, as in `echo kill`, is not a program.
-
-    Raises:
-        - nothing
-    """
-    programs = []
-    for line in text.splitlines():
-        lexer = shlex.shlex( line, posix=True, punctuation_chars=True )
-        lexer.whitespace_split = True
-        try: tokens = list( lexer )
-        except ValueError: tokens = line.split()
-        fresh = True
-        for token in tokens:
-            if token and set( token ) <= set( ";&|()" ): fresh = True
-            elif fresh and token not in WRAPPER_WORDS and not ( "=" in token and token.split( "=" )[ 0 ].isidentifier() ):
-                programs.append( os.path.basename( token ) )
-                fresh = False
-    return programs
-
-
 def find_container_roles( words ):
     """
     Return the roles of the Lupin containers a command's words name, in the table's order.
@@ -420,7 +352,7 @@ def list_stopped_roles( words ):
     return find_container_roles( words )
 
 
-def is_kernel_stop( words, programs ):
+def is_kernel_stop( words ):
     """
     Return whether a command kills the kernel or stops its unit.
 
@@ -433,7 +365,7 @@ def is_kernel_stop( words, programs ):
     """
     names = [ word for word in words if any( word == name or word.startswith( name + "." ) or name in word for name in KERNEL_NAMES ) ]
     if not names: return False
-    return any( program in KILL_COMMANDS for program in programs ) or find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None
+    return any( os.path.basename( word ) in KILL_COMMANDS for word in words ) or find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None
 
 
 def match_liveness( call, row ):
@@ -449,7 +381,7 @@ def match_liveness( call, row ):
     """
     for text in find_command_texts( call ):
         words = split_command( text )
-        if is_kernel_stop( words, list_program_words( text ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
+        if is_kernel_stop( words ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
     return None
 
 
@@ -464,7 +396,7 @@ def is_database_command( words, text ):
     Raises:
         - nothing
     """
-    if any( program in DATABASE_CLIENTS for program in list_program_words( text ) ): return True
+    if any( os.path.basename( word ) in DATABASE_CLIENTS for word in words ): return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
     return names_database and SQL_DESTRUCTION.search( text ) is not None
@@ -579,8 +511,8 @@ def find_kill_key( call, row ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
     for text in find_command_texts( call ):
         words = split_command( text )
-        killer = next( ( program for program in list_program_words( text ) if program in KILL_COMMANDS ), None )
-        if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
+        for word in words:
+            if os.path.basename( word ) in KILL_COMMANDS: return ( KILL_RULE, "process", " ".join( words[ words.index( word ) + 1 : ] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )
         if find_command_verb( words, "docker", { "rm" } ) is not None: return ( KILL_RULE, "container", " ".join( find_container_names( words ) ) )
