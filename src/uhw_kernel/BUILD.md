@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-11 23:37 · Phase 5 (Kernel-6): every step built and reviewed one by one; the combined tree is green at `bcb4480`, not yet merged (no gate named)
+
+Phase 5 was built tonight by eight seats from the reviewed stage 4 plan, as amended by planning at `68838cf` and `a5aa904`. Each step passed its own as-built review: Tiberius took Section L, and Pocholo took M, N, O and P. The records are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.11/`, with one record for each step. The server on port 7999 died at about 23:04 and took every seat with it. Nothing was lost: every seat's work was committed, and the crew was re-spun from its mementos.
+
+| What | At | State |
+|---|---|---|
+| Combined tree (Sections L, M, N, O, P and bug 72b88c81) | `bcb4480`, `.claude/worktrees/k6-combined` | built; **not merged into this branch**: the phase 5 as-built review of the whole (row 2ecb9aaf) has not run |
+| Last pieces merged after the crash | `a3fd558` (merges `4ed0138` P6 guard, `de55ca2` P1–P5 and P7 test VM tests, `6d3fa8f` census) | no conflicts |
+| Guard-count fix | `bcb4480` (`test_host_guard_wiring.py`) | it counts the test VM tests that run: P1–P4 collect as skipped with no engine set, and a skipped test sets up no guard (45 selected, 4 skipped, 41 guarded). Checked to fail with the guard off. Pocholo reviews it against P6 next session, because it changes a tester's assertion |
+| Rachel's M8 test helper | `3861076` | passed (Pocholo, `review-M8-tests-3861076.md`) |
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `bcb4480` | 2825 passed, 45 `testvm` deselected |
+| Test VM (P1–P5, P7) | — | **not run**; Rio runs it next session on port 8000 |
+
+**Next:** Pocholo reviews the guard fix; both reviewers read the combined commit as a whole; Rio runs the test VM; then the merge, a full entry with the renames and the owed-to-planning list (draft at `.scratch/k6-owed-to-planning.md`, ten items), and Rick's stop (row f35764f4). **Renamed.** Listed in the full entry at the merge. **Rows finished.** None tonight; the step rows close at the merge. **Gates.** None.
+
 ## 2026-12-10 18:25 · Bug f3add99e (the wider socket race at kernel start); merged at `84080ee` (no gate named)
 
 Found by the as-built review of bug 0f2f7699's fix (the entry below), and approved by Rick. After the claim, the start went on to bind its socket, and asyncio deletes any socket file it finds when it binds. A second kernel starting in that gap deleted the first kernel's live socket. The fix had an implementer (John), a tester who did not write it (Chloé), and a Reviewer seat who wrote neither (Tiberius). Review record: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.10/review-bindrace-0287417.md`. It was sent back once and passed on the repair.
