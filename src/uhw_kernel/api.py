@@ -193,7 +193,8 @@ def read_tool_payload( payload ):
         - payload is the dict the engine gave the hook.
 
     Ensures:
-        - Returns a dict of `engine_tool`, `engine_arguments`, `engine_call_id`, `step`, `conversation_id`, `root_conversation_id` and `parent_conversation_id`.
+        - Returns a dict of `engine_tool`, `engine_arguments`, `engine_call_id`, `step`, `conversation_id`, `root_conversation_id`, `parent_conversation_id` and `model_name`.
+        - `model_name` is the payload's `modelName` when it is a non-blank string, else None.
         - A missing or malformed `toolCall` gives an empty engine tool and empty arguments, which the gate then refuses as an unknown tool.
         - An identifier that is not present is None.
 
@@ -203,9 +204,11 @@ def read_tool_payload( payload ):
     tool_call = payload.get( "toolCall" )
     tool_call = tool_call if isinstance( tool_call, dict ) else {}
     name, arguments = tool_call.get( "name" ), tool_call.get( "args" )
+    model           = payload.get( "modelName" )
     return { "engine_tool": name if isinstance( name, str ) else "", "engine_arguments": arguments if isinstance( arguments, dict ) else {},
              "engine_call_id": tool_call.get( "id" ), "step": payload.get( "stepIdx" ), "conversation_id": payload.get( "conversationId" ),
-             "root_conversation_id": payload.get( "rootConversationId" ), "parent_conversation_id": payload.get( "parentConversationId" ) }
+             "root_conversation_id": payload.get( "rootConversationId" ), "parent_conversation_id": payload.get( "parentConversationId" ),
+             "model_name": model if isinstance( model, str ) and model.strip() else None }
 
 
 async def write_call_record( services, persona_id, kind, fields, durable ):
@@ -765,6 +768,7 @@ def build_application( services ):
 
         Ensures:
             - The caller is the persona the body names, or the request is refused before any row is read.
+            - The payload's `modelName`, when it names one, is reported to the persona's live session before the call is judged; a row with no live session reports none and is still judged.
             - Each readable line of `body.unreachable` is written as one `gate.unreachable` before the call is judged; a line that cannot be read is skipped and the call is still answered.
             - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
             - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.
@@ -781,11 +785,12 @@ def build_application( services ):
             fields = build_unreachable_record( kept_line )
             if fields is not None: services.write_persona_record( row.persona_id, "gate.unreachable", fields )
         read   = read_tool_payload( body.payload )
+        session = services.sessions.get( row.persona_id )
+        if session is not None and read[ "model_name" ]: await session.report_model( read[ "model_name" ], "hook_payload" )      # before the call is judged; none for a row with no live session
         call   = build_gate_call( body.engine, read[ "engine_tool" ], read[ "engine_arguments" ], row.workspace,
                                   is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ) )
         decision = decide( services.gate_rules, call, row )
         if services.settle_gate is not None:
-            session = services.sessions.get( row.persona_id )
             await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
         kind, fields, durable = build_record( decision, mint_call_id(), row.role, call.tool, call.engine_tool, call.arguments, caller.identity,
                                               step=read[ "step" ], conversation_id=read[ "conversation_id" ], engine_call_id=read[ "engine_call_id" ],
