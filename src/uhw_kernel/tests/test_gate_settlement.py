@@ -8,16 +8,14 @@ import json
 import os
 from types import SimpleNamespace
 
-from uhw_kernel.api import build_gate_call as build_route_call
 from uhw_kernel import gate, gate_rules as rules, gate_settlement as settlement
 
 ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
 
 
 def build_call( engine, engine_tool, arguments, workspace="/w", from_subagent=False ):
-    """Return the call the route builds for one built-in call."""
-    read = { "engine_tool": engine_tool, "engine_arguments": arguments, "conversation_id": "c1", "root_conversation_id": "c1", "parent_conversation_id": "c0" if from_subagent else None }
-    return build_route_call( engine, read, workspace )
+    """Return the call the rules read for one built-in call."""
+    return rules.build_gate_call( engine, engine_tool, arguments, workspace, from_subagent )
 
 
 def build_harness( path ):

@@ -274,6 +274,31 @@ def require_self_or_operator( caller, persona_id ):
     if caller.kind == "persona" and caller.name != persona_id:
         raise KernelError( "not_your_persona", f"Persona {caller.name} cannot change persona {persona_id}.", persona_id=persona_id )
 
+def require_gate_caller( caller, persona_id, every_safeguard_required ):
+    """
+    Refuse a gate request whose caller is not the persona the body names.
+
+    The gate mirrors `require_self_or_operator` and does not call it, because that function lets the operator through and its sentence speaks of changing a persona.
+
+    Requires:
+        - caller provides `kind`, `name` and `identity` attributes, as `identify_caller` gives them.
+
+    Ensures:
+        - Returns None when the caller is a persona whose name is `persona_id`, witnessed or asserted.
+        - An asserted caller is believed, except where every safeguard is required.
+
+    Raises:
+        - KernelError `not_your_persona` for a caller that is no persona, whichever host it is on: the operator has no hook.
+        - KernelError `not_your_persona` for a persona that names another persona.
+        - KernelError `not_your_persona` for an asserted persona where every safeguard is required.
+    """
+    if caller.kind != "persona":
+        raise KernelError( "not_your_persona", "The tool gate answers a persona's own hook, and this caller is no persona.", persona_id=persona_id )
+    if caller.name != persona_id:
+        raise KernelError( "not_your_persona", f"Persona {caller.name} cannot ask the tool gate about a call of persona {persona_id}.", persona_id=persona_id )
+    if caller.identity == "asserted" and every_safeguard_required:
+        raise KernelError( "not_your_persona", "This host requires every safeguard, so the kernel does not take a caller's word for which persona it is.", persona_id=persona_id )
+
 # ---------------------------------------------------------------- 6. interrupt
 
 def decide_interrupt( row, hold_seconds, now, open_call=None ):

@@ -1,13 +1,13 @@
 """
 The tool gate's rules, and every text a persona reads from them.
 
-Each rule reads a call and the persona's registry row, and returns a reason or None. The call is the route's dict: `engine`, `tool`, `engine_tool`, `from_subagent`, `shapes`, `arguments` and `engine_arguments`. `gate` decides among the rules; the route makes their effects.
+Each rule reads a call and the persona's registry row, and returns a reason or None. The call is a `GateCall`. `gate` decides among the rules; the route makes their effects.
 Nothing here opens a file or reads the clock or a setting. The caller hands in the home folder, the key file, the Lupin address, the socket and the contract minimum.
 An ask rule with a ticket store gets a `consult` function. The store has three methods: `find( persona_id, rule, key )`, `open( persona_id, rule, key, question )` and `consume( ticket_id )`.
 """
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from uhw_kernel import builtin_tools, lupin_compat
 from uhw_kernel.capacity import KERNEL_UNIT
@@ -55,6 +55,25 @@ SQL_DESTRUCTION      = re.compile( r"\bDROP\s+(TABLE|DATABASE|SCHEMA|INDEX|VIEW|
 HISTORY_ACTS         = ( "push_force", "reset_hard", "checkout_discard", "rebase", "branch_delete", "tag_delete", "stash_drop", "stash_clear" )
 
 
+@dataclass( frozen=True )
+class GateCall:
+    """
+    One tool call as the rules read it.
+
+    `engine` is `agy` or `jetski`. `tool` is the neutral name, or `other` for a tool no row names. `engine_tool` is the engine's own name.
+    `from_subagent` is True when an engine subagent made the call; the same persona's rules judge it.
+    `shapes` are the common shapes of `builtin_tools.build_gate_shapes`, empty for a call the table refuses.
+    `arguments` are the call's neutral keys and `engine_arguments` are the engine's own.
+    """
+    engine           : str
+    tool             : str
+    engine_tool      : str
+    from_subagent    : bool
+    shapes           : tuple
+    arguments        : dict = field( default_factory=dict )
+    engine_arguments : dict = field( default_factory=dict )
+
+
 @dataclass
 class Ticket:
     """
@@ -68,6 +87,26 @@ class Ticket:
     answered_by : str | None = None
     message     : str | None = None
     consumed    : bool       = False
+
+
+def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False ):
+    """
+    Build the call the rules read from one built-in call.
+
+    Requires:
+        - engine is a supported engine; arguments is a dict in the engine's own keys.
+
+    Ensures:
+        - `shapes` come from `builtin_tools.build_gate_shapes`, and are empty when that function refuses the call.
+        - `tool` is the neutral name, or `other` for a name in no row.
+
+    Raises:
+        - nothing
+    """
+    verdict, shapes = builtin_tools.build_gate_shapes( engine, engine_tool, arguments, workspace )
+    mapped = builtin_tools.map_tool_call( engine_tool, arguments, workspace )
+    return GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
+                     mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
 
 
 def build_unknown_tool_reason( engine_tool, entry=None, tool_list=() ):
@@ -123,7 +162,7 @@ def find_shapes( call, names ):
     Raises:
         - nothing
     """
-    return [ shape for shape in call[ "shapes" ] if shape[ "shape" ] in names ]
+    return [ shape for shape in call.shapes if shape[ "shape" ] in names ]
 
 
 def list_judged_shapes( call ):
@@ -137,7 +176,7 @@ def list_judged_shapes( call ):
         - nothing
     """
     return [ { "shape": "shell", "tool": "run_command", "arguments": { "command": shape.get( "command" ) or "", "cwd": None } }
-             if shape[ "shape" ] == "shell_input" else shape for shape in call[ "shapes" ] ]
+             if shape[ "shape" ] == "shell_input" else shape for shape in call.shapes ]
 
 
 def find_command_texts( call ):
@@ -179,9 +218,9 @@ def match_unknown_tool( call, row ):
     Raises:
         - nothing
     """
-    found = builtin_tools.find_unknown( call[ "engine" ], call[ "engine_tool" ], call[ "engine_arguments" ] )
+    found = builtin_tools.find_unknown( call.engine, call.engine_tool, call.engine_arguments )
     if found is None: return None
-    return build_unknown_tool_reason( call[ "engine_tool" ], builtin_tools.find_instead_entry( found[ 0 ] ) )
+    return build_unknown_tool_reason( call.engine_tool, builtin_tools.find_instead_entry( found[ 0 ] ) )
 
 
 def match_contract( call, row, api_minimum ):

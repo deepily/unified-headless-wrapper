@@ -73,9 +73,8 @@ def test_an_ask_rule_with_no_store_reads_as_the_table_words_it():
 
 
 def build_call( command ):
-    """Return the route's call for one `run_command` line."""
-    from uhw_kernel.api import build_gate_call
-    return build_gate_call( "agy", { "engine_tool": "run_command", "engine_arguments": { "CommandLine": command }, "conversation_id": "c", "root_conversation_id": "c", "parent_conversation_id": None }, "/w" )
+    """Return the call the rules read for one `run_command` line."""
+    return rules.build_gate_call( "agy", "run_command", { "CommandLine": command }, "/w" )
 
 
 def test_the_four_ticket_texts_match_the_spec_byte_for_byte():

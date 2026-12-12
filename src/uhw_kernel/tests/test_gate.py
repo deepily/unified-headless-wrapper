@@ -7,6 +7,7 @@ import pytest
 
 from uhw_kernel import gate
 from uhw_kernel.gate import ASK, ENFORCE, OBSERVE, OFF, Decision, Rule
+from uhw_kernel.gate_rules import GateCall
 
 CONTRACT_SENTENCE = "This persona was launched under an older contract; it is being re-spun."
 ROW               = { "role": "implementer", "client_api": 1 }
@@ -14,30 +15,73 @@ OLD_ROW           = { "role": "implementer", "client_api": None }
 
 
 def match_shell( word, reason ):
-    """Give a match function that finds `word` in the command of a call's shell shape."""
-    return lambda call, row: reason if any( shape.get( "command" ) and word in shape[ "command" ] for shape in call[ "shapes" ] ) else None
+    """
+    Give a match function that finds `word` in the command of a call's shell shape.
+
+    Requires:
+        - word and reason are strings.
+
+    Ensures:
+        - Returns a function of ( call, row ) that gives `reason` when a shape's command holds `word`, and None otherwise.
+
+    Raises:
+        - nothing
+    """
+    return lambda call, row: reason if any( shape.get( "command" ) and word in shape[ "command" ] for shape in call.shapes ) else None
 
 
 def match_tool( tool, reason ):
-    """Give a match function that finds a call of one neutral tool."""
-    return lambda call, row: reason if call[ "tool" ] == tool else None
+    """
+    Give a match function that finds a call of one neutral tool.
+
+    Requires:
+        - tool and reason are strings.
+
+    Ensures:
+        - Returns a function of ( call, row ) that gives `reason` when the call's neutral tool is `tool`, and None otherwise.
+
+    Raises:
+        - nothing
+    """
+    return lambda call, row: reason if call.tool == tool else None
 
 
 def build_call( command="ls", tool="shell" ):
-    """Build a call as the route gives it to a rule."""
-    return { "engine": "agy", "tool": tool, "engine_tool": "run_command", "from_subagent": False,
-             "shapes": [ { "shape": tool, "tool": "run_command", "arguments": { "command": command, "cwd": "/w" }, "command": command } ] }
+    """
+    Build a call as the route gives it to a rule.
+
+    Requires:
+        - command and tool are strings.
+
+    Ensures:
+        - Returns a `GateCall` for engine agy whose one shape carries the command and the working folder `/w`.
+
+    Raises:
+        - nothing
+    """
+    return GateCall( "agy", tool, "run_command", False, ( { "shape": tool, "tool": "run_command", "arguments": { "command": command, "cwd": "/w" }, "command": command }, ) )
 
 
 CONTRACT = Rule( "contract", ENFORCE, lambda call, row: CONTRACT_SENTENCE if row[ "client_api" ] is None else None )
-UNKNOWN  = Rule( "unknown_builtin_tool", ENFORCE, lambda call, row: "built-in tool not in the agy table: swarm" if call[ "tool" ] == "other" else None )
+UNKNOWN  = Rule( "unknown_builtin_tool", ENFORCE, lambda call, row: "built-in tool not in the agy table: swarm" if call.tool == "other" else None )
 SUBAGENT = Rule( "no_subagents", ENFORCE, match_tool( "subagent", "this role does not delegate to in-process subagents; ask your manager for a persona" ) )
 LIVENESS = Rule( "liveness", ENFORCE, match_shell( "systemctl stop", "this would stop the kernel or Lupin" ) )
 HISTORY  = Rule( "history", ASK, match_shell( "push --force", "ASK-TEXT-FROM-THE-SPEC" ) )
 
 
 def build_consulted( state, ticket="t-17" ):
-    """Build the history rule with a ticket store that always answers in one state."""
+    """
+    Build the history rule with a ticket store that always answers in one state.
+
+    Requires:
+        - state is a ticket state, and ticket is the ticket the store names or None.
+
+    Ensures:
+        - Returns an ask rule whose consult gives ( state, ticket, `ASK-TEXT-FOR-<state>` ).
+
+    Raises:
+        - nothing
+    """
     return Rule( "history", ASK, HISTORY.match, lambda call, row: ( state, ticket, "ASK-TEXT-FOR-" + state ) )
 
 

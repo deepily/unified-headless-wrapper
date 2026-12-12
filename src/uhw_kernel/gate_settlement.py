@@ -117,8 +117,8 @@ def build_settle_gate( vetted_path, write_kernel_record, post_card, begin_respin
             asked.add( row.persona_id )
             await begin_respin( row, UPGRADE_TRIGGER, wait_for_turn_end=True )
         if decision.rule != UNKNOWN_TOOL_RULE: return
-        tool, action = builtin_tools.find_unknown( call[ "engine" ], call[ "engine_tool" ], call[ "engine_arguments" ] )
-        if not mark_unknown_tool_seen( vetted_path, call[ "engine" ], engine_version, tool, action ): return
-        write_kernel_record( UNKNOWN_TOOL_RECORD, builtin_tools.build_unknown_tool_record( call[ "engine" ], engine_version, tool, action, row.persona_id ) )
-        post_card( build_unknown_tool_card( call[ "engine" ], engine_version, tool, action ), persona_id=row.persona_id )
+        tool, action = builtin_tools.find_unknown( call.engine, call.engine_tool, call.engine_arguments )
+        if not mark_unknown_tool_seen( vetted_path, call.engine, engine_version, tool, action ): return
+        write_kernel_record( UNKNOWN_TOOL_RECORD, builtin_tools.build_unknown_tool_record( call.engine, engine_version, tool, action, row.persona_id ) )
+        post_card( build_unknown_tool_card( call.engine, engine_version, tool, action ), persona_id=row.persona_id )
     return settle_gate

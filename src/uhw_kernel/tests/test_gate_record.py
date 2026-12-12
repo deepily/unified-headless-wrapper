@@ -21,7 +21,18 @@ WOULD     = Decision( True, "credential_print", "observe", "credential_print: no
 
 
 def build_fields( decision, **extra ):
-    """Build the record of a fixed call under a decision, with the optional fields as keywords."""
+    """
+    Build the record of a fixed call under a decision, with the optional fields as keywords.
+
+    Requires:
+        - decision is a `Decision`; extra holds only identifiers `build_record` takes.
+
+    Ensures:
+        - Returns what `gate.build_record` returns for a witnessed implementer's shell call.
+
+    Raises:
+        - nothing
+    """
     return gate.build_record( decision, "g-0a1b2c3d4e5f", "implementer", "shell", "run_command", ARGUMENTS, "witnessed", **extra )
 
 
@@ -188,7 +199,18 @@ def test_the_reply_waits_for_the_sync_of_a_refusal_and_not_of_an_allow( kind, du
         - AssertionError when the wait differs.
     """
     async def scenario():
-        """Hold the write future, call the writer, and see whether the call is done."""
+        """
+        Hold the write future, call the writer, and see whether the call is done.
+
+        Requires:
+            - Runs on the test's own event loop.
+
+        Ensures:
+            - Returns ( whether the call was still waiting before the future resolved, what was written ).
+
+        Raises:
+            - nothing
+        """
         future  = asyncio.get_running_loop().create_future()
         written = []
         services = SimpleNamespace( write_persona_record=lambda persona_id, record_kind, fields: ( written.append( ( persona_id, record_kind, fields ) ), future )[ 1 ] )

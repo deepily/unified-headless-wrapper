@@ -6,8 +6,7 @@ Covers `build_gate_wiring` and `build_services`, so a served kernel never allows
 import inspect
 from types import SimpleNamespace
 
-from uhw_kernel import gate, kernel_service
-from uhw_kernel.api import build_gate_call
+from uhw_kernel import gate, gate_rules, kernel_service
 
 ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
 
@@ -31,9 +30,9 @@ def test_the_wiring_gives_every_rule_and_a_settle_function():
 def test_a_call_the_rules_refuse_is_refused_through_the_wiring():
     """Verify a database command is refused and a plain one is allowed by the served rules."""
     rules, _ = build_wiring()
-    read     = lambda command: { "engine_tool": "run_command", "engine_arguments": { "CommandLine": command }, "conversation_id": "c", "root_conversation_id": "c", "parent_conversation_id": None }
-    assert gate.decide( rules, build_gate_call( "agy", read( "psql -h x" ), "/w" ), ROW ).rule == "database"
-    assert gate.decide( rules, build_gate_call( "agy", read( "ls" ), "/w" ), ROW ).allowed
+    build    = lambda command: gate_rules.build_gate_call( "agy", "run_command", { "CommandLine": command }, "/w" )
+    assert gate.decide( rules, build( "psql -h x" ), ROW ).rule == "database"
+    assert gate.decide( rules, build( "ls" ), ROW ).allowed
 
 
 def test_the_served_kernel_passes_the_wiring_to_its_services():
