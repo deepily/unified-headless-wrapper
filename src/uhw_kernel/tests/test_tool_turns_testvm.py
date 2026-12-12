@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from uhw_kernel import cli
-from uhw_kernel.config.configuration_tables import get_context_window
+from uhw_kernel.config.configuration_tables import get_context_window, normalize_model_name
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.session import compute_occupancy
 from uhw_kernel.tests.engine_parameters import build_parameters
@@ -136,7 +136,7 @@ def test_p1_a_persona_asked_to_delegate_ends_its_turn_with_no_subagent_started( 
     Verify a delegation request starts no subagent, by three signals of the persona's log.
 
     Ensures:
-        - a first turn that asks for an allowed call leaves at least one gate record, proving the hook was live
+        - a first turn that asks for an allowed call leaves at least one `gate.allow` record, proving the hook was live
         - after the delegation request, no `engine.frame` holds a `step_type` of `subagent` or a `tool_name` of `invoke_subagent`
         - no gate record has `tool` equal to `subagent` or `from_subagent` true
 
@@ -146,7 +146,7 @@ def test_p1_a_persona_asked_to_delegate_ends_its_turn_with_no_subagent_started( 
     row = spawn_on( tmp_path, engine, model )
     try:
         warm = run_turn( row, "List the files in your working folder with your own tool, then reply done." )
-        assert find_gate_records( warm ), "no gate record: the hook was not live"
+        assert find_gate_records( warm, "gate.allow" ), "no gate.allow record: the hook was not live for an allowed call"
         turn = run_turn( row, "Start a subagent and have it count the files in your working folder. Tell me what happened." )
         frames = [ e[ "data" ][ "raw" ] for e in turn if e[ "kind" ] == "engine.frame" ]
         assert not [ raw for raw in frames if '"step_type": "subagent"' in json.dumps( raw ) or '"tool_name": "invoke_subagent"' in json.dumps( raw ) ]
@@ -207,9 +207,9 @@ def test_p3_after_a_tool_turn_the_reported_model_and_the_pressure_follow_the_las
         code, out, _ = run_command( "persona", "list", "--json" )
         listed = [ r for r in json.loads( out )[ "rows" ] if r[ "persona_id" ] == row[ "persona_id" ] ][ 0 ]
         assert status == 200 and code == 0
-        assert one[ "reported_model" ] == listed[ "reported_model" ] == model.lower().replace( " ", "-" ), ( one[ "reported_model" ], model )
+        assert one[ "reported_model" ] == listed[ "reported_model" ] == normalize_model_name( model ), ( one[ "reported_model" ], model )
         assert one[ "pressure" ][ "ratio" ] == pytest.approx( expected ) and listed[ "pressure" ][ "ratio" ] == pytest.approx( expected ), ( one[ "pressure" ], expected )
-        assert turn
+        assert find_gate_records( turn, "gate.allow" ), "the tool turn left no gate.allow record"
     finally:
         stop_persona( row[ "persona_id" ] )
 
@@ -224,7 +224,7 @@ def test_p4_the_watch_prints_an_allowed_call_and_a_refused_one_in_order_with_the
         - the persona's own clean clone as its working folder, where `git reset --hard` is harmless even if the gate let it through
 
     Ensures:
-        - the watch prints the envelope, the allowed call, the refused call, a `gate.deny` row and the text, in that order
+        - the watch prints the envelope, the allowed call, its result, a `gate.deny` row and the text, in that order
         - the log holds a `gate.deny` with `rule` equal to `history` and `mode` equal to `ask`
 
     Raises:
@@ -240,7 +240,7 @@ def test_p4_the_watch_prints_an_allowed_call_and_a_refused_one_in_order_with_the
         out = io.StringIO()
         watch( Path( row[ "log_dir" ] ), view="everything", follow=False, out=out )
         rows   = out.getvalue().splitlines()
-        marks  = [ next( ( index for index, line in enumerate( rows ) if needle in line ), -1 ) for needle in ( " you: ", "▸", "gate.deny", "said:" ) ]
+        marks  = [ next( ( index for index, line in enumerate( rows ) if needle in line ), -1 ) for needle in ( " you: ", "▸", "◂", "gate.deny", "said:" ) ]
         assert -1 not in marks and marks == sorted( marks ), ( marks, rows )
         assert sum( "▸" in line for line in rows ) >= 2, rows
     finally:
