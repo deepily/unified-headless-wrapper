@@ -52,7 +52,15 @@ ENGINE_PAYLOADS = {
 
 @pytest.fixture( autouse=True )
 def no_snap( monkeypatch ):
-    """No engine binary resolves to a snap install."""
+    """
+    No engine binary resolves to a snap install.
+
+    Ensures:
+        - no engine binary resolves to a snap install for the test
+
+    Raises:
+        - nothing
+    """
     monkeypatch.setattr( shutil, "which", lambda name: f"/usr/local/bin/{name}" )
 
 
@@ -108,13 +116,24 @@ def render_command( tmp_path, **context_changes ):
 
     Ensures:
         - returns the command `build_launch` writes into `hooks.json` for the test manifest, with the context changes applied
+
+    Raises:
+        - nothing
     """
     row = make_row( tmp_path )
     return read_hook_command( build_launch( make_manifest(), row, make_context( tmp_path, **context_changes ) ), row )
 
 
 class StandInGate:
-    """A stand-in kernel that answers `POST /gate` on a Unix socket and keeps what it was sent."""
+    """
+    A stand-in kernel that answers `POST /gate` on a Unix socket and keeps what it was sent.
+
+    Ensures:
+        - answers `POST /gate` on a Unix socket and keeps each request it is sent
+
+    Raises:
+        - nothing
+    """
 
     def __init__( self, answer ):
         """
@@ -125,7 +144,10 @@ class StandInGate:
 
         Ensures:
             - `self.delay` seconds pass between a request's arrival and its answer (default 0)
-        - `self.path` is the socket's path; `self.requests` fills with ( request line, headers, body ) for each request
+            - `self.path` is the socket's path; `self.requests` fills with ( request line, headers, body ) for each request
+
+        Raises:
+            - nothing
         """
         self.directory = tempfile.mkdtemp( prefix="uhw-gate-" )
         self.path      = os.path.join( self.directory, "k.sock" )
@@ -144,6 +166,9 @@ class StandInGate:
 
         Ensures:
             - each request is read to the end of its body, recorded, and answered with `self.answer`
+
+        Raises:
+            - nothing
         """
         while True:
             try: connection, _ = self.server.accept()
@@ -165,7 +190,15 @@ class StandInGate:
                 connection.sendall( b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + str( len( text ) ).encode() + b"\r\nConnection: close\r\n\r\n" + text )
 
     def close( self ):
-        """Close the socket and remove its folder."""
+        """
+        Close the socket and remove its folder.
+
+        Ensures:
+            - the socket is closed and its folder removed
+
+        Raises:
+            - nothing
+        """
         self.server.close()
         shutil.rmtree( self.directory, ignore_errors=True )
 
@@ -288,6 +321,9 @@ def make_environment( tmp_path, **context_changes ):
 
     Ensures:
         - returns what `build_spawn_environment` gives for a context made with the changes
+
+    Raises:
+        - nothing
     """
     return build_spawn_environment( make_manifest(), make_row( tmp_path ), make_context( tmp_path, **context_changes ) )
 
