@@ -22,7 +22,10 @@ from pydantic import BaseModel, ConfigDict
 
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_operator, validate_patch )
+from uhw_kernel.builtin_tools import build_gate_shapes
+from uhw_kernel.engines.jetski_family import map_tool_call
 from uhw_kernel.events import InboundMessage
+from uhw_kernel.gate import build_record, build_reply, decide, is_subagent_call, mint_call_id
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
@@ -71,6 +74,14 @@ class JobRunBody( BaseModel ):
     dry_run : bool = False
 
 
+class GateBody( BaseModel ):
+    """`POST /gate`: the persona, the engine and the hook's payload as the engine gave it."""
+    model_config = ConfigDict( extra="forbid" )
+    persona_id : str
+    engine     : str
+    payload    : dict
+
+
 class RespinBody( BaseModel ):
     """`POST /personas/{id}/respin` (fleet spec, Section 3)."""
     model_config = ConfigDict( extra="forbid" )
@@ -100,6 +111,9 @@ class KernelServices:
     - Fields interrupt_hold_seconds and idempotency_minutes set the hold duration and idempotency window.
     - Field jobs holds the kernel's `job_table.JobTable`, or None where no table is connected (the job routes then refuse).
     - Field clock provides a time() method.
+    - Field every_safeguard_required is true on a host class that requires every safeguard.
+    - Field gate_rules holds the gate's `gate.Rule` objects, in any order; the gate reads them refusing first.
+    - Field settle_gate, when set, is an async callable `settle_gate( row, call, decision, engine_version )` the route awaits before it replies; it carries the rules' side effects.
     """
     state                  : str
     version                : str
@@ -127,6 +141,9 @@ class KernelServices:
     clock                  : object = time
     idempotency            : dict   = field( default_factory=dict )
     tasks                  : set    = field( default_factory=set )
+    every_safeguard_required : bool = False
+    gate_rules             : object = ()
+    settle_gate            : object = None
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
@@ -166,6 +183,45 @@ def describe_row_of( services, row ):
 def fail_invalid( field_name, value, message ):
     """Raises: KernelError `invalid_value` naming the field."""
     raise KernelError( "invalid_value", message, field=field_name, value=value )
+
+
+def read_tool_payload( payload ):
+    """
+    Read the fields of a hook payload that the gate uses.
+
+    Requires:
+        - payload is the dict the engine gave the hook.
+
+    Ensures:
+        - Returns a dict of `engine_tool`, `engine_arguments`, `engine_call_id`, `step`, `conversation_id`, `root_conversation_id` and `parent_conversation_id`.
+        - A missing or malformed `toolCall` gives an empty engine tool and empty arguments, which the gate then refuses as an unknown tool.
+        - An identifier that is not present is None.
+    """
+    tool_call = payload.get( "toolCall" )
+    tool_call = tool_call if isinstance( tool_call, dict ) else {}
+    name, arguments = tool_call.get( "name" ), tool_call.get( "args" )
+    return { "engine_tool": name if isinstance( name, str ) else "", "engine_arguments": arguments if isinstance( arguments, dict ) else {},
+             "engine_call_id": tool_call.get( "id" ), "step": payload.get( "stepIdx" ), "conversation_id": payload.get( "conversationId" ),
+             "root_conversation_id": payload.get( "rootConversationId" ), "parent_conversation_id": payload.get( "parentConversationId" ) }
+
+
+def build_gate_call( engine, read, workspace ):
+    """
+    Build the call a rule reads from the engine's tool call.
+
+    Requires:
+        - read is what `read_tool_payload` returned.
+
+    Ensures:
+        - Returns a dict of `engine`, `tool` (the neutral name), `engine_tool`, `from_subagent` and `shapes`.
+        - `shapes` is what `build_gate_shapes` gives, and empty for a tool or an action the gate does not know.
+        - `arguments` holds the neutral arguments and `engine_arguments` the engine's own, for the rules that need them.
+    """
+    mapped         = map_tool_call( read[ "engine_tool" ], read[ "engine_arguments" ], workspace )
+    verdict, shapes = build_gate_shapes( engine, read[ "engine_tool" ], read[ "engine_arguments" ] )
+    return { "engine": engine, "tool": mapped[ "tool" ], "engine_tool": read[ "engine_tool" ], "arguments": mapped[ "arguments" ], "engine_arguments": read[ "engine_arguments" ],
+             "from_subagent": is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ),
+             "shapes": shapes if verdict == "shapes" else [] }
 
 
 async def write_call_record( services, persona_id, kind, fields, durable ):
@@ -712,6 +768,38 @@ def build_application( services ):
             deadline = services.clock.time() + wait
             while services.clock.time() < deadline and row.state in ( "busy", "interrupting" ): await asyncio.sleep( 0.02 )
         return reply
+
+    @application.post( "/gate" )
+    async def judge_tool_call( body: GateBody, request: Request ):
+        """
+        Judge one tool call a persona's hook asks about, and answer at once.
+
+        The route is exempt from the contract check, and answers while the kernel is stopping. It never waits on a person. It writes one record of the call; a refusal's record is synced before the reply.
+
+        Requires:
+            - `request.state.caller` was set by the shared checks.
+
+        Ensures:
+            - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
+            - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.
+            - Awaits `services.settle_gate` after the decision and before the reply, when it is set.
+
+        Raises:
+            - KernelError `persona_not_found` when no row names the persona.
+        """
+        caller = request.state.caller
+        row    = find_row( services, body.persona_id )
+        read   = read_tool_payload( body.payload )
+        call   = build_gate_call( body.engine, read, row.workspace )
+        decision = decide( services.gate_rules, call, row )
+        if services.settle_gate is not None:
+            session = services.sessions.get( row.persona_id )
+            await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
+        kind, fields, durable = build_record( decision, mint_call_id(), row.role, call[ "tool" ], call[ "engine_tool" ], call[ "arguments" ], caller.identity,
+                                              step=read[ "step" ], conversation_id=read[ "conversation_id" ], engine_call_id=read[ "engine_call_id" ],
+                                              root_conversation_id=read[ "root_conversation_id" ], parent_conversation_id=read[ "parent_conversation_id" ] )
+        await write_call_record( services, row.persona_id, kind, fields, durable )
+        return build_reply( decision )
 
     @application.get( "/jobs" )
     async def list_jobs( request: Request ):

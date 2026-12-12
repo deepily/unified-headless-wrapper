@@ -178,6 +178,17 @@ def build_reply( decision ):
     return reply
 
 
+def is_subagent_call( conversation_id, root_conversation_id, parent_conversation_id ):
+    """
+    Say whether a call is a subagent's.
+
+    Ensures:
+        - Returns True when the call carries a parent conversation (Jetski) or its conversation differs from its root (AGY).
+        - Returns False in every other case, including when only one of conversation and root is known.
+    """
+    return parent_conversation_id is not None or ( root_conversation_id is not None and conversation_id is not None and root_conversation_id != conversation_id )
+
+
 def build_record( decision, call_id, role, tool, engine_tool, arguments, caller_identity, step=None, conversation_id=None, engine_call_id=None,
                   root_conversation_id=None, parent_conversation_id=None ):
     """
@@ -202,6 +213,6 @@ def build_record( decision, call_id, role, tool, engine_tool, arguments, caller_
     for name, value in ( ( "reason", decision.reason ), ( "ticket", decision.ticket ), ( "step", step ), ( "conversation_id", conversation_id ),
                          ( "engine_call_id", engine_call_id ), ( "root_conversation_id", root_conversation_id ), ( "parent_conversation_id", parent_conversation_id ) ):
         if value is not None: fields[ name ] = value
-    fields[ "from_subagent" ]   = parent_conversation_id is not None or ( root_conversation_id is not None and conversation_id is not None and root_conversation_id != conversation_id )
+    fields[ "from_subagent" ]   = is_subagent_call( conversation_id, root_conversation_id, parent_conversation_id )
     fields[ "caller_identity" ] = caller_identity
     return decision.kind, fields, decision.kind in DURABLE_KINDS
