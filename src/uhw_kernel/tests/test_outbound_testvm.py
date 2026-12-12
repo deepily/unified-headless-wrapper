@@ -329,7 +329,7 @@ def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the
             assert_frames_and_watch( kernel, row, ( ( spill, SPILL_PROMPT ), ) )
         finally:
             stop_persona( persona_id )
-    if document is None: pytest.xfail( "owed to phase 5 under decision 16 (not a skip): the document turn was void twice; " + "; ".join( runs ) )
+    if document is None: pytest.fail( "the document turn was void twice; " + "; ".join( runs ) )
 
 
 @run_with_one_rerun
@@ -426,7 +426,7 @@ def test_voice_2_a_document_turn_writes_a_transient_document_with_the_ruled_name
         with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
             turn = run_document_turn( row, DOCUMENT_PROMPT, runs )
             print( "Voice-2 document turn: " + "; ".join( runs ) )
-            if turn is None: pytest.xfail( "owed to phase 5 under decision 16 (not a skip): the document turn was void twice; " + "; ".join( runs ) )
+            if turn is None: pytest.fail( "the document turn was void twice; " + "; ".join( runs ) )
             posted, result = find_data( turn, "voice.posted" ), find_data( turn, "voice.result" )
             assert_posted_as_lupin_gave_it( posted )
             assert result[ "document_mode" ] == "transient" and result[ "abstract_spilled" ] is False, result
