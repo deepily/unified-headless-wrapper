@@ -156,13 +156,13 @@ def test_the_callers_identity_is_written_unchanged( identity ):
     assert gate.build_record( ALLOW, "g-0a1b2c3d4e5f", "r", "shell", "run_command", {}, identity )[ 1 ][ "caller_identity" ] == identity
 
 
-@pytest.mark.parametrize( "identity", [ None, "" ] )
+@pytest.mark.parametrize( "identity", [ None, "", "trusted", "Witnessed" ] )
 def test_a_record_with_no_caller_identity_is_refused( identity ):
     """
-    Verify the field is never left out.
+    Verify the field is never left out and no other word is written.
 
     Ensures:
-        - ValueError for None and for an empty word.
+        - ValueError for None, an empty word and a word outside `caller_word.IDENTITIES`.
 
     Raises:
         - AssertionError when no error is raised.

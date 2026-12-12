@@ -301,3 +301,20 @@ def test_the_refusal_text_is_prefixed_for_enforce_and_bare_for_ask_and_the_contr
     assert gate.build_refusal_text( LIVENESS, "r" ) == "liveness: r"
     assert gate.build_refusal_text( HISTORY, "r" ) == "r"
     assert gate.build_refusal_text( CONTRACT, "r" ) == "r"
+
+
+def test_the_written_order_is_kept_inside_one_mode():
+    """
+    Verify rules of one mode are read in the order they were written, not by name.
+
+    Ensures:
+        - Two enforce rules written `no_subagents` then `liveness` come out in that order.
+        - When both match, the first written decides.
+
+    Raises:
+        - AssertionError when the order is sorted or the later rule decides.
+    """
+    first, second = Rule( "no_subagents", ENFORCE, lambda call, row: "a" ), Rule( "liveness", ENFORCE, lambda call, row: "b" )
+    assert [ rule.name for rule in gate.order_rules( [ first, second ] ) ] == [ "no_subagents", "liveness" ]
+    assert gate.decide( [ first, second ], build_call(), ROW ).rule == "no_subagents"
+    assert gate.decide( [ second, first ], build_call(), ROW ).rule == "liveness"

@@ -331,3 +331,19 @@ def test_a_body_with_kept_lines_and_an_unknown_field_is_422( tmp_path ):
     harness  = build_harness( tmp_path )
     response = run( post_gate( harness, { **BODY, "unreachable": [ LINE ], "surprise": 1 } ) )
     assert ( response.status_code, response.json()[ "error" ][ "code" ], harness.persona_records ) == ( 422, "unknown_field", [] )
+
+
+@pytest.mark.parametrize( "at, expected", [ ( "", None ), ( "   ", None ), ( 5, None ), ( [ "t" ], None ), ( None, None ), ( "2026-12-10T16:05:11-05:00", "2026-12-10T16:05:11-05:00" ) ] )
+def test_decided_at_is_a_string_or_null_whatever_the_line_carries( tmp_path, at, expected ):
+    """
+    Verify the kept time is a non-blank string or null on the written record.
+
+    Ensures:
+        - A blank, numeric, list or missing `at` gives `decided_at: null`; a real time is written as given.
+
+    Raises:
+        - AssertionError when `decided_at` is written raw.
+    """
+    harness = build_harness( tmp_path )
+    run( post_with_lines( harness, [ { "decision": "deny", "waited_ms": 3, "at": at } ] ) )
+    assert harness.persona_records[ 0 ][ 2 ][ "decided_at" ] == expected
