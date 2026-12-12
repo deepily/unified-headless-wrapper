@@ -22,10 +22,9 @@ from pydantic import BaseModel, ConfigDict
 
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_gate_caller, require_operator, validate_patch )
-from uhw_kernel.builtin_tools import build_gate_shapes
-from uhw_kernel.engines.jetski_family import map_tool_call
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.gate import build_record, build_reply, build_unreachable_record, decide, is_subagent_call, mint_call_id
+from uhw_kernel.gate_rules import build_gate_call
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
@@ -197,6 +196,9 @@ def read_tool_payload( payload ):
         - Returns a dict of `engine_tool`, `engine_arguments`, `engine_call_id`, `step`, `conversation_id`, `root_conversation_id` and `parent_conversation_id`.
         - A missing or malformed `toolCall` gives an empty engine tool and empty arguments, which the gate then refuses as an unknown tool.
         - An identifier that is not present is None.
+
+    Raises:
+        - nothing
     """
     tool_call = payload.get( "toolCall" )
     tool_call = tool_call if isinstance( tool_call, dict ) else {}
@@ -204,25 +206,6 @@ def read_tool_payload( payload ):
     return { "engine_tool": name if isinstance( name, str ) else "", "engine_arguments": arguments if isinstance( arguments, dict ) else {},
              "engine_call_id": tool_call.get( "id" ), "step": payload.get( "stepIdx" ), "conversation_id": payload.get( "conversationId" ),
              "root_conversation_id": payload.get( "rootConversationId" ), "parent_conversation_id": payload.get( "parentConversationId" ) }
-
-
-def build_gate_call( engine, read, workspace ):
-    """
-    Build the call a rule reads from the engine's tool call.
-
-    Requires:
-        - read is what `read_tool_payload` returned.
-
-    Ensures:
-        - Returns a dict of `engine`, `tool` (the neutral name), `engine_tool`, `from_subagent` and `shapes`.
-        - `shapes` is what `build_gate_shapes` gives, and empty for a tool or an action the gate does not know.
-        - `arguments` holds the neutral arguments and `engine_arguments` the engine's own, for the rules that need them.
-    """
-    mapped         = map_tool_call( read[ "engine_tool" ], read[ "engine_arguments" ], workspace )
-    verdict, shapes = build_gate_shapes( engine, read[ "engine_tool" ], read[ "engine_arguments" ] )
-    return { "engine": engine, "tool": mapped[ "tool" ], "engine_tool": read[ "engine_tool" ], "arguments": mapped[ "arguments" ], "engine_arguments": read[ "engine_arguments" ],
-             "from_subagent": is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ),
-             "shapes": shapes if verdict == "shapes" else [] }
 
 
 async def write_call_record( services, persona_id, kind, fields, durable ):
@@ -798,12 +781,13 @@ def build_application( services ):
             fields = build_unreachable_record( kept_line )
             if fields is not None: services.write_persona_record( row.persona_id, "gate.unreachable", fields )
         read   = read_tool_payload( body.payload )
-        call   = build_gate_call( body.engine, read, row.workspace )
+        call   = build_gate_call( body.engine, read[ "engine_tool" ], read[ "engine_arguments" ], row.workspace,
+                                  is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ) )
         decision = decide( services.gate_rules, call, row )
         if services.settle_gate is not None:
             session = services.sessions.get( row.persona_id )
             await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
-        kind, fields, durable = build_record( decision, mint_call_id(), row.role, call[ "tool" ], call[ "engine_tool" ], call[ "arguments" ], caller.identity,
+        kind, fields, durable = build_record( decision, mint_call_id(), row.role, call.tool, call.engine_tool, call.arguments, caller.identity,
                                               step=read[ "step" ], conversation_id=read[ "conversation_id" ], engine_call_id=read[ "engine_call_id" ],
                                               root_conversation_id=read[ "root_conversation_id" ], parent_conversation_id=read[ "parent_conversation_id" ] )
         await write_call_record( services, row.persona_id, kind, fields, durable )

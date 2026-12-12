@@ -19,7 +19,18 @@ BODY       = { "persona_id": PERSONA_ID, "engine": "agy", "payload": PAYLOAD }
 
 
 def build_harness( tmp_path, state="ready", rules=(), settle=None, session=None ):
-    """Build a harness with one persona row, the gate's rules and an optional settle function."""
+    """
+    Build a harness with one persona row, the gate's rules and an optional settle function.
+
+    Requires:
+        - tmp_path is a writable folder; rules is a sequence of `Rule` objects.
+
+    Ensures:
+        - Returns a `Harness` holding the row `aaaaaaaa`, with `gate_rules`, `settle_gate` and the session set as given.
+
+    Raises:
+        - nothing
+    """
     harness = Harness( tmp_path, state=state )
     harness.add_row( PERSONA_ID, role="implementer", engine_version="1.5.1" )
     harness.services.gate_rules  = list( rules )
@@ -29,7 +40,18 @@ def build_harness( tmp_path, state="ready", rules=(), settle=None, session=None 
 
 
 async def post_gate( harness, body=BODY, headers=None, content=None ):
-    """Post to the gate as the persona and return the response."""
+    """
+    Post to the gate as the persona and return the response.
+
+    Requires:
+        - content, when given, is the raw request body, sent as JSON text.
+
+    Ensures:
+        - Returns the response to `POST /gate` with the headers given, or the persona's own.
+
+    Raises:
+        - nothing
+    """
     async with harness.client( headers or HEADERS ) as client:
         return await ( client.post( "/gate", content=content, headers={ "Content-Type": "application/json" } ) if content is not None else client.post( "/gate", json=body ) )
 
@@ -77,7 +99,7 @@ def test_the_rules_read_the_call_as_the_route_builds_it( tmp_path ):
     Verify the call and the row a rule is given.
 
     Ensures:
-        - The call holds `engine`, `tool`, `engine_tool`, `from_subagent` and `shapes`, and the row is the persona's registry row.
+        - The call is a `GateCall` with `engine`, `tool`, `engine_tool`, `from_subagent` and `shapes`, and the row is the persona's registry row.
         - A call whose conversation differs from its root has `from_subagent` true, and the record says so.
 
     Raises:
@@ -87,8 +109,8 @@ def test_the_rules_read_the_call_as_the_route_builds_it( tmp_path ):
     harness  = build_harness( tmp_path, rules=[ Rule( "watch", ENFORCE, lambda call, row: ( seen.append( ( call, row ) ), None )[ 1 ] ) ] )
     run( post_gate( harness, { **BODY, "payload": { **PAYLOAD, "conversationId": "c-2" } } ) )
     [ ( call, row ) ] = seen
-    assert ( call[ "engine" ], call[ "engine_tool" ], call[ "from_subagent" ] ) == ( "agy", "run_command", True )
-    assert call[ "tool" ] == "shell" and isinstance( call[ "shapes" ], list ) and call[ "shapes" ][ 0 ][ "shape" ] == "builtin"
+    assert ( call.engine, call.engine_tool, call.from_subagent ) == ( "agy", "run_command", True )
+    assert call.tool == "shell" and call.shapes[ 0 ][ "shape" ] == "shell" and call.shapes[ 0 ][ "arguments" ][ "cwd" ] == "/w"       # the row's workspace fills a missing folder
     assert row.persona_id == PERSONA_ID and row.role == "implementer"
     assert harness.persona_records[ 0 ][ 2 ][ "from_subagent" ] is True
 
@@ -107,7 +129,7 @@ def test_an_unknown_tool_gives_the_rules_no_shapes( tmp_path ):
     harness = build_harness( tmp_path, rules=[ Rule( "watch", ENFORCE, lambda call, row: ( seen.append( call ), None )[ 1 ] ) ] )
     for payload in ( { "toolCall": { "id": "x", "name": "swarm", "args": {} } }, {} ):
         assert run( post_gate( harness, { **BODY, "payload": payload } ) ).status_code == 200
-    assert [ ( call[ "tool" ], call[ "shapes" ] ) for call in seen ] == [ ( "other", [] ), ( "other", [] ) ]
+    assert [ ( call.tool, call.shapes ) for call in seen ] == [ ( "other", () ), ( "other", () ) ]
 
 
 def test_a_header_naming_a_contract_out_of_range_reaches_the_gate_and_no_other_route( tmp_path ):
@@ -123,7 +145,18 @@ def test_a_header_naming_a_contract_out_of_range_reaches_the_gate_and_no_other_r
     harness = build_harness( tmp_path )
     headers = { **HEADERS, "Lupin-Client": "shim/0.9.1 api=99" }
     async def both():
-        """Ask the gate and then `/whoami` with the one header."""
+        """
+        Ask the gate and then `/whoami` with the one header.
+
+        Requires:
+            - Runs on the test's own event loop.
+
+        Ensures:
+            - Returns the two responses, the gate's first.
+
+        Raises:
+            - nothing
+        """
         gate = await post_gate( harness, headers=headers )
         async with harness.client( headers ) as client: return gate, await client.get( "/whoami" )
     gate, whoami = run( both() )
@@ -191,8 +224,19 @@ def test_settle_gate_gets_the_row_the_call_the_decision_and_the_sessions_engine_
     """
     given = []
     async def settle( row, call, decision, engine_version ):
-        """Remember what the route gave."""
-        given.append( ( row.persona_id, call[ "engine_tool" ], decision.rule, engine_version ) )
+        """
+        Remember what the route gave.
+
+        Requires:
+            - The route awaits this with the row, the call, the decision and the engine version.
+
+        Ensures:
+            - Appends the persona, the engine tool, the deciding rule and the engine version to `given`.
+
+        Raises:
+            - nothing
+        """
+        given.append( ( row.persona_id, call.engine_tool, decision.rule, engine_version ) )
     session = SimpleNamespace( identity=SimpleNamespace( engine_version="1.5.27" ) )
     run( post_gate( build_harness( tmp_path / "a", rules=[ Rule( "liveness", ENFORCE, lambda call, row: "no" ) ], settle=settle, session=session ) ) )
     run( post_gate( build_harness( tmp_path / "b", settle=settle ) ) )
@@ -200,7 +244,18 @@ def test_settle_gate_gets_the_row_the_call_the_decision_and_the_sessions_engine_
 
 
 async def post_with_lines( harness, lines, headers=None ):
-    """Post the standard call with kept lines and return the response."""
+    """
+    Post the standard call with kept lines and return the response.
+
+    Requires:
+        - lines is the list to send as `unreachable`.
+
+    Ensures:
+        - Returns the response to `POST /gate`.
+
+    Raises:
+        - nothing
+    """
     return await post_gate( harness, { **BODY, "unreachable": lines }, headers )
 
 

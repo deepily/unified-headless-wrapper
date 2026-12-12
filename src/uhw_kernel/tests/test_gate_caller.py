@@ -14,13 +14,35 @@ NO_SCOPE = "0::/user.slice/some-other.service"
 
 
 async def ask_gate( harness, peer=None, headers=None, body=BODY ):
-    """Post to the gate with a peer, as a process the socket named, or with none."""
+    """
+    Post to the gate with a peer, as a process the socket named, or with none.
+
+    Requires:
+        - peer is a `PeerAddress` or None; headers are the request's own, with none by default.
+
+    Ensures:
+        - Returns the response to `POST /gate`.
+
+    Raises:
+        - nothing
+    """
     async with harness.client( headers if headers is not None else {}, peer=peer ) as client:
         return await client.post( "/gate", json=body )
 
 
 def build_scoped_harness( tmp_path, **options ):
-    """Build a harness for a host that makes scopes."""
+    """
+    Build a harness for a host that makes scopes.
+
+    Requires:
+        - options are those of `build_harness`.
+
+    Ensures:
+        - Returns a harness whose services say the host can make scopes.
+
+    Raises:
+        - nothing
+    """
     harness = build_harness( tmp_path, **options )
     harness.services.host_can_scope = True
     return harness

@@ -55,6 +55,9 @@ def order_rules( rules ):
     """
     Return the rules in the order they are read.
 
+    Requires:
+        - rules is a list of `Rule` objects, in the order they were written.
+
     Ensures:
         - Rules in `off` are left out.
         - The contract's refusal, then the unknown tool, then every other enforce rule, then ask, then observe.
@@ -76,9 +79,15 @@ def find_match( rules, call, row ):
     """
     Return ( rule, reason ) for the rule that decides, or ( None, None ).
 
+    Requires:
+        - rules, call and row are what `order_rules` and each rule's `match` take.
+
     Ensures:
         - The first enforce or ask match decides, in `order_rules`' order.
         - An observe match is returned only when no refusing rule matched; the first such.
+
+    Raises:
+        - ValueError from `order_rules` for a rule it cannot place.
     """
     for rule in order_rules( rules ):
         reason = rule.match( call, row )
@@ -90,9 +99,15 @@ def build_refusal_text( rule, reason ):
     """
     Build the text an engine is given for a refusal.
 
+    Requires:
+        - rule is the `Rule` that matched, and reason is the text its `match` returned.
+
     Ensures:
         - An enforce rule's text is `<rule>: <reason>`.
         - The contract's sentence and the ask texts stand unprefixed.
+
+    Raises:
+        - nothing
     """
     if rule.mode == ASK or rule.name in UNPREFIXED: return reason
     return f"{rule.name}: {reason}"
@@ -136,6 +151,9 @@ def generate_random_hex( count ):
 
     Ensures:
         - Returns exactly `count` lowercase hexadecimal digits from `secrets`.
+
+    Raises:
+        - nothing
     """
     return secrets.token_hex( ( count + 1 ) // 2 )[ :count ]
 
@@ -146,6 +164,9 @@ def mint_call_id( random_hex=generate_random_hex ):
 
     Requires:
         - random_hex( count ) returns that many random lowercase hexadecimal digits.
+
+    Ensures:
+        - Returns `g-` and twelve lowercase hexadecimal digits.
 
     Raises:
         - ValueError when what it returns is not that many lowercase hexadecimal digits.
@@ -159,8 +180,14 @@ def digest_arguments( arguments ):
     """
     Give the SHA-256 over the arguments in the kernel's canonical JSON.
 
+    Requires:
+        - arguments is a JSON value, in practice the neutral arguments dict.
+
     Ensures:
         - Returns `settings_digest.compute_canonical_digest( arguments )`, the kernel's one canonical form.
+
+    Raises:
+        - TypeError when the arguments hold something JSON cannot write.
     """
     return compute_canonical_digest( arguments )
 
@@ -169,9 +196,15 @@ def build_reply( decision ):
     """
     Build the body `POST /gate` answers.
 
+    Requires:
+        - decision is a `Decision`.
+
     Ensures:
         - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
         - The reason is None for an allow, so the engine is told nothing of an observe match.
+
+    Raises:
+        - nothing
     """
     reply = { "allow": decision.allowed, "reason": None if decision.allowed else decision.reason, "rule": decision.rule, "mode": decision.mode }
     if decision.ticket: reply[ "ticket" ] = decision.ticket
@@ -182,11 +215,17 @@ def build_unreachable_record( kept_line ):
     """
     Build the fields of one `gate.unreachable` from a line the shim kept and handed over.
 
+    Requires:
+        - kept_line is one item of the request's `unreachable` list, of any type.
+
     Ensures:
         - Returns `decision` and `waited_ms` as the shim kept them, and `decided_at`, the time the shim's policy decided, as the line carries it.
         - `decided_at` is None when the line carries no time or a blank one; the field is always present.
         - Returns None for a line the gate cannot read: not an object, a missing field, a `decision` that is neither allow nor deny, or a `waited_ms` that is not an integer.
         - The record's own time is the time the gate writes it, as for every record.
+
+    Raises:
+        - nothing
     """
     if not isinstance( kept_line, dict ): return None
     decision, waited_ms, at = kept_line.get( "decision" ), kept_line.get( "waited_ms" ), kept_line.get( "at" )
@@ -198,9 +237,15 @@ def is_subagent_call( conversation_id, root_conversation_id, parent_conversation
     """
     Say whether a call is a subagent's.
 
+    Requires:
+        - Each identifier is the engine's text, or None when the payload carried none.
+
     Ensures:
         - Returns True when the call carries a parent conversation (Jetski) or its conversation differs from its root (AGY).
         - Returns False in every other case, including when only one of conversation and root is known.
+
+    Raises:
+        - nothing
     """
     return parent_conversation_id is not None or ( root_conversation_id is not None and conversation_id is not None and root_conversation_id != conversation_id )
 
