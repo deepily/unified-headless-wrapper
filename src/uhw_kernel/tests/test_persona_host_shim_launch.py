@@ -20,12 +20,21 @@ from uhw_kernel.tests.test_persona_host import ENGINE, FIXTURE, Kit, run
 RETRY_KEY    = "kernel gate retry seconds"
 DECISION_KEY = "kernel gate unreachable decision"
 CLASS_KEY    = "kernel host class"
+VERSION_WORD = "9.8.7-test"
+CONTRACT     = 7                       # differs from `API_MINIMUM`, which is 1, so a mix-up of the two shows
 
 
 @pytest.fixture( autouse=True )
 def no_snap( monkeypatch ):
     """No engine binary resolves to a snap install."""
     monkeypatch.setattr( shutil, "which", lambda name: f"/usr/local/bin/{name}" )
+
+
+@pytest.fixture( autouse=True )
+def distinct_contract( monkeypatch ):
+    """Make `API_VERSION` 7 wherever a kernel module holds it, while `API_MINIMUM` stays 1."""
+    for name, module in list( sys.modules.items() ):
+        if name.startswith( "uhw_kernel" ) and getattr( module, "API_VERSION", None ) == 1: monkeypatch.setattr( module, "API_VERSION", CONTRACT )
 
 
 def install_real_launch( kit, captured ):
@@ -55,13 +64,15 @@ def install_real_launch( kit, captured ):
 
 def set_settings( kit, retry=30, decision="deny", host_class="test" ):
     """
-    Put the three settings the launch reads where the host reads them.
+    Put the three settings in the checked values and give the host a distinctive version word.
 
     Ensures:
-        - `state.values` and `state.pairs` hold the retry seconds, the decision and the host's class
+        - `state.values` holds the retry seconds as a whole number, the decision and the host's class, as `read_kernel_settings` hands them
+        - `state.pairs` is left as the kit made it, empty, so a read of the raw text fails
+        - the host's kernel version word is `VERSION_WORD`, which no literal in the code can match
     """
     kit.host.state.values.update( { RETRY_KEY: retry, DECISION_KEY: decision, CLASS_KEY: host_class } )
-    kit.host.state.pairs.update( { RETRY_KEY: str( retry ), DECISION_KEY: decision, CLASS_KEY: host_class } )       # the text pairs, as the kernel also holds them
+    kit.host.kernel_version = VERSION_WORD
 
 
 async def read_environment( kit, client ):
@@ -98,8 +109,8 @@ def test_l8_the_context_the_host_builds_follows_the_two_settings( tmp_path, retr
         environment = captured[ 0 ].environment
         assert environment.get( "LUPIN_GATE_RETRY_SECONDS" ) == str( retry )
         assert environment.get( "LUPIN_GATE_UNREACHABLE" ) == decision
-        assert environment.get( "LUPIN_CLIENT_BUILD" ) == "0.0.1"
-        assert environment.get( "LUPIN_CLIENT_API" ) == str( control_api.API_VERSION )
+        assert environment.get( "LUPIN_CLIENT_BUILD" ) == VERSION_WORD
+        assert environment.get( "LUPIN_CLIENT_API" ) == str( CONTRACT ) and control_api.API_VERSION == CONTRACT != control_api.API_MINIMUM
         assert environment.get( "LUPIN_APP_TIMEZONE" ) == "America/New_York"
         await kit.stop_all()
     run( go() )
