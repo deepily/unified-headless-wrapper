@@ -1,5 +1,20 @@
 # Capture runbook
 
+## The stop after phase 5 and the gate's command rules (rows 344 and 343, 2026-12-12). Nothing owed to run by Rick; one note, sent by planning
+
+Planning's runs of command lines through the gate's own decision function, zero tokens, on a clean copy of `1e0f82e` (scratch, untracked; run from the copy's `src/` with the builder's clone's interpreter):
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python .scratch/row343/probe343b.py
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python .scratch/row343/probe343c.py
+```
+
+The note of the rulings, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-12, for the builder: Rick has ruled on the stop after phase 5 and on the gate's command rules, nine decisions, recorded at <commit>. The stop is NOT yet passed; one change is built first. On the stop (row 344): one, your crew's ten records are accepted as the as-built review, and your loader now says a set of records that together cover every requirement and every commit is the record, your entry listing them; two, add to your entry of 13:30, under Readings for the stage batch, every reading your two reviewers marked for the batch in review-L-whole-bcb4480.md, review-M-P-bcb4480.md, review-bug-3bbf9ca7 and the history tests' record, and planning screens them; three, the three open items of review-M-P-bcb4480.md become task rows of yours, built before the next stop, the missing test of docker restart as a kernel stop (N7-m1) first, then one payload builder in the fakes (O3.c) and the host guard's blind spot for a removed row or scope (P6-m3). On the command rules (row 343): planning found at 1e0f82e that a command handed to a shell passes every rule that reads a command line: bash -c "docker rm -f lupin-postgres", bash -c "psql lupin", bash -c "cat ~/.ssh/id_rsa", bash -c "agy login", eval and backticks likewise, all allowed; and your quotes example, git commit -m "a; git reset --hard", is allowed, not asked, while the same with a word after it is refused. Ruled: one, your fix d99b541 is confirmed; two, text handed to a shell is judged as a command line of its own to any depth, the word after -c of bash, sh, dash, zsh, the arguments of eval, backticks and $( ), by one function that gives every rule its parts, serving history, kill, liveness, database, the credential rules and engine_login; three, text that is only quoted is not judged, a line being divided only at separators outside quotes; four, the spec now says the rules guard against a mistake and are not a wall, and lists the forms not judged. The full text, the reference module command_parts.py and its 18 tests are the amendment of 2026-12-12 at the end of src/rnd/v0.0.1/specs/2026.11.05-t26-tool-approvals-spec.md; the details it sets while recording are named there and are owed Rick's click, build on them as written. Build it with a tester who did not write it and an as-built record, add the Tools-4 cases the amendment names, offer the commit, and the stop is then Rick's word. Rick also notes that the gate may later be judged by a specialised model in place of string routines, so add no forms beyond the amendment's. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## The stage batch: small details confirmed in one batch for each stage (2026-12-12). Nothing owed to run by Rick; one note, sent by planning
 
 The note of the rulings and of the loader's two changed passages, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):

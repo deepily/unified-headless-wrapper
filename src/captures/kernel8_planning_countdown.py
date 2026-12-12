@@ -190,7 +190,11 @@ STAGES = [
         ( 323, 'Rick, in a session', "read the narrative and confirm or change the eleven values the recording set without a click (the setting's name for an unreachable kernel first); the plan for the tool gate is then submitted" ),
         ( 324, 'a session', "write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs" ),
         ( 320, 'Rick or the development server', "the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy" ),
-        ( 334, 'a session, then Rick', "answer the builder's seven questions from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step" ),
+        ( 344, 'a session, then Rick', "Rick's word on the stop after phase 5: planning reads the as-built records beside the plan first; **the builder is stopped**" ),
+        ( 346, 'the builder, then a session, then Rick', "the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**" ),
+        ( 347, 'Rick, in a session', "confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time" ),
+        ( 343, 'a session, then Rick', "confirm or change how the tool gate's history rule reads a line of several parts: each part judged (the fix of bug 22988a50), and a `;` inside quotes also splits; protected, one at a time" ),
+        ( 334, 'a session, then Rick', "answer the builder's twelve items owed to planning from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step" ),
     ] ),
     ( "Before Kernel-7", [
         ( 316, 'the builder, then Rick', "the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**" ),
