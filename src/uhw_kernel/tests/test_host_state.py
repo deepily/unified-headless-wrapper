@@ -314,3 +314,42 @@ def test_the_host_guard_fails_a_row_left_dismissing_in_the_account_registry_and_
     write_registry( registry, ( "aaaa0001", "idle" ), ( "bbbb0002", "dismissing" ) )
     with pytest.raises( AssertionError, match="row \\+ bbbb0002" ):
         guard.check()
+
+
+def test_the_host_guard_fails_a_registry_row_the_test_removed( tmp_path ):
+    """
+    Verify a guard reports a row that was open at the start and is gone or closed.
+
+    Ensures:
+        - a row dropped from the registry fails `check` with `row - <id>`; so does a row left `closed`
+
+    Raises:
+        - AssertionError when either removal passes
+    """
+    checkout, registry = make_checkout( tmp_path ), tmp_path / "registry.json"
+    write_registry( registry, ( "aaaa0001", "idle" ), ( "bbbb0002", "idle" ) )
+    guard = HostGuard( checkout, run=lambda argv: ( 0, "" ), registry=registry )
+    write_registry( registry, ( "aaaa0001", "idle" ), ( "bbbb0002", "closed" ) )
+    with pytest.raises( AssertionError, match="row - bbbb0002" ):
+        guard.check()
+    write_registry( registry, ( "aaaa0001", "idle" ) )
+    with pytest.raises( AssertionError, match="row - bbbb0002" ):
+        guard.check()
+
+
+def test_the_host_guard_fails_a_scope_the_test_removed( tmp_path ):
+    """
+    Verify a guard reports a persona scope that existed at the start and is gone.
+
+    Ensures:
+        - the scope's name follows `scope -` in the failure
+
+    Raises:
+        - AssertionError when the removal passes
+    """
+    scopes = [ SCOPES[ 1 ] ]
+    guard  = HostGuard( make_checkout( tmp_path ), run=lambda argv: ( 0, scopes[ 0 ] ) )
+    guard.check()
+    scopes[ 0 ] = "session-1.scope loaded active running Session 1\n"
+    with pytest.raises( AssertionError, match="scope - lupin-persona-aaaa0001.scope" ):
+        guard.check()
