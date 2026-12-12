@@ -32,6 +32,9 @@ def find_scope_command( can_scope ):
 
     Ensures:
         - returns a function that finds `systemd-run` exactly when can_scope is true
+
+    Raises:
+        - nothing
     """
     return lambda name: "/usr/bin/systemd-run" if can_scope and name == "systemd-run" else None
 
@@ -165,6 +168,9 @@ def run_status( monkeypatch, can_scope, *arguments ):
 
     Ensures:
         - returns ( exit code, standard output text )
+
+    Raises:
+        - nothing
     """
     page = { "kernel": { "state": "ready" }, "host": { "class": "test", "can_scope": can_scope }, "sockets": 0 }
     monkeypatch.setattr( cli, "call_kernel", lambda method, path, *rest, **named: ( 200, page ) )
