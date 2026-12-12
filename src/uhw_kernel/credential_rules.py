@@ -133,14 +133,15 @@ def is_environment_print( call ):
 
     Ensures:
         - Only a `shell` shape can match; every other shape returns False.
-        - Each judged part is read word by word, so a word of quoted text that holds spaces is not a dump.
+        - Each judged part is read word by word, each word split at `<` and `>`, so `env>out.txt` is a dump and quoted text that holds spaces is not.
 
     Raises:
         - nothing
     """
     if call.get( "shape" ) != "shell": return False
     for part in list_judged_parts( ( call.get( "arguments" ) or {} ).get( "command" ) or "" ):
-        if any( word in PRINT_COMMANDS or SECRET_VARIABLE.search( word ) is not None for word in split_words( part ) ): return True
+        words = [ piece for word in split_words( part ) for piece in re.split( r"[<>]", word ) if piece ]
+        if any( word in PRINT_COMMANDS or SECRET_VARIABLE.search( word ) is not None for word in words ): return True
     return False
 
 
