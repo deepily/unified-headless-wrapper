@@ -21,6 +21,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from uhw_kernel.registry import Registry
+from uhw_kernel.scope_ending import SCOPE_PREFIX
+
 from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, replace_setting
 
 CLONE_FLAGS          = ( "--local", "--shared" )
@@ -174,3 +179,195 @@ def require_checkout_unchanged( checkout=LUPIN_CHECKOUT ):
     yield
     change = describe_state_change( before, read_checkout_state( checkout ) )
     assert not change, f"the run changed {checkout}:\n{change}"
+
+
+# ---- the host as a test found it: rows, scopes and stray files, beside the checkout's state
+
+UNREACHABLE_SETTING = "kernel gate unreachable decision"
+SETTING_ROW         = "320"
+SCOPE_SUFFIX        = ".scope"
+
+
+def read_scope_names( run=None ):
+    """
+    List the persona scopes the user's service manager holds, loaded or not.
+
+    Requires:
+        - run( argv ) returns ( exit code, standard output ) and may be None, which runs the real command
+
+    Ensures:
+        - returns the sorted unit names that start with the persona scope prefix and end in `.scope`
+        - returns an empty list when the command cannot run: a host with no service manager holds no scope
+
+    Raises:
+        - nothing
+    """
+    argv = [ "systemctl", "--user", "list-units", "--type=scope", "--all", "--plain", "--no-legend", "--no-pager" ]
+    try:
+        if run is None:
+            done = subprocess.run( argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=GIT_SECONDS )
+            code, text = done.returncode, done.stdout
+        else: code, text = run( argv )
+    except ( OSError, subprocess.TimeoutExpired ):
+        return []
+    if code != 0: return []
+    names = [ line.split()[ 0 ] for line in text.splitlines() if line.strip() ]
+    return sorted( name for name in names if name.startswith( SCOPE_PREFIX ) and name.endswith( SCOPE_SUFFIX ) )
+
+
+def read_open_rows( registry_paths ):
+    """
+    List the persona rows that are not closed in each registry file.
+
+    Requires:
+        - registry_paths is an iterable of paths of registry files; a path with no file holds no row
+
+    Ensures:
+        - returns the sorted `persona_id` of every row whose state is not `closed`, from `Registry.count_census`'s own definition of live
+        - the registry is read, never written
+
+    Raises:
+        - nothing
+    """
+    found = []
+    for path in registry_paths:
+        if not Path( path ).is_file(): continue
+        registry = Registry( str( path ) )
+        registry.load()
+        found += [ row.persona_id for row in registry.rows.values() if row.state != "closed" ]
+    return sorted( found )
+
+
+def read_stray_files( watched, allowed=() ):
+    """
+    List the files under the watched folders that are not inside an allowed folder.
+
+    Requires:
+        - watched is an iterable of folders; allowed is an iterable of folders (a clone, a temporary folder) whose files do not count
+
+    Ensures:
+        - returns the sorted paths of every file under a watched folder and under no allowed folder; a missing folder holds none
+
+    Raises:
+        - nothing
+    """
+    allowed = [ Path( folder ).resolve() for folder in allowed ]
+    found   = []
+    for folder in watched:
+        for path in Path( folder ).rglob( "*" ):
+            resolved = path.resolve()
+            if not path.is_file() or any( place == resolved or place in resolved.parents for place in allowed ): continue
+            found.append( str( path ) )
+    return sorted( found )
+
+
+def read_host_state( checkout=LUPIN_CHECKOUT, registry_paths=(), watched=(), allowed=(), run=None ):
+    """
+    Read what a test could leave on the host: checkout, open rows, scopes and stray files.
+
+    Requires:
+        - checkout is a git checkout this user may read; the rest are as `read_open_rows`, `read_stray_files` and `read_scope_names` take them
+
+    Ensures:
+        - returns a tuple of the two parts of `read_checkout_state`, then the open row ids, the scope names and the stray files
+        - writes nothing
+
+    Raises:
+        - subprocess.CalledProcessError when the checkout cannot be read
+    """
+    status, trees = read_checkout_state( checkout )
+    return status, trees, read_open_rows( registry_paths ), read_scope_names( run ), read_stray_files( watched, allowed )
+
+
+def describe_host_change( before, after ):
+    """
+    Describe how the host's state changed, line by line.
+
+    Requires:
+        - before and after are tuples `read_host_state` returned
+
+    Ensures:
+        - returns an empty string when both are equal
+        - otherwise the checkout's lines as `describe_state_change` gives them, then one line per added or removed row, scope or file,
+          prefixed `row +`, `row -`, `scope +`, `scope -`, `file +` or `file -`
+    """
+    lines = [ describe_state_change( before[ :2 ], after[ :2 ] ) ] if before[ :2 ] != after[ :2 ] else []
+    for label, old, new in ( ( "row", before[ 2 ], after[ 2 ] ), ( "scope", before[ 3 ], after[ 3 ] ), ( "file", before[ 4 ], after[ 4 ] ) ):
+        lines += [ f"{label} + {item}" for item in new if item not in old ]
+        lines += [ f"{label} - {item}" for item in old if item not in new ]
+    return "\n".join( lines )
+
+
+@contextlib.contextmanager
+def require_host_unchanged( checkout=LUPIN_CHECKOUT, registry_paths=(), watched=(), allowed=(), run=None ):
+    """
+    Assert that the block leaves the host as it found it.
+
+    Requires:
+        - the arguments are those of `read_host_state`; `registry_paths` may name files a test creates during the block
+
+    Ensures:
+        - reads the host's state on entry and again when the block ends without an exception
+        - leaves an exception raised in the block to propagate unchanged
+
+    Raises:
+        - AssertionError naming every row, scope, file and checkout line that differs
+    """
+    before = read_host_state( checkout, registry_paths, watched, allowed, run )
+    yield
+    change = describe_host_change( before, read_host_state( checkout, registry_paths, watched, allowed, run ) )
+    assert not change, f"the run left the host changed:\n{change}"
+
+
+def read_preconditions( pairs ):
+    """
+    Read the settings a test VM test needs, `kernel gate unreachable decision` first.
+
+    Requires:
+        - pairs maps the settings of the server under test to their text
+
+    Ensures:
+        - returns { setting: value } with the decision's word
+        - skips the test, naming row 320, when the setting's line is absent, instead of letting a refused start report it
+
+    Raises:
+        - pytest.skip.Exception when the setting is absent
+    """
+    if UNREACHABLE_SETTING not in pairs: pytest.skip( f"not run: row {SETTING_ROW}, {UNREACHABLE_SETTING} absent" )
+    return { UNREACHABLE_SETTING: pairs[ UNREACHABLE_SETTING ] }
+
+
+class HostGuard:
+    """A test's own record of the host as it found it, told what to watch as the test goes."""
+
+    def __init__( self, checkout=LUPIN_CHECKOUT, run=None ):
+        """
+        Read the host's state at once.
+
+        Requires:
+            - checkout is a git checkout this user may read
+
+        Ensures:
+            - `self.before` is the state with nothing yet watched; `registry_paths`, `watched` and `allowed` start empty
+
+        Raises:
+            - subprocess.CalledProcessError when the checkout cannot be read
+        """
+        self.checkout, self.run = checkout, run
+        self.registry_paths, self.watched, self.allowed = [], [], []
+        self.before = read_host_state( checkout, (), (), (), run )
+
+    def check( self ):
+        """
+        Compare the host's state now with the state found.
+
+        Ensures:
+            - passes silently when nothing differs, counting a watched registry that did not exist before as holding no row
+
+        Raises:
+            - AssertionError naming every row, scope, file and checkout line that differs
+        """
+        after = read_host_state( self.checkout, self.registry_paths, self.watched, self.allowed, self.run )
+        base  = ( *self.before[ :2 ], [], self.before[ 3 ], [] )
+        change = describe_host_change( base, after )
+        assert not change, f"the run left the host changed:\n{change}"

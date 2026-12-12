@@ -234,3 +234,36 @@ def get_local_now( zone ):
         - returns the present moment as an aware datetime in zone, built by the kernel's clock module
     """
     return get_now( zone )
+
+
+def find_restart_between( before, after ):
+    """
+    Say whether the test server restarted between two readings.
+
+    Requires:
+        - before and after are readings from `take_reading`
+
+    Ensures:
+        - returns None when either container start time is unreadable or the two are equal
+        - otherwise returns the sentence a test reports itself not run with, naming both readings
+
+    Raises:
+        - nothing
+    """
+    if before[ "started" ] is None or after[ "started" ] is None or before[ "started" ] == after[ "started" ]: return None
+    return f"not run: port 8000 restarted mid-turn, readings {before[ 'started' ].isoformat()} then {after[ 'started' ].isoformat()}"
+
+
+def skip_if_restarted( before, after ):
+    """
+    Report a test that found the server restarted as not run, never as passed.
+
+    Ensures:
+        - calls `pytest.skip` with `find_restart_between`'s sentence when the server restarted; does nothing otherwise
+
+    Raises:
+        - pytest.skip.Exception when the readings differ
+    """
+    import pytest
+    reason = find_restart_between( before, after )
+    if reason is not None: pytest.skip( reason )
