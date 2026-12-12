@@ -2,6 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-12 16:50 · Board after phase 5: wiki rollups, bug 66f5f547, task f678ccf9; merged at `104ba27` and `99009ca` (no gate named)
+
+On Rick's word (16:00: "get started on all this and spin up some workers"), while the stop after phase 5 waits for planning's reading of the as-built records (row f35764f4; planning row 344). Each piece had a builder, a tester or checker who did not write it, and Tiberius as reviewer. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.12/`.
+
+| Work | Commits | Check | Review |
+|---|---|---|---|
+| Wiki pages for 20 orphan packages, and the 6 stale and 10 orphan findings phase 5 left (Krishna) | `58160a7`, `f84ff38`, `dd73bc0`; merged `104ba27` | lint: 0 stale, 0 dangling, 0 orphan symbols; orphan packages 41 → 21 (the rest belong to no row) | pass, one nit repaired (`callers.md:27` now says `require_gate_caller` also refuses the operator and an asserted persona where every safeguard is required); `review-wiki-rollups-58160a7-f84ff38.md` |
+| Bug 66f5f547: `find_stray_clock_reads` now flags `time.strftime`, `time.ctime`, `time.asctime` (`time.localtime` was already caught, `kernel_clock.py:19`) (John) | `90f97f6` | new test fails 3 of 4 on `a3827b6`; the tree stays clean under the guard | pass; `review-p4-clock-paths-90f97f6-b673b0f.md` |
+| Task f678ccf9: the kernel's tests find their paths from one helper, `tests/project_paths.py`, the only test file that reads `__file__`; no environment variable, since `LUPIN_ROOT` names lupin and the package is renamed at the relocation (John) | `b673b0f` (37 test files and the helper; its message says 31) | test count unchanged | pass |
+| Tester's shape tests of the guard (Chloé) | `65de73f` | 17 pass, 20 strict xfails; three mutants of the pattern each turn their tests red | pass; `review-clock-guard-shapes-65de73f.md` |
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `99009ca` | **2893 passed**, 20 xfailed, 45 `testvm` deselected |
+| Test VM files collect (no engine run) | `99009ca` | 45 collected; no import changed in a `*_testvm.py` |
+
+**Filed.** Bug 3bf9b8b5 (held for Rick's approval): the guard is a line pattern, so `from time import strftime` with a bare call, `import time as t`, and a space before the bracket evade it, and a string or trailing comment naming a call trips it. A guard over the parsed tree unmarks all 20 xfails.
+
+**Blocked.** Row 42a22b50, the reuse vector rebuild: `vector_refresh` exits 2, "agy binary reports version 1.5.30; known versions 1.5.25-1.5.29". The list is lupin's (`src/cosa/orchestration/agy/runtime.py`), so the row waits on lupin; the kernel pins no engine version.
+
+**Renamed.** None. New: `tests/project_paths.py`. **Rows finished:** 66f5f547, f678ccf9, the 20 wiki rollups, and bug 72b88c81 (closed against `1e0f82e`; it was merged in phase 5). **Gates.** None.
+
 ## 2026-12-12 13:30 · Phase 5 (Kernel-6) merged at `1e0f82e`; Kernel-6 green; offered for the stop after phase 5 (row f35764f4)
 
 **Offered for review:** `1e0f82e`, answering `src/rnd/v0.0.1/plans/reviews/stage-4/2026.12.08-plan-stage-4-kernel-6-reviewed.md` as amended at `68838cf` and `a5aa904`. **Gate named: Kernel-6.**
