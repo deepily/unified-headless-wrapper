@@ -182,7 +182,7 @@ class FakeKillCounter:
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=() ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=(), pairs=None ):
         """
         Initialize a test harness with a PersonaHost, services, and application.
 
@@ -218,7 +218,7 @@ class Kit:
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900,
-                                                    "kernel idempotency minutes": 10 }, pairs={}, monitor=None, pending_cards=self.cards,
+                                                    "kernel idempotency minutes": 10 }, pairs=dict( pairs or {}, **{ "kernel gate retry seconds": "30" } ), monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
                                              stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10, build_crash_guard=lambda: CrashGuard( 3, 10 ) ) )

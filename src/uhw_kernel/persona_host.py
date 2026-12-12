@@ -28,7 +28,7 @@ from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
-from uhw_kernel.control_api import KernelError
+from uhw_kernel.control_api import API_VERSION, KernelError
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
@@ -54,6 +54,7 @@ from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
 from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
+from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, read_unreachable_decision
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.log.segment_reader import read_records_newest_first
@@ -66,6 +67,7 @@ VERSION_SECONDS     = 10          # how long `<engine> --version` may take befor
 CGROUP_ROOT         = "/sys/fs/cgroup"
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
+GATE_RETRY_SETTING  = "kernel gate retry seconds"
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
@@ -598,7 +600,9 @@ class PersonaHost:
         if is_new: ledger.read_file()                                                    # a new persona has had no ledger to lose
         else:      inbox.rebuild_ledger( lambda: read_records_newest_first( Path( directory ) / "log" ) )   # a missing or unreadable inbox.json is rebuilt from the log (Inbox-4, J2)
         memory = self.state.admission_reader.configuration.memory[ row.engine ]
-        launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope )
+        launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope,
+                                        int( self.state.pairs[ GATE_RETRY_SETTING ] ), read_unreachable_decision( self.state.pairs.get( UNREACHABLE_SETTING ) ),
+                                        self.kernel_version, API_VERSION, zone.key )
         collaborators = SessionCollaborators(
             log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,
             build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
@@ -684,6 +688,7 @@ class PersonaHost:
 
         Ensures:
             - Writes the agent definition, layers, prompt, mandates, and hooks to disk.
+            - Stamps the context's `client_api` on the persona's registry row: the hook just written is the one this launch runs.
             - Returns the built persona launch.
 
         Raises:
@@ -691,6 +696,7 @@ class PersonaHost:
         """
         launched = self.build_persona_launch( manifest, row, launch_context )
         write_launch_files( launched.files )
+        self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
         return launched
 
     def get_manifest_words( self, manifest ):

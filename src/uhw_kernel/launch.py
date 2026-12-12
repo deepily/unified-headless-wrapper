@@ -75,6 +75,11 @@ class LaunchContext:
     python            : str            # the interpreter the hook shim runs under
     memory            : object         # the engine's EngineMemory row (`reserve_bytes`, `cap_bytes`, `heap_mebibytes`)
     use_scope         : bool           # False when the host cannot make a scope and the class allows an uncapped start
+    gate_retry_seconds        : int    # `LUPIN_GATE_RETRY_SECONDS`: the value of `kernel gate retry seconds`
+    gate_unreachable_decision : str    # `LUPIN_GATE_UNREACHABLE`: `allow` only when `kernel gate unreachable decision` says `allow`, else `deny`
+    client_build      : str            # `LUPIN_CLIENT_BUILD`: the kernel's version word
+    client_api        : int            # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
+    application_timezone : str         # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
 
 
 @dataclass
@@ -212,6 +217,7 @@ def build_spawn_environment( manifest, row, context ):
 
     Ensures:
         - Returns `LUPIN_PERSONA_ID`, `LUPIN_SENDER_ID`, `LUPIN_ENGINE`, `LUPIN_KERNEL_SOCKET`, and `LUPIN_API_URL`, with no API key.
+        - Returns the shim's five: `LUPIN_GATE_RETRY_SECONDS`, `LUPIN_GATE_UNREACHABLE`, `LUPIN_CLIENT_BUILD`, `LUPIN_CLIENT_API` and `LUPIN_APP_TIMEZONE`, each as text.
         - Merges engine runtime settings from `launch_environment.build_launch_environment`.
         - For Jetski, includes the relaunch switch and heap limit when a heap is set.
         - For AGY, adds no extra runtime variables because its bound is the scope cap.
@@ -220,7 +226,10 @@ def build_spawn_environment( manifest, row, context ):
         - nothing
     """
     environment = { "LUPIN_PERSONA_ID": row.persona_id, "LUPIN_SENDER_ID": row.sender_id, "LUPIN_ENGINE": manifest.engine,
-                    "LUPIN_KERNEL_SOCKET": context.kernel_socket, "LUPIN_API_URL": context.api_url }
+                    "LUPIN_KERNEL_SOCKET": context.kernel_socket, "LUPIN_API_URL": context.api_url,
+                    "LUPIN_GATE_RETRY_SECONDS": str( context.gate_retry_seconds ), "LUPIN_GATE_UNREACHABLE": context.gate_unreachable_decision,
+                    "LUPIN_CLIENT_BUILD": context.client_build, "LUPIN_CLIENT_API": str( context.client_api ),
+                    "LUPIN_APP_TIMEZONE": context.application_timezone }
     environment.update( launch_environment.build_launch_environment( manifest.engine, context.memory ) )
     return environment
 

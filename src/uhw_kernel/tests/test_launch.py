@@ -76,7 +76,8 @@ def make_context( tmp_path, engine_memory=None, use_scope=True ):
         - nothing
     """
     return LaunchContext( persona_directory=str( tmp_path / "personas" / PERSONA ), kernel_socket="/run/kernel.sock", api_url="http://localhost:8000",
-                          python="/venv/bin/python", memory=engine_memory or EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=use_scope )
+                          python="/venv/bin/python", memory=engine_memory or EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=use_scope,
+                          gate_retry_seconds=30, gate_unreachable_decision="deny", client_build="0.0.1", client_api=1, application_timezone="America/New_York" )
 
 
 def make_row( tmp_path, conversation_id=None ):
@@ -303,15 +304,15 @@ def test_capacity_8_the_launch_sends_the_heap_variables_to_jetski_alone( tmp_pat
     assert "NODE_OPTIONS" not in plain
 
 
-def test_the_environment_holds_the_five_variables_and_no_key( tmp_path ):
+def test_the_environment_holds_the_ten_variables_and_no_key( tmp_path ):
     """
-    Verify build_spawn_environment returns the five expected variables and no key or token.
+    Verify build_spawn_environment returns the ten expected variables and no key or token.
 
     Requires:
         - `tmp_path` is a writable temporary directory path.
 
     Ensures:
-        - The returned mapping equals the five expected Lupin environment variables.
+        - The returned mapping equals the five identity variables and the shim's five.
         - No variable name in the mapping contains the key or token substring.
 
     Raises:
@@ -319,7 +320,9 @@ def test_the_environment_holds_the_five_variables_and_no_key( tmp_path ):
     """
     environment = build_spawn_environment( make_manifest(), make_row( tmp_path ), make_context( tmp_path ) )
     assert environment == { "LUPIN_PERSONA_ID": PERSONA, "LUPIN_SENDER_ID": SENDER, "LUPIN_ENGINE": "agy",
-                            "LUPIN_KERNEL_SOCKET": "/run/kernel.sock", "LUPIN_API_URL": "http://localhost:8000" }
+                            "LUPIN_KERNEL_SOCKET": "/run/kernel.sock", "LUPIN_API_URL": "http://localhost:8000",
+                            "LUPIN_GATE_RETRY_SECONDS": "30", "LUPIN_GATE_UNREACHABLE": "deny", "LUPIN_CLIENT_BUILD": "0.0.1",
+                            "LUPIN_CLIENT_API": "1", "LUPIN_APP_TIMEZONE": "America/New_York" }
     assert not [ name for name in environment if "KEY" in name or "TOKEN" in name ]
 
 
