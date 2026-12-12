@@ -38,6 +38,9 @@ class StandInServer( socketserver.ThreadingMixIn, socketserver.UnixStreamServer 
 
         Ensures:
             - The server accepts connections when this returns.
+
+        Raises:
+            - OSError when the socket path cannot be bound
         """
         self.requests = []
         self.answers  = list( answers )
@@ -51,6 +54,9 @@ class StandInServer( socketserver.ThreadingMixIn, socketserver.UnixStreamServer 
 
         Ensures:
             - Returns the next pair, or the last one again when none is left.
+
+        Raises:
+            - nothing
         """
         return self.answers.pop( 0 ) if len( self.answers ) > 1 else self.answers[ 0 ]
 
@@ -60,6 +66,9 @@ class StandInServer( socketserver.ThreadingMixIn, socketserver.UnixStreamServer 
 
         Ensures:
             - The listening socket is closed.
+
+        Raises:
+            - nothing
         """
         self.shutdown()
         self.server_close()
@@ -69,7 +78,15 @@ class StandInHandler( http.server.BaseHTTPRequestHandler ):
     """Answer one request from the stand-in server's list and record it."""
 
     def log_message( self, *arguments ):
-        """Say nothing on standard error."""
+        """
+        Say nothing on standard error.
+
+        Ensures:
+            - Nothing is written.
+
+        Raises:
+            - nothing
+        """
 
     def do_POST( self ):
         """
@@ -78,6 +95,9 @@ class StandInHandler( http.server.BaseHTTPRequestHandler ):
         Ensures:
             - The request is appended to the server's `requests`.
             - The reply carries the status and the text of the next answer.
+
+        Raises:
+            - ValueError when the request body is not JSON
         """
         length = int( self.headers.get( "Content-Length", "0" ) )
         body   = json.loads( self.rfile.read( length ) )
@@ -91,7 +111,15 @@ class StandInHandler( http.server.BaseHTTPRequestHandler ):
         self.wfile.write( data )
 
     def address_string( self ):
-        """Give a fixed name, since a Unix socket has no client address."""
+        """
+        Give a fixed name, since a Unix socket has no client address.
+
+        Ensures:
+            - Returns the word `unix`.
+
+        Raises:
+            - nothing
+        """
         return "unix"
 
 
@@ -105,6 +133,9 @@ def build_environment( socket_path, retry_seconds="0", decision="deny", **extra 
     Ensures:
         - Returns a dict of the policy variables, the persona, the engine, the socket, the build and the contract number.
         - Each keyword in `extra` is added, overriding any variable of the same name.
+
+    Raises:
+        - nothing
     """
     environment = { shim.RETRY_SECONDS_VARIABLE: retry_seconds, shim.DECISION_VARIABLE: decision, shim.PERSONA_VARIABLE: PERSONA,
                     shim.ENGINE_VARIABLE: "agy", shim.SOCKET_VARIABLE: str( socket_path ), shim.BUILD_VARIABLE: "0.9.1", shim.CONTRACT_VARIABLE: "1" }
@@ -118,6 +149,9 @@ def find_kept_file( home ):
 
     Ensures:
         - Returns the path the shim writes, whether or not the file exists.
+
+    Raises:
+        - nothing
     """
     return os.path.join( shim.find_state_folder( { shim.PERSONA_VARIABLE: PERSONA }, str( home ) ), shim.KEPT_LINES_FILE )
 
@@ -129,6 +163,9 @@ def socket_folder():
 
     Ensures:
         - Yields the path of a new empty folder, and removes it afterwards.
+
+    Raises:
+        - OSError when the folder cannot be made
     """
     folder = tempfile.mkdtemp( prefix="shim" )
     yield folder

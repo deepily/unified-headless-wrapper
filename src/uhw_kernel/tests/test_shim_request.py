@@ -22,6 +22,9 @@ def run_shim( environment, home, standard_input=None ):
 
     Ensures:
         - Returns the text the shim would print.
+
+    Raises:
+        - nothing; whatever the shim's body raises is caught inside it
     """
     send = lambda headers, body, seconds: shim.send_over_socket( environment[ shim.SOCKET_VARIABLE ], headers, body, seconds )
     return shim.run( json.dumps( PAYLOAD ) if standard_input is None else standard_input, environment, str( home ), send,
@@ -46,6 +49,22 @@ def test_the_request_is_a_post_to_gate_with_persona_engine_and_payload( socket_f
     request = server.requests[ 0 ]
     assert ( request[ "method" ], request[ "path" ] ) == ( "POST", "/gate" )
     assert request[ "body" ] == { "persona_id": PERSONA, "engine": "agy", "payload": PAYLOAD }
+
+
+def test_the_body_carries_the_engine_the_launch_named( socket_folder, tmp_path ):
+    """
+    Verify the body's `engine` is the launch's `LUPIN_ENGINE`, not a fixed word.
+
+    Ensures:
+        - With `LUPIN_ENGINE` set to `jetski`, the body's `engine` is `jetski`.
+
+    Raises:
+        - AssertionError when the body names another engine.
+    """
+    server = StandInServer( os.path.join( socket_folder, "k.sock" ), [ ALLOW_ANSWER ] )
+    try: run_shim( build_environment( server.server_address, **{ shim.ENGINE_VARIABLE: "jetski" } ), tmp_path )
+    finally: server.stop()
+    assert server.requests[ 0 ][ "body" ][ "engine" ] == "jetski"
 
 
 def test_the_request_names_the_client_and_the_persona_in_headers( socket_folder, tmp_path ):
