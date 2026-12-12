@@ -321,7 +321,7 @@ def test_n4_the_contract_is_judged_by_the_row_and_never_by_the_header( tmp_path 
 
 
 def test_n4_build_upgrade_plan_reads_a_row_with_no_number_as_below_the_minimum():
-    """Verify `build_upgrade_plan` puts a row with no `client_api` in `respin_now` without raising."""
+    """Verify `build_upgrade_plan` puts a row with no `client_api` in `respin_now`."""
     from types import SimpleNamespace
     rows = [ SimpleNamespace( persona_id="n0ne0000", state="idle", client_api=None ), SimpleNamespace( persona_id="c0rrent0", state="idle", client_api=control_api.API_VERSION ) ]
     plan = control_api.build_upgrade_plan( rows )
