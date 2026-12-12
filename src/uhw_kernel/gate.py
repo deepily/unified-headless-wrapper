@@ -7,6 +7,7 @@ import secrets
 from dataclasses import dataclass
 
 from uhw_kernel.builtin_tools import UNKNOWN_TOOL_RULE
+from uhw_kernel.caller_word import mark_record
 from uhw_kernel.settings_digest import compute_canonical_digest
 
 ENFORCE, ASK, OBSERVE, OFF, ALLOW = "enforce", "ask", "observe", "off", "allow"
@@ -262,18 +263,16 @@ def build_record( decision, call_id, role, tool, engine_tool, arguments, caller_
         - Fields always: `rule`, `role`, `tool`, `engine_tool`, `call_id`, `args_sha256`, `mode`, `from_subagent`, `caller_identity`.
         - `reason`, `ticket`, `step`, `conversation_id`, `engine_call_id`, `root_conversation_id` and `parent_conversation_id` only where they exist.
         - `from_subagent` is `true` when the call carries a parent conversation (Jetski) or its conversation differs from its root (AGY), and `false` on every other call.
-        - `caller_identity` is the word given, unchanged.
+        - `caller_identity` is the word given, unchanged, through `caller_word.mark_record`.
         - durable is True for `gate.deny` and `gate.ask`: the route syncs before it replies.
 
     Raises:
-        - ValueError when caller_identity is empty or None.
+        - ValueError when caller_identity is none of the three words, or none.
     """
-    if not caller_identity: raise ValueError( f"caller identity: {caller_identity!r}" )
     fields = { "rule": decision.rule, "role": role, "tool": tool, "engine_tool": engine_tool, "call_id": call_id,
                "args_sha256": digest_arguments( arguments ), "mode": decision.mode }
     for name, value in ( ( "reason", decision.reason ), ( "ticket", decision.ticket ), ( "step", step ), ( "conversation_id", conversation_id ),
                          ( "engine_call_id", engine_call_id ), ( "root_conversation_id", root_conversation_id ), ( "parent_conversation_id", parent_conversation_id ) ):
         if value is not None: fields[ name ] = value
     fields[ "from_subagent" ]   = is_subagent_call( conversation_id, root_conversation_id, parent_conversation_id )
-    fields[ "caller_identity" ] = caller_identity
-    return decision.kind, fields, decision.kind in DURABLE_KINDS
+    return decision.kind, mark_record( fields, caller_identity ), decision.kind in DURABLE_KINDS
