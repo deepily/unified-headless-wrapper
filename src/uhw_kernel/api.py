@@ -168,6 +168,25 @@ def fail_invalid( field_name, value, message ):
     raise KernelError( "invalid_value", message, field=field_name, value=value )
 
 
+async def write_call_record( services, persona_id, kind, fields, durable ):
+    """
+    Write the one record of a gate call, and wait for the disk when it is a refusal or an ask.
+
+    Requires:
+        - `services.write_persona_record` returns the future of the log's write, or None.
+
+    Ensures:
+        - The record is queued under the persona's log before this returns.
+        - When `durable` is true, this returns only after the write future resolves, which for `gate.deny` and `gate.ask` means after the sync.
+        - When `durable` is false, this does not wait on the write, so an allow's reply is never held by the disk.
+
+    Raises:
+        - whatever the write future raises, only when `durable` is true.
+    """
+    future = services.write_persona_record( persona_id, kind, fields )
+    if durable and future is not None: await future
+
+
 def find_job_table( services ):
     """
     Return the kernel's job table.

@@ -14,18 +14,19 @@ OLD_ROW           = { "role": "implementer", "client_api": None }
 
 
 def match_shell( word, reason ):
-    """Give a match function that finds `word` in a shell call's command."""
-    return lambda call, row: reason if call[ "tool" ] == "shell" and word in call[ "arguments" ][ "command" ] else None
+    """Give a match function that finds `word` in the command of a call's shell shape."""
+    return lambda call, row: reason if any( shape.get( "command" ) and word in shape[ "command" ] for shape in call[ "shapes" ] ) else None
 
 
 def match_tool( tool, reason ):
-    """Give a match function that finds a call of one tool."""
+    """Give a match function that finds a call of one neutral tool."""
     return lambda call, row: reason if call[ "tool" ] == tool else None
 
 
 def build_call( command="ls", tool="shell" ):
-    """Build a call in the common shape."""
-    return { "tool": tool, "arguments": { "command": command, "cwd": "/w" } }
+    """Build a call as the route gives it to a rule: engine, tool, engine tool, the subagent mark and the shapes."""
+    return { "engine": "agy", "tool": tool, "engine_tool": "run_command", "from_subagent": False,
+             "shapes": [ { "shape": tool, "tool": "run_command", "arguments": { "command": command, "cwd": "/w" }, "command": command } ] }
 
 
 CONTRACT = Rule( "contract", ENFORCE, lambda call, row: CONTRACT_SENTENCE if row[ "client_api" ] is None else None )

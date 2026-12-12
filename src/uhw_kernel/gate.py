@@ -3,9 +3,11 @@ The tool gate's decision over one call: which rule decides, and what is said and
 
 Standard library only. Pure: no clock, no file, no store. The route supplies the mapped call, the row, the rules and the ticket's state, and writes what this module returns. The rules themselves, and the texts a persona reads, live in the rules' module.
 """
+import secrets
 from dataclasses import dataclass
 
 from uhw_kernel.builtin_tools import UNKNOWN_TOOL_RULE
+from uhw_kernel.settings_digest import compute_canonical_digest
 
 ENFORCE, ASK, OBSERVE, OFF, ALLOW = "enforce", "ask", "observe", "off", "allow"
 MODE_ORDER                        = ( ENFORCE, ASK, OBSERVE )          # rules are read in this order of mode, whatever order they were written in
@@ -15,6 +17,8 @@ UNPREFIXED                        = frozenset( { CONTRACT_RULE } )     # an enfo
 NO_STORE, OPENED, PENDING, APPROVED, REFUSED = "no_store", "opened", "pending", "approved", "refused"
 NO_STORE_REASON                   = "this needs a human's approval, and this host cannot ask for one yet; ask your manager to do it"
 GATE_ALLOW, GATE_WOULD_DENY, GATE_DENY, GATE_ASK = "gate.allow", "gate.would_deny", "gate.deny", "gate.ask"
+DURABLE_KINDS                     = frozenset( { GATE_DENY, GATE_ASK } )     # synced before the reply leaves
+CALL_ID_PREFIX, CALL_ID_DIGITS    = "g-", 12
 
 
 @dataclass( frozen=True )
@@ -117,3 +121,83 @@ def decide( rules, call, row, ticket_state=NO_STORE, ticket=None ):
     if ticket_state not in ( OPENED, PENDING, APPROVED, REFUSED ) or not ticket: raise ValueError( ( ticket_state, ticket ) )
     if ticket_state == APPROVED: return Decision( True, rule.name, ASK, None, ticket, GATE_ALLOW )
     return Decision( False, rule.name, ASK, reason, ticket, GATE_ASK if ticket_state == OPENED else GATE_DENY )
+
+
+def generate_random_hex( count ):
+    """
+    Give random hexadecimal digits for a call identifier.
+
+    Requires:
+        - count is a positive integer.
+
+    Ensures:
+        - Returns exactly `count` lowercase hexadecimal digits from `secrets`.
+    """
+    return secrets.token_hex( ( count + 1 ) // 2 )[ :count ]
+
+
+def mint_call_id( random_hex=generate_random_hex ):
+    """
+    Return `g-` and twelve hex digits.
+
+    Requires:
+        - random_hex( count ) returns that many random lowercase hexadecimal digits.
+
+    Raises:
+        - ValueError when what it returns is not that many lowercase hexadecimal digits.
+    """
+    digits = random_hex( CALL_ID_DIGITS )
+    if len( digits ) != CALL_ID_DIGITS or any( digit not in "0123456789abcdef" for digit in digits ): raise ValueError( digits )
+    return CALL_ID_PREFIX + digits
+
+
+def digest_arguments( arguments ):
+    """
+    Give the SHA-256 over the arguments in the kernel's canonical JSON.
+
+    Ensures:
+        - Returns `settings_digest.compute_canonical_digest( arguments )`, the kernel's one canonical form.
+    """
+    return compute_canonical_digest( arguments )
+
+
+def build_reply( decision ):
+    """
+    Build the body `POST /gate` answers.
+
+    Ensures:
+        - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
+        - The reason is None for an allow, so the engine is told nothing of an observe match.
+    """
+    reply = { "allow": decision.allowed, "reason": None if decision.allowed else decision.reason, "rule": decision.rule, "mode": decision.mode }
+    if decision.ticket: reply[ "ticket" ] = decision.ticket
+    return reply
+
+
+def build_record( decision, call_id, role, tool, engine_tool, arguments, caller_identity, step=None, conversation_id=None, engine_call_id=None,
+                  root_conversation_id=None, parent_conversation_id=None ):
+    """
+    Return ( kind, fields, durable ): the one record of this call, for the log's envelope.
+
+    Requires:
+        - caller_identity is the request's `Caller.identity`: `witnessed`, `asserted` or `declared`.
+
+    Ensures:
+        - Fields always: `rule`, `role`, `tool`, `engine_tool`, `call_id`, `args_sha256`, `mode`, `from_subagent`, `caller_identity`.
+        - `reason`, `ticket`, `step`, `conversation_id`, `engine_call_id`, `root_conversation_id` and `parent_conversation_id` only where they exist.
+        - `from_subagent` is `true` when the call carries a parent conversation (Jetski) or its conversation differs from its root (AGY), and `false` on every other call.
+        - `caller_identity` is the word given, unchanged.
+        - durable is True for `gate.deny` and `gate.ask`: the route syncs before it replies.
+
+    Raises:
+        - ValueError when caller_identity is empty or None.
+    """
+    if not caller_identity: raise ValueError( f"caller identity: {caller_identity!r}" )
+    fields = { "rule": decision.rule, "role": role, "tool": tool, "engine_tool": engine_tool, "call_id": call_id,
+               "args_sha256": digest_arguments( arguments ), "mode": decision.mode }
+    for name, value in ( ( "reason", decision.reason ), ( "ticket", decision.ticket ), ( "step", step ), ( "conversation_id", conversation_id ),
+                         ( "engine_call_id", engine_call_id ), ( "root_conversation_id", root_conversation_id ), ( "parent_conversation_id", parent_conversation_id ) ):
+        if value is not None: fields[ name ] = value
+    fields[ "from_subagent" ]   = parent_conversation_id is not None or ( root_conversation_id is not None and conversation_id is not None and root_conversation_id != conversation_id )
+    fields[ "caller_identity" ] = caller_identity
+    return decision.kind, fields, decision.kind in DURABLE_KINDS
