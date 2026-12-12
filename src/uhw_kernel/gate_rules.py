@@ -354,7 +354,7 @@ def list_program_words( text ):
     Return the program each part of a command line runs, by its last path part.
 
     Ensures:
-        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line; its words come from the one splitter's neighbours, not a second one.
+        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line; its first word comes from `split_command`, the one splitter.
         - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
         - A word that is only an argument, as in `echo kill`, is not a program.
 
@@ -363,9 +363,10 @@ def list_program_words( text ):
     """
     programs = []
     for part in PART_SEPARATORS.split( text ):
-        words = [ word for word in part.split() if not ASSIGNMENT.match( word ) ]
-        while words and words[ 0 ] in WRAPPER_WORDS: words = words[ 1 : ]
-        if words: programs.append( os.path.basename( words[ 0 ].strip( "\"'" ) ) )
+        raw = [ word for word in part.split() if not ASSIGNMENT.match( word ) ]
+        while raw and raw[ 0 ] in WRAPPER_WORDS: raw = raw[ 1 : ]
+        words = split_command( " ".join( raw ) )
+        if words: programs.append( os.path.basename( words[ 0 ] ) )
     return programs
 
 
