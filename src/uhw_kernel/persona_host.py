@@ -1589,7 +1589,8 @@ class PersonaHost:
 
         Ensures:
             - Stops the persona's engine (stdin closed, SIGTERM after one grace, SIGKILL after another) and keeps its conversation so the next start plans it `resume_pending`.
-            - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged.
+            - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged, except `dismissing`.
+            - A row found `dismissing` ends `closed` with the dismissal's fields (`build_dismissed_fields`), as the session's log ends.
             - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` from the session's own stop: True exactly
               when the turn was cut, killed after or not; False for a drained engine and for an idle engine that had to be killed (row 291).
             - Sets `resume_reason` to `kernel_restart`, so the next start's wake queues the `restarted` block; a row whose crash
