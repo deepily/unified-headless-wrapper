@@ -30,8 +30,11 @@ POST_TIMEOUT_LINE = ( f"{POST_TIMEOUT_NAME} = How long, in seconds, the kernel w
 SIGN_IN_NAME      = "kernel lupin sign in section"
 SIGN_IN_LINE      = "kernel lupin sign in section                      = Which section of ~/.lupin/config holds the address and password the kernel signs in to Lupin with, to hold each persona's socket. One account serves every persona. The account must not be the owner's and must not be on Lupin's approver map, or the kernel does not start. Required. A section's name: lowercase letters, digits and single hyphens. Read at the kernel's start."
 SIGN_IN_PASSWORD  = "not-a-real-password"                   # the fake home's service sign-in: a made-up word, never a real one
-MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ), ( SIGN_IN_NAME, "lupin", SIGN_IN_LINE ) )
-NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, SIGN_IN_NAME )      # in SETTINGS, and in lupin's two files only once row 222's lupin change is deployed
+GATE_NAME         = "kernel gate unreachable decision"
+GATE_LINE         = ( f"{GATE_NAME} = What a persona's tool call does when the kernel cannot be reached after `kernel gate retry seconds`: deny refuses the call, allow lets it run. "
+                      "Required. One of deny, allow. Read at the kernel's start." )
+MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ), ( SIGN_IN_NAME, "lupin", SIGN_IN_LINE ), ( GATE_NAME, "deny", GATE_LINE ) )
+NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, SIGN_IN_NAME, GATE_NAME )      # in SETTINGS, and in lupin's two files only once row 222's and row 320's lupin changes are deployed
 
 
 def find_settings_not_yet_in_lupin( pairs ):
