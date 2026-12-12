@@ -460,7 +460,7 @@ def test_the_hook_entry_names_the_shim_for_every_tool():
     Raises:
         - AssertionError when the generated hooks document does not match the expected structure.
     """
-    document = json.loads( build_hooks_document( "/venv/bin/python" ) )
+    document = json.loads( build_hooks_document( "/venv/bin/python", 0 ) )
     assert document == { "uhw-kernel": { "PreToolUse": [ { "matcher": "*", "hooks": [
         { "type": "command", "command": f"/venv/bin/python {SHIM_FILE}", "timeout": 10 } ] } ] } }
 

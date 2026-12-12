@@ -12,6 +12,7 @@ from pathlib import Path
 
 from uhw_kernel import capacity, launch_environment, manifest as manifest_module
 from uhw_kernel.engines import jetski_family
+from uhw_kernel.shim.jetski_family_hook import render_hook_limit
 
 LAYER_FILES            = ( "kernel-contract.md", "role-charter.md", "instructions.md", "format-rules.md" )   # layers 1 to 4, in this order
 SYSTEM_PROMPT_FILE     = "system-prompt.md"
@@ -19,7 +20,6 @@ AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
 MANDATES_FILE          = "AGENTS.md"
 SHIM_FILE              = Path( __file__ ).resolve().parent / "shim" / "jetski_family_hook.py"
-SHIM_TIMEOUT_SECONDS   = 10
 HOOK_SET_NAME          = "uhw-kernel"
 LAUNCH_OPENING_KEY     = "kernel launch opening seconds"
 ASK_ROUTE_DIRECT       = "ask directly with `converse` or an `ask_*` tool"
@@ -176,20 +176,24 @@ def build_agent_definition( manifest, system_prompt ):
     return f"---\nname: {manifest.role}\ndescription: Lupin persona, role {manifest.role}.\ntools: [{tools}]\n---\n\n" + system_prompt
 
 
-def build_hooks_document( python ):
+def build_hooks_document( python, retry_seconds ):
     """
     Build the `.agents/hooks.json` document with the shim as the PreToolUse hook.
 
+    Requires:
+        - retry_seconds is a whole number of seconds, the value of `kernel gate retry seconds`.
+
     Ensures:
         - Returns indented JSON with a trailing newline in the named-set form.
-        - Registers the shim command for every tool with the configured timeout.
+        - Registers the shim command for every tool.
+        - The hook's `timeout` is the shim's `render_hook_limit` for `retry_seconds`: the retry seconds plus 10.
         - The command is `python` and the shim file's full path, each quoted with `shlex.quote`, so a path with a space is one word.
 
     Raises:
         - nothing
     """
     command = f"{shlex.quote( str( python ) )} {shlex.quote( str( SHIM_FILE ) )}"
-    document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": SHIM_TIMEOUT_SECONDS } ] } ] } }
+    document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": render_hook_limit( retry_seconds ) } ] } ] } }
     return json.dumps( document, indent=2 ) + "\n"
 
 
@@ -265,7 +269,7 @@ def build_launch( manifest, row, context ):
     files[ str( persona_directory / SYSTEM_PROMPT_FILE ) ]                        = prompt
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
     files[ str( workspace / MANDATES_FILE ) ]                                     = build_mandates( workspace )
-    files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python )
+    files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python, context.gate_retry_seconds )
     return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files )
 
 
