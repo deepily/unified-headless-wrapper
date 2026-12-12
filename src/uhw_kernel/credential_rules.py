@@ -10,7 +10,7 @@ import re
 import shlex
 import urllib.parse
 
-from uhw_kernel.command_parts import list_judged_parts
+from uhw_kernel.command_parts import list_judged_parts, split_words
 
 KEY_FILE_PATTERNS = ( "src/conf/keys/", "~/.lupin/config", "~/.ssh/", "~/.claude/.credentials.json",
                       "~/.gemini/*/*oauth*", "~/.gemini/*/credentials*", "~/.config/gcloud/", "*.pem", "*.key" )
@@ -22,7 +22,8 @@ MODES = { READ_RULE: ENFORCE, PRINT_RULE: OBSERVE, CALL_RULE: OBSERVE }
 LUPIN, KERNEL, UNKNOWN = "lupin", "kernel", "unknown"
 LOOPBACK_HOSTS = ( "localhost", "127.0.0.1", "[::1]" )
 TOKEN_SHAPES = re.compile( r"ck_live_[A-Za-z0-9_-]{64,}|X-API-Key|Authorization: *Bearer" )
-ENVIRONMENT_PRINT = re.compile( r"\b(env|printenv|set)\b(?!\s*=)|\$\{?[A-Z_]*(KEY|TOKEN|SECRET|PASSWORD)" )
+PRINT_COMMANDS    = frozenset( { "env", "printenv", "set" } )
+SECRET_VARIABLE   = re.compile( r"\$\{?[A-Z_]*(KEY|TOKEN|SECRET|PASSWORD)" )
 SOCKET_FLAG = "--unix-socket"
 
 
@@ -132,12 +133,15 @@ def is_environment_print( call ):
 
     Ensures:
         - Only a `shell` shape can match; every other shape returns False.
+        - Each judged part is read word by word, so a word of quoted text that holds spaces is not a dump.
 
     Raises:
         - nothing
     """
     if call.get( "shape" ) != "shell": return False
-    return ENVIRONMENT_PRINT.search( ( call.get( "arguments" ) or {} ).get( "command" ) or "" ) is not None
+    for part in list_judged_parts( ( call.get( "arguments" ) or {} ).get( "command" ) or "" ):
+        if any( word in PRINT_COMMANDS or SECRET_VARIABLE.search( word ) is not None for word in split_words( part ) ): return True
+    return False
 
 
 def list_server_spellings( lupin_url ):
@@ -156,6 +160,22 @@ def list_server_spellings( lupin_url ):
     return tuple( f"{name}:{port}" for name in hosts )
 
 
+def find_word_of_text( text, lupin_url, socket_path ):
+    """
+    Return `kernel`, `lupin`, `unknown` or None for one text: a judged part or a url.
+
+    Ensures:
+        - The same tests, in the same order, as `find_direct_call` gives to the whole call.
+
+    Raises:
+        - nothing
+    """
+    if socket_path in text or SOCKET_FLAG in text: return KERNEL
+    if any( spelling in text for spelling in list_server_spellings( lupin_url ) ): return LUPIN
+    if TOKEN_SHAPES.search( text ): return UNKNOWN
+    return None
+
+
 def find_direct_call( call, lupin_url, socket_path ):
     """
     Return `lupin`, `kernel`, `unknown` or None, the word a direct-call record carries.
@@ -168,9 +188,9 @@ def find_direct_call( call, lupin_url, socket_path ):
         - None otherwise: a call to a server the kernel is not told about, with no key in it, is not noted.
     """
     arguments = call.get( "arguments" ) or {}
-    text = " ".join( str( arguments[ key ] ) for key in ( "command", "url" ) if arguments.get( key ) )
-    if not text: return None
-    if socket_path in text or SOCKET_FLAG in text: return KERNEL
-    if any( spelling in text for spelling in list_server_spellings( lupin_url ) ): return LUPIN
-    if TOKEN_SHAPES.search( text ): return UNKNOWN
+    texts = [ str( arguments[ "url" ] ) ] if arguments.get( "url" ) else []
+    texts = list_judged_parts( str( arguments.get( "command" ) or "" ) ) + texts
+    found = [ find_word_of_text( text, lupin_url, socket_path ) for text in texts ]
+    for word in ( KERNEL, LUPIN, UNKNOWN ):
+        if word in found: return word
     return None
