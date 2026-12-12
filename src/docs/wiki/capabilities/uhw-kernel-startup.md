@@ -16,7 +16,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.__main__.prepare_engine_account@3c62166abc
   - unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record@904083f3a4
   - unified-headless-wrapper-builder:uhw_kernel.__main__.write_started@6228f51163
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.main@92e876e8da
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.main@1e0b566694
   - unified-headless-wrapper-builder:uhw_kernel.__main__.run_service@a10ae7f82c
 ---
 # Kernel start and startup checks
@@ -30,5 +30,5 @@ pins:
 - `read_total_memory_bytes` returns host `MemTotal` or raises `StartRefused`. `detect_privileged_account` reports passwordless sudo or docker group membership.
 - `read_host_oomd` records systemd-oomd's state. `bind_slice` binds `lupin-personas.slice` to a byte budget.
 - `prepare_engine_account` tightens token file permissions, applies the overage setting and runs the first meter poll; a lapsed sign-in does not block the start.
-- `build_gate_allows_record` builds the `kernel.gate_unreachable_allows` record, written at every start whose `kernel gate unreachable decision` says allow; `main` adds it to the preceding records.
+- `build_gate_allows_record` builds the `kernel.gate_unreachable_allows` record, written at every start whose `kernel gate unreachable decision` says allow; `main` adds it to the preceding records. On a host that cannot make scopes `main` also prints the one sentence on standard error and adds `kernel.callers_asserted`.
 - `write_started` writes the preceding records and the durable `kernel.started` event.
