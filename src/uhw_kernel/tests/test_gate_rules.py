@@ -318,3 +318,38 @@ def test_the_gate_call_carries_both_argument_forms_and_no_shapes_for_an_unknown_
     assert ( unknown.tool, unknown.shapes ) == ( "other", () )
     known = rules.build_gate_call( "agy", "run_command", { "CommandLine": "ls" }, "/w" )
     assert known.arguments == { "command": "ls", "cwd": "/w" } and known.engine_arguments == { "CommandLine": "ls" }
+
+
+SEVEN = ( "ask_question", "send_message", "schedule", "define_subagent", "manage_subagents", "swarm", "run_workflow" )
+
+
+def test_each_of_the_seven_is_refused_with_its_own_plain_words():
+    """
+    Verify each never-listed tool is refused with its own entry's words.
+
+    Ensures:
+        - The refusal ends in the tool's `plain` sentence, and an unknown name ends in the default words.
+    """
+    from uhw_kernel import builtin_tools
+    for name in SEVEN:
+        decision = gate.decide( build_rule_list(), rules.build_gate_call( "agy", name, {}, "/w" ), ROW )
+        entry    = builtin_tools.find_instead_entry( name )
+        assert decision.rule == "unknown_builtin_tool" and not decision.allowed, name
+        assert decision.reason == f"unknown_builtin_tool: the tool {name} is not one a persona may use on this engine; {entry[ 'plain' ]}", name
+    teleport = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "teleport", {}, "/w" ), ROW )
+    assert teleport.reason.endswith( "; " + builtin_tools.DEFAULT_INSTEAD )
+
+
+def test_an_action_of_manage_task_outside_the_four_is_unknown_and_the_four_are_not():
+    """Verify `pause` is refused as unknown and the four known actions are not."""
+    refused = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "manage_task", { "Action": "pause", "TaskId": "t" }, "/w" ), ROW )
+    assert refused.rule == "unknown_builtin_tool"
+    for action in ( "list", "status", "send_input", "kill" ):
+        allowed = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "manage_task", { "Action": action, "TaskId": "t", "Input": "ls" }, "/w" ), ROW )
+        assert allowed.rule != "unknown_builtin_tool", action
+
+
+def test_the_contract_is_read_before_the_unknown_tool():
+    """Verify an old row calling an unknown tool gets the contract's sentence."""
+    call = rules.build_gate_call( "agy", "swarm", {}, "/w" )
+    assert gate.decide( build_rule_list(), call, build_row( client_api=None ) ).rule == "contract"

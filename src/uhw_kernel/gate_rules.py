@@ -207,6 +207,22 @@ def is_own_task( shape ):
     return True
 
 
+def match_unknown_tool( call, row ):
+    """
+    Return the reason for a tool in no row of the table, or an unknown `manage_task` action.
+
+    Ensures:
+        - The reason ends in the tool's "instead" entry, or the default words for a tool with no entry.
+        - In this version no persona has Lupin's own tools, so the plain words always stand.
+
+    Raises:
+        - nothing
+    """
+    found = builtin_tools.find_unknown( call.engine, call.engine_tool, call.engine_arguments )
+    if found is None: return None
+    return build_unknown_tool_reason( call.engine_tool, builtin_tools.find_instead_entry( found[ 0 ] ) )
+
+
 def match_contract( call, row, api_minimum ):
     """
     Return the contract's sentence when the row's contract number is too low or missing.
@@ -644,7 +660,7 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
 
     Ensures:
         - The contract's refusal and the enforce rules are enforce; `history` and `kill` are ask; the credential rules take `CREDENTIAL_MODES`.
-        - `unknown_builtin_tool` is not here; it waits on planning.
+        - `unknown_builtin_tool` is read second, after the contract's refusal.
         - With no store the ask rules have no `consult` and refuse plainly.
 
     Raises:
@@ -654,6 +670,7 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
     kill    = Rule( KILL_RULE, ASK, match_kill, build_consult( find_kill_key, store ) if store is not None else None )
     return [
         Rule( CONTRACT_RULE, ENFORCE, lambda call, row: match_contract( call, row, api_minimum ) ),
+        Rule( builtin_tools.UNKNOWN_TOOL_RULE, ENFORCE, match_unknown_tool ),
         Rule( NO_SUBAGENTS_RULE, ENFORCE, match_no_subagents ),
         Rule( ENGINE_LOGIN_RULE, ENFORCE, lambda call, row: match_engine_login( call, row, home ) ),
         Rule( READ_RULE, CREDENTIAL_MODES[ READ_RULE ], lambda call, row: match_credential_read( call, row, key_file, home ) ),
