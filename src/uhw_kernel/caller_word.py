@@ -25,6 +25,9 @@ def build_start_lines( host_can_scope ):
     Ensures:
         - returns a list holding the one sentence on a host that cannot make scopes
         - returns an empty list on a host that makes scopes
+
+    Raises:
+        - nothing
     """
     return [] if host_can_scope else [ SENTENCE ]
 
@@ -39,6 +42,9 @@ def build_start_record( host_can_scope ):
     Ensures:
         - returns None on a host that makes scopes
         - otherwise returns ( kind, fields ): `kernel.callers_asserted` with `reason`, `message` (the one sentence) and `level`
+
+    Raises:
+        - nothing
     """
     if host_can_scope: return None
     return RECORD_KIND, { "reason": REASON_NO_SCOPES, "message": SENTENCE, "level": RECORD_LEVEL }
@@ -75,6 +81,9 @@ def find_refused_pair( every_safeguard_required, unreachable_decision ):
     Ensures:
         - returns None when the pair may stand
         - otherwise returns ( setting, reason ) for the kernel's refusal of its start, the reason naming both settings
+
+    Raises:
+        - nothing
     """
     if not ( every_safeguard_required and unreachable_decision == ALLOW ): return None
     return UNREACHABLE_SETTING, ( f"A production host may not let tools run while the kernel cannot be reached, and this host is set to do so. "
