@@ -294,3 +294,22 @@ def test_the_test_servers_settings_are_the_baseline_with_the_testing_block_over_
     folder.mkdir( parents=True )
     ( folder / "lupin-app.ini" ).write_text( "[Lupin: Baseline]\napp timezone = America/New_York\nkernel host class = production\n\n[Lupin: Testing]\nkernel host class = test\n" )
     assert read_test_server_settings( tmp_path ) == { "app timezone": "America/New_York", "kernel host class": "test" }
+
+
+def test_the_host_guard_fails_a_row_left_dismissing_in_the_account_registry_and_ignores_one_open_before( tmp_path ):
+    """
+    Verify a guard given a registry counts only the rows the test leaves open.
+
+    Ensures:
+        - a row open before the guard was made does not fail `check`; a row that is `dismissing` afterwards does
+
+    Raises:
+        - AssertionError when the verdict is the other way round
+    """
+    checkout, registry = make_checkout( tmp_path ), tmp_path / "registry.json"
+    write_registry( registry, ( "aaaa0001", "idle" ) )
+    guard = HostGuard( checkout, run=lambda argv: ( 0, "" ), registry=registry )
+    guard.check()
+    write_registry( registry, ( "aaaa0001", "idle" ), ( "bbbb0002", "dismissing" ) )
+    with pytest.raises( AssertionError, match="row \\+ bbbb0002" ):
+        guard.check()

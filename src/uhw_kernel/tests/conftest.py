@@ -84,8 +84,8 @@ def host_guard():
         - yields a `HostGuard` the test tells which registry files, folders and allowed folders to watch
         - checks the host when the test ends and fails the test naming each row, scope, file and checkout line left changed
     """
-    from uhw_kernel.tests.lupin_clone import HostGuard
-    guard = HostGuard()
+    from uhw_kernel.tests.lupin_clone import ACCOUNT_REGISTRY, HostGuard
+    guard = HostGuard( registry=ACCOUNT_REGISTRY )
     yield guard
     guard.check()
 

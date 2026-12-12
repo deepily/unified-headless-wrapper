@@ -28,6 +28,8 @@ from uhw_kernel.scope_ending import SCOPE_PREFIX
 
 from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, replace_setting
 
+ACCOUNT_REGISTRY = Path.home() / ".lupin" / "kernel" / "registry.json"      # the account kernel's registry: a testvm test that leaves a row open there fails
+
 CLONE_FLAGS          = ( "--local", "--shared" )
 SETTINGS_FILES       = ( "src/conf/lupin-app.ini", "src/conf/lupin-app-splainer.ini" )
 DOCUMENT_FOLDERS     = ( "io/tmp", "io/write-ups" )
@@ -340,22 +342,23 @@ def read_preconditions( pairs ):
 class HostGuard:
     """A test's own record of the host as it found it, told what to watch as the test goes."""
 
-    def __init__( self, checkout=LUPIN_CHECKOUT, run=None ):
+    def __init__( self, checkout=LUPIN_CHECKOUT, run=None, registry=None ):
         """
         Read the host's state at once.
 
         Requires:
-            - checkout is a git checkout this user may read
+            - checkout is a git checkout this user may read; registry is the path of a registry file to watch from the start, or None
 
         Ensures:
-            - `self.before` is the state with nothing yet watched; `registry_paths`, `watched` and `allowed` start empty
+            - `self.before` is the state with nothing yet watched; `watched` and `allowed` start empty
+            - `registry_paths` holds `registry` when given, and `self.before` holds the rows it had open, so only a row left open by the test counts
 
         Raises:
             - subprocess.CalledProcessError when the checkout cannot be read
         """
         self.checkout, self.run = checkout, run
-        self.registry_paths, self.watched, self.allowed = [], [], []
-        self.before = read_host_state( checkout, (), (), (), run )
+        self.registry_paths, self.watched, self.allowed = ( [] if registry is None else [ registry ] ), [], []
+        self.before = read_host_state( checkout, self.registry_paths, (), (), run )
 
     def check( self ):
         """
@@ -368,7 +371,7 @@ class HostGuard:
             - AssertionError naming every row, scope, file and checkout line that differs
         """
         after = read_host_state( self.checkout, self.registry_paths, self.watched, self.allowed, self.run )
-        base  = ( *self.before[ :2 ], [], self.before[ 3 ], [] )
+        base  = ( *self.before[ :2 ], self.before[ 2 ], self.before[ 3 ], [] )
         change = describe_host_change( base, after )
         assert not change, f"the run left the host changed:\n{change}"
 
