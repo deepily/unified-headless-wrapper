@@ -17,6 +17,10 @@ Environment variables:
 
 Directives matched in each user message:
 - `hold-tool`: opens a tool step and stays open.
+- `hook-tool`: opens a tool step, waits for the release file, then runs the workspace's PreToolUse hook as the engine does and obeys its verdict.
+  Provisional, for Rick to confirm: `SCRIPT_HOOK_RELEASE` is the release file (waited for; absent means no wait). `SCRIPT_HOOKS_FILE` is the `hooks.json` (default `./.agents/hooks.json`).
+  `SCRIPT_HOOK_TOOL` and `SCRIPT_HOOK_ARGS` (JSON) name the call (defaults `run_command` and `{}`). The command runs under `sh -c` in the folder holding `hooks.json`, with the payload of `hook_support.build_hook_payload` on standard input.
+  A refusal ends the step with the reason as the reply; an allow ends it as run.
 - `quiet`: writes nothing and stays open.
 - `sleep:N`: answers after `N` seconds.
 - `usage:N[:C]`: writes usage (`N` input, `C` cached tokens) and a result.
@@ -27,9 +31,10 @@ Directives matched in each user message:
 - `number:K`: answers `line K`, one text frame and its result (Log-2 and Console-2's roll number the texts).
 - Other messages return a short reply with small usage and a result.
 """
-import json, os, signal, sys, time, uuid
+import json, os, signal, subprocess, sys, time, uuid
 
-from malformed_replies import MALFORMED_REPLIES      # beside this file: the script's folder is on the import path
+from hook_support import build_hook_payload, read_hook_verdict      # beside this file: the script's folder is on the import path
+from malformed_replies import MALFORMED_REPLIES
 
 mode     = os.environ.get( "SCRIPT_MODE", "normal" )
 args     = sys.argv[ 1: ]
@@ -38,7 +43,7 @@ conversation = os.environ.get( "SCRIPT_INIT_ID" ) or requested or uuid.uuid4().h
 state    = { "in_turn": False }
 
 
-DIRECTIVES = ( "hold-tool", "quiet", "checkpoint", "crash" )
+DIRECTIVES = ( "hold-tool", "hook-tool", "quiet", "checkpoint", "crash" )
 
 
 def find_directive( text ):
@@ -94,6 +99,32 @@ def result( status, response="", error=None ):
     out( { "event": "result", "result": body } )
 
 
+def run_hook( hooks_file, payload ):
+    """
+    Run the PreToolUse command of a `hooks.json` as the engine does and read its verdict.
+
+    Requires:
+        - hooks_file is the path of a `hooks.json` in the named-set form, holding one command for the pre-tool event
+        - payload is the dict to send on standard input
+
+    Ensures:
+        - runs the command under `sh -c`, in the folder holding the file, with this process's environment, within the hook's `timeout`
+        - returns ( allow, reason ) as `read_hook_verdict` gives it, a hook past its limit included
+
+    Raises:
+        - OSError when the file cannot be read
+        - KeyError or ValueError when the file is not in the named-set form
+    """
+    with open( hooks_file, encoding="utf-8" ) as file: document = json.load( file )
+    hook    = next( iter( document.values() ) )[ "PreToolUse" ][ 0 ][ "hooks" ][ 0 ]
+    try:
+        done = subprocess.run( [ "sh", "-c", hook[ "command" ] ], input=json.dumps( payload ), capture_output=True, text=True,
+                               cwd=os.path.dirname( os.path.abspath( hooks_file ) ), timeout=hook.get( "timeout", 10 ) )
+    except subprocess.TimeoutExpired:
+        return read_hook_verdict( 0, "", True )
+    return read_hook_verdict( done.returncode, done.stdout, False )
+
+
 def on_sigint( number, frame ):
     """
     Handle SIGINT by optionally emitting an interrupted error and exiting with status 0.
@@ -143,6 +174,21 @@ for line in sys.stdin:
     if word == "hold-tool":
         out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": "run_command" } } )
         while True: time.sleep( 0.05 )
+    if word == "hook-tool":
+        tool = os.environ.get( "SCRIPT_HOOK_TOOL", "run_command" )
+        out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": tool } } )
+        release = os.environ.get( "SCRIPT_HOOK_RELEASE" )
+        while release and not os.path.exists( release ): time.sleep( 0.05 )
+        payload = build_hook_payload( tool, json.loads( os.environ.get( "SCRIPT_HOOK_ARGS", "{}" ) ), conversation, conversation, "echo" )
+        allow, reason = run_hook( os.environ.get( "SCRIPT_HOOKS_FILE", os.path.join( ".agents", "hooks.json" ) ), payload )
+        if allow:
+            out( { "event": "step_update", "step_update": { "step_index": 4, "state": "DONE", "step_type": "tool", "tool_name": tool } } )
+            result( "SUCCESS", "tool ran" )
+        else:
+            out( { "event": "step_update", "step_update": { "step_index": 5, "state": "DONE", "step_type": "agent_response", "text_delta": reason } } )
+            result( "SUCCESS", reason )
+        state[ "in_turn" ] = False
+        continue
     if word.startswith( "sleep:" ):
         time.sleep( float( word.split( ":" )[ 1 ] ) )
         result( "SUCCESS", "slept" )
