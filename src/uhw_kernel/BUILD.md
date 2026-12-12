@@ -2,6 +2,15 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-12 17:25 · Row 343, the command parts: built and tested; stopped on one question for planning (no gate named)
+
+Built per the T26 amendment of 2026-12-12, in `.claude/worktrees/gate-command-parts`, not merged: `9ab9751` (Chloé: `command_parts.py` and its 18 tests; `history`, `kill`, `liveness`, `database`, the credential rules and `engine_login` take their parts from `list_judged_parts`; the old splitters removed), `3e8e420` (Chloé: the print and direct-call rules take parts too, found by the tester), `444a513` (Krishna, the tester: 86 Tools-4 cases; 35 fail on `7d5bb62`, including all four of planning's finds). Unit tier at `9ab9751`: 2911 passed, 20 xfailed. **At `444a513`: 80 of 86 pass, 6 fail.** Line B (rows cc9f5337, 78e401dd, df0a9f3a) is built and in review separately.
+
+### Owed to planning
+
+1. **The amendment's decision 4 against the credential rules (protected list; stops the build).** Decision 4 and the Tools-4 acceptance say the same refused command inside a quoted commit message passes, for each rule. The credential rules (T26 Section N6, `credential_rules.py`) judge each **word** of a part, and a quoted string is one word of its part, so a part's quoted argument is still read. Krishna's six failing cases, all "a quoted mention passes": a commit message and a single-quoted `echo`, each naming a key file (`credential_read`, refused), an environment print (`credential_print`), and the Lupin address (`direct_call`, recorded, not refused). Making them pass means telling a quoted mention from a quoted real argument: `git commit -m "cat ~/.ssh/id_rsa"` against `cat "~/.ssh/id_rsa"`. That is a new form, and Rick asked for none beyond the amendment's (row 348). **Asked:** (a) the credential rules keep reading every word, and the acceptance's quoted-mention clause drops them; or (b) a rule names which quoted words are only mentions (for example, words after `-m` of `git commit`, and the arguments of `echo`). The six cases stay as Krishna wrote them, unmarked, until the ruling.
+2. **The direct-call note on a quoted mention.** Under either answer, a commit message naming the Lupin address writes a `direct_call` note (observe mode, T26 line 163), though the call passes. Is that note wanted?
+
 ## 2026-12-12 16:50 · Board after phase 5: wiki rollups, bug 66f5f547, task f678ccf9; merged at `104ba27` and `99009ca` (no gate named)
 
 On Rick's word (16:00: "get started on all this and spin up some workers"), while the stop after phase 5 waits for planning's reading of the as-built records (row f35764f4; planning row 344). Each piece had a builder, a tester or checker who did not write it, and Tiberius as reviewer. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.12/`.
