@@ -24,4 +24,4 @@ pins:
 - It raises `caller_unidentified` when the process is known but its cgroup is unreadable. An unknown caller is never the operator.
 - `require_operator` raises `operator_only` for a persona.
 - `require_self_or_operator` raises `not_your_persona` when a persona acts on another.
-- `require_gate_caller` is the gate route's own caller check: the caller must be the persona the request body names.
+- `require_gate_caller` is the gate route's own caller check: the caller must be the persona the request body names. It refuses the operator. It also refuses an asserted persona where every safeguard is required.
