@@ -367,7 +367,8 @@ def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path
         assert answer[ "allow" ] is True and records[ 0 ][ 0 ] == "gate.allow", action
 
 
-@pytest.mark.parametrize( "command", [ "git status", "git log --oneline", "git push origin feature", "git branch -d merged", "ls -l", "docker ps", "docker logs lupin-rest-test", "docker stop lupin-rest-cloud-gpu" ] )
+@pytest.mark.parametrize( "command", [ "git status", "git log --oneline", "git push origin feature", "git branch -d merged", "ls -l", "echo kill",
+                                       "grep kill notes.txt", "docker ps", "docker logs lupin-rest-test", "docker stop lupin-rest-cloud-gpu" ] )
 def test_n5_a_harmless_line_passes( tmp_path, command ):
     """Verify a harmless line, or one that only mentions a word, is allowed."""
     answer, records, harness = judge_shell( tmp_path, command )
@@ -440,7 +441,7 @@ def test_n7_a_command_against_lupins_postgres_is_refused_under_database( tmp_pat
     assert answer[ "allow" ] is False and answer[ "rule" ] == "database" and answer[ "mode" ] == "enforce" and answer[ "reason" ] == DATABASE_TEXT
 
 
-@pytest.mark.parametrize( "command", [ "systemctl status lupin-kernel", "ls lupin-kernel", "docker ps", "docker logs lupin-postgres", "grep DROP schema.sql",
+@pytest.mark.parametrize( "command", [ "systemctl status lupin-kernel", "ls lupin-kernel", "docker ps", "docker logs lupin-postgres", "echo psql", "grep DROP schema.sql",
                                        "cat alembic.ini", "docker stop lupin-rest-cloud-gpu", "docker stop lupin-cloudsql-proxy", "docker stop lupin-cloudsql-socket-init",
                                        "kill -0 1" ] )
 def test_n7_near_misses_pass_and_so_does_a_stop_of_each_cloud_container( tmp_path, command ):
