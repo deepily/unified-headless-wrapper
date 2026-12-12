@@ -24,7 +24,7 @@ def match_tool( tool, reason ):
 
 
 def build_call( command="ls", tool="shell" ):
-    """Build a call as the route gives it to a rule: engine, tool, engine tool, the subagent mark and the shapes."""
+    """Build a call as the route gives a rule it: engine, tools, the subagent mark and the shapes."""
     return { "engine": "agy", "tool": tool, "engine_tool": "run_command", "from_subagent": False,
              "shapes": [ { "shape": tool, "tool": "run_command", "arguments": { "command": command, "cwd": "/w" }, "command": command } ] }
 
