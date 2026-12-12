@@ -10,7 +10,7 @@ import signal
 import tempfile
 import types
 
-from uhw_kernel.kept_lines import RECORD_KIND, read_kept_lines_at_start
+from uhw_kernel.kept_lines import RECORD_KIND, build_record, read_kept_lines_at_start
 from uhw_kernel.kernel_service import prepare_service, serve_kernel
 from uhw_kernel.lifecycle import build_descriptor_names
 from uhw_kernel.registry import Registry
@@ -224,3 +224,44 @@ def test_the_serving_kernel_writes_the_records_to_its_log_before_it_serves_and_b
               for line in open( os.path.join( context.log_directory, name ), encoding="utf-8" ).read().splitlines() ]
     found = [ line[ "data" ] for line in lines if line[ "kind" ] == "gate.unreachable" ]
     assert seen == [ [] ] and found == [ { "persona_id": "kept0005", "decision": "deny", "waited_ms": 5, "decided_at": "2026-12-11T20:00:00-05:00" } ]
+
+
+def test_decided_at_is_a_string_or_none_whatever_the_line_carries():
+    """
+    Verify the time on the record is normalised as the gate's builder does.
+
+    Ensures:
+        - a blank text, a number, a list and a missing time give None; a non-blank text is carried as it came
+
+    Raises:
+        - AssertionError when any other value reaches the record
+    """
+    for at in ( "", "   ", 5, [ 1 ] ):
+        assert build_record( "aaaaaaaa", { "decision": "deny", "waited_ms": 1, "at": at } )[ 1 ][ "decided_at" ] is None, at
+    assert build_record( "aaaaaaaa", { "decision": "deny", "waited_ms": 1 } )[ 1 ][ "decided_at" ] is None
+    assert build_record( "aaaaaaaa", { "decision": "deny", "waited_ms": 1, "at": "2026-12-11T20:00:00-05:00" } )[ 1 ][ "decided_at" ] == "2026-12-11T20:00:00-05:00"
+
+
+def test_a_file_is_deleted_only_after_its_records_are_written():
+    """
+    Verify a failed write leaves the file, so a crash gives a duplicate and not a loss.
+
+    Requires:
+        - the record writer raises on the first line
+
+    Ensures:
+        - the error reaches the caller and the claimed file, with both lines, is still in the folder
+
+    Raises:
+        - AssertionError when the file is gone or the error is swallowed
+    """
+    home   = tempfile.mkdtemp()
+    folder = make_folder( home, "aaaaaaaa" ); write_lines( folder, FIRST, SECOND )
+    def fail( kind, data ):
+        """Raises: OSError always."""
+        raise OSError( "the log is full" )
+    try: read_kept_lines_at_start( build_rows( "idle" ), home, fail )
+    except OSError: pass
+    else: raise AssertionError( "the write error was swallowed" )
+    leftover = [ name for name in os.listdir( folder ) ]
+    assert leftover == [ "gate-unreachable.jsonl.kernel" ] and len( shim.read_kept_lines( folder, leftover[ 0 ] ) ) == 2
