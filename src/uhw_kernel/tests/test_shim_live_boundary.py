@@ -135,19 +135,20 @@ def test_a_body_that_breaks_main_outside_the_handler_prints_the_outer_fallbacks_
     assert ( finished.returncode, finished.stdout ) == ( 0, build_deny_bytes( UNREACHABLE ) )
 
 
-@pytest.mark.xfail( strict=True, reason="L2's outer fallback: in the C locale a body that is not UTF-8 is read with surrogateescape, so the handler and not `main` rejects it and `allow` allows; what the shim should print here is planning's open question" )
-def test_a_body_that_is_not_utf8_in_the_c_locale_prints_the_outer_fallbacks_deny( socket_folder, tmp_path ):
+def test_a_body_that_is_not_utf8_in_the_c_locale_gets_the_policys_verdict_from_the_handler( socket_folder, tmp_path ):
     """
-    Pin the open question: a non-UTF-8 body under `allow` in the C locale.
+    Pin the C-locale case under ruling 5.
 
     Requires:
         - The process runs in the C locale, as an engine started with no locale variables does.
 
     Ensures:
-        - The test states what the plan's wording reads as, a refusal; it fails today because the shim allows.
+        - The body is read with `surrogateescape`, so the handler, after the policy is read, rejects it and the policy's verdict stands: `allow` allows.
+        - Under `deny` the same body is the shim's own refusal.
 
     Raises:
-        - AssertionError when the shim prints anything but the outer fallback's refusal.
+        - AssertionError when the bytes or the exit code differ.
     """
-    finished = run_shim_file( build_environment( os.path.join( socket_folder, "none.sock" ), retry_seconds="1", decision="allow" ), tmp_path, b"\xff\xfe\x80 not utf-8", LC_ALL="C" )
-    assert ( finished.returncode, finished.stdout ) == ( 0, build_deny_bytes( UNREACHABLE ) )
+    for decision, expected in ( ( "allow", ALLOW_BYTES ), ( "deny", build_deny_bytes( UNREACHABLE ) ) ):
+        finished = run_shim_file( build_environment( os.path.join( socket_folder, "none.sock" ), retry_seconds="1", decision=decision ), tmp_path, b"\xff\xfe\x80 not utf-8", LC_ALL="C" )
+        assert ( finished.returncode, finished.stdout ) == ( 0, expected )
