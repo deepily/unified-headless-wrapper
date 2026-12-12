@@ -1,11 +1,12 @@
 """
 Build a persona's launch command, environment, and startup files.
 
-`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers `uhw_kernel.shim.jetski_family_hook`, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
+`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers the shim file by its full path, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
 """
 import hashlib
 import json
 import os
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,7 +18,7 @@ SYSTEM_PROMPT_FILE     = "system-prompt.md"
 AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
 MANDATES_FILE          = "AGENTS.md"
-SHIM_MODULE            = "uhw_kernel.shim.jetski_family_hook"
+SHIM_FILE              = Path( __file__ ).resolve().parent / "shim" / "jetski_family_hook.py"
 SHIM_TIMEOUT_SECONDS   = 10
 HOOK_SET_NAME          = "uhw-kernel"
 LAUNCH_OPENING_KEY     = "kernel launch opening seconds"
@@ -176,12 +177,13 @@ def build_hooks_document( python ):
 
     Ensures:
         - Returns indented JSON with a trailing newline in the named-set form.
-        - Registers the shim command using `python` for every tool with the configured timeout.
+        - Registers the shim command for every tool with the configured timeout.
+        - The command is `python` and the shim file's full path, each quoted with `shlex.quote`, so a path with a space is one word.
 
     Raises:
         - nothing
     """
-    command = f"{python} -m {SHIM_MODULE}"
+    command = f"{shlex.quote( str( python ) )} {shlex.quote( str( SHIM_FILE ) )}"
     document = { HOOK_SET_NAME: { "PreToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": command, "timeout": SHIM_TIMEOUT_SECONDS } ] } ] } }
     return json.dumps( document, indent=2 ) + "\n"
 

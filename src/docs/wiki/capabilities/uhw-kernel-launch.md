@@ -10,7 +10,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_system_prompt@08ed78a477
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_kernel_contract@50c58778f7
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_agent_definition@b2e7d6171a
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_hooks_document@cc95cf6b76
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_hooks_document@02d61c0d5d
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_mandates@1938a35662
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment@b9a2178c15
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_format_rules_version@cb9b92a490
@@ -34,6 +34,6 @@ pins:
 - `build_mandates` builds `AGENTS.md`: `CLAUDE.md` then `CLAUDE.local.md` from the worktree, whole, or empty when neither exists.
 
 ## Hooks, environment and clock
-- `build_hooks_document` builds `.agents/hooks.json`, which registers the shim as the pre-tool-use hook for every tool.
+- `build_hooks_document` builds `.agents/hooks.json`, which registers the shim as the pre-tool-use hook for every tool. The command is the interpreter and the shim file's full path, each quoted with `shlex.quote`.
 - `build_spawn_environment` sets the persona id, sender id, engine, kernel socket and API address, with no API key. It adds the engine's runtime settings.
 - `read_launch_opening_seconds` returns `kernel launch opening seconds`, the launch clock the session waits on.

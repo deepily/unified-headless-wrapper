@@ -16,7 +16,7 @@ import pytest
 from uhw_kernel import launch, launch_environment, launch_mode
 from uhw_kernel.config.configuration_tables import ConfigurationError, EngineMemory, load_memory
 from uhw_kernel.config.kernel_settings import HOST_CLASS, read_kernel_settings
-from uhw_kernel.launch import ( LAYER_FILES, Launch, LaunchContext, build_agent_definition, build_format_rules_version, build_hooks_document,
+from uhw_kernel.launch import ( LAYER_FILES, SHIM_FILE, Launch, LaunchContext, build_agent_definition, build_format_rules_version, build_hooks_document,
                                 build_kernel_contract, build_launch, build_layers, build_mandates, build_spawn_environment, build_system_prompt,
                                 read_launch_opening_seconds, write_launch_files )
 from uhw_kernel.manifest import ROLES, fill_template, parse_manifest
@@ -459,7 +459,7 @@ def test_the_hook_entry_names_the_shim_for_every_tool():
     """
     document = json.loads( build_hooks_document( "/venv/bin/python" ) )
     assert document == { "uhw-kernel": { "PreToolUse": [ { "matcher": "*", "hooks": [
-        { "type": "command", "command": "/venv/bin/python -m uhw_kernel.shim.jetski_family_hook", "timeout": 10 } ] } ] } }
+        { "type": "command", "command": f"/venv/bin/python {SHIM_FILE}", "timeout": 10 } ] } ] } }
 
 
 def test_the_mandates_copy_is_the_worktrees_claude_files_in_order_and_empty_without_them( tmp_path ):
