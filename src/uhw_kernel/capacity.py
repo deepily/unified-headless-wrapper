@@ -6,6 +6,7 @@ Every component is pure except CgroupReader, whose file reads are injectable. Th
 
 from dataclasses import dataclass, field
 
+from uhw_kernel import lupin_compat
 from uhw_kernel.config.kernel_settings import requires_every_safeguard
 from uhw_kernel.file_reading import find_field_value, read_text_file
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
@@ -369,7 +370,7 @@ def build_slice_command( budget_bytes ):
 
 
 OOMD_ACTIVE_COMMAND   = [ "systemctl", "is-active", "systemd-oomd" ]
-OOMD_PRESSURE_COMMAND = [ "systemctl", "--user", "show", "lupin-kernel", "-p", "ManagedOOMMemoryPressure", "--value" ]
+OOMD_PRESSURE_COMMAND = [ "systemctl", "--user", "show", lupin_compat.KERNEL_UNIT, "-p", "ManagedOOMMemoryPressure", "--value" ]
 OOMD_STOPPED_WORDS    = ( "inactive", "failed", "activating", "deactivating", "reloading", "maintenance", "refreshing" )
 
 
