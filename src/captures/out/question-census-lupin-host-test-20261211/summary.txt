@@ -1,0 +1,40 @@
+Question census, notifications table behind port 7999 (zero tokens, read only, one read-only transaction ended in a rollback)
+run at 2026-12-11 22:36:56 America/New_York; window: created_at on or after 2026-10-12 00:00:00 America/New_York; weeks are ISO weeks in that zone
+
+0. Provenance
+container publishing port 7999: lupin-rest-cloud-gpu (not lupin-rest-test, the destructive-test server on 8000)
+database: lupin_db_test; inet_server_port: None; rows in table: 49454; earliest row: 2026-07-25 12:28:49; latest row: 2026-12-11 22:36:40; hidden rows: 1032
+check 1 evidence: the container publishes host port 7999; the query ran over a local socket (inet_server_port is null, no DB_HOST is set in that container), while the destructive-test server on 8000 reaches its own database lupin-pgvector-test over TCP (its DB_HOST variable, read once; its database was never queried). Both databases carry the name lupin_db_test, so the name alone does not tell them apart.
+
+1. Totals of every count column of by-week.tsv (medians have no total)
+asked: 156
+answered: 115
+answered_signed_in: 116
+answered_by_key: 0
+defaulted: 13
+expired: 41
+yes_no: 85
+multiple_choice: 64
+open_ended: 5
+open_ended_batch: 2
+owner_messages: 298
+
+2. Counts the checks compare
+asked (sum over by-week.tsv): 156; lines in questions.tsv: 156
+owner_messages (sum over by-week.tsv): 298; lines in owner-messages.tsv: 298
+
+3. Notifications in the window by role (senders.tsv)
+builder: 22320
+other: 3877
+planning: 504
+review: 95
+
+4. Cards whose `items` is empty while option_keys is not: 0 (counted as one question each, not guessed)
+
+Known limits
+- Rows deleted from the table are gone and cannot be counted. Hidden rows are counted and flagged (section 0).
+- Rows written before `answered_by` existed have no answered_method: they are counted under `answered` and not split.
+- Answers given in a chat, outside Lupin, are not in this table.
+- The owner's id was found by lupin's `get_user_by_email` just before the read-only transaction opened; that lookup is itself a SELECT.
+- `role` is filled from names the builder knows (BUILDERS, REVIEWERS, AGY/Antigravity, project names); an unplaced sender is `other`.
+- The script lives at .scratch/question-census/question_census.py, untracked; planning may adopt it into src/captures/.

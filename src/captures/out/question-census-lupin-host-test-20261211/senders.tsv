@@ -1,0 +1,389 @@
+sender	sender_persona	direction	notifications	asked_owner	first_seen	last_seen	role	basis
+claude.code@unified-headless-wrapper-builder.deepily.ai#ea75f339		ai_to_human	1394	0	2026-12-02 10:26:51	2026-12-02 23:40:58	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#26dcbf94		ai_to_human	1388	0	2026-12-01 10:13:26	2026-12-01 23:01:21	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b247f7b1		ai_to_human	1371	0	2026-12-07 10:35:59	2026-12-07 22:43:52	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#819831ca		ai_to_human	859	0	2026-12-10 14:25:24	2026-12-10 18:27:10	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7c3cbde7		ai_to_human	844	0	2026-12-09 12:22:06	2026-12-09 22:43:31	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#af6b6717		ai_to_human	781	0	2026-12-08 10:03:49	2026-12-08 23:14:14	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#08755d3a		ai_to_human	750	0	2026-12-11 20:22:47	2026-12-11 22:36:13	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ef2d6bbc		ai_to_human	700	0	2026-12-04 12:09:23	2026-12-04 22:56:03	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#c21178cc		ai_to_human	552	0	2026-12-06 11:47:04	2026-12-06 22:38:59	builder	the builder's project in the sender address
+queue.running@lupin.deepily.ai		ai_to_human	456	0	2026-10-26 01:04:02	2026-12-04 12:17:20	other	no name matched
+agy.cli@unified-headless-wrapper.deepily.ai		ai_to_human	427	0	2026-11-23 13:27:53	2026-12-11 22:34:53	planning	AGY or Antigravity name in the sender
+claude.code@buganizer-time-keeper.deepily.ai#3e2fa9e5		ai_to_human	417	0	2026-10-27 18:14:51	2026-10-27 22:58:28	other	no name matched
+claude.code@mcp-and-a2ui-apps.deepily.ai#7d9430a8		ai_to_human	402	0	2026-10-19 19:56:47	2026-10-19 22:46:08	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#2e714b1f		ai_to_human	394	0	2026-12-05 13:46:28	2026-12-05 23:34:15	builder	the builder's project in the sender address
+claude.code@buganizer-time-keeper.deepily.ai#e585424b		ai_to_human	361	0	2026-10-28 11:54:27	2026-10-28 18:31:52	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#120d0ab0		ai_to_human	325	0	2026-12-11 20:46:46	2026-12-11 22:21:58	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f8f2d7a		ai_to_human	313	0	2026-12-01 17:48:41	2026-12-01 21:06:56	builder	the builder's project in the sender address
+owner		human_to_ai	298	0	2026-10-19 20:13:52	2026-12-11 22:35:53	other	the owner's own address
+claude.code@unified-headless-wrapper-builder.deepily.ai#16c99141		ai_to_human	280	0	2026-12-01 17:48:37	2026-12-01 21:06:57	builder	the builder's project in the sender address
+claude.code@lupin.deepily.ai#ec83c7cc		ai_to_human	269	0	2026-12-03 14:56:00	2026-12-04 12:05:51	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#adb9c80a		ai_to_human	259	0	2026-12-11 21:02:31	2026-12-11 22:22:44	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#65eba73a		ai_to_human	238	0	2026-12-01 17:48:36	2026-12-01 21:06:58	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#e94565cf		ai_to_human	238	0	2026-12-11 20:39:29	2026-12-11 21:50:20	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#dfa589c1		ai_to_human	233	0	2026-12-07 15:11:25	2026-12-07 16:03:51	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#4764ce87		ai_to_human	227	0	2026-12-10 15:51:50	2026-12-10 16:39:27	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#55513d84		ai_to_human	219	0	2026-12-11 20:39:53	2026-12-11 22:35:31	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#32332df2		ai_to_human	214	0	2026-12-04 21:12:39	2026-12-04 22:44:47	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#9d972902		ai_to_human	213	0	2026-12-11 20:56:37	2026-12-11 22:36:40	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#f4d9145b		ai_to_human	211	0	2026-12-11 20:46:46	2026-12-11 22:35:55	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2b53e9d2		ai_to_human	208	0	2026-12-11 20:56:34	2026-12-11 22:23:25	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#08755d3a	maria	ai_to_ai	207	0	2026-12-11 20:41:59	2026-12-11 22:34:41	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#50d0c2da		ai_to_human	207	0	2026-12-07 20:58:33	2026-12-07 22:20:51	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#ad2fa44e		ai_to_human	202	0	2026-11-30 12:18:44	2026-11-30 22:34:42	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#26dcbf94	maria	ai_to_ai	200	0	2026-12-01 16:10:21	2026-12-01 22:17:06	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#cda902ac		ai_to_human	198	0	2026-12-04 21:12:39	2026-12-04 22:44:46	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#bb85b826		ai_to_human	190	0	2026-12-07 20:58:33	2026-12-07 21:50:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d6ba5c1a		ai_to_human	188	0	2026-12-02 19:30:49	2026-12-02 20:29:34	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#fcd63a2c		ai_to_human	181	0	2026-12-10 15:51:54	2026-12-10 16:49:25	builder	the builder's project in the sender address
+claude.code@weil-ge-mcp-server.deepily.ai#e503ad6e		ai_to_human	178	0	2026-10-20 14:55:08	2026-10-20 21:20:54	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#121fd720		ai_to_human	171	0	2026-12-11 20:39:29	2026-12-11 22:31:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#afa4438b		ai_to_human	170	0	2026-12-04 21:21:52	2026-12-04 22:44:38	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#a0f34a4f		ai_to_human	167	0	2026-12-07 15:11:27	2026-12-07 16:04:07	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#48d12203		ai_to_human	166	0	2026-12-07 20:58:33	2026-12-07 21:50:51	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#92172bf7		ai_to_human	161	0	2026-12-07 20:59:26	2026-12-07 21:50:55	builder	the builder's project in the sender address
+claude.code@weil-ge-mcp-server.deepily.ai#6d31a301		ai_to_human	158	0	2026-10-20 15:08:17	2026-10-20 18:56:50	other	no name matched
+claude.code@unified-headless-wrapper.deepily.ai#78e1d88a		ai_to_human	155	0	2026-12-01 16:07:11	2026-12-01 17:33:28	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#93cd1d3e		ai_to_human	154	0	2026-12-07 15:11:27	2026-12-07 16:00:01	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#4776d51e		ai_to_human	154	0	2026-12-02 14:07:20	2026-12-02 14:50:55	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0d141e4b		ai_to_human	147	0	2026-12-01 21:08:54	2026-12-01 22:18:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#579d7106		ai_to_human	146	0	2026-12-10 15:51:54	2026-12-10 16:49:27	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ea75f339	maria	ai_to_ai	145	0	2026-12-02 13:36:06	2026-12-02 23:36:41	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#4ce5bf22		ai_to_human	144	0	2026-12-03 14:48:17	2026-12-04 12:04:05	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#58256747		ai_to_human	143	0	2026-12-02 19:30:48	2026-12-02 20:18:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#02d15ae5		ai_to_human	142	0	2026-12-02 19:30:49	2026-12-02 20:34:23	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#3d66a0f2		ai_to_human	138	0	2026-12-01 18:30:33	2026-12-01 21:06:56	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#60f97ef7		ai_to_human	138	0	2026-12-02 19:30:49	2026-12-02 20:34:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#09ee045c		ai_to_human	130	0	2026-11-15 13:25:25	2026-11-16 22:23:38	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#819831ca	maria	ai_to_ai	129	0	2026-12-10 14:29:18	2026-12-10 18:24:59	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#b0d270ac		ai_to_human	124	0	2026-12-02 14:07:23	2026-12-02 14:50:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#45321009		ai_to_human	120	0	2026-12-09 21:03:05	2026-12-09 22:01:50	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f79604b		ai_to_human	119	0	2026-12-01 21:07:53	2026-12-01 22:18:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#3968feef		ai_to_human	118	0	2026-12-02 14:14:46	2026-12-02 14:47:36	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#ad312c86		ai_to_human	117	0	2026-12-01 16:07:17	2026-12-01 17:33:07	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#e9936b50		ai_to_human	116	0	2026-12-07 15:12:11	2026-12-07 16:03:53	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b247f7b1	maria	ai_to_ai	115	0	2026-12-07 15:13:17	2026-12-07 22:19:58	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#f1bc49df		ai_to_human	111	0	2026-12-02 22:24:17	2026-12-02 23:34:44	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#5331872b		ai_to_human	110	0	2026-12-07 18:59:52	2026-12-07 19:35:17	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#384d36b5		ai_to_human	107	0	2026-12-10 15:51:54	2026-12-10 16:49:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#8464415b		ai_to_human	107	0	2026-12-02 22:25:30	2026-12-02 23:36:35	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#c53f15c9		ai_to_human	100	0	2026-12-07 18:59:56	2026-12-07 19:35:18	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2d4ada19		ai_to_human	100	0	2026-12-09 21:03:06	2026-12-09 22:01:51	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#ae73d633		ai_to_human	99	0	2026-12-01 09:45:10	2026-12-01 20:44:40	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#eed812e7		ai_to_human	98	0	2026-12-10 14:28:28	2026-12-10 16:04:11	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#e6cb9283		ai_to_human	98	0	2026-12-01 16:07:17	2026-12-01 17:33:17	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#d2cc516a		ai_to_human	97	0	2026-12-07 20:58:33	2026-12-07 21:15:18	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#4bdee480		ai_to_human	97	0	2026-12-07 18:34:52	2026-12-07 18:59:03	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#25ac0d05		ai_to_human	84	0	2026-12-10 17:44:56	2026-12-10 18:25:26	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#e9fa3339		ai_to_human	83	0	2026-12-10 17:03:32	2026-12-10 17:27:55	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#3c7fc937		ai_to_human	82	0	2026-12-02 13:25:21	2026-12-02 13:49:31	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#245fca59		ai_to_human	79	0	2026-12-07 18:34:52	2026-12-07 18:50:17	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#61649826		ai_to_human	77	0	2026-12-07 18:34:49	2026-12-07 18:52:41	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#f420f2b4		ai_to_human	76	0	2026-12-09 12:58:25	2026-12-09 13:16:36	builder	the builder's project in the sender address
+agy.planner@lupin.deepily.ai		ai_to_ai	73	0	2026-12-03 15:15:44	2026-12-11 21:20:54	planning	AGY or Antigravity name in the sender
+claude.code@unified-headless-wrapper-builder.deepily.ai#a730c448		ai_to_human	72	0	2026-12-07 19:36:04	2026-12-07 19:55:04	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7817f16a		ai_to_human	72	0	2026-12-10 16:51:56	2026-12-10 17:31:23	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#dc72e7af		ai_to_human	72	0	2026-12-09 21:03:02	2026-12-09 21:55:26	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#e7e950b8		ai_to_human	69	0	2026-12-09 13:23:20	2026-12-09 13:53:06	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#9a33ffd3		ai_to_human	69	0	2026-12-09 13:07:07	2026-12-09 13:22:58	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b1fc2f0c		ai_to_human	68	0	2026-12-06 21:38:09	2026-12-06 22:05:07	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#046622c3		ai_to_human	68	0	2026-12-05 21:48:16	2026-12-05 22:05:14	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2efea9df		ai_to_human	68	0	2026-12-09 12:58:27	2026-12-09 13:17:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0693d6e6		ai_to_human	67	0	2026-12-09 13:17:31	2026-12-09 13:56:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#bec2be6b		ai_to_human	66	0	2026-12-07 18:59:54	2026-12-07 19:16:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#8f571c63		ai_to_human	65	0	2026-12-06 21:32:07	2026-12-06 22:06:42	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#8d4799fd		ai_to_human	65	0	2026-12-01 16:07:18	2026-12-01 17:33:18	other	no name matched
+claude.code@mcp-and-a2ui-apps.deepily.ai#72fbfd0e		ai_to_human	65	0	2026-10-20 11:49:53	2026-10-20 15:07:35	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#861e9a66		ai_to_human	64	0	2026-12-09 12:58:27	2026-12-09 13:16:40	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7c3cbde7	maria	ai_to_ai	63	0	2026-12-09 13:00:31	2026-12-09 22:43:19	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#072ead79		ai_to_human	63	0	2026-12-02 13:25:24	2026-12-02 13:49:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ea970e11		ai_to_human	62	0	2026-12-08 13:05:54	2026-12-08 13:27:39	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b4b2ce19		ai_to_human	61	0	2026-12-02 22:24:16	2026-12-02 23:37:17	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d3628683		ai_to_human	60	0	2026-12-01 21:07:11	2026-12-01 22:13:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#063867a0		ai_to_human	59	0	2026-12-07 18:34:49	2026-12-07 18:47:50	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#c74ca360		ai_to_human	59	0	2026-12-07 17:34:56	2026-12-07 17:50:14	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ef2d6bbc	maria	ai_to_ai	58	0	2026-12-04 21:13:38	2026-12-04 22:43:52	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#a6e65303		ai_to_human	58	0	2026-12-09 15:16:59	2026-12-09 15:38:56	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f2e4a65		ai_to_human	57	0	2026-12-10 17:53:48	2026-12-10 18:20:18	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#3125e029		ai_to_human	56	0	2026-11-12 16:17:46	2026-11-12 17:08:11	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#ff67699a		ai_to_human	54	0	2026-12-07 18:34:52	2026-12-07 18:50:19	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#26ecff0b		ai_to_human	54	0	2026-12-10 16:51:54	2026-12-10 17:23:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d567263a		ai_to_human	53	0	2026-12-07 15:12:14	2026-12-07 15:23:12	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#a7c4dafa		ai_to_human	52	0	2026-12-05 14:45:28	2026-12-05 15:03:25	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0dc3cacf		ai_to_human	52	0	2026-12-06 21:35:13	2026-12-06 22:06:57	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#79265f72		ai_to_human	50	0	2026-12-10 14:28:28	2026-12-10 14:50:43	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2e801b76		ai_to_human	48	0	2026-12-08 10:29:31	2026-12-08 10:47:05	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7a7f6f45		ai_to_human	47	0	2026-12-07 17:34:56	2026-12-07 17:47:33	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b06c8884		ai_to_human	46	0	2026-12-09 12:58:27	2026-12-09 13:16:39	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2a5358d7		ai_to_human	44	0	2026-12-10 17:53:48	2026-12-10 18:18:06	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#a09ab995		ai_to_human	43	0	2026-12-02 14:14:46	2026-12-02 14:47:35	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#72ca402f		ai_to_human	43	0	2026-12-09 21:03:06	2026-12-09 21:08:57	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#246b4cfc		ai_to_human	42	0	2026-12-07 17:34:56	2026-12-07 17:45:26	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#28a399ec		ai_to_human	40	0	2026-12-09 22:07:06	2026-12-09 22:24:45	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#5c996bd8		ai_to_human	40	0	2026-12-09 15:15:18	2026-12-09 15:34:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b059447c		ai_to_human	39	0	2026-12-08 11:37:11	2026-12-08 11:52:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#287c8914		ai_to_human	39	0	2026-12-10 14:49:33	2026-12-10 15:49:11	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#70250596		ai_to_human	38	0	2026-12-08 12:14:55	2026-12-08 12:29:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7b52f449		ai_to_human	38	0	2026-12-10 14:30:19	2026-12-10 14:37:45	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b4147b34		ai_to_human	37	0	2026-12-09 13:17:30	2026-12-09 13:32:38	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ef0add1c		ai_to_human	36	0	2026-12-08 10:41:22	2026-12-08 10:50:16	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#a09fd170		ai_to_human	36	0	2026-12-08 12:14:57	2026-12-08 12:26:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#2573cd91		ai_to_human	35	0	2026-12-03 14:42:12	2026-12-03 14:46:30	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#e994388a		ai_to_human	35	0	2026-12-07 18:59:55	2026-12-07 19:11:34	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#6ea89bf8		ai_to_human	35	0	2026-12-05 21:55:25	2026-12-05 22:04:57	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#f90327fe		ai_to_human	33	0	2026-12-08 11:04:55	2026-12-08 11:16:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#6a9814c9		ai_to_human	33	0	2026-12-07 17:34:56	2026-12-07 17:43:23	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#9929cc02		ai_to_human	33	0	2026-11-22 21:18:54	2026-11-22 21:24:24	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#26dcbf94	maria	ai_to_human	32	32	2026-12-01 10:16:02	2026-12-01 22:58:51	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#1c642dcd		ai_to_human	31	0	2026-12-09 13:23:19	2026-12-09 13:32:37	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#5464e16e		ai_to_human	30	0	2026-12-09 21:18:59	2026-12-09 22:01:49	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0b4a5774		ai_to_human	30	0	2026-12-08 10:27:52	2026-12-08 10:31:27	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d24bbf06		ai_to_human	29	0	2026-12-09 15:36:06	2026-12-09 15:38:57	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ab93e1d6		ai_to_human	27	0	2026-12-08 20:16:41	2026-12-08 20:18:26	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d48b1cca		ai_to_human	27	0	2026-12-02 12:54:49	2026-12-02 13:00:46	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#8383c404		ai_to_human	26	0	2026-11-28 12:59:02	2026-11-28 13:49:56	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#62b0036e		ai_to_human	25	0	2026-12-10 14:28:31	2026-12-10 15:49:14	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#7877398e		ai_to_human	25	0	2026-12-08 10:27:52	2026-12-08 10:31:26	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#dfa589c1	maya	ai_to_ai	25	0	2026-12-07 15:12:09	2026-12-07 15:59:49	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#aa78ab6e		ai_to_human	24	0	2026-12-08 19:56:13	2026-12-08 20:06:05	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#4764ce87	Rio	ai_to_ai	23	0	2026-12-10 15:52:05	2026-12-10 16:39:17	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#78e1d88a	Tiffany	ai_to_ai	23	0	2026-12-01 16:07:24	2026-12-01 17:33:27	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#e70eac6c		ai_to_human	23	0	2026-12-09 13:41:42	2026-12-09 13:53:05	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d575565a		ai_to_human	23	0	2026-12-07 19:11:54	2026-12-07 19:35:19	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#79921c76		ai_to_human	23	0	2026-12-07 16:44:14	2026-12-07 16:54:32	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#911b6b31		ai_to_human	22	0	2026-12-08 10:27:55	2026-12-08 10:31:29	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#dadc3952		ai_to_human	22	0	2026-12-09 20:52:28	2026-12-09 20:56:47	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#5009e167		ai_to_human	22	0	2026-12-09 22:17:37	2026-12-09 22:24:46	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#8c9eb95b		ai_to_human	21	0	2026-12-10 14:39:03	2026-12-10 14:49:35	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#67918117		ai_to_human	21	0	2026-11-22 11:13:39	2026-11-22 11:14:53	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#6f8e659e		ai_to_human	21	0	2026-12-09 20:52:28	2026-12-09 20:54:56	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#adb9c80a	pocholo	ai_to_ai	21	0	2026-12-11 21:02:49	2026-12-11 22:22:20	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#d6ba5c1a	maya	ai_to_ai	21	0	2026-12-02 19:31:07	2026-12-02 20:29:15	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#9d972902	Clayton	ai_to_ai	21	0	2026-12-11 21:03:38	2026-12-11 22:16:58	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#duplicate-check-daily	duplicate check	ai_to_ai	20	0	2026-12-08 13:09:47	2026-12-09 17:30:08	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f8f2d7a	mr radio	ai_to_ai	20	0	2026-12-01 17:48:53	2026-12-01 21:06:47	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#c21178cc	maria	ai_to_ai	20	0	2026-12-06 21:38:09	2026-12-06 22:06:09	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#64046d32		ai_to_human	20	0	2026-12-08 13:05:55	2026-12-08 13:10:32	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#120d0ab0	Rio	ai_to_ai	20	0	2026-12-11 20:47:04	2026-12-11 22:21:29	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#c455641c		ai_to_human	20	0	2026-12-10 14:48:12	2026-12-10 15:49:12	builder	the builder's project in the sender address
+podcast.gen@src.deepily.ai#pg-14f9c3aa		ai_to_human	20	0	2026-10-30 11:42:31	2026-10-30 11:46:52	other	no name matched
+claude.code@lupin.deepily.ai#dmrelay0	dm relay	ai_to_ai	20	0	2026-12-08 10:16:10	2026-12-11 22:15:10	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#2b53e9d2	Rachel	ai_to_ai	19	0	2026-12-11 20:57:51	2026-12-11 22:20:58	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#7bd082b4		ai_to_human	19	0	2026-12-10 15:57:37	2026-12-10 16:01:57	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#8f8c71ff		ai_to_human	19	0	2026-12-09 15:23:03	2026-12-09 15:24:44	builder	the builder's project in the sender address
+podcast.gen@src.deepily.ai#pg-b6ac025b		ai_to_human	19	0	2026-11-12 16:28:35	2026-11-12 16:30:58	other	no name matched
+claude.code@unified-headless-wrapper.deepily.ai#881ca3ee		ai_to_human	19	0	2026-11-17 10:37:04	2026-11-17 10:40:05	other	no name matched
+podcast.gen@src.deepily.ai#pg-e4f46500		ai_to_human	19	0	2026-12-03 14:45:04	2026-12-03 14:47:22	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#fcd63a2c	Rachel	ai_to_ai	19	0	2026-12-10 15:52:12	2026-12-10 16:49:21	builder	persona name of the builder's manager or a seat under her
+podcast.gen@src.deepily.ai#pg-172ffb0f		ai_to_human	19	0	2026-11-12 16:24:08	2026-11-12 16:29:30	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#b247f7b1	maria	ai_to_human	19	19	2026-12-07 10:37:48	2026-12-07 22:17:05	builder	persona name of the builder's manager or a seat under her
+podcast.gen@src.deepily.ai#pg-f9d7b52c		ai_to_human	19	0	2026-12-04 12:15:22	2026-12-04 12:17:19	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#a0f34a4f	chloe	ai_to_ai	18	0	2026-12-07 15:11:44	2026-12-07 15:45:51	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#58256747	Tiffany	ai_to_ai	18	0	2026-12-02 19:31:04	2026-12-02 20:17:39	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#65eba73a	Krishna	ai_to_ai	18	0	2026-12-01 17:48:47	2026-12-01 21:05:45	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#5112f90c		ai_to_human	18	0	2026-12-09 22:17:36	2026-12-09 22:24:43	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#32332df2	mr radio	ai_to_ai	17	0	2026-12-04 21:13:27	2026-12-04 22:43:59	builder	the builder's project in the sender address
+claude.code@lupin.deepily.ai#dmrelay0	mr radio@dev	ai_to_ai	17	0	2026-12-08 10:15:10	2026-12-11 22:08:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#3209f572		ai_to_human	17	0	2026-12-09 13:49:47	2026-12-09 13:56:29	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#3947e7c8		ai_to_human	17	0	2026-12-09 13:41:42	2026-12-09 13:43:37	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#f4d9145b	Krishna	ai_to_ai	17	0	2026-12-11 20:49:14	2026-12-11 22:34:34	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#8bd3ae27		ai_to_human	16	0	2026-12-10 15:57:37	2026-12-10 16:02:27	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#98492e51		ai_to_human	16	0	2026-12-09 13:32:48	2026-12-09 13:40:24	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ea75f339	maria	ai_to_human	16	16	2026-12-02 10:29:15	2026-12-02 23:32:01	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#60f97ef7	pocholo	ai_to_ai	16	0	2026-12-02 19:31:08	2026-12-02 20:34:01	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#06a8ee6a		ai_to_human	16	0	2026-12-09 13:32:51	2026-12-09 13:40:25	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0afa5cd2		ai_to_human	16	0	2026-12-09 15:23:03	2026-12-09 15:34:53	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#cb38b4c5		ai_to_human	15	0	2026-12-10 14:39:02	2026-12-10 14:40:50	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#3f3527b1		ai_to_human	15	0	2026-12-11 22:22:53	2026-12-11 22:25:51	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#16c99141	chloe	ai_to_ai	15	0	2026-12-01 17:48:47	2026-12-01 21:05:54	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#f8a01677		ai_to_human	15	0	2026-12-09 13:49:49	2026-12-09 13:53:27	builder	the builder's project in the sender address
+claude.code@lupin.deepily.ai#context-pressure-tick	context tick	ai_to_ai	15	0	2026-12-04 22:49:03	2026-12-11 22:19:08	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#55513d84	Tiberius	ai_to_ai	14	0	2026-12-11 20:41:44	2026-12-11 22:26:29	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#2e714b1f	maria	ai_to_ai	14	0	2026-12-05 14:51:24	2026-12-05 22:04:36	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f79604b	<unknown>	ai_to_ai	14	0	2026-12-01 21:08:02	2026-12-01 22:17:31	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#603be8dc		ai_to_human	14	0	2026-12-10 14:48:12	2026-12-10 14:50:03	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#cda902ac	Tiffany	ai_to_ai	14	0	2026-12-04 21:13:38	2026-12-04 22:43:57	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#819831ca	maria	ai_to_human	13	13	2026-12-10 14:31:54	2026-12-10 18:25:29	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#02d15ae5	Cheech	ai_to_ai	13	0	2026-12-02 19:31:09	2026-12-02 20:34:19	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#bb212781		ai_to_human	13	0	2026-11-18 11:16:18	2026-11-18 11:19:38	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#4776d51e	sam	ai_to_ai	12	0	2026-12-02 14:08:23	2026-12-02 14:49:55	builder	persona name of the builder's manager or a seat under her
+claude.code@errors.deepily.ai		ai_to_human	12	0	2026-11-29 19:15:04	2026-12-07 21:01:26	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#e94565cf	john	ai_to_ai	12	0	2026-12-11 20:56:18	2026-12-11 21:49:33	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#e9936b50	Krishna	ai_to_ai	12	0	2026-12-07 15:12:41	2026-12-07 16:02:59	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#b9461159		ai_to_human	12	0	2026-12-09 13:32:49	2026-12-09 13:33:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#0d141e4b	<unknown>	ai_to_ai	12	0	2026-12-01 21:27:31	2026-12-01 22:17:44	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#456087a9		ai_to_human	12	0	2026-12-09 13:32:48	2026-12-09 13:34:17	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#6a4751bb		ai_to_human	11	0	2026-12-11 22:22:11	2026-12-11 22:24:08	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#93cd1d3e	Rio	ai_to_ai	11	0	2026-12-07 15:11:48	2026-12-07 15:58:41	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#e1036294		ai_to_human	10	0	2026-11-24 10:28:02	2026-11-24 18:03:35	other	no name matched
+claude.code@lupin.deepily.ai#ctx-tick		ai_to_human	10	0	2026-12-04 20:18:26	2026-12-11 22:19:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#8464415b	maya	ai_to_ai	10	0	2026-12-02 22:25:52	2026-12-02 23:35:46	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#duplicate-check-daily		ai_to_human	10	0	2026-12-08 05:32:29	2026-12-08 15:32:15	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b0d270ac	Tiffany	ai_to_ai	10	0	2026-12-02 14:07:42	2026-12-02 14:50:32	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#2e714b1f	maria	ai_to_human	10	10	2026-12-05 14:46:09	2026-12-05 20:42:23	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#fabc4d93		ai_to_human	10	0	2026-11-23 13:06:53	2026-11-23 18:03:39	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#384d36b5	Clayton	ai_to_ai	10	0	2026-12-10 15:52:14	2026-12-10 16:48:58	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#121fd720	chloe	ai_to_ai	9	0	2026-12-11 20:46:06	2026-12-11 22:07:36	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#ad312c86	sam	ai_to_ai	9	0	2026-12-01 16:07:28	2026-12-01 17:33:02	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#579d7106	chloe	ai_to_ai	9	0	2026-12-10 15:52:11	2026-12-10 16:49:02	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#f1bc49df	john	ai_to_ai	9	0	2026-12-02 22:24:44	2026-12-02 23:34:38	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#afa4438b	sam	ai_to_ai	9	0	2026-12-04 21:25:11	2026-12-04 22:43:53	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#50d0c2da	Tiffany	ai_to_ai	8	0	2026-12-07 21:11:35	2026-12-07 22:20:43	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#26ecff0b	chloe	ai_to_ai	8	0	2026-12-10 16:54:41	2026-12-10 17:22:55	builder	persona name of the builder's manager or a seat under her
+claude.code@mcp-and-a2ui-apps.deepily.ai#7d9430a8	sam	ai_to_human	8	8	2026-10-19 20:05:55	2026-10-19 22:21:08	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3968feef	maya	ai_to_ai	8	0	2026-12-02 14:15:06	2026-12-02 14:46:19	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#e6cb9283	maya	ai_to_ai	8	0	2026-12-01 16:07:28	2026-12-01 17:33:10	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#a7c4dafa	sam	ai_to_ai	7	0	2026-12-05 14:47:27	2026-12-05 15:03:18	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#ef2d6bbc	maria	ai_to_human	7	7	2026-12-04 12:14:20	2026-12-04 22:49:59	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#8d4799fd	Krishna	ai_to_ai	7	0	2026-12-01 16:07:29	2026-12-01 17:33:12	builder	persona name of the builder's manager or a seat under her
+claude.code@weil-ge-mcp-server.deepily.ai#e503ad6e	Tiberius	ai_to_human	7	7	2026-10-20 15:25:43	2026-10-20 18:56:54	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#b4b2ce19	Rachel	ai_to_ai	7	0	2026-12-02 22:24:43	2026-12-02 23:36:59	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#7c3cbde7	maria	ai_to_human	7	7	2026-12-09 13:57:31	2026-12-09 22:02:05	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#8f571c63	sam	ai_to_ai	7	0	2026-12-06 21:35:33	2026-12-06 22:06:34	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#c21178cc	maria	ai_to_human	7	7	2026-12-06 11:54:48	2026-12-06 21:51:03	builder	persona name of the builder's manager or a seat under her
+claude.code@buganizer-time-keeper.deepily.ai#3e2fa9e5	sam	ai_to_human	7	7	2026-10-27 18:40:58	2026-10-27 21:08:47	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#af6b6717	maria	ai_to_ai	7	0	2026-12-08 10:15:20	2026-12-08 13:20:27	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3d66a0f2	Tiberius	ai_to_ai	6	0	2026-12-01 18:30:42	2026-12-01 21:05:43	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#af6b6717	maria	ai_to_human	6	6	2026-12-08 10:42:12	2026-12-08 22:00:42	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#08755d3a	maria	ai_to_human	6	6	2026-12-11 20:24:53	2026-12-11 22:06:35	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#0dc3cacf	Tiffany	ai_to_ai	6	0	2026-12-06 21:45:04	2026-12-06 22:06:48	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#d3628683	Krishna	ai_to_ai	6	0	2026-12-01 21:08:17	2026-12-01 22:13:13	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#e9fa3339	Rio	ai_to_ai	5	0	2026-12-10 17:08:08	2026-12-10 17:24:54	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#b1fc2f0c	Rio	ai_to_ai	5	0	2026-12-06 21:45:57	2026-12-06 22:05:00	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#eed812e7	john	ai_to_ai	5	0	2026-12-10 14:47:38	2026-12-10 16:03:40	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#25ac0d05	john	ai_to_ai	5	0	2026-12-10 17:53:23	2026-12-10 18:21:07	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#2d4ada19	Rachel	ai_to_ai	5	0	2026-12-09 21:14:32	2026-12-09 21:59:38	builder	persona name of the builder's manager or a seat under her
+podcast.gen@src.deepily.ai#pg-ac2d87e9		ai_to_human	5	0	2026-10-28 21:41:27	2026-10-28 21:43:39	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#7817f16a	Krishna	ai_to_ai	5	0	2026-12-10 16:59:04	2026-12-10 17:29:30	builder	persona name of the builder's manager or a seat under her
+podcast.gen@src.deepily.ai#pg-45887947		ai_to_human	4	0	2026-10-28 18:10:49	2026-10-28 18:10:52	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#6ea89bf8	sam	ai_to_ai	4	0	2026-12-05 21:58:03	2026-12-05 22:04:48	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#d567263a	mr radio	ai_to_ai	4	0	2026-12-07 15:12:27	2026-12-07 15:23:03	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#122cc355		ai_to_human	4	0	2026-12-07 15:10:43	2026-12-07 15:11:04	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#28a399ec	Krishna	ai_to_ai	4	0	2026-12-09 22:17:21	2026-12-09 22:23:49	builder	persona name of the builder's manager or a seat under her
+claude.code@buganizer-time-keeper.deepily.ai#e585424b	Krishna	ai_to_human	4	4	2026-10-28 12:37:50	2026-10-28 17:14:41	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#046622c3	Tiffany	ai_to_ai	4	0	2026-12-05 21:55:02	2026-12-05 22:05:04	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#a09ab995	Krishna	ai_to_ai	4	0	2026-12-02 14:15:05	2026-12-02 14:39:24	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#92172bf7	pocholo	ai_to_ai	4	0	2026-12-07 21:04:12	2026-12-07 21:50:38	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#2a5358d7	chloe	ai_to_ai	4	0	2026-12-10 18:05:36	2026-12-10 18:18:01	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#a730c448	Krishna	ai_to_ai	4	0	2026-12-07 19:50:23	2026-12-07 19:54:46	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#d2cc516a	Cheech	ai_to_ai	4	0	2026-12-07 21:09:58	2026-12-07 21:15:12	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#86330820		ai_to_human	4	0	2026-12-07 15:10:45	2026-12-07 15:11:01	builder	the builder's project in the sender address
+agy.planner@lupin.deepily.ai		ai_to_human	4	0	2026-12-09 20:39:15	2026-12-09 21:04:27	planning	AGY or Antigravity name in the sender
+claude.code@unified-headless-wrapper-builder.deepily.ai#d4879ab7		ai_to_human	4	0	2026-12-07 15:10:41	2026-12-07 15:11:02	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#dc72e7af	Tiffany	ai_to_ai	4	0	2026-12-09 21:18:39	2026-12-09 21:40:27	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#62b0036e	Tiberius	ai_to_ai	3	0	2026-12-10 14:49:01	2026-12-10 15:04:43	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#0f2e4a65	Tiberius	ai_to_ai	3	0	2026-12-10 17:58:26	2026-12-10 18:20:13	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#5112f90c	Tiffany	ai_to_ai	3	0	2026-12-09 22:18:18	2026-12-09 22:19:11	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#a6e65303	maya	ai_to_ai	3	0	2026-12-09 15:21:35	2026-12-09 15:35:49	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#c13833f1		ai_to_human	3	0	2026-11-12 16:00:12	2026-11-12 16:02:42	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#bb85b826	Rio	ai_to_ai	3	0	2026-12-07 21:19:10	2026-12-07 21:50:39	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#5464e16e	chloe	ai_to_ai	3	0	2026-12-09 21:22:38	2026-12-09 22:00:42	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#45321009	maya	ai_to_ai	3	0	2026-12-09 21:29:51	2026-12-09 21:58:53	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai#dmrelay0	unknown@dev	ai_to_ai	3	0	2026-12-09 16:07:10	2026-12-09 16:13:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#bb7d1625		ai_to_human	3	0	2026-12-07 15:10:50	2026-12-07 15:11:06	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#130f6214		ai_to_human	3	0	2026-12-07 15:10:47	2026-12-07 15:10:59	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#5009e167	Clayton	ai_to_ai	3	0	2026-12-09 22:22:58	2026-12-09 22:24:15	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#48d12203	mr radio	ai_to_ai	3	0	2026-12-07 21:23:41	2026-12-07 21:43:36	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#072ead79	Krishna	ai_to_ai	3	0	2026-12-02 13:35:44	2026-12-02 13:40:43	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#e64cd39b		ai_to_human	3	0	2026-12-01 21:07:55	2026-12-01 21:34:08	builder	the builder's project in the sender address
+claude.code@lupin.deepily.ai#context-pressure-tick	context tick DRILL	ai_to_ai	3	0	2026-12-04 20:17:00	2026-12-04 20:18:26	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#5331872b	maya	ai_to_ai	3	0	2026-12-07 19:09:10	2026-12-07 19:23:00	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#287c8914	Krishna	ai_to_ai	3	0	2026-12-10 15:03:55	2026-12-10 15:10:56	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#c53f15c9	pocholo	ai_to_ai	2	0	2026-12-07 19:16:32	2026-12-07 19:24:33	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#61649826	Tiberius	ai_to_ai	2	0	2026-12-07 18:39:52	2026-12-07 18:50:21	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#ea970e11	Tiffany	ai_to_ai	2	0	2026-12-08 13:17:12	2026-12-08 13:24:45	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#79265f72	maya	ai_to_ai	2	0	2026-12-10 14:38:17	2026-12-10 14:50:16	builder	persona name of the builder's manager or a seat under her
+queue.correctness@lupin.deepily.ai		ai_to_human	2	0	2026-10-30 13:25:21	2026-10-30 13:25:50	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#2e801b76	Clayton	ai_to_ai	2	0	2026-12-08 10:37:29	2026-12-08 10:46:58	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai#ec83c7cc	Cheech	ai_to_human	2	2	2026-12-03 15:07:40	2026-12-03 15:34:44	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#4bdee480	Cheech	ai_to_ai	2	0	2026-12-07 18:42:02	2026-12-07 18:56:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#b059447c	pocholo	ai_to_ai	2	0	2026-12-08 11:38:09	2026-12-08 11:49:37	review	persona name of a Reviewer seat
+claude.code@weil-ge-mcp-server.deepily.ai#6d31a301	pocholo	ai_to_human	2	2	2026-10-20 15:16:08	2026-10-20 15:21:40	review	persona name of a Reviewer seat
+claude.code@lupin.deepily.ai#dmrelay0	Rachel@dev	ai_to_ai	2	0	2026-12-09 21:03:12	2026-12-09 21:15:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#5c996bd8	pocholo	ai_to_ai	2	0	2026-12-09 15:22:50	2026-12-09 15:25:54	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#9a33ffd3	sam	ai_to_ai	1	0	2026-12-09 13:22:47	2026-12-09 13:22:47	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-2lweub5y.deepily.ai#acfef84e		ai_to_human	1	0	2026-11-29 19:16:09	2026-11-29 19:16:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#d575565a	Cheech	ai_to_ai	1	0	2026-12-07 19:19:52	2026-12-07 19:19:52	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#6a9814c9	john	ai_to_ai	1	0	2026-12-07 17:41:15	2026-12-07 17:41:15	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#d24bbf06	Tiberius	ai_to_ai	1	0	2026-12-09 15:38:45	2026-12-09 15:38:45	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#e6cb9283		ai_to_human	1	0	2026-12-01 17:33:20	2026-12-01 17:33:20	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#063867a0	john	ai_to_ai	1	0	2026-12-07 18:45:34	2026-12-07 18:45:34	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3f3527b1	pocholo	ai_to_ai	1	0	2026-12-11 22:23:20	2026-12-11 22:23:20	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#ad312c86		ai_to_human	1	0	2026-12-01 17:33:28	2026-12-01 17:33:28	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#f8a01677	Tiffany	ai_to_ai	1	0	2026-12-09 13:50:41	2026-12-09 13:50:41	builder	persona name of the builder's manager or a seat under her
+claude.code@installer.deepily.ai		ai_to_human	1	0	2026-12-07 14:37:17	2026-12-07 14:37:17	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#8bd3ae27	Tiffany	ai_to_ai	1	0	2026-12-10 16:02:14	2026-12-10 16:02:14	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3c7fc937	chloe	ai_to_ai	1	0	2026-12-02 13:37:45	2026-12-02 13:37:45	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#246b4cfc	Clayton	ai_to_ai	1	0	2026-12-07 17:43:18	2026-12-07 17:43:18	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai#3735f2f5-3b18-423c-80af-2102aecb1262	john@dev	ai_to_ai	1	0	2026-12-07 14:57:06	2026-12-07 14:57:06	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#0b4a5774	sam	ai_to_ai	1	0	2026-12-08 10:30:07	2026-12-08 10:30:07	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#0693d6e6	Cheech	ai_to_ai	1	0	2026-12-09 13:49:34	2026-12-09 13:49:34	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#e70eac6c	sam	ai_to_ai	1	0	2026-12-09 13:50:06	2026-12-09 13:50:06	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#e994388a	sam	ai_to_ai	1	0	2026-12-07 19:07:26	2026-12-07 19:07:26	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#e48972dd		ai_to_human	1	0	2026-11-25 10:46:35	2026-11-25 10:46:35	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#4ce5bf22	maria	ai_to_human	1	1	2026-12-03 14:49:28	2026-12-03 14:49:28	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#c6cf5931		ai_to_human	1	0	2026-11-22 21:37:54	2026-11-22 21:37:54	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#8d4799fd		ai_to_human	1	0	2026-12-01 17:33:18	2026-12-01 17:33:18	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#ff67699a	pocholo	ai_to_ai	1	0	2026-12-07 18:46:15	2026-12-07 18:46:15	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#6f8e659e	Krishna	ai_to_ai	1	0	2026-12-09 20:54:31	2026-12-09 20:54:31	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai#fleet-map	fleet map	ai_to_ai	1	0	2026-11-30 13:55:23	2026-11-30 13:55:23	other	no name matched
+claude.code@row158-vk1d5o1i.deepily.ai#cdc65f6d		ai_to_human	1	0	2026-11-29 19:26:55	2026-11-29 19:26:55	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#78e1d88a		ai_to_human	1	0	2026-12-01 17:33:30	2026-12-01 17:33:30	builder	the builder's project in the sender address
+claude.code@plan.deepily.ai#dmrelay0	maria@dev	ai_to_ai	1	0	2026-12-11 22:14:09	2026-12-11 22:14:09	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#72ca402f	sam	ai_to_ai	1	0	2026-12-09 21:07:34	2026-12-09 21:07:34	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#7a7f6f45	chloe	ai_to_ai	1	0	2026-12-07 17:44:27	2026-12-07 17:44:27	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#aa78ab6e	Tiberius	ai_to_ai	1	0	2026-12-08 20:03:14	2026-12-08 20:03:14	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#456087a9	Rio	ai_to_ai	1	0	2026-12-09 13:34:11	2026-12-09 13:34:11	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#911b6b31	Tiberius	ai_to_ai	1	0	2026-12-08 10:30:00	2026-12-08 10:30:00	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper.deepily.ai#f9f92909		ai_to_human	1	0	2026-11-19 09:17:04	2026-11-19 09:17:04	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#b4147b34	mr radio	ai_to_ai	1	0	2026-12-09 13:32:17	2026-12-09 13:32:17	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#1c642dcd	Tiffany	ai_to_ai	1	0	2026-12-09 13:31:53	2026-12-09 13:31:53	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-afgeasjm.deepily.ai#b907369d		ai_to_human	1	0	2026-11-29 19:15:03	2026-11-29 19:15:03	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#6a4751bb	Rio	ai_to_ai	1	0	2026-12-11 22:22:31	2026-12-11 22:22:31	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#f420f2b4	maya	ai_to_ai	1	0	2026-12-09 13:15:56	2026-12-09 13:15:56	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#7877398e	Cheech	ai_to_ai	1	0	2026-12-08 10:30:36	2026-12-08 10:30:36	builder	the builder's project in the sender address
+claude.code@row158-79rzh78x.deepily.ai#39e5a06b		ai_to_human	1	0	2026-11-29 19:16:18	2026-11-29 19:16:18	other	no name matched
+claude.code@row158-v8nn5lq4.deepily.ai#59461ed2		ai_to_human	1	0	2026-11-29 19:16:12	2026-11-29 19:16:12	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#f90327fe	chloe	ai_to_ai	1	0	2026-12-08 11:16:18	2026-12-08 11:16:18	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3209f572	maya	ai_to_ai	1	0	2026-12-09 13:53:34	2026-12-09 13:53:34	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai		ai_to_ai	1	0	2026-12-03 15:44:52	2026-12-03 15:44:52	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#e7e950b8	Tiberius	ai_to_ai	1	0	2026-12-09 13:41:26	2026-12-09 13:41:26	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#0afa5cd2	Tiberius	ai_to_ai	1	0	2026-12-09 15:31:53	2026-12-09 15:31:53	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#b06c8884	Tiffany	ai_to_ai	1	0	2026-12-09 13:05:45	2026-12-09 13:05:45	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#ab93e1d6	Krishna	ai_to_ai	1	0	2026-12-08 20:18:08	2026-12-08 20:18:08	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#3947e7c8	mr radio	ai_to_ai	1	0	2026-12-09 13:43:30	2026-12-09 13:43:30	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper.deepily.ai#b0d91dac		ai_to_human	1	0	2026-11-21 12:12:48	2026-11-21 12:12:48	other	no name matched
+claude.code@unified-headless-wrapper.deepily.ai#5767c673		ai_to_human	1	0	2026-11-12 16:15:13	2026-11-12 16:15:13	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#c74ca360	mr radio	ai_to_ai	1	0	2026-12-07 17:47:40	2026-12-07 17:47:40	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#2efea9df	Rio	ai_to_ai	1	0	2026-12-09 13:17:00	2026-12-09 13:17:00	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-ovonmxtb.deepily.ai#bf86b121		ai_to_human	1	0	2026-11-29 19:26:23	2026-11-29 19:26:23	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#bec2be6b	Rio	ai_to_ai	1	0	2026-12-07 19:14:02	2026-12-07 19:14:02	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-ff94v4ab.deepily.ai#fe06aa86		ai_to_human	1	0	2026-11-29 19:26:47	2026-11-29 19:26:47	other	no name matched
+claude.code@unified-headless-wrapper.deepily.ai#09ee045c	Tiberius	ai_to_human	1	1	2026-11-16 20:50:55	2026-11-16 20:50:55	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#245fca59	Rachel	ai_to_ai	1	0	2026-12-07 18:47:37	2026-12-07 18:47:37	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#7192bb92		ai_to_human	1	0	2026-11-20 09:57:48	2026-11-20 09:57:48	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#dadc3952	Tiffany	ai_to_ai	1	0	2026-12-09 20:56:24	2026-12-09 20:56:24	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#7b52f449	chloe	ai_to_ai	1	0	2026-12-10 14:34:21	2026-12-10 14:34:21	builder	persona name of the builder's manager or a seat under her
+claude.code@cwd-claude.deepily.ai#a8da375d		ai_to_human	1	0	2026-12-07 21:01:24	2026-12-07 21:01:24	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#b9461159	Krishna	ai_to_ai	1	0	2026-12-09 13:33:47	2026-12-09 13:33:47	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#603be8dc	Tiffany	ai_to_ai	1	0	2026-12-10 14:49:21	2026-12-10 14:49:21	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#70250596	Tiberius	ai_to_ai	1	0	2026-12-08 12:24:04	2026-12-08 12:24:04	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#98492e51	Rachel	ai_to_ai	1	0	2026-12-09 13:37:00	2026-12-09 13:37:00	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#06a8ee6a	mr radio	ai_to_ai	1	0	2026-12-09 13:37:00	2026-12-09 13:37:00	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#d48b1cca	chloe	ai_to_ai	1	0	2026-12-02 12:59:11	2026-12-02 12:59:11	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-odq3bcd7.deepily.ai#1f8991e5		ai_to_human	1	0	2026-11-29 19:27:04	2026-11-29 19:27:04	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#64046d32	Tiberius	ai_to_ai	1	0	2026-12-08 13:10:20	2026-12-08 13:10:20	review	persona name of a Reviewer seat
+claude.code@cwd-claude.deepily.ai#c2cdab30		ai_to_human	1	0	2026-12-07 21:02:47	2026-12-07 21:02:47	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#c455641c	sam	ai_to_ai	1	0	2026-12-10 15:13:24	2026-12-10 15:13:24	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#8c9eb95b	Clayton	ai_to_ai	1	0	2026-12-10 14:49:08	2026-12-10 14:49:08	builder	persona name of the builder's manager or a seat under her
+claude.code@lupin.deepily.ai#3c8f4bb8		ai_to_human	1	0	2026-11-28 12:58:17	2026-11-28 12:58:17	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#7bd082b4	Krishna	ai_to_ai	1	0	2026-12-10 15:59:39	2026-12-10 15:59:39	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#ef0add1c	chloe	ai_to_ai	1	0	2026-12-08 10:47:02	2026-12-08 10:47:02	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper-builder.deepily.ai#cb38b4c5	Rachel	ai_to_ai	1	0	2026-12-10 14:40:10	2026-12-10 14:40:10	builder	persona name of the builder's manager or a seat under her
+claude.code@unified-headless-wrapper.deepily.ai#2573cd91	maria	ai_to_human	1	1	2026-12-03 14:44:44	2026-12-03 14:44:44	builder	persona name of the builder's manager or a seat under her
+claude.code@row158-80dv2fu2.deepily.ai#6282a44b		ai_to_human	1	0	2026-11-29 19:16:02	2026-11-29 19:16:02	other	no name matched
+claude.code@row158-3zqor3p2.deepily.ai#b241c820		ai_to_human	1	0	2026-11-29 19:15:12	2026-11-29 19:15:12	other	no name matched
+claude.code@unified-headless-wrapper-builder.deepily.ai#861e9a66	Tiberius	ai_to_ai	1	0	2026-12-09 13:06:55	2026-12-09 13:06:55	review	persona name of a Reviewer seat
+claude.code@unified-headless-wrapper-builder.deepily.ai#8f8c71ff	Cheech	ai_to_ai	1	0	2026-12-09 15:24:32	2026-12-09 15:24:32	builder	the builder's project in the sender address
+claude.code@unified-headless-wrapper-builder.deepily.ai#a09fd170	maya	ai_to_ai	1	0	2026-12-08 12:23:03	2026-12-08 12:23:03	builder	persona name of the builder's manager or a seat under her

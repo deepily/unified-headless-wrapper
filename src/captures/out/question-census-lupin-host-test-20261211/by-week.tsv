@@ -1,0 +1,8 @@
+week	asked	answered	answered_signed_in	answered_by_key	defaulted	expired	yes_no	multiple_choice	open_ended	open_ended_batch	median_latency_seconds	median_question_characters	owner_messages
+2026-W43	17	14	14	0	0	3	5	12	0	0	77.072135	63.0	19
+2026-W44	11	10	10	0	1	1	10	1	0	0	48.082474	125.0	65
+2026-W46	0	0	0	0	0	0	0	0	0	0			9
+2026-W47	1	1	1	0	0	0	0	1	0	0	37.889884	57.0	9
+2026-W48	0	0	0	0	0	0	0	0	0	0			1
+2026-W49	76	52	53	0	6	24	37	33	4	2	82.5086705	108.5	143
+2026-W50	51	38	38	0	6	13	33	17	1	0	108.1546115	95.0	52
