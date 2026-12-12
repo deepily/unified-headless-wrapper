@@ -109,11 +109,16 @@ def find_version_refusal( client_api, version=API_VERSION, minimum=API_MINIMUM )
 # ---------------------------------------------------------------- 4. old callers after an upgrade
 
 def build_upgrade_plan( rows, version=API_VERSION, minimum=API_MINIMUM ):
-    """After a start: who runs as is, who is re-spun when next idle, who is re-spun now."""
+    """
+    After a start: who runs as is, who is re-spun when next idle, who is re-spun now.
+
+    Ensures:
+        - A row that holds no contract number counts as below the minimum and is re-spun now.
+    """
     plan = { "current": [], "upgrade_pending": [], "respin_now": [] }
     for row in rows:
         if row.state == "closed": continue
-        key = "current" if row.client_api == version else "upgrade_pending" if row.client_api >= minimum else "respin_now"
+        key = "current" if row.client_api == version else "respin_now" if row.client_api is None or row.client_api < minimum else "upgrade_pending"
         plan[ key ].append( row.persona_id )
     return plan
 
