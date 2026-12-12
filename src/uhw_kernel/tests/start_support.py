@@ -89,10 +89,10 @@ def add_missing_settings( ini, splainer ):
 
 def read_real_settings():
     """
-    Read the Lupin settings and splainer files from the checkout.
+    Read the committed copy of the settings and splainer files the start tests use.
 
     Requires:
-        - Both `lupin-app.ini` and `lupin-app-splainer.ini` exist under `src/conf` in the Lupin checkout.
+        - Both `start_settings.ini` and `start_settings_splainer.ini` exist in `fixtures` beside this file.
 
     Ensures:
         - Returns a tuple of the settings file text and the splainer file text, decoded as UTF-8.
@@ -101,8 +101,8 @@ def read_real_settings():
     Raises:
         - FileNotFoundError when either file is absent.
     """
-    folder = Path( LUPIN_CHECKOUT ) / "src/conf"
-    return ( folder / "lupin-app.ini" ).read_text( encoding="utf-8" ), ( folder / "lupin-app-splainer.ini" ).read_text( encoding="utf-8" )
+    folder = Path( __file__ ).parent / "fixtures"
+    return ( folder / "start_settings.ini" ).read_text( encoding="utf-8" ), ( folder / "start_settings_splainer.ini" ).read_text( encoding="utf-8" )
 
 
 def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_ADDRESS ):
@@ -116,7 +116,7 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
 
     Ensures:
         - returns a dict with environment, home, root, settings_path, key_file, and owner_file.
-        - root contains copied settings files, with `kernel gate unreachable decision` pinned to `deny` unless `edits` names it, and both documents folders.
+        - root contains the committed copies of the settings files, which the deployed files do not move, and both documents folders.
         - home contains `.lupin` with service login, owner file, and key file at key_mode.
 
     Raises:
@@ -134,7 +134,7 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
     os.chmod( home / ".lupin", 0o750 ); os.chmod( home / ".lupin/config", 0o640 ); os.chmod( key_file, key_mode )
     ini, splainer = add_missing_settings( *read_real_settings() )
     settings      = { "kernel lupin url": url, "kernel lupin key file": str( key_file ), "kernel lupin owner file": str( owner_file ),
-                      "kernel gate unreachable decision": "deny", **edits }       # pinned here, so a change to the deployed file's value changes no test
+                      **edits }
     for name, value in settings.items():
         ini = replace_setting( ini, name, value )
     settings_path = root / "src/conf/lupin-app.ini"
