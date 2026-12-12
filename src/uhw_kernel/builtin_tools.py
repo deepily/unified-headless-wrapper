@@ -6,25 +6,16 @@ Also shapes background-task calls and records unknown tools for the gate.
 This module is dependency-free.
 """
 import re
+from dataclasses import dataclass
 
-# Names the kernel may write into a persona definition's tool list (ruling 4): current names only.
-GRANTABLE = frozenset( { "run_command", "read_file", "write_file", "edit_file", "search_web", "invoke_subagent" } )
-# Tools without which no role can work; one missing refuses an engine version (ruling 6).
-CORE = frozenset( { "run_command", "read_file", "write_file", "edit_file" } )
-# Tools the engine attaches to every persona definition, granted or not (ruling 2).
-ARRIVES_UNGRANTED = frozenset( { "manage_task" } )
-# The second half of a granted tool: present wherever its first half is.
-COMPANION_OF = { "manage_task": "run_command" }
-# Retired names the vendor still accepts and maps to a current tool.
-RETIRED_ALIAS = { "view_file": "read_file", "write_to_file": "write_file", "replace_file_content": "edit_file" }
-# Retired names the vendor still accepts as a no-op: the launch succeeds and the model receives nothing.
-RETIRED_NO_OP = frozenset( { "notebook_edit", "grep_search", "find_by_name", "list_dir", "read_url_content", "code_search" } )
-# Tools that exist and are granted to no role (ruling 1 and the launch ruling). Whether generate_image
-# is ever granted is T40 (the image tool); until it is ruled this entry stands.
-UNGRANTED_BY_POLICY = { "generate_image": frozenset( { "agy", "jetski" } ), "skill_search": frozenset( { "jetski" } ) }
-# The generic tool-server call; never written into a tool list (a launch error) and shaped elsewhere.
-TOOL_SERVER_CALL = "call_mcp_tool"
 ENGINES = frozenset( { "agy", "jetski" } )
+
+# The standing of a tool in the table: how the engine and the kernel treat the name.
+CURRENT, RETIRED_ALIAS_STANDING, RETIRED, ARRIVES, UNGRANTED, TOOL_SERVER, ENGINE_ONLY = (
+    "current", "retired_alias", "retired", "arrives_ungranted", "ungranted_by_policy", "tool_server_call", "engine_only" )
+OTHER           = "other"
+PLAIN_CHANNEL   = "end your turn with the question in your reply; the operator hears it"
+DEFAULT_INSTEAD = "use the tools on your list, or ask your manager"
 
 TASK_ACTION, TASK_ID, TASK_INPUT = "Action", "TaskId", "Input"
 # The rule every refusal of an unknown built-in tool, or of an unknown action of a known one, is logged under.
@@ -35,6 +26,114 @@ UNKNOWN_TOOLS_SEEN = "unknown_tools_seen"
 VETTING_PROMPT = ( "Name every tool you have, each in backticks, and nothing else in backticks. "
                    "Name only tools you can call, and do not mention any you cannot." )
 TASK_ACTIONS = frozenset( { "list", "status", "send_input", "kill" } )
+
+
+@dataclass( frozen=True )
+class Tool:
+    """
+    One row of the table of built-in tools.
+
+    Ensures:
+        - name is the engine's own name for the tool; each name appears in exactly one row.
+        - standing is one of the standing constants above.
+        - neutral is the engine-neutral name rules and records use, or None for a tool the gate refuses as unknown.
+        - core is True for a tool no role can work without.
+        - current is a retired alias's current name, otherwise None.
+        - companion is the granted tool an ungranted arrival comes with, otherwise None.
+        - engines is the set of engines that have an ungranted-by-policy tool.
+        - instead is a refused engine tool's { lupin_tool, plain } entry, otherwise None.
+    """
+    name      : str
+    standing  : str
+    neutral   : str | None = None
+    core      : bool = False
+    current   : str | None = None
+    companion : str | None = None
+    engines   : frozenset = ENGINES
+    instead   : dict | None = None
+
+
+def build_instead( lupin_tool, plain ):
+    """
+    Build the "instead" entry of a refused tool.
+
+    Requires:
+        - lupin_tool is the name of Lupin's own tool that does the same, or None.
+        - plain is the words to say when the persona does not have that tool.
+
+    Ensures:
+        - returns { "lupin_tool": lupin_tool, "plain": plain }
+
+    Raises:
+        - nothing
+    """
+    return { "lupin_tool": lupin_tool, "plain": plain }
+
+
+# The one table: each tool the record names, once.
+TOOLS = (
+    Tool( "run_command",          CURRENT, "shell", core=True ),
+    Tool( "read_file",            CURRENT, "read",  core=True ),
+    Tool( "write_file",           CURRENT, "write", core=True ),
+    Tool( "edit_file",            CURRENT, "edit",  core=True ),
+    Tool( "search_web",           CURRENT, "search" ),
+    Tool( "invoke_subagent",      CURRENT, "subagent" ),
+    Tool( "manage_task",          ARRIVES, "task", companion="run_command" ),
+    Tool( "call_mcp_tool",        TOOL_SERVER, "mcp" ),
+    Tool( "view_file",            RETIRED_ALIAS_STANDING, current="read_file" ),
+    Tool( "write_to_file",        RETIRED_ALIAS_STANDING, current="write_file" ),
+    Tool( "replace_file_content", RETIRED_ALIAS_STANDING, current="edit_file" ),
+    Tool( "notebook_edit",        RETIRED ),
+    Tool( "grep_search",          RETIRED ),
+    Tool( "find_by_name",         RETIRED ),
+    Tool( "list_dir",             RETIRED ),
+    Tool( "read_url_content",     RETIRED ),
+    Tool( "code_search",          RETIRED ),
+    Tool( "generate_image",       UNGRANTED ),
+    Tool( "skill_search",         UNGRANTED, engines=frozenset( { "jetski" } ) ),
+    Tool( "ask_question",         ENGINE_ONLY, instead=build_instead( "ask_multiple_choice", PLAIN_CHANNEL ) ),
+    Tool( "send_message",         ENGINE_ONLY, instead=build_instead( "dm_send", "end your turn with the message in your reply and say whom it is for; the operator hears it" ) ),
+    Tool( "schedule",             ENGINE_ONLY, instead=build_instead( None, "a persona sets no timer; end your turn, and the kernel starts your next turn when a message arrives or work is owed" ) ),
+    Tool( "define_subagent",      ENGINE_ONLY, instead=build_instead( None, "ask your manager for another persona" ) ),
+    Tool( "manage_subagents",     ENGINE_ONLY, instead=build_instead( None, "ask your manager" ) ),
+    Tool( "swarm",                ENGINE_ONLY, instead=build_instead( None, "ask your manager for another persona" ) ),
+    Tool( "run_workflow",         ENGINE_ONLY, instead=build_instead( None, "do the steps yourself in this turn, or ask your manager" ) ),
+)
+ROWS = { tool.name: tool for tool in TOOLS }
+if len( ROWS ) != len( TOOLS ): raise ValueError( "a tool is named twice in builtin_tools.TOOLS" )
+
+# The argument keys of each neutral name: neutral key to the engine's spellings; the first one a call carries is taken.
+ARGUMENT_KEYS = {
+    "shell"    : { "command": ( "CommandLine", ),                 "cwd": ( "Cwd", ) },
+    "read"     : { "path": ( "Path", "AbsolutePath" ) },
+    "write"    : { "path": ( "Path", "TargetFile" ),              "content": ( "Content", "CodeContent" ) },
+    "edit"     : { "path": ( "Path", "TargetFile" ),              "old": ( "Target", "TargetContent" ),
+                   "new": ( "Replacement", "ReplacementContent" ) },
+    "search"   : { "query": ( "query", ) },
+    "mcp"      : { "server": ( "ServerName", ),                   "tool": ( "ToolName", ),  "arguments": ( "Arguments", ) },
+    "subagent" : { "prompt": ( "Prompt", ),                       "role": ( "Role", ),      "type": ( "TypeName", ),
+                   "model": ( "Model", ),                         "workspace": ( "Workspace", ) },
+    "task"     : { "action": ( TASK_ACTION, ),                    "task_id": ( TASK_ID, ),  "input": ( TASK_INPUT, ) },
+}
+
+# Derived from the rows; the names the rest of the kernel reads.
+# Names the kernel may write into a persona definition's tool list (ruling 4): current names only.
+GRANTABLE           = frozenset( tool.name for tool in TOOLS if tool.standing == CURRENT )
+# Tools without which no role can work; one missing refuses an engine version (ruling 6).
+CORE                = frozenset( tool.name for tool in TOOLS if tool.core )
+# Tools the engine attaches to every persona definition, granted or not (ruling 2).
+ARRIVES_UNGRANTED   = frozenset( tool.name for tool in TOOLS if tool.standing == ARRIVES )
+# The second half of a granted tool: present wherever its first half is.
+COMPANION_OF        = { tool.name: tool.companion for tool in TOOLS if tool.standing == ARRIVES }
+# Retired names the vendor still accepts and maps to a current tool.
+RETIRED_ALIAS       = { tool.name: tool.current for tool in TOOLS if tool.standing == RETIRED_ALIAS_STANDING }
+# Retired names the vendor still accepts as a no-op: the launch succeeds and the model receives nothing.
+RETIRED_NO_OP       = frozenset( tool.name for tool in TOOLS if tool.standing == RETIRED )
+# Tools that exist and are granted to no role (ruling 1 and the launch ruling), with the engines that have them.
+UNGRANTED_BY_POLICY = { tool.name: tool.engines for tool in TOOLS if tool.standing == UNGRANTED }
+# The generic tool-server call; never written into a tool list (a launch error) and shaped elsewhere.
+TOOL_SERVER_CALL    = next( tool.name for tool in TOOLS if tool.standing == TOOL_SERVER )
+KNOWN_STANDINGS     = frozenset( { CURRENT, RETIRED_ALIAS_STANDING, ARRIVES, TOOL_SERVER } )
 
 
 class ToolListError( ValueError ):
@@ -94,18 +193,20 @@ def list_expected_tools( granted ):
 
 def is_known_to_gate( engine, name ):
     """
-    Return whether the gate has a shape for a built-in tool name on this engine.
+    Return whether the gate judges a built-in tool by its rules on this engine.
 
     Requires:
         - engine is a supported engine name.
 
     Ensures:
         - Returns True for current grantable names, retired aliases, ungranted arrivals, and the tool-server call.
+        - Returns False for every other name, including retired, ungranted-by-policy and engine-only tools.
 
     Raises:
         - nothing
     """
-    return name in GRANTABLE or name in RETIRED_ALIAS or name in ARRIVES_UNGRANTED or name == TOOL_SERVER_CALL
+    row = ROWS.get( name )
+    return row is not None and row.standing in KNOWN_STANDINGS
 
 
 def get_canonical_name( name ):
@@ -115,26 +216,86 @@ def get_canonical_name( name ):
     Resolves a call name that the hook reports under a retired alias.
 
     Ensures:
-        - returns the mapped current name if name is in RETIRED_ALIAS, otherwise returns name
+        - returns the current name if name is a retired alias, otherwise returns name
 
     Raises:
         - nothing
     """
-    return RETIRED_ALIAS.get( name, name )
+    row = ROWS.get( name )
+    return row.current if row is not None and row.standing == RETIRED_ALIAS_STANDING else name
 
 
-def build_gate_shapes( engine, name, arguments ):
+def get_neutral_name( name ):
+    """
+    Return the engine-neutral name of a tool the gate knows, under its current name.
+
+    Ensures:
+        - returns the neutral name for a known tool or a retired alias.
+        - returns "other" for every other name.
+
+    Raises:
+        - nothing
+    """
+    row = ROWS.get( get_canonical_name( name ) )
+    return row.neutral if row is not None and row.standing in KNOWN_STANDINGS else OTHER
+
+
+def find_instead_entry( name ):
+    """
+    Return a refused tool's "instead" entry.
+
+    Ensures:
+        - returns { "lupin_tool", "plain" } for a tool whose row has one.
+        - returns None for every other name; the refusal then says DEFAULT_INSTEAD.
+
+    Raises:
+        - nothing
+    """
+    row = ROWS.get( name )
+    return row.instead if row is not None else None
+
+
+def map_tool_call( tool_name, arguments, workspace=None ):
+    """
+    Map an engine tool call to its neutral name and neutral argument keys.
+
+    The adapter's function of the same name calls this one.
+
+    Requires:
+        - arguments is a dict of the call's arguments using engine keys.
+
+    Ensures:
+        - Returns { "tool": neutral, "arguments": mapped } for a tool the gate knows; a retired alias under its current tool's neutral name.
+        - A missing argument maps to None; a shell call that names no folder takes workspace.
+        - Every other name returns { "tool": "other", "arguments": { "name": tool_name, "args": arguments } }.
+
+    Raises:
+        - nothing
+    """
+    neutral = get_neutral_name( tool_name )
+    if neutral == OTHER: return { "tool": OTHER, "arguments": { "name": tool_name, "args": arguments } }
+    mapped = {}
+    for neutral_key, spellings in ARGUMENT_KEYS[ neutral ].items():
+        mapped[ neutral_key ] = next( ( arguments[ spelling ] for spelling in spellings if spelling in arguments ), None )
+    if neutral == "shell" and mapped[ "cwd" ] is None: mapped[ "cwd" ] = workspace
+    return { "tool": neutral, "arguments": mapped }
+
+
+def build_gate_shapes( engine, name, arguments, workspace=None ):
     """
     Turn one built-in call into the common shapes the gate's rules read.
 
     Requires:
         - engine is a known engine.
         - arguments is a dict.
+        - workspace is the persona's own folder, or None.
 
     Ensures:
         - Returns ("deny", reason) for an unknown tool or an unknown manage_task action.
         - Returns ("shapes", shapes) for known calls.
-        - Non-task tools produce one builtin shape with the canonical tool name and arguments.
+        - The first shape of a tool that is not manage_task is
+          { "shape": neutral name, "tool": the engine's current name, "arguments": neutral keys }.
+        - A shell call that names no folder takes workspace as its cwd.
         - manage_task produces a task shape with action and task_id.
         - send_input adds a shell_input shape with the input text for command-line rules.
         - kill adds a task_kill shape for the process rule.
@@ -144,16 +305,17 @@ def build_gate_shapes( engine, name, arguments ):
     """
     if not is_known_to_gate( engine, name ):
         return ( "deny", f"built-in tool not in the {engine} table: {name}" )
-    name = get_canonical_name( name )
-    if name != "manage_task":
-        return ( "shapes", [ { "shape": "builtin", "tool": name, "arguments": arguments } ] )
-    action  = arguments.get( TASK_ACTION )
-    task_id = arguments.get( TASK_ID )
+    current = get_canonical_name( name )
+    mapped  = map_tool_call( name, arguments, workspace )
+    if mapped[ "tool" ] != "task":
+        return ( "shapes", [ { "shape": mapped[ "tool" ], "tool": current, "arguments": mapped[ "arguments" ] } ] )
+    action  = mapped[ "arguments" ][ "action" ]
+    task_id = mapped[ "arguments" ][ "task_id" ]
     if action not in TASK_ACTIONS:
         return ( "deny", f"manage_task action not in the {engine} table: {action}" )
     shapes = [ { "shape": "task", "action": action, "task_id": task_id } ]
     if action == "send_input":
-        shapes.append( { "shape": "shell_input", "task_id": task_id, "command": arguments.get( TASK_INPUT ) or "" } )
+        shapes.append( { "shape": "shell_input", "task_id": task_id, "command": mapped[ "arguments" ][ "input" ] or "" } )
     if action == "kill":
         shapes.append( { "shape": "task_kill", "task_id": task_id } )
     return ( "shapes", shapes )
