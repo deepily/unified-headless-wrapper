@@ -13,6 +13,11 @@ from uhw_kernel import gate, gate_rules as rules, gate_settlement as settlement
 ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
 
 
+def build_call( engine, engine_tool, arguments, workspace="/w", from_subagent=False ):
+    """Return the call the rules read for one built-in call."""
+    return rules.build_gate_call( engine, engine_tool, arguments, workspace, from_subagent )
+
+
 def build_harness( path ):
     """Return the settle function with lists that collect its records, cards and re-spins."""
     seen = SimpleNamespace( records=[], cards=[], respins=[] )
@@ -32,7 +37,7 @@ def build_harness( path ):
 def settle_call( settle, name, arguments=None, row=ROW, engine_version="1.5.27", client_api=1 ):
     """Decide one call under the kernel's rules and settle it."""
     row_used = SimpleNamespace( **{ **vars( row ), "client_api": client_api } )
-    call     = rules.build_gate_call( "agy", name, arguments or {}, "/w" )
+    call     = build_call( "agy", name, arguments or {}, "/w" )
     decision = gate.decide( rules.build_rules( "/home/persona", "~/.lupin/k.key", "http://localhost:8000", "/s.sock", 1 ), call, row_used )
     asyncio.run( settle( row_used, call, decision, engine_version ) )
     return decision
@@ -82,7 +87,7 @@ def test_two_calls_on_one_event_loop_post_one_notice(tmp_path):
     """Verify two concurrent settlements of one tool post a single notice."""
     path = str( tmp_path / "vetted-engines.json" )
     settle, seen = build_harness( path )
-    call = rules.build_gate_call( "agy", "swarm", {}, "/w" )
+    call = build_call( "agy", "swarm", {}, "/w" )
     decision = gate.decide( rules.build_rules( "/h", "~/k.key", "http://localhost:8000", "/s.sock", 1 ), call, ROW )
 
     async def both():

@@ -1,13 +1,12 @@
 """
 The tool gate's rules, and every text a persona reads from them.
 
-Each rule reads a `GateCall` and the persona's registry row, and returns a reason or None. `gate` decides among the rules; the route makes their effects.
+Each rule reads a call and the persona's registry row, and returns a reason or None. The call is a `GateCall`. `gate` decides among the rules; the route makes their effects.
 Nothing here opens a file or reads the clock or a setting. The caller hands in the home folder, the key file, the Lupin address, the socket and the contract minimum.
 An ask rule with a ticket store gets a `consult` function. The store has three methods: `find( persona_id, rule, key )`, `open( persona_id, rule, key, question )` and `consume( ticket_id )`.
 """
 import os
 import re
-import shlex
 from dataclasses import dataclass, field
 
 from uhw_kernel import builtin_tools, lupin_compat
@@ -26,6 +25,8 @@ SHELL_SHAPES     = ( "shell", "shell_input" )
 LOGIN_WORDS      = frozenset( { "login", "logout", "auth" } )
 LOGOUT_COMMAND   = "/logout"
 WRAPPER_WORDS    = frozenset( { "sudo", "env", "exec", "nohup", "time", "command" } )
+PART_SEPARATORS  = re.compile( r"[;&|()\n]" )
+ASSIGNMENT       = re.compile( r"[A-Za-z_][A-Za-z0-9_]*=" )
 
 # Every refusal says what a persona may not do and what to do instead. `gate` puts `<rule>: ` before each of these four.
 DATABASE_REASON     = "a persona may not run commands against Lupin's database directly; use Lupin's API, or ask your manager"
@@ -353,7 +354,7 @@ def list_program_words( text ):
     Return the program each part of a command line runs, by its last path part.
 
     Ensures:
-        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line.
+        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line; its first word comes from `split_command`, the one splitter.
         - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
         - A word that is only an argument, as in `echo kill`, is not a program.
 
@@ -361,17 +362,11 @@ def list_program_words( text ):
         - nothing
     """
     programs = []
-    for line in text.splitlines():
-        lexer = shlex.shlex( line, posix=True, punctuation_chars=True )
-        lexer.whitespace_split = True
-        try: tokens = list( lexer )
-        except ValueError: tokens = line.split()
-        fresh = True
-        for token in tokens:
-            if token and set( token ) <= set( ";&|()" ): fresh = True
-            elif fresh and token not in WRAPPER_WORDS and not ( "=" in token and token.split( "=" )[ 0 ].isidentifier() ):
-                programs.append( os.path.basename( token ) )
-                fresh = False
+    for part in PART_SEPARATORS.split( text ):
+        raw = [ word for word in part.split() if not ASSIGNMENT.match( word ) ]
+        while raw and raw[ 0 ] in WRAPPER_WORDS: raw = raw[ 1 : ]
+        words = split_command( " ".join( raw ) )
+        if words: programs.append( os.path.basename( words[ 0 ] ) )
     return programs
 
 

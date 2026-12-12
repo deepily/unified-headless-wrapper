@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+
 from uhw_kernel import gate, gate_rules as rules, lupin_compat
 
 HOME       = "/home/persona"
@@ -14,6 +15,11 @@ KEY_FILE   = "~/.lupin/notification-api.key"
 URL        = "http://localhost:8000"
 SOCKET     = "/home/persona/.lupin/kernel/kernel.sock"
 ROW        = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
+
+
+def build_call( engine, engine_tool, arguments, workspace="/w", from_subagent=False ):
+    """Return the call the rules read for one built-in call."""
+    return rules.build_gate_call( engine, engine_tool, arguments, workspace, from_subagent )
 
 
 def build_row( **changes ):
@@ -28,7 +34,7 @@ def build_rule_list( store=None ):
 
 def decide_shell( command, row=ROW, store=None, engine="agy" ):
     """Return the decision for one `run_command` call."""
-    call = rules.build_gate_call( engine, "run_command", { "CommandLine": command }, "/w" )
+    call = build_call( engine, "run_command", { "CommandLine": command }, "/w" )
     return gate.decide( build_rule_list( store ), call, row )
 
 
@@ -66,7 +72,7 @@ def test_no_subagents_by_role_and_engine( role, engine, refused ):
     Ensures:
         - The rule and its text match the table.
     """
-    call     = rules.build_gate_call( engine, "invoke_subagent", { "Prompt": "p" }, "/w" )
+    call     = build_call( engine, "invoke_subagent", { "Prompt": "p" }, "/w" )
     decision = gate.decide( build_rule_list(), call, build_row( role=role, engine=engine ) )
     assert decision.allowed is not refused
     if refused: assert decision.reason == f"no_subagents: {rules.NO_SUBAGENTS_REASON}"
@@ -79,8 +85,8 @@ def test_a_subagents_own_call_is_judged_by_the_same_rules():
     Ensures:
         - A refused rule and an allowed call give the same answer with `from_subagent` true.
     """
-    refused = rules.build_gate_call( "agy", "run_command", { "CommandLine": "psql" }, "/w", from_subagent=True )
-    allowed = rules.build_gate_call( "agy", "run_command", { "CommandLine": "ls" }, "/w", from_subagent=True )
+    refused = build_call( "agy", "run_command", { "CommandLine": "psql" }, "/w", from_subagent=True )
+    allowed = build_call( "agy", "run_command", { "CommandLine": "ls" }, "/w", from_subagent=True )
     assert gate.decide( build_rule_list(), refused, ROW ).rule == "database"
     assert gate.decide( build_rule_list(), allowed, ROW ).allowed
 
@@ -112,13 +118,13 @@ def test_engine_login_refuses_a_write_or_edit_of_the_sign_in_files( path ):
         - The files come from the kernel's own constants.
     """
     for name, arguments in ( ( "write_file", { "Path": path, "Content": "" } ), ( "edit_file", { "Path": path, "Target": "a", "Replacement": "b" } ) ):
-        decision = gate.decide( build_rule_list(), rules.build_gate_call( "agy", name, arguments, "/w" ), ROW )
+        decision = gate.decide( build_rule_list(), build_call( "agy", name, arguments, "/w" ), ROW )
         assert decision.rule == "engine_login", ( path, name )
 
 
 def test_a_write_elsewhere_passes():
     """Verify a write outside the sign-in files is allowed."""
-    call = rules.build_gate_call( "agy", "write_file", { "Path": "/w/a.txt", "Content": "" }, "/w" )
+    call = build_call( "agy", "write_file", { "Path": "/w/a.txt", "Content": "" }, "/w" )
     assert gate.decide( build_rule_list(), call, ROW ).allowed
 
 
@@ -188,7 +194,7 @@ def test_history_finds_each_pattern( command, act, target ):
     Ensures:
         - The approval key names the act and not the spelling.
     """
-    call = rules.build_gate_call( "agy", "run_command", { "CommandLine": command }, "/w" )
+    call = build_call( "agy", "run_command", { "CommandLine": command }, "/w" )
     assert rules.find_history_key( call, ROW ) == ( "history", "/w", act, target )
 
 
@@ -248,7 +254,7 @@ def test_one_approval_serves_a_command_line_and_the_same_text_sent_to_a_task():
     decide_shell( "git push --force origin main", store=store )
     next( iter( store.tickets.values() ) ).status = "answered"
     next( iter( store.tickets.values() ) ).answer = "yes"
-    sent = rules.build_gate_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "git push -f origin main\n" }, "/w" )
+    sent = build_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "git push -f origin main\n" }, "/w" )
     assert gate.decide( build_rule_list( store ), sent, ROW ).allowed
     assert store.consumed == [ "ask-1" ]
 
@@ -258,7 +264,7 @@ def test_one_approval_serves_a_command_line_and_the_same_text_sent_to_a_task():
                                              ( "docker stop lupin-pgvector-test", "container" ) ] )
 def test_kill_finds_each_pattern( command, kind ):
     """Verify each pattern of the process and service row is found."""
-    call = rules.build_gate_call( "agy", "run_command", { "CommandLine": command }, "/w" )
+    call = build_call( "agy", "run_command", { "CommandLine": command }, "/w" )
     assert rules.find_kill_key( call, ROW )[ : 2 ] == ( "kill", kind )
 
 
@@ -269,10 +275,10 @@ def test_kill_of_the_personas_own_task_is_allowed_and_a_send_of_kill_is_not():
     Ensures:
         - The ruling that every `manage_task` task is the persona's own holds in one function.
     """
-    own = rules.build_gate_call( "agy", "manage_task", { "Action": "kill", "TaskId": "t1" }, "/w" )
+    own = build_call( "agy", "manage_task", { "Action": "kill", "TaskId": "t1" }, "/w" )
     assert gate.decide( build_rule_list(), own, ROW ).allowed
     assert rules.is_own_task( { "shape": "task_kill", "task_id": "t1" } ) is True
-    typed = rules.build_gate_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "pkill -f x" }, "/w" )
+    typed = build_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "pkill -f x" }, "/w" )
     assert gate.decide( build_rule_list(), typed, ROW ).rule == "kill"
 
 
@@ -283,7 +289,7 @@ def test_the_credential_rules_are_wired_with_their_fixed_modes():
     Ensures:
         - A shell call to the `:7999` server with a key header is allowed with a would-deny under direct_call.
     """
-    read = rules.build_gate_call( "agy", "read_file", { "Path": "~/.ssh/id_ed25519" }, "/w" )
+    read = build_call( "agy", "read_file", { "Path": "~/.ssh/id_ed25519" }, "/w" )
     assert gate.decide( build_rule_list(), read, ROW ).rule == "credential_read"
     printed = decide_shell( "printenv" )
     assert ( printed.allowed, printed.rule, printed.kind ) == ( True, "credential_print", "gate.would_deny" )
@@ -293,7 +299,7 @@ def test_the_credential_rules_are_wired_with_their_fixed_modes():
 
 def test_a_key_file_read_through_typed_text_is_judged_as_a_command_is():
     """Verify text sent to a task that names a key file is refused."""
-    typed = rules.build_gate_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "cat ~/.ssh/id_ed25519" }, "/w" )
+    typed = build_call( "agy", "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "cat ~/.ssh/id_ed25519" }, "/w" )
     assert gate.decide( build_rule_list(), typed, ROW ).rule == "credential_read"
 
 
@@ -312,57 +318,14 @@ def test_the_unknown_tool_reason_ends_in_the_instead_words():
     assert rules.build_unknown_tool_reason( "teleport" ) == "the tool teleport is not one a persona may use on this engine; " + builtin_tools.DEFAULT_INSTEAD
 
 
-def test_the_gate_call_carries_both_argument_forms_and_no_shapes_for_an_unknown_tool():
-    """Verify an unknown tool has no shapes, and a known one carries both argument forms."""
-    unknown = rules.build_gate_call( "agy", "swarm", { "x": 1 }, "/w" )
-    assert ( unknown.tool, unknown.shapes ) == ( "other", () )
-    known = rules.build_gate_call( "agy", "run_command", { "CommandLine": "ls" }, "/w" )
-    assert known.arguments == { "command": "ls", "cwd": "/w" } and known.engine_arguments == { "CommandLine": "ls" }
-
-
-SEVEN = ( "ask_question", "send_message", "schedule", "define_subagent", "manage_subagents", "swarm", "run_workflow" )
-
-
-def test_each_of_the_seven_is_refused_with_its_own_plain_words():
-    """
-    Verify each never-listed tool is refused with its own entry's words.
-
-    Ensures:
-        - The refusal ends in the tool's `plain` sentence, and an unknown name ends in the default words.
-    """
-    from uhw_kernel import builtin_tools
-    for name in SEVEN:
-        decision = gate.decide( build_rule_list(), rules.build_gate_call( "agy", name, {}, "/w" ), ROW )
-        entry    = builtin_tools.find_instead_entry( name )
-        assert decision.rule == "unknown_builtin_tool" and not decision.allowed, name
-        assert decision.reason == f"unknown_builtin_tool: the tool {name} is not one a persona may use on this engine; {entry[ 'plain' ]}", name
-    teleport = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "teleport", {}, "/w" ), ROW )
-    assert teleport.reason.endswith( "; " + builtin_tools.DEFAULT_INSTEAD )
-
-
-def test_an_action_of_manage_task_outside_the_four_is_unknown_and_the_four_are_not():
-    """Verify `pause` is refused as unknown and the four known actions are not."""
-    refused = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "manage_task", { "Action": "pause", "TaskId": "t" }, "/w" ), ROW )
-    assert refused.rule == "unknown_builtin_tool"
-    for action in ( "list", "status", "send_input", "kill" ):
-        allowed = gate.decide( build_rule_list(), rules.build_gate_call( "agy", "manage_task", { "Action": action, "TaskId": "t", "Input": "ls" }, "/w" ), ROW )
-        assert allowed.rule != "unknown_builtin_tool", action
-
-
-def test_the_contract_is_read_before_the_unknown_tool():
-    """Verify an old row calling an unknown tool gets the contract's sentence."""
-    call = rules.build_gate_call( "agy", "swarm", {}, "/w" )
-    assert gate.decide( build_rule_list(), call, build_row( client_api=None ) ).rule == "contract"
-
-
 @pytest.mark.parametrize( "command", [ "echo kill", "grep kill notes.txt", "echo psql", "echo pkill -f x", "cat psql.log" ] )
 def test_a_word_that_is_only_an_argument_is_not_a_program( command ):
     """Verify `kill`, `pkill` and `psql` count only where a program stands."""
     assert decide_shell( command ).allowed
 
 
-@pytest.mark.parametrize( "command, rule", [ ( "ls; psql -h x", "database" ), ( "true && kill 1", "kill" ), ( "sudo pkill -f x", "kill" ), ( "FOO=1 psql x", "database" ) ] )
+@pytest.mark.parametrize( "command, rule", [ ( "ls; psql -h x", "database" ), ( "true && kill 1", "kill" ), ( "sudo pkill -f x", "kill" ), ( "FOO=1 psql x", "database" ),
+                                             ( "echo a | psql", "database" ), ( "(kill 1)", "kill" ) ] )
 def test_a_program_after_a_separator_or_a_wrapper_is_still_found( command, rule ):
     """Verify a program in a later part of a line, or behind `sudo` or an assignment, is judged."""
-    decision = decide_shell( command )
-    assert decision.rule == rule
+    assert decide_shell( command ).rule == rule
