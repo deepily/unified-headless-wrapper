@@ -40,7 +40,7 @@ from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
-from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
+from uhw_kernel.launch import SHIM_FILE, LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   validate_manifest, write_rendered_manifest )
@@ -54,7 +54,7 @@ from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
 from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
-from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, read_unreachable_decision
+from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, is_self_test_answer, read_unreachable_decision, SELF_TEST_ARGUMENT
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.log.segment_reader import read_records_newest_first
@@ -63,6 +63,7 @@ from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
+SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
 VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
 CGROUP_ROOT         = "/sys/fs/cgroup"
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
@@ -277,6 +278,38 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
         return None
     lines = output.decode( "utf-8", "replace" ).strip().splitlines()
     return lines[ 0 ].strip() if process.returncode == 0 and lines else None
+
+
+async def find_shim_refusal( python, shim_file=SHIM_FILE, seconds=SELF_TEST_SECONDS ):
+    """
+    Run the shim's self-test and name why a launch must be refused, if it must.
+
+    Requires:
+        - python is the interpreter the hook runs under; shim_file is the shim's path.
+
+    Ensures:
+        - Returns None when the file is present, readable and answers `--self-test` as `is_self_test_answer` judges within `seconds`.
+        - Otherwise returns the cause as text: absent, unreadable, the exit code, a wrong answer, or timed out.
+        - A process that outruns `seconds` is killed with its group; never raises.
+    """
+    path = Path( shim_file )
+    if not path.is_file(): return f"the shim file is absent: {path}"
+    if not os.access( path, os.R_OK ): return f"the shim file is unreadable: {path}"
+    try:
+        process = await asyncio.create_subprocess_exec( python, str( path ), SELF_TEST_ARGUMENT, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.DEVNULL, start_new_session=True )
+    except OSError as error:
+        return f"the shim could not be started with {python}: {error}"
+    try:
+        output, _ = await asyncio.wait_for( process.communicate(), seconds )
+    except asyncio.TimeoutError:
+        with contextlib.suppress( ProcessLookupError ): os.killpg( process.pid, signal.SIGKILL )
+        await process.communicate()
+        return f"the shim's self-test timed out after {seconds} seconds"
+    text = output.decode( "utf-8", "replace" )
+    if is_self_test_answer( process.returncode, text ): return None
+    if process.returncode != 0: return f"the shim's self-test exited with code {process.returncode}"
+    return "the shim's self-test gave a wrong answer"
 
 
 def get_loop_if_running():
@@ -612,6 +645,7 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
+            check_shim=lambda: self.refuse_broken_shim( launch_context.python ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
@@ -679,6 +713,23 @@ class PersonaHost:
         """
         if self.sender_timeout_seconds is None: return None
         return build_receipt_sender( self.state.connection.url, self.state.key, self.sender_timeout_seconds )
+
+    async def refuse_broken_shim( self, python ):
+        """
+        Refuse a launch whose shim file is absent, unreadable or fails its self-test.
+
+        Requires:
+            - python is the interpreter the hook runs under.
+
+        Ensures:
+            - Returns None when the shim answers its self-test.
+            - The same check runs at every launch, on every class of host.
+
+        Raises:
+            - RuntimeError naming the cause when the shim is absent, unreadable, exits non-zero, answers wrongly or times out.
+        """
+        cause = await find_shim_refusal( python )
+        if cause is not None: raise RuntimeError( f"refusing to start the persona: {cause}" )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
         """
