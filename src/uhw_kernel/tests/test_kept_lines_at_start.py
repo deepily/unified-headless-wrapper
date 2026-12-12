@@ -1,5 +1,5 @@
 """
-Tests of M8: the kernel's start reads the lines a persona's shim kept and no call carried.
+Tests of the start's read of the lines a persona's shim kept and no call carried.
 
 Covers the kept file and every claimed file, on real files in a temporary home. Covers a closed row's folder left alone, the file a shim keeps meanwhile, and the records in the kernel's log before the control API serves.
 """
@@ -153,6 +153,7 @@ def test_a_line_a_shim_keeps_after_the_rename_stays_for_the_next_call():
     home   = tempfile.mkdtemp()
     folder = make_folder( home, "aaaaaaaa" ); write_lines( folder, FIRST )
     def read_then_keep( where, name ):
+        """Ensures: the file's lines, after a shim keeps one more line."""
         lines = shim.read_kept_lines( where, name )
         shim.keep_line( where, SECOND )                         # the shim appends after the start's rename
         return lines
@@ -198,16 +199,21 @@ def test_the_serving_kernel_writes_the_records_to_its_log_before_it_serves_and_b
     context  = prepare_service( build_state(), home, store=store )
     seen     = []
     async def adopt( row, descriptors ):
+        """Ensures: the folder's content at adoption is recorded."""
         seen.append( os.listdir( folder ) )
         return True
-    async def wait_for_stop( stop ): await stop.wait()
-    async def close_sockets(): pass
+    async def wait_for_stop( stop ):
+        """Ensures: returns once the stop is set."""
+        await stop.wait()
+    async def close_sockets():
+        """Ensures: nothing; the stand-in holds no socket."""
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
                                     deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
                                     start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] }, count_sockets=lambda: { "connected": 0, "total": 0 } )
     async def scenario():
+        """Ensures: the kernel served until ready, then restarted."""
         ready = asyncio.Event()
         task  = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
         await asyncio.wait_for( ready.wait(), 10 )

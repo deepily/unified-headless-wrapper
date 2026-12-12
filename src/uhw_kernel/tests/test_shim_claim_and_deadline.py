@@ -1,5 +1,5 @@
 """
-Tests of the shim's kept file claimed by rename (L7), its time made alone (L7), and its deadline and last resort (L2).
+Tests of the shim's claimed kept file, its own time, its deadline and its last resort.
 
 Covers claim, settle and find on real files in a temporary folder, and two shims run at once. Covers the kept line's time against the kernel's clock and the shim run as the engine runs it. Covers the deadline switched off on every path, with real signals, and a refusal as the last resort.
 """
@@ -179,7 +179,9 @@ def test_an_exception_after_the_claim_puts_the_lines_back( tmp_path ):
         - AssertionError when a line is lost
     """
     folder = make_folder( tmp_path ); write_kept( folder, FIRST, SECOND )
-    def explode( headers, body, seconds ): raise RuntimeError( "planted" )
+    def explode( headers, body, seconds ):
+        """Raises: RuntimeError always."""
+        raise RuntimeError( "planted" )
     text = run_shim( folder, tmp_path, explode, claim="1" )
     assert text == UNREACHABLE_TEXT and os.listdir( folder ) == [ shim.KEPT_LINES_FILE ] and shim.read_kept_lines( folder ) == [ FIRST, SECOND ]
 
@@ -198,9 +200,11 @@ def test_two_shims_at_once_lose_no_line_and_send_none_twice( tmp_path ):
     folder = make_folder( tmp_path ); write_kept( folder, FIRST, SECOND )
     carried = { "first": None, "second": None }
     def second_send( headers, body, seconds ):
+        """Ensures: what the second shim carried is recorded; the kernel is unreachable."""
         carried[ "second" ] = body.get( "unreachable", [] )
         return shim.REFUSED_CONNECTION, None
     def first_send( headers, body, seconds ):
+        """Ensures: runs the second shim during this request, then answers 200."""
         carried[ "first" ] = body[ "unreachable" ]
         run_shim( folder, tmp_path, second_send, claim="2" )                 # the second shim runs and keeps its line while this request is open
         return 200, { "allow": True }
@@ -284,7 +288,10 @@ def test_the_shims_source_imports_nothing_of_the_kernel_and_changes_no_path():
 
 def test_the_shim_run_as_the_engine_runs_it_keeps_a_local_time_with_its_offset( tmp_path ):
     """
-    Verify the live boundary: the file by its full path, from the persona's `.agents` folder, with no `PYTHONPATH`, a dead socket and a window of 0.
+    Verify the live boundary: the file run as the engine runs it.
+
+    Requires:
+        - the file is run by its full path from the persona's `.agents` folder, with no `PYTHONPATH`, a dead socket and a window of 0
 
     Ensures:
         - the kept line's `at` is local time with an offset in the zone the launch named, whatever the host's own zone is
@@ -350,7 +357,9 @@ def test_a_deadline_that_falls_at_the_line_that_switches_it_off_changes_no_verdi
         - AssertionError when the verdict changes or the exception escapes
     """
     folder = make_folder( tmp_path )
-    def fall(): raise shim.DeadlineReached()
+    def fall():
+        """Raises: DeadlineReached always."""
+        raise shim.DeadlineReached()
     assert run_shim( folder, tmp_path, answer_allow, disarm_deadline=fall ) == shim.build_verdict( True )
 
 
@@ -420,7 +429,11 @@ def test_a_failure_before_the_policy_is_read_is_a_refusal_whatever_the_host_is_s
         - AssertionError when it allows
     """
     class Broken( dict ):
-        def get( self, *arguments ): raise RuntimeError( "planted" )
+        """An environment whose lookups raise."""
+
+        def get( self, *arguments ):
+            """Raises: RuntimeError always."""
+            raise RuntimeError( "planted" )
     events = []
     text = shim.run( PAYLOAD, Broken(), str( tmp_path ), answer_allow, lambda: 0.0, lambda seconds: None, lambda: None, disarm_deadline=lambda: events.append( "disarm" ) )
     assert text == UNREACHABLE_TEXT and events == [ "disarm" ]
