@@ -60,3 +60,4 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-persona-host-watch]]: the persona host's memento verify, kill watch, memory sampling, descriptor parking and crash guard. `uhw_kernel.persona_host`
 - [[uhw-kernel-persona-host-wake]]: waking a persona, delivering messages and frames, its sockets, and stop, dismissal, re-spin and adoption. `uhw_kernel.persona_host`
 - [[uhw-kernel-persona-host-stop]]: how the persona host stops a session, dismisses or re-spins a persona, and adopts a running engine. `uhw_kernel.persona_host`
+- [[uhw-kernel-kept-lines]]: the unreachable-gate lines a persona's shim kept, written as `gate.unreachable` records at the kernel's start. `uhw_kernel.kept_lines`
