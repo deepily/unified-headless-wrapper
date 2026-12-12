@@ -31,6 +31,30 @@ def select_kernel_settings( pairs ):
         if not isinstance( value, str ): raise TypeError( f"{name}: its value is not text: {value!r}" )
     return settings
 
+def build_canonical_text( value ):
+    """
+    Serialize any JSON value into the kernel's one canonical text.
+
+    Ensures:
+        - Keys are sorted, tokens have no spaces between them, and non-ASCII characters are written as themselves.
+
+    Raises:
+        - TypeError when the value holds something JSON cannot write.
+    """
+    return json.dumps( value, sort_keys=True, separators=( ",", ":" ), ensure_ascii=False )
+
+def compute_canonical_digest( value ):
+    """
+    Give the digest of a value's canonical text.
+
+    Ensures:
+        - returns the SHA-256 of the canonical text's UTF-8 bytes, as 64 lowercase hexadecimal characters
+
+    Raises:
+        - TypeError when the value holds something JSON cannot write
+    """
+    return hashlib.sha256( build_canonical_text( value ).encode( "utf-8" ) ).hexdigest()
+
 def build_settings_text( pairs ):
     """
     Serialize the kernel's settings into the canonical JSON text for the digest.
@@ -42,13 +66,13 @@ def build_settings_text( pairs ):
     Raises:
         - nothing
     """
-    return json.dumps( select_kernel_settings( pairs ), sort_keys=True, separators=( ",", ":" ), ensure_ascii=False )
+    return build_canonical_text( select_kernel_settings( pairs ) )
 
 def compute_settings_digest( pairs ):
     """
     Ensures: the SHA-256 of that text's UTF-8 bytes, as 64 lowercase hexadecimal characters
     """
-    return hashlib.sha256( build_settings_text( pairs ).encode( "utf-8" ) ).hexdigest()
+    return compute_canonical_digest( select_kernel_settings( pairs ) )
 
 def find_changed_names( previous_pairs, pairs ):
     """

@@ -6,7 +6,7 @@ Provides launch line building, user frames, interrupt handling, frame parsing, a
 import shutil
 import signal
 
-from uhw_kernel import launch_mode
+from uhw_kernel import builtin_tools, launch_mode
 from uhw_kernel.events import EngineEvent
 
 BINARIES               = ( "agy", "jetski" )
@@ -21,34 +21,6 @@ TEXT_PATHS = {
     "tool_end"   : [ "step_update", "tool_info", "output" ],
     "result"     : [ "result", "response" ],
 }
-
-# Each common shape: ( name on AGY 1.4 and Jetski, alias on AGY 1.3 ) and the argument keys, one tuple per spelling.
-# A common key maps to the first engine key the call carries.
-TOOL_NAMES = {
-    "run_command"          : "shell",
-    "read_file"            : "read",
-    "view_file"            : "read",
-    "write_file"           : "write",
-    "write_to_file"        : "write",
-    "edit_file"            : "edit",
-    "replace_file_content" : "edit",
-    "read_url_content"     : "fetch",
-    "call_mcp_tool"        : "mcp",
-    "invoke_subagent"      : "subagent",
-}
-
-ARGUMENT_KEYS = {
-    "shell"    : { "command": ( "CommandLine", ),                 "cwd": ( "Cwd", ) },
-    "read"     : { "path": ( "Path", "AbsolutePath" ) },
-    "write"    : { "path": ( "Path", "TargetFile" ),              "content": ( "Content", "CodeContent" ) },
-    "edit"     : { "path": ( "Path", "TargetFile" ),              "old": ( "Target", "TargetContent" ),
-                   "new": ( "Replacement", "ReplacementContent" ) },
-    "fetch"    : { "url": ( "Url", ) },
-    "mcp"      : { "server": ( "ServerName", ),                   "tool": ( "ToolName", ),  "arguments": ( "Arguments", ) },
-    "subagent" : { "prompt": ( "Prompt", ),                       "role": ( "Role", ),      "type": ( "TypeName", ),
-                   "model": ( "Model", ),                         "workspace": ( "Workspace", ) },
-}
-
 
 def build_launch_line( binary, model, role, conversation_id=None, mode="auto" ):
     """
@@ -200,25 +172,15 @@ def parse_frame( frame ):
 
 def map_tool_call( tool_name, arguments, workspace=None ):
     """
-    Map an engine tool call to the common tool name and argument keys.
+    Map an engine tool call to its common name and keys, read from the one table.
 
     Requires:
         - arguments is a dict of the call's arguments using engine keys.
 
     Ensures:
-        - Returns {"tool": common_name, "arguments": mapped_args} when tool_name is in TOOL_NAMES.
-        - Missing argument keys map to None.
-        - Shell calls default cwd to workspace when the call omits it.
-        - Unknown tool names return {"tool": "other", "arguments": {"name": tool_name, "args": arguments}}.
+        - Returns what `builtin_tools.map_tool_call` returns, and holds no list of its own.
 
     Raises:
         - nothing
     """
-    common = TOOL_NAMES.get( tool_name )
-    if common is None:
-        return { "tool": "other", "arguments": { "name": tool_name, "args": arguments } }
-    mapped = {}
-    for common_key, engine_keys in ARGUMENT_KEYS[ common ].items():
-        mapped[ common_key ] = next( ( arguments[ key ] for key in engine_keys if key in arguments ), None )
-    if common == "shell" and mapped[ "cwd" ] is None: mapped[ "cwd" ] = workspace
-    return { "tool": common, "arguments": mapped }
+    return builtin_tools.map_tool_call( tool_name, arguments, workspace )

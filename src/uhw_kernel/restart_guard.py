@@ -14,10 +14,11 @@ The readings and where the test gets them:
 import re
 from collections import namedtuple
 
+from uhw_kernel import lupin_compat
 from uhw_kernel.kernel_clock import read_moment
 from uhw_kernel.outbound_rules import may_restart_test_server       # the rule of 2026-12-02 lives there only; this module hands it its two inputs
 
-TEST_SERVER_CONTAINER = "lupin-rest-test"
+TEST_SERVER_CONTAINER = lupin_compat.CONTAINERS[ "test_server" ]
 TEST_SERVER_PORT      = 8000
 DEPLOY_STAMP_NAME     = ".deployed-ref"
 

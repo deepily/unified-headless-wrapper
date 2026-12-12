@@ -33,10 +33,13 @@ def build_record( persona_id, line ):
         - line is a kept line, a dict with `decision`, `waited_ms` and `at`
 
     Ensures:
-        - returns ( `gate.unreachable`, { persona_id, decision, waited_ms, decided_at } ), where `decided_at` is the line's `at`, or None
+        - returns ( `gate.unreachable`, { persona_id, decision, waited_ms, decided_at } ), where `decided_at` is the line's `at` when that is a non-blank string, else None
+        - an `at` that is blank or not a string gives None, as the gate's own builder does (decision 86)
         - a line without a field gives None for it, so one unreadable field never loses the record
     """
-    return RECORD_KIND, { "persona_id": persona_id, "decision": line.get( "decision" ), "waited_ms": line.get( "waited_ms" ), "decided_at": line.get( "at" ) }
+    at = line.get( "at" )
+    return RECORD_KIND, { "persona_id": persona_id, "decision": line.get( "decision" ), "waited_ms": line.get( "waited_ms" ),
+                          "decided_at": at if isinstance( at, str ) and at.strip() else None }
 
 
 def settle_file( folder, name, persona_id, write_record, read_lines ):
