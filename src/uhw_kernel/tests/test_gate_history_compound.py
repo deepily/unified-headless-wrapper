@@ -26,10 +26,23 @@ def find_key( command ):
                                        "FOO=1 git status; git reset --hard",
                                        "git commit -m \"a;b\" && git reset --hard",
                                        "echo one; git status; git rev-parse HEAD; git reset --hard; echo \"exit=$?\"" ] )
-def test_a_rewrite_after_a_connector_is_found( command ):
+def test_a_reset_after_a_connector_is_found( command ):
     """Verify a reset after any connector, subshell or assignment gives the reset key."""
     key = find_key( command )
     assert key is not None and key[ 2 ] == "reset_hard", ( command, key )
+
+
+@pytest.mark.parametrize( "command, act", [ ( "git status; git rebase main", "rebase" ),
+                                            ( "git status && git checkout -- .", "checkout_discard" ),
+                                            ( "git fetch || git tag -d v1", "tag_delete" ),
+                                            ( "git log | git stash drop", "stash_drop" ),
+                                            ( "git status; git stash clear", "stash_clear" ),
+                                            ( "git status\ngit push --force origin main", "push_force" ),
+                                            ( "(git status) && git branch -D old", "branch_delete" ) ] )
+def test_each_other_act_after_a_connector_is_found( command, act ):
+    """Verify every other history act gives its own key after a connector."""
+    key = find_key( command )
+    assert key is not None and key[ 0 ] == "history" and key[ 2 ] == act, ( command, key )
 
 
 @pytest.mark.parametrize( "command", [ "git status; git reset --hard",
@@ -37,8 +50,9 @@ def test_a_rewrite_after_a_connector_is_found( command ):
                                        "git status || git branch -D old",
                                        "git status\ngit stash clear" ] )
 def test_the_whole_gate_asks_about_a_compound_rewrite( command ):
-    """Verify the full gate refuses a compound line holding a rewrite."""
-    assert not decide_shell( command ).allowed, command
+    """Verify the full gate asks, by the history rule, about a compound rewrite."""
+    decision = decide_shell( command )
+    assert not decision.allowed and decision.rule == "history" and decision.mode == "ask", ( command, decision )
 
 
 @pytest.mark.parametrize( "command", [ "git status; git log -1",
