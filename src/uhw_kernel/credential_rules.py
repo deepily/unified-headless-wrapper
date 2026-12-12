@@ -10,6 +10,8 @@ import re
 import shlex
 import urllib.parse
 
+from uhw_kernel.command_parts import list_judged_parts
+
 KEY_FILE_PATTERNS = ( "src/conf/keys/", "~/.lupin/config", "~/.ssh/", "~/.claude/.credentials.json",
                       "~/.gemini/*/*oauth*", "~/.gemini/*/credentials*", "~/.config/gcloud/", "*.pem", "*.key" )
 
@@ -83,10 +85,13 @@ def find_pattern_of_path( path, patterns, home ):
 
 def split_command( command ):
     """
-    Return the command's words, split again at `=`, `<`, `>`, `|`, `;` and `&`.
+    Return the words of one part, split again at `=`, `<` and `>`.
+
+    Requires:
+        - command is one part of a command line, as `command_parts.list_judged_parts` gives it.
 
     Ensures:
-        - Quotes are removed; empty parts are dropped.
+        - Quotes are removed, and quoted text is not split at `;`, `&` or `|`; empty parts are dropped.
         - A command the shell's rules cannot split is split on spaces.
 
     Raises:
@@ -94,7 +99,7 @@ def split_command( command ):
     """
     try: words = shlex.split( command )
     except ValueError: words = command.split()
-    return [ part for word in words for part in re.split( r"[=<>|;&]", word ) if part ]
+    return [ part for word in words for part in re.split( r"[=<>]", word ) if part ]
 
 
 def find_key_file_read( call, key_file, home ):
@@ -106,7 +111,7 @@ def find_key_file_read( call, key_file, home ):
 
     Ensures:
         - A `read` is judged on its path.
-        - A `shell` is judged word by word: each word of the command, and each side of `=`, `<`, `>`, `|`, `;` and `&`,
+        - A `shell` is judged word by word: each word of each judged part of the command, and each side of `=`, `<` and `>`,
           is tried as a path. So `cat ~/.lupin/config` and `cp x --from=$HOME/.ssh/id` are matched, and a command that
           only mentions the word "config" is not.
         - Every other shape is never matched.
@@ -114,9 +119,10 @@ def find_key_file_read( call, key_file, home ):
     patterns, arguments = list_key_file_patterns( key_file ), call.get( "arguments" ) or {}
     if call.get( "shape" ) == "read": return find_pattern_of_path( arguments.get( "path" ) or "", patterns, home )
     if call.get( "shape" ) != "shell": return None
-    for word in split_command( arguments.get( "command" ) or "" ):
-        pattern = find_pattern_of_path( word, patterns, home )
-        if pattern is not None: return pattern
+    for part in list_judged_parts( arguments.get( "command" ) or "" ):
+        for word in split_command( part ):
+            pattern = find_pattern_of_path( word, patterns, home )
+            if pattern is not None: return pattern
     return None
 
 

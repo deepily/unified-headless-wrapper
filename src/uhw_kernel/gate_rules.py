@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from uhw_kernel import builtin_tools, lupin_compat
+from uhw_kernel.command_parts import list_judged_parts, list_programs
 from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
                                           find_key_file_read, is_environment_print, split_command )
@@ -24,9 +25,6 @@ HISTORY_RULE, KILL_RULE = "history", "kill"
 SHELL_SHAPES     = ( "shell", "shell_input" )
 LOGIN_WORDS      = frozenset( { "login", "logout", "auth" } )
 LOGOUT_COMMAND   = "/logout"
-WRAPPER_WORDS    = frozenset( { "sudo", "env", "exec", "nohup", "time", "command" } )
-PART_SEPARATORS  = re.compile( r"[;&|()\n]" )
-ASSIGNMENT       = re.compile( r"[A-Za-z_][A-Za-z0-9_]*=" )
 
 # Every refusal says what a persona may not do and what to do instead. `gate` puts `<rule>: ` before each of these four.
 DATABASE_REASON     = "a persona may not run commands against Lupin's database directly; use Lupin's API, or ask your manager"
@@ -298,7 +296,9 @@ def match_engine_login( call, row, home ):
         - nothing
     """
     for text in find_command_texts( call ):
-        if LOGOUT_COMMAND in text or is_engine_login( split_command( text ) ): return ENGINE_LOGIN_REASON
+        if LOGOUT_COMMAND in text: return ENGINE_LOGIN_REASON
+    for part in list_command_parts( call ):
+        if is_engine_login( split_command( part ) ): return ENGINE_LOGIN_REASON
     for shape in find_shapes( call, ( "write", "edit" ) ):
         if is_sign_in_path( shape[ "arguments" ][ "path" ] or "", home ): return ENGINE_LOGIN_REASON
     return None
@@ -349,25 +349,33 @@ def match_direct_call( call, row, lupin_url, socket_path ):
     return None
 
 
-def list_program_words( text ):
+def list_command_parts( call ):
     """
-    Return the program each part of a command line runs, by its last path part.
+    Return every part of every command line the call runs or sends, each judged alone.
 
     Ensures:
-        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line; its first word comes from `split_command`, the one splitter.
+        - Parts come from `command_parts.list_judged_parts`, the one function every command rule reads.
+        - Text handed to a shell or `eval`, and text in backticks or `$( )`, is divided to any depth; quoted text is not.
+
+    Raises:
+        - nothing
+    """
+    return [ part for text in find_command_texts( call ) for part in list_judged_parts( text ) ]
+
+
+def find_program_word( part ):
+    """
+    Return the program one part runs, by its last path part, or None.
+
+    Ensures:
         - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
         - A word that is only an argument, as in `echo kill`, is not a program.
 
     Raises:
         - nothing
     """
-    programs = []
-    for part in PART_SEPARATORS.split( text ):
-        raw = [ word for word in part.split() if not ASSIGNMENT.match( word ) ]
-        while raw and raw[ 0 ] in WRAPPER_WORDS: raw = raw[ 1 : ]
-        words = split_command( " ".join( raw ) )
-        if words: programs.append( os.path.basename( words[ 0 ] ) )
-    return programs
+    programs = list_programs( part )
+    return programs[ 0 ] if programs else None
 
 
 def find_container_roles( words ):
@@ -442,9 +450,9 @@ def match_liveness( call, row ):
     Raises:
         - nothing
     """
-    for text in find_command_texts( call ):
-        words = split_command( text )
-        if is_kernel_stop( words, list_program_words( text ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
+    for part in list_command_parts( call ):
+        words = split_command( part )
+        if is_kernel_stop( words, [ find_program_word( part ) ] ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
     return None
 
 
@@ -459,7 +467,7 @@ def is_database_command( words, text ):
     Raises:
         - nothing
     """
-    if any( program in DATABASE_CLIENTS for program in list_program_words( text ) ): return True
+    if find_program_word( text ) in DATABASE_CLIENTS: return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
     return names_database and SQL_DESTRUCTION.search( text ) is not None
@@ -475,7 +483,7 @@ def match_database( call, row ):
     Raises:
         - nothing
     """
-    return DATABASE_REASON if any( is_database_command( split_command( text ), text ) for text in find_command_texts( call ) ) else None
+    return DATABASE_REASON if any( is_database_command( split_command( part ), part ) for part in list_command_parts( call ) ) else None
 
 
 def find_git_arguments( words ):
@@ -549,15 +557,14 @@ def find_history_key( call, row ):
     Ensures:
         - The key is the act, not the spelling, so `-f` and `--force` are one approval.
         - A command line and the same text sent to a running command give one key.
-        - Each part of a compound line is judged alone, split as `list_program_words` splits it, so a rewrite after `;`, `&&`, `|` or a new line is found.
+        - Each part of a compound line is judged alone, as `list_command_parts` gives it, so a rewrite after a connector or inside `bash -c` is found.
 
     Raises:
         - nothing
     """
-    for text in find_command_texts( call ):
-        for part in PART_SEPARATORS.split( text ):
-            found = find_history_act( split_command( part ) )
-            if found is not None: return ( HISTORY_RULE, find_work_folder( call, row ), found[ 0 ], found[ 1 ] )
+    for part in list_command_parts( call ):
+        found = find_history_act( split_command( part ) )
+        if found is not None: return ( HISTORY_RULE, find_work_folder( call, row ), found[ 0 ], found[ 1 ] )
     return None
 
 
@@ -574,9 +581,9 @@ def find_kill_key( call, row ):
     """
     for shape in find_shapes( call, ( "task_kill", ) ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
-    for text in find_command_texts( call ):
-        words = split_command( text )
-        killer = next( ( program for program in list_program_words( text ) if program in KILL_COMMANDS ), None )
+    for part in list_command_parts( call ):
+        words = split_command( part )
+        killer = find_program_word( part ) if find_program_word( part ) in KILL_COMMANDS else None
         if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )
