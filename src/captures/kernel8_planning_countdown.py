@@ -53,6 +53,8 @@ STAGES = [
         ( 200, 'a session, then Rick', "confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder" ),
         ( 209, 'a session, then Rick', "answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines" ),
         ( 214, 'a session, then Rick', "answer the builder's two questions left of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): what Pressure-6 compares, where the unknown pressure is made (the watch for an adopted engine was ruled 2026-12-07)" ),
+        ( 335, 'Rick, in a session', "confirm or change the values the recording of rows 209 and 214 set without a click: the three reason words of an unknown pressure and their sentences first" ),
+        ( 337, 'the builder', "build what was ruled on rows 209 and 214: the manager's line for a memory crossing, the six operator's overrides read, the reason on an unknown pressure, and the rest; holds no step of phase 5" ),
         ( 225, 'a session, then Rick', "answer or confirm the builder's nine items left with the outbound part of phase 4 built (`BUILD.md`, 2026-12-02 20:40): the separator of spoken lines, lupin's splainer line for the documents setting, and seven more (the interrupted result was ruled 2026-12-07)" ),
         ( 227, 'a session, then Rick', "answer or confirm the builder's seven items with Section D's test VM tests written (`BUILD.md`, 2026-12-02 23:40): Voice-2's viewer clause, and six more; item 7 is Rick's alone" ),
         ( 229, 'Rick, then the builder', "paste the note that tells the builder what was ruled on its eight questions of phase 3: four readings stand, five things change, the stored `name` removed among them" ),
@@ -188,6 +190,7 @@ STAGES = [
         ( 323, 'Rick, in a session', "read the narrative and confirm or change the eleven values the recording set without a click (the setting's name for an unreachable kernel first); the plan for the tool gate is then submitted" ),
         ( 324, 'a session', "write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs" ),
         ( 320, 'Rick or the development server', "the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy" ),
+        ( 334, 'a session, then Rick', "answer the builder's seven questions from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step" ),
     ] ),
     ( "Before Kernel-7", [
         ( 316, 'the builder, then Rick', "the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**" ),
