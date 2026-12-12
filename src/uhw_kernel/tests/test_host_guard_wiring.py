@@ -72,12 +72,14 @@ def test_every_test_vm_test_of_this_package_gets_the_guard():
     Verify the guard is in the fixtures of each collected `testvm` test.
 
     Ensures:
-        - the number of `leave_host_as_found` setups in the plan equals the number of `testvm` tests selected
+        - the number of `leave_host_as_found` setups in the plan equals the number of `testvm` tests selected that are not skipped (a skipped test runs no setup)
 
     Raises:
         - AssertionError when a test is left out
     """
     done     = run_pytest( PACKAGE, "tests/", "-m", "testvm", "--setup-plan", "-q" )
     selected = re.search( r"collected \d+ items / \d+ deselected / (\d+) selected", run_pytest( PACKAGE, "tests/", "-m", "testvm", "--setup-plan" ).stdout )
-    assert selected and int( selected.group( 1 ) ) > 0
-    assert done.stdout.count( "SETUP    F leave_host_as_found" ) == int( selected.group( 1 ) ), done.stdout[ -1500: ]
+    skipped  = re.search( r"\b(\d+) skipped\b", done.stdout )
+    expected = int( selected.group( 1 ) ) - ( int( skipped.group( 1 ) ) if skipped else 0 )
+    assert selected and expected > 0
+    assert done.stdout.count( "SETUP    F leave_host_as_found" ) == expected, done.stdout[ -1500: ]
