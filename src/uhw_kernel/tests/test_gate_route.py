@@ -88,7 +88,7 @@ def test_the_rules_read_the_call_as_the_route_builds_it( tmp_path ):
     run( post_gate( harness, { **BODY, "payload": { **PAYLOAD, "conversationId": "c-2" } } ) )
     [ ( call, row ) ] = seen
     assert ( call[ "engine" ], call[ "engine_tool" ], call[ "from_subagent" ] ) == ( "agy", "run_command", True )
-    assert call[ "tool" ] == "shell" and isinstance( call[ "shapes" ], list ) and call[ "shapes" ][ 0 ][ "shape" ] == "builtin"
+    assert call[ "tool" ] == "shell" and isinstance( call[ "shapes" ], list ) and call[ "shapes" ][ 0 ][ "shape" ] == "shell"
     assert row.persona_id == PERSONA_ID and row.role == "implementer"
     assert harness.persona_records[ 0 ][ 2 ][ "from_subagent" ] is True
 
