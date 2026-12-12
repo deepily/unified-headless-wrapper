@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from uhw_kernel import builtin_tools, lupin_compat
-from uhw_kernel.command_parts import list_judged_parts, list_programs
+from uhw_kernel.command_parts import list_judged_parts, list_program_words
 from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
                                           find_key_file_read, is_environment_print, split_command )
@@ -363,19 +363,18 @@ def list_command_parts( call ):
     return [ part for text in find_command_texts( call ) for part in list_judged_parts( text ) ]
 
 
-def find_program_word( part ):
+def list_part_programs( part ):
     """
-    Return the program one part runs, by its last path part, or None.
+    Return the programs one part may run, by their last path parts.
 
     Ensures:
-        - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
-        - A word that is only an argument, as in `echo kill`, is not a program.
+        - A part with no prefix word runs its first word only, so `echo kill` runs `echo`.
+        - A part that begins with a prefix word (`sudo`, `timeout`, `nice` and the rest) may run any later word, so `sudo echo kill` is judged as `kill`.
 
     Raises:
         - nothing
     """
-    programs = list_programs( part )
-    return programs[ 0 ] if programs else None
+    return [ program for program, arguments in list_program_words( part ) ]
 
 
 def find_container_roles( words ):
@@ -452,7 +451,7 @@ def match_liveness( call, row ):
     """
     for part in list_command_parts( call ):
         words = split_command( part )
-        if is_kernel_stop( words, [ find_program_word( part ) ] ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
+        if is_kernel_stop( words, list_part_programs( part ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
     return None
 
 
@@ -467,7 +466,7 @@ def is_database_command( words, text ):
     Raises:
         - nothing
     """
-    if find_program_word( text ) in DATABASE_CLIENTS: return True
+    if any( program in DATABASE_CLIENTS for program in list_part_programs( text ) ): return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
     return names_database and SQL_DESTRUCTION.search( text ) is not None
@@ -583,7 +582,7 @@ def find_kill_key( call, row ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
     for part in list_command_parts( call ):
         words = split_command( part )
-        killer = find_program_word( part ) if find_program_word( part ) in KILL_COMMANDS else None
+        killer = next( ( program for program in list_part_programs( part ) if program in KILL_COMMANDS ), None )
         if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )

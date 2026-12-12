@@ -1,4 +1,4 @@
-"""Unit tests of the reference module for row 343: which texts of a command line are judged."""
+"""Unit tests of which texts of a command line are judged (rows 343 and 347)."""
 import unittest
 
 from uhw_kernel.command_parts import list_judged_parts, list_programs, split_outside_quotes
@@ -43,9 +43,11 @@ class QuotedTextIsNotJudged( unittest.TestCase ):
         """Check a part after a quoted string is still found."""
         self.assertTrue( is_judged( 'git commit -m "a;b" && git reset --hard', RESET ) )
 
-    def test_a_quote_never_closed_quotes_the_rest( self ):
-        """Check a quote never closed quotes the rest."""
-        self.assertEqual( len( split_outside_quotes( 'echo "a; git reset --hard' )[ 0 ] ), 1 )
+    def test_a_quote_never_closed_is_read_as_not_opened( self ):
+        """Check a quote never closed is read as not opened."""
+        self.assertTrue( is_judged( 'echo "a; git reset --hard', RESET ) )
+        self.assertIn( "psql", list_programs( '" ; psql lupin' ) )
+        self.assertEqual( len( split_outside_quotes( "echo 'a; b' \"c; d" )[ 0 ] ), 2 )
 
 
 class TextHandedToAShellIsJudged( unittest.TestCase ):
@@ -55,13 +57,19 @@ class TextHandedToAShellIsJudged( unittest.TestCase ):
         """Check the text after a shells c option."""
         for line in ( 'bash -c "git reset --hard"', "sh -c 'git reset --hard'", 'dash -c "git reset --hard"', 'zsh -c "git reset --hard"',
                       '/bin/bash -c "git reset --hard"', 'bash -lc "git reset --hard"', 'bash -o pipefail -c "git reset --hard"', 'bash --login -c "git reset --hard"',
-                      'sudo bash -c "git reset --hard"', 'env A=1 bash -c "git reset --hard"', 'A=1 bash -c "git reset --hard"' ):
+                      'sudo bash -c "git reset --hard"', 'env A=1 bash -c "git reset --hard"', 'A=1 bash -c "git reset --hard"',
+                      'rbash -c "git reset --hard"', 'bash -c -e "git reset --hard"', 'bash -ec -x "git reset --hard"',
+                      'sudo -u bob bash -c "git reset --hard"', 'env -i bash -c "git reset --hard"', 'timeout 5 bash -c "git reset --hard"' ):
             self.assertTrue( is_judged( line, RESET ), line )
 
     def test_the_handed_text_is_divided_as_a_line_is( self ):
         """Check the handed text is divided as a line is."""
         self.assertTrue( is_judged( 'bash -c "git status; git reset --hard"', RESET ) )
         self.assertEqual( list_programs( 'bash -c "psql lupin -c \'DROP TABLE x\'"' ), [ "bash", "psql" ] )
+
+    def test_a_shell_not_on_the_list_hands_over_nothing( self ):
+        """Check a shell not on the list hands over nothing."""
+        self.assertEqual( list_programs( 'busybox sh -c "psql lupin"' ), [ "busybox" ] )
 
     def test_eval_hands_over_its_arguments( self ):
         """Check eval hands over its arguments."""
@@ -71,6 +79,7 @@ class TextHandedToAShellIsJudged( unittest.TestCase ):
     def test_any_depth( self ):
         """Check any depth."""
         self.assertEqual( list_programs( "bash -c \"sh -c 'eval pkill -f lupin_kernel'\"" ), [ "bash", "sh", "eval", "pkill" ] )
+        self.assertIn( "pkill", list_programs( "timeout 5 bash -c \"sudo -u bob sh -c 'nice eval pkill -f lupin_kernel'\"" ) )
 
     def test_a_part_after_the_shell_is_still_found( self ):
         """Check a part after the shell is still found."""
@@ -80,6 +89,25 @@ class TextHandedToAShellIsJudged( unittest.TestCase ):
         """Check a shell given a script file hands over nothing."""
         self.assertEqual( list_judged_parts( "bash run.sh -c x" ), [ "bash run.sh -c x" ] )
         self.assertEqual( list_judged_parts( "bash" ), [ "bash" ] )
+
+
+class AProgramAfterAPrefixIsFound( unittest.TestCase ):
+    """The tests of a program after a prefix is found."""
+
+    def test_a_prefix_with_options_or_values_of_its_own( self ):
+        """Check a prefix with options or values of its own."""
+        for line in ( "sudo psql lupin", "sudo -u bob psql lupin", "env -i psql lupin", "timeout 5 psql lupin", "nice psql lupin", "nice -n 5 psql lupin",
+                      "ionice -c 3 psql lupin", "setsid psql lupin", "stdbuf -oL psql lupin", "xargs psql lupin", "A=1 timeout 5 /usr/bin/psql lupin", "sudo timeout 5 psql lupin" ):
+            self.assertIn( "psql", list_programs( line ), line )
+
+    def test_a_part_with_no_prefix_runs_its_first_word_only( self ):
+        """Check a part with no prefix runs its first word only."""
+        self.assertEqual( list_programs( "echo kill" ), [ "echo" ] )
+        self.assertEqual( list_programs( "grep psql notes.txt" ), [ "grep" ] )
+
+    def test_after_a_prefix_an_argument_is_tried_too( self ):
+        """Check after a prefix an argument is tried too."""
+        self.assertIn( "kill", list_programs( "sudo echo kill" ) )
 
 
 class SubstitutionsAreJudged( unittest.TestCase ):

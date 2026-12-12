@@ -1,5 +1,5 @@
 """
-Which texts of a command line the tool gate judges as commands (row 343).
+Which texts of a command line the tool gate judges as commands (rows 343 and 347).
 
 It answers one question for every command rule: which texts of a command line are judged as commands.
 Text is judged when it is run as a command; text that is only quoted is not judged.
@@ -10,9 +10,9 @@ import re
 import shlex
 
 SEPARATORS       = ";&|()\n"
-SHELLS           = frozenset( { "bash", "sh", "dash", "zsh" } )
+SHELLS           = frozenset( { "bash", "sh", "dash", "zsh", "rbash" } )
 EVAL             = "eval"
-WRAPPER_WORDS    = frozenset( { "sudo", "env", "exec", "nohup", "time", "command" } )
+PREFIX_WORDS     = frozenset( { "sudo", "env", "exec", "nohup", "time", "command", "timeout", "nice", "ionice", "setsid", "stdbuf", "xargs" } )
 VALUE_OPTIONS    = frozenset( { "-o", "+o", "-O", "+O" } )
 ASSIGNMENT       = re.compile( r"[A-Za-z_][A-Za-z0-9_]*=" )
 
@@ -48,12 +48,12 @@ def split_outside_quotes( line ):
         - A part ends at `;`, `&`, `|`, `(`, `)` or a new line that stands outside quotes; a separator inside quotes ends nothing.
         - A substitution is the text inside backticks or `$( )`, outside quotes or inside double quotes: the shell runs it.
         - Nothing inside single quotes is a substitution.
-        - A quote never closed quotes the rest of the line.
+        - A quote never closed is read as though it had not been opened, so the text after it is divided and judged.
 
     Raises:
         - nothing
     """
-    parts, substitutions, current, quote, index = [], [], [], None, 0
+    parts, substitutions, current, quote, opened, index = [], [], [], None, 0, 0
     while index < len( line ):
         char = line[ index ]
         if char == "\\" and quote != "'":
@@ -63,11 +63,12 @@ def split_outside_quotes( line ):
             end   = find_closing( line, start, None, "`" ) if char == "`" else find_closing( line, start, "(", ")" )
             substitutions.append( line[ start : end ] )
             current.append( " " ); index = end + 1; continue
-        if quote is None and char in "'\"": quote = char
+        if quote is None and char in "'\"": quote, opened = char, index
         elif quote is not None and char == quote: quote = None
         elif quote is None and char in SEPARATORS:
             parts.append( "".join( current ) ); current = []; index += 1; continue
         current.append( char ); index += 1
+    if quote is not None: return split_outside_quotes( line[ : opened ] + " " + line[ opened + 1 : ] )
     parts.append( "".join( current ) )
     return [ part for part in parts if part.strip() ], substitutions
 
@@ -86,35 +87,66 @@ def split_words( part ):
     except ValueError: return part.split()
 
 
-def find_handed_text( part ):
+def list_program_words( part ):
     """
-    Return the text one part hands to a shell to run, or None.
+    Return ( program, arguments ) for every word of one part that may be the program it runs.
 
     Ensures:
-        - Leading `NAME=value` words and the wrapper words are skipped, and a program is named by its last path part.
-        - `eval` hands over all its arguments, joined by spaces.
-        - A shell hands over the word after its `-c`, alone or in a cluster of options such as `-lc`.
-        - A shell given a script file, or no `-c`, hands over nothing.
+        - Leading `NAME=value` words are skipped, and a program is named by its last path part.
+        - A part that begins with no prefix word runs its first word, and only that.
+        - A part that begins with a prefix word (`sudo`, `timeout` and the rest) may run any later word: each is tried, so the prefix's own options and values need no reading.
 
     Raises:
         - nothing
     """
     words = split_words( part )
-    while words and ( words[ 0 ] in WRAPPER_WORDS or ASSIGNMENT.match( words[ 0 ] ) ): words = words[ 1 : ]
-    if not words: return None
-    program, rest = os.path.basename( words[ 0 ] ), words[ 1 : ]
-    if program == EVAL: return " ".join( rest ) or None
-    if program not in SHELLS: return None
-    index = 0
-    while index < len( rest ):
-        word = rest[ index ]
+    while words and ASSIGNMENT.match( words[ 0 ] ): words = words[ 1 : ]
+    if not words: return []
+    if os.path.basename( words[ 0 ] ) not in PREFIX_WORDS: return [ ( os.path.basename( words[ 0 ] ), words[ 1 : ] ) ]
+    return [ ( os.path.basename( word ), words[ index + 1 : ] ) for index, word in enumerate( words ) ]
+
+
+def find_shell_text( arguments ):
+    """
+    Return the text a shell's arguments hand it to run, or None.
+
+    Ensures:
+        - `-c` is found alone or in a cluster of options such as `-lc`, after long options and after `-o`, `+o`, `-O`, `+O` with their values.
+        - Once `-c` is seen, the text is the first later word that is not an option.
+        - A shell given a script file, or no `-c`, hands over nothing.
+
+    Raises:
+        - nothing
+    """
+    seen, index = False, 0
+    while index < len( arguments ):
+        word = arguments[ index ]
         if word in VALUE_OPTIONS: index += 2; continue
-        if word.startswith( "--" ) and len( word ) > 2: index += 1; continue
-        if word.startswith( "-" ) and len( word ) > 1:
-            if "c" in word[ 1 : ]: return rest[ index + 1 ] if index + 1 < len( rest ) else None
+        if len( word ) > 1 and word[ 0 ] in "-+":
+            if word[ 0 ] == "-" and not word.startswith( "--" ) and "c" in word[ 1 : ]: seen = True
             index += 1; continue
-        return None
+        return word if seen else None
     return None
+
+
+def list_handed_texts( part ):
+    """
+    Return every text one part hands to a shell or to `eval` to run.
+
+    Ensures:
+        - `eval` hands over all its arguments, joined by spaces.
+        - A shell hands over what `find_shell_text` finds.
+
+    Raises:
+        - nothing
+    """
+    handed = []
+    for program, arguments in list_program_words( part ):
+        if program == EVAL and arguments: handed.append( " ".join( arguments ) )
+        elif program in SHELLS:
+            text = find_shell_text( arguments )
+            if text is not None: handed.append( text )
+    return handed
 
 
 def list_judged_parts( line ):
@@ -133,22 +165,16 @@ def list_judged_parts( line ):
     parts, substitutions = split_outside_quotes( line )
     for part in parts:
         judged.append( part.strip() )
-        handed = find_handed_text( part )
-        if handed is not None: judged.extend( list_judged_parts( handed ) )
+        for handed in list_handed_texts( part ): judged.extend( list_judged_parts( handed ) )
     for text in substitutions: judged.extend( list_judged_parts( text ) )
     return judged
 
 
 def list_programs( line ):
     """
-    Return the program each judged part runs, by its last path part.
+    Return every program the judged parts of a line may run, by its last path part.
 
     Raises:
         - nothing
     """
-    programs = []
-    for part in list_judged_parts( line ):
-        words = split_words( part )
-        while words and ( words[ 0 ] in WRAPPER_WORDS or ASSIGNMENT.match( words[ 0 ] ) ): words = words[ 1 : ]
-        if words: programs.append( os.path.basename( words[ 0 ] ) )
-    return programs
+    return [ program for part in list_judged_parts( line ) for program, arguments in list_program_words( part ) ]
