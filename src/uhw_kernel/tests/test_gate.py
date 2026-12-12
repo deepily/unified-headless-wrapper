@@ -24,7 +24,7 @@ def match_tool( tool, reason ):
 
 
 def build_call( command="ls", tool="shell" ):
-    """Build a call as the route gives a rule it: engine, tools, the subagent mark and the shapes."""
+    """Build a call as the route gives it to a rule."""
     return { "engine": "agy", "tool": tool, "engine_tool": "run_command", "from_subagent": False,
              "shapes": [ { "shape": tool, "tool": "run_command", "arguments": { "command": command, "cwd": "/w" }, "command": command } ] }
 
@@ -34,6 +34,13 @@ UNKNOWN  = Rule( "unknown_builtin_tool", ENFORCE, lambda call, row: "built-in to
 SUBAGENT = Rule( "no_subagents", ENFORCE, match_tool( "subagent", "this role does not delegate to in-process subagents; ask your manager for a persona" ) )
 LIVENESS = Rule( "liveness", ENFORCE, match_shell( "systemctl stop", "this would stop the kernel or Lupin" ) )
 HISTORY  = Rule( "history", ASK, match_shell( "push --force", "ASK-TEXT-FROM-THE-SPEC" ) )
+
+
+def build_consulted( state, ticket="t-17" ):
+    """Build the history rule with a ticket store that always answers in one state."""
+    return Rule( "history", ASK, HISTORY.match, lambda call, row: ( state, ticket, "ASK-TEXT-FOR-" + state ) )
+
+
 PRINTING = Rule( "credential_print", OBSERVE, match_shell( "printenv", "this prints a credential" ) )
 WRITTEN  = [ PRINTING, HISTORY, LIVENESS, SUBAGENT, UNKNOWN, CONTRACT ]          # written backwards, on purpose
 
@@ -199,23 +206,23 @@ def test_ask_in_each_state_of_the_ticket_and_never_waits( state, allowed, kind )
     Raises:
         - AssertionError when a field differs.
     """
-    decision = gate.decide( WRITTEN, build_call( "git push --force" ), ROW, state, "t-17" )
+    decision = gate.decide( [ build_consulted( state ), LIVENESS ], build_call( "git push --force" ), ROW )
     assert ( decision.allowed, decision.kind, decision.ticket, decision.mode ) == ( allowed, kind, "t-17", "ask" )
-    assert decision.reason == ( None if allowed else "ASK-TEXT-FROM-THE-SPEC" )
+    assert decision.reason == ( None if allowed else "ASK-TEXT-FOR-" + state )
 
 
 def test_an_ask_match_with_a_store_and_no_ticket_is_an_error():
     """
-    Verify a store state with no ticket is refused.
+    Verify a consult that gives no ticket, or a state no table names, is refused.
 
     Ensures:
-        - ValueError is raised for an opened ticket that is None and for a state no table names.
+        - ValueError is raised for an opened state with no ticket and for an unknown state.
 
     Raises:
         - AssertionError when no error is raised.
     """
-    with pytest.raises( ValueError ): gate.decide( WRITTEN, build_call( "git push --force" ), ROW, gate.OPENED, None )
-    with pytest.raises( ValueError ): gate.decide( WRITTEN, build_call( "git push --force" ), ROW, "weird", "t-1" )
+    with pytest.raises( ValueError ): gate.decide( [ build_consulted( gate.OPENED, None ) ], build_call( "git push --force" ), ROW )
+    with pytest.raises( ValueError ): gate.decide( [ build_consulted( "weird", "t-1" ) ], build_call( "git push --force" ), ROW )
 
 
 def test_an_ask_rule_returns_without_the_store_being_answered():
@@ -223,13 +230,18 @@ def test_an_ask_rule_returns_without_the_store_being_answered():
     Verify the gate never waits on a person.
 
     Ensures:
-        - Deciding over an ask rule with a pending ticket returns at once, a refusal naming the ticket, with no call into any store.
+        - Deciding over an ask rule with a pending ticket returns at once, a refusal naming the ticket.
+        - The rule's consult function is called once for a matching call and not for a call the rule does not match.
 
     Raises:
         - AssertionError when the decision is not a refusal naming the ticket.
     """
-    decision = gate.decide( WRITTEN, build_call( "git push --force" ), ROW, gate.PENDING, "t-9" )
-    assert ( decision.allowed, decision.ticket ) == ( False, "t-9" )
+    calls    = []
+    consult  = lambda call, row: ( calls.append( call ), ( gate.PENDING, "t-9", "waiting" ) )[ 1 ]
+    decision = gate.decide( [ Rule( "history", ASK, HISTORY.match, consult ) ], build_call( "git push --force" ), ROW )
+    assert ( decision.allowed, decision.ticket, decision.reason, len( calls ) ) == ( False, "t-9", "waiting", 1 )
+    gate.decide( [ Rule( "history", ASK, HISTORY.match, consult ) ], build_call( "ls" ), ROW )
+    assert len( calls ) == 1                                    # a call the rule does not match consults no store
 
 
 def test_the_refusal_text_is_prefixed_for_enforce_and_bare_for_ask_and_the_contract():

@@ -14,7 +14,7 @@ MODE_ORDER                        = ( ENFORCE, ASK, OBSERVE )          # rules a
 CONTRACT_RULE                     = "contract"
 FIRST_RULES                       = ( CONTRACT_RULE, UNKNOWN_TOOL_RULE )     # read before every other rule, in this order; both enforce
 UNPREFIXED                        = frozenset( { CONTRACT_RULE } )     # an enforce rule whose text stands as its spec words it
-NO_STORE, OPENED, PENDING, APPROVED, REFUSED = "no_store", "opened", "pending", "approved", "refused"
+OPENED, PENDING, APPROVED, REFUSED = "opened", "pending", "approved", "refused"
 NO_STORE_REASON                   = "this needs a human's approval, and this host cannot ask for one yet; ask your manager to do it"
 GATE_ALLOW, GATE_WOULD_DENY, GATE_DENY, GATE_ASK = "gate.allow", "gate.would_deny", "gate.deny", "gate.ask"
 DURABLE_KINDS                     = frozenset( { GATE_DENY, GATE_ASK } )     # synced before the reply leaves
@@ -24,13 +24,16 @@ CALL_ID_PREFIX, CALL_ID_DIGITS    = "g-", 12
 @dataclass( frozen=True )
 class Rule:
     """
-    One rule of the gate: its name, its mode, and the function that finds its reason.
+    One rule of the gate, and the functions that read a call for it.
 
-    The `match` function takes the call and the row and returns the reason as a string, or None when the rule does not apply.
+    `match( call, row )` returns the reason as a string, or None when the rule does not apply.
+    The optional `consult( call, row )` is for an ask rule and returns ( ticket state, ticket, text ).
+    The state is `opened`, `pending`, `approved` or `refused`. The store finds and spends the ticket.
     """
-    name  : str
-    mode  : str                # enforce | ask | observe | off
-    match : object             # match( call, row ) returns the reason (a string) or None
+    name    : str
+    mode    : str                # enforce | ask | observe | off
+    match   : object             # match( call, row ) returns the reason (a string) or None
+    consult : object = None      # consult( call, row ) returns ( ticket_state, ticket, text ); an ask rule with none has no ticket store
 
 
 @dataclass( frozen=True )
@@ -95,32 +98,33 @@ def build_refusal_text( rule, reason ):
     return f"{rule.name}: {reason}"
 
 
-def decide( rules, call, row, ticket_state=NO_STORE, ticket=None ):
+def decide( rules, call, row ):
     """
     Judge one call. Never waits on a person.
 
     Requires:
         - call and row are whatever the rules' match functions read.
-        - ticket_state says what the ticket store holds for this call when an ask rule matches: `no_store`; `opened` (this call opened `ticket`); `pending` (`ticket` was open already); `approved` (`ticket` is answered yes and this repeat spends it); `refused` (`ticket` is answered no). The store, not this module, finds and spends the ticket.
-        - For an ask rule with a store, the rule's match returns the text the tool approvals spec words for that state.
+        - An ask rule that has a ticket store has a `consult` function. It returns ( ticket_state, ticket, text ): `opened` (this call opened `ticket`), `pending` (`ticket` was open already), `approved` (`ticket` is answered yes and this repeat spends it) or `refused` (`ticket` is answered no), and the text the tool approvals spec words for that state.
 
     Ensures:
         - No match: allow, `rule` None, mode "allow", `gate.allow`.
         - Enforce: refuse, `gate.deny`.
-        - Ask: `no_store` refuses plainly with no ticket (`gate.deny`); `opened` refuses and writes `gate.ask`; `pending` and `refused` refuse with `gate.deny` naming the ticket; `approved` allows with `gate.allow` naming it.
+        - Ask with no `consult` function: refuses plainly with no ticket (`gate.deny`).
+        - Ask with one: `opened` refuses and writes `gate.ask`; `pending` and `refused` refuse with `gate.deny` naming the ticket; `approved` allows with `gate.allow` naming it.
         - Observe: allow, `gate.would_deny` carrying what the refusal would have said.
 
     Raises:
-        - ValueError for an ask match with a store and an unknown ticket state or no ticket.
+        - ValueError for an ask match whose consult gives an unknown ticket state or no ticket.
     """
     rule, reason = find_match( rules, call, row )
     if rule is None: return Decision( True, None, ALLOW, None )
     if rule.mode == OBSERVE: return Decision( True, rule.name, OBSERVE, f"{rule.name}: {reason}", kind=GATE_WOULD_DENY )
     if rule.mode == ENFORCE: return Decision( False, rule.name, ENFORCE, build_refusal_text( rule, reason ), kind=GATE_DENY )
-    if ticket_state == NO_STORE: return Decision( False, rule.name, ASK, f"{rule.name}: {NO_STORE_REASON}", kind=GATE_DENY )
+    if rule.consult is None: return Decision( False, rule.name, ASK, f"{rule.name}: {NO_STORE_REASON}", kind=GATE_DENY )
+    ticket_state, ticket, text = rule.consult( call, row )
     if ticket_state not in ( OPENED, PENDING, APPROVED, REFUSED ) or not ticket: raise ValueError( ( ticket_state, ticket ) )
     if ticket_state == APPROVED: return Decision( True, rule.name, ASK, None, ticket, GATE_ALLOW )
-    return Decision( False, rule.name, ASK, reason, ticket, GATE_ASK if ticket_state == OPENED else GATE_DENY )
+    return Decision( False, rule.name, ASK, text, ticket, GATE_ASK if ticket_state == OPENED else GATE_DENY )
 
 
 def generate_random_hex( count ):
