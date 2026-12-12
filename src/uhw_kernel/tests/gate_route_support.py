@@ -24,7 +24,7 @@ DURABLE_KINDS  = ( "gate.deny", "gate.ask" )
 
 def build_real_rules():
     """
-    Build the real rule list as the start does, or an empty one before the rules' module exists.
+    Build the real rule list as the start does, or an empty one before the rules exist.
 
     Ensures:
         - returns `gate_rules.build_rules` over the harness's home, key file, address and socket; `()` on an ImportError, so the route's own tests still run.
