@@ -223,3 +223,23 @@ def test_the_reply_waits_for_the_sync_of_a_refusal_and_not_of_an_allow( kind, du
     waiting, written = asyncio.run( scenario() )
     assert waiting is reply_waits
     assert written == [ ( "p1", kind, { "a": 1 } ) ]
+
+
+def test_every_word_identify_caller_can_return_is_a_known_identity():
+    """
+    Verify the identity words of `identify_caller` against `caller_word.IDENTITIES`.
+
+    Ensures:
+        - The witnessed, asserted and declared paths each give a word in `IDENTITIES`.
+        - Together they give every word in `IDENTITIES`, so a word added to one list and not the other is caught.
+
+    Raises:
+        - AssertionError when a returned word is unknown or a known word is never returned.
+    """
+    from uhw_kernel import caller_word
+    from uhw_kernel.control_api import identify_caller
+    witnessed = identify_caller( 7, "cli/1 api=1", None, True, cgroup_text="0::/user.slice/lupin-persona-aaaaaaaa.scope" )
+    asserted  = identify_caller( None, "cli/1 api=1", "aaaaaaaa", False )
+    declared  = identify_caller( None, "cli/1 api=1", None, True )
+    words     = { witnessed.identity, asserted.identity, declared.identity }
+    assert words <= set( caller_word.IDENTITIES ) and words == set( caller_word.IDENTITIES )
