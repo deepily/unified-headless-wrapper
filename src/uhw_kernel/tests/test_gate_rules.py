@@ -353,3 +353,16 @@ def test_the_contract_is_read_before_the_unknown_tool():
     """Verify an old row calling an unknown tool gets the contract's sentence."""
     call = rules.build_gate_call( "agy", "swarm", {}, "/w" )
     assert gate.decide( build_rule_list(), call, build_row( client_api=None ) ).rule == "contract"
+
+
+@pytest.mark.parametrize( "command", [ "echo kill", "grep kill notes.txt", "echo psql", "echo pkill -f x", "cat psql.log" ] )
+def test_a_word_that_is_only_an_argument_is_not_a_program( command ):
+    """Verify `kill`, `pkill` and `psql` count only where a program stands."""
+    assert decide_shell( command ).allowed
+
+
+@pytest.mark.parametrize( "command, rule", [ ( "ls; psql -h x", "database" ), ( "true && kill 1", "kill" ), ( "sudo pkill -f x", "kill" ), ( "FOO=1 psql x", "database" ) ] )
+def test_a_program_after_a_separator_or_a_wrapper_is_still_found( command, rule ):
+    """Verify a program in a later part of a line, or behind `sudo` or an assignment, is judged."""
+    decision = decide_shell( command )
+    assert decision.rule == rule
