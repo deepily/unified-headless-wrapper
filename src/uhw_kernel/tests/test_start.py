@@ -21,7 +21,7 @@ from uhw_kernel.settings_digest import compute_settings_digest
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.test_engine_account import usage_today
 from uhw_kernel.tests.test_engine_account_host import FakeAgy
-from uhw_kernel.tests.start_support import ( BLOCK_WORD, OWNER_ADDRESS, SIGN_IN_PASSWORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_real_settings,
+from uhw_kernel.tests.start_support import ( BLOCK_WORD, OWNER_ADDRESS, SIGN_IN_PASSWORD, LAUNCH_VALUE, build_check_arguments, build_start_root, find_settings_not_yet_in_lupin, read_committed_settings,
                                               replace_setting )
 
 def build_account_arguments( outcome=None ):
@@ -748,7 +748,7 @@ def test_splainer_2_every_kernel_setting_the_kernel_reads_has_a_line_in_the_real
     Raises:
         - AssertionError when any non-pending kernel setting is missing from the splainer file.
     """
-    ini, splainer = read_real_settings()
+    ini, splainer = read_committed_settings()
     import configparser
     parser = configparser.ConfigParser( interpolation=None )
     parser.read_string( splainer )
