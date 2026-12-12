@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
-                                     decide_send_disposition, require_operator, validate_patch )
+                                     decide_send_disposition, require_gate_caller, require_operator, validate_patch )
 from uhw_kernel.builtin_tools import build_gate_shapes
 from uhw_kernel.engines.jetski_family import map_tool_call
 from uhw_kernel.events import InboundMessage
@@ -780,14 +780,17 @@ def build_application( services ):
             - `request.state.caller` was set by the shared checks.
 
         Ensures:
+            - The caller is the persona the body names, or the request is refused before any row is read.
             - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
             - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.
             - Awaits `services.settle_gate` after the decision and before the reply, when it is set.
 
         Raises:
+            - KernelError `not_your_persona` from `require_gate_caller`.
             - KernelError `persona_not_found` when no row names the persona.
         """
         caller = request.state.caller
+        require_gate_caller( caller, body.persona_id, services.every_safeguard_required )
         row    = find_row( services, body.persona_id )
         read   = read_tool_payload( body.payload )
         call   = build_gate_call( body.engine, read, row.workspace )
