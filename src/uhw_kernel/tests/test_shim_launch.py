@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -123,12 +124,14 @@ class StandInGate:
             - answer is the JSON-able object every request is answered with, status 200
 
         Ensures:
-            - `self.path` is the socket's path; `self.requests` fills with ( request line, headers, body ) for each request
+            - `self.delay` seconds pass between a request's arrival and its answer (default 0)
+        - `self.path` is the socket's path; `self.requests` fills with ( request line, headers, body ) for each request
         """
         self.directory = tempfile.mkdtemp( prefix="uhw-gate-" )
         self.path      = os.path.join( self.directory, "k.sock" )
         self.answer    = answer
         self.requests  = []
+        self.delay     = 0.0
         self.server    = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM )
         self.server.bind( self.path )
         self.server.listen( 8 )
@@ -157,6 +160,7 @@ class StandInGate:
                 while len( body ) < int( headers.get( "content-length", "0" ) ):
                     body += connection.recv( 65536 )
                 self.requests.append( ( lines[ 0 ], headers, json.loads( body ) if body else None ) )
+                time.sleep( self.delay )
                 text = json.dumps( self.answer ).encode()
                 connection.sendall( b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + str( len( text ) ).encode() + b"\r\nConnection: close\r\n\r\n" + text )
 
