@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from uhw_kernel.tests.project_paths import get_package_root
 from uhw_kernel import lifecycle
 from uhw_kernel.jobs import Daily, Every, Job, Scheduler, build_default_jobs, read_last_run, write_last_run
 from uhw_kernel.registry import PersonaRow
@@ -771,7 +772,7 @@ def test_the_units_stop_limit_is_the_templates_timeout_stop_sec():
 
     So the budget is checked against the unit's own number.
     """
-    template = ( Path( lifecycle.__file__ ).parent / "lupin-kernel.service" ).read_text()
+    template = ( get_package_root() / "lupin-kernel.service" ).read_text()
     assert f"TimeoutStopSec={UNIT_STOP_LIMIT_SECONDS}\n" in template
 
 

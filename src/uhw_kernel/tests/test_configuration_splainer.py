@@ -8,6 +8,7 @@ import unittest
 from uhw_kernel.config.configuration_splainer import SPLAINER_FILE, build_refusal_text, find_unexplained_settings, get_splainer_line
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.config.engine_account_settings import OVERAGE, TIMING_KEYS, build_price_key, load_account_timings, parse_overage
+from uhw_kernel.tests.project_paths import get_tests_root
 
 # The address and key file of lupin's server are read by `lupin_connection.py` (phase 3); only their names are needed here.
 LUPIN_URL      = "kernel lupin url"
@@ -16,7 +17,7 @@ LUPIN_KEY_FILE = "kernel lupin key file"
 def read_lines():
     """As lupin's reader loads its splainer: one ConfigParser, the `[default]` section."""
     parser = configparser.ConfigParser()
-    parser.read( os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), "fixtures", "kernel_splainer_lines.ini" ) )
+    parser.read( os.path.join( str( get_tests_root() ), "fixtures", "kernel_splainer_lines.ini" ) )
     return dict( parser.items( "default" ) )
 
 LINES    = read_lines()

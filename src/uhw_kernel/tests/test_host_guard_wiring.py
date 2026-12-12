@@ -8,8 +8,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE = Path( __file__ ).resolve().parent.parent
+PACKAGE = get_package_root()
 SOURCE  = str( PACKAGE.parent )
 
 CONFTEST = """

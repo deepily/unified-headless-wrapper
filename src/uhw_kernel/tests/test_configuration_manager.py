@@ -23,6 +23,7 @@ from uhw_kernel.config.configuration_tables import ( load_context_pressure, load
                                                      load_memory_settings )
 from uhw_kernel.config.kernel_settings import SETTINGS, read_kernel_settings
 from uhw_kernel.tests.start_support import GATE_NAME, SIGN_IN_NAME, find_settings_not_yet_in_lupin
+from uhw_kernel.tests.project_paths import get_source_root, get_package_root
 
 LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
 ENGINES        = ( "agy", "jetski", "claude" )
@@ -137,7 +138,7 @@ def test_no_cosa_folder_exists_in_the_package():
     Raises:
         - AssertionError when a directory named cosa is found under the package root.
     """
-    package_root = os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) )
+    package_root = str( get_package_root() )
     found        = [ directory for directory, _, _ in os.walk( package_root ) if os.path.basename( directory ) == "cosa" ]
     assert found == []
 
@@ -242,7 +243,7 @@ def test_the_copy_imports_in_an_interpreter_with_no_lupin_on_its_path():
         - AssertionError when the isolated subprocess exits with a non-zero return code.
     """
     import uhw_kernel
-    source_root = os.path.dirname( os.path.dirname( os.path.abspath( uhw_kernel.__file__ ) ) )
+    source_root = str( get_source_root() )
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
     result      = subprocess.run( [ sys.executable, "-I", "-c", CLEAN_INTERPRETER_PROGRAM, source_root ],
                                   env=environment, capture_output=True, text=True )

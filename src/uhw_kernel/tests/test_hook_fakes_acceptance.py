@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from uhw_kernel.tests.project_paths import get_tests_root
 
-FAKES = Path( __file__ ).resolve().parent / "fakes"
+FAKES = get_tests_root() / "fakes"
 PROBE = FAKES / "probe_hook.py"
 KEYS  = { "artifactDirectoryPath", "conversationId", "cwd", "hookEventName", "lastUserInput", "modelName", "rootConversationId", "stepIdx",
           "toolCall", "transcriptPath", "workspacePaths" }

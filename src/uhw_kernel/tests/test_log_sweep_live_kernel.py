@@ -29,8 +29,9 @@ from uhw_kernel.jobs import write_last_run
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.start_support import build_start_root
+from uhw_kernel.tests.project_paths import get_source_root
 
-SOURCE_ROOT          = str( Path( cli.__file__ ).resolve().parents[ 1 ] )
+SOURCE_ROOT          = str( get_source_root() )
 RETAIN               = 60                         # `kernel log retain minutes` on the copy
 CAP_MEGABYTES        = 2                          # `kernel log persona max megabytes` on the copy
 MEGABYTE             = 1024 * 1024

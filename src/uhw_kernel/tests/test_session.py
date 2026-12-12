@@ -24,8 +24,9 @@ from uhw_kernel.manager_advice import build_crash_advice
 from uhw_kernel.session import ( DISPOSITION_DEFERRED, DISPOSITION_QUEUED, DISPOSITION_WRITTEN, PressureSettings, Session,
                                  SessionCollaborators, SessionIdentity, SessionSettings, compute_occupancy, select_pressure_lines )
 from uhw_kernel.session_log import CATALOGUE
+from uhw_kernel.tests.project_paths import get_tests_root
 
-ENGINE = str( Path( __file__ ).parent / "fakes" / "scripted_engine.py" )
+ENGINE = str( get_tests_root() / "fakes" / "scripted_engine.py" )
 ZONE   = ZoneInfo( "America/New_York" )
 
 

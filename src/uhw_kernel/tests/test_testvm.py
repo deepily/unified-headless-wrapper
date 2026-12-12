@@ -19,11 +19,12 @@ from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, run_process
 from uhw_kernel.settings_digest import compute_settings_digest
 from uhw_kernel.tests.start_support import BLOCK_WORD, LAUNCH_VALUE, LUPIN_CHECKOUT
+from uhw_kernel.tests.project_paths import get_project_root, get_source_root
 
 pytestmark = pytest.mark.testvm
 
 REAL_ENVIRONMENT = { "LUPIN_ROOT": LUPIN_CHECKOUT, "LUPIN_CONFIG_MGR_CLI_ARGS": LAUNCH_VALUE }
-CAPTURES         = Path( __file__ ).resolve().parents[ 3 ] / "src" / "captures"
+CAPTURES         = get_project_root() / "src" / "captures"
 
 
 def require_lupin_row_190_deployed():
@@ -208,5 +209,5 @@ def test_lifecycle_7_a_refused_start_exits_78_once_and_is_not_retried_by_the_uni
         - AssertionError when the exit code or stderr prefix does not match.
     """
     environment = { **os.environ, "LUPIN_ROOT": str( tmp_path / "nowhere" ), "LUPIN_CONFIG_MGR_CLI_ARGS": LAUNCH_VALUE }
-    run = subprocess.run( [ sys.executable, "-m", "uhw_kernel" ], capture_output=True, text=True, env=environment, cwd=str( Path( __file__ ).resolve().parents[ 2 ] ) )
+    run = subprocess.run( [ sys.executable, "-m", "uhw_kernel" ], capture_output=True, text=True, env=environment, cwd=str( get_source_root() ) )
     assert run.returncode == 78 and run.stderr.startswith( "LUPIN_ROOT: not a folder on this host" )

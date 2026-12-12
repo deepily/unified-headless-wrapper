@@ -15,8 +15,9 @@ from uhw_kernel import builtin_tools, launch_mode, manifest as manifest_module
 from uhw_kernel.manifest import ( ADMITTED_KEYS, ENGINES, MODES, OVERRIDE_KEYS, ROLES, ROLE_TOOLS, Manifest, ManifestError, apply_overrides,
                                   build_role_tools, fill_template, get_mcp_role, get_native_tools, get_persona_directory, load_manifest,
                                   parse_manifest, render_manifest_text, validate_manifest, write_rendered_manifest )
+from uhw_kernel.tests.project_paths import get_tests_root
 
-FIXTURE  = Path( __file__ ).parent / "fixtures" / "chief-of-staff.yaml"
+FIXTURE  = get_tests_root() / "fixtures" / "chief-of-staff.yaml"
 PERSONA  = "ab12cd34"
 TEMPLATE = """\
 role: reviewer

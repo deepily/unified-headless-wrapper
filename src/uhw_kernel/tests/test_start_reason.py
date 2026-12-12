@@ -14,8 +14,9 @@ import pytest
 from uhw_kernel.kernel_service import ( START_REASONS, STOP_RESULT_NAME, ServiceRefused, decide_start_reason, get_kernel_directory,
                                         prepare_service, read_boot_id, read_previous_start, read_stop_result )
 from uhw_kernel.tests.test_kernel_service import build_state, build_store
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE  = pathlib.Path( __file__ ).resolve().parent.parent
+PACKAGE  = get_package_root()
 TEMPLATE = PACKAGE / "lupin-kernel.service"
 
 

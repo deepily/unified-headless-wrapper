@@ -21,6 +21,7 @@ from uhw_kernel.log.sweep import ( SWEEP_REASONS, SweepSettings, apply_sweep, bu
 from uhw_kernel.registry import PersonaRow
 from uhw_kernel.session_log import SessionLog, list_segment_paths
 from uhw_kernel.tests.test_session import ZONE
+from uhw_kernel.tests.project_paths import get_tests_root
 
 NOW_SECONDS = 1_765_000_000.0
 NOW         = get_now( ZONE, NOW_SECONDS )
@@ -371,7 +372,7 @@ def test_the_start_carries_the_two_settings_it_already_read():
     They are built from the checked settings, as a field of the runtime settings.
     """
     parser = configparser.ConfigParser()
-    parser.read( Path( __file__ ).parent / "fixtures" / "kernel_settings_baseline.ini" )
+    parser.read( get_tests_root() / "fixtures" / "kernel_settings_baseline.ini" )
     pairs  = { **dict( parser.items( "Lupin: Baseline" ) ), HOST_CLASS: "test",
                "kernel log retain minutes": "777", "kernel log persona max megabytes": "300" }
     assert build_sweep_settings( read_kernel_settings( pairs ) ) == SweepSettings( 777, 300 )

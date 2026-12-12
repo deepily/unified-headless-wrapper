@@ -36,8 +36,9 @@ from uhw_kernel.session import PressureSettings, SessionSettings
 from uhw_kernel.session_log import CATALOGUE, LogSettings
 from uhw_kernel.tests.test_api import OPERATOR
 from uhw_kernel.tests.test_session import ENGINE, wait_until
+from uhw_kernel.tests.project_paths import get_tests_root
 
-FIXTURE = Path( __file__ ).parent / "fixtures" / "chief-of-staff.yaml"
+FIXTURE = get_tests_root() / "fixtures" / "chief-of-staff.yaml"
 ZONE    = ZoneInfo( "America/New_York" )
 
 

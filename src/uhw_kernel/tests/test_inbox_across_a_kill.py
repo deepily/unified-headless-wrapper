@@ -20,6 +20,7 @@ from uhw_kernel.tests.test_persona_socket import ADDRESS, KEY, PASSWORD, FakeCon
 from uhw_kernel.tests.test_session import wait_until
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from zoneinfo import ZoneInfo
+from uhw_kernel.tests.project_paths import get_source_root
 
 ZONE = ZoneInfo( "America/New_York" )
 
@@ -298,7 +299,7 @@ def test_the_test_vm_launchers_patch_kills_the_kernel_before_the_ledger_holds_th
     import sys
     from uhw_kernel.tests.test_inbox_across_a_kill_testvm import KILL_MARKER, KILL_PATCH
     path    = tmp_path / "inbox.json"
-    source  = str( Path( __file__ ).parents[ 2 ] )
+    source  = str( get_source_root() )
     child   = subprocess.run( [ sys.executable, "-c", KILL_CHILD.format( patch=KILL_PATCH.format( marker=KILL_MARKER ) ), str( path ), f"{KILL_MARKER} words" ],
                               env={ **os.environ, "PYTHONPATH": source }, capture_output=True, text=True, timeout=60 )
     assert child.returncode == -signal.SIGKILL, child.stderr

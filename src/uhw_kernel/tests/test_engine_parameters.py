@@ -12,8 +12,9 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.tests.engine_parameters import ENGINES_VARIABLE, read_test_engines
+from uhw_kernel.tests.project_paths import get_tests_root
 
-TESTS    = Path( __file__ ).resolve().parent
+TESTS    = get_tests_root()
 PACKAGE  = TESTS.parent
 P_FILE   = TESTS / "test_tool_turns_testvm.py"
 ENGINES  = ( "agy", "jetski", "claude" )

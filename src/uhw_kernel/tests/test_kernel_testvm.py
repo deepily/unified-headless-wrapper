@@ -24,11 +24,12 @@ from uhw_kernel import cli
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.tests.lupin_clone import build_clone_environment, clone_lupin_checkout, require_checkout_unchanged
 from uhw_kernel.tests.test_testvm import start_on_the_real_files
+from uhw_kernel.tests.project_paths import get_source_root, get_tests_root
 
 pytestmark = pytest.mark.testvm
 
-FIXTURE        = Path( __file__ ).parent / "fixtures" / "chief-of-staff.yaml"
-SOURCE_ROOT    = str( Path( __file__ ).resolve().parents[ 2 ] )
+FIXTURE        = get_tests_root() / "fixtures" / "chief-of-staff.yaml"
+SOURCE_ROOT    = str( get_source_root() )
 KERNEL_HOME    = Path( os.path.expanduser( "~" ) ) / ".lupin" / "kernel"
 START_SECONDS  = 60
 TURN_SECONDS   = 180

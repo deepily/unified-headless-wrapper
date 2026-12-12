@@ -33,6 +33,7 @@ from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
 from uhw_kernel.tests.test_api import FakeReader
+from uhw_kernel.tests.project_paths import get_source_root
 
 ZONE = ZoneInfo( "America/New_York" )
 
@@ -1534,7 +1535,7 @@ def test_the_socket_lock_is_released_when_the_process_holding_it_is_killed( tmp_
     directory    = Path( kernel_service.get_kernel_directory( str( tmp_path ) ) )
     directory.mkdir( parents=True, exist_ok=True )
     socket_path  = str( directory / kernel_service.SOCKET_NAME )
-    package_root = str( Path( kernel_service.__file__ ).parent.parent )
+    package_root = str( get_source_root() )
     script       = ( "import sys, time; from uhw_kernel.kernel_service import take_socket_lock; "
                      "take_socket_lock( sys.argv[ 1 ] ); print( 'held', flush=True ); time.sleep( 60 )" )
     child        = subprocess.Popen( [ sys.executable, "-c", script, socket_path ], stdout=subprocess.PIPE, text=True,

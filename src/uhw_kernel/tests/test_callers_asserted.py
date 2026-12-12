@@ -19,8 +19,9 @@ from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.start_support import build_start_root
 from uhw_kernel.tests.test_documents_start import read_log, start_main
 from uhw_kernel.tests.test_persona_host import Kit
+from uhw_kernel.tests.project_paths import get_package_root
 
-NOTES = Path( __file__ ).resolve().parent.parent / "docs" / "operating-the-kernel.md"
+NOTES = get_package_root() / "docs" / "operating-the-kernel.md"
 
 
 def find_scope_command( can_scope ):

@@ -27,10 +27,11 @@ from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_configuration_manager import build_manager, read_pairs
 from uhw_kernel.tests.test_kernel_testvm import KERNEL_HOME, kernel, read_envelopes, run_command   # noqa: F401 (kernel is a fixture)
 from uhw_kernel.tests.test_testvm import start_on_the_real_files
+from uhw_kernel.tests.project_paths import get_package_root
 
 pytestmark = pytest.mark.testvm
 
-PACKAGE_FOLDER  = Path( __file__ ).resolve().parents[ 1 ]
+PACKAGE_FOLDER  = get_package_root()
 INSTALLER       = PACKAGE_FOLDER / "install-lupin-kernel.sh"
 UNIT_NAME       = "lupin-kernel.service"
 UNIT_FILE       = Path( os.environ.get( "XDG_CONFIG_HOME", os.path.expanduser( "~/.config" ) ) ) / "systemd" / "user" / UNIT_NAME
