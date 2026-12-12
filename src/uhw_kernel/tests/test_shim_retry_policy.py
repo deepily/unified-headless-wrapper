@@ -11,6 +11,10 @@ import pytest
 from uhw_kernel.shim import jetski_family_hook as shim
 
 GATE_ALLOW = ( 200, { "allow": True } )
+UNREACHABLE_REASON = "kernel_unreachable: no tool may run while the kernel cannot be reached; end your turn and say so in your reply"
+ALLOW_TEXT = '{"decision": "allow", "allow_tool": true}'
+DENY_TEXT  = ( '{"decision": "deny", "reason": "' + UNREACHABLE_REASON + '", "allow_tool": false, "deny_reason": "' + UNREACHABLE_REASON + '"}' )
+EXPECTED   = { shim.ALLOW: ALLOW_TEXT, shim.DENY: DENY_TEXT }
 
 
 class TurnedClock:
@@ -20,6 +24,9 @@ class TurnedClock:
     Ensures:
         - `attempts` holds one ( clock seconds, seconds given ) pair for each attempt, in order.
         - `sleep` and the time an attempt takes both move the clock; nothing really waits.
+
+    Raises:
+        - nothing
     """
 
     def __init__( self, outcomes, attempt_takes=0.0 ):
@@ -29,6 +36,12 @@ class TurnedClock:
         Requires:
             - outcomes is a non-empty list of ( outcome, answer ) pairs.
             - attempt_takes is the clock time each attempt uses, in seconds.
+
+        Ensures:
+            - The clock reads 0.0 and no attempt is recorded.
+
+        Raises:
+            - nothing
         """
         self.now           = 0.0
         self.outcomes      = list( outcomes )
@@ -36,21 +49,63 @@ class TurnedClock:
         self.attempts      = []
 
     def read_clock( self ):
-        """Give the turned time."""
+        """
+        Give the turned time.
+
+        Ensures:
+            - Returns the clock's seconds, as the last `sleep` or attempt left them.
+
+        Raises:
+            - nothing
+        """
         return self.now
 
     def sleep( self, seconds ):
-        """Turn the clock forward by the seconds asked."""
+        """
+        Turn the clock forward by the seconds asked.
+
+        Requires:
+            - seconds is a number.
+
+        Ensures:
+            - The clock reads `seconds` later.
+
+        Raises:
+            - nothing
+        """
         self.now += seconds
 
     def attempt( self, seconds ):
-        """Record one attempt, turn the clock by what it takes, and report the next outcome."""
+        """
+        Record one attempt, turn the clock by what it takes, and report the next outcome.
+
+        Requires:
+            - seconds is the time the attempt may take.
+
+        Ensures:
+            - `attempts` gains ( clock seconds, seconds ).
+            - Returns the next outcome pair, or the last one again when none is left.
+
+        Raises:
+            - nothing
+        """
         self.attempts.append( ( self.now, seconds ) )
         self.now += self.attempt_takes
         return self.outcomes.pop( 0 ) if len( self.outcomes ) > 1 else self.outcomes[ 0 ]
 
     def await_answer( self, retry_seconds, decision ):
-        """Run `await_answer` against this clock and return its result."""
+        """
+        Run `await_answer` against this clock and return its result.
+
+        Requires:
+            - retry_seconds is the window in whole seconds; decision is "allow" or "deny".
+
+        Ensures:
+            - Returns what `shim.await_answer` returns.
+
+        Raises:
+            - nothing
+        """
         return shim.await_answer( self.attempt, retry_seconds, decision, self.read_clock, self.sleep )
 
 
@@ -183,16 +238,16 @@ def test_a_200_that_carries_no_verdict_is_the_kernel_unreachable_with_no_wait( d
         sent.append( answer )
         send    = lambda headers, body, seconds: ( 200, answer )
         printed = shim.run( "{}", environment, str( tmp_path ), send, lambda: 0.0, lambda seconds: pytest.fail( "waited" ), lambda: None )
-        assert printed == shim.build_policy_verdict( decision )
+        assert printed == EXPECTED[ decision ]
     kept = shim.read_kept_lines( shim.find_state_folder( environment, str( tmp_path ) ) )
     assert [ line[ "decision" ] for line in kept ] == [ decision ] * 4
 
 
 @pytest.mark.parametrize( "retry, decision, expected_text", [
-    ( "0",  "deny",  shim.build_policy_verdict( shim.DENY ) ),
-    ( "30", "deny",  shim.build_policy_verdict( shim.DENY ) ),
-    ( "0",  "allow", shim.build_policy_verdict( shim.ALLOW ) ),
-    ( "30", "allow", shim.build_policy_verdict( shim.ALLOW ) ) ] )
+    ( "0",  "deny",  DENY_TEXT ),
+    ( "30", "deny",  DENY_TEXT ),
+    ( "0",  "allow", ALLOW_TEXT ),
+    ( "30", "allow", ALLOW_TEXT ) ] )
 def test_run_prints_the_policys_verdict_once_the_window_has_closed_on_a_dead_socket( retry, decision, expected_text ):
     """
     Verify `run` end to end on a clock the test turns.

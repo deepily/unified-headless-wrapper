@@ -32,6 +32,9 @@ def run_shim_file( environment, home, standard_input=PAYLOAD, **extra_environmen
 
     Ensures:
         - Returns the finished process, its output as bytes.
+
+    Raises:
+        - subprocess.TimeoutExpired when the shim runs past 60 seconds
     """
     return subprocess.run( [ sys.executable, SHIM_FILE ], input=standard_input, capture_output=True, timeout=60,
                            env={ **environment, **extra_environment, "HOME": str( home ) } )
@@ -43,6 +46,9 @@ def build_deny_bytes( reason ):
 
     Ensures:
         - Returns the line the engine reads: both pairs of keys, a newline at the end.
+
+    Raises:
+        - nothing
     """
     return ( '{"decision": "deny", "reason": ' + json.dumps( reason, ensure_ascii=False ) + ', "allow_tool": false, "deny_reason": ' + json.dumps( reason, ensure_ascii=False ) + "}\n" ).encode( "utf-8" )
 
