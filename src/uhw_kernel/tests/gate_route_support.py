@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from uhw_kernel.control_api import API_MINIMUM, PeerAddress
+from uhw_kernel.tests.fakes.hook_support import build_hook_payload
 from uhw_kernel.tests.test_api import Harness
 
 PERSONA_ID     = "a1b2c3d4"
@@ -64,22 +65,9 @@ def build_headers( persona_id=PERSONA_ID, client=SHIM_CLIENT ):
     return headers
 
 
-def build_payload( tool="run_command", arguments=None, conversation="c-1", root="c-1", parent=None, step=3, call_id="toolu_01" ):
-    """
-    Build the payload the engine's hook sends for one tool call.
-
-    Ensures:
-        - returns the AGY keys, with `parentConversationId` added only when `parent` is given (Jetski).
-    """
-    payload = { "conversationId": conversation, "rootConversationId": root, "stepIdx": step, "modelName": "fable-5.2-high",
-                "hookEventName": "PreToolUse", "toolCall": { "id": call_id, "name": tool, "args": arguments or {} } }
-    if parent is not None: payload[ "parentConversationId" ] = parent
-    return payload
-
-
 def build_shell_payload( command, **keywords ):
     """Return the payload of a `run_command` call with one command line."""
-    return build_payload( "run_command", { "CommandLine": command }, **keywords )
+    return build_hook_payload( "run_command", { "CommandLine": command }, **keywords )
 
 
 def build_body( payload, persona_id=PERSONA_ID, engine="agy", **extra ):

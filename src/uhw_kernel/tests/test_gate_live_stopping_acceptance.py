@@ -19,7 +19,7 @@ from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.start_support import build_start_root
 from uhw_kernel.tests.test_documents_start import read_log
-from uhw_kernel.tests.test_hook_fakes_acceptance import build_payload
+from uhw_kernel.tests.fakes.hook_support import build_hook_payload
 from uhw_kernel.tests.test_kernel_states_live import KERNEL_LAUNCH, PERSONA, SOURCE_ROOT, STOP_SECONDS, ask, code_of, launch_busy_engine, wait_for_state
 
 
@@ -92,7 +92,7 @@ def run_kernel_window( body ):
                 wait_for_state( socket_path, "ready", process, output )
                 process.send_signal( signal.SIGTERM )
                 wait_for_state( socket_path, "stopping", process, output )
-                payload = build_payload( "view_file", { "AbsolutePath": "/w/a.txt" }, "conv-1", "conv-1", "fable-5.1-high" )
+                payload = build_hook_payload( "view_file", { "AbsolutePath": "/w/a.txt" }, "conv-1", "conv-1", "fable-5.1-high" )
                 result  = body( socket_path, built[ "home" ], payload )
                 Path( released_drain ).touch()
                 code = process.wait( timeout=STOP_SECONDS )
