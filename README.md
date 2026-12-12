@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**28 of 164 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-11, night, second session, after rows 209 and 214: **the builder's six open questions on the memory lines and on the stop after phase 3 are ruled, eleven decisions, and recorded; they change code built in phases 2 and 3 and hold no step of phase 5.** A persona's manager is now to be told when its engine crosses 80% of its memory cap, under a new head word `memory`, with a card to Rick; until now that crossing reached nobody. Rick reworded the sentence on reading it ("the kernel re-spins by itself" reads as the kernel re-spinning itself).
+**28 of 164 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-12, after Rick's proposal on the stage batch: **small details set without a click are confirmed in one batch for each build stage, on one page and one click, by Rick's own proposal: twelve decisions for twelve as recommended.** A detail that touches the protected list (the tool gate's rules and decisions, the signed grants, credentials and key files, a destructive or irreversible act).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.

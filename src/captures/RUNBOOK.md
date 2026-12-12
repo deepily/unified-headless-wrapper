@@ -1,5 +1,13 @@
 # Capture runbook
 
+## The stage batch: small details confirmed in one batch for each stage (2026-12-12). Nothing owed to run by Rick; one note, sent by planning
+
+The note of the rulings and of the loader's two changed passages, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-12, for the builder: Rick has ruled a change to how small details are confirmed, twelve decisions, recorded at <commit>, and your loader changes with it: src/rnd/v0.0.1/03-builder-loader.md, the first bullet that opens 'The specs are the design', and the paragraph on BUILD.md under Reporting. Please read both now or at your next session start. In short. One, you still stop, write the question under Owed to planning and tell Rick where a spec is wrong or contradicts another, or is silent on anything on the protected list (the tool gate's rules and decisions, the signed grants, credentials and key files, a destructive or irreversible act), or on a value a test needs. Two, where a spec is silent on anything else you take the reading it most plainly implies, build on it, and record it under a new heading in that BUILD.md entry, Readings for the stage batch: the value, the file and line, and the clause it reads. Three, planning carries those readings into a batch file at each of its openings and screens them; Rick confirms the batch once for each stage, on one page; a reading he overturns comes back to you as a task row, built before the next stop. Four, never build on a reading you have not recorded. It holds from your next entry in BUILD.md. The reasons are in src/rnd/v0.0.1/proposals/2026.12.12-proposal-confirm-second-order-details-in-one-batch-per-stage.md and the rule in the ruling protocol's Section 5a. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Rows 209 and 214: the memory lines and the stop after phase 3 (2026-12-11). Nothing owed to run by Rick; one note, sent by planning
 
 The facts the narrative rests on, zero tokens, already run on the test VM (the script is scratch and untracked; it needs lupin's interpreter for the kernel's imports):
