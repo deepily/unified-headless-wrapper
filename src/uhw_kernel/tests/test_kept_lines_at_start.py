@@ -8,7 +8,8 @@ import os
 import tempfile
 import types
 
-from uhw_kernel.kept_lines import RECORD_KIND, build_record, read_kept_lines_at_start
+from uhw_kernel import __main__ as start
+from uhw_kernel.kept_lines import RECORD_KIND, build_record, collect_kept_lines, read_kept_lines_at_start
 from uhw_kernel.kernel_service import build_entry_points
 from uhw_kernel.registry import Registry
 from uhw_kernel.shim import jetski_family_hook as shim
@@ -245,4 +246,116 @@ def test_a_file_is_deleted_only_after_its_records_are_written():
     except OSError: pass
     else: raise AssertionError( "the write error was swallowed" )
     leftover = [ name for name in os.listdir( folder ) ]
-    assert leftover == [ "gate-unreachable.jsonl.kernel" ] and len( shim.read_kept_lines( folder, leftover[ 0 ] ) ) == 2
+    assert len( leftover ) == 1 and leftover[ 0 ].startswith( "gate-unreachable.jsonl.kernel" ) and len( shim.read_kept_lines( folder, leftover[ 0 ] ) ) == 2
+
+
+def test_collecting_deletes_nothing_and_a_claim_of_the_starts_own_is_not_written_over():
+    """
+    Verify the read leaves every file, a crashed start's own claim included.
+
+    Requires:
+        - a claimed file of the start's own name from a crash, and a kept file
+
+    Ensures:
+        - both files' lines are collected and both files are still on disk, the kept one renamed to a name no file held
+
+    Raises:
+        - AssertionError when a line is lost or a file is gone
+    """
+    home   = tempfile.mkdtemp()
+    folder = make_folder( home, "aaaaaaaa" )
+    write_lines( folder, FIRST, name="gate-unreachable.jsonl.kernel" ); write_lines( folder, SECOND )
+    entries = collect_kept_lines( build_rows( "idle" ), home )
+    assert sorted( line[ "waited_ms" ] for _, _, _, lines in entries for line in lines ) == [ 5, 6 ]
+    assert len( os.listdir( folder ) ) == 2 and "gate-unreachable.jsonl.kernel" in os.listdir( folder )
+
+
+def prepare_start( work, lupin ):
+    """
+    Build a root whose registry holds one idle row with one kept line.
+
+    Requires:
+        - lupin is a running FakeLupin
+
+    Ensures:
+        - returns ( root, the persona's state folder, the real `prepare` )
+
+    Raises:
+        - nothing
+    """
+    root   = build_start_root( work, lupin.url )
+    kernel = os.path.join( root[ "home" ], ".lupin", "kernel" )
+    os.makedirs( kernel, mode=0o700, exist_ok=True )
+    registry = Registry( os.path.join( kernel, "registry.json" ) )
+    registry.rows[ "kept0005" ] = build_row( "kept0005", state="idle" )
+    registry.flush()
+    folder = make_folder( root[ "home" ], "kept0005" ); write_lines( folder, FIRST )
+    prepare, _ = build_entry_points( root[ "home" ] )
+    return root, folder, prepare
+
+
+def test_the_start_deletes_the_files_only_after_the_records_are_in_the_log( monkeypatch ):
+    """
+    Verify through `main` that the records are written before the files are deleted.
+
+    Ensures:
+        - when `write_started` runs, the file is still on disk, and the record is in the log once `main` returns
+        - the file is gone after `main` returns
+
+    Raises:
+        - AssertionError when the file is deleted before the write
+    """
+    seen = []
+    real = start.write_started
+    async def watch_write( state, home, later_fields, preceding_records=() ):
+        """
+        Record what the folder holds when the log is written.
+
+        Ensures:
+            - delegates to the real `write_started`
+
+        Raises:
+            - whatever the real one raises
+        """
+        seen.append( sorted( os.listdir( folder ) ) )
+        return await real( state, home, later_fields, preceding_records )
+    monkeypatch.setattr( start, "write_started", watch_write )
+    with FakeLupin() as lupin:
+        root, folder, prepare = prepare_start( tempfile.mkdtemp(), lupin )
+        code, _ = start_main( root, prepare=prepare )
+    assert code == 0 and len( seen ) == 1 and len( seen[ 0 ] ) == 1 and seen[ 0 ][ 0 ].startswith( "gate-unreachable.jsonl." )
+    assert os.listdir( folder ) == [] and "gate.unreachable" in [ record[ "kind" ] for record in read_log( root[ "home" ] ) ]
+
+
+def test_a_failure_in_the_write_leaves_the_file_so_no_line_is_lost( monkeypatch ):
+    """
+    Verify a log that cannot be written leaves the lines on disk.
+
+    Requires:
+        - `write_started` raises
+
+    Ensures:
+        - the error reaches the caller, and the claimed file with its line is still in the folder
+
+    Raises:
+        - AssertionError when the file is gone
+    """
+    async def fail( state, home, later_fields, preceding_records=() ):
+        """
+        Fail as a full disk does.
+
+        Ensures:
+            - never returns
+
+        Raises:
+            - OSError always
+        """
+        raise OSError( "the log is full" )
+    monkeypatch.setattr( start, "write_started", fail )
+    with FakeLupin() as lupin:
+        root, folder, prepare = prepare_start( tempfile.mkdtemp(), lupin )
+        try: start_main( root, prepare=prepare )
+        except OSError: pass
+        else: raise AssertionError( "the write error was swallowed" )
+    left = os.listdir( folder )
+    assert len( left ) == 1 and len( shim.read_kept_lines( folder, left[ 0 ] ) ) == 1
