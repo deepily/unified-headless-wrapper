@@ -30,6 +30,9 @@ def make_folder( tmp_path ):
 
     Ensures:
         - returns the folder, which exists and is empty
+
+    Raises:
+        - nothing
     """
     folder = tmp_path / ".lupin" / "kernel" / "personas" / PERSONA
     folder.mkdir( parents=True )
@@ -42,6 +45,9 @@ def write_kept( folder, *lines, name=shim.KEPT_LINES_FILE ):
 
     Ensures:
         - the file holds one JSON line for each line given, in order
+
+    Raises:
+        - nothing
     """
     with open( os.path.join( folder, name ), "a", encoding="utf-8" ) as file:
         for line in lines: file.write( json.dumps( line, sort_keys=True ) + "\n" )
@@ -56,18 +62,37 @@ def run_shim( folder, tmp_path, send, **named ):
 
     Ensures:
         - returns the text `run` returns; `retry_seconds` defaults to 0 and the decision to `deny`
+
+    Raises:
+        - nothing
     """
     environment = build_environment( "/nonexistent.sock", retry_seconds=named.pop( "retry_seconds", "0" ), decision=named.pop( "decision", "deny" ) )
     return shim.run( PAYLOAD, environment, str( tmp_path ), send, lambda: 0.0, lambda seconds: None, named.pop( "read_time", lambda: "T" ), **named )
 
 
 def answer_allow( headers, body, seconds ):
-    """Ensures: the gate answers 200 with an allow."""
+    """
+    Answer as a gate that allows.
+
+    Ensures:
+        - returns ( 200, { allow: true } )
+
+    Raises:
+        - nothing
+    """
     return 200, { "allow": True }
 
 
 def refuse_connection( headers, body, seconds ):
-    """Ensures: the kernel cannot be reached."""
+    """
+    Answer as a kernel that cannot be reached.
+
+    Ensures:
+        - returns the refused-connection outcome and no answer
+
+    Raises:
+        - nothing
+    """
     return shim.REFUSED_CONNECTION, None
 
 
@@ -180,7 +205,15 @@ def test_an_exception_after_the_claim_puts_the_lines_back( tmp_path ):
     """
     folder = make_folder( tmp_path ); write_kept( folder, FIRST, SECOND )
     def explode( headers, body, seconds ):
-        """Raises: RuntimeError always."""
+        """
+        Fail as a broken socket would.
+
+        Ensures:
+            - never returns
+
+        Raises:
+            - RuntimeError always
+        """
         raise RuntimeError( "planted" )
     text = run_shim( folder, tmp_path, explode, claim="1" )
     assert text == UNREACHABLE_TEXT and os.listdir( folder ) == [ shim.KEPT_LINES_FILE ] and shim.read_kept_lines( folder ) == [ FIRST, SECOND ]
@@ -200,11 +233,27 @@ def test_two_shims_at_once_lose_no_line_and_send_none_twice( tmp_path ):
     folder = make_folder( tmp_path ); write_kept( folder, FIRST, SECOND )
     carried = { "first": None, "second": None }
     def second_send( headers, body, seconds ):
-        """Ensures: what the second shim carried is recorded; the kernel is unreachable."""
+        """
+        Record what the second shim carried.
+
+        Ensures:
+            - the kernel is unreachable
+
+        Raises:
+            - nothing
+        """
         carried[ "second" ] = body.get( "unreachable", [] )
         return shim.REFUSED_CONNECTION, None
     def first_send( headers, body, seconds ):
-        """Ensures: runs the second shim during this request, then answers 200."""
+        """
+        Run the second shim during this request.
+
+        Ensures:
+            - answers 200 with an allow afterwards
+
+        Raises:
+            - nothing
+        """
         carried[ "first" ] = body[ "unreachable" ]
         run_shim( folder, tmp_path, second_send, claim="2" )                 # the second shim runs and keeps its line while this request is open
         return 200, { "allow": True }
@@ -358,7 +407,15 @@ def test_a_deadline_that_falls_at_the_line_that_switches_it_off_changes_no_verdi
     """
     folder = make_folder( tmp_path )
     def fall():
-        """Raises: DeadlineReached always."""
+        """
+        Fall as a deadline does.
+
+        Ensures:
+            - never returns
+
+        Raises:
+            - DeadlineReached always
+        """
         raise shim.DeadlineReached()
     assert run_shim( folder, tmp_path, answer_allow, disarm_deadline=fall ) == shim.build_verdict( True )
 
@@ -395,7 +452,15 @@ class UnreadableInput:
     """Standard input that cannot be read."""
 
     def read( self ):
-        """Raises: OSError always."""
+        """
+        Fail to read.
+
+        Ensures:
+            - never returns
+
+        Raises:
+            - OSError always
+        """
         raise OSError( "planted" )
 
 
@@ -432,7 +497,15 @@ def test_a_failure_before_the_policy_is_read_is_a_refusal_whatever_the_host_is_s
         """An environment whose lookups raise."""
 
         def get( self, *arguments ):
-            """Raises: RuntimeError always."""
+            """
+            Fail to look a variable up.
+
+            Ensures:
+                - never returns
+
+            Raises:
+                - RuntimeError always
+            """
             raise RuntimeError( "planted" )
     events = []
     text = shim.run( PAYLOAD, Broken(), str( tmp_path ), answer_allow, lambda: 0.0, lambda seconds: None, lambda: None, disarm_deadline=lambda: events.append( "disarm" ) )
