@@ -58,9 +58,10 @@ def set_settings( kit, retry=30, decision="deny", host_class="test" ):
     Put the three settings the launch reads where the host reads them.
 
     Ensures:
-        - `state.values` holds the retry seconds, the decision and the host's class
+        - `state.values` and `state.pairs` hold the retry seconds, the decision and the host's class
     """
     kit.host.state.values.update( { RETRY_KEY: retry, DECISION_KEY: decision, CLASS_KEY: host_class } )
+    kit.host.state.pairs.update( { RETRY_KEY: str( retry ), DECISION_KEY: decision, CLASS_KEY: host_class } )       # the text pairs, as the kernel also holds them
 
 
 async def read_environment( kit, client ):
