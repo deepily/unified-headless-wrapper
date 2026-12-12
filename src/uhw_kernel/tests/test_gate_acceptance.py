@@ -8,7 +8,7 @@ import hashlib, unittest
 
 from pathlib import Path
 
-from uhw_kernel import control_api, gate
+from uhw_kernel import builtin_tools, control_api, gate, gate_rules
 from uhw_kernel.gate import ASK, ENFORCE, OBSERVE, OFF, Rule
 from uhw_kernel.settings_digest import compute_settings_digest
 
@@ -35,6 +35,12 @@ LIVENESS = Rule( "liveness", ENFORCE, match_shell( "systemctl stop", "this would
 HISTORY  = Rule( "history", ASK, match_shell( "push --force", "ASK-TEXT-FROM-THE-SPEC" ) )
 PRINTING = Rule( "credential_print", OBSERVE, match_shell( "printenv", "this prints a credential" ) )
 WRITTEN  = [ PRINTING, HISTORY, LIVENESS, SUBAGENT, UNKNOWN, CONTRACT ]          # written backwards, on purpose
+
+
+def build_consulted( state, ticket ):
+    """Return the written rules, the history rule given a ticket store that answers `state`."""
+    consulting = Rule( "history", ASK, match_shell( "push --force", "ASK-TEXT-FROM-THE-SPEC" ), consult=lambda call, row: ( state, ticket, "ASK-TEXT-FROM-THE-SPEC" ) )
+    return [ rule for rule in WRITTEN if rule is not HISTORY ] + [ consulting ]
 
 
 class TheIdentifierAndTheDigest( unittest.TestCase ):
@@ -130,12 +136,12 @@ class TheDecisionAndItsReply( unittest.TestCase ):
         call, expected = build_call( "git push --force" ), { gate.OPENED: ( False, gate.GATE_ASK ), gate.PENDING: ( False, gate.GATE_DENY ),
                                                              gate.REFUSED: ( False, gate.GATE_DENY ), gate.APPROVED: ( True, gate.GATE_ALLOW ) }
         for state, ( allow, kind ) in expected.items():
-            decision = gate.decide( WRITTEN, call, ROW, state, "t-17" )
+            decision = gate.decide( build_consulted( state, "t-17" ), call, ROW )
             self.assertEqual( ( decision.allowed, decision.kind, decision.ticket, decision.mode ), ( allow, kind, "t-17", "ask" ), state )
             self.assertEqual( gate.build_reply( decision )[ "ticket" ], "t-17" )
             self.assertEqual( gate.build_reply( decision )[ "reason" ], None if allow else "ASK-TEXT-FROM-THE-SPEC" )
-        with self.assertRaises( ValueError ): gate.decide( WRITTEN, call, ROW, gate.OPENED, None )
-        with self.assertRaises( ValueError ): gate.decide( WRITTEN, call, ROW, "waiting", "t-17" )
+        with self.assertRaises( ValueError ): gate.decide( build_consulted( gate.OPENED, None ), call, ROW )
+        with self.assertRaises( ValueError ): gate.decide( build_consulted( "waiting", "t-17" ), call, ROW )
 
     def test_every_mode_value_is_produced( self ):
         """Verify every mode value is produced."""
@@ -146,10 +152,11 @@ class TheDecisionAndItsReply( unittest.TestCase ):
 class TheRecord( unittest.TestCase ):
     """The tests of the record."""
 
-    def build( self, call, row=ROW, state=gate.NO_STORE, ticket=None, **more ):
-        """Run build."""
-        decision = gate.decide( WRITTEN, call, row, state, ticket )
-        return gate.build_record( decision, "g-0a1b2c3d4e5f", row[ "role" ], call[ "tool" ], "run_command", call[ "arguments" ], **more )
+    def build( self, call, row=ROW, state=None, ticket=None, **more ):
+        """Build the one record of a call, with a ticket store answering `state` or none."""
+        rules    = WRITTEN if state is None else build_consulted( state, ticket )
+        decision = gate.decide( rules, call, row )
+        return gate.build_record( decision, "g-0a1b2c3d4e5f", row[ "role" ], call[ "tool" ], "run_command", call[ "arguments" ], caller_identity="asserted", **more )
 
     def test_an_allow_with_no_rule( self ):
         """Verify an allow with no rule."""
@@ -157,17 +164,18 @@ class TheRecord( unittest.TestCase ):
         kind, fields, durable = self.build( call, step=19, conversation_id="c-1" )
         self.assertEqual( ( kind, durable ), ( "gate.allow", False ) )
         self.assertEqual( fields, { "rule": None, "role": "implementer", "tool": "shell", "engine_tool": "run_command", "call_id": "g-0a1b2c3d4e5f",
-                                    "args_sha256": gate.digest_arguments( call[ "arguments" ] ), "mode": "allow", "step": 19, "conversation_id": "c-1", "from_subagent": False } )
+                                    "args_sha256": gate.digest_arguments( call[ "arguments" ] ), "mode": "allow", "step": 19, "conversation_id": "c-1", "from_subagent": False,
+                                    "caller_identity": "asserted" } )
 
     def test_each_kind_its_fields_and_whether_it_is_synced( self ):
         """Verify each kind its fields and whether it is synced."""
-        always = { "rule", "role", "tool", "engine_tool", "call_id", "args_sha256", "mode", "from_subagent" }
-        cases  = [ ( build_call( tool="subagent" ), gate.NO_STORE, None, "gate.deny", True, always | { "reason" } ),
-                   ( build_call( "printenv" ), gate.NO_STORE, None, "gate.would_deny", False, always | { "reason" } ),
+        always = { "rule", "role", "tool", "engine_tool", "call_id", "args_sha256", "mode", "from_subagent", "caller_identity" }
+        cases  = [ ( build_call( tool="subagent" ), None, None, "gate.deny", True, always | { "reason" } ),
+                   ( build_call( "printenv" ), None, None, "gate.would_deny", False, always | { "reason" } ),
                    ( build_call( "git push --force" ), gate.OPENED, "t-17", "gate.ask", True, always | { "reason", "ticket" } ),
                    ( build_call( "git push --force" ), gate.PENDING, "t-17", "gate.deny", True, always | { "reason", "ticket" } ),
                    ( build_call( "git push --force" ), gate.APPROVED, "t-17", "gate.allow", False, always | { "ticket" } ),
-                   ( build_call( "git push --force" ), gate.NO_STORE, None, "gate.deny", True, always | { "reason" } ) ]
+                   ( build_call( "git push --force" ), None, None, "gate.deny", True, always | { "reason" } ) ]
         for call, state, ticket, kind, durable, names in cases:
             found_kind, fields, found_durable = self.build( call, state=state, ticket=ticket )
             self.assertEqual( ( found_kind, found_durable, set( fields ) ), ( kind, durable, names ), ( kind, state ) )
@@ -177,52 +185,39 @@ class TheRecord( unittest.TestCase ):
         self.assertEqual( len( self.build( build_call( "printenv && git push --force" ) ) ), 3 )    # one ( kind, fields, durable ), never a list
 
 
-class TheRecordOfAKeptLine( unittest.TestCase ):
-    """The tests of the record of a kept line."""
-
-    def test_the_kept_time_is_carried_as_decided_at( self ):
-        """Verify the kept time is carried as decided at."""
-        self.assertEqual( gate.build_unreachable_record( { "decision": "deny", "waited_ms": 30000, "at": "2026-12-10T16:05:11-05:00" } ),
-                          { "decision": "deny", "waited_ms": 30000, "decided_at": "2026-12-10T16:05:11-05:00" } )
-
-    def test_a_line_with_no_time_gives_an_empty_decided_at_and_the_field_is_always_present( self ):
-        """Verify a line with no time gives an empty decided at and the field is always present."""
-        for line in ( { "decision": "allow", "waited_ms": 0, "at": None }, { "decision": "allow", "waited_ms": 0 }, { "decision": "allow", "waited_ms": 0, "at": " " } ):
-            self.assertEqual( gate.build_unreachable_record( line ), { "decision": "allow", "waited_ms": 0, "decided_at": None } )
-
 
 class TheTextsAPersonaReads( unittest.TestCase ):
     """The tests of the texts a persona reads."""
 
     def test_each_of_the_four_reasons_says_what_may_not_be_done_and_what_to_do_instead( self ):
         """Verify each of the four reasons says what may not be done and what to do instead."""
-        self.assertEqual( set( gate.REASONS ), { "database", "liveness", "no_subagents", "engine_login" } )
-        for rule, reason in gate.REASONS.items():
+        self.assertEqual( set( gate_rules.REASONS ), { "database", "liveness", "no_subagents", "engine_login" } )
+        for rule, reason in gate_rules.REASONS.items():
             self.assertIn( "may not", reason, rule )
             self.assertTrue( "ask your manager" in reason, rule )
 
     def test_the_contract_sentence_says_the_turn_is_finished_first( self ):
         """Verify the contract sentence says the turn is finished first."""
-        self.assertIn( "refused until this turn ends", gate.CONTRACT_SENTENCE )
-        self.assertNotIn( "is being restarted", gate.CONTRACT_SENTENCE )
+        self.assertIn( "refused until this turn ends", gate_rules.CONTRACT_SENTENCE )
+        self.assertNotIn( "is being restarted", gate_rules.CONTRACT_SENTENCE )
 
     def test_an_unknown_tool_with_no_entry_points_to_the_list_and_the_manager( self ):
         """Verify an unknown tool with no entry points to the list and the manager."""
-        self.assertEqual( gate.build_unknown_tool_reason( "code_search" ),
+        self.assertEqual( gate_rules.build_unknown_tool_reason( "code_search" ),
             "the tool code_search is not one a persona may use on this engine; use the tools on your list, or ask your manager" )
 
     def test_an_entry_points_to_the_plain_channel_until_the_persona_has_lupins_tool( self ):
         """Verify an entry points to the plain channel until the persona has lupins tool."""
-        entry = { "lupin_tool": "ask_multiple_choice", "plain": gate.PLAIN_CHANNEL }
-        self.assertEqual( gate.build_unknown_tool_reason( "ask_question", entry ),
+        entry = { "lupin_tool": "ask_multiple_choice", "plain": builtin_tools.PLAIN_CHANNEL }
+        self.assertEqual( gate_rules.build_unknown_tool_reason( "ask_question", entry ),
             "the tool ask_question is not one a persona may use on this engine; end your turn with the question in your reply; the operator hears it" )
-        self.assertEqual( gate.build_unknown_tool_reason( "ask_question", entry, tool_list=( "ask_multiple_choice", ) ),
+        self.assertEqual( gate_rules.build_unknown_tool_reason( "ask_question", entry, tool_list=( "ask_multiple_choice", ) ),
             "the tool ask_question is not one a persona may use on this engine; use Lupin's ask_multiple_choice instead" )
 
     def test_an_entry_with_no_tool_of_lupins_keeps_its_plain_words_whatever_the_list( self ):
         """Verify an entry with no tool of lupins keeps its plain words whatever the list."""
         entry = { "lupin_tool": None, "plain": "ask your manager for another persona" }
-        self.assertTrue( gate.build_unknown_tool_reason( "swarm", entry, tool_list=( "spawn_sessions", ) ).endswith( "; ask your manager for another persona" ) )
+        self.assertTrue( gate_rules.build_unknown_tool_reason( "swarm", entry, tool_list=( "spawn_sessions", ) ).endswith( "; ask your manager for another persona" ) )
 
 
 class TheIdentifiersOfACall( unittest.TestCase ):
@@ -231,7 +226,7 @@ class TheIdentifiersOfACall( unittest.TestCase ):
     def build( self, **identifiers ):
         """Run build."""
         decision = gate.Decision( True, None, gate.ALLOW, None )
-        return gate.build_record( decision, "g-0123456789ab", "implementer", "shell", "run_command", { "command": "ls" }, **identifiers )[ 1 ]
+        return gate.build_record( decision, "g-0123456789ab", "implementer", "shell", "run_command", { "command": "ls" }, caller_identity="asserted", **identifiers )[ 1 ]
 
     def test_the_engines_identifier_is_kept_beside_the_gates( self ):
         """Verify the engines identifier is kept beside the gates."""

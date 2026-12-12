@@ -8,9 +8,10 @@ The plan fixes meaning, not names; the guesses are listed at the top of each tes
 """
 import asyncio
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
-from uhw_kernel.control_api import PeerAddress
+from uhw_kernel.control_api import API_MINIMUM, PeerAddress
 from uhw_kernel.tests.test_api import Harness
 
 PERSONA_ID     = "a1b2c3d4"
@@ -19,6 +20,20 @@ CALL_ID_FORM   = re.compile( r"^g-[0-9a-f]{12}$" )
 ENGINE_VERSION = "1.5.27"
 SCOPE_TEXT     = "0::/user.slice/lupin-persona-{persona_id}.scope\n"
 DURABLE_KINDS  = ( "gate.deny", "gate.ask" )
+
+
+def build_real_rules():
+    """
+    Build the real rule list as the start does, or an empty one before the rules' module exists.
+
+    Ensures:
+        - returns `gate_rules.build_rules` over the harness's home, key file, address and socket; `()` on an ImportError, so the route's own tests still run.
+    """
+    try:
+        from uhw_kernel import gate_rules
+    except ImportError:
+        return ()
+    return gate_rules.build_rules( str( Path.home() ), "~/.lupin/notification-api.key", "http://localhost:7999", "/home/persona/.lupin/kernel/kernel.sock", API_MINIMUM )
 
 
 def build_headers( persona_id=PERSONA_ID, client=SHIM_CLIENT ):
@@ -62,7 +77,8 @@ class GateHarness( Harness ):
 
     The guesses are names the plan does not fix.
     - `services.post_card` is the writer the unknown-tool notice goes through, as `PersonaHost.post_card` is called.
-    - `services.host_class` is what the caller check reads to know that every safeguard is required.
+    - `host_class` is the harness's own word; `production` sets `services.every_safeguard_required`, the field the route reads.
+    - `services.gate_rules` is the real rule list, from `gate_rules.build_rules`.
     - `services.lupin_url`, `services.lupin_key_file` and `services.kernel_socket` are what the credential rules read.
       They are the values of `kernel lupin url`, `kernel lupin key file` and the kernel's own socket.
     - The tests set `HOME`, so that the vetted-engines file lands in a temporary folder.
@@ -78,8 +94,9 @@ class GateHarness( Harness ):
             - `held` lists the futures of durable records, `cards` the cards handed to `post_card`.
         """
         super().__init__( tmp_path, state=state )
-        self.services.host_can_scope = host_can_scope
-        self.services.host_class     = host_class
+        self.services.host_can_scope           = host_can_scope
+        self.services.every_safeguard_required = host_class == "production"
+        self.services.gate_rules               = build_real_rules()
         self.held, self.cards, self.hold_durable = [], [], False
         self.services.post_card = lambda card, *, persona_id=None, level=None, word=None: self.cards.append( ( card, persona_id, level, word ) )
         row_changes.setdefault( "client_api", 1 )
