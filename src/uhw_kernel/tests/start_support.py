@@ -87,7 +87,7 @@ def add_missing_settings( ini, splainer ):
     return ini, splainer
 
 
-def read_real_settings():
+def read_committed_settings():
     """
     Read the committed copy of the settings and splainer files the start tests use.
 
@@ -132,7 +132,7 @@ def build_start_root( work, url, edits=None, key_mode=0o640, owner_text=OWNER_AD
     owner_file.write_text( owner_text + "\n" )
     ( home / ".lupin/config" ).write_text( f"[lupin]\nemail = service@example.org\npassword = {SIGN_IN_PASSWORD}\n" )
     os.chmod( home / ".lupin", 0o750 ); os.chmod( home / ".lupin/config", 0o640 ); os.chmod( key_file, key_mode )
-    ini, splainer = add_missing_settings( *read_real_settings() )
+    ini, splainer = add_missing_settings( *read_committed_settings() )
     settings      = { "kernel lupin url": url, "kernel lupin key file": str( key_file ), "kernel lupin owner file": str( owner_file ),
                       **edits }
     for name, value in settings.items():
