@@ -24,6 +24,9 @@ HISTORY_RULE, KILL_RULE = "history", "kill"
 SHELL_SHAPES     = ( "shell", "shell_input" )
 LOGIN_WORDS      = frozenset( { "login", "logout", "auth" } )
 LOGOUT_COMMAND   = "/logout"
+WRAPPER_WORDS    = frozenset( { "sudo", "env", "exec", "nohup", "time", "command" } )
+PART_SEPARATORS  = re.compile( r"[;&|()\n]" )
+ASSIGNMENT       = re.compile( r"[A-Za-z_][A-Za-z0-9_]*=" )
 
 # Every refusal says what a persona may not do and what to do instead. `gate` puts `<rule>: ` before each of these four.
 DATABASE_REASON     = "a persona may not run commands against Lupin's database directly; use Lupin's API, or ask your manager"
@@ -346,6 +349,26 @@ def match_direct_call( call, row, lupin_url, socket_path ):
     return None
 
 
+def list_program_words( text ):
+    """
+    Return the program each part of a command line runs, by its last path part.
+
+    Ensures:
+        - A part starts after `;`, `&`, `|`, `(`, `)` or a new line; its words come from the one splitter's neighbours, not a second one.
+        - Leading `NAME=value` words and `sudo`, `env`, `exec`, `nohup`, `time` and `command` are skipped.
+        - A word that is only an argument, as in `echo kill`, is not a program.
+
+    Raises:
+        - nothing
+    """
+    programs = []
+    for part in PART_SEPARATORS.split( text ):
+        words = [ word for word in part.split() if not ASSIGNMENT.match( word ) ]
+        while words and words[ 0 ] in WRAPPER_WORDS: words = words[ 1 : ]
+        if words: programs.append( os.path.basename( words[ 0 ].strip( "\"'" ) ) )
+    return programs
+
+
 def find_container_roles( words ):
     """
     Return the roles of the Lupin containers a command's words name, in the table's order.
@@ -391,7 +414,7 @@ def list_stopped_roles( words ):
     return find_container_roles( words )
 
 
-def is_kernel_stop( words ):
+def is_kernel_stop( words, programs ):
     """
     Return whether a command kills the kernel or stops its unit.
 
@@ -404,7 +427,7 @@ def is_kernel_stop( words ):
     """
     names = [ word for word in words if any( word == name or word.startswith( name + "." ) or name in word for name in KERNEL_NAMES ) ]
     if not names: return False
-    return any( os.path.basename( word ) in KILL_COMMANDS for word in words ) or find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None
+    return any( program in KILL_COMMANDS for program in programs ) or find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None
 
 
 def match_liveness( call, row ):
@@ -420,7 +443,7 @@ def match_liveness( call, row ):
     """
     for text in find_command_texts( call ):
         words = split_command( text )
-        if is_kernel_stop( words ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
+        if is_kernel_stop( words, list_program_words( text ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
     return None
 
 
@@ -435,7 +458,7 @@ def is_database_command( words, text ):
     Raises:
         - nothing
     """
-    if any( os.path.basename( word ) in DATABASE_CLIENTS for word in words ): return True
+    if any( program in DATABASE_CLIENTS for program in list_program_words( text ) ): return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
     return names_database and SQL_DESTRUCTION.search( text ) is not None
@@ -550,8 +573,8 @@ def find_kill_key( call, row ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
     for text in find_command_texts( call ):
         words = split_command( text )
-        for word in words:
-            if os.path.basename( word ) in KILL_COMMANDS: return ( KILL_RULE, "process", " ".join( words[ words.index( word ) + 1 : ] ) )
+        killer = next( ( program for program in list_program_words( text ) if program in KILL_COMMANDS ), None )
+        if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )
         if find_command_verb( words, "docker", { "rm" } ) is not None: return ( KILL_RULE, "container", " ".join( find_container_names( words ) ) )
