@@ -1605,6 +1605,9 @@ class PersonaHost:
         outcome    = await self.stop_session( row, "kernel_stop", drain_seconds, grace_seconds )
         in_turn    = session is not None and session.stopped_in_turn                 # the outcome alone does not say it: a killed engine may have been idle
         reason     = "crash" if row.resume_reason == "crash" else "kernel_restart"   # a crash's return still owed keeps its own block (G3)
+        if kept == "dismissing":                                                     # a dismissal is under way: the stop finishes it, as the session's log says (`closed`)
+            self.registry.update_row( persona_id, build_dismissed_fields( self.clock.time(), outcome ) )
+            return outcome
         self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": in_turn,
                                                 "resume_reason": reason } )
         return outcome

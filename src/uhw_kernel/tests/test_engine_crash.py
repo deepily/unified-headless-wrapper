@@ -610,3 +610,27 @@ def test_begin_respin_stops_with_no_drain_only_when_it_cuts_and_stops_nothing_wh
             assert stops[ 2: ] == [ ( "respin", (), {} ) ] and kit.host.respin_waiting == {}
             await kit.stop_all()
     run( go() )
+
+
+def test_a_kernel_stop_that_meets_a_dismissal_leaves_the_row_closed_as_the_log_says( tmp_path ):
+    """
+    Verify that a row found `dismissing` by the kernel's stop ends `closed`, not `dismissing`.
+
+    Ensures:
+        - the row's state was read as `dismissing` before the stop, and the stop's session close was written to its log; the row ends `closed`
+        - `closed_reason` is `dismissed`, `process_id` is None and `dismiss.status` is `done`
+
+    Raises:
+        - AssertionError when the row keeps `dismissing` after the stop
+    """
+    async def go():
+        """Ensures: the dismissal requested before the stop is finished by the stop."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            kit.registry.update_row( persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )   # requested; its begin_dismissal has not run
+            await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
+            row = kit.registry.get_row( persona_id )
+            assert row.state == "closed" and row.process_id is None and row.closed_reason == "dismissed" and row.dismiss[ "status" ] == "done"
+    run( go() )
