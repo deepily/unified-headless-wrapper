@@ -120,7 +120,23 @@ class GateHarness( Harness ):
         self.services.lupin_url, self.services.lupin_key_file, self.services.kernel_socket = "http://localhost:7999", "~/.lupin/notification-api.key", "/home/persona/.lupin/kernel/kernel.sock"
         self.add_row( PERSONA_ID, role=role, state="idle", **row_changes )
         if engine != "agy": self.registry.update_row( PERSONA_ID, { "engine": engine } )
-        self.sessions[ PERSONA_ID ] = SimpleNamespace( identity=SimpleNamespace( engine_version=engine_version, persona_id=PERSONA_ID ) )
+        self.model_reports = []
+
+        async def report_model( name, source ):
+            """
+            Record the model name a hook payload reported, as `Session.report_model` takes it.
+
+            Requires:
+                - name and source are text.
+
+            Ensures:
+                - `model_reports` gains ( name, source ).
+
+            Raises:
+                - nothing
+            """
+            self.model_reports.append( ( name, source ) )
+        self.sessions[ PERSONA_ID ] = SimpleNamespace( identity=SimpleNamespace( engine_version=engine_version, persona_id=PERSONA_ID ), report_model=report_model )
 
     def write_persona( self, persona_id, kind, data ):
         """
