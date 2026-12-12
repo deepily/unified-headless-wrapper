@@ -8,7 +8,7 @@ import json
 PRE_TOOL_EVENT = "PreToolUse"
 
 
-def build_hook_payload( tool, args, conversation_id, root_conversation_id, model ):
+def build_hook_payload( tool, args, conversation_id="c-1", root_conversation_id=None, model="fable-5.2-high", parent_conversation_id=None, step=1, call_id=None ):
     """
     Build the payload the engine sends a PreToolUse hook.
 
@@ -16,19 +16,23 @@ def build_hook_payload( tool, args, conversation_id, root_conversation_id, model
 
     Requires:
         - tool is the engine's name for the tool; args is the dict of its arguments
-        - conversation_id and root_conversation_id are the ids of the call's conversation and of its root; model is the model's name
+        - conversation_id and root_conversation_id are the ids of the call's conversation and of its root (the root defaults to the conversation); model is the model's name
+        - parent_conversation_id is given only for a call from a Jetski subagent; step is the step index; call_id names the call (default `toolu_` and the conversation id)
 
     Ensures:
         - returns a JSON-serialisable dict of `artifactDirectoryPath`, `conversationId`, `cwd`, `hookEventName`, `lastUserInput`, `modelName`, `rootConversationId`, `stepIdx`, `toolCall`, `transcriptPath` and `workspacePaths`
         - `toolCall` holds `args`, a non-empty `id` and `name`
+        - `parentConversationId` is added only when `parent_conversation_id` is given
 
     Raises:
         - nothing
     """
-    return { "artifactDirectoryPath": "/tmp/artifacts", "conversationId": conversation_id, "cwd": "/workspace", "hookEventName": PRE_TOOL_EVENT,
-             "lastUserInput": "go", "modelName": model, "rootConversationId": root_conversation_id, "stepIdx": 1,
-             "toolCall": { "args": args, "id": f"toolu_{conversation_id}", "name": tool }, "transcriptPath": "/tmp/transcript.jsonl",
-             "workspacePaths": [ "/workspace" ] }
+    payload = { "artifactDirectoryPath": "/tmp/artifacts", "conversationId": conversation_id, "cwd": "/workspace", "hookEventName": PRE_TOOL_EVENT,
+                "lastUserInput": "go", "modelName": model, "rootConversationId": root_conversation_id or conversation_id, "stepIdx": step,
+                "toolCall": { "args": args, "id": call_id or f"toolu_{conversation_id}", "name": tool }, "transcriptPath": "/tmp/transcript.jsonl",
+                "workspacePaths": [ "/workspace" ] }
+    if parent_conversation_id is not None: payload[ "parentConversationId" ] = parent_conversation_id
+    return payload
 
 
 def read_hook_verdict( exit_code, standard_output, timed_out ):

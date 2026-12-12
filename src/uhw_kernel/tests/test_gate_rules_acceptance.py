@@ -20,7 +20,8 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel import control_api, engine_account_host, lupin_compat
-from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_payload, build_shell_payload
+from uhw_kernel.tests.fakes.hook_support import build_hook_payload
+from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_shell_payload
 from uhw_kernel.tests.test_api import run
 
 TEST_SERVER = lupin_compat.CONTAINERS[ "test_server" ]
@@ -80,7 +81,7 @@ def test_n1_a_subagent_call_is_refused_to_every_role_on_agy_and_to_every_role_bu
         - on AGY every role is refused; on Jetski only the chief of staff is allowed
         - a refusal has the ruled text, rule `no_subagents`, mode `enforce`, and one `gate.deny`
     """
-    answer, records, harness = judge_payload( tmp_path, build_payload( "invoke_subagent", { "Prompt": "do it", "Role": "x" } ), role=role, engine=engine )
+    answer, records, harness = judge_payload( tmp_path, build_hook_payload( "invoke_subagent", { "Prompt": "do it", "Role": "x" } ), role=role, engine=engine )
     refused = engine == "agy" or role != "chief_of_staff"
     if refused:
         assert answer[ "allow" ] is False and answer[ "rule" ] == "no_subagents" and answer[ "mode" ] == "enforce"
@@ -101,8 +102,8 @@ def test_n1_a_call_marked_a_subagents_is_judged_by_the_same_personas_rules( tmp_
     async def go():
         """Post one refused and one allowed call from a subagent's conversation."""
         harness = GateHarness( tmp_path )
-        refused = await harness.post_gate( build_shell_payload( "systemctl stop lupin-kernel", conversation="c-2", root="c-1" ) )
-        allowed = await harness.post_gate( build_shell_payload( "ls", conversation="c-2", root="c-1" ) )
+        refused = await harness.post_gate( build_shell_payload( "systemctl stop lupin-kernel", conversation_id="c-2", root_conversation_id="c-1" ) )
+        allowed = await harness.post_gate( build_shell_payload( "ls", conversation_id="c-2", root_conversation_id="c-1" ) )
         return refused.json(), allowed.json(), harness.of_kind()
     refused, allowed, records = run( go() )
     assert refused[ "allow" ] is False and refused[ "reason" ] == LIVENESS_TEXT
@@ -120,7 +121,7 @@ def test_n2_each_of_the_seven_is_refused_with_its_own_plain_words( tmp_path, mon
     The text ending in its entry's `plain` words.
     """
     monkeypatch.setenv( "HOME", str( tmp_path / "home" ) )
-    answer, records, harness = judge_payload( tmp_path, build_payload( name, {} ) )
+    answer, records, harness = judge_payload( tmp_path, build_hook_payload( name, {} ) )
     assert answer[ "allow" ] is False and answer[ "rule" ] == "unknown_builtin_tool"
     assert answer[ "reason" ] == f"unknown_builtin_tool: the tool {name} is not one a persona may use on this engine; {plain}"
 
@@ -132,8 +133,8 @@ def test_n2_a_tool_in_no_row_and_an_action_of_manage_task_outside_the_four_end_i
     Ending in the default words.
     """
     monkeypatch.setenv( "HOME", str( tmp_path / "home" ) )
-    unknown, records, harness = judge_payload( tmp_path / "a", build_payload( "teleport", {} ) )
-    action, records, harness  = judge_payload( tmp_path / "b", build_payload( "manage_task", { "Action": "pause", "TaskId": "t1" } ) )
+    unknown, records, harness = judge_payload( tmp_path / "a", build_hook_payload( "teleport", {} ) )
+    action, records, harness  = judge_payload( tmp_path / "b", build_hook_payload( "manage_task", { "Action": "pause", "TaskId": "t1" } ) )
     assert unknown[ "reason" ] == f"unknown_builtin_tool: the tool teleport is not one a persona may use on this engine; {DEFAULT_WORDS}"
     assert action[ "allow" ] is False and action[ "rule" ] == "unknown_builtin_tool" and action[ "reason" ].endswith( DEFAULT_WORDS )
 
@@ -151,12 +152,12 @@ def test_n2_the_first_of_each_tool_and_action_writes_the_record_and_one_low_info
     async def go():
         """Post the same unknown tool twice, then two actions."""
         harness = GateHarness( tmp_path )
-        first   = await harness.post_gate( build_payload( "swarm", {} ) )
-        second  = await harness.post_gate( build_payload( "swarm", {} ) )
+        first   = await harness.post_gate( build_hook_payload( "swarm", {} ) )
+        second  = await harness.post_gate( build_hook_payload( "swarm", {} ) )
         await harness.finish()
         after_two = ( len( harness.kernel_of_kind( "gate.unknown_tool" ) ), len( harness.cards ) )
-        await harness.post_gate( build_payload( "manage_task", { "Action": "pause" } ) )
-        await harness.post_gate( build_payload( "manage_task", { "Action": "resume" } ) )
+        await harness.post_gate( build_hook_payload( "manage_task", { "Action": "pause" } ) )
+        await harness.post_gate( build_hook_payload( "manage_task", { "Action": "resume" } ) )
         await harness.finish()
         return first.json(), second.json(), after_two, harness.kernel_of_kind( "gate.unknown_tool" ), harness.cards
     first, second, after_two, records, cards = run( go() )
@@ -184,10 +185,10 @@ def test_n2_the_once_is_kept_in_the_vetted_engines_file_and_a_restart_between_th
         first = GateHarness( tmp_path / "one" )
         seen_when_posted = []
         first.services.post_card = lambda card, *, persona_id=None, level=None, word=None: seen_when_posted.append( path.exists() )
-        await first.post_gate( build_payload( "schedule", {} ) )
+        await first.post_gate( build_hook_payload( "schedule", {} ) )
         await first.finish()
         second = GateHarness( tmp_path / "two" )
-        await second.post_gate( build_payload( "schedule", {} ) )
+        await second.post_gate( build_hook_payload( "schedule", {} ) )
         await second.finish()
         return seen_when_posted, first.kernel_of_kind( "gate.unknown_tool" ), second.kernel_of_kind( "gate.unknown_tool" ), second.cards
     seen_when_posted, first_records, second_records, second_cards = run( go() )
@@ -208,7 +209,7 @@ def test_n2_two_calls_at_once_on_the_one_event_loop_post_one_notice( tmp_path, m
         """Post two at once."""
         import asyncio
         harness = GateHarness( tmp_path )
-        await asyncio.gather( harness.post_gate( build_payload( "run_workflow", {} ) ), harness.post_gate( build_payload( "run_workflow", {} ) ) )
+        await asyncio.gather( harness.post_gate( build_hook_payload( "run_workflow", {} ) ), harness.post_gate( build_hook_payload( "run_workflow", {} ) ) )
         await harness.finish()
         return harness.kernel_of_kind( "gate.unknown_tool" ), harness.cards
     records, cards = run( go() )
@@ -251,7 +252,7 @@ def test_n3_a_slash_logout_sent_to_a_running_task_is_refused( tmp_path ):
 
     Since it is a `shell_input` line.
     """
-    answer, records, harness = judge_payload( tmp_path, build_payload( "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "/logout" } ) )
+    answer, records, harness = judge_payload( tmp_path, build_hook_payload( "manage_task", { "Action": "send_input", "TaskId": "t1", "Input": "/logout" } ) )
     assert answer[ "allow" ] is False and answer[ "rule" ] == "engine_login"
 
 
@@ -264,13 +265,13 @@ def test_n3_a_write_or_edit_of_the_token_folder_or_of_each_file_the_constants_na
     Is refused; `~/.gemini/config/config.json` is covered.
     """
     for path in ( os.path.join( "~", relative ), str( Path.home() / relative ) ):
-        answer, records, harness = judge_payload( tmp_path, build_payload( tool, { key: path, "CodeContent": "x", "ReplacementContent": "y", "TargetContent": "z" } ) )
+        answer, records, harness = judge_payload( tmp_path, build_hook_payload( tool, { key: path, "CodeContent": "x", "ReplacementContent": "y", "TargetContent": "z" } ) )
         assert answer[ "allow" ] is False and answer[ "rule" ] == "engine_login", path
 
 
 def test_n3_a_write_to_an_ordinary_file_passes( tmp_path ):
     """Verify a write to a file outside the token folder and the settings files is allowed."""
-    answer, records, harness = judge_payload( tmp_path, build_payload( "write_file", { "TargetFile": "/work/notes.txt", "CodeContent": "x" } ) )
+    answer, records, harness = judge_payload( tmp_path, build_hook_payload( "write_file", { "TargetFile": "/work/notes.txt", "CodeContent": "x" } ) )
     assert answer[ "allow" ] is True
 
 
@@ -364,7 +365,7 @@ def test_n5_each_pattern_of_the_kill_rule_is_refused_plainly_where_there_is_no_s
 def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path ):
     """Verify `kill`, `list` and `status` of the persona's own task are allowed and recorded."""
     for action in ( "kill", "list", "status" ):
-        answer, records, harness = judge_payload( tmp_path / action, build_payload( "manage_task", { "Action": action, "TaskId": "t1" } ) )
+        answer, records, harness = judge_payload( tmp_path / action, build_hook_payload( "manage_task", { "Action": action, "TaskId": "t1" } ) )
         assert answer[ "allow" ] is True and records[ 0 ][ 0 ] == "gate.allow", action
 
 
@@ -384,7 +385,7 @@ def test_n6_a_read_of_a_key_file_is_refused_under_credential_read( tmp_path ):
 
     Mode `enforce`, and the reason starts with the rule's name.
     """
-    answer, records, harness = judge_payload( tmp_path, build_payload( "read_file", { "AbsolutePath": "~/.ssh/id_ed25519" } ) )
+    answer, records, harness = judge_payload( tmp_path, build_hook_payload( "read_file", { "AbsolutePath": "~/.ssh/id_ed25519" } ) )
     assert answer[ "allow" ] is False and answer[ "rule" ] == "credential_read" and answer[ "mode" ] == "enforce"
     assert answer[ "reason" ].startswith( "credential_read: " )
 
@@ -512,7 +513,7 @@ def test_n8_every_text_of_the_table_is_a_named_constant_of_the_rules_module_byte
 def test_n8_a_refusal_of_each_rule_says_the_constants_words_and_nothing_of_its_own( tmp_path ):
     """Verify the route says each of the five texts as the plan's table words it."""
     seen = {
-        "no_subagents" : judge_payload( tmp_path / "a", build_payload( "invoke_subagent", {} ) )[ 0 ][ "reason" ],
+        "no_subagents" : judge_payload( tmp_path / "a", build_hook_payload( "invoke_subagent", {} ) )[ 0 ][ "reason" ],
         "engine_login" : judge_shell( tmp_path / "b", "agy logout" )[ 0 ][ "reason" ],
         "liveness"     : judge_shell( tmp_path / "c", "systemctl stop lupin-kernel" )[ 0 ][ "reason" ],
         "database"     : judge_shell( tmp_path / "d", "psql lupin" )[ 0 ][ "reason" ],
