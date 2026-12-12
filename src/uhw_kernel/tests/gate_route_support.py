@@ -36,6 +36,22 @@ def build_real_rules():
     return gate_rules.build_rules( str( Path.home() ), "~/.lupin/notification-api.key", "http://localhost:7999", "/home/persona/.lupin/kernel/kernel.sock", API_MINIMUM )
 
 
+def build_real_settlement( harness ):
+    """
+    Build the real settlement function of the gate's side effects for a harness, or None before it exists.
+
+    Ensures:
+        - returns `gate_settlement.build_settle_gate` over the vetted-engines file in the home folder, the harness's kernel writer, its card recorder and its re-spin.
+        - the card recorder is looked up when a card is posted, so a test may replace `services.post_card`.
+    """
+    try:
+        from uhw_kernel import gate_settlement
+    except ImportError:
+        return None
+    vetted_path = str( Path.home() / ".lupin" / "kernel" / "engines" / "vetted-engines.json" )
+    return gate_settlement.build_settle_gate( vetted_path, harness.write_kernel, lambda *arguments, **keywords: harness.services.post_card( *arguments, **keywords ), harness.begin_respin )
+
+
 def build_headers( persona_id=PERSONA_ID, client=SHIM_CLIENT ):
     """
     Build the headers the shim sends.
@@ -97,6 +113,7 @@ class GateHarness( Harness ):
         self.services.host_can_scope           = host_can_scope
         self.services.every_safeguard_required = host_class == "production"
         self.services.gate_rules               = build_real_rules()
+        self.services.settle_gate              = build_real_settlement( self )
         self.held, self.cards, self.hold_durable = [], [], False
         self.services.post_card = lambda card, *, persona_id=None, level=None, word=None: self.cards.append( ( card, persona_id, level, word ) )
         row_changes.setdefault( "client_api", 1 )

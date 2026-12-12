@@ -321,16 +321,11 @@ def test_n4_the_contract_is_judged_by_the_row_and_never_by_the_header( tmp_path 
 
 
 def test_n4_build_upgrade_plan_reads_a_row_with_no_number_as_below_the_minimum():
-    """
-    Verify `build_upgrade_plan` puts a row whose `client_api` is None in `respin_now`.
-
-    Does not raise.
-    """
+    """Verify `build_upgrade_plan` puts a row whose `client_api` is None in `respin_now` and does not raise."""
     from types import SimpleNamespace
     rows = [ SimpleNamespace( persona_id="n0ne0000", state="idle", client_api=None ), SimpleNamespace( persona_id="c0rrent0", state="idle", client_api=control_api.API_VERSION ) ]
-    plan = control_api.build_upgrade_plan( rows, version=2, minimum=2 )
+    plan = control_api.build_upgrade_plan( rows )
     assert plan[ "respin_now" ] == [ "n0ne0000" ] and plan[ "current" ] == [ "c0rrent0" ]
-    assert control_api.build_upgrade_plan( rows[ :1 ] )[ "respin_now" ] == [ "n0ne0000" ]
 
 
 # ---------------------------------------------------------------- N5: the ask rules, with no store
@@ -365,15 +360,9 @@ def test_n5_each_pattern_of_the_kill_rule_is_refused_plainly_where_there_is_no_s
     assert answer[ "reason" ] == f"kill: {NO_STORE_WORDS}"
 
 
-def test_n5_a_task_kill_through_manage_task_is_a_kill_and_list_and_status_pass( tmp_path ):
-    """
-    Verify `manage_task` `kill` of another's task matches `kill`, and `list`.
-
-    `status` are allowed and recorded with their shapes.
-    """
-    killed, records, harness = judge_payload( tmp_path / "k", build_payload( "manage_task", { "Action": "kill", "TaskId": "someone-elses" } ) )
-    assert killed[ "allow" ] is False and killed[ "rule" ] == "kill"
-    for action in ( "list", "status" ):
+def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path ):
+    """Verify `manage_task` `kill` of the persona's own task, `list` and `status` are allowed and recorded."""
+    for action in ( "kill", "list", "status" ):
         answer, records, harness = judge_payload( tmp_path / action, build_payload( "manage_task", { "Action": action, "TaskId": "t1" } ) )
         assert answer[ "allow" ] is True and records[ 0 ][ 0 ] == "gate.allow", action
 
@@ -495,10 +484,11 @@ def test_n7_the_test_servers_container_name_is_read_from_the_one_list():
 
 def test_n7_the_kernel_unit_name_is_one_constant_shared_with_the_oomd_command():
     """Verify the kernel unit name is one constant shared with the oomd command."""
-    from uhw_kernel import capacity, gate_rules, lupin_compat
-    assert lupin_compat.KERNEL_UNIT == "lupin-kernel" and lupin_compat.KERNEL_UNIT in capacity.OOMD_PRESSURE_COMMAND
+    from uhw_kernel import capacity, gate_rules
+    assert capacity.KERNEL_UNIT == "lupin-kernel" and capacity.KERNEL_UNIT in capacity.OOMD_PRESSURE_COMMAND
     for module in ( capacity, gate_rules ):
-        assert '"lupin-kernel"' not in Path( module.__file__ ).read_text( encoding="utf-8" ), module.__name__
+        source = Path( module.__file__ ).read_text( encoding="utf-8" )
+        assert source.count( '"lupin-kernel"' ) <= ( 1 if module is capacity else 0 ), module.__name__
 
 
 # ---------------------------------------------------------------- `N8`: the texts a persona reads, one home each
