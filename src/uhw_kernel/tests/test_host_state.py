@@ -17,6 +17,7 @@ from uhw_kernel.tests import restart_support as support
 from uhw_kernel.tests.conftest import reverse_items
 from uhw_kernel.tests.lupin_clone import ( HostGuard, UNREACHABLE_SETTING, describe_host_change, read_host_state, read_open_rows, read_preconditions, read_scope_names,
                                            read_stray_files, require_host_unchanged )
+from uhw_kernel.tests.project_paths import get_source_root
 
 ZONE = ZoneInfo( "America/New_York" )
 
@@ -248,7 +249,7 @@ def test_the_reverse_order_option_runs_the_tests_last_to_first( tmp_path ):
     def order( *extra ):
         """Ensures: the names of the tests in the order pytest ran them."""
         done = subprocess.run( [ sys.executable, "-m", "pytest", "-v", "-p", "no:cacheprovider", *extra, str( folder ) ], capture_output=True, text=True, cwd=folder,
-                               env={ "PATH": os.environ[ "PATH" ], "PYTHONPATH": str( Path( __file__ ).resolve().parents[ 2 ] ) } )
+                               env={ "PATH": os.environ[ "PATH" ], "PYTHONPATH": str( get_source_root() ) } )
         return [ line.split( "::" )[ 1 ].split()[ 0 ] for line in done.stdout.splitlines() if "::test_" in line and "PASSED" in line ]
     assert order() == [ "test_a", "test_b", "test_c" ]
     assert order( "--reverse-order" ) == [ "test_c", "test_b", "test_a" ]

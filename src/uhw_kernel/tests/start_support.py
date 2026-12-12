@@ -11,6 +11,7 @@ import re
 import types
 import urllib.parse
 from pathlib import Path
+from uhw_kernel.tests.project_paths import get_tests_root
 
 LUPIN_CHECKOUT    = "/mnt/lupin-data/lupin"
 ACCOUNT_VARIABLES = ( "LUPIN_TEST_EMAIL", "LUPIN_TEST_PASSWORD" )   # the test account (row 216, ruling 1; probe 6)
@@ -101,7 +102,7 @@ def read_committed_settings():
     Raises:
         - FileNotFoundError when either file is absent.
     """
-    folder = Path( __file__ ).parent / "fixtures"
+    folder = get_tests_root() / "fixtures"
     return ( folder / "start_settings.ini" ).read_text( encoding="utf-8" ), ( folder / "start_settings_splainer.ini" ).read_text( encoding="utf-8" )
 
 

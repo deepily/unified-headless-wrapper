@@ -20,6 +20,7 @@ from uhw_kernel.launch import ( LAYER_FILES, SHIM_FILE, Launch, LaunchContext, b
                                 build_kernel_contract, build_launch, build_layers, build_mandates, build_spawn_environment, build_system_prompt,
                                 read_launch_opening_seconds, write_launch_files )
 from uhw_kernel.manifest import ROLES, fill_template, parse_manifest
+from uhw_kernel.tests.project_paths import get_tests_root
 
 PERSONA  = "ab12cd34"
 SENDER   = "agy.cli@lupin.deepily.ai#ab12cd34"
@@ -561,7 +562,7 @@ def test_the_launch_clock_is_the_settings_value():
         - nothing
     """
     parser = configparser.ConfigParser()
-    parser.read( Path( __file__ ).parent / "fixtures" / "kernel_settings_baseline.ini" )
+    parser.read( get_tests_root() / "fixtures" / "kernel_settings_baseline.ini" )
     pairs = { **dict( parser.items( "Lupin: Baseline" ) ), HOST_CLASS: "test" }
     assert read_launch_opening_seconds( read_kernel_settings( pairs ) ) == 30
     assert read_launch_opening_seconds( read_kernel_settings( { **pairs, "kernel launch opening seconds": "45" } ) ) == 45

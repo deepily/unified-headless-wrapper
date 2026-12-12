@@ -8,6 +8,7 @@ import hashlib, unittest
 
 from pathlib import Path
 
+from uhw_kernel.tests.project_paths import get_package_root
 from uhw_kernel import builtin_tools, control_api, gate, gate_rules
 from uhw_kernel.gate import ASK, ENFORCE, OBSERVE, OFF, Rule
 from uhw_kernel.settings_digest import compute_settings_digest
@@ -261,7 +262,7 @@ class OneCanonicalFormForTheKernel( unittest.TestCase ):
         """
         source = ( Path( gate.__file__ ) ).read_text( encoding="utf-8" )
         self.assertNotIn( "sort_keys", source )
-        settings_source = ( Path( gate.__file__ ).parent / "settings_digest.py" ).read_text( encoding="utf-8" )
+        settings_source = ( get_package_root() / "settings_digest.py" ).read_text( encoding="utf-8" )
         self.assertIn( "sort_keys", settings_source )
 
     def test_the_digest_of_a_fixed_call_is_a_fixed_value_and_the_settings_digest_is_unchanged( self ):

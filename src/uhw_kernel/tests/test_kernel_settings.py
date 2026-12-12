@@ -12,8 +12,9 @@ from uhw_kernel.config.configuration_splainer import build_refusal_text, find_un
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.config.kernel_settings import ( HOST_CLASS, HOST_CLASSES, MESSAGE_LIMIT_CEILING, SETTINGS, read_kernel_settings,
                                                 requires_every_safeguard )
+from uhw_kernel.tests.project_paths import get_tests_root
 
-HERE = os.path.join( os.path.dirname( os.path.abspath( __file__ ) ), "fixtures" )
+HERE = os.path.join( str( get_tests_root() ), "fixtures" )
 
 def read_section( file_name, section ):
     """As lupin's reader loads a file: one ConfigParser, one section."""

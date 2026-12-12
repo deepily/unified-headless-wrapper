@@ -22,8 +22,9 @@ from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session import Session
 from uhw_kernel.session_log import CATALOGUE as LOG_CATALOGUE
 from uhw_kernel.tests.test_session import Harness as SessionHarness, wait_until
+from uhw_kernel.tests.project_paths import get_package_root
 
-CONTRACT_FILE = Path( __file__ ).parent.parent / f"control-api.contract-{API_VERSION}.json"
+CONTRACT_FILE = get_package_root() / f"control-api.contract-{API_VERSION}.json"
 OPERATOR      = { "Lupin-Client": "cli/0.0.1 api=1" }
 PERSONA       = lambda persona_id: { "Lupin-Persona-Id": persona_id, "Lupin-Client": "tool-server/0.0.1 api=1" }
 NEW_ROW       = dict( engine="agy", model="fable-5.1-high", project="uhw", sender_id="agy.cli@uhw.deepily.ai", workspace="/w" )
@@ -1376,7 +1377,7 @@ def test_name_1_the_package_holds_no_unicodedata_import():
     Raises:
         - AssertionError when any Python file under the package root matches a unicodedata import.
     """
-    package = Path( __file__ ).parent.parent
+    package = get_package_root()
     pattern = re.compile( r"^\s*(import|from)\s+unicodedata\b", re.MULTILINE )
     assert [ path.name for path in package.rglob( "*.py" ) if pattern.search( path.read_text( encoding="utf-8" ) ) ] == []
 

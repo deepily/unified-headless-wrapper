@@ -12,8 +12,9 @@ import pathlib
 import subprocess
 import tempfile
 import unittest
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE            = pathlib.Path( __file__ ).resolve().parent.parent
+PACKAGE            = get_package_root()
 DEFAULT_LUPIN_ROOT = "/mnt/lupin-data/lupin"
 LINTER_RELATIVE    = "src/cosa/repo/doc_lint/docstring_lint.py"
 PROBE_SECONDS      = 60

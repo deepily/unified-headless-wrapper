@@ -13,8 +13,9 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.tests.test_shim_launch import ENGINE_PAYLOADS, StandInGate
+from uhw_kernel.tests.project_paths import get_package_root
 
-SHIM_FILE          = Path( __file__ ).resolve().parent.parent / "shim" / "jetski_family_hook.py"
+SHIM_FILE          = get_package_root() / "shim" / "jetski_family_hook.py"
 UNREACHABLE_REASON = "kernel_unreachable: no tool may run while the kernel cannot be reached; end your turn and say so in your reply"
 NO_REASON_GIVEN    = "refused by the kernel's tool gate, which gave no reason; ask your manager"
 ALLOW_TEXT         = '{"decision": "allow", "allow_tool": true}'

@@ -8,8 +8,9 @@ import pathlib
 import subprocess
 import tempfile
 import unittest
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE   = pathlib.Path( __file__ ).resolve().parent.parent
+PACKAGE   = get_package_root()
 FRAGMENT  = PACKAGE / "settings_block.sh"
 INSTALLER = PACKAGE / "install-lupin-kernel.sh"
 TEMPLATE  = 'Environment="LUPIN_CONFIG_MGR_CLI_ARGS=config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=__SETTINGS_BLOCK__"'

@@ -23,6 +23,7 @@ from uhw_kernel.session_log import SEGMENT_SUFFIX, LogSettings, SessionLog
 from uhw_kernel.tests.test_session import ZONE, FixedClock, Harness, wait_until
 from uhw_kernel.tests.test_session_log import FakeClock
 from uhw_kernel.watch import watch
+from uhw_kernel.tests.project_paths import get_tests_root
 
 PERSONA_ID      = "a1b2c3d4"
 PADDING_BYTES   = 300 * 1024                  # each envelope's padding: four turns pass a 1 MB segment
@@ -46,7 +47,7 @@ def read_settings_copy():
         - ConfigurationError if the copy is refused
     """
     parser = configparser.ConfigParser()
-    parser.read( Path( __file__ ).parent / "fixtures" / "kernel_settings_baseline.ini" )
+    parser.read( get_tests_root() / "fixtures" / "kernel_settings_baseline.ini" )
     pairs  = { **dict( parser.items( "Lupin: Baseline" ) ), HOST_CLASS: "test",
                "kernel log segment max megabytes": "1", "kernel log persona max megabytes": "2" }
     values = read_kernel_settings( pairs )

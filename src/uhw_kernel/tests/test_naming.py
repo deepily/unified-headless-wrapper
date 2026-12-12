@@ -9,6 +9,7 @@ import tempfile
 
 import uhw_kernel
 from uhw_kernel.tests import engine_neutral_names as names
+from uhw_kernel.tests.project_paths import get_package_root
 
 # Names assembled from fragments, so this file holds none.
 SHORT        = names.SHORT
@@ -38,7 +39,7 @@ def test_naming_1_the_kernel_package_holds_no_engine_name_outside_the_allow_list
     Raises:
         - AssertionError when names.scan_package reports any match in the uhw_kernel package.
     """
-    root = os.path.dirname( uhw_kernel.__file__ )
+    root = str( get_package_root() )
     assert names.scan_package( root ) == []
 
 

@@ -19,8 +19,9 @@ from uhw_kernel.session_log import LogSettings, SessionLog
 from uhw_kernel.tests.test_session import ZONE, FixedClock, Harness, wait_until
 from uhw_kernel.tests.voice_census import ( FAKE_ENGINES, REAL_ENGINES, VOICE_RESULT_FIELDS, StopRun, check_stop_runs, count_voice_census,
                                             find_field_faults, is_interrupted_frame, list_stop_run_logs, register_stop_run )
+from uhw_kernel.tests.project_paths import get_tests_root
 
-FAKES       = Path( __file__ ).parent / "fakes"
+FAKES       = get_tests_root() / "fakes"
 GOOD_RECORD = { name: None for name in VOICE_RESULT_FIELDS }
 SUCCESS     = { "event": "result", "result": { "conversation_id": "c1", "status": "SUCCESS", "response": "Done." } }
 INTERRUPTED = { "event": "result", "result": { "conversation_id": "c1", "status": "ERROR", "response": "", "error": "interrupted" } }

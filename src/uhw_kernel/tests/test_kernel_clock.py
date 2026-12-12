@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 import uhw_kernel
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.kernel_clock import ZONE_SETTING, find_stray_clock_reads, format_precise_time, format_time, get_now, get_zone, read_moment, read_seconds
+from uhw_kernel.tests.project_paths import get_package_root
 
 EAST = ZoneInfo( "America/New_York" )
 
@@ -386,7 +387,7 @@ class StrayClockReads( unittest.TestCase ):
         Raises:
             - AssertionError when any scanned file contains a stray clock read.
         """
-        package = Path( uhw_kernel.__file__ ).parent
+        package = get_package_root()
         strays  = {}
         for path in sorted( package.rglob( "*.py" ) ):
             relative = path.relative_to( package )

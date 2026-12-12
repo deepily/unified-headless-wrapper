@@ -24,8 +24,9 @@ from uhw_kernel import control_api
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.launch import HOOKS_FILE, LaunchContext, build_launch, build_spawn_environment
 from uhw_kernel.tests.test_launch import make_manifest, make_row
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE        = Path( __file__ ).resolve().parent.parent
+PACKAGE        = get_package_root()
 LOGICAL_FIELDS = { "retry"    : "gate_retry_seconds",
                    "decision" : "gate_unreachable_decision",
                    "version"  : "client_build",

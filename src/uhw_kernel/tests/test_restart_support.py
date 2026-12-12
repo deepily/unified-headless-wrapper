@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from uhw_kernel import restart_guard as guard
 from uhw_kernel.tests import restart_support as support
+from uhw_kernel.tests.project_paths import get_package_root, get_tests_root
 
 UTC    = datetime.timezone.utc
 STAMP  = "70020141c3d5a09b62a4c913aa3568a1003c58a8 2026-12-05T00:01:05Z push-bundle-reset"
@@ -289,9 +290,9 @@ def list_package_texts():
         - nothing
     """
     from pathlib import Path
-    root = Path( __file__ ).resolve().parents[ 1 ]
+    root = get_package_root()
     for path in sorted( root.rglob( "*" ) ):
-        if not path.is_file() or any( part.startswith( "." ) or part == "__pycache__" for part in path.relative_to( root ).parts ) or path.suffix in ( ".md", ".pyc" ) or path.resolve() == Path( __file__ ).resolve(): continue
+        if not path.is_file() or any( part.startswith( "." ) or part == "__pycache__" for part in path.relative_to( root ).parts ) or path.suffix in ( ".md", ".pyc" ) or path.resolve() == ( get_tests_root() / "test_restart_support.py" ).resolve(): continue
         try: yield path.relative_to( root ).as_posix(), path.read_text( encoding="utf-8" )
         except ( OSError, UnicodeDecodeError ): continue
 

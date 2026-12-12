@@ -9,8 +9,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from uhw_kernel.tests.project_paths import get_tests_root
 
-FAKES  = Path( __file__ ).resolve().parent / "fakes"
+FAKES  = get_tests_root() / "fakes"
 ENGINE = FAKES / "scripted_engine.py"
 PROBE  = FAKES / "probe_hook.py"
 

@@ -43,6 +43,7 @@ from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff
 from uhw_kernel.tests.test_outbound_testvm import read_result_text
 from uhw_kernel.tests.test_stop_testvm import INSTALLER, LOG_ZONE, UNIT_FILE, UNIT_NAME, run_user_systemctl
+from uhw_kernel.tests.project_paths import get_tests_root
 
 pytestmark = pytest.mark.testvm
 
@@ -422,7 +423,7 @@ def run_home_probe( environment, record ):
         if seen[ "started_in_test_home" ]:
             os.environ[ SOCKET_VARIABLE ] = str( socket )
             if wait_for_kernel( RECORD_SECONDS ):
-                code, out, err = run_command( "persona", "spawn", str( Path( __file__ ).parent / "fixtures" / "chief-of-staff.yaml" ), "--wait", "60", "--json" )
+                code, out, err = run_command( "persona", "spawn", str( get_tests_root() / "fixtures" / "chief-of-staff.yaml" ), "--wait", "60", "--json" )
                 seen[ "spawn_exit" ] = code
                 rows = json.loads( out )[ "rows" ] if code == 0 and out.strip() else []
                 if rows:

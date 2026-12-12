@@ -28,11 +28,12 @@ from uhw_kernel.control_api import API_VERSION
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
 from uhw_kernel.tests.start_support import build_start_root
+from uhw_kernel.tests.project_paths import get_source_root, get_tests_root
 
-SOURCE_ROOT    = str( Path( cli.__file__ ).resolve().parents[ 1 ] )
+SOURCE_ROOT    = str( get_source_root() )
 PERSONA        = "0b0b0b0b"
 STATE_SECONDS  = 60
-ENGINE_SCRIPT  = Path( __file__ ).parent / "fakes" / "scripted_engine.py"
+ENGINE_SCRIPT  = get_tests_root() / "fakes" / "scripted_engine.py"
 STOP_SECONDS   = 30
 KERNEL_LAUNCH  = """
 import asyncio, os, shutil, sys, types

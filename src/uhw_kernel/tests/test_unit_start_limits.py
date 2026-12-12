@@ -5,8 +5,9 @@ systemd 249 reads both lines under `[Unit]` alone. Under `[Service]` it ignores 
 A kernel that fails at every start is then started again without end.
 """
 import pathlib
+from uhw_kernel.tests.project_paths import get_package_root
 
-PACKAGE             = pathlib.Path( __file__ ).resolve().parent.parent
+PACKAGE             = get_package_root()
 UNIT_TEMPLATE       = PACKAGE / "lupin-kernel.service"
 START_LIMIT_KEYS    = ( "StartLimitIntervalSec", "StartLimitBurst" )
 START_LIMIT_SECTION = "Unit"
