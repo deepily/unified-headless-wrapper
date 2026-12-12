@@ -2,6 +2,64 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-12 13:30 · Phase 5 (Kernel-6) merged at `1e0f82e`; Kernel-6 green; offered for the stop after phase 5 (row f35764f4)
+
+**Offered for review:** `1e0f82e`, answering `src/rnd/v0.0.1/plans/reviews/stage-4/2026.12.08-plan-stage-4-kernel-6-reviewed.md` as amended at `68838cf` and `a5aa904`. **Gate named: Kernel-6.**
+
+The whole-phase as-built reviews ran on `bcb4480` this morning, after the crew was rebuilt from the mementos written when port 7999 died at 23:04 last night. Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.12/`.
+
+| Record | Reviewer | On | Verdict |
+|---|---|---|---|
+| `review-L-whole-bcb4480.md`, Section L as a whole | Tiberius | `bcb4480` | re-loop, small: Raises sections at `caller_word.py:18/32/67`, alignment at `log/mapper.py:175`, this entry to name `docs/operating-the-kernel.md` (L11). Repaired in `a9ad054`, passed (`review-L-repairs-a9ad054.md`) |
+| `review-M-P-bcb4480.md`, Sections M to P as a whole | Pocholo | `bcb4480` | pass; three test VM test lines owed (P1 warm-up, P3, P4). Repaired in `0ddfd66`, passed (`review-P-three-lines-0ddfd66.md`) |
+| `review-P6-guard-count-bcb4480.md`, the guard-count fix | Pocholo | `bcb4480` | pass |
+| `review-bug-22988a50-d99b541.md`, `review-history-compound-tests-da8fa45.md`, `review-history-parts-4991495.md` | Tiberius, Pocholo | `d99b541` … `4991495` | pass after the docstring repair `d01d79d` and two test nits (`4991495`) |
+| `review-bug-3bbf9ca7-abfd63c-a8e1f25.md`, `review-gaps-8700b69-3dcfa70.md` | Tiberius | `abfd63c` … `3dcfa70` | pass after a docstring nit (`8700b69`) and a wiring test (`3dcfa70`) |
+
+**Two bugs found by the test VM run and fixed before the merge.** Each had an implementer, a tester who did not write it, and a reviewer who wrote neither.
+
+| Bug | Cause | Fix |
+|---|---|---|
+| 22988a50: the gate allowed `echo …; git reset --hard` (P4 failed at `bcb4480`) | `find_history_key` (`gate_rules.py`) gave the whole line to one splitter, so `find_git_arguments` saw `echo` first | each part of the line is judged with the kill rule's `PART_SEPARATORS`; the other readers of `find_command_texts` audited, `is_database_command` and `is_kernel_stop` the same. `d99b541`, `d01d79d` (Chloé); tests `da8fa45`, `4991495` (Krishna, 29 cases, 19 fail on `bcb4480`) |
+| 3bbf9ca7: a registry row left `dismissing` after `kernel_stop` though its log says closed (seen at `0ddfd66`) | a stop that met a dismissal in progress did not finish the row | the stop closes it (`abfd63c`); the host guard now watches the account registry from the start, so a row left `dismissing` fails the test (`a8e1f25`, `8700b69`, John); tests `91155b9`, `3dcfa70` (Krishna) |
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `1e0f82e` | **2875 passed**, 45 `testvm` deselected, 0 failed |
+| Test VM, Section P (P1–P5, P7), port 8000 (Rio) | `bcb4480` | 8 passed, 1 failed (P4: bug 22988a50), 1 skipped |
+| same | `0ddfd66` | 9 passed, 1 skipped; one row left `dismissing` (bug 3bbf9ca7) |
+| same, normal and reversed order | `a8e1f25` | 9 passed, 1 skipped in each; no row left open |
+| same | `3dcfa70` | 9 passed, 1 skipped; 98 of 98 rows closed |
+
+The one skip is Voice-2's viewer test, by its own reading (`test_outbound_testvm.py:457`: the viewer on port 8000 serves lupin's checkout). Run records: `run-record-P-testvm-*.md` in the folder above.
+
+**Operator notes (L11).** Decision 82's notes are in `src/uhw_kernel/docs/operating-the-kernel.md`, the document the plan asks the builder to name.
+
+**Renamed.** `read_real_settings` → `read_committed_settings` (bug 72b88c81, `af2a20e`). The naming lines of every step's record are `met`; no other rename is recorded.
+
+**Rows finished.** Bugs 72b88c81, 22988a50, 3bbf9ca7; recovery row b26c443e; the phase 5 step rows, closed against this commit; the as-built review of phase 5 (row 2ecb9aaf).
+
+### Readings for the stage batch
+
+| Value | File and line | Clause it reads |
+|---|---|---|
+| A `;` inside quotes also splits a command line, so `git commit -m "a; git reset --hard"` is judged as two parts; this errs toward asking | `gate_rules.py:28` (`PART_SEPARATORS`) | the history rule's clause in Section N (the gate's rules), silent on quoting; the kill rule already splits this way (`gate_rules.py:357`) |
+
+### Owed to planning
+
+1. **N5, `task_kill` "own task excepted".** T26 line 254 and T14 section 4 make every `manage_task` `task_kill` the persona's own, so N5's `task_kill` pattern can never match (`is_own_task`, `gate_rules.py:202`). Confirm, or name the source that tells an own task from another's.
+2. **L12, C-locale input.** Invalid UTF-8 on the shim's standard input never reaches L2's outer fallback in the C locale (surrogateescape). Pinned as a strict xfail; it belongs with Rick's open question on what the fallback prints.
+3. **L11, `host.can_scope` at the start.** The start records are written before `PersonaHost` exists, so the start cannot key on `PersonaHost.use_scope`; `find_host_can_scope()` is the one source for both.
+4. **L10, the plan contradicts itself (deviated with cause, Tiberius).** L10 names `caller_word.build_start_record` for `kernel.gate_unreachable_allows`, but that function builds `callers_asserted` (spec line 5582); Section L's Reuse line names the shim's `must_record_at_start`, which the build followed (`build_gate_allows_record` in `__main__`). Planning fixes the row.
+5. **O3, the scripted engine's directive.** Its interface is not in the plan, so only its existence is tested. Provisional: `hook-tool`, with `SCRIPT_HOOK_RELEASE`, `SCRIPT_HOOKS_FILE` (default `./.agents/hooks.json`), `SCRIPT_HOOK_TOOL`, `SCRIPT_HOOK_ARGS` (`b2cb2a1`), on planning's reading of 2026-12-11 21:17.
+6. **M4, the ticket's state found by the rule.** `Rule` gains an optional `consult( call, row )`, which `decide()` calls for an ask match, because only the ask rule knows its ticket's key. Confirm, or amend `gate_reply.py`'s `decide`.
+7. **L11, `callers_asserted`'s `level` field.** The reference module writes a `level` the plan does not list; kept as the reference has it.
+8. **`src/captures/row303_tool_gate_probe.py`** calls the old `build_hooks_document` signature (L1 and L4 changed it). Planning's file; update it before its next run.
+9. **M1, `engine_version` with no live session.** O1 judges a call for a row with no live session but does not say where its engine version comes from; the route uses the row's launch-time `engine_version` (`registry.py:111`).
+10. **L9, the self-test in `Session.launch`.** A `check_shim` collaborator in `session.py` runs it at every launch; the plan names `build_launch_with_files`.
+11. **N5 and N8, three refusal texts no ruling words** (`gate_rules.py:39–41`): `CREDENTIAL_READ_REASON`, `CREDENTIAL_PRINT_REASON`, `DIRECT_CALL_REASON`, kept as written and pinned. Word them, or confirm.
+12. **Bug 22988a50's fix is a change in the tool gate's rules, a protected item.** It makes the history rule judge each part of a line, as the kill rule already did; planning confirms that this is what the history rule's clause meant.
+
 ## 2026-12-11 23:37 · Phase 5 (Kernel-6): every step built and reviewed one by one; the combined tree is green at `bcb4480`, not yet merged (no gate named)
 
 Phase 5 was built tonight by eight seats from the reviewed stage 4 plan, as amended by planning at `68838cf` and `a5aa904`. Each step passed its own as-built review: Tiberius took Section L, and Pocholo took M, N, O and P. The records are in `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.11/`, with one record for each step. The server on port 7999 died at about 23:04 and took every seat with it. Nothing was lost: every seat's work was committed, and the crew was re-spun from its mementos.
