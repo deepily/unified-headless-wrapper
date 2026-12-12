@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from uhw_kernel import builtin_tools, lupin_compat
+from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
                                           find_key_file_read, is_environment_print, split_command )
 from uhw_kernel.engine_account_host import ENGINE_SETTINGS_FILES, TOKEN_FOLDER
@@ -48,7 +49,7 @@ CONTAINER_RULES      = { "dev_server": LIVENESS_RULE, "dev_database": LIVENESS_R
 KILL_COMMANDS        = frozenset( { "kill", "pkill", "killall" } )
 STOPPING_VERBS       = frozenset( { "stop", "kill", "rm", "down", "restart" } )
 SERVICE_VERBS        = frozenset( { "stop", "start", "restart", "reload", "kill", "disable", "enable", "mask" } )
-KERNEL_NAMES         = ( lupin_compat.KERNEL_UNIT, lupin_compat.KERNEL_UNIT.replace( "-", "_" ) )
+KERNEL_NAMES         = ( KERNEL_UNIT, KERNEL_UNIT.replace( "-", "_" ) )
 DATABASE_CLIENTS     = frozenset( { "psql" } )
 SQL_DESTRUCTION      = re.compile( r"\bDROP\s+(TABLE|DATABASE|SCHEMA|INDEX|VIEW|SEQUENCE|ROLE|USER|EXTENSION)\b|\bDELETE\s+FROM\b", re.IGNORECASE )
 HISTORY_ACTS         = ( "push_force", "reset_hard", "checkout_discard", "rebase", "branch_delete", "tag_delete", "stash_drop", "stash_clear" )
