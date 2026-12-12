@@ -27,7 +27,6 @@ from uhw_kernel.control_api import KernelError, PeerProtocol
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
 from uhw_kernel.job_table import build_job_table
-from uhw_kernel.kept_lines import read_kept_lines_at_start
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, get_zone, read_seconds
 from uhw_kernel.manager_advice import INFO, build_count, build_human_card
 from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, STOPPED_WORD, DescriptorStore, build_descriptor_names, find_names_to_release, is_engine_living, plan_reattach,
@@ -681,7 +680,6 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
         - In-flight card posts finish before the log closes.
         - Each card still queued at shutdown logs one `advice.undelivered` entry.
         - One `registry.row_settled` is logged for each row the start's preparation settled, once the kernel's log is open.
-        - Before the control API serves, `read_kept_lines_at_start` writes one `gate.unreachable`, with `persona_id`, to the kernel's log for each line a not-closed row's folder holds.
         - Before the control API serves and before any engine is adopted, `end_scopes_not_taken_back` runs, off the loop, with
           `run_scope_command`; one `session.scope_ended` is logged for each scope it ended (row 264).
         - `SIGTERM` and `SIGINT` log `kernel.stopping` (`stop`), drain every session at once, and log `kernel.stopped`.
@@ -705,7 +703,6 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
                              sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
     for record in await asyncio.to_thread( end_scopes_not_taken_back, context.registry, context.plan, host.use_scope, run_scope_command ):
         write( SCOPE_ENDED_KIND, record )                   # after the plan, before the API serves: no adopt and no wake can come first
-    read_kept_lines_at_start( context.registry.list_rows(), home, write )       # the lines a shim kept for a kernel that was not there, before any /gate request is answered
     loop       = asyncio.get_running_loop()
     jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop,
                                  actions=build_kernel_job_actions( home, state.values, host ) )
