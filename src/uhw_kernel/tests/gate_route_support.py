@@ -38,7 +38,7 @@ def build_real_rules():
 
 def build_real_settlement( harness ):
     """
-    Build the real settlement function of the gate's side effects for a harness, or None before it exists.
+    Build the real settlement of the gate's side effects for a harness, or None before it exists.
 
     Ensures:
         - returns `gate_settlement.build_settle_gate` over the vetted-engines file in the home folder, the harness's kernel writer, its card recorder and its re-spin.

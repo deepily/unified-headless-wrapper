@@ -321,7 +321,7 @@ def test_n4_the_contract_is_judged_by_the_row_and_never_by_the_header( tmp_path 
 
 
 def test_n4_build_upgrade_plan_reads_a_row_with_no_number_as_below_the_minimum():
-    """Verify `build_upgrade_plan` puts a row whose `client_api` is None in `respin_now` and does not raise."""
+    """Verify `build_upgrade_plan` puts a row with no `client_api` in `respin_now` without raising."""
     from types import SimpleNamespace
     rows = [ SimpleNamespace( persona_id="n0ne0000", state="idle", client_api=None ), SimpleNamespace( persona_id="c0rrent0", state="idle", client_api=control_api.API_VERSION ) ]
     plan = control_api.build_upgrade_plan( rows )
@@ -361,7 +361,7 @@ def test_n5_each_pattern_of_the_kill_rule_is_refused_plainly_where_there_is_no_s
 
 
 def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path ):
-    """Verify `manage_task` `kill` of the persona's own task, `list` and `status` are allowed and recorded."""
+    """Verify `kill`, `list` and `status` of the persona's own task are allowed and recorded."""
     for action in ( "kill", "list", "status" ):
         answer, records, harness = judge_payload( tmp_path / action, build_payload( "manage_task", { "Action": action, "TaskId": "t1" } ) )
         assert answer[ "allow" ] is True and records[ 0 ][ 0 ] == "gate.allow", action
