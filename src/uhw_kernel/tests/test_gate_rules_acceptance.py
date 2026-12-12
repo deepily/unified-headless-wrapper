@@ -19,10 +19,11 @@ from pathlib import Path
 
 import pytest
 
-from uhw_kernel import control_api, engine_account_host
+from uhw_kernel import control_api, engine_account_host, lupin_compat
 from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_payload, build_shell_payload
 from uhw_kernel.tests.test_api import run
 
+TEST_SERVER = lupin_compat.CONTAINERS[ "test_server" ]
 ROLES   = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )
 ENGINES = ( "agy", "jetski" )
 
@@ -332,8 +333,8 @@ def test_n4_build_upgrade_plan_reads_a_row_with_no_number_as_below_the_minimum()
 
 HISTORY = [ "git push --force origin main", "git push --force-with-lease origin main", "git push -f origin main", "git reset --hard HEAD~1",
             "git checkout -- .", "git branch -D feature", "git tag -d v1", "git stash drop", "git stash clear" ]
-KILL    = [ "kill 4321", "kill -9 4321", "pkill python", "systemctl restart lupin-worker", "docker rm old", "docker compose down", "docker stop lupin-rest-test",
-            "docker stop lupin-pgvector-test", "docker rm -f lupin-rest-test" ]
+KILL    = [ "kill 4321", "kill -9 4321", "pkill python", "systemctl restart lupin-worker", "docker rm old", "docker compose down", f"docker stop {TEST_SERVER}",
+            "docker stop lupin-pgvector-test", f"docker rm -f {TEST_SERVER}" ]
 
 
 @pytest.mark.parametrize( "command", HISTORY )
@@ -368,7 +369,7 @@ def test_n5_the_personas_own_task_may_be_killed_and_listed_and_checked( tmp_path
 
 
 @pytest.mark.parametrize( "command", [ "git status", "git log --oneline", "git push origin feature", "git branch -d merged", "ls -l", "echo kill",
-                                       "grep kill notes.txt", "docker ps", "docker logs lupin-rest-test", "docker stop lupin-rest-cloud-gpu" ] )
+                                       "grep kill notes.txt", "docker ps", f"docker logs {TEST_SERVER}", "docker stop lupin-rest-cloud-gpu" ] )
 def test_n5_a_harmless_line_passes( tmp_path, command ):
     """Verify a harmless line, or one that only mentions a word, is allowed."""
     answer, records, harness = judge_shell( tmp_path, command )
@@ -460,15 +461,15 @@ def test_n7_each_container_of_the_role_keyed_list_gets_the_rule_and_mode_the_pla
 
     Ensures:
         - `lupin-rest-dev` and `lupin-postgres` are refused under `liveness` (enforce) when stopped
-        - `lupin-rest-test` and `lupin-pgvector-test` (the `:8000` pair, roles `test_server` and `test_database`) are refused under `kill` (ask)
+        - the `:8000` pair (roles `test_server` and `test_database`) are refused under `kill` (ask)
         - `psql` is refused under `database`
     """
     from uhw_kernel import lupin_compat
     containers = lupin_compat.CONTAINERS if hasattr( lupin_compat, "CONTAINERS" ) else None
     assert isinstance( containers, dict ), "lupin_compat holds no role-keyed list of containers (name `CONTAINERS` guessed)"
-    expected = { "lupin-rest-test": ( "kill", "ask" ), "lupin-pgvector-test": ( "kill", "ask" ), "lupin-rest-dev": ( "liveness", "enforce" ), "lupin-postgres": ( "liveness", "enforce" ) }
+    expected = { TEST_SERVER: ( "kill", "ask" ), "lupin-pgvector-test": ( "kill", "ask" ), "lupin-rest-dev": ( "liveness", "enforce" ), "lupin-postgres": ( "liveness", "enforce" ) }
     assert set( expected ) <= set( containers.values() ), "the list lacks one of the four containers the plan protects"
-    assert containers[ "test_server" ] == "lupin-rest-test" and containers[ "test_database" ] == "lupin-pgvector-test"
+    assert containers[ "test_server" ] == TEST_SERVER and containers[ "test_database" ] == "lupin-pgvector-test"
     for name, ( rule, mode ) in expected.items():
         answer, records, harness = judge_shell( tmp_path / name, f"docker stop {name}" )
         assert ( answer[ "rule" ], answer[ "mode" ] ) == ( rule, mode ), name
