@@ -1,0 +1,17 @@
+---
+capability: uhw-kernel-outbound-rules
+pin_algorithm: py3.10.xb57c13
+pins:
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.get_level_of_voice_posted@e7ff5369ff
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.resolve_documents@53c7e2b42a
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.decide_rerun@843310157d
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.may_restart_test_server@076d9b8f0b
+---
+# Outbound rules
+
+`uhw_kernel.outbound_rules` holds small decisions about what the kernel sends out and what the test VM may redo.
+
+- `get_level_of_voice_posted` returns the info level when Lupin answered the post with a status from 200 to 299. Otherwise it returns the notice level.
+- `resolve_documents` resolves the outbound documents mode from the `kernel voice out documents` word and a check that both folders are writable. It returns the mode, whether it refused, and why.
+- `decide_rerun` returns True only for a refused or reset connection to Lupin's test server that has not yet been rerun.
+- `may_restart_test_server` returns True only when nobody else has a job in flight and no deploy is recreating the server.

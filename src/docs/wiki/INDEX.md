@@ -40,3 +40,23 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-interrupt-exit]]: the bound on an interrupted engine's exit and the protocol-interrupt probe. `uhw_kernel.interrupt_exit`
 - [[uhw-kernel-inbox]]: the inbox envelope grammar and the delivery ledger. `uhw_kernel.inbox`
 - [[uhw-kernel-inbox-queue]]: one persona's inbox queue, acknowledgement and catch-up. `uhw_kernel.inbox`
+- [[uhw-kernel-reply-pyramid]]: splitting a persona's final reply into spoken, abstract and document parts, hiding secrets, and posting the result. `uhw_kernel.pyramid`, `uhw_kernel.redaction`
+- [[uhw-kernel-reply-posting]]: the spoken message, posted abstract, voice records and the poster that sends a reply to Lupin. `uhw_kernel.notifications`
+- [[uhw-kernel-persona-socket]]: one WebSocket for each persona: sign-in, event delivery and catch-up of missed messages. `uhw_kernel.persona_socket`
+- [[uhw-kernel-persona-name]]: the display name of a persona and the refusal of a name not in key form. `uhw_kernel.persona_name`
+- [[uhw-kernel-outbound-rules]]: log levels for posted replies, the outbound documents mode, and the test VM's rerun and restart rules. `uhw_kernel.outbound_rules`
+- [[uhw-kernel-lupin-link]]: the lupin root, the server address and key, and requests to Lupin. `uhw_kernel.lupin_root`, `uhw_kernel.lupin_connection`, `uhw_kernel.lupin_client`, `uhw_kernel.lupin_sender`
+- [[uhw-kernel-lupin-listener]]: the base WebSocket listener: sign-in, subscription, dispatch and reconnection. `uhw_kernel.lupin_listener`
+- [[uhw-kernel-memory-kill-watch]]: counting and telling the kills a memory control group makes of an engine. `uhw_kernel.memory_kill_watch`
+- [[uhw-kernel-launch-checks]]: the launch mode word, heap settings, the permission check and the decision on how a launch ended. `uhw_kernel.launch_mode`, `uhw_kernel.launch_environment`, `uhw_kernel.launch_outcome`
+- [[uhw-kernel-manager-advice]]: the lines the kernel sends a manager and the human about a persona, and the one-time delivery of them. `uhw_kernel.manager_advice`
+- [[uhw-kernel-manifest]]: parsing, checking, filling and writing a persona's manifest, and its tool lists. `uhw_kernel.manifest`
+- [[uhw-kernel-lifecycle-start-stop]]: parking engine pipes in systemd's descriptor store, the reattach plan, settling rows at start, and the plain stop. `uhw_kernel.lifecycle`
+- [[uhw-kernel-lifecycle-crash-memento]]: the crash guard, the blocks sent to a persona after a crash, and the memento due check. `uhw_kernel.lifecycle`
+- [[uhw-kernel-log-mapper]]: mapping a kernel log record to a display block, its level and its visibility. `uhw_kernel.log`
+- [[uhw-kernel-log-sweep]]: what retention deletes from the persona logs and the kernel log, and reading log records newest first. `uhw_kernel.log`
+- [[uhw-kernel-persona-host-helpers]]: the persona host's helpers for adopted engines, launch kill state, the shim self-test and scope paths. `uhw_kernel.persona_host`
+- [[uhw-kernel-persona-host-launch]]: how the persona host provisions a persona, builds its session, and writes its launch files and blocks. `uhw_kernel.persona_host`
+- [[uhw-kernel-persona-host-watch]]: the persona host's memento verify, kill watch, memory sampling, descriptor parking and crash guard. `uhw_kernel.persona_host`
+- [[uhw-kernel-persona-host-wake]]: waking a persona, delivering messages and frames, its sockets, and stop, dismissal, re-spin and adoption. `uhw_kernel.persona_host`
+- [[uhw-kernel-persona-host-stop]]: how the persona host stops a session, dismisses or re-spins a persona, and adopts a running engine. `uhw_kernel.persona_host`
