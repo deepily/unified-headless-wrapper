@@ -34,7 +34,7 @@ def no_snap( monkeypatch ):
 def distinct_contract( monkeypatch ):
     """Make `API_VERSION` 7 wherever a kernel module holds it, while `API_MINIMUM` stays 1."""
     for name, module in list( sys.modules.items() ):
-        if name.startswith( "uhw_kernel" ) and getattr( module, "API_VERSION", None ) == 1: monkeypatch.setattr( module, "API_VERSION", CONTRACT )
+        if name.startswith( "uhw_kernel" ) and "API_VERSION" in vars( module ) and module.API_VERSION == 1: monkeypatch.setattr( module, "API_VERSION", CONTRACT )
 
 
 def install_real_launch( kit, captured ):
