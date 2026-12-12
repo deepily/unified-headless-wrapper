@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**27 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-10, afternoon, second session, after rows 179 and 257: **the plan for the tool gate is ready for Rick to submit to the cascaded review, with its three credential rules in it and a paragraph at its head for the review's author.** **Row 179 is ruled, four decisions as recommended and one finding:** the patterns of key files are a fixed list in code, the spec's nine and the named key file; the direct-call rule names the kernel's own Lupin server and its socket; one rule refuses and two observe; no setting is added. The credential exposure spec is amended, with `credential_rules.py` (21 tests).
+**27 of 161 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-11, evening, after the shim's own time and the review's three flaws (row 332).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.

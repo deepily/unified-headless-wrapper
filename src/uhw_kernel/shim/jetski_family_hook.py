@@ -1,7 +1,7 @@
 """
 The hook shim: the one file the engine runs as the PreToolUse hook.
 
-It uses the standard library only, and nothing of the kernel but its clock. It reads one JSON payload on standard input. It asks the kernel's gate over the Unix socket, prints one verdict and exits 0. It holds the functions of two reference modules, `jetski_family_hook.py` and `unreachable_policy.py`, copied into this one file. The kernel imports the shared functions from here, so the shim's limit and its own deadline cannot drift apart.
+It uses the standard library only, and imports nothing of the kernel. It reads one JSON payload on standard input. It asks the kernel's gate over the Unix socket, prints one verdict and exits 0. It holds the functions of two reference modules, `jetski_family_hook.py` and `unreachable_policy.py`, copied into this one file. The kernel imports the shared functions from here, so the shim's limit and its own deadline cannot drift apart.
 """
 import json
 import os
@@ -25,7 +25,6 @@ UNREACHABLE_REASON           = "kernel_unreachable: no tool may run while the ke
 PERSONA_VARIABLE, ENGINE_VARIABLE, SOCKET_VARIABLE = "LUPIN_PERSONA_ID", "LUPIN_ENGINE", "LUPIN_KERNEL_SOCKET"
 BUILD_VARIABLE, CONTRACT_VARIABLE                  = "LUPIN_CLIENT_BUILD", "LUPIN_CLIENT_API"
 ZONE_VARIABLE                = "LUPIN_APP_TIMEZONE"
-ZONE_SETTING                 = "app timezone"
 SELF_TEST_ARGUMENT           = "--self-test"
 SELF_TEST_ANSWER             = { "self_test": "ok" }
 NO_REASON_GIVEN              = "refused by the kernel's tool gate, which gave no reason; ask your manager"
@@ -202,12 +201,14 @@ def build_unreachable_line( decision, waited_ms, at ):
     return { "decision": decision, "waited_ms": waited_ms, "at": at }
 
 
-def read_kept_lines( folder ):
+def read_kept_lines( folder, name=KEPT_LINES_FILE ):
     """
-    Return a persona's kept lines, oldest first.
+    Return the kept lines of one file of a persona's state folder, oldest first.
+
+    The kernel's start reads with this too, for the kept file and for every claimed file it finds beside it.
 
     Requires:
-        - folder is the persona's state folder as a path
+        - folder is the persona's state folder as a path; name is the file's name in it
 
     Ensures:
         - A missing file gives no lines.
@@ -218,7 +219,7 @@ def read_kept_lines( folder ):
     """
     lines = []
     try:
-        with open( os.path.join( folder, KEPT_LINES_FILE ), encoding="utf-8" ) as file:
+        with open( os.path.join( folder, name ), encoding="utf-8" ) as file:
             for text in file:
                 try: line = json.loads( text )
                 except ValueError: continue
@@ -245,23 +246,77 @@ def keep_line( folder, line ):
         file.write( json.dumps( line, sort_keys=True ) + "\n" )
 
 
-def settle_kept_lines( folder, source ):
+def claim_kept_lines( folder, claim ):
     """
-    After a request that carried the kept lines, empty the file when the gate answered.
+    Claim the persona's kept lines for one shim before they are read.
 
     Requires:
-        - folder is the persona's state folder as a path; source is "gate" or "policy"
+        - folder is the persona's state folder as a path
+        - claim is a word no other running shim of the host uses: the shim's own process number, as text
 
     Ensures:
-        - Removes the file when `source` is "gate".
-        - Keeps it otherwise.
+        - Returns ( lines, claimed ): the lines oldest first, and the claimed file's name, None when nothing was kept.
+        - The kept file is renamed to `gate-unreachable.jsonl.<claim>` in one rename before it is read.
+        - Two shims that run at once never carry the same lines.
+        - A line another shim keeps meanwhile goes into a fresh file that this shim's delete cannot touch.
+        - A claimed file of the same name, left by a killed process that had this number, is first put back into the kept file.
 
     Raises:
         - nothing
     """
-    if source != "gate": return
-    try: os.remove( os.path.join( folder, KEPT_LINES_FILE ) )
+    claimed = f"{KEPT_LINES_FILE}.{claim}"
+    try:
+        if os.path.exists( os.path.join( folder, claimed ) ): settle_kept_lines( folder, "policy", claimed )
+        os.rename( os.path.join( folder, KEPT_LINES_FILE ), os.path.join( folder, claimed ) )
+    except OSError:
+        return [], None
+    return read_kept_lines( folder, claimed ), claimed
+
+
+def settle_kept_lines( folder, source, claimed ):
+    """
+    Settle the claimed lines after their request: delete them, or put them back.
+
+    The lines are deleted when the gate answered, and put back otherwise.
+
+    Requires:
+        - folder is the persona's state folder as a path; source is "gate" or "policy"
+        - claimed is the claimed file's name, or None when nothing was claimed
+
+    Ensures:
+        - With nothing claimed, nothing is done.
+        - Put back, the claimed lines precede any line kept after this call; a line another shim kept meanwhile precedes them.
+        - The claimed file is deleted in both cases.
+
+    Raises:
+        - nothing
+    """
+    if claimed is None: return
+    try:
+        if source != "gate":
+            for line in read_kept_lines( folder, claimed ): keep_line( folder, line )
+        os.remove( os.path.join( folder, claimed ) )
     except OSError: pass
+
+
+def find_claimed_files( folder ):
+    """
+    Kernel side, at a start: give the claimed files of a persona's state folder, sorted.
+
+    Requires:
+        - folder is the persona's state folder as a path
+
+    Ensures:
+        - Returns the names beginning `gate-unreachable.jsonl.`, and none when the folder is missing.
+        - The start reads each with `read_kept_lines`, writes one record for each line and deletes the file.
+        - A shim still running when the kernel reads its claimed file may hand the same lines over again.
+        - A duplicate is accepted; a lost line is not.
+
+    Raises:
+        - nothing
+    """
+    try: return sorted( name for name in os.listdir( folder ) if name.startswith( KEPT_LINES_FILE + "." ) )
+    except OSError: return []
 
 
 def build_verdict( allow, reason=None ):
@@ -377,105 +432,99 @@ def find_state_folder( environment, home ):
     return os.path.join( home, STATE_FOLDER, environment[ PERSONA_VARIABLE ] )
 
 
-def run( standard_input, environment, home, send, read_clock, sleep, read_time, arm_deadline=lambda seconds: None ):
+def run( standard_input, environment, home, send, read_clock, sleep, read_time, arm_deadline=lambda seconds: None, disarm_deadline=lambda: None, claim=None ):
     """
     Run the shim's whole body inside one handler and return the text to print.
 
     Requires:
         - send( headers, body, seconds ) returns ( outcome, answer ) as `classify_attempt` takes it.
         - arm_deadline( seconds ) makes DeadlineReached be raised in this call that many seconds from now.
+        - disarm_deadline() switches that deadline off, so none is pending afterwards.
         - read_time() returns the time written on a kept line, or None when it cannot be made.
+        - claim is the word the kept file is claimed under, the shim's process number as text when None.
 
     Ensures:
         - Always returns one verdict, never an empty object and never nothing, whatever fails or is raised.
+        - The deadline is switched off on every path, before the text is returned.
+        - A failure before the policy is read is a refusal, whatever the host is set to.
         - A missing or unreadable policy variable refuses after no wait.
         - A 200 whose body is not a verdict is the kernel unreachable with no further wait.
+        - The kept file is claimed by rename before it is read; the claimed lines are deleted on a 200 and put back on any failure.
         - When the policy decides, one line is kept for the next answered call.
-        - When the gate answers, the kept lines it carried are emptied.
         - The shim's own deadline, 3 seconds inside the engine's limit, ends any wait with the policy's verdict.
 
     Raises:
         - nothing
     """
-    decision = DENY
+    decision, folder, claimed = DENY, None, None
     try:
-        retry_seconds, decision = read_policy( environment )
-        arm_deadline( get_shim_deadline( retry_seconds ) )
-        payload = json.loads( standard_input )
-        folder  = find_state_folder( environment, home )
-        headers, body = build_request( payload, environment, read_kept_lines( folder ) )
-
-        def attempt( seconds ):
-            """
-            Make one request and report a 200 that is no verdict as a failure.
-
-            Requires:
-                - seconds is the time the request may take.
-
-            Ensures:
-                - Returns ( outcome, answer ) as `send` gave them.
-                - Returns ( "not_a_verdict", None ) for a 200 whose body has no boolean `allow`.
-
-            Raises:
-                - whatever `send` raises, including DeadlineReached from the shim's alarm
-            """
-            outcome, answer = send( headers, body, seconds )
-            if outcome == 200 and read_gate_answer( answer ) is None: return "not_a_verdict", None
-            return outcome, answer
-
-        started = read_clock()
         try:
-            source, answer, waited_ms = await_answer( attempt, retry_seconds, decision, read_clock, sleep )
-        except DeadlineReached:
-            source, answer, waited_ms = "policy", decision, int( round( ( read_clock() - started ) * 1000 ) )
-        if source == "gate":
-            settle_kept_lines( folder, source )
-            return build_verdict( *read_gate_answer( answer ) )
-        try: keep_line( folder, build_unreachable_line( decision, waited_ms, read_time() ) )
-        except Exception: pass                                         # a line that cannot be kept changes no verdict
-        return build_policy_verdict( decision )
-    except BaseException:                                              # the deadline outside the wait, a broken payload, a missing variable, anything
-        return build_policy_verdict( decision )
+            retry_seconds, decision = read_policy( environment )
+            arm_deadline( get_shim_deadline( retry_seconds ) )
+            payload = json.loads( standard_input )
+            folder  = find_state_folder( environment, home )
+            kept_lines, claimed = claim_kept_lines( folder, str( os.getpid() ) if claim is None else claim )
+            headers, body = build_request( payload, environment, kept_lines )
+
+            def attempt( seconds ):
+                """
+                Make one request and report a 200 that is no verdict as a failure.
+
+                Requires:
+                    - seconds is the time the request may take.
+
+                Ensures:
+                    - Returns ( outcome, answer ) as `send` gave them.
+                    - Returns ( "not_a_verdict", None ) for a 200 whose body has no boolean `allow`.
+
+                Raises:
+                    - whatever `send` raises, including DeadlineReached from the shim's alarm
+                """
+                outcome, answer = send( headers, body, seconds )
+                if outcome == 200 and read_gate_answer( answer ) is None: return "not_a_verdict", None
+                return outcome, answer
+
+            started = read_clock()
+            try:
+                source, answer, waited_ms = await_answer( attempt, retry_seconds, decision, read_clock, sleep )
+            except DeadlineReached:
+                source, answer, waited_ms = "policy", decision, int( round( ( read_clock() - started ) * 1000 ) )
+            verdict = build_verdict( *read_gate_answer( answer ) ) if source == "gate" else build_policy_verdict( decision )
+            settle_kept_lines( folder, source, claimed )
+            claimed = None
+            if source == "gate": return verdict
+            try: keep_line( folder, build_unreachable_line( decision, waited_ms, read_time() ) )
+            except Exception: pass                                     # a line that cannot be kept changes no verdict
+            return verdict
+        except BaseException:                                          # the deadline outside the wait, a broken payload, a missing variable, anything
+            settle_kept_lines( folder, "policy", claimed )
+            return build_policy_verdict( decision )
+    finally:
+        try: disarm_deadline()
+        except BaseException: pass                                     # a deadline that falls at this very line is caught here and the verdict stands
 
 
-def import_kernel_clock():      # pragma: no cover - the live boundary; `read_application_time` is tested with a stand-in and with the kernel's own
+def read_application_time( environment, read_seconds=time.time ):
     """
-    Import the kernel's clock, here and nowhere else in the shim.
+    Give the time written on a kept line, made here from the standard library.
 
     Requires:
-        - the shim file stands at `<folder>/uhw_kernel/shim/jetski_family_hook.py`
+        - environment maps variable names to text; read_seconds() returns seconds since the epoch.
 
     Ensures:
-        - The folder that holds the package is found from the shim's own path and added to the path last.
-        - Returns the kernel's ( format_time, get_zone ).
-
-    Raises:
-        - ImportError when the kernel's clock cannot be imported
-    """
-    folder = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
-    if folder not in sys.path: sys.path.append( folder )
-    from uhw_kernel.kernel_clock import format_time, get_zone
-    return format_time, get_zone
-
-
-def read_application_time( environment, import_clock=import_kernel_clock, read_seconds=time.time ):
-    """
-    Give the time written on a kept line.
-
-    Requires:
-        - import_clock() returns the kernel's ( format_time, get_zone ).
-
-    Ensures:
-        - Returns local time in `app timezone` with its offset, as the kernel writes it.
-        - Returns None when the launch's variable is absent or names no zone, or the import fails; never the host's zone.
-        - The kernel's clock is imported inside this call, so a tool call that keeps no line never pays for it.
+        - Returns local time in `app timezone` with its offset to the second, as the kernel writes it.
+        - Returns None when the launch's variable is absent, blank or names no zone; never the host's zone.
+        - `datetime` and `zoneinfo` are imported inside this call, so a tool call that keeps no line never pays for them.
 
     Raises:
         - nothing
     """
     try:
-        format_time, get_zone = import_clock()
-        return format_time( read_seconds(), get_zone( { ZONE_SETTING: environment.get( ZONE_VARIABLE ) } ) )
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        name = environment.get( ZONE_VARIABLE )
+        if not isinstance( name, str ) or not name.strip(): return None
+        return datetime.fromtimestamp( read_seconds(), ZoneInfo( name.strip() ) ).isoformat( timespec="seconds" )
     except Exception:
         return None
 
@@ -621,9 +670,23 @@ def main( arguments, environment, standard_input, write ):      # pragma: no cov
                     - nothing
                 """
                 signal.signal( signal.SIGALRM, raise_deadline ); signal.setitimer( signal.ITIMER_REAL, max( seconds, 0.001 ) )
+            def disarm():
+                """
+                Switch the shim's alarm off.
+
+                Requires:
+                    - nothing
+
+                Ensures:
+                    - No alarm is pending afterwards.
+
+                Raises:
+                    - nothing
+                """
+                signal.setitimer( signal.ITIMER_REAL, 0 )
             send = lambda headers, body, seconds: send_over_socket( environment.get( SOCKET_VARIABLE, "" ), headers, body, seconds )
             text = run( standard_input.read(), environment, os.path.expanduser( "~" ), send, time.monotonic, time.sleep,
-                        lambda: read_application_time( environment ), arm )
+                        lambda: read_application_time( environment ), arm, disarm )
     except BaseException: pass
     write( ( text or build_policy_verdict( DENY ) ) + "\n" )
     return 0

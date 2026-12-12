@@ -19,6 +19,7 @@ import yaml
 
 from uhw_kernel import watch
 from uhw_kernel.__main__ import StartEnded
+from uhw_kernel.caller_word import build_start_lines
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.control_api import API_VERSION
 
@@ -325,7 +326,20 @@ def respin_persona( arguments, out, err ):
 
 
 def show_status( arguments, out, err ):
-    """Ensures: the status page as aligned `name  value` lines, or raw with `--json`."""
+    """
+    Print the status page.
+
+    Requires:
+        - `arguments` holds no word, and `--json` at most
+
+    Ensures:
+        - prints the page raw with `--json`
+        - otherwise prints, first, the sentence of a host that cannot make scopes (from `host.can_scope`), then the page as aligned `name  value` lines
+        - returns `EXIT_DONE`, or `EXIT_REFUSED` when the kernel refuses the request
+
+    Raises:
+        - UsageError when a word is given
+    """
     positional, options = read_options( arguments, ( "--json", ), () )
     if positional: raise UsageError( "status takes no words" )
     status, document = call_kernel( "GET", "/status" )
@@ -333,6 +347,7 @@ def show_status( arguments, out, err ):
     if "--json" in options: print( json.dumps( document ), file=out ); return EXIT_DONE
     pairs = flatten_status( document )
     width = max( len( name ) for name, _ in pairs )
+    for line in build_start_lines( document[ "host" ][ "can_scope" ] ): print( line, file=out )
     for name, value in pairs: print( f"{name:<{width}}  {value}", file=out )
     return EXIT_DONE
 
