@@ -2,6 +2,44 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-13 13:55 · The command parts merged at `d2fc069`; offered for the stop after phase 5 (row 344, store row f35764f4); clock guard and wiki rollups merged (no new gate named)
+
+**Offered for review:** `d2fc069`, answering the T26 amendments of 2026-12-12 (rows 343 and 347) and of 2026-12-13 (row 349), on top of phase 5 as offered at `1e0f82e` (Kernel-6) against `src/rnd/v0.0.1/plans/reviews/stage-4/2026.12.08-plan-stage-4-kernel-6-reviewed.md`.
+
+Row 349 was built as ruled: tests only, no gate code changed. `c3a3257` and `2eb1b63` (Pocholo, the tester): Krishna's six cases now assert that the word rules read the quoted word. `credential_read` refuses; `credential_print` and `direct_call` write their note and allow. Tiberius's two cases are added: `git commit -m "never type /logout"` is refused by `engine_login`, and `git commit -m "postgres DROP TABLE x"` by `database`. One case pins a here-document body line as judged. No form was added to `command_parts.py` or the rules. A single-quoted `echo '$( cmd )'` passes the two credential rules (the whole word matches neither), so it is asserted for the program rules only; the reviewer confirms this is right under the amendment.
+
+| Record | Reviewer | On | Verdict |
+|---|---|---|---|
+| `review-line-a-command-parts-9ab9751-444a513.md`, `review-line-a-command-parts-6e1a714.md` (rows 343, 347) | Tiberius | `9ab9751` … `6e1a714` | pass; 16 mutants each turn a test red |
+| `review-row349-tests-2eb1b63.md` (row 349) | Tiberius | `2eb1b63` | pass; six mutants each turn a test red |
+| `review-clock-guard-ast-faaa580.md`, `review-clock-guard-repairs-c4c1274.md` (bug 3bf9b8b5) | Tiberius | `faaa580`, `c4c1274` | re-loop (two UTC writes no longer caught; three calls untested), then pass |
+| `review-wiki-rollups-c3feaaf.md` (ten wiki rollups) | Tiberius | `c3feaaf` | pass, two wording nits |
+
+Records: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.12/` (rows 343, 347) and `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.13/` (the rest).
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `faaa580` | 2919 passed, 45 `testvm` deselected |
+| Unit tier, clean archive (María) | `352f3c9` (clock guard merged) | 2921 passed, 45 deselected, 0 failed |
+| Unit tier, clean archive (María) | **`d2fc069`** | **3092 passed**, 45 deselected, 0 failed, 0 xfailed |
+| Test VM files collect (no engine run) | `d2fc069` | 45 collected |
+
+**Merged today.** `2778a14`: wiki pages for ten orphan packages (Rio; orphan-package findings 21 → 11). `722f103`: the clock guard reads the parsed tree and resolves names through imports, so aliased imports are caught and strings or comments naming a call no longer trip it (John, `faaa580`, `c4c1274`; Chloé's 20 strict xfails now pass, unmarked). `d2fc069`: the command parts.
+
+**Renamed.** `find_program_word` → `list_part_programs` (row 347, `ae2a422`). The clock guard's constant `STRAY_READS` is replaced by `HOST_CALLS`, `STRAY_METHODS`, `UTC_NAMES`, `UTC_KEY` and `ZONED_FORMAT`; no function was renamed.
+
+**Rows finished.** c2380d4b (row 343, closes with this merge); bug 3bf9b8b5; cc9f5337, 78e401dd, df0a9f3a (merged at `5e4f488` yesterday); the three duplicate-check triage rows e14d620c, c7006009, 2bf46db2 (49 functions: 2 duplicate, 6 extend, 41 distinct; `dupcheck-triage.md`); the ten wiki-librarian rollups. **Filed:** 594a652f (four minor mutants of the clock guard survive; tests only); 49ffccc8 (fixes 1, 2, 4 and 6 of the triage, built by Krishna at `9fbc5d3`, in review, not merged).
+
+**Correction to the 13:35 entry.** Lupin's checkout at `83b557f0b9` lists agy 1.5.30 (`src/cosa/orchestration/agy/runtime.py:61`). The engine version is not outside lupin's known versions, and row 42a22b50 (the reuse vector rebuild) is no longer blocked on it.
+
+### Owed to planning
+
+1. **Fixes 3 and 5 of the duplicate-check triage** (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.13/dupcheck-triage.md`, "Proposed fixes"), not built.
+   - Fix 3: the first-run seeding and take rule is written in `Inbox.catch_up` (`inbox.py:507`, tests only) and again in `persona_socket.py:254, 285`. The Phase 1 spec (line 1860) names `Inbox.catch_up` and says the rule "is not repeated here". Which one stays: the spec's method, or the socket's async path?
+   - Fix 5: `kept_lines.build_record` (`kept_lines.py:31`) builds the `gate.unreachable` record that `gate.build_unreachable_record` (`gate.py:215`) also builds and validates. Building on the validator would make the start path skip lines it records today with empty or wrong fields. That changes what the gate records, so it is a gate decision, not a reading.
+
+**Gates.** Kernel-6, as named at `1e0f82e`; nothing new. The stop after phase 5 waits for Rick's word on `d2fc069`.
+
 ## 2026-12-13 13:35 · Advice for the stage 5 plan (Kernel-5, Kernel-8, vetting), asked by planning (no gate named)
 
 Planning's three questions of this afternoon. Each claim below about what is built cites the code or this log. Where I have not re-read the code today, the entry is named.
