@@ -367,7 +367,7 @@ class StrayClockReads( unittest.TestCase ):
 
     def test_a_z_after_a_format_field_or_a_joined_format_is_found( self ):
         """
-        Verify that a `.format` field or a format built of several parts, followed by a literal `Z`, is a stray write.
+        Verify that a `Z` after a `.format` field or a joined format is a stray write.
 
         Ensures:
             - each sample is reported at line 1
