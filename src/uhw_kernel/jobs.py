@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, time as time_of_day_type
 from zoneinfo import ZoneInfo
 
+from uhw_kernel.file_reading import read_json_object
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, read_moment
 
 TICK_SECONDS = 30
@@ -335,14 +336,7 @@ def read_last_run( path, zone ):
     Raises:
         - ValueError when the file exists and is not the table (a corrupt table is not silently a first run)
     """
-    try:
-        with open( path, encoding="utf-8" ) as handle: document = json.load( handle )
-    except FileNotFoundError:
-        return {}
-    except json.JSONDecodeError as error:
-        raise ValueError( f"{path} is not valid JSON: {error}" ) from error
-    if not isinstance( document, dict ): raise ValueError( f"{path} does not hold an object of job names" )
-    return { name: read_moment( stamp, zone ) for name, stamp in document.items() }
+    return { name: read_moment( stamp, zone ) for name, stamp in read_json_object( path ).items() }
 
 
 def write_last_run( path, last_run, zone ):

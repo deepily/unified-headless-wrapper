@@ -5,8 +5,8 @@ import types
 
 import pytest
 
-from uhw_kernel.config.configuration_tables import ConfigurationError, _parse_fraction, check_fraction, check_word
-from uhw_kernel.config.quota_settings import RESERVE_MODE, parse_open_fraction, parse_reserve_mode
+from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word, parse_fraction
+from uhw_kernel.config.quota_settings import RESERVE_MODE, parse_reserve_mode
 from uhw_kernel.manager_advice import ADVISE, INTERRUPT, build_held_advice, build_held_call_advice, build_quiet_turn_advice
 from uhw_kernel.persona_host import PersonaHost
 
@@ -58,15 +58,14 @@ def test_the_range_words_follow_the_closed_flag_at_every_caller():
 
     Ensures:
         - a closed range says "at most 1" and an open range says "below 1"
-        - `parse_open_fraction` and the pairs wrapper refuse 1 when open; the wrapper accepts 1 when closed
+        - `parse_fraction` refuses 1 when open and accepts it when closed
     """
     with pytest.raises( ConfigurationError ) as closed: check_fraction( "k", "2", True )
     assert "at most 1" in str( closed.value )
     with pytest.raises( ConfigurationError ) as opened: check_fraction( "k", "1", False )
     assert "below 1" in str( opened.value )
-    with pytest.raises( ConfigurationError ): parse_open_fraction( { "k": "1" }, "k" )
-    with pytest.raises( ConfigurationError ): _parse_fraction( { "k": "1" }, "k", False )
-    assert _parse_fraction( { "k": "1" }, "k", True ) == 1.0
+    with pytest.raises( ConfigurationError ): parse_fraction( { "k": "1" }, "k", False )
+    assert parse_fraction( { "k": "1" }, "k", True ) == 1.0
 
 
 def test_the_reserve_mode_error_shows_the_stripped_lowercase_word():

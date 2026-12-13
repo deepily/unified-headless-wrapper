@@ -8,7 +8,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.jobs.Every@60b70e37a9
   - unified-headless-wrapper-builder:uhw_kernel.jobs.run_action@9554bc09c5
   - unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs@690eed74e3
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@6d45dcbd3a
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@69de0e9023
   - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@7ca412c649
 ---
 # Kernel jobs: the scheduler
@@ -24,5 +24,5 @@ pins:
 
 ## The five jobs and the file
 - `build_default_jobs` builds `memento.verify` daily at 03:30, `archive.sweep` daily at 04:00, `log.sweep` and `tree.sweep` hourly, and `usage.rollup` daily at 00:10.
-- `read_last_run` reads `jobs.json`, and returns an empty table when it is missing. It raises `ValueError` for a corrupt file.
+- `read_last_run` reads `jobs.json` with `file_reading.read_json_object`, and returns an empty table when it is missing. It raises `ValueError` for a corrupt file.
 - `write_last_run` writes the table to a temporary file, syncs it and renames it over the old one.

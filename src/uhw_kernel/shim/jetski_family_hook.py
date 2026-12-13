@@ -415,6 +415,23 @@ def read_gate_answer( answer ):
     return answer[ "allow" ], answer.get( "reason" )
 
 
+def build_state_folder( home, persona_id ):
+    """
+    Build the path of a persona's state folder, for the shim and the kernel.
+
+    Requires:
+        - home is the user's home folder as a path
+        - persona_id is a persona's id
+
+    Ensures:
+        - Returns the folder's path, which may not exist.
+
+    Raises:
+        - nothing
+    """
+    return os.path.join( home, STATE_FOLDER, persona_id )
+
+
 def find_state_folder( environment, home ):
     """
     Find the persona's own state folder, where the unreachable line is kept.
@@ -429,7 +446,7 @@ def find_state_folder( environment, home ):
     Raises:
         - KeyError when `LUPIN_PERSONA_ID` is missing from the environment
     """
-    return os.path.join( home, STATE_FOLDER, environment[ PERSONA_VARIABLE ] )
+    return build_state_folder( home, environment[ PERSONA_VARIABLE ] )
 
 
 def run( standard_input, environment, home, send, read_clock, sleep, read_time, arm_deadline=lambda seconds: None, disarm_deadline=lambda: None, claim=None ):

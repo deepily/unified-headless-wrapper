@@ -9,6 +9,7 @@ import json
 import os
 
 from uhw_kernel import builtin_tools
+from uhw_kernel.file_reading import read_json_object
 from uhw_kernel.launch import write_launch_files
 
 VETTED_ENGINES_PATH = os.path.join( ".lupin", "kernel", "engines", "vetted-engines.json" )
@@ -40,17 +41,13 @@ def read_vetted_engines( path ):
         - path is a file path; the file may be absent.
 
     Ensures:
-        - Returns an empty dict for an absent file.
+        - Returns an empty dict for an absent file, and for a path that cannot be examined.
 
     Raises:
         - ValueError when the file holds something that is not a JSON object, so a damaged file is never overwritten.
     """
-    if not os.path.exists( path ): return {}
-    with open( path, encoding="utf-8" ) as handle:
-        try: data = json.load( handle )
-        except json.JSONDecodeError as error: raise ValueError( f"{path}: not JSON ({error})" ) from error
-    if not isinstance( data, dict ): raise ValueError( f"{path}: not a JSON object" )
-    return data
+    if not os.path.exists( path ): return {}                      # a path that cannot be examined reads as absent too
+    return read_json_object( path )
 
 
 def mark_unknown_tool_seen( path, engine, engine_version, tool, action="" ):

@@ -14,20 +14,6 @@ RECORD_KIND  = "gate.unreachable"
 START_CLAIM  = "kernel"                # the suffix under which the start sets the kept file aside, in the pattern the shims' claims use
 
 
-def find_state_folder( home, persona_id ):
-    """
-    Find a persona's state folder, where its shim keeps lines.
-
-    Requires:
-        - home is the kernel account's home directory
-        - persona_id is a persona's id
-
-    Ensures:
-        - returns the folder's path, which may not exist
-    """
-    return os.path.join( home, shim.STATE_FOLDER, persona_id )
-
-
 def build_record( persona_id, line ):
     """
     Build the record of one kept line.
@@ -68,7 +54,7 @@ def collect_kept_lines( rows, home, read_lines=None, find_claimed_files=None ):
     entries            = []
     for row in rows:
         if row.state == "closed": continue
-        folder = find_state_folder( home, row.persona_id )
+        folder = shim.build_state_folder( home, row.persona_id )
         for name in find_claimed_files( folder ): entries.append( ( row.persona_id, folder, name, read_lines( folder, name ) ) )
         claimed = f"{shim.KEPT_LINES_FILE}.{START_CLAIM}-{uuid.uuid4().hex}"
         try: os.rename( os.path.join( folder, shim.KEPT_LINES_FILE ), os.path.join( folder, claimed ) )
@@ -110,30 +96,6 @@ def delete_files( entries ):
     for _, folder, name, _ in entries:
         try: os.remove( os.path.join( folder, name ) )
         except OSError: pass
-
-
-def read_kept_lines_at_start( rows, home, write_record, read_lines=None, find_claimed_files=None ):
-    """
-    Write a record for each kept line of the open rows, then delete the files.
-
-    Requires:
-        - rows are the registry's rows, each with `persona_id` and `state`
-        - write_record( kind, data ) writes to the kernel's log
-        - read_lines and find_claimed_files are as `collect_kept_lines` takes them
-
-    Ensures:
-        - returns the number of records written
-        - every record is written before any file is deleted, so a failed write leaves every file
-        - a duplicate after a crash, or after a shim that was still running, is accepted; a lost line is not
-
-    Raises:
-        - whatever `write_record` raises, with every file still on disk
-    """
-    entries = collect_kept_lines( rows, home, read_lines, find_claimed_files )
-    records = build_records( entries )
-    for kind, data in records: write_record( kind, data )
-    delete_files( entries )
-    return len( records )
 
 
 def collect_records_at_start( home ):
