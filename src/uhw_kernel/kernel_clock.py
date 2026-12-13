@@ -21,7 +21,7 @@ HOST_CALLS    = frozenset( { "time.localtime", "time.gmtime", "time.strftime", "
 STRAY_METHODS = frozenset( { "utcnow", "fromisoformat", "fromtimestamp", "utcfromtimestamp" } )                       # flagged on any receiver
 UTC_NAMES     = frozenset( { "timezone.utc", "datetime.UTC" } )                                                       # last two parts of a name
 UTC_KEY       = re.compile( r"(etc/)?(utc|gmt|zulu)", re.IGNORECASE )
-ZONED_FORMAT  = re.compile( r"%[A-Za-z]\s*Z$" )                                                                        # a time format ending in a literal `Z`
+ZONED_FORMAT  = re.compile( r"%[A-Za-z]\s*Z$|\{[^}]*:%[^}]*\}Z" )                                                     # a time format ending in `Z`, or a `{…:%…}Z` field
 
 
 def get_zone( pairs ):
@@ -124,6 +124,9 @@ def get_import_targets( tree ):
 
     Ensures:
         - returns, for every name an import binds anywhere in the module, the set of dotted names it stands for
+
+    Raises:
+        - nothing
     """
     targets = {}
     for node in ast.walk( tree ):
@@ -148,6 +151,9 @@ def get_dotted_names( node, targets ):
         - returns every dotted name `node` may stand for, its first part resolved through the imports; a name no import binds
           stands for itself
         - returns an empty set for an expression that is no chain of names
+
+    Raises:
+        - nothing
     """
     if isinstance( node, ast.Name ): return targets.get( node.id, { node.id } )
     if isinstance( node, ast.Attribute ): return { f"{base}.{node.attr}" for base in get_dotted_names( node.value, targets ) }
@@ -163,6 +169,9 @@ def get_last_parts( names, count ):
 
     Ensures:
         - returns the set of the last `count` parts of each
+
+    Raises:
+        - nothing
     """
     return { ".".join( name.split( "." )[ -count: ] ) for name in names }
 
@@ -176,6 +185,9 @@ def is_stray_call( call, targets ):
 
     Ensures:
         - returns True when the call reads the host's clock or zone, reads a written time, or makes a UTC zone by hand
+
+    Raises:
+        - nothing
     """
     names = get_dotted_names( call.func, targets )
     if names & HOST_CALLS or "datetime.now" in get_last_parts( names, 2 ): return True
@@ -201,13 +213,17 @@ def is_stray_text( node ):
     Ensures:
         - returns True when the node writes UTC as text: `"+00:00"`, a time format ending in a literal `Z`, `Z` added to a
           format or to `isoformat`, or an f-string time field followed by `Z`
+
+    Raises:
+        - nothing
     """
     if isinstance( node, ast.Constant ):
         return isinstance( node.value, str ) and ( node.value == "+00:00" or ZONED_FORMAT.search( node.value ) is not None )
     if isinstance( node, ast.BinOp ) and isinstance( node.op, ast.Add ) and isinstance( node.right, ast.Constant ) and node.right.value == "Z":
-        left = node.left
-        if isinstance( left, ast.Constant ) and isinstance( left.value, str ): return re.search( r"%[A-Za-z]\s*$", left.value ) is not None
-        return any( isinstance( part, ast.Attribute ) and part.attr == "isoformat" for part in ast.walk( left ) )
+        last = node.left
+        while isinstance( last, ast.BinOp ) and isinstance( last.op, ast.Add ): last = last.right                    # the text just before the `Z`
+        if isinstance( last, ast.Constant ) and isinstance( last.value, str ) and re.search( r"%[A-Za-z]\s*$", last.value ): return True
+        return any( isinstance( part, ast.Attribute ) and part.attr == "isoformat" for part in ast.walk( node.left ) )
     if isinstance( node, ast.JoinedStr ):
         for field, after in zip( node.values, node.values[ 1: ] ):
             if not isinstance( field, ast.FormattedValue ) or field.format_spec is None: continue
@@ -225,6 +241,9 @@ def is_stray_node( node, targets ):
 
     Ensures:
         - returns True when the node is a stray clock read or an explicit UTC form
+
+    Raises:
+        - nothing
     """
     if isinstance( node, ast.Call ): return is_stray_call( node, targets )
     if isinstance( node, ast.alias ): return "UTC" in ( node.name, node.asname )

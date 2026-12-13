@@ -351,6 +351,34 @@ class StrayClockReads( unittest.TestCase ):
             with self.subTest( call=call ):
                 self.assertEqual( [ number for number, _ in find_stray_clock_reads( f"stamp = time.{call}" ) ], [ 1 ] )
 
+    def test_gmtime_the_present_time_and_a_bare_astimezone_are_each_found_alone( self ):
+        """
+        Verify that each of these reads is found on a line that holds no other stray read.
+
+        Ensures:
+            - each sample is reported at line 1
+
+        Raises:
+            - AssertionError when any sample goes unreported
+        """
+        for source in ( "parts = time.gmtime()", "started = datetime.now()", "local = moment.astimezone()" ):
+            with self.subTest( source=source ):
+                self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1 ] )
+
+    def test_a_z_after_a_format_field_or_a_joined_format_is_found( self ):
+        """
+        Verify that a `.format` field or a format built of several parts, followed by a literal `Z`, is a stray write.
+
+        Ensures:
+            - each sample is reported at line 1
+
+        Raises:
+            - AssertionError when any sample goes unreported
+        """
+        for source in ( "text = '{0:%H:%M}Z'.format( moment )", "text = moment.strftime( '%Y-' + '%S' + 'Z' )" ):
+            with self.subTest( source=source ):
+                self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1 ] )
+
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
         Verify that safe time calls and comments are ignored by find_stray_clock_reads.
