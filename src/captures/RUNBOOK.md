@@ -1,5 +1,23 @@
 # Capture runbook
 
+## Quoted words and here-documents in the tool gate (row 349, 2026-12-13). Nothing owed to run by Rick; one note, sent by planning
+
+The measure behind the rulings, zero tokens, about five minutes, on a clean copy of the builder's tree (scratch, untracked), with the builder's clone's interpreter:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+mkdir -p .scratch/row349/tree && git -C /mnt/lupin-data/unified-headless-wrapper-builder archive 6e1a714 | tar -x -C .scratch/row349/tree
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/row349_gate_stops_on_real_lines.py .scratch/row349/tree
+```
+
+It prints counts only: the lines each rule judges, and how many are judged only for the body of a here-document. The sessions grow as the builder works, so the figures drift upward: the record's figures are the run of 12:35 (10,918 lines, 75 stopped, 41 for a body alone); the run of 13:00 read 11,000 lines, 76 stopped, 42 for a body alone. The eight cases of the builder's question and the quoted real arguments are in `.scratch/row349/probe349.py` (untracked).
+
+The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-13, for the builder: Rick has ruled your question on quoted mentions (BUILD.md, 2026-12-12 17:25, Owed to planning, items 1 and 2), recorded at <commit>, and NOTHING IS REBUILT; the tool approvals spec has an amendment of today (row 349). One, your option (a): the rules that read every word or the raw text of a part keep reading a quoted word (credential_read, credential_print, direct_call, the /logout test of engine_login, the DROP and DELETE FROM test of database); the row 343 ruling's sentence now says quoted text is never divided and judged as a command of its own but stays an argument of its part, and the acceptance's quoted-mention clause holds only for the rules that judge the program (history, kill, liveness, the psql test, the engine binary test). Two, the direct_call note is written on a quoted mention like any other match; no exemption. Three, a finding of planning's, ruled as built: every line of a here-document's body is judged as a command line, whoever receives it; the list of forms not judged no longer names a here-document. What is owed from you: Krishna's six failing cases are rewritten to assert that the rule reads the quoted word (refused for credential_read, noted and allowed for the two observe rules), Tiberius's two are added (git commit -m "never type /logout" refused by engine_login; git commit -m "postgres DROP TABLE x" refused by database), and one case pins a here-document body line as judged; then merge the change and offer the commit for the stop after phase 5 (row 344). Rick also said the tool gate is to be replaced by a separate effort of his, so no further form is added to command_parts.py or to the rules; anything of that kind is listed, not built. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## The seven details of the gate's command-line amendment (row 347, 2026-12-12). Nothing owed to run by Rick; one note, sent by planning
 
 The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
