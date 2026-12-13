@@ -1,8 +1,9 @@
 """
-Read a small text file, and find a field in its text: the two readers the kernel shares.
+The file readers the kernel shares: text, one field, and a JSON object.
 
-This module has no dependencies, so any kernel module may import it.
+This module uses the standard library only, so any kernel module may import it.
 """
+import json
 
 
 def read_text_file( path ):
@@ -44,3 +45,28 @@ def find_field_value( text, key ):
         words = line.split()
         if len( words ) == 2 and words[ 0 ] == key: return int( words[ 1 ] )
     return None
+
+
+def read_json_object( path ):
+    """
+    Read a file that must hold a JSON object.
+
+    Requires:
+        - path is a file path; the file may be absent
+
+    Ensures:
+        - returns the object as a dict
+        - returns an empty dict when the file is absent
+
+    Raises:
+        - ValueError when the file is not JSON or does not hold an object, so a damaged file is never taken for an absent one
+        - OSError when the file exists and cannot be read
+    """
+    try:
+        with open( path, encoding="utf-8" ) as handle: document = json.load( handle )
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as error:
+        raise ValueError( f"{path}: not JSON ({error})" ) from error
+    if not isinstance( document, dict ): raise ValueError( f"{path}: not a JSON object" )
+    return document

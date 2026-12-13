@@ -9,7 +9,7 @@ import tempfile
 import types
 
 from uhw_kernel import __main__ as start
-from uhw_kernel.kept_lines import RECORD_KIND, build_record, collect_kept_lines, read_kept_lines_at_start
+from uhw_kernel.kept_lines import RECORD_KIND, build_record, build_records, collect_kept_lines, collect_records_at_start, delete_files
 from uhw_kernel.kernel_service import build_entry_points
 from uhw_kernel.registry import Registry
 from uhw_kernel.shim import jetski_family_hook as shim
@@ -55,16 +55,31 @@ def build_rows( *states ):
     return [ types.SimpleNamespace( persona_id=chr( 97 + number ) * 8, state=state ) for number, state in enumerate( states ) ]
 
 
-def read_at_start( rows, home ):
+def write_registry( home, rows ):
     """
-    Run the start's read with a recording writer.
+    Write the registry the start's read loads.
 
     Ensures:
-        - returns ( count, records ) with the records as ( kind, data ) pairs, in the order written
+        - the home's registry holds one row for each of `rows`, with its persona id and state
     """
-    records = []
-    count   = read_kept_lines_at_start( rows, home, lambda kind, data: records.append( ( kind, data ) ) )
-    return count, records
+    kernel = os.path.join( home, ".lupin", "kernel" )
+    os.makedirs( kernel, mode=0o700, exist_ok=True )
+    registry = Registry( os.path.join( kernel, "registry.json" ) )
+    for row in rows: registry.rows[ row.persona_id ] = build_row( row.persona_id, state=row.state )
+    registry.flush()
+
+
+def read_at_start( rows, home ):
+    """
+    Run the start's read and then its delete.
+
+    Ensures:
+        - returns ( count, records ) with the records as ( kind, data ) pairs, in the order read
+    """
+    write_registry( home, rows )
+    records, entries = collect_records_at_start( home )
+    delete_files( entries )
+    return len( records ), records
 
 
 def test_a_file_of_two_lines_gives_two_records_with_the_personas_id_and_no_file_is_left():
@@ -158,9 +173,9 @@ def test_a_line_a_shim_keeps_after_the_rename_stays_for_the_next_call():
         lines = shim.read_kept_lines( where, name )
         shim.keep_line( where, SECOND )                         # the shim appends after the start's rename
         return lines
-    records = []
-    count   = read_kept_lines_at_start( build_rows( "idle" ), home, lambda kind, data: records.append( data ), read_lines=read_then_keep )
-    assert count == 1 and os.listdir( folder ) == [ shim.KEPT_LINES_FILE ] and shim.read_kept_lines( folder ) == [ SECOND ]
+    entries = collect_kept_lines( build_rows( "idle" ), home, read_lines=read_then_keep )
+    delete_files( entries )
+    assert len( build_records( entries ) ) == 1 and os.listdir( folder ) == [ shim.KEPT_LINES_FILE ] and shim.read_kept_lines( folder ) == [ SECOND ]
 
 
 def test_an_unreadable_line_gives_nothing_and_the_others_still_give_records():
@@ -226,27 +241,23 @@ def test_decided_at_is_a_string_or_none_whatever_the_line_carries():
 
 def test_a_file_is_deleted_only_after_its_records_are_written():
     """
-    Verify a failed write leaves the file, so a crash gives a duplicate and not a loss.
+    Verify the read leaves the file until the delete, so a failed write gives a duplicate and not a loss.
 
     Requires:
-        - the record writer raises on the first line
+        - the delete is never reached
 
     Ensures:
-        - the error reaches the caller and the claimed file, with both lines, is still in the folder
+        - the claimed file, with both lines, is still in the folder
 
     Raises:
-        - AssertionError when the file is gone or the error is swallowed
+        - AssertionError when the file is gone
     """
     home   = tempfile.mkdtemp()
     folder = make_folder( home, "aaaaaaaa" ); write_lines( folder, FIRST, SECOND )
-    def fail( kind, data ):
-        """Raises: OSError always."""
-        raise OSError( "the log is full" )
-    try: read_kept_lines_at_start( build_rows( "idle" ), home, fail )
-    except OSError: pass
-    else: raise AssertionError( "the write error was swallowed" )
-    leftover = [ name for name in os.listdir( folder ) ]
-    assert len( leftover ) == 1 and leftover[ 0 ].startswith( "gate-unreachable.jsonl.kernel" ) and len( shim.read_kept_lines( folder, leftover[ 0 ] ) ) == 2
+    write_registry( home, build_rows( "idle" ) )
+    records, _ = collect_records_at_start( home )
+    leftover = os.listdir( folder )
+    assert len( records ) == 2 and len( leftover ) == 1 and leftover[ 0 ].startswith( "gate-unreachable.jsonl.kernel" ) and len( shim.read_kept_lines( folder, leftover[ 0 ] ) ) == 2
 
 
 def test_collecting_deletes_nothing_and_a_claim_of_the_starts_own_is_not_written_over():

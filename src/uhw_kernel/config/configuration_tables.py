@@ -299,8 +299,19 @@ def check_word( name, value, words, shown=None ):
         raise ConfigurationError( name, f"not one of the following values [{', '.join( words )}]: {( value if shown is None else shown )!r}" )
     return word
 
-def _parse_fraction( pairs, key, closed ):
-    """Ensures: a number above 0 and at most 1 (closed) or below 1 (not closed)."""
+def parse_fraction( pairs, key, closed ):
+    """
+    Parse a required key's value as a fraction.
+
+    Requires:
+        - pairs maps every key in force to its value
+
+    Ensures:
+        - returns a number above 0 and at most 1 (closed) or below 1 (not closed)
+
+    Raises:
+        - ConfigurationError naming the key when it is missing, not a number, or outside that range
+    """
     return check_fraction( key, get_required_value( pairs, key ), closed )
 
 def _check_notice_below_respin( pairs, notice_key, respin_key ):
@@ -313,7 +324,7 @@ def _check_notice_below_respin( pairs, notice_key, respin_key ):
     Raises:
         - ConfigurationError naming the key at fault
     """
-    notice, respin = _parse_fraction( pairs, notice_key, True ), _parse_fraction( pairs, respin_key, True )
+    notice, respin = parse_fraction( pairs, notice_key, True ), parse_fraction( pairs, respin_key, True )
     if not notice < respin:
         raise ConfigurationError( notice_key, "the notice ratio is not below the respin ratio" )
     return notice, respin
@@ -354,7 +365,7 @@ def load_context_pressure( pairs ):
         notice[ name ], respin[ name ] = _check_notice_below_respin( pairs, f"{PRESSURE_PREFIX} notice ratio {name} class", f"{PRESSURE_PREFIX} respin ratio {name} class" )
     boundary = f"{PRESSURE_PREFIX} class boundary tokens"
     return ContextPressure( notice, respin, parse_whole_number( boundary, get_required_value( pairs, boundary ) ),
-                            _parse_fraction( pairs, f"{PRESSURE_PREFIX} compaction drop fraction", False ) )
+                            parse_fraction( pairs, f"{PRESSURE_PREFIX} compaction drop fraction", False ) )
 
 def build_context_lines( rows ):
     """

@@ -5,7 +5,7 @@ All four keys are required: spawn floor, reserve, reserve mode, and reserve role
 """
 from dataclasses import dataclass
 
-from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word, get_required_value
+from uhw_kernel.config.configuration_tables import ConfigurationError, check_word, get_required_value, parse_fraction
 
 SPAWN_FLOOR   = "kernel engine quota spawn floor"
 RESERVE       = "kernel engine quota reserve"
@@ -25,18 +25,6 @@ class QuotaSettings:
     reserve        : float
     reserve_mode   : str
     reserved_roles : tuple
-
-def parse_open_fraction( pairs, key ):
-    """
-    Parse a configuration value as a number above 0 and below 1.
-
-    Ensures:
-        - returns the key's value as a float above 0 and below 1
-
-    Raises:
-        - ConfigurationError naming the key when it is missing, not a number, or outside that range
-    """
-    return check_fraction( key, get_required_value( pairs, key ), False )
 
 def parse_reserve_mode( pairs ):
     """Raises: ConfigurationError when the key is missing or its word is not one of the three."""
@@ -79,5 +67,5 @@ def load_quota_settings( pairs, roles ):
         - ConfigurationError naming the key when the mode is not one of the three words.
         - ConfigurationError naming the key when the roles list is empty or names an unknown role.
     """
-    return QuotaSettings( parse_open_fraction( pairs, SPAWN_FLOOR ), parse_open_fraction( pairs, RESERVE ),
+    return QuotaSettings( parse_fraction( pairs, SPAWN_FLOOR, False ), parse_fraction( pairs, RESERVE, False ),
                           parse_reserve_mode( pairs ), parse_reserved_roles( pairs, roles ) )
