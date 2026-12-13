@@ -2,6 +2,44 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-13 13:35 · Advice for the stage 5 plan (Kernel-5, Kernel-8, vetting), asked by planning (no gate named)
+
+Planning's three questions of this afternoon. Each claim below about what is built cites the code or this log. Where I have not re-read the code today, the entry is named.
+
+### 1. What the stage 5 plan should take care over
+
+- **Kernel-5's cell is the largest in the table: split it into steps, each with its own test VM run.** Phase 1 spec `:289` puts in one gate the real-engine interrupt and resume, Pressure-5, Broadcast-1 and Broadcast-2, Log-5, TurnEnd-2, TurnEnd-3 and TurnEnd-5 (`:336`) and Contract-6 on real AGY (`:343`). Broadcast and the turn-end pokes share nothing with SIGINT. Built apart, a failure in one does not hold the others.
+- **Pressure-5 needs the memento handshake, which is not built (row 280).** As built, a context or memory crossing only advises, at `alert` (ruling 10, `a6cbc7e`, entry of 2026-12-09 22:02). Pressure-5 asks that the handshake respawn the session with a newer record. The order of work places the handshake's module in phase 8. Rule which gives way before the first wave, not during it.
+- **The Approval row assumes "the five ported guards … once they land in Kernel-5"** (spec `:262`). Rick is replacing the tool gate as a separate effort (row 348), and no form is added to the present rules. The plan should say plainly that Kernel-5 builds no guard and no gate rule, and list any that the spec's text still asks for (row 306).
+- **Probe the real engine before the plan freezes, one probe per requirement** (the lesson of steps 22 and 23 in the Kernel-7 plan). Not seen on today's engine: SIGINT during a tool call, and whether the turn ends `interrupted` with the hook's step closed; a resume on the same `conversation_id` after SIGINT and after a kernel stop; what the engine does with a corrupted stored id. **The installed engine reports 1.5.30**, which lupin's list of known versions (1.5.25 to 1.5.29, `src/cosa/orchestration/agy/runtime.py`) does not hold; that already blocks row 42a22b50. Probes and the test VM run on whatever version is installed, so the plan should name the version it was probed on.
+- **Two acceptance lines cannot be asserted as worded.**
+  - "Count slowly to 300", then an urgent message (`:289`): the interrupt can only be tested while the engine is busy. A scripted engine directive (as `hold-tool` was for the cut run) makes the busy turn certain on the fakes; on real AGY the test needs a turn known to run long, and a bound on how long it waits.
+  - The recall check "what did I ask you first?" (`:292`) is judged by the model. A deterministic line should come first: the resumed session's `conversation_id` equals the stored one, and the engine's transcript holds the first message. The model's answer is then a second check that does not decide the gate.
+- **Test VM tests leave nothing behind.** Bug 3bbf9ca7 (a row left `dismissing`) was found only because the host guard watches the account registry from the start (`a8e1f25`). Every interrupt and resume test should run under that guard and be independent of the tier's order. Plan one whole test VM run per wave, not per seat: the tier takes 18 to 20 minutes.
+- **Vetting (phase 7): the vetted file's path is still two paths** (item 10 of the 2026-12-08 21:25 entry). The pure pieces are in `builtin_tools.py` (`find_unknown`, `compare_vetting_reply`, `build_unknown_tool_record`); nothing reads or writes the file yet (from that entry; not re-read today).
+- **What worked, keep it:** a reference module with its tests worked out (`command_parts.py` and its 22 tests left nothing to interpret); a tester who did not write the code, plus a reviewer who runs mutants on every step; each choice the builder will meet listed as an open decision and ruled before the first wave. Three rulings arrived after phase 5's build began (rows 343, 347, 349), each re-opening the gate's text.
+
+### 2. What stage 5 stands on that differs from the specs (cite as built)
+
+| As built | Where | Spec it differs from or adds to |
+|---|---|---|
+| Pressure and memory crossings advise only, at `alert`, until the handshake; `lupin persona respin <id>` waits for the turn's end and `--now` cuts; a cut writes `turn.cut` at `alert` | ruling 10, `a6cbc7e` (entry 2026-12-09 22:02) | context-exhaustion spec, ruling 4 (handshake) |
+| `Session.interrupt( cause, actor, hold_seconds, reason )` sends SIGINT to the process group and enters `interrupting`; `POST /interrupt` takes a `wait` | `session.py:1275`, `api.py:723` | Pressure-5 and Kernel-5 should name these, not new ones |
+| The interrupted tool's name is sanitized before it enters the interrupt block | `inbox.py` (F4, entry 2026-12-09 14:05) | not described in the spec |
+| Resume: `on_resume_mismatch` is `close` or `continue` (the manifest's word, default `close`); `resume_reason` is `kernel_restart`, `crash` or `hibernation`, written as `session.resumed` at the next resumed opening frame | `session.py:54-62, 260` | Kernel-8's "a corrupted stored id triggers the alert and stop" is the `close` case |
+| Two modules the layout does not list: `kernel_errors.py` (the 403 and 500 words), `log/segment_reader.py` (the ledger-rebuild reader) | entry 2026-12-09 14:05 | Phase 1 spec, layout |
+| `/status.sockets.frame_kinds` | entry 2026-12-09 14:05 | control API contract spec |
+| Three host classes, `development` among them | `config/kernel_settings.py:17` | the unreachable policy names two |
+| The tool gate's parts come from `command_parts.py`; word rules read quoted words; a here-document's body is judged | worktree `gate-command-parts`, merging now (row 349) | T26, amendments of 2026-12-12 and 2026-12-13 |
+| The clock guard reads the parsed tree | `kernel_clock.py`, merged `722f103` (bug 3bf9b8b5) | none; a test-only guard |
+| The kernel's tests find their paths through `tests/project_paths.py` | `b673b0f` | none; the relocation renames the package |
+
+### 3. The merge of the command parts and the offer for the stop after phase 5
+
+Rick's ruling of row 349 is merged into this branch (`a0dd89c`). A tester who did not write the code is rewriting Krishna's six cases, adding Tiberius's two and one here-document case, in the `gate-command-parts` worktree. No gate code changes. Next: a reviewer's as-built record of the tests, the unit tier on a clean copy, the merge, and the offer for the stop after phase 5 (row 344, store row f35764f4), as an entry here.
+
+**Gates.** None.
+
 ## 2026-12-12 17:25 · Row 343, the command parts: built and tested; stopped on one question for planning (no gate named)
 
 Built per the T26 amendment of 2026-12-12, in `.claude/worktrees/gate-command-parts`, not merged: `9ab9751` (Chloé: `command_parts.py` and its 18 tests; `history`, `kill`, `liveness`, `database`, the credential rules and `engine_login` take their parts from `list_judged_parts`; the old splitters removed), `3e8e420` (Chloé: the print and direct-call rules take parts too, found by the tester), `444a513` (Krishna, the tester: 86 Tools-4 cases; 35 fail on `7d5bb62`, including all four of planning's finds). Unit tier at `9ab9751`: 2911 passed, 20 xfailed. **At `444a513`: 80 of 86 pass, 6 fail.** *Updated 17:55, on the second amendment (row 347, planning `ac8de20`):* `8bb0a98` (Krishna: docstring gate and census), `c3abcc7` (Chloé: the print rule splits words at `<` and `>` again; Tiberius found `env>out.txt` no longer noted at `3e8e420`), `ae2a422` (Chloé: the second reference `command_parts.py` and its 22 tests, no renames; the prefix-word rule through `list_part_programs`, formerly `find_program_word`), `6e1a714` (Krishna: 60 prefix cases; 25 fail on `c3abcc7`, all pass now, history, credential and `engine_login` included). **As-built review: pass against both amendments** (Tiberius, `review-line-a-command-parts-6e1a714.md`; 16 mutants each turn tests red). Unit tier, clean archive of `6e1a714`: **3058 passed, 20 xfailed, 6 failed**; the 6 are exactly the quoted-mention cases below. Not merged: the tree is red only on item 1, and nothing red is merged. **Renamed:** `find_program_word` → `list_part_programs`. **Line B, the three open items of `review-M-P-bcb4480.md`, merged at `5e4f488`:** `f8f552f` (N7-m1, row cc9f5337: `docker restart` of a protected container is refused as a stop), `b05c0df` (O3.c, row 78e401dd: one hook payload builder in the fakes in place of three), `5411cca` (P6-m3, row df0a9f3a: tests only; `describe_host_change` already reported a removed row or scope, and nothing pinned it). Built by John; Rio's mutants each turn tests red (4, 4 and 2); passed by Pocholo, `review-k6-review-items-5411cca.md`. Unit tier, clean archive of `5e4f488`: **2899 passed**, 20 xfailed, 45 `testvm` deselected; the test VM files collect (45). The three rows close once approved.
