@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-13 13:28 · Row 49ffccc8, duplicate-check fixes 1, 2, 4 and 6: built, not reviewed, not merged (no gate named)
+
+Code at `abd277a` (with `ef34f9b`), from `2778a14`, in `.claude/worktrees/dupcheck-fixes` (Krishna). Unit tier from a clean archive: **2899 passed, 45 deselected, 20 xfailed**, the same counts as `2778a14`.
+
+| Old | New |
+|---|---|
+| `configuration_tables._parse_fraction` | `configuration_tables.parse_fraction` |
+| `quota_settings.parse_open_fraction` | removed; `parse_fraction( pairs, key, False )` |
+| `kept_lines.read_kept_lines_at_start` | removed; its tests use `collect_records_at_start` |
+| `kept_lines.find_state_folder` | `jetski_family_hook.build_state_folder` (`find_state_folder( environment, home )` kept) |
+| (two JSON readers) | `file_reading.read_json_object` |
+
+Two small differences: a corrupt `jobs.json` now raises the vetted-versions file's wording (still ValueError); a vetted-versions path that cannot be examined now raises where it read as absent. The wiki pages for config-quota, gate-settlement, jobs and kept-lines still name the old symbols.
+
 ## 2026-12-12 17:25 · Row 343, the command parts: built and tested; stopped on one question for planning (no gate named)
 
 Built per the T26 amendment of 2026-12-12, in `.claude/worktrees/gate-command-parts`, not merged: `9ab9751` (Chloé: `command_parts.py` and its 18 tests; `history`, `kill`, `liveness`, `database`, the credential rules and `engine_login` take their parts from `list_judged_parts`; the old splitters removed), `3e8e420` (Chloé: the print and direct-call rules take parts too, found by the tester), `444a513` (Krishna, the tester: 86 Tools-4 cases; 35 fail on `7d5bb62`, including all four of planning's finds). Unit tier at `9ab9751`: 2911 passed, 20 xfailed. **At `444a513`: 80 of 86 pass, 6 fail.** *Updated 17:55, on the second amendment (row 347, planning `ac8de20`):* `8bb0a98` (Krishna: docstring gate and census), `c3abcc7` (Chloé: the print rule splits words at `<` and `>` again; Tiberius found `env>out.txt` no longer noted at `3e8e420`), `ae2a422` (Chloé: the second reference `command_parts.py` and its 22 tests, no renames; the prefix-word rule through `list_part_programs`, formerly `find_program_word`), `6e1a714` (Krishna: 60 prefix cases; 25 fail on `c3abcc7`, all pass now, history, credential and `engine_login` included). **As-built review: pass against both amendments** (Tiberius, `review-line-a-command-parts-6e1a714.md`; 16 mutants each turn tests red). Unit tier, clean archive of `6e1a714`: **3058 passed, 20 xfailed, 6 failed**; the 6 are exactly the quoted-mention cases below. Not merged: the tree is red only on item 1, and nothing red is merged. **Renamed:** `find_program_word` → `list_part_programs`. **Line B, the three open items of `review-M-P-bcb4480.md`, merged at `5e4f488`:** `f8f552f` (N7-m1, row cc9f5337: `docker restart` of a protected container is refused as a stop), `b05c0df` (O3.c, row 78e401dd: one hook payload builder in the fakes in place of three), `5411cca` (P6-m3, row df0a9f3a: tests only; `describe_host_change` already reported a removed row or scope, and nothing pinned it). Built by John; Rio's mutants each turn tests red (4, 4 and 2); passed by Pocholo, `review-k6-review-items-5411cca.md`. Unit tier, clean archive of `5e4f488`: **2899 passed**, 20 xfailed, 45 `testvm` deselected; the test VM files collect (45). The three rows close once approved.
