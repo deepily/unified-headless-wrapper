@@ -3,7 +3,7 @@ capability: uhw-kernel-kept-lines
 pin_algorithm: py3.10.xb57c13
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record@b179d1bd3a
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines@b87b9a59f6
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines@1188b9c67b
   - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_records@db350f702b
   - unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files@2c3be51b79
   - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start@0e6bdb2a6f

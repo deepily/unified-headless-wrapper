@@ -18,9 +18,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_required_value@cc84448c38
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_fraction@335b0883ab
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_word@2b06d812d0
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_fraction@7271977bd4
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_fraction@5ecead40fa
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory_settings@700f21d28b
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_pressure@08327a9c1b
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_pressure@3e07605c33
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_lines@d22eb474ec
   - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_lines@cda731c6d5
 ---

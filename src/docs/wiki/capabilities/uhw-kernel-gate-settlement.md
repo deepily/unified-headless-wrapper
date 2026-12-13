@@ -3,7 +3,7 @@ capability: uhw-kernel-gate-settlement
 pin_algorithm: py3.10.xb57c13
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.find_vetted_engines_path@ac38a8ee89
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.read_vetted_engines@b3ee1e2516
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.read_vetted_engines@cd99473f49
   - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.mark_unknown_tool_seen@0296d29585
   - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_unknown_tool_card@169ba111f3
   - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate@3db8c0e996

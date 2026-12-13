@@ -5,7 +5,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.kernel_errors.KernelError@677c55f356
   - unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file@4c040c0b29
   - unified-headless-wrapper-builder:uhw_kernel.file_reading.find_field_value@ceb66a3e88
-  - unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object@2413b8242f
+  - unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object@179274fabe
 ---
 # Shared errors and file readers
 

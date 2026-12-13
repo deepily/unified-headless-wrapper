@@ -8,7 +8,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.jobs.Every@60b70e37a9
   - unified-headless-wrapper-builder:uhw_kernel.jobs.run_action@9554bc09c5
   - unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs@690eed74e3
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@6d45dcbd3a
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@69de0e9023
   - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@7ca412c649
 ---
 # Kernel jobs: the scheduler
