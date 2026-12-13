@@ -41,11 +41,12 @@ def read_vetted_engines( path ):
         - path is a file path; the file may be absent.
 
     Ensures:
-        - Returns an empty dict for an absent file.
+        - Returns an empty dict for an absent file, and for a path that cannot be examined.
 
     Raises:
         - ValueError when the file holds something that is not a JSON object, so a damaged file is never overwritten.
     """
+    if not os.path.exists( path ): return {}                      # a path that cannot be examined reads as absent too
     return read_json_object( path )
 
 

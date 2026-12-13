@@ -107,6 +107,13 @@ def test_a_damaged_file_is_not_overwritten(tmp_path):
     assert path.read_text() == "[1, 2"
 
 
+def test_a_path_that_cannot_be_examined_reads_as_absent(tmp_path):
+    """Verify a path under a plain file, which cannot be examined, gives an empty dict."""
+    blocker = tmp_path / "engines"
+    blocker.write_text( "" )
+    assert settlement.read_vetted_engines( str( blocker / "vetted-engines.json" ) ) == {}
+
+
 def test_the_contract_starts_one_waiting_respin_until_a_call_is_judged_current(tmp_path):
     """
     Verify an old row's refused calls start one waiting re-spin with trigger `upgrade`.
