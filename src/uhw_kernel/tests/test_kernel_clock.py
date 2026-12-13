@@ -331,10 +331,11 @@ class StrayClockReads( unittest.TestCase ):
                   "text  = moment.strftime( \"%S.%f\" + \"Z\" )",
                   "text  = f\"{moment:%H:%M:%S}Z\"",
                   "stamp = datetime.fromtimestamp( seconds, tz=UTC )",
-                  "stamp = datetime.fromtimestamp( seconds, tz=UTC",
                   "zone = UTC",
                   "stamp = moment.astimezone( UTC )" ]
         self.assertEqual( [ number for number, _ in find_stray_clock_reads( "\n".join( lines ) ) ], list( range( 1, len( lines ) + 1 ) ) )
+        split = "stamp = datetime.fromtimestamp( seconds,\n                                tz=UTC\n)"
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( split ) ], [ 1, 2 ] )
 
     def test_a_host_zone_time_call_of_the_time_module_is_found( self ):
         """

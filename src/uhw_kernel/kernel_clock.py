@@ -8,6 +8,7 @@ UTC is only read. A time another program stamped with `Z`, or an old log line, i
 The kernel stores instants as seconds since the epoch.
 At relocation, `cosa.config.app_timezone.get_app_timezone` and `cosa.utils.util` replace this module.
 """
+import ast
 import re
 import time
 from datetime import datetime
@@ -15,12 +16,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from uhw_kernel.kernel_errors import KernelError
 
-ZONE_SETTING = "app timezone"
-STRAY_READS  = ( r"datetime\.now\(", r"\.utcnow\(", r"\.astimezone\(\s*\)", r"\.fromisoformat\(", r"\btime\.localtime\(", r"\btime\.gmtime\(", r"\btime\.strftime\(", r"\btime\.ctime\(", r"\btime\.asctime\(",
-                 r"\.fromtimestamp\(", r"\.utcfromtimestamp\(", r"\btimezone\.utc\b", r"\bdatetime\.UTC\b",
-                 r"\bimport\b.*\bUTC\b", r"[(,=]\s*UTC\s*($|[),])",                                            # `from datetime import UTC`, `UTC` handed on as a zone
-                 r"(?i)ZoneInfo\(\s*(key\s*=\s*)?[\"'](Etc/)?(UTC|GMT|Zulu)[\"']", r"\btimezone\(\s*timedelta",
-                 r"%[A-Za-z][\"']?\s*(\+\s*)?[\"']?Z[\"']", r"isoformat\(.*\+\s*[\"']Z[\"']", r"[\"']\+00:00[\"']", r"\{[^}]*:%[^}]*\}Z" )
+ZONE_SETTING  = "app timezone"
+HOST_CALLS    = frozenset( { "time.localtime", "time.gmtime", "time.strftime", "time.ctime", "time.asctime" } )        # module calls, by full name
+STRAY_METHODS = frozenset( { "utcnow", "fromisoformat", "fromtimestamp", "utcfromtimestamp" } )                       # flagged on any receiver
+UTC_NAMES     = frozenset( { "timezone.utc", "datetime.UTC" } )                                                       # last two parts of a name
+UTC_KEY       = re.compile( r"(etc/)?(utc|gmt|zulu)", re.IGNORECASE )
+ZONED_FORMAT  = re.compile( r"%[A-Za-z]\s*Z$" )                                                                        # a time format ending in a literal `Z`
 
 
 def get_zone( pairs ):
@@ -114,6 +115,124 @@ def format_precise_time( seconds, zone ):
     return get_now( zone, seconds ).isoformat( timespec="microseconds" )
 
 
+def get_import_targets( tree ):
+    """
+    Map each imported name to what it stands for.
+
+    Requires:
+        - tree is a parsed module
+
+    Ensures:
+        - returns, for every name an import binds anywhere in the module, the set of dotted names it stands for
+    """
+    targets = {}
+    for node in ast.walk( tree ):
+        if isinstance( node, ast.Import ):
+            for alias in node.names:
+                bound = alias.asname or alias.name.split( "." )[ 0 ]
+                targets.setdefault( bound, set() ).add( alias.name if alias.asname else bound )
+        elif isinstance( node, ast.ImportFrom ):
+            for alias in node.names:
+                targets.setdefault( alias.asname or alias.name, set() ).add( f"{node.module or ''}.{alias.name}" )
+    return targets
+
+
+def get_dotted_names( node, targets ):
+    """
+    Resolve a chain of names through the imports.
+
+    Requires:
+        - node is an expression; targets is as get_import_targets returns it
+
+    Ensures:
+        - returns every dotted name `node` may stand for, its first part resolved through the imports; a name no import binds
+          stands for itself
+        - returns an empty set for an expression that is no chain of names
+    """
+    if isinstance( node, ast.Name ): return targets.get( node.id, { node.id } )
+    if isinstance( node, ast.Attribute ): return { f"{base}.{node.attr}" for base in get_dotted_names( node.value, targets ) }
+    return set()
+
+
+def get_last_parts( names, count ):
+    """
+    Cut dotted names to their last parts.
+
+    Requires:
+        - names is a set of dotted names; count is a positive integer
+
+    Ensures:
+        - returns the set of the last `count` parts of each
+    """
+    return { ".".join( name.split( "." )[ -count: ] ) for name in names }
+
+
+def is_stray_call( call, targets ):
+    """
+    Tell whether a call is a stray clock read.
+
+    Requires:
+        - call is an ast.Call; targets is as get_import_targets returns it
+
+    Ensures:
+        - returns True when the call reads the host's clock or zone, reads a written time, or makes a UTC zone by hand
+    """
+    names = get_dotted_names( call.func, targets )
+    if names & HOST_CALLS or "datetime.now" in get_last_parts( names, 2 ): return True
+    if isinstance( call.func, ast.Attribute ):
+        if call.func.attr in STRAY_METHODS: return True
+        if call.func.attr == "astimezone" and not call.args and not call.keywords: return True
+    kinds = get_last_parts( names, 1 )
+    if "ZoneInfo" in kinds:
+        keys = call.args[ :1 ] + [ keyword.value for keyword in call.keywords if keyword.arg == "key" ]
+        return any( isinstance( key, ast.Constant ) and isinstance( key.value, str ) and UTC_KEY.fullmatch( key.value ) for key in keys )
+    if "timezone" in kinds and call.args and isinstance( call.args[ 0 ], ast.Call ):
+        return "timedelta" in get_last_parts( get_dotted_names( call.args[ 0 ].func, targets ), 1 )
+    return False
+
+
+def is_stray_text( node ):
+    """
+    Tell whether a node writes UTC as text.
+
+    Requires:
+        - node is any node of a parsed module other than a docstring
+
+    Ensures:
+        - returns True when the node writes UTC as text: `"+00:00"`, a time format ending in a literal `Z`, `Z` added to a
+          format or to `isoformat`, or an f-string time field followed by `Z`
+    """
+    if isinstance( node, ast.Constant ):
+        return isinstance( node.value, str ) and ( node.value == "+00:00" or ZONED_FORMAT.search( node.value ) is not None )
+    if isinstance( node, ast.BinOp ) and isinstance( node.op, ast.Add ) and isinstance( node.right, ast.Constant ) and node.right.value == "Z":
+        left = node.left
+        if isinstance( left, ast.Constant ) and isinstance( left.value, str ): return re.search( r"%[A-Za-z]\s*$", left.value ) is not None
+        return any( isinstance( part, ast.Attribute ) and part.attr == "isoformat" for part in ast.walk( left ) )
+    if isinstance( node, ast.JoinedStr ):
+        for field, after in zip( node.values, node.values[ 1: ] ):
+            if not isinstance( field, ast.FormattedValue ) or field.format_spec is None: continue
+            if not any( "%" in str( part.value ) for part in field.format_spec.values if isinstance( part, ast.Constant ) ): continue
+            if isinstance( after, ast.Constant ) and after.value.startswith( "Z" ): return True
+    return False
+
+
+def is_stray_node( node, targets ):
+    """
+    Tell whether a node is a stray clock read.
+
+    Requires:
+        - node is any node of a parsed module other than a docstring; targets is as get_import_targets returns it
+
+    Ensures:
+        - returns True when the node is a stray clock read or an explicit UTC form
+    """
+    if isinstance( node, ast.Call ): return is_stray_call( node, targets )
+    if isinstance( node, ast.alias ): return "UTC" in ( node.name, node.asname )
+    if isinstance( node, ast.Name ): return isinstance( node.ctx, ast.Load ) and ( node.id == "UTC" or "datetime.UTC" in targets.get( node.id, () ) )
+    if isinstance( node, ast.Attribute ): return bool( get_last_parts( get_dotted_names( node, targets ), 2 ) & UTC_NAMES )
+    return is_stray_text( node )
+
+
 def find_stray_clock_reads( source ):
     """
     Requires:
@@ -122,13 +241,19 @@ def find_stray_clock_reads( source ):
     Ensures:
         - returns ( line number, line ) for every line that reads the host's clock as a time of day, takes the host's zone, or reads
           a written time by itself; an empty list for a file that keeps to this module. `time.time()` is no stray read
+        - reads the parsed tree, so a name is followed through `import … as` and `from … import`, and a comment, a docstring or a
+          string that only names a call is no read. A name no import binds stands for itself
         - a time of day made from seconds by hand, even with a zone given, is a stray read: it goes through get_now
         - any explicit UTC read or write is a stray read: `timezone.utc`, `datetime.UTC`, `UTC` imported or handed on as a zone,
           `utcfromtimestamp`, `timezone( timedelta … )`, `ZoneInfo` of UTC, GMT, Zulu or Etc/UTC in any case or by `key=`,
           `"+00:00"`, and a time format, `isoformat` or f-string field whose text ends in a literal `Z`
 
     Raises:
-        - nothing
+        - SyntaxError when source is no Python
     """
-    return [ ( number, line.strip() ) for number, line in enumerate( source.splitlines(), 1 )
-             if not line.lstrip().startswith( "#" ) and any( re.search( pattern, line ) for pattern in STRAY_READS ) ]
+    tree       = ast.parse( source )
+    targets    = get_import_targets( tree )
+    docstrings = { id( node.value ) for node in ast.walk( tree ) if isinstance( node, ast.Expr ) and isinstance( node.value, ast.Constant ) }
+    numbers    = { node.lineno for node in ast.walk( tree ) if id( node ) not in docstrings and is_stray_node( node, targets ) }
+    lines      = re.split( r"\r\n|\r|\n", source )
+    return [ ( number, lines[ number - 1 ].strip() ) for number in sorted( numbers ) ]
