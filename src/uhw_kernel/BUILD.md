@@ -2,6 +2,29 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-13 14:10 · Row 49ffccc8, duplicate-check fixes 1, 2, 4 and 6, merged at `395eeed` (no gate named)
+
+Built by Krishna from `2778a14`: `ef34f9b`, `abd277a`, `d767b87` (a vetted-versions path that cannot be examined reads as absent again, as before; its test fails on `abd277a`), `9fbc5d3` (four wiki pages brought to the new names), `ae7d39b` (seven stale wiki pins repinned). Reviewed by Tiberius, who wrote none of it: one re-loop for the pins, then pass (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.13/review-dupcheck-fixes-9fbc5d3.md`). Wiki lint under Python 3.10: 0 stale, 0 dangling, 0 orphan symbols. Under Python 3.13 the lint switches the stale check off, which is how the first pass missed the pins.
+
+**One difference from before, allowed by the row:** a corrupt `jobs.json` now raises the vetted-versions file's wording; it is still a `ValueError`.
+
+| Run | At | Result |
+|---|---|---|
+| Unit tier, clean archive (María) | `395eeed` | **3093 passed**, 45 deselected, 0 failed |
+| Old names in the tree, `*_testvm.py` included | `395eeed` | none |
+
+**Renamed, old beside new.**
+
+| Old | New |
+|---|---|
+| `configuration_tables._parse_fraction` | `configuration_tables.parse_fraction` |
+| `quota_settings.parse_open_fraction` | removed; callers use `parse_fraction( pairs, key, False )` |
+| `kept_lines.read_kept_lines_at_start` | removed; its tests use `collect_records_at_start` |
+| `kept_lines.find_state_folder` | `jetski_family_hook.build_state_folder`; the shim's `find_state_folder( environment, home )` is kept for the spec's reference tests |
+| (two JSON readers) | new `file_reading.read_json_object`, called by `jobs.read_last_run` and `gate_settlement.read_vetted_engines` |
+
+**Rows finished.** 49ffccc8. **Gates.** None. The stop after phase 5 is still offered at `d2fc069`; this merge comes after it and is not part of that offer.
+
 ## 2026-12-13 13:55 · The command parts merged at `d2fc069`; offered for the stop after phase 5 (row 344, store row f35764f4); clock guard and wiki rollups merged (no new gate named)
 
 **Offered for review:** `d2fc069`, answering the T26 amendments of 2026-12-12 (rows 343 and 347) and of 2026-12-13 (row 349), on top of phase 5 as offered at `1e0f82e` (Kernel-6) against `src/rnd/v0.0.1/plans/reviews/stage-4/2026.12.08-plan-stage-4-kernel-6-reviewed.md`.
