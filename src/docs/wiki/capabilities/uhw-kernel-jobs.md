@@ -24,5 +24,5 @@ pins:
 
 ## The five jobs and the file
 - `build_default_jobs` builds `memento.verify` daily at 03:30, `archive.sweep` daily at 04:00, `log.sweep` and `tree.sweep` hourly, and `usage.rollup` daily at 00:10.
-- `read_last_run` reads `jobs.json`, and returns an empty table when it is missing. It raises `ValueError` for a corrupt file.
+- `read_last_run` reads `jobs.json` with `file_reading.read_json_object`, and returns an empty table when it is missing. It raises `ValueError` for a corrupt file.
 - `write_last_run` writes the table to a temporary file, syncs it and renames it over the old one.
