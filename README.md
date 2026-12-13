@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**30 of 169 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-13, midday, after row 349: **the builder's question on quoted mentions is ruled and nothing is rebuilt, so her change to the tool gate can be merged and offered for the stop after phase 5 once eight tests are rewritten or added.** The rules that read every word of a command read a quoted word too; the note on a quoted mention of Lupin's address is written; every line of a here-document's body stays judged, as built. Planning's measure on 10,918 real command lines found that the builder's cases almost never occur (no commit subject of 13,447 is judged).
+**30 of 169 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-13, afternoon, after the draft plan of stage 5 (row 181).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
