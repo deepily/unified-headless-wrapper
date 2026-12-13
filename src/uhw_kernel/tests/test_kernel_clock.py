@@ -331,10 +331,11 @@ class StrayClockReads( unittest.TestCase ):
                   "text  = moment.strftime( \"%S.%f\" + \"Z\" )",
                   "text  = f\"{moment:%H:%M:%S}Z\"",
                   "stamp = datetime.fromtimestamp( seconds, tz=UTC )",
-                  "stamp = datetime.fromtimestamp( seconds, tz=UTC",
                   "zone = UTC",
                   "stamp = moment.astimezone( UTC )" ]
         self.assertEqual( [ number for number, _ in find_stray_clock_reads( "\n".join( lines ) ) ], list( range( 1, len( lines ) + 1 ) ) )
+        split = "stamp = datetime.fromtimestamp( seconds,\n                                tz=UTC\n)"
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( split ) ], [ 1, 2 ] )
 
     def test_a_host_zone_time_call_of_the_time_module_is_found( self ):
         """
@@ -349,6 +350,34 @@ class StrayClockReads( unittest.TestCase ):
         for call in ( "strftime( \"%H:%M\" )", "localtime()", "ctime()", "asctime()" ):
             with self.subTest( call=call ):
                 self.assertEqual( [ number for number, _ in find_stray_clock_reads( f"stamp = time.{call}" ) ], [ 1 ] )
+
+    def test_gmtime_the_present_time_and_a_bare_astimezone_are_each_found_alone( self ):
+        """
+        Verify that each of these reads is found on a line that holds no other stray read.
+
+        Ensures:
+            - each sample is reported at line 1
+
+        Raises:
+            - AssertionError when any sample goes unreported
+        """
+        for source in ( "parts = time.gmtime()", "started = datetime.now()", "local = moment.astimezone()" ):
+            with self.subTest( source=source ):
+                self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1 ] )
+
+    def test_a_z_after_a_format_field_or_a_joined_format_is_found( self ):
+        """
+        Verify that a `Z` after a `.format` field or a joined format is a stray write.
+
+        Ensures:
+            - each sample is reported at line 1
+
+        Raises:
+            - AssertionError when any sample goes unreported
+        """
+        for source in ( "text = '{0:%H:%M}Z'.format( moment )", "text = moment.strftime( '%Y-' + '%S' + 'Z' )" ):
+            with self.subTest( source=source ):
+                self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1 ] )
 
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
