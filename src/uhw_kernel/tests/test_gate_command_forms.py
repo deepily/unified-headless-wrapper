@@ -74,7 +74,7 @@ def test_the_same_command_in_a_single_quoted_echo_passes( rule ):
 
 @pytest.mark.parametrize( "rule", WORD_RULES )
 def test_a_rule_that_reads_every_word_reads_a_quoted_one( rule ):
-    """Verify a quoted mention is judged: `credential_read` refuses, the observe rules note and allow."""
+    """Verify a quoted mention is judged: refused, or noted and allowed."""
     mode, command = REFUSED[ rule ]
     for line in ( f'git commit -m "{command}"', f"echo '{command}'" ):
         assert_judged( line, rule, mode )
