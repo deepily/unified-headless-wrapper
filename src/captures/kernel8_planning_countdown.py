@@ -191,6 +191,7 @@ STAGES = [
         ( 324, 'a session', "write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs" ),
         ( 320, 'Rick or the development server', "the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy" ),
         ( 344, 'a session, then Rick', "Rick's word on the stop after phase 5: planning reads the as-built records beside the plan first; **the builder is stopped**" ),
+        ( 349, 'a session, then Rick', "rule whether a quoted mention passes the rules that read every word (a key file, `/logout` or `DROP` named in a commit message): the builder's question; **it stops her change, and so the stop after phase 5**" ),
         ( 346, 'the builder, then a session, then Rick', "the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**" ),
         ( 347, 'Rick, in a session', "confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time" ),
         ( 343, 'a session, then Rick', "confirm or change how the tool gate's history rule reads a line of several parts: each part judged (the fix of bug 22988a50), and a `;` inside quotes also splits; protected, one at a time" ),

@@ -40,20 +40,6 @@ def find_fake( name ):
     raise AssertionError( f"no module in tests/fakes defines {name}" )
 
 
-def build_payload( tool, arguments, conversation_id, root_conversation_id, model ):
-    """
-    Build a hook payload with the plan's builder, or probe 1's keys if it is unwritten.
-
-    Ensures:
-        - returns the payload of the fakes' `build_hook_payload` when a module defines it, else a payload of the same eleven keys
-    """
-    try: return find_fake( "build_hook_payload" )( tool, arguments, conversation_id, root_conversation_id, model )
-    except AssertionError:
-        return { "artifactDirectoryPath": "/tmp/a", "conversationId": conversation_id, "cwd": "/w", "hookEventName": "PreToolUse", "lastUserInput": "go",
-                 "modelName": model, "rootConversationId": root_conversation_id, "stepIdx": 1, "toolCall": { "args": arguments, "id": "toolu_1", "name": tool },
-                 "transcriptPath": "/tmp/t.jsonl", "workspacePaths": [ "/w" ] }
-
-
 def read_verdict( exit_code, standard_output, timed_out=False ):
     """
     Read a hook's outcome with the plan's function, as ( allow, reason ).

@@ -15,7 +15,8 @@ Names these tests guess, each one edit at the merge:
 """
 import asyncio
 
-from uhw_kernel.tests.gate_route_support import ( CALL_ID_FORM, PERSONA_ID, GateHarness, build_headers, build_payload,
+from uhw_kernel.tests.fakes.hook_support import build_hook_payload
+from uhw_kernel.tests.gate_route_support import ( CALL_ID_FORM, PERSONA_ID, GateHarness, build_headers,
                                                   build_shell_payload, build_stranger, build_witness )
 from uhw_kernel.tests.test_api import run
 
@@ -148,7 +149,7 @@ def test_m1_an_unknown_tool_record_carries_the_engine_version_of_the_session_not
     async def go():
         """Post a call of a tool in no row, with a payload that names another version."""
         harness = GateHarness( tmp_path, engine_version="9.9.9-session" )
-        payload = build_payload( "teleport", { "Where": "home" } )
+        payload = build_hook_payload( "teleport", { "Where": "home" } )
         payload[ "engineVersion" ] = "0.0.0-payload"
         response = await harness.post_gate( payload )
         await harness.finish()
@@ -293,7 +294,7 @@ def test_m5_a_refusal_record_carries_every_field_the_plan_names( tmp_path ):
     async def go():
         """Post a refused call."""
         harness  = GateHarness( tmp_path )
-        response = await harness.post_gate( build_shell_payload( REFUSED_COMMAND, step=7, conversation="c-9", root="c-9", call_id="toolu_77" ) )
+        response = await harness.post_gate( build_shell_payload( REFUSED_COMMAND, step=7, conversation_id="c-9", root_conversation_id="c-9", call_id="toolu_77" ) )
         return response, harness.of_kind()
     response, records = run( go() )
     ( kind, data ), = records
@@ -332,9 +333,9 @@ def test_m5_a_call_whose_conversation_differs_from_its_root_and_one_with_a_paren
     async def go():
         """Post one call of each kind, and one of the persona's own."""
         harness = GateHarness( tmp_path )
-        await harness.post_gate( build_shell_payload( "ls", conversation="c-2", root="c-1" ) )
-        await harness.post_gate( build_shell_payload( "ls", conversation="c-3", root="c-3", parent="c-1" ) )
-        await harness.post_gate( build_shell_payload( "ls", conversation="c-1", root="c-1" ) )
+        await harness.post_gate( build_shell_payload( "ls", conversation_id="c-2", root_conversation_id="c-1" ) )
+        await harness.post_gate( build_shell_payload( "ls", conversation_id="c-3", root_conversation_id="c-3", parent_conversation_id="c-1" ) )
+        await harness.post_gate( build_shell_payload( "ls", conversation_id="c-1", root_conversation_id="c-1" ) )
         return [ data for kind, data in harness.of_kind() ]
     root_differs, parented, own = run( go() )
     assert root_differs[ "from_subagent" ] is True and root_differs[ "root_conversation_id" ] == "c-1"

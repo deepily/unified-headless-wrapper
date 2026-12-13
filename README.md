@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**31 of 168 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-12, afternoon, after rows 344 and 343: **phase 5 (the tool gate, Kernel-6).
+**30 of 169 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-13, midday, after row 349: **the builder's question on quoted mentions is ruled and nothing is rebuilt, so her change to the tool gate can be merged and offered for the stop after phase 5 once eight tests are rewritten or added.** The rules that read every word of a command read a quoted word too; the note on a quoted mention of Lupin's address is written; every line of a here-document's body stays judged, as built. Planning's measure on 10,918 real command lines found that the builder's cases almost never occur (no commit subject of 13,447 is judged).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -214,7 +214,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (7 of 19 left)**
+**Before Kernel-6, sixth to be built (6 of 20 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
@@ -231,8 +231,9 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 324** · a session · write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs
 - [ ] **Row 320** · Rick or the development server · the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy
 - [ ] **Row 344** · a session, then Rick · Rick's word on the stop after phase 5: planning reads the as-built records beside the plan first; **the builder is stopped**
+- [x] **Row 349** · a session, then Rick · rule whether a quoted mention passes the rules that read every word (a key file, `/logout` or `DROP` named in a commit message): the builder's question; **it stops her change, and so the stop after phase 5**
 - [ ] **Row 346** · the builder, then a session, then Rick · the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**
-- [ ] **Row 347** · Rick, in a session · confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time
+- [x] **Row 347** · Rick, in a session · confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time
 - [x] **Row 343** · a session, then Rick · confirm or change how the tool gate's history rule reads a line of several parts: each part judged (the fix of bug 22988a50), and a `;` inside quotes also splits; protected, one at a time
 - [ ] **Row 334** · a session, then Rick · answer the builder's twelve items owed to planning from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step
 

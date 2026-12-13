@@ -13,7 +13,7 @@ import pytest
 
 from uhw_kernel import watch
 from uhw_kernel.log import mapper
-from uhw_kernel.tests.test_hook_fakes_acceptance import build_payload
+from uhw_kernel.tests.fakes.hook_support import build_hook_payload
 from uhw_kernel.tests.test_persona_host import Kit, run
 from uhw_kernel.tests.test_persona_host_shim_launch import set_settings
 from uhw_kernel.tests.test_persona_host import read_persona_records
@@ -37,7 +37,7 @@ def build_body( persona_id, model, tool="view_file", args=None ):
     Ensures:
         - returns `{ persona_id, engine, payload }`, `model` as the payload's `modelName`, from the fakes' builder when it exists
     """
-    payload = build_payload( tool, args or { "AbsolutePath": "/w/a.txt" }, "conv-1", "conv-1", model )
+    payload = build_hook_payload( tool, args or { "AbsolutePath": "/w/a.txt" }, "conv-1", "conv-1", model )
     return { "persona_id": persona_id, "engine": "agy", "payload": payload }
 
 

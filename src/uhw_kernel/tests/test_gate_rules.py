@@ -158,6 +158,20 @@ def test_liveness_and_database_refuse_their_patterns( command, rule ):
     assert decision.reason == f"{rule}: {rules.REASONS[ rule ]}"
 
 
+@pytest.mark.parametrize( "command, rule", [ ( "docker restart lupin-rest-dev", "liveness" ), ( "docker restart lupin-postgres", "liveness" ),
+                                             ( "docker restart lupin-rest-test", "kill" ), ( "docker restart lupin-pgvector-test", "kill" ) ] )
+def test_docker_restart_of_a_protected_container_is_refused_as_a_stop( command, rule ):
+    """
+    Verify `docker restart` of a protected container is refused as a stop.
+
+    Ensures:
+        - The rule is the one `docker stop` of the same container meets; the test fails if `restart` leaves the stopping verbs.
+    """
+    decision = decide_shell( command )
+    assert decision.rule == rule and not decision.allowed
+    assert decision.rule == decide_shell( command.replace( "restart", "stop" ) ).rule
+
+
 @pytest.mark.parametrize( "command", [ "docker logs lupin-rest-dev", "docker ps", "docker stop lupin-rest-cloud-gpu", "docker stop lupin-cloudsql-proxy", "systemctl --user status lupin-kernel",
                                        "echo hello", "curl -X DELETE http://localhost:8000/api/x", "git branch -d done" ] )
 def test_near_misses_pass( command ):

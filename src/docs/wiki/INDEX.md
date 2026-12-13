@@ -61,3 +61,15 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-persona-host-wake]]: waking a persona, delivering messages and frames, its sockets, and stop, dismissal, re-spin and adoption. `uhw_kernel.persona_host`
 - [[uhw-kernel-persona-host-stop]]: how the persona host stops a session, dismisses or re-spins a persona, and adopts a running engine. `uhw_kernel.persona_host`
 - [[uhw-kernel-kept-lines]]: the unreachable-gate lines a persona's shim kept, written as `gate.unreachable` records at the kernel's start. `uhw_kernel.kept_lines`
+- [[uhw-kernel-sentences]]: counting the claim-carrying sentences of a reply. `uhw_kernel.sentences`
+- [[uhw-kernel-scope-ending]]: ending a persona's memory scope at a start and before a launch. `uhw_kernel.scope_ending`
+- [[uhw-kernel-restart-guard]]: whether the reconnect test may restart Lupin's test server, and whether its restart counts. `uhw_kernel.restart_guard`
+- [[uhw-kernel-reported-model]]: the model name an engine reports and the records for it. `uhw_kernel.reported_model`
+- [[uhw-kernel-reply-post]]: building the reply request and reading Lupin's delivery answer. `uhw_kernel.reply_post`
+- [[uhw-kernel-registry]]: the persona rows, their file, its migration and admission under the lock. `uhw_kernel.registry`
+- [[uhw-kernel-gate-settlement]]: the effects the gate's route makes after a decision. `uhw_kernel.gate_settlement`
+- [[uhw-kernel-gate]]: choosing the deciding rule, the reply and the record of a gate call. `uhw_kernel.gate`
+- [[uhw-kernel-gate-rules]]: the gate's call and ticket types, ticket texts and rule list. `uhw_kernel.gate_rules`
+- [[uhw-kernel-gate-rules-matchers]]: the match function of each gate rule. `uhw_kernel.gate_rules`
+- [[uhw-kernel-gate-rules-commands]]: the readers of commands behind the gate's match functions. `uhw_kernel.gate_rules`
+- [[uhw-kernel-credential-rules]]: key-file, environment-print and direct-call readers of the gate. `uhw_kernel.credential_rules`
