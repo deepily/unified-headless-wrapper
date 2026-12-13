@@ -5,6 +5,9 @@
 #   t19_builder_clone_setup.sh <path>            make the clone at <path>, then check it
 #   t19_builder_clone_setup.sh --check <path>    check an existing clone; exit 1 on any failure
 #   t19_builder_clone_setup.sh --self-test       both, on a bare copy in a temporary folder
+#   t19_builder_clone_setup.sh --trust-gate <path> | --trust-gate --check <path>
+#                                                the same for the trust-gate builder's clone (the trust
+#                                                gate's builder, TG-D3, 2026-12-13; trust-gate row 2)
 #
 # Environment (all optional): BUILDER_REMOTE, the URL cloned (default: the `origin` of the
 # checkout this script is in); BUILDER_BRANCH (default: that checkout's branch).
@@ -17,6 +20,20 @@
 #   - an untracked, git-ignored CLAUDE.local.md at the root holding one line, the import of
 #     the builder's loader, src/rnd/v0.0.1/03-builder-loader.md
 #
+# The trust-gate builder's clone differs in three things: its sparse checkout holds only
+# src/uhw_trust_gate/ (which it writes), src/rnd/v0.0.1/trust-gate/ (which it reads), the two
+# builders' loaders (its own names the kernel builder's section by section) and the root
+# .gitignore; its CLAUDE.local.md imports src/rnd/v0.0.1/04-trust-gate-builder-loader.md; and
+# its write path is src/uhw_trust_gate/ alone.
+#
+# The last line of both checks, no_commit_outside_write_path, fails while a commit made in the
+# clone on or after 2026-12-13 touches a file outside the clone's write path. The clone's own
+# commits are read from the HEAD reflog of the clone and of each of its worktrees (entries
+# `commit:` and `commit (amend):`; a merge brings other writers' files and is not read). The
+# kernel builder's write path is the loader's three (src/uhw_kernel/, tests/, src/captures/out/)
+# and, by Rick's ruling of 2026-12-13, the reviewed plans (src/rnd/v0.0.1/plans/reviews/) and
+# the wiki (src/docs/wiki/).
+#
 # Zero tokens. Making refuses a path that already exists and deletes nothing. An Antigravity
 # session opened in the clone finds no AGENTS.md and so no loader: the builder is a Claude Code
 # session, and nothing is built for the other case.
@@ -24,9 +41,28 @@
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 source_checkout="$(cd "$here/../.." && pwd)"
-loader="src/rnd/v0.0.1/03-builder-loader.md"
+kind=kernel
+if [ "${1:-}" = "--trust-gate" ]; then kind=trust-gate; shift; fi
+write_path_since="2026-12-13"
+if [ "$kind" = kernel ]; then
+  loader="src/rnd/v0.0.1/03-builder-loader.md"
+  patterns=$'/*\n!/CLAUDE.md\n!/AGENTS.md'
+  write_path='^(src/uhw_kernel/|tests/|src/captures/out/|src/rnd/v0\.0\.1/plans/reviews/|src/docs/wiki/)'
+else
+  loader="src/rnd/v0.0.1/04-trust-gate-builder-loader.md"
+  patterns=$'/src/uhw_trust_gate/\n/src/rnd/v0.0.1/trust-gate/\n/src/rnd/v0.0.1/04-trust-gate-builder-loader.md\n/src/rnd/v0.0.1/03-builder-loader.md\n/.gitignore'
+  write_path='^src/uhw_trust_gate/'
+fi
 import_line="@$loader"
-patterns=$'/*\n!/CLAUDE.md\n!/AGENTS.md'
+
+list_strays() {  # $1 = path; prints `<commit> <file>` for each file outside the write path in the clone's own commits
+  local tree commit
+  git -C "$1" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | while read -r tree; do
+    git -C "$tree" log -g --since="$write_path_since" --format='%H %gs' HEAD 2>/dev/null
+  done | grep -E '^[0-9a-f]+ commit( \(amend\))?: ' | cut -d' ' -f1 | sort -u | while read -r commit; do
+    git -C "$1" show --name-only --format= "$commit" 2>/dev/null | grep -v '^$' | grep -v -E "$write_path" | sed "s/^/${commit:0:7} /"
+  done
+}
 
 make_clone() {   # $1 = path, $2 = remote, $3 = branch
   [ -e "$1" ] && { echo "refused: $1 exists" >&2; return 2; }
@@ -51,13 +87,20 @@ check_clone() {  # $1 = path, $2 = branch, $3 = planning checkout's folder name;
   line planning_claude_loader_absent "$(verdict test ! -e "$1/CLAUDE.md")"
   line planning_agents_loader_absent "$(verdict test ! -e "$1/AGENTS.md")"
   line no_other_root_loader "$(verdict test -z "$(ls -A "$1" | grep -E '^(GEMINI\.md|\.agents)$'; ls "$1/.claude" 2>/dev/null | grep -E '^(CLAUDE\.md|rules)$')")"
-  result="$(git -C "$1" ls-files | while read -r f; do case "$f" in CLAUDE.md|AGENTS.md) ;; *) [ -e "$1/$f" ] || echo "$f";; esac; done | wc -l)"
-  line every_other_tracked_file_present "$( [ "$result" = 0 ] && echo ok || echo "FAILS ($result missing)")"
+  if [ "$kind" = kernel ]; then
+    result="$(git -C "$1" ls-files | while read -r f; do case "$f" in CLAUDE.md|AGENTS.md) ;; *) [ -e "$1/$f" ] || echo "$f";; esac; done | wc -l)"
+    line every_other_tracked_file_present "$( [ "$result" = 0 ] && echo ok || echo "FAILS ($result missing)")"
+  else
+    line kernel_package_absent "$(verdict test ! -e "$1/src/uhw_kernel")"
+    line trust_gate_planning_root_present "$(verdict test -s "$1/src/rnd/v0.0.1/trust-gate/00-status.md")"
+  fi
   line builder_loader_import_exact "$(verdict test "$(cat "$1/CLAUDE.local.md" 2>/dev/null)" = "$import_line")"
   line builder_loader_import_ignored_by_git "$(verdict git -C "$1" check-ignore -q CLAUDE.local.md)"
   line builder_loader_text_present "$(verdict test -s "$1/$loader")"
   line root_loaders_unmodified_in_index "$(verdict test -z "$(git -C "$1" status --porcelain -- CLAUDE.md AGENTS.md)")"
   line commit_identity_is_noreply "$(verdict sh -c "git -C '$1' config user.email | grep -q 'users.noreply.github.com\$'")"
+  result="$(list_strays "$1")"
+  line no_commit_outside_write_path "$( [ -z "$result" ] && echo ok || echo "FAILS ($(printf '%s\n' "$result" | wc -l) files; first: $(printf '%s\n' "$result" | head -1))")"
   return $failed
 }
 
@@ -90,6 +133,13 @@ self_test() {
   git clone --quiet --branch "$branch" "$tmp/origin.git" "$tmp/other/unified-headless-wrapper" && printf '%s\n' "$import_line" > "$tmp/other/unified-headless-wrapper/CLAUDE.local.md"
   check_clone "$tmp/other/unified-headless-wrapper" "$branch" unified-headless-wrapper >/dev/null; expect "a clone made by hand fails" 1 $?
   check_clone "$tmp/absent" "$branch" unified-headless-wrapper >/dev/null; expect "a path that is no checkout fails" 1 $?
+  git -C "$b" sparse-checkout reapply >/dev/null 2>&1; git -C "$b" config core.sparseCheckout true; git -C "$b" read-tree -mu HEAD
+  if [ "$kind" = kernel ]; then inside="src/uhw_kernel/trial.py"; else inside="src/uhw_trust_gate/trial.py"; fi
+  check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "the clone passes again before the write-path trial" 0 $?
+  mkdir -p "$b/$(dirname "$inside")"; echo trial > "$b/$inside"; git -C "$b" add --sparse "$inside" 2>/dev/null || git -C "$b" add "$inside"; git -C "$b" commit --quiet -m "inside the write path"
+  check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "a commit inside the write path passes" 0 $?
+  echo stray > "$b/stray.txt"; git -C "$b" add --sparse stray.txt 2>/dev/null || git -C "$b" add stray.txt; git -C "$b" commit --quiet -m "outside the write path"
+  check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "a commit outside the write path fails" 1 $?
   unset GIT_CONFIG_GLOBAL
   echo "self-test: $failures failed"; [ "$failures" = 0 ]
 }
@@ -99,7 +149,7 @@ case "${1:-}" in
   --self-test) self_test ;;
   --check)     path="${2:?usage: t19_builder_clone_setup.sh --check <path>}"
                check_clone "$(cd "$path" 2>/dev/null && pwd || echo "$path")" "$branch" "$(basename "$source_checkout")" ;;
-  ""|-*)       echo "usage: t19_builder_clone_setup.sh <path> | --check <path> | --self-test" >&2; exit 2 ;;
+  ""|-*)       echo "usage: t19_builder_clone_setup.sh [--trust-gate] <path> | [--trust-gate] --check <path> | [--trust-gate] --self-test" >&2; exit 2 ;;
   *)           remote="${BUILDER_REMOTE:-$(git -C "$source_checkout" remote get-url origin)}"
                make_clone "$1" "$remote" "$branch" || exit 2
                check_clone "$(cd "$1" && pwd)" "$branch" "$(basename "$source_checkout")" ;;

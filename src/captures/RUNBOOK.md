@@ -1,5 +1,29 @@
 # Capture runbook
 
+## The trust-gate builder's clone (trust-gate row 2, 2026-12-13). Rick runs one line, when the builder's loader is in force and its persona is named
+
+Zero tokens. It makes the clone, a sparse checkout of `src/uhw_trust_gate/`, `src/rnd/v0.0.1/trust-gate/`, the two builders' loaders and the root `.gitignore`, then checks it; it refuses a path that exists and deletes nothing:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+src/captures/t19_builder_clone_setup.sh --trust-gate /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+```
+
+Afterwards, and at any time, the check alone (sixteen lines), and the kernel builder's (fifteen):
+
+```bash
+src/captures/t19_builder_clone_setup.sh --trust-gate --check /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+src/captures/t19_builder_clone_setup.sh --check /mnt/lupin-data/unified-headless-wrapper-builder
+```
+
+Both self-tests pass (`--self-test` and `--trust-gate --self-test`, fifteen expectations each, 2026-12-13). The last line of each check, `no_commit_outside_write_path`, reads the clone's own commits from its reflogs, from 2026-12-13 on, and fails on a file outside the clone's write path.
+
+The note to the kernel builder, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-13, for the builder: your loader, src/rnd/v0.0.1/03-builder-loader.md, is amended at <commit> in its section Where you write, by rulings of Rick's today, and NOTHING IS TO BE BUILT OR CHANGED. One: a second package, the trust gate, will be written at src/uhw_trust_gate/ in another clone by another builder under its own loader; it is not yours, and the kernel's side of the contract between the two reaches you as kernel task rows only once that contract is ruled; until then command_parts.py stays in force as it is. Two: the reviewed plans (src/rnd/v0.0.1/plans/reviews/) and the wiki (src/docs/wiki/) are now named as yours to write, beside src/uhw_kernel/, tests/ and src/captures/out/. Three: the clone's check has a fifteenth line, no_commit_outside_write_path, which fails while a commit made in your clone or its worktrees from today touches a file outside those five paths; a merge is not read; it passes on your clone now. Your offer of d2fc069 for the stop after phase 5 is received and is read by the next planning session. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Quoted words and here-documents in the tool gate (row 349, 2026-12-13). Nothing owed to run by Rick; one note, sent by planning
 
 The measure behind the rulings, zero tokens, about five minutes, on a clean copy of the builder's tree (scratch, untracked), with the builder's clone's interpreter:
