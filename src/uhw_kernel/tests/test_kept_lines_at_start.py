@@ -241,7 +241,7 @@ def test_decided_at_is_a_string_or_none_whatever_the_line_carries():
 
 def test_a_file_is_deleted_only_after_its_records_are_written():
     """
-    Verify the read leaves the file until the delete, so a failed write gives a duplicate and not a loss.
+    Verify the read keeps the file until the delete, so no line is lost.
 
     Requires:
         - the delete is never reached
