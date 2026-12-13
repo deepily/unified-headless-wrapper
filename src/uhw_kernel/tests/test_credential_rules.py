@@ -93,6 +93,19 @@ class ThePrintRule( unittest.TestCase ):
         """Verify a dump of the environment and a named secret."""
         for command in ( "env", "printenv | sort", "echo $LUPIN_API_KEY", "echo ${GH_TOKEN}" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
 
+    def test_a_dump_handed_to_a_shell_or_in_a_substitution_is_found( self ):
+        """Verify a dump handed to a shell, to eval or in a substitution is found."""
+        for command in ( 'bash -c "env"', "eval printenv", "x=$(env)", "git status && env" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
+
+    def test_a_dump_redirected_with_no_spaces_is_found( self ):
+        """Verify a dump redirected with no spaces is found."""
+        for command in ( "env>out.txt", "printenv>x", "cat<x;env>y" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
+        self.assertFalse( rules.is_environment_print( build_shell( "env=prod make>out.txt" ) ) )
+
+    def test_a_dump_named_only_inside_quoted_text_is_not_one( self ):
+        """Verify a dump named only inside quoted text is not one."""
+        for command in ( 'git commit -m "a; env"', 'git commit -m "set the env"' ): self.assertFalse( rules.is_environment_print( build_shell( command ) ), command )
+
     def test_ordinary_commands_and_other_shapes( self ):
         """Verify ordinary commands and other shapes."""
         for command in ( "ls -la", "env=prod make", "echo $HOME" ): self.assertFalse( rules.is_environment_print( build_shell( command ) ), command )

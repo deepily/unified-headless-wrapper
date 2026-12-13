@@ -274,7 +274,7 @@ def test_a_clearance_is_used_once():
 
 ALLOWED_TO_NAME_THE_SERVER = { "restart_guard.py", "tests/restart_support.py", "tests/test_reconnect_testvm.py", "tests/test_restart_guard.py" }
 ALLOWED_TO_LIST_CONTAINERS = { "lupin_compat.py" }                                  # the one list of Lupin's containers, which restart_guard reads (the gate's plan, N7)
-ALLOWED_TO_REFUSE_DOCKER   = { "gate_rules.py", "tests/test_gate_rules.py", "tests/test_gate_rules_acceptance.py" }         # the gate's rules refuse these commands and its tests spell them; neither runs docker
+ALLOWED_TO_REFUSE_DOCKER   = { "gate_rules.py", "tests/test_gate_rules.py", "tests/test_gate_rules_acceptance.py", "tests/test_command_parts.py", "tests/test_gate_command_forms.py" }         # the gate's rules refuse these commands and its tests spell them; neither runs docker
 
 
 def list_package_texts():
