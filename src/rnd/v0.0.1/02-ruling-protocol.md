@@ -1,6 +1,6 @@
 # UHW · ruling protocol
 
-**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182, by Rick during row 198, twice by Rick on 2026-12-04, before the day's session and after row 199, by Rick on 2026-12-06 after rows 251, 259 and 260, by Rick on 2026-12-08 after row 284, in Section 13 on 2026-12-09, from lupin's guide, by row 257 on 2026-12-10, by Rick's proposal of 2026-12-12, the stage batch, and by Rick the same day on how a document is named to him, and by the trust gate's six rulings of 2026-12-13, in Sections 1 and 5a, and by Rick the same evening on two names, in Section 11) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
+**As of:** 2026-11-24 (amended after row 63, again after its commit, by row 85, by row 87, by row 96, by row 71, by row 94, by row 104, by row 93, by Rick during row 116, by Rick during row 21, by row 138, by Rick after row 155, by Rick during row 162 by Rick during row 182, by Rick during row 198, twice by Rick on 2026-12-04, before the day's session and after row 199, by Rick on 2026-12-06 after rows 251, 259 and 260, by Rick on 2026-12-08 after row 284, in Section 13 on 2026-12-09, from lupin's guide, by row 257 on 2026-12-10, by Rick's proposal of 2026-12-12, the stage batch, and by Rick the same day on how a document is named to him, and by the trust gate's six rulings of 2026-12-13, in Sections 1 and 5a, and by Rick the same evening on two names, in Section 11, and by Rick later that evening on how a session's planning root is settled at its opening, in Sections 1, 2, 8 and 13) · **What this is.** How a register item (a T-number in framework Section 20) goes from open to ruled to recorded. Distilled from the sessions of 2026-11-05 to 2026-11-11 (T12 through T22); `chronicle.md` holds their arc, `transcripts/` their record. The root `CLAUDE.md` loads this file into every Claude Code session opened in the repo, and the root `AGENTS.md` into every Antigravity (AGY) session. If a later ruling contradicts this file, the ruling wins and this file is corrected in the same session.
 
 ## 1. Where this runs
 
@@ -15,9 +15,24 @@
 
 The planning root is the folder whose `00-status.md` the session opened: `src/rnd/v0.0.1/` for the kernel, `src/rnd/v0.0.1/trust-gate/` for the trust gate (the trust gate's own planning root, TG-D1, 2026-12-13). A session reads and writes only its own root's status page, register, rows and chronicle; a ruling that touches both is recorded in both, each pointing to the other.
 
+**Files that belong to neither root have one writer, the kernel session** (Rick, 2026-12-13, night). They are this protocol, the framework, the two root loaders (`CLAUDE.md`, `AGENTS.md`), the kernel builder's loader, the root `README.md` and every script already under `src/captures/`. A trust-gate session does not edit them: it writes what it needs changed as a handoff under `handoffs/`, whose first line opens `Kernel:`, and a kernel session makes the edit, as the committee did for the laptop's handoff of 2026-12-13. A trust-gate session may add new files of its own outside its folder where a convention puts them there: a script under `src/captures/` named `tg_…`, its own top block in `src/captures/RUNBOOK.md` (Section 6, step 5; it changes no other block), and such a handoff. The trust-gate builder's loader, `04-trust-gate-builder-loader.md`, is the trust gate's own file though it stands beside the kernel's, and a trust-gate session writes it.
+
 Lupin is read, never written, from any UHW planning session. The Phase 1 builder and the implementer are not planning sessions: they work in their own clone under their own loader (`03-builder-loader.md`, which planning owns and changes only by ruling), not under this protocol, and write lupin on the test VM from the relocation on (Rick, 2026-11-17, row 85).
 
 ## 2. Opening
+
+**The planning root is settled first, before any status page is read** (Rick, 2026-12-13, late evening). There are two, and each has one word:
+
+| Rick says or picks | Planning root | Status page |
+|---|---|---|
+| **Kernel** ("Colonel" in dictation, Section 11) | `src/rnd/v0.0.1/` | `src/rnd/v0.0.1/00-status.md` |
+| **Trust gate** | `src/rnd/v0.0.1/trust-gate/` | `src/rnd/v0.0.1/trust-gate/00-status.md` |
+
+- A first message that opens with the word settles it and nothing is asked: `Kernel`, `Kernel: row 344`, `Trust gate`, `Trust gate: the reader contract`.
+- So does a first message that is a kernel item's bare title (a row number of the kernel's "Outstanding actions", or a D, T or C key: the kernel's), a trust-gate key (`TG-…`) or "trust-gate row N" (the trust gate's), or a handoff whose first line states its root (Section 8).
+- **Any other first message is answered with one question and nothing else,** `ask_question` with the two choices, Kernel and Trust gate, before any file but this one is read. The session does not guess from the message's subject.
+- The session then reads that root's status page and runs the steps below for that root alone (Section 1). It says which root it opened in the first line of its opening report.
+- Steps 8 and 9 below, and the countdown and the phase chart of Section 7, are the kernel's; a trust-gate session runs those its own status page names.
 
 **The title alone opens a session.** A first message that is only an item's title ("T38, engine-neutral naming") means: run this protocol for that item, every step, in order. Rick need not restate any of it. (Ruled 2026-11-15, after the T36 session ran ahead of instructions that arrived late.)
 
@@ -30,7 +45,7 @@ Lupin is read, never written, from any UHW planning session. The Phase 1 builder
 7. Read the "Outstanding actions" table in `00-status.md` for rows the item touches or closes.
 8. Once `src/uhw_kernel/BUILD.md` exists, read its entries newer than the status page's last session: the builder never edits the status page, so what it finished and what it asks of planning is carried into the "Outstanding actions" table by this session, at its close (Rick, 2026-11-17, row 87). The builder's other owed work is in the task store, not in the log (Rick, 2026-11-21, row 93). **Each reading those entries list under "Readings for the stage batch" is screened and copied into the current stage's batch file at this step** (Section 5a); one that touches the protected list, or changes what its ruling means, becomes a row instead, and the builder's persona is told at once over the bridge (Rick, 2026-12-12).
 9. Run `src/captures/t19_builder_clone_setup.sh --check /mnt/lupin-data/unified-headless-wrapper-builder` (zero tokens, fifteen lines; the last, added 2026-12-13, fails a commit outside the clone's write path). A line that fails is a clone that has drifted; it is reported to Rick before any other work (Rick, 2026-11-19, row 94).
-10. **Under Antigravity, see that the inbox listener is running, then read the inbox** (zero tokens; Section 13). `pgrep -af '^\S*python\S* (-u )?-m lupin_cli\.agy_inbox\.listener'` prints exactly one line. None: start it with Section 13's command and say so in the opening report, since whatever the builder's persona sent while it was down is lost. Two or more: report it before stopping either, since each writes every message. Then run Section 13's reader, and carry what it prints into the session as step 8 carries `BUILD.md` (Rick, 2026-12-04).
+10. **Under Antigravity, see that the inbox listener is running, then read the inbox** (zero tokens; Section 13). `pgrep -af '^\S*python\S* (-u )?-m lupin_cli\.agy_inbox\.listener'` prints exactly one line. None: start it with Section 13's command and say so in the opening report, since whatever the builder's persona sent while it was down is lost. Two or more: report it before stopping either, since each writes every message. Then run Section 13's reader, and carry what it prints into the session as step 8 carries `BUILD.md` (Rick, 2026-12-04). **Only a kernel session runs the reader so; a trust-gate session reads with `--peek`,** which marks nothing as read, until the sharing of the one inbox is ruled (kernel row 354; Rick, 2026-12-13).
 
 ## 3. Grounding
 
@@ -122,7 +137,7 @@ Edits are Python read-modify-write scripts that assert each anchor occurs exactl
 
 ## 8. Handoff
 
-When a session must stop before recording, write a handoff for Rick to paste as the first message of the next chat, opening `Resuming Tnn:`. It contains: the state in one line; the files touched, with branch, HEAD and whether they are tracked; the facts established; the rulings so far, one line each; what remains, in order. A new session must be able to record from it without researching again. (T22 was recorded this way across three sessions.)
+When a session must stop before recording, write a handoff for Rick to paste as the first message of the next chat, opening `Resuming Tnn:`. **Its first line states its planning root in the root's word,** `Kernel: resuming row 181 …` or `Trust gate: resuming …`, so that the session it opens asks nothing (Rick, 2026-12-13). It contains: the state in one line; the files touched, with branch, HEAD and whether they are tracked; the facts established; the rulings so far, one line each; what remains, in order. A new session must be able to record from it without researching again. (T22 was recorded this way across three sessions.)
 
 ## 9. Token economy
 
@@ -194,7 +209,7 @@ export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
 
 `✓ Notification sent: queued` says the server took the message, not that her seat did: the proof of delivery is a line `Buffered message` or `Injected message via tmux` in `~/.claude/lupin-sessions/cc-listener-<seat hash>.log`, or her acknowledgement, which every note asks for. `✓ Notification sent: queued` is the command's success. An exit of 1 names the personas that are live (she is not running), or every seat holding her name (choose one with `--job-id`). The message is typed into her pane once it is idle and held while she is busy. It stands alone: it says who is asking, what is asked, and that she answers with `notify( job_id="agy-00000001", priority="medium", suppress_ding=True )`; at `high` Lupin reads her answer aloud to Rick.
 
-**Read.** After asking, set a two-minute timer and read; go on with other work meanwhile. The reader prints each new message once, as a line of JSON, and nothing when there is nothing new:
+**Read.** After asking, set a two-minute timer and read; go on with other work meanwhile. The reader prints each new message once, as a line of JSON, and nothing when there is nothing new. **There is one inbox and one reading position, so a second session that runs the reader takes the first one's messages** (four were hidden so on 2026-12-13, kernel row 354): a trust-gate session reads with `--peek` only:
 
 ```bash
 ~/.venv-lupin-mcp/bin/python -m lupin_cli.agy_inbox.reader          # --peek reads without marking as read
