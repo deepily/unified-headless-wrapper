@@ -379,6 +379,66 @@ class StrayClockReads( unittest.TestCase ):
             with self.subTest( source=source ):
                 self.assertEqual( [ number for number, _ in find_stray_clock_reads( source ) ], [ 1 ] )
 
+    def test_a_z_after_an_f_string_field_that_formats_no_time_is_not_found( self ):
+        """
+        Verify that a `Z` after a number's f-string field is no stray write.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - the sample is not reported
+
+        Raises:
+            - AssertionError when the sample is reported
+        """
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( 'text = f"{number:03d}Z"' ) ], [] )
+
+    def test_a_later_use_of_an_aliased_utc_name_is_found( self ):
+        """
+        Verify that a name bound to `datetime.UTC` is followed past its import.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - the import and the later use are both reported
+
+        Raises:
+            - AssertionError when either line goes unreported
+        """
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( "from datetime import UTC as zulu\nstamp = get_now( zulu )" ) ], [ 1, 2 ] )
+
+    def test_an_assignment_to_the_name_utc_is_not_found( self ):
+        """
+        Verify that binding the name `UTC` is no stray read.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - the sample is not reported
+
+        Raises:
+            - AssertionError when the sample is reported
+        """
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( 'UTC = "label"' ) ], [] )
+
+    def test_a_docstring_that_writes_a_zoned_format_is_not_found( self ):
+        """
+        Verify that a docstring whose text is a time format ending in `Z` is no stray write.
+
+        Requires:
+            - nothing
+
+        Ensures:
+            - the sample is not reported
+
+        Raises:
+            - AssertionError when the sample is reported
+        """
+        self.assertEqual( [ number for number, _ in find_stray_clock_reads( '"""Written as %H:%M:%SZ"""' ) ], [] )
+
     def test_seconds_since_the_epoch_a_zone_given_and_a_comment_are_not( self ):
         """
         Verify that safe time calls and comments are ignored by find_stray_clock_reads.
