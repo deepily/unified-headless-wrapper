@@ -13,7 +13,7 @@ pins:
 ---
 # Which texts of a command line are judged
 
-`uhw_kernel.command_parts` divides a command line for every command rule of [[uhw-kernel-gate-rules]]. Text run as a command is judged; text that is only quoted is not.
+`uhw_kernel.command_parts` divides a command line for every command rule of [[uhw-kernel-gate-rules]]. Text run as a command is judged; text that is only quoted is not judged as a command of its own.
 
 - `find_closing` finds the closer of a span.
 - `split_outside_quotes` returns a line's parts and its substitutions.

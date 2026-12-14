@@ -23,5 +23,5 @@ pins:
 - `find_key_file_read` returns the pattern a `read` or `shell` shape matches, or None.
 - `is_environment_print` reads a `shell` shape for a print of the environment or a key's variable.
 - `list_server_spellings` returns the `host:port` spellings of the Lupin address.
-- `find_word_of_text` gives the same answer for one judged part or url.
 - `find_direct_call` returns the word a direct-call record carries: `lupin`, `kernel`, `unknown` or None.
+- `find_word_of_text` gives the same answer as `find_direct_call` for one judged part or url.

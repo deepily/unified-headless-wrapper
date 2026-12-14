@@ -17,7 +17,7 @@ pins:
 ---
 # The gate's match functions
 
-Each function here is the `match` of one rule in [[uhw-kernel-gate-rules]], and returns a reason or None. The command rules read the judged parts of [[uhw-kernel-command-parts]], so quoted text is not judged.
+Each `match_` function here is the `match` of one rule in [[uhw-kernel-gate-rules]], and returns a reason or None. The command rules read the judged parts of [[uhw-kernel-command-parts]], so text that is only quoted is not judged as a command of its own.
 
 - `list_command_parts` returns every judged part of a call's command lines.
 - `match_unknown_tool` serves `unknown_builtin_tool`.

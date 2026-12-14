@@ -10,14 +10,14 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.start_for_queue@6156ac053b
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt@fc065e75de
 ---
-# A session's engine process: launch, interrupt, exit and stop
+# A session's engine process: launch and adoption
 
-These methods of `uhw_kernel.session.Session` start the engine, cut a turn, recover from an exit and stop the process. The types are on [[uhw-kernel-session]].
+These methods of `uhw_kernel.session.Session` start the engine or reattach to it. The types are on [[uhw-kernel-session]]; exit, interrupt and stop are on [[uhw-kernel-session-stop]].
 
 - `Session.start` starts the turn watch and launches the engine.
 - `Session.launch` spawns the engine and returns the launch outcome. A broken shim refuses the launch before any process starts.
 - `Session.await_launch_outcome` returns started, refused or silent.
-- `Session.decide_failed_launch` records a failed launch, ends the process and holds further launches. It does not count as a crash.
+- `Session.decide_failed_launch` records a failed launch, ends the process and does not count it as a crash. An existing session holds further launches; a new one is closed.
 - `Session.allow_launch` lifts one cause of a held launch and starts the engine when none is left and a message waits.
 - `Session.start_for_queue` launches for queued messages and writes them as one turn.
 - `Session.adopt` reattaches to an engine that outlived a kernel restart.

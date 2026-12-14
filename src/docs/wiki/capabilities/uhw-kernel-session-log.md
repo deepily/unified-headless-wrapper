@@ -18,6 +18,6 @@ pins:
 - `is_durable_kind` says whether a kind is synced before it resolves.
 - `redact_strings` redacts every string in a nested value.
 - `find_largest_string` finds the longest string by bytes in a nested value.
-- `cap_data` truncates the longest string so a record fits the byte limit.
+- `cap_data` truncates the longest string of a record over the byte limit; several large strings can still exceed it.
 - `list_segment_paths` lists a directory's segments, oldest first.
 - `read_last_sequence` reads the last sequence number from the newest complete line.

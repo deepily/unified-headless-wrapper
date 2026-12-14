@@ -12,9 +12,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.compute_occupancy@45cfd0eba0
   - unified-headless-wrapper-builder:uhw_kernel.session.select_pressure_lines@303383ff6f
 ---
-# A session's settings, collaborators and state
+# A session's identity, settings and collaborators
 
-`uhw_kernel.session` manages one persona's engine process, frame pump, message queue and state table. It imports nothing from Lupin and reads no settings file. Launch and exit are on [[uhw-kernel-session-process]]; messages and replies are on [[uhw-kernel-session-turns]].
+`uhw_kernel.session` manages one persona's engine process, frame pump, message queue and state table. It imports nothing from Lupin and reads no settings file. State and records are on [[uhw-kernel-session-state]]; launch and adoption on [[uhw-kernel-session-process]]; exit, interrupt and stop on [[uhw-kernel-session-stop]]; messages and replies are on [[uhw-kernel-session-turns]].
 
 - `SessionIdentity` says which persona the session serves.
 - `SessionIdentity.name` returns the display name for a line written now.

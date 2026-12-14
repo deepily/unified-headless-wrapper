@@ -86,3 +86,8 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-command-parts]]: dividing a command line into the texts the gate judges. `uhw_kernel.command_parts`
 - [[uhw-kernel-shim]]: the PreToolUse hook: one gate request, the unreachable policy and the verdict. `uhw_kernel.shim`
 - [[uhw-kernel-shim-kernel-side]]: the shim's kept unreachable lines, self-test and launch-time functions. `uhw_kernel.shim`
+- [[uhw-kernel-socket-frames]]: the filter over frames arriving on a persona's socket. `uhw_kernel.socket_frames`
+- [[uhw-kernel-socket-sign-in]]: the sign-in rules and the shared refusal gate. `uhw_kernel.socket_sign_in`
+- [[uhw-kernel-turn-end]]: owed work, holds and the decision at turn end. `uhw_kernel.turn_end`
+- [[uhw-kernel-watch]]: the read-only view of a persona's log. `uhw_kernel.watch`
+- [[uhw-kernel-worktree]]: creating and recording a persona's git worktree. `uhw_kernel.worktree`
