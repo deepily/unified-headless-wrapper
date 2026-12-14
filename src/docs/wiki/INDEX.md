@@ -73,3 +73,21 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-gate-rules-matchers]]: the match function of each gate rule. `uhw_kernel.gate_rules`
 - [[uhw-kernel-gate-rules-commands]]: the readers of commands behind the gate's match functions. `uhw_kernel.gate_rules`
 - [[uhw-kernel-credential-rules]]: key-file, environment-print and direct-call readers of the gate. `uhw_kernel.credential_rules`
+- [[uhw-kernel-session]]: the identity, settings and collaborators a session is given. `uhw_kernel.session`
+- [[uhw-kernel-session-state]]: a session's state, records, registry row and advice. `uhw_kernel.session`
+- [[uhw-kernel-session-process]]: launching and resuming a session's engine. `uhw_kernel.session`
+- [[uhw-kernel-session-stop]]: interrupting, recovering and stopping a session's engine. `uhw_kernel.session`
+- [[uhw-kernel-session-turns]]: a session's message delivery, frame handling, replies and watches. `uhw_kernel.session`
+- [[uhw-kernel-session-log]]: how a log record is redacted, capped and read back. `uhw_kernel.session_log`
+- [[uhw-kernel-session-log-writer]]: the single writer of JSONL segments: queue, sequence, rolling and durability. `uhw_kernel.session_log`
+- [[uhw-kernel-socket-admission]]: account addresses, live answers and reconnect bounds of a persona's socket. `uhw_kernel.socket_admission`
+- [[uhw-kernel-socket-catch-up]]: socket-life records and the catch-up requests for answers and direct messages. `uhw_kernel.socket_catch_up`
+- [[uhw-kernel-settings-digest]]: digests of the active kernel settings and the names that changed. `uhw_kernel.settings_digest`
+- [[uhw-kernel-command-parts]]: dividing a command line into the texts the gate judges. `uhw_kernel.command_parts`
+- [[uhw-kernel-shim]]: the PreToolUse hook: one gate request, the unreachable policy and the verdict. `uhw_kernel.shim`
+- [[uhw-kernel-shim-kernel-side]]: the shim's kept unreachable lines, self-test and launch-time functions. `uhw_kernel.shim`
+- [[uhw-kernel-socket-frames]]: the filter over frames arriving on a persona's socket. `uhw_kernel.socket_frames`
+- [[uhw-kernel-socket-sign-in]]: the sign-in rules and the shared refusal gate. `uhw_kernel.socket_sign_in`
+- [[uhw-kernel-turn-end]]: owed work, holds and the decision at turn end. `uhw_kernel.turn_end`
+- [[uhw-kernel-watch]]: the read-only view of a persona's log. `uhw_kernel.watch`
+- [[uhw-kernel-worktree]]: creating and recording a persona's git worktree. `uhw_kernel.worktree`
