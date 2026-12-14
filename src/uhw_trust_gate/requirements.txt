@@ -1,0 +1,3 @@
+# The trust gate's third-party libraries, installed into the clone's .venv on the test VM, 2026-12-14 (Python 3.10.12).
+tree-sitter==0.26.1
+tree-sitter-bash==0.25.1
