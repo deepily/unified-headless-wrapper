@@ -1,7 +1,7 @@
 {
   "contract": "trust-gate.contract-1",
-  "revision": 1,
-  "ruled": "2026-12-13",
+  "revision": 2,
+  "ruled": "2026-12-13; revision 2, 2026-12-14 (the rules' seam): `Act.folder`, `RuleMatch` and `match_acts` added",
   "change_rule": "A field, a function or a value added is a new revision of contract 1, by ruling. A field or a signature changed or removed is contract 2.",
   "records": {
     "Act": {
@@ -12,7 +12,17 @@
         { "name": "programs",  "type": "tuple", "meaning": "the programs it may run, by last path part; the act reader gives exactly one, or none when opaque" },
         { "name": "targets",   "type": "tuple", "meaning": "the paths it names, absolute, against the folder it runs in; the string reader gives none" },
         { "name": "redirects", "type": "tuple", "meaning": "the files it reads or writes by redirection; the string reader gives none" },
-        { "name": "opaque",    "type": "str",   "meaning": "why the reader cannot see what runs, in words; empty when it can" }
+        { "name": "opaque",    "type": "str",   "meaning": "why the reader cannot see what runs, in words; empty when it can" },
+        { "name": "folder",    "type": "str",   "meaning": "the folder it runs in, absolute, after any cd the reader followed; None when the reader cannot name it; the string reader gives the folder it was given" }
+      ]
+    },
+    "RuleMatch": {
+      "defined_by": "each side, in its own package; neither imports the other for it",
+      "fields": [
+        { "name": "rule", "type": "str",   "meaning": "the name of a rule of the trust gate that matched" },
+        { "name": "mode", "type": "str",   "meaning": "enforce, ask or observe, as the rule's own ruling set it; the kernel does not override it" },
+        { "name": "text", "type": "str",   "meaning": "the reason, as the rule words it; the kernel puts the rule's name before an enforce text and an observe note" },
+        { "name": "key",  "type": "tuple", "meaning": "the approval key of an ask rule, a tuple whose first item is the rule's name; None for the other modes" }
       ]
     },
     "PersonaBounds": {
@@ -45,6 +55,12 @@
       "written_by": { "call_site": "the kernel builder", "string_reader": "the kernel builder, from command_parts.py", "act_reader": "the trust-gate builder" },
       "notes": "folder is the folder the command runs in: the call's own, or else the persona's workspace. The reader reads no environment and no file."
     },
+    "match_acts": {
+      "inputs": [ "acts", "bounds" ],
+      "returns": "a list of RuleMatch: every rule of the trust gate that matched, once each, in the order its rules are written; empty for no match",
+      "written_by": { "implementation": "the trust-gate builder", "call_site": "the kernel builder" },
+      "notes": "acts is what read_acts returned for one command line; bounds is a PersonaBounds. Called under observe and acts only. It decides nothing, opens no ticket and writes no log: the kernel reads the matches after its own rules inside each mode and decides."
+    },
     "build_general_key": {
       "inputs": [ "act" ],
       "returns": "a tuple, the default approval key of an act for a rule that defines no key of its own",
@@ -69,7 +85,7 @@
         "observe": { "decides": "strings", "witness": "acts" },
         "acts":    { "decides": "acts",    "witness": "strings" }
       },
-      "notes": "A witness reads every line, decides nothing, and a difference in verdict is logged. With `strings` the kernel never imports the trust gate; with `observe` or `acts` a kernel that cannot load it fails its start check and names the setting."
+      "notes": "A witness reads every line, decides nothing, and a difference in verdict is logged. The witness is the whole gate as the other setting would run it; a difference is one in the rule that decided or in its mode. With `strings` the kernel never imports the trust gate; with `observe` or `acts` a kernel that cannot load it fails its start check and names the setting."
     },
     "kernel gate box enabled": {
       "values": [ "false", "true" ],
@@ -77,5 +93,5 @@
       "notes": "With `true`, a launch whose box cannot be built is refused with the reason. No value means box if possible."
     }
   },
-  "failure": "A deciding reader that raises, returns late or returns anything but a list of Act gives one Act for the whole line, opaque with the reason; never the other reader. A witness that fails is logged as a disagreement and decides nothing."
+  "failure": "A deciding reader that raises, returns late or returns anything but a list of Act gives one Act for the whole line, opaque with the reason; never the other reader. A witness that fails is logged as a disagreement and decides nothing. A match_acts that raises, returns late or returns anything but a list of RuleMatch with known modes refuses the command under the kernel's own enforce rule gate_rules_failed; never the kernel's rules it stands in for."
 }

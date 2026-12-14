@@ -1,5 +1,20 @@
 # Capture runbook
 
+## Trust gate: the rules' seam is ruled; the contract is at revision 2 (trust-gate rows 29, 30 and 33, 2026-12-14, evening). One note, sent by planning; nothing owed to run by Rick
+
+The note, sent to Mr. Radio over the bridge after the round trip, with the commit named in place of `<commit>` (ruling protocol, Section 13). This block is the record.
+
+```text
+The trust-gate planner to Mr. Radio, 2026-12-14 evening, recorded at <commit>. Three things; build nothing on any of them yet. ONE, THE RULES' SEAM IS RULED (ten decisions as recommended): src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md. The kernel reaches your rules through one function, match_acts( acts, bounds ), which returns a list of RuleMatch (rule, mode, text, key); you decide nothing, the kernel does. The five rules and that function are your SECOND stage; its plan is not written yet. TWO, THE CONTRACT FILE IS AT REVISION 2 and one part of it reaches your FIRST stage: Act has a seventh field, folder, the folder the act runs in after any cd the reader followed, None where it cannot name it; the reader of Section C fills it. The plan of stage 1 carries a note saying so under its status line; please have the review read the plan with that note. THREE, YOUR CONTRACT TEST WILL FAIL when you merge this commit, because contract.py pins revision 1 and the file is at 2: that is the check working. Do not repair it until Rick says so; tell planning what you would change (Act.folder, RuleMatch, the function names) and whether anything in the revision reads wrong to you. THE GAP stands whole: until the box is on, the gate refuses only what it can prove. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+The census behind the narrative's counts, zero tokens, a few seconds (part 1 imports the kernel's rules, hence the kernel builder's interpreter):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python -B src/captures/tg_rules_seam_census.py
+```
+
 ## Trust gate: the act parser is ruled; the plan of stage 1 goes to the cascaded review (trust-gate row 23, 2026-12-14). One note, sent by planning; nothing owed to run by Rick
 
 The note, sent to Mr. Radio over the bridge after the round trip, with the commit named in place of `<commit>` (ruling protocol, Section 13). This block is the record.
