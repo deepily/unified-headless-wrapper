@@ -3,6 +3,7 @@ Tests for the host-state guard, the reversed order and the not-run readings.
 
 The guard reads the checkout, the open registry rows, the persona scopes and the stray files, and names each that changed. A server restart between two readings reports a test not run. An absent decision setting reports its row by name. These tests run on the unit tier: no scope command, no server, no GPU.
 """
+import configparser
 import os
 import subprocess
 import sys
@@ -280,21 +281,59 @@ def test_a_restart_during_the_block_reports_the_test_not_run_even_when_the_block
     with support.require_server_unrestarted( readings( first, first ) ): pass
 
 
-def test_the_test_servers_settings_are_the_baseline_with_the_testing_block_over_it( tmp_path ):
+def write_settings( checkout, text ):
+    """Ensures: writes `text` as the settings file of the checkout."""
+    folder = checkout / "src" / "conf"
+    folder.mkdir( parents=True )
+    ( folder / "lupin-app.ini" ).write_text( text )
+
+
+def test_the_test_servers_settings_follow_the_inherits_chain( tmp_path ):
     """
-    Verify `read_test_server_settings` reads the two blocks and lets the testing one win.
+    Verify `read_test_server_settings` reads the testing block over every block it inherits.
 
     Ensures:
-        - a setting only in the baseline is read, one in both takes the testing value
+        - a setting only in the farthest block is read
+        - one the middle block sets wins over the farthest block's value
+        - one the testing block sets wins over both
+        - a `[default]` setting wins over all, and an `@_` name outside `[default]` is not read
 
     Raises:
         - AssertionError when a value is from the wrong block
     """
     from uhw_kernel.tests.lupin_clone import read_test_server_settings
-    folder = tmp_path / "src" / "conf"
-    folder.mkdir( parents=True )
-    ( folder / "lupin-app.ini" ).write_text( "[Lupin: Baseline]\napp timezone = America/New_York\nkernel host class = production\n\n[Lupin: Testing]\nkernel host class = test\n" )
-    assert read_test_server_settings( tmp_path ) == { "app timezone": "America/New_York", "kernel host class": "test" }
+    write_settings( tmp_path,
+        "[default]\nfoo = bar\n\n"
+        "[Lupin: Development]\ninherits = Lupin: Baseline\nkernel gate unreachable decision = allow\nkernel host class = development\n\n"
+        "[Lupin: Testing]\ninherits = Lupin: Development\nkernel host class = test\n@_private = no\n\n"
+        "[Lupin: Baseline]\napp timezone = America/New_York\nkernel gate unreachable decision = deny\nkernel host class = production\nfoo = baz\n" )
+    assert read_test_server_settings( tmp_path ) == {
+        "inherits"                         : "Lupin: Development",
+        "app timezone"                     : "America/New_York",
+        "kernel gate unreachable decision" : "allow",
+        "kernel host class"                : "test",
+        "foo"                              : "bar",
+    }
+
+
+@pytest.mark.parametrize( "text, error, message", [
+    ( "[Lupin: Baseline]\n", configparser.NoSectionError, "Lupin: Testing" ),
+    ( "[Lupin: Testing]\ninherits = Lupin: Gone\n", configparser.NoSectionError, "Lupin: Gone" ),
+    ( "[Lupin: Testing]\ninherits = Other\n\n[Other]\ninherits = Lupin: Testing\n", ValueError, "returns to" ),
+] )
+def test_the_test_servers_settings_refuse_a_broken_inherits_chain( tmp_path, text, error, message ):
+    """
+    Verify `read_test_server_settings` fails loudly on a missing block or a loop.
+
+    Ensures:
+        - an absent testing or parent block, and a chain that returns to itself, raise
+
+    Raises:
+        - AssertionError when nothing is raised
+    """
+    from uhw_kernel.tests.lupin_clone import read_test_server_settings
+    write_settings( tmp_path, text )
+    with pytest.raises( error, match=message ): read_test_server_settings( tmp_path )
 
 
 def test_the_host_guard_fails_a_row_left_dismissing_in_the_account_registry_and_ignores_one_open_before( tmp_path ):
