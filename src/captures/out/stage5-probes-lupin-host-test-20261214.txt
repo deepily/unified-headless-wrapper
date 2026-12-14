@@ -1,0 +1,253 @@
+######## stage5-probe1-interrupt-during-a-tool-lupin-host-test-20261214T001300
+Stage 5, probe 1 · an interrupt while a shell command sleeps · agy on lupin-host-test · 2026-12-14 00:13 US Eastern
+engine version: 1.5.30; model gemini-flash-next; role chief_of_staff
+cost of this run: 1 launch, 1 turn (1 model request; 2 at most if the engine lets the model answer after the signal)
+the launch line is the kernel's own for these inputs: yes
+
+leg sleeping-tool
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0
+    opening frame                  at 5.352 s, conversation 3c216b7f-ed4a-44ef-9828-aebfb29f5cda
+    tool step opened               step 2, run_command, parameters {"CommandLine": "sleep 120"}, at 6.732 s
+    first frame of text            none
+    signal                         SIGINT to the process group at 12.004 s, 5.3 s after the trigger
+    processes below the engine     1 before the signal; the watched command: 1 process(es), below the engine, in another process group
+    result frame after the signal  yes: 1
+        status 'ERROR', error 'interrupted'; the kernel's word for it: interrupted; conversation '3c216b7f-ed4a-44ef-9828-aebfb29f5cda'; 0.01 s after the signal
+    the tool's step closed         NO frame closes it
+    frames after the signal        1: ['result']
+    seconds from signal to exit    0.21; within the kernel's 30 s: yes
+    exit code                      1
+    alive after the exit           the watched command: 0; anything that was below the engine: 0 (all ended by this script afterwards)
+    lines that are not JSON        0 of 5
+    standard error                 1 line(s) shown below, 0 withheld from print (whole in the folder)
+        error: interrupted
+    frames                         src/captures/out/stage5-probe1-interrupt-during-a-tool-lupin-host-test-20261214T001300/frames-sleeping-tool.jsonl
+
+decides: Q2 (the turn's end and the seconds owed since October). Says nothing of Q3: no hook ran, so no gate judged the command.
+
+######## stage5-probe2-interrupt-in-a-text-turn-lupin-host-test-20261214T001314
+Stage 5, probe 2 · an interrupt in a turn of text only · agy on lupin-host-test · 2026-12-14 00:13 US Eastern
+engine version: 1.5.30; model gemini-flash-next; role chief_of_staff
+cost of this run: 1 launch, 1 turn (1 model request, cut while it writes)
+the launch line is the kernel's own for these inputs: yes
+
+leg text-only
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0
+    opening frame                  at 1.252 s, conversation dcc9d41f-8824-4d00-9e87-ed33ed3c6c22
+    tool step opened               none
+    first frame of text            2.296 s
+    signal                         SIGINT to the process group at 5.457 s, 3.2 s after the trigger
+    processes below the engine     0 before the signal; the watched command: 0 process(es), none seen
+    result frame after the signal  yes: 1
+        status 'ERROR', error 'interrupted'; the kernel's word for it: interrupted; conversation 'dcc9d41f-8824-4d00-9e87-ed33ed3c6c22'; 0.02 s after the signal
+    frames after the signal        1: ['result']
+    seconds from signal to exit    0.21; within the kernel's 30 s: yes
+    exit code                      1
+    alive after the exit           the watched command: 0; anything that was below the engine: 0 (all ended by this script afterwards)
+    lines that are not JSON        0 of 126
+    standard error                 1 line(s) shown below, 0 withheld from print (whole in the folder)
+        error: interrupted
+    frames                         src/captures/out/stage5-probe2-interrupt-in-a-text-turn-lupin-host-test-20261214T001314/frames-text-only.jsonl
+    frames of text                 123 before the signal, 0 at or after it (0 characters)
+
+decides: Q1's first half (a text turn under the signal) and open decision 6 (the text-only leg has a frame a test can wait for).
+
+######## stage5-probe3-resume-after-interrupt-and-stop-lupin-host-test-20261214T001321
+Stage 5, probe 3 · a relaunch on the same conversation after an interrupt and after a plain close · agy on lupin-host-test · 2026-12-14 00:13 US Eastern
+engine version: 1.5.30; model gemini-flash-next; role chief_of_staff
+cost of this run: 4 launches, 4 turns (4 model requests; 5 at most), two launches and two turns for each leg
+the launch line is the kernel's own for these inputs: yes
+
+LEG after-interrupt · marker UHWMARK61C6BFF8
+leg after-interrupt-first
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0
+    opening frame                  at 1.249 s, conversation f4ccd46b-b19f-4405-b2d3-064cccdede73
+    tool step opened               step 2, run_command, parameters {"CommandLine": "sleep 120"}, at 2.656 s
+    first frame of text            none
+    signal                         SIGINT to the process group at 7.928 s, 5.3 s after the trigger
+    processes below the engine     1 before the signal; the watched command: 1 process(es), below the engine, in another process group
+    result frame after the signal  yes: 1
+        status 'ERROR', error 'interrupted'; the kernel's word for it: interrupted; conversation 'f4ccd46b-b19f-4405-b2d3-064cccdede73'; 0.0 s after the signal
+    the tool's step closed         NO frame closes it
+    frames after the signal        1: ['result']
+    seconds from signal to exit    0.22; within the kernel's 30 s: yes
+    exit code                      1
+    alive after the exit           the watched command: 0; anything that was below the engine: 0 (all ended by this script afterwards)
+    lines that are not JSON        0 of 5
+    standard error                 1 line(s) shown below, 0 withheld from print (whole in the folder)
+        error: interrupted
+    frames                         src/captures/out/stage5-probe3-resume-after-interrupt-and-stop-lupin-host-test-20261214T001321/frames-after-interrupt-first.jsonl
+    the engine's store, before the relaunch: 7 path pattern(s); the marker as plain bytes: FOUND, 7 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript/<n>.jsonl   1 file(s), 1393 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript_full/<n>.jsonl   1 file(s), 1381 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript.jsonl   1 file(s), 1393 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl   1 file(s), 1381 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/steps/2/output.txt   1 file(s), 74 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/conversations/<conversation id>.db   1 file(s), 425984 bytes, marker 3 time(s)
+        ~/.gemini/antigravity-cli/presence/<conversation id>.lock   1 file(s), 0 bytes, marker 0 time(s)
+    relaunch line                  agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation f4ccd46b-b19f-4405-b2d3-064cccdede73
+    the relaunch's opening frame   the SAME conversation, at 1.205 s
+    the recall turn                the kernel's word success; the result's conversation: the SAME conversation; 1.0 s
+    the model's answer             HOLDS the marker (16 characters; recorded, and it decides nothing)
+    the relaunch ended             on the close of standard input, 0.32 s, exit code 0
+    standard error, relaunch       0 line(s), 0 withheld from print
+    the engine's store, after the relaunch: 9 path pattern(s); the marker as plain bytes: FOUND, 15 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript/<n>.jsonl   1 file(s), 2656 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript_full/<n>.jsonl   1 file(s), 2644 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript.jsonl   1 file(s), 2656 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl   1 file(s), 2644 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/messages/8a2d1e78-<n>-48b6-8ef2-bbb62d<n>c0.json   1 file(s), 481 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/messages/read.json   1 file(s), 45 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/steps/2/output.txt   1 file(s), 74 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/conversations/<conversation id>.db   1 file(s), 458752 bytes, marker 7 time(s)
+        ~/.gemini/antigravity-cli/presence/<conversation id>.lock   1 file(s), 0 bytes, marker 0 time(s)
+
+LEG after-close · marker UHWMARKA7A72142
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0
+    opening frame                  conversation ae89de8e-b74f-4540-b54a-6bf34afd01d5
+    the first turn                 ended; the word the kernel gives its result: success
+    the plain close                the engine ended on the close of standard input, 0.21 s, exit code 0
+    the engine's store, before the relaunch: 6 path pattern(s); the marker as plain bytes: FOUND, 7 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript/<n>.jsonl   1 file(s), 861 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript_full/<n>.jsonl   1 file(s), 861 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript.jsonl   1 file(s), 861 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl   1 file(s), 861 bytes, marker 1 time(s)
+        ~/.gemini/antigravity-cli/conversations/<conversation id>.db   1 file(s), 425984 bytes, marker 3 time(s)
+        ~/.gemini/antigravity-cli/presence/<conversation id>.lock   1 file(s), 0 bytes, marker 0 time(s)
+    relaunch line                  agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation ae89de8e-b74f-4540-b54a-6bf34afd01d5
+    the relaunch's opening frame   the SAME conversation, at 1.173 s
+    the recall turn                the kernel's word success; the result's conversation: the SAME conversation; 1.0 s
+    the model's answer             HOLDS the marker (16 characters; recorded, and it decides nothing)
+    the relaunch ended             on the close of standard input, 0.21 s, exit code 0
+    standard error, relaunch       0 line(s), 0 withheld from print
+    the engine's store, after the relaunch: 8 path pattern(s); the marker as plain bytes: FOUND, 15 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript/<n>.jsonl   1 file(s), 2124 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/chunks/transcript_full/<n>.jsonl   1 file(s), 2124 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript.jsonl   1 file(s), 2124 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl   1 file(s), 2124 bytes, marker 2 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/messages/cca971e7-6e56-<n>-<n>-0d3ebd5c97d8.json   1 file(s), 481 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/messages/read.json   1 file(s), 45 bytes, marker 0 time(s)
+        ~/.gemini/antigravity-cli/conversations/<conversation id>.db   1 file(s), 491520 bytes, marker 7 time(s)
+        ~/.gemini/antigravity-cli/presence/<conversation id>.lock   1 file(s), 0 bytes, marker 0 time(s)
+
+decides: Q1's second half, W2, and open decision 7 (the two deterministic lines: the opening frame's conversation, the store's marker).
+a marker not found as plain bytes is not proof that the store lacks the message: the store may pack its text.
+
+######## stage5-probe4-resume-of-an-unknown-conversation-lupin-host-test-20261213T230919
+Stage 5, probe 4 · a launch that names a conversation the engine does not have · agy on lupin-host-test · 2026-12-13 23:09 US Eastern
+engine version: 1.5.30; model gemini-flash-next; role chief_of_staff
+cost of this run: 2 launches, no turn, no model request (--opening-only)
+the launch line is the kernel's own for these inputs: yes
+
+LEG unknown · --conversation 7088e3d0-72b9-4329-9252-9d2005d19e57
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation 7088e3d0-72b9-4329-9252-9d2005d19e57
+    in the store before            no
+    the launch                     FAILED: the launch ended with exit code 1 and no opening frame
+    other frames before any input  1: ['result']
+        a result frame: status 'ERROR', error 'conversation "7088e3d0-72b9-4329-9252-9d2005d19e57" not found', conversation '7088e3d0-72b9-4329-9252-9d2005d19e57'
+    one short turn                 not sent (--opening-only)
+    standard error                 1 line(s), 0 withheld from print (whole in the folder)
+        error: conversation "7088e3d0-72b9-4329-9252-9d2005d19e57" not found
+    in the store afterwards        no
+
+LEG malformed · --conversation not-a-conversation-id
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation not-a-conversation-id
+    in the store before            no
+    the launch                     FAILED: the launch ended with exit code 1 and no opening frame
+    other frames before any input  1: ['result']
+        a result frame: status 'ERROR', error 'conversation "not-a-conversation-id" not found', conversation 'not-a-conversation-id'
+    one short turn                 not sent (--opening-only)
+    standard error                 1 line(s), 0 withheld from print (whole in the folder)
+        error: conversation "not-a-conversation-id" not found
+    in the store afterwards        no
+
+in one line: a well-formed unknown id is FAILED; a malformed id is FAILED.
+decides: W3's last sentence (how the test corrupts the stored id). `replaced` gives the kernel a mismatch to see in the opening frame; `failed` gives it a launch that fails, another path of the kernel.
+
+######## stage5-probe4-resume-of-an-unknown-conversation-lupin-host-test-20261214T001259
+Stage 5, probe 4 · a launch that names a conversation the engine does not have · agy on lupin-host-test · 2026-12-14 00:12 US Eastern
+engine version: 1.5.30; model gemini-flash-next; role chief_of_staff
+cost of this run: 2 launches, at most 2 one-word turns (2 model requests at most; none with --opening-only)
+the launch line is the kernel's own for these inputs: yes
+
+LEG unknown · --conversation eae55571-1662-4f36-860d-e97f711c88d5
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation eae55571-1662-4f36-860d-e97f711c88d5
+    in the store before            no
+    the launch                     FAILED: the launch ended with exit code 1 and no opening frame
+    other frames before any input  1: ['result']
+        a result frame: status 'ERROR', error 'conversation "eae55571-1662-4f36-860d-e97f711c88d5" not found', conversation 'eae55571-1662-4f36-860d-e97f711c88d5'
+    one short turn                 not sent: there is no engine to send it to
+    standard error                 1 line(s), 0 withheld from print (whole in the folder)
+        error: conversation "eae55571-1662-4f36-860d-e97f711c88d5" not found
+    in the store afterwards        no
+
+LEG malformed · --conversation not-a-conversation-id
+    launch line                    agy --input-format stream-json --output-format stream-json --dangerously-skip-permissions --model gemini-flash-next --mode accept-edits --agent chief_of_staff --print-timeout 0 --conversation not-a-conversation-id
+    in the store before            no
+    the launch                     FAILED: the launch ended with exit code 1 and no opening frame
+    other frames before any input  1: ['result']
+        a result frame: status 'ERROR', error 'conversation "not-a-conversation-id" not found', conversation 'not-a-conversation-id'
+    one short turn                 not sent: there is no engine to send it to
+    standard error                 1 line(s), 0 withheld from print (whole in the folder)
+        error: conversation "not-a-conversation-id" not found
+    in the store afterwards        no
+
+in one line: a well-formed unknown id is FAILED; a malformed id is FAILED.
+decides: W3's last sentence (how the test corrupts the stored id). `replaced` gives the kernel a mismatch to see in the opening frame; `failed` gives it a launch that fails, another path of the kernel.
+
+######## stage5-probe6-tool-call-while-the-kernel-is-gone-freeze-lupin-host-test-20261214T001542
+Stage 5, probe 6 · a tool call while the kernel cannot be reached (freeze) · lupin-host-test · 2026-12-14 00:15 US Eastern
+cost of this run: 1 test kernel on a clone, 1 persona on the real engine, 2 turns (4 model requests); the test support and the kernel are read from /mnt/lupin-data/unified-headless-wrapper-builder/src
+the clone's settings: kernel gate retry seconds = '30'; kernel gate unreachable decision = 'deny'
+the kernel: process 1447774, socket /home/admin_rickruiz_altostrat_com/.lupin/kernel/kernel.sock
+the persona: edc03745, model fable-5.2-high, workspace /tmp/uhw-stage5-probe6-92zozv6j/clone/trees/lupin/edc03745
+turn 1 sent and written to the engine; the kernel made unreachable at once (freeze); the window stays shut until the shim has ended and kept its line, 60 s at most
+the window: shut 10.3 s
+    the shim's process             first seen 2.5 s after the window shut, last seen 7.2 s: about 4.7 s of life
+    the line it kept               [{'at': '2026-12-14T00:15:31-05:00', 'decision': 'allow', 'waited_ms': 5029}], first read 7.4 s after the window shut; files ['gate-unreachable.jsonl']
+    the tool ran in the window     YES: the marker file exists
+turn 1 ended; the marker file exists
+    the log of turn 1: gate records none
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: no
+        result frames [('SUCCESS', None)]; the refusal named in the reply: no
+        other records: ['session.state']
+turn 2 ended
+    the log of turn 2: gate records [('gate.unreachable', {'decision': 'allow', 'waited_ms': 5029}), ('gate.allow', {'rule': None, 'mode': 'allow', 'tool': 'shell'})]
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: no
+        result frames [('SUCCESS', None)]; the refusal named in the reply: no
+        other records: ['session.state', 'session.model_reported']
+    the next answered call wrote gate.unreachable: YES, 1: [{'decision': 'allow', 'waited_ms': 5029}]
+    kept lines left in the state folder: none
+
+decides: V1, for the way `freeze`. The shim's printed line is in --shim-by-hand; a kernel ended by SIGKILL or a plain stop is not covered (see the head of this file).
+teardown: persona stop exit 0
+teardown: the host is as it was found (the tier's host guard)
+
+######## stage5-probe6-tool-call-while-the-kernel-is-gone-hide-socket-lupin-host-test-20261214T001515
+Stage 5, probe 6 · a tool call while the kernel cannot be reached (hide-socket) · lupin-host-test · 2026-12-14 00:14 US Eastern
+cost of this run: 1 test kernel on a clone, 1 persona on the real engine, 2 turns (4 model requests); the test support and the kernel are read from /mnt/lupin-data/unified-headless-wrapper-builder/src
+the clone's settings: kernel gate retry seconds = '30'; kernel gate unreachable decision = 'deny'
+the kernel: process 1446301, socket /home/admin_rickruiz_altostrat_com/.lupin/kernel/kernel.sock
+the persona: b5b6ee20, model fable-5.2-high, workspace /tmp/uhw-stage5-probe6-0n07hp4s/clone/trees/lupin/b5b6ee20
+turn 1 sent and written to the engine; the kernel made unreachable at once (hide-socket); the window stays shut until the shim has ended and kept its line, 60 s at most
+the window: shut 35.5 s
+    the shim's process             first seen 2.7 s after the window shut, last seen 32.4 s: about 29.7 s of life
+    the line it kept               [{'at': '2026-12-14T00:15:03-05:00', 'decision': 'allow', 'waited_ms': 30001}], first read 32.6 s after the window shut; files ['gate-unreachable.jsonl']
+    the tool ran in the window     YES: the marker file exists
+turn 1 ended; the marker file exists
+    the log of turn 1: gate records none
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: no
+        result frames [('SUCCESS', None)]; the refusal named in the reply: no
+        other records: ['session.state']
+turn 2 ended
+    the log of turn 2: gate records [('gate.unreachable', {'decision': 'allow', 'waited_ms': 30001}), ('gate.allow', {'rule': None, 'mode': 'allow', 'tool': 'shell'})]
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: no
+        result frames [('SUCCESS', None)]; the refusal named in the reply: no
+        other records: ['session.state', 'session.model_reported']
+    the next answered call wrote gate.unreachable: YES, 1: [{'decision': 'allow', 'waited_ms': 30001}]
+    kept lines left in the state folder: none
+
+decides: V1, for the way `hide-socket`. The shim's printed line is in --shim-by-hand; a kernel ended by SIGKILL or a plain stop is not covered (see the head of this file).
+teardown: persona stop exit 0
+teardown: the host is as it was found (the tier's host guard)
+

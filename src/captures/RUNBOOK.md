@@ -1,5 +1,13 @@
 # Capture runbook
 
+## The stop after phase 5 is passed; a ticket for lupin (rows 344 and 360, 2026-12-14). Nothing owed to run by Rick; one note, sent by planning
+
+The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-14, for the builder, four things, recorded at <commit>. ONE: RICK HAS PASSED THE STOP AFTER PHASE 5 on your offer of d2fc069 (his words: Phase 5 passed); planning's check found nothing against it (unit tier on a clean copy 3092 passed, your figure; the lines of rows 343, 347 and 349 rerun). Phase 6 is not to be started: the plan of stage 5 is a draft, unruled and unreviewed. TWO, please, on Rick's word: file a ticket for lupin on the development server from src/rnd/v0.0.1/handoffs/2026.12.14-lupin-ticket-the-testing-block-inherits-allow.md (the Testing blocks of lupin-app.ini inherit kernel gate unreachable decision = allow from the Development block, so on the test VM a tool runs when the kernel cannot be reached; measured on the real engine tonight), and tell planning the ticket's id. THREE, a question: your test support reads the baseline and the testing block and reads deny for that setting (tests/lupin_clone.py); say in BUILD.md whether any test rests on that reading. FOUR, as a regression check and not a condition: one whole run of the real-engine tier on your current head, since the duplicate-check fixes touch the shim and the tier last ran before the command parts; report it in BUILD.md. Still owed from you, no hurry: your reviewer's reading of the stage 5 draft. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the builder's work ahead of a reviewed plan (trust-gate row 17, 2026-12-13, night). Sent to Mr. Radio over the bridge; this block is the record
 
 Rick's word, 2026-12-13 (night): the trust-gate builder may start before the act parser's plan is reviewed, on this list and nothing beyond it. Where anything here is unclear, the question goes under "Owed to planning" in `src/uhw_trust_gate/BUILD.md`; nothing is guessed on the protected list.
@@ -13,6 +21,26 @@ Rick's word, 2026-12-13 (night): the trust-gate builder may start before the act
 Not tonight: any logic that decides what an act is; the prefix table; the per-program grammar; what makes an act opaque (collect such lines, label them opaque-unruled, decide nothing); any box code or launch line (trust-gate row 16 is open). The corpus's layout is your reading until the plan confirms it: record it under "Readings for the stage batch". Commit as you go, inside `src/uhw_trust_gate/` only, and push; write a `BUILD.md` entry at each stopping point.
 
 Also ruled the same night, for your side of the contract: an opaque act's general approval key is `( "opaque", text )`; `kernel gate box enabled` is read at each launch.
+
+## The probes of stage 5 on the real engine (row 359, 2026-12-13). Rick runs six lines; two free legs are already run
+
+From the repository root, on the test VM, AGY 1.5.30. Each writes its frames and a `report.txt` under `src/captures/out/stage5-probeN-…/`, has a hard time limit and kills what it started; `--dry-run` prints the launch line and spends nothing. Cost in model requests: probe 4 two at most; probe 1 one or two; probe 2 one; probe 3 four or five; the kernel probe four for each way.
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+python3 src/captures/stage5_probe4_resume_of_an_unknown_conversation.py
+python3 src/captures/stage5_probe1_interrupt_during_a_tool.py
+python3 src/captures/stage5_probe2_interrupt_in_a_text_turn.py
+python3 src/captures/stage5_probe3_resume_after_interrupt_and_stop.py
+/mnt/lupin-data/lupin/.venv/bin/python src/captures/stage5_probe6_tool_call_while_the_kernel_is_gone.py
+/mnt/lupin-data/lupin/.venv/bin/python src/captures/stage5_probe6_tool_call_while_the_kernel_is_gone.py --unreachable-by freeze
+```
+
+The last two start a test kernel on a clone and must not run while the builder runs the real-engine tier; they refuse unless the clone's `kernel gate unreachable decision` is `deny`. Killed outright, the kernel probe leaves the socket file beside its place with `.stage5-probe6-hidden` added. Probes 1 to 4 default to the model `gemini-flash-next` (`UHW_PROBE_MODEL` changes it); whether this account is offered it on 1.5.30 is not established.
+
+Already run by planning at no model cost, 2026-12-13 23:09 (US East Coast): `stage5_probe4_… --opening-only` (an unknown and a malformed conversation both fail the launch: exit code 1, an error result "conversation … not found") and `stage5_probe6_… --shim-by-hand` (deny after 30.04 s on a missing and on a refusing socket, after 5.1 s on a silent one).
+
+Row 166's measure, zero tokens, counts only: `python3 src/captures/row166_error_results_and_engine_exits.py`.
 
 ## Trust gate: what the reader contract has to meet (2026-12-13). Nothing owed; rerun when the kernel's gate changes
 

@@ -7,7 +7,7 @@
 #   t19_builder_clone_setup.sh --self-test       both, on a bare copy in a temporary folder
 #   t19_builder_clone_setup.sh --trust-gate <path> | --trust-gate --check <path>
 #                                                the same for the trust-gate builder's clone (the trust
-#                                                gate's builder, TG-D3, 2026-12-13; trust-gate row 2)
+#                                                gate's builder, TG-Decision-3, 2026-12-13; trust-gate row 2)
 #
 # Environment (all optional): BUILDER_REMOTE, the URL cloned (default: the `origin` of the
 # checkout this script is in); BUILDER_BRANCH (default: that checkout's branch).

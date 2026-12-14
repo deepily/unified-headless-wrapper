@@ -1,0 +1,113 @@
+# Error results and engine exits · row 166 · lupin-host-test · 2026-12-13 23:02 US East Coast
+# zero tokens: counts only, read from what the host holds; no engine is started. Installed engine: agy 1.5.30
+
+1. Capture directories (src/captures/out/*/*.jsonl)
+    files holding a result frame: 348, in 29 directories; result frames: 354
+    result frames by status:
+           293  success
+            61  error
+    each error result and each interrupted result: engine | version | kind | opening frame | place | the process's exit
+            48  agy | not stated | launch refused (model) | no opening frame | last frame of the file | no exit code recorded
+             7  agy | 1.5.9 | other | after its opening frame | last frame of the file | exit code 3 once the driver closed its input
+             3  agy | 1.4.7 | other | after its opening frame | last frame of the file | exit code 3 once the driver closed its input
+             1  agy | 1.2.11 | launch refused (model) | no opening frame | last frame of the file | exit code 1 once the driver closed its input
+             1  agy | 1.4.7 | launch refused (model) | no opening frame | last frame of the file | exit code 1 once the driver closed its input
+             1  agy | 1.4.7 | other | no opening frame | last frame of the file | exit code 1 once the driver closed its input
+    error steps (`step_type: error_message`) written before an error result: version | text | what follows
+             7  1.5.9 | carries no text | an error result follows
+             3  1.4.7 | carries no text | an error result follows
+    every file, by its last result and the exit code its driver recorded:
+           192  its last result a success | no exit code recorded
+            95  its last result a success | exit code 0 once the driver closed its input
+            48  its last result an error | no exit code recorded
+            10  its last result an error | exit code 3 once the driver closed its input
+             3  its last result an error | exit code 1 once the driver closed its input
+    later turns a driver skipped because it found the engine gone: 0
+    the driver (src/captures/drive.py) reads the exit code after it closes the engine's input, so these show the code, not whether the engine ended unasked
+
+2. Capture reports (src/captures/out/*.txt with lines `ended by itself: ...`)
+    t08-refused-launch-agy-lupin-host-test-20261129.txt: engine version 1.5.20, launches 6
+    launches: input | opening frame | result | place | exit
+             2  nothing written | no opening frame | error result: launch refused (model) | last frame | ended by itself 0.09 s after it, exit code 1
+             1  nothing written | after its opening frame | no error result | still running after the wait
+             1  one message written | after its opening frame | error result: message refused (slash command) | last frame | ended by itself 0.10 s after it, exit code 2
+             1  one message written | no opening frame | error result: launch refused (model) | last frame | ended by itself 0.08 s after it, exit code 1
+             1  one message written | no opening frame | error result: launch refused (model) | last frame | ended by itself 0.09 s after it, exit code 1
+
+3. The kernel's session logs (~/.lupin/kernel/personas/*/log/*.jsonl)
+    personas with a log: 120; segments: 177; lines: 20295; first line 2026-12-02 11:43 US East Coast, last line 2026-12-12 13:16 US East Coast
+    engine launches (session.spawned) by engine version:
+            46  1.5.25
+            31  1.5.26
+            28  1.5.30
+            15  1.5.22
+             6  1.5.24
+             3  not stated
+    result frames by status:
+            99  success
+    each error result and each interrupted result: version | kind | what follows
+        none
+    engine frames kept: 18233; error steps (`step_type: error_message`) among them: 0
+    process exits (session.exited): code | signal | asked for or not
+           137  code 0 | signal None | asked for
+            26  code None | signal 1 | asked for
+             6  code None | signal 9 | not asked for
+             5  code None | signal 15 | asked for
+    crashes (session.crashed): version | exit code | signal | memory
+             6  1.5.25 | exit code -9 | signal 9 | not a memory kill
+
+4. The engine's own logs (~/.gemini/antigravity-cli/log/cli-*.log)
+    the engine writes these logs while this script runs (the session that runs it is one such engine), so a second run counts a little more
+    files: 8321; first 2026-12-06 07:13 US East Coast, last 2026-12-13 22:47 US East Coast
+    engine processes started, by version (`Language server version`):
+          4865  1.5.25
+          1274  1.5.30
+          1243  1.5.26
+           886  1.5.27
+            28  1.5.29
+            25  1.5.28
+    launches refused for the model's name (`invalid model selection`): 391
+    engine processes that closed their stream input (`stream input closed after N turn(s)`): 6742
+    model calls refused and tried again by the engine itself: cause | attempt
+           422  HTTP 429 (quota) | attempt 1
+            96  HTTP 429 (quota) | attempt 2
+            36  HTTP 429 (quota) | attempt 3
+            15  HTTP 429 (quota) | attempt 4
+             5  HTTP 503 (Unavailable) | attempt 1
+             3  HTTP 429 (quota) | attempt 5
+             1  HTTP 429 (quota) | attempt 6
+    seconds the engine says it waits before the next attempt, after a refusal for quota:
+        after attempt 1:  341 lines, least 4.0, median 4.0, greatest 12.5
+        after attempt 2:   73 lines, least 4.9, median 6.3, greatest 15.5
+        after attempt 3:   29 lines, least 9.8, median 12.3, greatest 15.7
+        after attempt 4:   14 lines, least 18.5, median 23.1, greatest 29.3
+        after attempt 5:    3 lines, least 19.7, median 27.7, greatest 28.0
+        after attempt 6:    1 lines, least 29.2, median 29.2, greatest 29.2
+    refusals for quota whose line is whole and names no next attempt (the engine giving up): 0; lines torn by another writer, unreadable past the cause: 112
+    the reset the service states in a refusal for quota:
+           949  0s
+    runs of attempts (one file, one writer, attempt numbers rising), by the highest attempt reached:
+           340  highest attempt 1
+            82  highest attempt 2
+            31  highest attempt 3
+            12  highest attempt 4
+             2  highest attempt 5
+             1  highest attempt 6
+    longest run, first failed attempt to last: 49 s
+    files with a refusal for quota: 408; of those, files where a stream input closed after the last refusal: 393
+    those files, by the working folder of the engine process (who launched it):
+           404  a one-call run in a folder /tmp/agy-run-*
+             3  a session in the unified-headless-wrapper checkout
+             1  not stated
+    not in these logs: any result frame, any exit code. They show the retries, not how a turn that never got through ended.
+    files under the engine's `crashes` folder: 2 (not opened)
+
+5. Other stores looked at
+    the kernel's own log, ~/.lupin/kernel/log/*.jsonl: files 629; holding a stream result frame 0; result frames 0; error results 0
+    lupin's session records, ~/.claude/lupin-sessions/*: files 1145; holding a stream result frame 0; result frames 0; error results 0
+    Claude Code's transcripts, ~/.claude/projects/**/*.jsonl: files 266; holding a stream result frame 0; result frames 0; error results 0
+    the engine's prompt history, ~/.gemini/antigravity-cli/history.jsonl: files 1; holding a stream result frame 0; result frames 0; error results 0
+    lupin's logs, ~/.lupin/logs/*: files 1; holding a stream result frame 0; result frames 0; error results 0
+    the engine's conversations, ~/.gemini/antigravity-cli/conversations/*.db: files 9154; database files, not stream frames; not opened
+    not read: ~/.claude/sessions (it holds key files); the unit tests' leftovers under /tmp (their engine is a stand-in, not the engine)
+
