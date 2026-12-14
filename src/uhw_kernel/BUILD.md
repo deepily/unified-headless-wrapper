@@ -2,6 +2,44 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-13 23:05 · The stop after phase 5 passed, on Rick's word; the stage 5 draft plan read against the code (no gate named)
+
+**The stop after phase 5 passed.** Rick, by voice, 2026-12-13 about 23:00: "phase 5 as built at `d2fc069` is accepted". Kernel-6 stands, with the Kernel gates of phases 1 to 4. Nothing of phase 6 is begun: it waits for a reviewed plan of stage 5 and Rick's word.
+
+**The stage 5 draft plan, read as planning asked at 22:55** (`src/rnd/v0.0.1/plans/2026.12.13-plan-stage-5-kernel-5-and-kernel-8.md`, planning `56da05b`; a draft, unread by Rick, nothing built). Read by Tiberius, a reviewer who wrote none of the code, against the branch head `c20a762`. He read and searched only; he ran no test VM run and no probe. The full read, one line per finding with `file:line`, is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.13/read-stage5-draft-56da05b.md`. I checked the two worst findings in the code myself (S6 and V1 below).
+
+### 1. "What is built today": 4 of 47 claims wrong at the head
+- Lifecycle-3 proves the plain stop only; the crash is Lifecycle-4 (`tests/test_engine_crash_testvm.py:123`) and the restart Lifecycle-2 (`tests/test_restart_testvm.py:687`).
+- Quota at admission is connected for a spawn only (`persona_host.py:482`); no wake is checked, and `admission.defer_wake` (`admission.py:93`) has no caller.
+- The unit tier is 3093 at `395eeed`, not 2899 at `5e4f488`.
+- "BUILD.md, line 1228" has moved; cite item 9 of the entry of 2026-12-02 20:40.
+
+### 2. Requirements in Q to W not buildable or testable as worded: 13. The worst:
+- **V1:** `lupin-kernel.service:16-17` restarts a killed kernel after 5 s, inside the 30 s retry, so the call would be answered, not refused. Testable form: the test's unit holds the restart past `kernel gate retry seconds`.
+- **S6:** the operator's hold is stored with `covers: "all"` (`control_api.py:320`), and `turn_end.does_hold_cover` (`turn_end.py:152`) tests `( item.kind, item.id ) in hold.covers`, which raises `TypeError` on a string. The connected turn-end policy would fail on the first operator hold. Name the conversion of `"all"` as a correction.
+- **T4:** no production code writes the state `hibernated`, and nothing wakes a persona at a reset.
+- **T1:** the adapter yields no error event (`events.py:19`), so "every error step is classed" has no input.
+- **Q2:** a 120 s command may be moved to a background task (`WaitMsBeforeAsync`), so the step can be closed when the message arrives.
+- S7, T6, Q4, W1 and W2, Q1, U1, S1, Q3: see the read, section 2.
+
+### 3. Needed and not listed: 11. The largest:
+- Hibernation itself (the idle timer and the state write), which T2, T4, S1 and the turn-end clock assume.
+- `quota_blocked` with `blocked_pool` and `blocked_until` (`registry.py:22` lacks the state): a schema step, the contract, `/status`, a reset timer, and the behaviour across a kernel restart.
+- Nothing writes `turn_end.looked_in`, so a manager's verification item never clears and pokes through every hold.
+- `evaluate_owed` returns `unknown` for `tickets=None` (`turn_end.py:71`); Phase 1 must pass an empty list.
+- A scripted engine directive that stays busy writing text (my advice of 13:35 asked for it; the plan leaves it out without a reason).
+- Whether Lupin's broadcast door reaches a kernel persona at all (`lupin/src/cosa/rest/routers/commons.py:453`).
+
+### 4. The six probes: 6 changed or added
+Probe 1 records `WaitMsBeforeAsync`, whether the step is open at 10 s, and whether the child dies with the group. Probe 6 kills the kernel rather than stopping it. Probe 5 needs a real quota frame, not the refused `/usage` sample. Probe 3 spends itself on a resume after SIGINT with a tool open. Probe 2 records when text frames arrive. Probe 4 is kept, with the exit code recorded. A new probe 7 pushes a broadcast through Lupin's door to a kernel persona's socket.
+
+### Owed to planning
+1. **Open decision 3, options b and c, add rules to the present tool gate**, which the loader now forbids (`d2ab116`); so does the `kernel_owned_file` rule the spec places in phase 8 (spec line 307). As written they are not open.
+2. **The S6 fault is in code already built:** `turn_end.py:152` (copied from the turn-end spec, unconnected, `33b3fb3`) against `control_api.py:320` (`78ca431`). It is unreached today because the turn-end policy is not connected. It is not repaired here: the plan should name it as the correction S6 needs.
+3. The duplicate-check fixes 3 and 5 of the 13:55 entry stand.
+
+**Gates.** None new. The stop after phase 5 is passed; Kernel-6 stands.
+
 ## 2026-12-13 14:10 · Row 49ffccc8, duplicate-check fixes 1, 2, 4 and 6, merged at `395eeed` (no gate named)
 
 Built by Krishna from `2778a14`: `ef34f9b`, `abd277a`, `d767b87` (a vetted-versions path that cannot be examined reads as absent again, as before; its test fails on `abd277a`), `9fbc5d3` (four wiki pages brought to the new names), `ae7d39b` (seven stale wiki pins repinned). Reviewed by Tiberius, who wrote none of it: one re-loop for the pins, then pass (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.13/review-dupcheck-fixes-9fbc5d3.md`). Wiki lint under Python 3.10: 0 stale, 0 dangling, 0 orphan symbols. Under Python 3.13 the lint switches the stale check off, which is how the first pass missed the pins.
