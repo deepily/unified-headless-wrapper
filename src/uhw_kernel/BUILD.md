@@ -2,6 +2,33 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-14 01:05 · Planning's four asks of 2a10cf8; the real-engine tier on the head; two small rows merged (no gate named)
+
+**One. The stop after phase 5 passed** (Rick, 2026-12-13, recorded in the 23:05 entry). Nothing of phase 6 is begun.
+
+**Two. The lupin ticket for row 360 is lupin row `f233b7c8` on the development server.** Mr Radio filed it from planning's handoff, sent to him over the DM relay, because this clone cannot write the development server's store. He confirmed on the host that both testing blocks inherit `allow`. The row asks to set `deny` in both and audit the other safeguards they inherit, and it waits in lupin's holding area for Rick. After the next promotion Mr Radio will ask for probe 6 again, and I will report the decision it logs.
+
+**Three. No test rests on the reading of `tests/lupin_clone.py`.** `read_test_server_settings` (`tests/lupin_clone.py:385-398`) lays `[Lupin: Testing]` over `[Lupin: Baseline]` and ignores `inherits`, so it reads `deny` where lupin reads `allow`. Its only use of that key is `read_preconditions`, which checks that the key is present and skips the test otherwise; `test_tool_turns_testvm.py:54` discards the value. The one real-engine test that sets the decision, `test_launch_testvm.py:148`, sets `deny` itself. The kernel under test reads lupin's settings through the copied ConfigurationManager, which follows `inherits`, so on the test VM it runs with `allow`. **Filed:** bug `e8c4465f` (follow the `inherits` chain), held for Rick.
+
+**Four. The real-engine tier on the head.**
+
+| Run | At | Result |
+|---|---|---|
+| Whole test VM tier (port 8000), `run-testvm-regression.sh` | `2a10cf8`, tree clean, 00:27 | **35 passed, 2 failed**, 5 skipped, 2 xfailed, 19 min 42 s |
+| `-k inbox_7` again | `2a10cf8` | the same failure |
+| The four tool-turn tests (P1 to P4), `UHW_TEST_ENGINES=agy UHW_TEST_MODEL_AGY=fable-5.2-high` | `9876d2d`, tree clean | **4 passed** |
+| Unit tier, clean archive | `9876d2d` | **3097 passed**, 45 deselected |
+
+The whole-tier run skipped P1 to P4, because `UHW_TEST_ENGINES` was not set; they are the tests that drive the shim, so I ran them on their own. The fifth skip is Voice-2's viewer test, by its own reading. Logs: `io/tmp/maria-testvm-regression-2a10cf8.log` (holds the `-k inbox_7` rerun, which overwrote the first) and `io/tmp/maria-testvm-regression-9876d2d.log`.
+
+**The two failures (bug `ad922205`, held for Rick).** Inbox-7 (`tests/test_inbound_testvm.py:360`) and Voice-6 (`tests/test_outbound_testvm.py:361`) expect `voice.posted` to report `delivered` true with nobody connected, on the paths `cc-listener` and `queue`. Both now read `delivered: false, delivery_path: None` with `http_status: 200`. They passed at `3dcfa70` (2026-12-12), and nothing in the kernel's sender or these tests changed since. Lupin changed its delivery answer that afternoon (`75c4cc8c4f`, `700cfe26bc`, lupin row `1c564278`): a message to a seat whose listener is down now answers `no_listener`, and a seat that skips the type `ignored_by_seat`. The next step is to read lupin's raw answer to the kernel's post and decide whether the kernel's reading or lupin is wrong. Not built tonight.
+
+**Merged.** `9876d2d`: four tests that kill the clock guard's four surviving mutants (row 594a652f; Chloé, `3add525`; Tiberius, pass, `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.14/review-clock-mutants-3add525c.md`). Each mutant turns only its own test red.
+
+**Duplicate check of 2026-12-13 (row 8fe32edb), triaged by Krishna:** 5 distinct, 1 extend (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.14/dupcheck-triage-8fe32edb.md`). The extend, `credential_rules.split_command` calling `command_parts.split_words`, gives the same words, but it is in the present tool gate, which the loader (`d2ab116`) holds to repairs while the trust gate replaces its reader. Not built.
+
+**Renamed.** None. **Rows finished:** 594a652f, 8fe32edb, f35764f4 (the stop), c5dd48cf (phase 5), 7484b831 (the draft read). **Filed:** e8c4465f, ad922205. **Gates.** None.
+
 ## 2026-12-13 23:05 · The stop after phase 5 passed, on Rick's word; the stage 5 draft plan read against the code (no gate named)
 
 **The stop after phase 5 passed.** Rick, by voice, 2026-12-13 about 23:00: "phase 5 as built at `d2fc069` is accepted". Kernel-6 stands, with the Kernel gates of phases 1 to 4. Nothing of phase 6 is begun: it waits for a reviewed plan of stage 5 and Rick's word.
