@@ -1,5 +1,16 @@
 # Capture runbook
 
+## Trust gate: what the reader contract has to meet (2026-12-13). Nothing owed; rerun when the kernel's gate changes
+
+Zero tokens, read only. It counts the kernel's calls of `command_parts.py` outside tests, the registry fields a persona's bounds are drawn from, what the launch wraps the engine's line in, the gate settings the kernel names, and the host's facts for the box (bubblewrap, user namespaces).
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+python3 src/captures/tg_reader_seam_census.py
+```
+
+Run 2026-12-13 on the test VM at `28904ce`: 6 calls in 2 modules of 3 functions; `branch` absent from the registry row; `bwrap` absent; `kernel.unprivileged_userns_clone = 1`.
+
 ## The trust-gate builder's clone (trust-gate row 2, 2026-12-13). Rick runs one line, when the builder's loader is in force and its persona is named
 
 Zero tokens. It makes the clone, a sparse checkout of `src/uhw_trust_gate/`, `src/rnd/v0.0.1/trust-gate/`, the two builders' loaders and the root `.gitignore`, then checks it; it refuses a path that exists and deletes nothing:

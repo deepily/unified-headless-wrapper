@@ -1,0 +1,81 @@
+{
+  "contract": "trust-gate.contract-1",
+  "revision": 1,
+  "ruled": "2026-12-13",
+  "change_rule": "A field, a function or a value added is a new revision of contract 1, by ruling. A field or a signature changed or removed is contract 2.",
+  "records": {
+    "Act": {
+      "defined_by": "each side, in its own package; neither imports the other for it",
+      "fields": [
+        { "name": "text",      "type": "str",   "meaning": "the command as a rule reads it today: one judged part" },
+        { "name": "words",     "type": "tuple", "meaning": "its words, quotes removed; None for a word unknown until run time" },
+        { "name": "programs",  "type": "tuple", "meaning": "the programs it may run, by last path part; the act reader gives exactly one, or none when opaque" },
+        { "name": "targets",   "type": "tuple", "meaning": "the paths it names, absolute, against the folder it runs in; the string reader gives none" },
+        { "name": "redirects", "type": "tuple", "meaning": "the files it reads or writes by redirection; the string reader gives none" },
+        { "name": "opaque",    "type": "str",   "meaning": "why the reader cannot see what runs, in words; empty when it can" }
+      ]
+    },
+    "PersonaBounds": {
+      "defined_by": "the kernel builds one for each call; the trust gate reads it and never the kernel's registry or the host",
+      "fields": [
+        { "name": "persona_id",         "type": "str",      "meaning": "the persona" },
+        { "name": "role",               "type": "str",      "meaning": "its role" },
+        { "name": "worktree",           "type": "str",      "meaning": "its worktree, absolute" },
+        { "name": "main_checkout",      "type": "str",      "meaning": "the main checkout the worktree belongs to, absolute" },
+        { "name": "home",               "type": "str",      "meaning": "the home folder" },
+        { "name": "list_own_processes", "type": "function", "meaning": "() returns the process numbers in the persona's control group now, or None where the host makes no memory scope" },
+        { "name": "find_branch",        "type": "function", "meaning": "() returns the branch checked out in the worktree, or None while it is detached" }
+      ]
+    },
+    "BoxFacts": {
+      "defined_by": "the kernel fills it at launch",
+      "fields": [
+        { "name": "worktree",      "type": "str", "meaning": "the persona's worktree, absolute" },
+        { "name": "main_checkout", "type": "str", "meaning": "the main checkout, absolute" },
+        { "name": "engine_state",  "type": "str", "meaning": "the engine's state folder, absolute" },
+        { "name": "home",          "type": "str", "meaning": "the home folder" },
+        { "name": "key_file",      "type": "str", "meaning": "the value of `kernel lupin key file`" }
+      ]
+    }
+  },
+  "functions": {
+    "read_acts": {
+      "inputs": [ "line", "folder", "home" ],
+      "returns": "a list of Act",
+      "written_by": { "call_site": "the kernel builder", "string_reader": "the kernel builder, from command_parts.py", "act_reader": "the trust-gate builder" },
+      "notes": "folder is the folder the command runs in: the call's own, or else the persona's workspace. The reader reads no environment and no file."
+    },
+    "build_general_key": {
+      "inputs": [ "act" ],
+      "returns": "a tuple, the default approval key of an act for a rule that defines no key of its own",
+      "written_by": { "implementation": "the trust-gate builder" },
+      "notes": "A rule's own key stays a tuple whose first item is the rule's name, built from the act's fields."
+    },
+    "build_boxed_line": {
+      "inputs": [ "engine_line", "facts" ],
+      "returns": "the boxed launch line, a list of words",
+      "raises": "BoxRefused, with a reason in words, when the box cannot be built",
+      "written_by": { "implementation": "the trust-gate builder", "launch_wrap": "the kernel builder" },
+      "notes": "The kernel wraps the result in its memory scope: scope outside, box inside, engine innermost."
+    }
+  },
+  "settings": {
+    "kernel gate reader": {
+      "values": [ "strings", "observe", "acts" ],
+      "default": "strings",
+      "taken_up": "at the kernel's start only; written into the kernel's start record",
+      "modes": {
+        "strings": { "decides": "strings", "witness": null },
+        "observe": { "decides": "strings", "witness": "acts" },
+        "acts":    { "decides": "acts",    "witness": "strings" }
+      },
+      "notes": "A witness reads every line, decides nothing, and a difference in verdict is logged. With `strings` the kernel never imports the trust gate; with `observe` or `acts` a kernel that cannot load it fails its start check and names the setting."
+    },
+    "kernel gate box enabled": {
+      "values": [ "false", "true" ],
+      "default": "false",
+      "notes": "With `true`, a launch whose box cannot be built is refused with the reason. No value means box if possible."
+    }
+  },
+  "failure": "A deciding reader that raises, returns late or returns anything but a list of Act gives one Act for the whole line, opaque with the reason; never the other reader. A witness that fails is logged as a disagreement and decides nothing."
+}
