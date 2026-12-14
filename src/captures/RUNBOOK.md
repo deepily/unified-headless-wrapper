@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Trust gate: the builder's work ahead of a reviewed plan (trust-gate row 17, 2026-12-13, night). Sent to Mr. Radio over the bridge; this block is the record
+
+Rick's word, 2026-12-13 (night): the trust-gate builder may start before the act parser's plan is reviewed, on this list and nothing beyond it. Where anything here is unclear, the question goes under "Owed to planning" in `src/uhw_trust_gate/BUILD.md`; nothing is guessed on the protected list.
+
+1. **The package.** `src/uhw_trust_gate/` with `__init__.py` and `tests/`. A census test that fails on any import of `uhw_kernel` or of lupin.
+2. **Your side of the contract.** The records `Act`, `PersonaBounds`, `BoxFacts` and the exception `BoxRefused`, as `src/rnd/v0.0.1/trust-gate/trust-gate.contract-1.json` names them, and one test that fails when your side differs from that file (`TG-Reader-1`; the spec's Section 10 holds a reference module and its 17 tests, which you may take).
+3. **The parser's library.** `tree_sitter` and `tree_sitter_bash` installed into your clone's environment, versions recorded in a `requirements.txt` of your package and in `BUILD.md`, and one test that parses a command and finds its program. No reader beyond that.
+4. **The corpus, which is the night's work.** Large numbers of known good commands and known unsafe commands, as data files your tests will read, each case with the line, the folder it runs in, a label (good, unsafe, or opaque-unruled) and one line of why. Where it is plain, also the program and the absolute targets a correct reader must find. Sources: the Bash commands of the Claude Code sessions on this host (`~/.claude/projects/-mnt-lupin-data-unified-headless-wrapper-builder/` and `-mnt-lupin-data-lupin/`, 10,918 distinct lines on 2026-12-13); the incident commands and spellings in `src/rnd/v0.0.1/trust-gate/narratives/2026.12.13-revised-recommendations.md` (Problems 1 and 2); every form the kernel's string reader was patched for (a command handed to a shell, prefix words with their own options, substitutions, quoted mentions, here-document bodies, a path-qualified program, `git -C`). For each unsafe case write its near misses: the same words only quoted, the same act inside the worktree.
+5. **Screen every real line before it is committed:** no key, token, password or address of a private host goes into the repository; replace it with a placeholder and say so in the case's note.
+
+Not tonight: any logic that decides what an act is; the prefix table; the per-program grammar; what makes an act opaque (collect such lines, label them opaque-unruled, decide nothing); any box code or launch line (trust-gate row 16 is open). The corpus's layout is your reading until the plan confirms it: record it under "Readings for the stage batch". Commit as you go, inside `src/uhw_trust_gate/` only, and push; write a `BUILD.md` entry at each stopping point.
+
+Also ruled the same night, for your side of the contract: an opaque act's general approval key is `( "opaque", text )`; `kernel gate box enabled` is read at each launch.
+
 ## Trust gate: what the reader contract has to meet (2026-12-13). Nothing owed; rerun when the kernel's gate changes
 
 Zero tokens, read only. It counts the kernel's calls of `command_parts.py` outside tests, the registry fields a persona's bounds are drawn from, what the launch wraps the engine's line in, the gate settings the kernel names, and the host's facts for the box (bubblewrap, user namespaces).
