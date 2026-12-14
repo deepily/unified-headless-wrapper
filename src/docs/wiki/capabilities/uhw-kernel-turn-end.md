@@ -20,7 +20,7 @@ pins:
 ---
 # The turn-end policy: owed work, holds and pokes
 
-`uhw_kernel.turn_end` is the pure rule run when a turn ends with an empty queue, and while the persona is idle. It reads no file; the kernel wires it to the stores and the engine.
+`uhw_kernel.turn_end` is the pure rule for a turn's end and an idle persona. It reads no file. No kernel module calls it yet; the wiring comes in a later build phase.
 
 - `OwedItem` is one thing owed at turn end.
 - `OwedVerdict` holds the owed items. An `unknown` verdict is not nothing owed.
