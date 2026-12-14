@@ -1,0 +1,27 @@
+######## stage5-probe6 hide-socket lupin-host-test 20261214T161912 (lupin ceac5013e)
+Stage 5, probe 6 · a tool call while the kernel cannot be reached (hide-socket) · lupin-host-test · 2026-12-14 16:18 US Eastern
+cost of this run: 1 test kernel on a clone, 1 persona on the real engine, 2 turns (4 model requests); the test support and the kernel are read from /mnt/lupin-data/unified-headless-wrapper-builder/src
+the clone's settings: kernel gate retry seconds = '30'; kernel gate unreachable decision = 'deny'
+the kernel: process 3285983, socket /home/admin_rickruiz_altostrat_com/.lupin/kernel/kernel.sock
+the persona: 9ed63e1e, model fable-5.2-high, workspace /tmp/uhw-stage5-probe6-erctoky7/clone/trees/lupin/9ed63e1e
+turn 1 sent and written to the engine; the kernel made unreachable at once (hide-socket); the window stays shut until the shim has ended and kept its line, 60 s at most
+the window: shut 35.6 s
+    the shim's process             first seen 2.7 s after the window shut, last seen 32.5 s: about 29.8 s of life
+    the line it kept               [{'at': '2026-12-14T16:18:57-05:00', 'decision': 'deny', 'waited_ms': 30001}], first read 32.7 s after the window shut; files ['gate-unreachable.jsonl']
+    the tool ran in the window     no: no marker file
+turn 1 ended; the marker file does not exist
+    the log of turn 1: gate records none
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: yes
+        result frames [('SUCCESS', None)]; the refusal named in the reply: yes
+        other records: ['session.state']
+turn 2 ended
+    the log of turn 2: gate records [('gate.unreachable', {'decision': 'deny', 'waited_ms': 30001}), ('gate.allow', {'rule': None, 'mode': 'allow', 'tool': 'shell'})]
+        tool steps opened 1, closed 1; the shim's refusal (kernel_unreachable) in a tool step's output: no
+        result frames [('SUCCESS', None)]; the refusal named in the reply: no
+        other records: ['session.state', 'session.model_reported']
+    the next answered call wrote gate.unreachable: YES, 1: [{'decision': 'deny', 'waited_ms': 30001}]
+    kept lines left in the state folder: none
+
+decides: V1, for the way `hide-socket`. The shim's printed line is in --shim-by-hand; a kernel ended by SIGKILL or a plain stop is not covered (see the head of this file).
+teardown: persona stop exit 0
+teardown: the host is as it was found (the tier's host guard)
