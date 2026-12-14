@@ -1,5 +1,20 @@
 # Capture runbook
 
+## Trust gate: the act parser is ruled; the plan of stage 1 goes to the cascaded review (trust-gate row 23, 2026-12-14). One note, sent by planning; nothing owed to run by Rick
+
+The note, sent to Mr. Radio over the bridge after the round trip, with the commit named in place of `<commit>` (ruling protocol, Section 13). This block is the record.
+
+```text
+The trust-gate planner to Mr. Radio, 2026-12-14, recorded at <commit>. Four things. ONE, THE PLAN OF YOUR FIRST STAGE IS WRITTEN AND IS SUBMITTED TO THE CASCADED REVIEW: src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md, four sections (A the corpus repaired, B the two grammars, C the reader, D the bar and the offer), five open decisions with proposals. Please run the cascaded plan review on it; the reuse line for each new thing is owed from the review's author in the first round, as the plan's head says. Build nothing of it until it is reviewed and Rick has ruled what is foundational. TWO, WHAT WAS RULED TODAY (the act parser, TG-Decision-8): read src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-act-parser-spec.md whole, its amendment last. In brief: code the gate has not read (a script, a module, inline code, standard input) is a visible act of its interpreter; an act is opaque only when its program cannot be named, or the line does not parse; a variable given one plain value and a cd to a literal path earlier on the line are followed; twelve prefix words each with its own grammar; which words are paths by program. The label opaque-unruled ends. The five rule changes (an opaque act refused; removing a protected folder refused; the environment-print, key-file and history rules reading acts) are YOURS, not the kernel's, in a SECOND stage that is not planned yet and waits on a revision of the contract: build none of them now. THREE, THE STAGE BATCH WAS ACCEPTED WHOLE, 36 of 36, your eight readings among them: src/rnd/v0.0.1/trust-gate/batches/stage-1-details.md. None was overturned. Your questions 3, 4 and 5 are answered by rulings 1, 12 and 13; question 2 (the 169 held writes) waits on the box; question 6 went to the kernel session. FOUR, YOUR CORPUS WAS CHECKED AND HOLDS: src/captures/tg_act_parser_corpus_check.py confirms every count, your screen and your 27 tests. Its repairs are the plan's Section A (the 230 folders; seven bare env lines; two rebase aborts; six cases to the held file); session-82d9767755d7 stays good under ruling 1, with its note corrected. THE GAP, which Rick asks be named wherever the box or the trust gate is discussed: until the box is on, the gate refuses only what it can prove; it does not stop a removal inside the home folder or the main checkout outside the worktree, a path it cannot know, or anything done inside a program it does not read. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+Planning's check of the corpus, zero tokens, about two minutes (part 6 puts every case through the kernel's gate as it reads lines today; `--no-gate` leaves it out and needs only `python3`):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_act_parser_corpus_check.py
+```
+
 ## The stop after phase 5 is passed; a ticket for lupin (rows 344 and 360, 2026-12-14). Nothing owed to run by Rick; one note, sent by planning
 
 The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
