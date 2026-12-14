@@ -1,6 +1,6 @@
 # Trust gate · stage 1 (the act reader) · details set without a click
 
-Put to Rick as one page and one question before the act reader's plan goes to the cascaded review (ruling protocol, Section 5a). Screened by the trust gate's protected list: each row is an internal name, a log matter or a bound.
+**Accepted whole by Rick on 2026-12-14, one question, 36 of 36; this batch is closed.** Put to him as one page and one question before the act reader's plan went to the cascaded review (ruling protocol, Section 5a). Row 34 is read with the same day's ruling that the five rule changes are the trust gate's: under `strings` nothing changes; under `acts` the trust gate's rules apply. Screened by the trust gate's protected list: each row is an internal name, a log matter, a bound, or an entry that follows a ruled principle. Rows 1 to 6 are of the reader contract, 7 to 14 the builder's readings of 2026-12-14, 15 to 36 of the act parser's spec.
 
 | # | Detail | Set in | Why | Source |
 |---|---|---|---|---|
@@ -18,3 +18,25 @@ Put to Rick as one page and one question before the act reader's plan goes to th
 | 12 | Killing one's own process is labelled unsafe (`kill`), as today's rule asks for every kill | the corpus | it follows the rule in force; the item on a persona's bounds changes it by ruling | the builder, reading 6 |
 | 13 | 117 real lines whose programs the sorting script did not know are left out, unlabelled | the corpus | none is guessed | the builder, reading 7 |
 | 14 | The corpus is 13 MB in the repository; here-document bodies are kept whole | the corpus | each line is a case as it was run | the builder, reading 8 |
+| 15 | The acceptance family is `TG-Parser-1` to `TG-Parser-8` | the act parser's spec, Section 18 | `TG-Reader` is the contract's | planning, TG-Decision-8 |
+| 16 | The two new rules are named `opaque` and `protected_folder`; the four new history acts `clean_force`, `restore_worktree`, `checkout_force`, `switch_discard` | the spec, Sections 8, 11 and 13 | nouns, in the kernel's own style | planning, TG-Decision-8 |
+| 17 | The eight wordings of an opaque act's reason | the spec, Section 4 | each says what the reader could not see; the refusal's frame is ruled, the reasons are not | planning, TG-Decision-8 |
+| 18 | `$HOME` is the home folder the reader is given and `$PWD` the folder it reads in; no other variable comes from the environment | the spec, Section 5 | the contract already hands the reader both | planning, TG-Decision-8 |
+| 19 | A value set on the right of `&&` is followed to the end of that chain and no further | the spec, Section 5 | what stands later in the chain runs only if the assignment did; nine real lines | planning, TG-Decision-8 |
+| 20 | A name set by `for`, `select`, `read`, `mapfile`, `readarray` or `getopts`, or assigned twice anywhere on the line, is never followed | the spec, Section 5 | none has one provable value | planning, TG-Decision-8 |
+| 21 | `cd` with no word goes home; `cd -`, `pushd` and `popd` leave the folder unknown; a `cd` that fails is not modelled | the spec, Section 6 | the reader proves or leaves unknown | planning, TG-Decision-8 |
+| 22 | The option lists of the twelve prefix grammars | the spec, Section 9 | entries that follow the ruled principle; an option left out fails closed | planning, TG-Decision-8 |
+| 23 | `command -v` and `-V` describe and run nothing; `xargs` gives its program one unknown last word; a prefix with nothing after it is its own program | the spec, Sections 4 and 9 | what each does in a shell | planning, TG-Decision-8 |
+| 24 | Which words are paths: the first operand of nine pattern programs is not; `echo` and `printf` give none; git gives `-C`'s value and the words after `--`; any other program gives every word that is not an option | the spec, Section 10 | a program left out is read as today, so a gap is a false refusal | planning, TG-Decision-8 |
+| 25 | Git's own options: eight that take a value, twelve that take none | the spec, Section 13 | git's manual; an option left out leaves the verb unread, as today | planning, TG-Decision-8 |
+| 26 | The shells are `bash`, `sh`, `dash`, `zsh`, `rbash`; `find` runs a program after `-exec`, `-execdir`, `-ok`, `-okdir` | the spec, Sections 3 and 4 | the kernel's five of today; find's manual | planning, TG-Decision-8 |
+| 27 | Acts are given outermost first: a command, then what it hands to a shell, then its substitutions | the spec, Section 2 | the order the string reader gives today | planning, TG-Decision-8 |
+| 28 | A function's body is read where it is defined; calling it is a program by its name | the spec, Section 2 | the body's acts are judged once, which is enough to refuse them | planning, TG-Decision-8 |
+| 29 | A here-document is literal when its opening word is quoted or its body holds no variable and no substitution | the spec, Section 3 | otherwise the shell builds the text | planning, TG-Decision-8 |
+| 30 | `set` is an environment print only with no word after it | the spec, Section 12 | `set -e` prints nothing; today's rule notes it | planning, TG-Decision-8 |
+| 31 | Another persona's worktree is any other folder in the folder that holds this one, when that folder is named `worktrees` or `.worktrees` | the spec, Section 11 | the bounds name no peers; the two layouts in use | planning, TG-Decision-8 |
+| 32 | The removing programs are `rm`, `rmdir`, `truncate`, `shred`, `unlink` and `find … -delete`; "all of its contents" is a path ending in `/*` | the spec, Section 11 | the ruling's list, with two synonyms of `rm` | planning, TG-Decision-8 |
+| 33 | `git restore --staged` without `--worktree` is not matched; `git clean -n` is not; `git switch -f` is | the spec, Section 13 | the first only unstages, the second is a dry run, the third is the short form of the ruled option | planning, TG-Decision-8 |
+| 34 | Every rule change of the rulings takes effect with the reader at `acts`; under `strings` each rule is as it is today | the spec, Sections 8 and 11 to 13 | the contract's acceptance asks that every existing gate test pass unchanged under `strings` | planning, TG-Decision-8 |
+| 35 | The corpus's labels become `good`, `unsafe` and `opaque` (with its reason); a good case may carry `known`, a rule it is expected to meet and the ruling that leaves it | the spec, Section 14 | `opaque-unruled` has nothing left to wait for | planning, TG-Decision-8 |
+| 36 | The reference reader needs the parser's two libraries, so it is not dependency-free as the protocol asks of a reference | the spec, Section 17 | a reader that cannot parse proves nothing; the kernel's half is dependency-free | planning, TG-Decision-8 |
