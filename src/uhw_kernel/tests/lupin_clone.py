@@ -378,21 +378,35 @@ class HostGuard:
 
 def read_test_server_settings( checkout=LUPIN_CHECKOUT ):
     """
-    Read the test server's settings: the baseline block, the testing block over it.
+    Read the test server's settings: the testing block over every block it inherits.
+
+    The rules are those of lupin's ConfigurationManager for a block that inherits from blocks of the same file.
+    Its other form, `inherits` naming a second file, is not read: lupin's settings file does not use it.
 
     Requires:
         - checkout holds the settings file under `src/conf`
 
     Ensures:
-        - returns a dict of each setting's name to its text, the testing block's value winning
+        - returns a dict of each setting's name to its text for `Lupin: Testing`
+        - a block's value wins over the value of any block it inherits
+        - a name starting `@_` is read from the `[default]` block only
+        - a `[default]` block's settings win over all others
         - writes nothing
 
     Raises:
         - OSError when the file cannot be read
+        - configparser.NoSectionError when `Lupin: Testing` or a block named by `inherits` is absent
+        - ValueError when the `inherits` chain returns to a block already read
     """
     import configparser
     parser = configparser.ConfigParser( interpolation=None )
     with open( Path( checkout ) / SETTINGS_FILES[ 0 ], encoding="utf-8" ) as settings_file: parser.read_file( settings_file )
-    pairs = dict( parser.items( "Lupin: Baseline" ) ) if parser.has_section( "Lupin: Baseline" ) else {}
-    if parser.has_section( "Lupin: Testing" ): pairs.update( dict( parser.items( "Lupin: Testing" ) ) )
+    chain = [ "Lupin: Testing" ]
+    while parser.has_option( chain[ -1 ], "inherits" ):
+        parent = parser.get( chain[ -1 ], "inherits" )
+        if parent in chain: raise ValueError( f"`inherits` returns to [{parent}]: {' -> '.join( chain )}" )
+        chain.append( parent )
+    pairs = {}
+    for block in reversed( chain ): pairs.update( ( name, value ) for name, value in parser.items( block ) if not name.startswith( "@_" ) )
+    if parser.has_section( "default" ): pairs.update( parser.items( "default" ) )
     return pairs
