@@ -1,0 +1,46 @@
+# A launch the engine refuses · agy 1.5.31 · lupin-host-test · 2026-12-15 15:11 US East Coast
+# zero tokens: the only text written to an engine is `/usage`. Waited 12 s for each launch
+
+a listed model, --model 'gemini-3.5-flash-lite'; nothing written to its input
+    ended by itself: no, still running after the wait
+     1.62 s  standard output  init  {}  ''
+    standard error   error: stream input cancelled: context canceled
+
+a listed model, --model 'gemini-3.5-flash-lite'; one user frame written, '/usage'
+    ended by itself: yes, at 1.88 s, exit code 2
+     1.59 s  standard output  init  {}  ''
+     1.60 s  standard output  result  {}  '{"conversation_id": "ae021feb-188f-4162-a86b-696b1de2a56d", "status": "ERROR", "response": "", "error": "/usage is answered by the CLI itself and is unavailable'
+    standard error   error: /usage is answered by the CLI itself and is unavailable with --input-format stream-json; run it as its own --print /usage invocation
+
+the retired model, --model 'gemini-3.8-flash-high'; nothing written to its input
+    ended by itself: yes, at 1.73 s, exit code 1
+     1.63 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"gemini-3.8-flash-high\\" --effort \\"\\"): model gemini-3.8'
+    standard error   error: invalid model selection (--model "gemini-3.8-flash-high" --effort ""): model gemini-3.8-flash-high is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+    standard error     Gemini Flash Next
+
+the retired model, --model 'gemini-3.8-flash-high'; one user frame written, '/usage'
+    ended by itself: yes, at 1.62 s, exit code 1
+     1.51 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"gemini-3.8-flash-high\\" --effort \\"\\"): model gemini-3.8'
+    standard error   error: invalid model selection (--model "gemini-3.8-flash-high" --effort ""): model gemini-3.8-flash-high is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+    standard error     Gemini Flash Next
+
+a name no engine has had, --model 'no-such-model-row-156'; nothing written to its input
+    ended by itself: yes, at 1.69 s, exit code 1
+     1.56 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"no-such-model-row-156\\" --effort \\"\\"): model no-such-mo'
+    standard error   error: invalid model selection (--model "no-such-model-row-156" --effort ""): model no-such-model-row-156 is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+    standard error     Gemini Flash Next
+
+a name no engine has had, --model 'no-such-model-row-156'; one user frame written, '/usage'
+    ended by itself: yes, at 1.53 s, exit code 1
+     1.39 s  standard output  result  {}  '{"conversation_id": "", "status": "ERROR", "response": "", "error": "invalid model selection (--model \\"no-such-model-row-156\\" --effort \\"\\"): model no-such-mo'
+    standard error   error: invalid model selection (--model "no-such-model-row-156" --effort ""): model no-such-model-row-156 is not recognized as a known model or custom model in settings
+    standard error   Available models:
+    standard error     Gemini Pro Next
+    standard error     Gemini Flash Next
+

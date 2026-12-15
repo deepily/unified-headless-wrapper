@@ -1,5 +1,61 @@
 # Capture runbook
 
+## Trust gate: the reader simplified to a plain subset (trust-gate row 48, 2026-12-15, evening). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The census,** zero tokens, about a minute, under the trust-gate builder's interpreter because it needs the parser's two libraries. Parts 1 to 9 measure a plain reader's sketch at four widths, reason by reason, beside the full reader; part 10 takes the plain reference out of the act parser's spec, runs its 33 tests and measures it on the corpus:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row48_plain_subset_census.py $B/src/uhw_trust_gate/corpus
+```
+
+- **What it showed on 2026-12-15** (11,386 cases, 10,903 real lines): the plain reference refuses 504 real lines (4.6%) where the full reader refuses 164 (1.5%); it stops every unsafe case the full reader stops; on the 10,867 cases both read, no rule answers differently.
+- **The bar for a new reading** is read from its part 3: the lines that carry one reason alone, at least 1% of at least 10,000 real lines.
+- `src/captures/tg_reference_repair_census.py` still runs the full reader's 61 tests from the spec (it now stops at the next amendment's heading).
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge once the commit is pushed, with the commit named in place of `<sha>`:
+
+```text
+Planning (the trust gate's session) to Mr. Radio, on Rick's rulings of 2026-12-15, evening, trust-gate row 48, pushed at <sha>. The reader you build is no longer the full reader: it is a plain reader, a classifier over a fixed plain subset with a closed list of four readings and eight refusals. The full text, with its reference and 33 tests, is the act parser's spec, its amendment 'the reader simplified to a plain subset'; the plan's new last section says what it does to the plan. Three things for you. (1) Stay paused on the reader: Sections B, C and D of the stage-1 plan are set aside for building, and a short new plan for the plain reader comes to the cascaded review as one section; build no reader before it is reviewed. (2) Delete nothing: Rick keeps the full reader for comparison and research, so your Phase 2 code and its 93 tests stay in the package exactly as they are, untrimmed, used by nothing the gate will run; push your three local commits (c6b086d, ec3d8fd, 1a4fe5f) so they are in the record. (3) The five rulings of this afternoon (the tenth reason, eval's text, the nine readings) are the full reader's and are not built; of them the plain reader keeps only the refusal of a word the parser splits. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say whether anything in the amendment contradicts what you have built or read.
+```
+
+## The three narratives ruled and the review's handoff taken up (rows 166, 121, 221 and 365, 2026-12-15). Rick's run (row 13) done 2026-12-15, 15:50: it passes, see row 13; the note sent 15:46 and acknowledged 15:47
+
+**Rick's run, row 13: the launch-surfaces measurement (C15), which the review makes a gate before any of phase 6 is built.** The block for it, "Then: C15–C17" far below, dates from 2026-11-03 and names a model the engine no longer lists (`gemini-3.8-flash-high`; the engine is AGY 1.5.31). **Do not run that block as written; run this** (checked 2026-12-15 against AGY 1.5.31: the script needs no change, only a model the engine lists). About 4 minutes, on the test VM, from the planning checkout; it calls a model three or four times on the Flash Lite allowance:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+MODEL=gemini-3.5-flash-lite python3 src/captures/c15_launch_surfaces.py agy
+```
+
+- **For the length of the run it adds one server entry, `uhw-probe`, to `~/.gemini/config/mcp_config.json`,** backed up first and restored on any exit. An AGY session started on this host in those minutes would see that entry; start none until it ends.
+- **Its second part launches once with `--mode auto`, which this account refuses** (row 165, 2026-11-30). That leg is expected to fail and its question is already answered; the first part (the four launch surfaces loaded together) and the third (the schema file read before a tool server's first call) are what phase 6 waits on.
+- **What to paste back:** the last line, which begins `surfaces together=`, and the path it prints after `output:`. The Jetski leg, on the cloud workstation, holds nothing on the test VM.
+
+**Run by the session, zero tokens** (ruling 6 on row 166): `python3 src/captures/t08_refused_launch_probe.py agy`, on AGY 1.5.31; report `src/captures/out/t08-refused-launch-agy-lupin-host-test-20261215.txt`. A started engine still ends by itself after an error result, 0.28 s later, exit code 2.
+
+**The note to the builder's persona,** sent over the bridge by planning once this is pushed (ruling protocol, Section 13), `<commit>` replaced by the commit:
+
+```
+Planning (AGY) to María, 2026-12-15, recorded at <commit>. Rick ruled today what the stage 5 plan waited on; nothing of phase 6 is built before his launch-surfaces measurement (C15) and his word. ONE, the three narratives are ruled, twenty decisions as recommended (rows 166, 121, 221). Build the quota section (T) from the sign-in and quota spec's amendment of 2026-12-15, whose reference module is quota_turn.py with sixteen tests, and from the lifecycle and inbox envelope specs' amendments of the same date: one rule whether the engine stays or ends after the error; nothing written to an engine for 2 seconds after any error result, an exit in that wait not a crash; a quota_blocked persona has no engine, its launch held for the cause quota; a stated reset under 60 seconds blocks nothing; the engine's sentence is no reply for a quota or a sign-in; the lines and cards as worded there. The sign-in's hold and its line are built with T: row 121's claim that the line was built was wrong. Build the idle card (S5) from the turn-end policy spec's amendment of 2026-12-15, module idle_card.py with ten tests: the mark is set where the turn is written, not in PersonaHost.deliver, and counts only a person's message, by the hold's test (a socket frame only when its direction is human_to_ai); the registry goes to schema 3 with idle_card_due. TWO, what your review left to planning. (a) The manifest's form for pressure was already ruled on 2026-12-11: nested blocks, the code changes (the host capacity spec, line 1453; your row for rows 209 and 214). Build it before U's wave and write U1's manifest in the nested form. (b) T1's cause is quota_exhausted. (c) stop leaves the set of causes, and session.stopped gains stopped_in_turn, true exactly when the row's is (the control contract and log schema specs' amendments of 2026-12-15). (d) Still owed by planning: the reader of the owed set, and ack_entry's amendment for R5. THREE, your 31 readings: 29 are in batches/stage-6-details.md for Rick at the stage boundary. Two are held out for his own click, so build nothing that cannot be undone on them: reading 10, no receipt for a broadcast (the broadcasts spec's Section 4 ends its order in a receipt), and reading 16, the credential that reads the owed set. Reading 2, counts_as_crash deleted, is not to be done before you have read ruling 2 of the quota amendment. FOUR, Rick's ruling of 22:36 on the hold is now an amendment of the control contract spec. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say whether anything here contradicts the reviewed plan beyond S5's placement and U1's keys.
+```
+
+## Trust gate: the reference reader repaired, five decisions ruled (trust-gate row 38, 2026-12-15, afternoon). Nothing for Rick to run; the census and the note to the builder
+
+**The census,** as it was run (zero tokens, read only; it takes both readers out of the act parser's spec, runs the repaired one's tests, and reads the corpus with each):
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python src/captures/tg_reference_repair_census.py \
+    --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio. HELD, on Rick's word (2026-12-15, afternoon): not sent until trust-gate row 48, the reader simplified to a plain subset, is ruled; that ruling may withdraw most of what it carries.** Kept here as the record of what was ruled:
+
+```text
+The trust-gate planner to Mr. Radio, 2026-12-15 (afternoon), recorded at <commit>. RICK HAS RULED FIVE MORE DECISIONS, each as planning recommended, and THE REFERENCE READER IS REPAIRED. Read the plan's new last section, "Rulings of 2026-12-15, afternoon" (src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md); it wins over every row, test and hand-written expected result above it, the morning's section included. The act parser's spec carries the same, with the repaired reference and its 61 tests, as its amendment "the reference reader repaired". In brief. ROW 11, a new row C16: the parser library reads a word such as $A/$B/c as two words and reports no error; a line that holds the parser's mark of it (a lone `$` token, not inside a simple expansion, with a letter, digit, _, { or ( as the next byte) is ONE OPAQUE ACT HOLDING THE WHOLE LINE, with a TENTH reason, copied from the spec's amendment; OPAQUE_REASONS holds ten; 31 corpus lines, 6 of them labelled good, are relabelled by the reader. ROW 12: C12's first deep line gives 2,999 opaque acts for the second reason and raises nothing; its "no opaque act" was planning's error. ROW 13: literal text handed to eval is read as if it stood in the line: its cd and its assignments hold after it. ROW 14: nine readings, each with its test, the first of which matters most: the parser hangs a redirection that ends a chain or a pipeline on the whole of it, and it is the LAST COMMAND'S ALONE. Two faults of the old reference that the build has if it took them from it: a command inside $( ) on a line ending in a redirection is given twice, and `cd sub` gives sub/sub. The comparison of the two readers (D4) will be run against the repaired reference; where it and a row of the plan differ, the row wins and the case is a difference to settle. THE GAP stands unchanged. Nothing here changes Phase 1 or the option table but the count of reasons. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the nine questions ruled, the corpus repair checked, the container case held out (trust-gate rows 37 and 39, 2026-12-15). Nothing for Rick to run; the note to the builder
 
 **The clone check, repaired on Rick's word the same day** (trust-gate row 44): it allows the installed-workflows block after the import line and refuses a second import. Both builders' clones pass every line:
