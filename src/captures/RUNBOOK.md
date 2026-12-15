@@ -1,5 +1,38 @@
 # Capture runbook
 
+## Trust gate: the nine questions of the act reader's plan, narrated and not yet ruled (trust-gate row 37, 2026-12-14, late night). Nothing to run; one narrative to read, then one message to paste
+
+**Read:** `src/rnd/v0.0.1/trust-gate/narratives/2026.12.14-the-nine-questions-of-the-act-readers-plan.md`.
+
+**Then open a new session with this as its first message** (the handoff; the ruling protocol, Section 8):
+
+```text
+Trust gate: resuming trust-gate row 37, the nine questions of the act reader's plan
+
+State: the narrative is written and committed. Nothing is ruled. No question is put until I say in this chat that I have read the narrative; then this session puts the nine questions, one click each, and records them.
+
+Files, all tracked on wip-v0.0.1-2026.10.15-planning-prep:
+- src/rnd/v0.0.1/trust-gate/narratives/2026.12.14-the-nine-questions-of-the-act-readers-plan.md : the options, the recommendations, and the table the rulings are written into.
+- src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md : "Open decisions" 2 to 5, "Questions that wait on Rick's own click", rows B2, B3, B8, B9, C9, C10, D3, D6, "The stop, by name".
+- src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-act-parser-spec.md : Sections 4, 6, 9, 10; amendments are appended, the body is not rewritten.
+- src/captures/tg_row37_nine_questions_census.py : the counts; its output is in .scratch/tg-row37-census.txt (not in git).
+
+Established, do not research again: none of questions 5 to 9 occurs in the corpus (11,527 lines). Measured on the reference: a brace group's cd, a cd behind builtin, and a program named by a pattern each hide a removal of the home folder from the protected-folder rule today. The reference's slowest line is 14 to 17 ms; pauses of 57 to 83 ms fall on two or three ordinary lines in one pass of four. 58 grep acts take a false path; tail 57 stray numbers, head 24.
+
+Recommendations, in order: (1) 250 ms, reversing the plan's 50 ms; (2) planning writes the canary as a new tg_ script, the kernel's probe unchanged; (3) the stage stops at the builder's offer; (4) the option table, with tail added; (5) read the cluster, an unknown letter stays opaque; (6) read all eight option forms; (7) a pattern in the program's position is opaque, written or expanded, with a ninth reason, and left as written elsewhere (fallback: expanded only, no new reason); (8) builtin is the thirteenth prefix word, no options; (9) the folder after a brace group follows bash, loops, branches and function bodies as ruled.
+
+What remains, in order: nine clicks, each written into the narrative's table as it comes; each ruling into the plan; an amendment to the act parser's spec where a ruling changes one (5 to 9, and the ninth reason if ruled); one note to Mr. Radio, question 4 first since his Phase 2 waits on it; status page, chronicle, transcript; round trip on my word. Also owed and not part of this item: row 39 (the check of the builder's Phase 1 at 1ae8d85, now due), rows 25 and 38.
+```
+
+**Also due, in a session of its own:** `Trust gate: trust-gate row 39, the check on the builder's commit`. Mr. Radio named `1ae8d85` as the end of his Phase 1.
+
+The census behind the narrative's counts, zero tokens, about twenty seconds (it runs planning's reference reader from `.scratch/tg-item-2/`, which is on this host only, hence the trust-gate builder's interpreter for the parser's libraries):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python -B src/captures/tg_row37_nine_questions_census.py
+```
+
 ## Trust gate: the review's handoff is applied to the plan of stage 1; the builder builds (trust-gate rows 23 and 24, 2026-12-14, night). One note, sent by planning; two hand-offs owed by Rick, later
 
 Nothing to run now. The plan: `src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md`.

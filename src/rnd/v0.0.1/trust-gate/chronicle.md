@@ -65,3 +65,17 @@ One entry per session of this planning root, newest last. The stream's opening (
 **Written.** The plan, revised whole; thirty hand-written expected results; the batch of the second stage, twelve readings; a handoff to the kernel session; the RUNBOOK's top block; the status page.
 
 **Process.** A table of expected results that a builder cannot read is no check, so the review asked that planning write it into the plan, by hand, from the spec: thirty lines, each with its source, three left out because no ruling states the words of bash's null command. A kernel session sharing the checkout committed the plan while it was half written: two sessions in one working copy need to commit by path (row 43). The first message named the task before the root's word, so the one question was asked before anything was read.
+
+## 2026-12-14 · The nine questions of the act reader's plan, narrated (trust-gate row 37); not ruled
+
+**Asked.** Rick: write the narrative of the nine questions the plan of stage 1 leaves for him, stop for him to read it, then put them one click each. Four are the plan's own open decisions (the time bound, the canary's writer, where the stage stops, option values read as paths); five came from the review and each touches what makes an act opaque or which program a rule sees.
+
+**Read.** The plan's open decisions and its table of the review's questions; the act parser's spec, Sections 4 to 12 and 15; the review's list of what is owed to planning and the files of two reviewers who measured; the reference reader. This repository at `02c190f`, then `808ae8a`; lupin at `9f16bfe88d`.
+
+**Found.** None of the five reader questions occurs once in the corpus, so each is decided on what is right and relabels nothing. Three of today's readings differ from bash in a way that hides a removal of the home folder from the protected-folder rule: a `cd` inside a brace group, a `cd` behind `builtin`, and a program named by a pattern (`/bin/r?`), whether typed or held in a variable. The review's own proposal for the last, to make the inexact word unknown everywhere, would have lost a path the rule reads today. The time bound the plan proposed, 50 ms, is passed two or three times in a pass of the corpus by a pause that is not the reader's work, though the slowest line takes 15 ms. The plan's option table left out `tail`, which gives more stray numbers than `head`. The builder pushed his first phase during the session.
+
+**Ruled.** Nothing. Rick closed for the night before saying he had read the narrative, and no question is put before that.
+
+**Written.** The narrative, nine decisions each with options and a recommendation; a zero-token census script behind every count; the RUNBOOK's top block with the handoff for the next session; the status page.
+
+**Process.** The counts were taken first on the corpus as it stood at the opening and again after the builder's repair arrived by a pull: one count moved by one and no finding changed, but the two slow lines became two other lines, which is what showed that the pause does not belong to any line. A proposal of planning's own was reversed by its own measurement before it was put; the narrative says so in its brief. The widening of the seventh question beyond what the review asked is stated as a widening, with a fallback that stays inside the question.
