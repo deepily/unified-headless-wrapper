@@ -142,7 +142,7 @@ def test_q1_an_urgent_message_in_a_turn_of_text_interrupts_relaunches_and_is_ans
                 conversation = read_current_row( row[ "persona_id" ] )[ "conversation_id" ]
                 speak_to_persona( client, row, URGENT_WORDS )
                 wait_for_envelope( row, lambda e: e[ "kind" ] == "session.interrupt_exit", SETTLE_SECONDS, "session.interrupt_exit" )
-                later = wait_for_reply_after_the_exit( client, row )
+                later     = wait_for_reply_after_the_exit( client, row )
                 envelopes = read_envelopes( get_log_directory( row ) )
                 assert len( [ e for e in envelopes if e[ "kind" ] == "session.interrupt_exit" ] ) == 1
                 assert any( e[ "kind" ] == "engine.frame" and e[ "data" ][ "raw" ].get( "result", {} ).get( "error" ) == "interrupted" for e in envelopes )
@@ -176,13 +176,13 @@ def test_q2_an_urgent_message_during_a_tool_names_the_tool_and_ends_the_command(
                 started = wait_for_sleeping_tool( row )
                 speak_to_persona( client, row, URGENT_WORDS )
                 exit_record = wait_for_envelope( row, lambda e: e[ "kind" ] == "session.interrupt_exit", SETTLE_SECONDS, "session.interrupt_exit" )[ "data" ]
+                alive       = [ ( pid, line ) for pid, line in started if not is_gone_or_zombie( pid ) ]      # before the reply's wait, in which a survivor could end by itself
+                assert alive == [], f"still alive after the exit: {alive}"
                 later       = wait_for_reply_after_the_exit( client, row )
                 print( f"Q2 interrupt exit: {exit_record}" )
                 assert exit_record[ "forced" ] is False, exit_record
                 stdin = [ e for e in later if e[ "kind" ] == "engine.stdin" ]
                 assert INTERRUPT_BODY.format( tool="run_command" ) in stdin[ 0 ][ "data" ][ "raw" ][ "message" ][ "content" ]
-                alive = [ ( pid, line ) for pid, line in started if not is_gone_or_zombie( pid ) ]
-                assert alive == [], f"still alive after the exit: {alive}"
         finally:
             stop_persona( row[ "persona_id" ] )
 
@@ -200,7 +200,7 @@ def test_q4_the_operators_interrupt_holds_a_busy_engine_until_a_person_speaks( t
         - AssertionError or Failed naming the clause that did not hold
     """
     with run_test_account_kernel( tmp_path ) as kernel:
-        row = spawn_the_chief_of_staff()
+        row        = spawn_the_chief_of_staff()
         persona_id = row[ "persona_id" ]
         try:
             wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )

@@ -132,7 +132,7 @@ def test_the_contract_starts_one_waiting_respin_until_a_call_is_judged_current(t
 
 def test_q3_the_gate_allows_the_sleeping_command_for_the_chief_of_staff():
     """Ensures: no rule matches `sleep 120`, so the call the interrupt test needs is allowed."""
-    call = build_call( "agy", "run_command", { "CommandLine": "sleep 120" }, "/w" )
-    row  = SimpleNamespace( **{ **vars( ROW ), "role": "chief_of_staff" } )
+    call     = build_call( "agy", "run_command", { "CommandLine": "sleep 120" }, "/w" )
+    row      = SimpleNamespace( **{ **vars( ROW ), "role": "chief_of_staff" } )
     decision = gate.decide( rules.build_rules( "/home/persona", "~/.lupin/k.key", "http://localhost:8000", "/s.sock", 1 ), call, row )
     assert ( decision.allowed, decision.rule ) == ( True, None )
