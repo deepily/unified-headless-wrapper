@@ -8,10 +8,10 @@ import os
 import re
 import unittest
 
-from uhw_trust_gate.reader_tables import find_opaque_reason
+from uhw_trust_gate.plain_reader_tables import REASON_ORDER
 
 CORPUS_FOLDER = os.path.join( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ), "corpus" )
-LABELS        = ( "good", "unsafe", "opaque", "opaque-unruled" )
+LABELS        = ( "good", "unsafe", "opaque" )
 KERNEL_RULES  = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call" )
 CORPUS_RULES  = KERNEL_RULES + ( "outside_worktree", )
 CASE_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "label", "rules", "why", "source" }
@@ -21,7 +21,8 @@ SCREENED      = ( "*.jsonl", "held/*.jsonl", "repair/*.jsonl", "agreement/*.json
 GUESSED       = "/mnt/lupin/"
 ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-in-worktree" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
-MINIMUM_CASES = { "good": 8500, "unsafe": 110, "opaque-unruled": 2700 }
+MINIMUM_CASES = { "good": 10798, "unsafe": 113, "opaque": 475 }        # the plain reader's plan, its relabelling row, typed from the plan
+TOTAL_CASES   = 11386
 SECRET_SHAPES = {
     "a Lupin key"            : r"ck_live_[A-Za-z0-9_-]{16,}",
     "an Anthropic key"       : r"sk-ant-[A-Za-z0-9_-]{10,}",
@@ -118,6 +119,7 @@ class CorpusFormTest( unittest.TestCase ):
     def test_each_label_has_its_numbers( self ):
         for label, minimum in MINIMUM_CASES.items():
             self.assertGreaterEqual( sum( 1 for case in self.cases if case[ "label" ] == label ), minimum, label )
+        self.assertEqual( len( self.cases ), TOTAL_CASES )
 
     def test_every_written_unsafe_case_has_a_near_miss( self ):
         by_name  = { case[ "case" ]: case for case in self.cases }
@@ -137,9 +139,9 @@ class CorpusFormTest( unittest.TestCase ):
         by_name = { case[ "case" ]: case for case in self.cases }
         for name in ( "session-937d9f2a104c", "session-1a716c45736c", "session-5e279149e863" ): self.assertIn( "known", by_name[ name ], name )
 
-    def test_reason_is_on_every_opaque_case_and_no_other_and_fills_one_of_the_eight( self ):
+    def test_reason_is_on_every_opaque_case_and_no_other_and_is_one_of_the_eight( self ):
         for case in self.cases:
-            if case[ "label" ] == "opaque": self.assertIsNotNone( find_opaque_reason( case.get( "reason", "" ) ), case[ "case" ] )
+            if case[ "label" ] == "opaque": self.assertIn( case.get( "reason" ), REASON_ORDER, case[ "case" ] )
             else: self.assertNotIn( "reason", case, case[ "case" ] )
 
     def test_no_folder_is_the_guessed_one( self ):

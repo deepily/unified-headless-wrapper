@@ -13,6 +13,9 @@ PACKAGE_FOLDER    = os.path.dirname( os.path.dirname( os.path.abspath( __file__ 
 PACKAGE_NAME      = "uhw_trust_gate"
 ALLOWED_LIBRARIES = { "tree_sitter", "tree_sitter_bash", "pytest" }
 FORBIDDEN_NAMES   = { "uhw_kernel", "cosa", "lupin_app", "lupin_arbiter_app", "lupin_cli", "lupin_mcp", "lupin_model_server" }
+TOOLS_PATH        = "uhw_trust_gate.corpus.tools"
+KEPT_MODULES      = ( "uhw_trust_gate.reader_tables", "uhw_trust_gate.prefix_grammar", "uhw_trust_gate.path_grammar" )
+PLAIN_MODULES     = ( "plain_reader.py", "plain_reader_tables.py" )
 
 
 def list_imported_modules( source ):
@@ -36,6 +39,46 @@ def list_imported_modules( source ):
         elif isinstance( node, ast.ImportFrom ):
             names.add( PACKAGE_NAME if node.level else node.module.split( "." )[ 0 ] )
     return names
+
+
+def list_imported_paths( source, module ):
+    """
+    Return the full dotted path of everything a piece of Python source imports, relative imports resolved.
+
+    Requires:
+        - source is Python source text that parses
+        - module is the importing module's dotted name; a package's own file ends in `.__init__`
+
+    Ensures:
+        - `import a.b` gives `a.b`; `from a.b import c` gives `a.b.c`, since c may be a module
+        - a relative import is resolved against the importing module's package, one level up for each further dot
+        - `from a import *` gives `a`; imports inside functions and conditions are counted too
+
+    Raises:
+        - SyntaxError when the source does not parse
+    """
+    paths = set()
+    for node in ast.walk( ast.parse( source ) ):
+        if isinstance( node, ast.Import ):
+            paths |= { alias.name for alias in node.names }
+        elif isinstance( node, ast.ImportFrom ):
+            base = node.module or ""
+            if node.level:
+                package = module.split( "." )[ : -node.level ]
+                base    = ".".join( package + ( [ node.module ] if node.module else [] ) )
+            paths |= { base if alias.name == "*" else f"{base}.{alias.name}" for alias in node.names }
+    return paths
+
+
+def is_under( path, prefix ):
+    """Return whether a dotted path is a module or lies inside it."""
+    return path == prefix or path.startswith( prefix + "." )
+
+
+def name_module( path ):
+    """Return the dotted name of a package file, `__init__` kept for a package's own file."""
+    relative = os.path.relpath( path, os.path.dirname( PACKAGE_FOLDER ) )
+    return relative.removesuffix( ".py" ).replace( os.sep, "." )
 
 
 def list_disallowed_imports( source ):
@@ -86,6 +129,52 @@ class ImportCensusTest( unittest.TestCase ):
     def test_the_census_allows_the_standard_library_and_the_parser( self ):
         source = "import os, json\nfrom dataclasses import dataclass\nimport tree_sitter_bash\nfrom tree_sitter import Parser\nfrom . import contract"
         self.assertEqual( list_disallowed_imports( source ), [] )
+
+
+class ImportPathCensusTest( unittest.TestCase ):
+    """The plain reader's plan, its row on the kept code: the readers use none of it, nor the corpus's tools."""
+
+    def test_each_spelling_resolves_to_its_full_path( self ):
+        module   = "uhw_trust_gate.tests.test_x"
+        expected = {
+            "import uhw_trust_gate.corpus.tools.relabel"                 : { "uhw_trust_gate.corpus.tools.relabel" },
+            "import uhw_trust_gate.reader_tables as tables"              : { "uhw_trust_gate.reader_tables" },
+            "from uhw_trust_gate.corpus.tools import relabel"            : { "uhw_trust_gate.corpus.tools.relabel" },
+            "from uhw_trust_gate.corpus import tools"                    : { "uhw_trust_gate.corpus.tools" },
+            "from uhw_trust_gate.path_grammar import read_path"          : { "uhw_trust_gate.path_grammar.read_path" },
+            "from . import test_corpus"                                  : { "uhw_trust_gate.tests.test_corpus" },
+            "from .. import prefix_grammar"                              : { "uhw_trust_gate.prefix_grammar" },
+            "from ..corpus.tools import reference_rules"                 : { "uhw_trust_gate.corpus.tools.reference_rules" },
+            "from ..corpus.tools.repair_folders import *"                : { "uhw_trust_gate.corpus.tools.repair_folders" },
+            "def f():\n    from ..reader_tables import GIT_FLAGS"        : { "uhw_trust_gate.reader_tables.GIT_FLAGS" },
+        }
+        for source, paths in expected.items(): self.assertEqual( list_imported_paths( source, module ), paths, source )
+
+    def test_a_package_file_resolves_against_its_own_package( self ):
+        self.assertEqual( list_imported_paths( "from . import relabel", "uhw_trust_gate.corpus.tools.__init__" ), { "uhw_trust_gate.corpus.tools.relabel" } )
+        self.assertEqual( name_module( os.path.join( PACKAGE_FOLDER, "corpus", "tools", "__init__.py" ) ), "uhw_trust_gate.corpus.tools.__init__" )
+
+    def test_the_census_catches_one_forbidden_import_of_each_kind( self ):
+        module = "uhw_trust_gate.plain_reader"
+        for source in ( "import uhw_trust_gate.reader_tables", "from uhw_trust_gate import prefix_grammar", "from .path_grammar import read_path",
+                        "from . import reader_tables", "from .corpus.tools import reference_rules", "import uhw_trust_gate.corpus.tools.relabel as r" ):
+            paths = list_imported_paths( source, module )
+            self.assertTrue( any( is_under( path, forbidden ) for path in paths for forbidden in KEPT_MODULES + ( TOOLS_PATH, ) ), source )
+
+    def test_the_plain_readers_import_neither_the_kept_code_nor_the_tools( self ):
+        for name in PLAIN_MODULES:
+            path = os.path.join( PACKAGE_FOLDER, name )
+            with open( path, encoding="utf-8" ) as handle: paths = list_imported_paths( handle.read(), name_module( path ) )
+            self.assertEqual( sorted( path for path in paths if any( is_under( path, forbidden ) for forbidden in KEPT_MODULES + ( TOOLS_PATH, ) ) ), [], name )
+
+    def test_only_the_tools_and_the_tests_import_the_tools( self ):
+        offenders = {}
+        for path in list_package_files():
+            module = name_module( path )
+            if is_under( module, TOOLS_PATH ) or is_under( module, "uhw_trust_gate.tests" ): continue
+            with open( path, encoding="utf-8" ) as handle: found = [ item for item in list_imported_paths( handle.read(), module ) if is_under( item, TOOLS_PATH ) ]
+            if found: offenders[ module ] = sorted( found )
+        self.assertEqual( offenders, {} )
 
 
 if __name__ == "__main__":

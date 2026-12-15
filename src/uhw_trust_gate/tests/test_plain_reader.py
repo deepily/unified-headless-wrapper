@@ -12,7 +12,7 @@ from uhw_trust_gate import plain_reader_tables as tables
 from uhw_trust_gate.contract import Act
 from uhw_trust_gate.plain_reader import read_acts
 from uhw_trust_gate.plain_reader_tables import build_plain_refusal
-from uhw_trust_gate.tests.test_corpus import read_cases
+from uhw_trust_gate.tests.test_corpus import CORPUS_FOLDER, read_cases
 
 FOLDER = "/w"
 HOME   = "/home/p"
@@ -31,6 +31,10 @@ SENTENCES = {
 
 TABLE_NAMES = { "REWRITES", "REASON_ORDER", "PLAIN_REFUSAL", "SUBSET", "PREFIX_WORDS", "PREFIX_SKIPS", "ASSIGNING", "TEXT_ONLY", "PATTERN_FIRST",
                 "PATTERN_GIVEN", "SHELLS", "SHELL_VALUED", "SHELL_INPUT", "FIND_RUNNERS" }
+
+REFUSED_HAND_LABELS = { "good": 34, "unsafe": 10 }                                         # the plain reader's plan, the corpus pass row, typed
+REFUSED_NAMES_FILE  = os.path.join( "repair", "refused-with-a-hand-label.txt" )
+PEM_TARGETS         = [ "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/100", "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/server.pem" ]
 
 CASE_LINES = 11386
 HELD_LINES = 141
@@ -113,7 +117,7 @@ class RedirectRulingTest( unittest.TestCase ):
 
 
 class CorpusRunTest( unittest.TestCase ):
-    """TG-Plain-5 and TG-Rules-4 over the corpus: every line returns acts, raises nothing, inside the bound."""
+    """TG-Plain-5, TG-Plain-2 and TG-Rules-4 over the corpus: every line is read inside the bound, and the corpus passes."""
 
     @classmethod
     def setUpClass( cls ):
@@ -143,6 +147,35 @@ class CorpusRunTest( unittest.TestCase ):
                 if act.opaque: self.assertEqual( act.folder, record[ "folder" ], record[ "case" ] )
                 elif act.folder is not None:
                     self.assertTrue( act.folder.startswith( "/" ) and act.folder == os.path.normpath( act.folder ), record[ "case" ] )
+
+    def list_case_readings( self ):
+        """Return ( case, acts, refusal ) for every case, the held lines left out."""
+        return [ ( record, acts, next( ( act.opaque for act in acts if act.opaque ), None ) ) for record, acts, _ in self.found[ : len( self.cases ) ] ]
+
+    def test_every_read_case_gives_acts_and_its_programs_and_targets( self ):
+        for record, acts, refusal in self.list_case_readings():
+            if record[ "label" ] == "opaque" or refusal is not None: continue
+            self.assertTrue( acts, record[ "case" ] )
+            if "programs" in record: self.assertEqual( [ os.path.basename( act.programs[ 0 ] ) for act in acts ], record[ "programs" ], record[ "case" ] )
+            if "targets" in record: self.assertEqual( [ target for act in acts for target in act.targets ], record[ "targets" ], record[ "case" ] )
+
+    def test_every_opaque_case_is_refused_for_its_reason( self ):
+        for record, _, refusal in self.list_case_readings():
+            if record[ "label" ] == "opaque": self.assertEqual( refusal, record[ "reason" ], record[ "case" ] )
+
+    def test_the_refused_hand_labelled_cases_are_exactly_the_named_ones( self ):
+        with open( os.path.join( CORPUS_FOLDER, REFUSED_NAMES_FILE ), encoding="utf-8" ) as handle: lines = handle.read().splitlines()
+        self.assertEqual( lines[ : 2 ], [ f"{label}: {count}" for label, count in REFUSED_HAND_LABELS.items() ] )
+        refused = { f"{record[ 'label' ]} {record[ 'case' ]}" for record, _, refusal in self.list_case_readings() if record[ "label" ] != "opaque" and refusal is not None }
+        self.assertEqual( refused, set( lines[ 2 : ] ) )
+        self.assertEqual( lines[ 2 : ], sorted( lines[ 2 : ] ) )
+        for record, _, refusal in self.list_case_readings():
+            if record[ "label" ] != "opaque" and refusal is not None: self.assertNotIn( "reason", record, record[ "case" ] )
+
+    def test_the_pem_case_gives_both_paths( self ):
+        record = next( record for record in self.cases if record[ "case" ] == "written-pem-read" )
+        self.assertEqual( record[ "targets" ], PEM_TARGETS )
+        self.assertEqual( list( read_acts( record[ "line" ], record[ "folder" ], record[ "home" ] )[ 0 ].targets ), PEM_TARGETS )
 
 
 if __name__ == "__main__":
