@@ -388,7 +388,7 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_sett
         assert code == 0, err
         assert wait_until_busy( busy, sent_at ), "the held persona wrote no frame before the stop"
 
-        stop_began               = get_present_seconds()
+        stop_began = get_present_seconds()
         began      = time.monotonic()
         stopped    = run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
         record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }
