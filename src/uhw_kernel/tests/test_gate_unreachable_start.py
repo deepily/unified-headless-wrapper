@@ -3,6 +3,8 @@ Tests for the setting `kernel gate unreachable decision` and its record at every
 
 Covers the setting's two words and the refusal of a missing or unknown value. Covers the refusal of `allow` on a host class that requires every safeguard, naming both settings. Covers the one `kernel.gate_unreachable_allows` record written at a start that says `allow`.
 """
+import importlib.util
+
 import pytest
 
 from uhw_kernel.__main__ import GATE_ALLOWS_KIND, build_gate_allows_record
@@ -12,6 +14,7 @@ from uhw_kernel.config.kernel_settings import HOST_CLASS, SETTINGS, read_kernel_
 from uhw_kernel.log import mapper
 from uhw_kernel.session_log import CATALOGUE
 from uhw_kernel.tests.fakes.fake_lupin import FakeLupin
+from uhw_kernel.tests.project_paths import get_package_root
 from uhw_kernel.tests.start_support import GATE_NAME, build_start_root
 from uhw_kernel.tests.test_documents_start import read_log, start_main
 from uhw_kernel.tests.test_kernel_settings import build_pairs, get_refusal
@@ -145,6 +148,22 @@ def test_the_rule_has_one_home_in_the_caller_word_module():
     with pytest.raises( ConfigurationError ) as caught:
         read_kernel_settings( { **build_pairs( kernel_gate_unreachable_decision="allow" ), HOST_CLASS: "production" } )
     assert ( caught.value.key, caught.value.reason ) == ( setting, reason )
+
+
+def test_the_shim_names_the_setting_as_the_caller_word_module_does():
+    """
+    Verify the shim's own copy of the setting's name matches caller_word's.
+
+    Ensures:
+        - `UNREACHABLE_SETTING`, read from the shim loaded by its file, equals the one in `caller_word`
+
+    Raises:
+        - AssertionError when the two names differ
+    """
+    spec = importlib.util.spec_from_file_location( "shim_under_test", get_package_root() / "shim" / "jetski_family_hook.py" )
+    shim = importlib.util.module_from_spec( spec )
+    spec.loader.exec_module( shim )
+    assert shim.UNREACHABLE_SETTING == UNREACHABLE_SETTING
 
 
 def test_the_record_is_built_for_allow_and_not_for_deny():
