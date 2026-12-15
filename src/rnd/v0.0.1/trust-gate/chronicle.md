@@ -51,3 +51,17 @@ One entry per session of this planning root, newest last. The stream's opening (
 **Process.** The narrative's best findings came from reading the kernel's rules one by one against the phrase "stand in for", not from the design question as it was posed. The contract file changed while the builder's own contract test still pins revision 1; that his test now fails is the contract's check working, and is a row until Rick says when he repairs it. A kernel session's uncommitted edits shared the checkout; the commit named this session's files one by one.
 
 **Afterwards.** The builder merged the commit within minutes and answered with three questions on the revision, each a place where the file said less than the ruling: two types that may be empty, the folder of an act that stands for an unread line, and the key of an asking rule that borrows the default. Rick ruled the three one click at a time, as recommended; the file's wording was completed without a new revision. The builder's reading of a fresh contract file is a check worth asking for before a revision is recorded, not after.
+
+## 2026-12-14 · The review of the act reader's plan, applied (trust-gate rows 23 and 24)
+
+**Asked.** Rick: apply the review's handoff to the plan of stage 1 and commit it. His message named Mr. Radio's note of 19:34 and the review's folder.
+
+**Read.** The handoff of the cascaded review (manager Maya; author Mr. Radio; reviewers Krishna, Cheech and Sam), its list of fifteen things owed to planning, and every author file it orders, 24 entries; the reviewers' probe lines; the act parser's spec where a row leaned on it. This repository at `cc0a957`, then `368529e`; lupin at `9f16bfe88d`.
+
+**Found.** The review had run in under an hour and classified about 148 findings, one of them foundational: the build extends planning's reference reader, so comparing the two is no independent check. Most of the rest were faults of the reference itself, found by running forty and twenty-two probe lines through it: redirections on anything but a simple command were lost, a followed variable was not split, a `cd` was read in its own destination. The author could write neither the plan nor the review's folder, so nothing in the plan had changed; planning was the only hand that could apply it. Two places where the files disagreed were settled against the spec (`sudo`'s six value-taking long forms; `--expression`).
+
+**Ruled.** By Rick, at the review, about 19:26: hand-written tests. Nothing was ruled in this session; nine questions are left for him (row 37).
+
+**Written.** The plan, revised whole; thirty hand-written expected results; the batch of the second stage, twelve readings; a handoff to the kernel session; the RUNBOOK's top block; the status page.
+
+**Process.** A table of expected results that a builder cannot read is no check, so the review asked that planning write it into the plan, by hand, from the spec: thirty lines, each with its source, three left out because no ruling states the words of bash's null command. A kernel session sharing the checkout committed the plan while it was half written: two sessions in one working copy need to commit by path (row 43). The first message named the task before the root's word, so the one question was asked before anything was read.

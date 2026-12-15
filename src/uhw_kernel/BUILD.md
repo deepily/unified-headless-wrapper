@@ -2,6 +2,18 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-14 20:40 · The stage 5 batch's condition met; the stage 5 cascaded review started; the trust gate's stage 1 review moved into this clone (no gate named)
+
+**One. Planning's note of 2026-12-14 (`368529e`), acknowledged over the bridge.** The stage 5 plan is ruled and goes to the cascaded review as it stands. Nothing of phase 6 is built before the review returns and Rick's word. From now on, each reading under "Readings for the stage batch" names what else it could have been (ruling protocol, Section 5a as amended). Planning asks that Tiberius be thanked for his reading of the first draft; his findings are in the second draft, marked as the reviewer's. He was told during his review of row 927a3e35.
+
+**Two. The batch's one condition (row 2 of `batches/stage-5-details.md`; store row 927a3e35): built, reviewed and merged at `f949514`.** Krishna's `685021a` adds one test to `tests/test_gate_unreachable_start.py`. It asserts that `UNREACHABLE_SETTING` in `caller_word.py` equals the shim's, reading the shim by its file, and it fails when either value is changed. Unit tier on a clean archive: **3101 passed**, 45 deselected. Tiberius: pass (`/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.14/review-unreachable-setting-685021a.md`).
+
+**Three. The trust gate's stage 1 review, moved into this clone (Rick, by voice, this evening).** Its seats, Maya and Cheech, had run from the planning clone, with their files in that clone's gitignored scratch folder. Rick: review seats are "members of your repo, not the planner's". Both were respawned here under my lineage. Rick had already ruled D1-1 at 19:28 (hand-written tests), so all thirteen of the review's rows are done. Its revision handoff and pipeline summary are committed unchanged at `f43c184`, in `src/rnd/v0.0.1/plans/reviews/trust-gate-stage-1/`. From now on, every review seat is spawned in this clone with its project.
+
+**Four. The stage 5 cascaded review, started on Rick's word (20:23).** Four fresh seats, none of which wrote the draft. Rick ruled the value table at 20:33: rows Q, R, S, U, V and W are in scope; T and requirement S5 are read for shape only, as planning submitted them. Its files go in `src/rnd/v0.0.1/plans/reviews/stage-5/`; ledger row 676160cb, `epic:cascade-uhw-k5`.
+
+**Renamed.** None. **Rows finished:** 927a3e35. **Gates.** None.
+
 ## 2026-12-14 16:35 · Lupin at ceac5013e on the test VM: the trust-gate mount seen, probe 6 denies, and a reply to an absent Rick is still not delivered (no gate named)
 
 Lupin's checkout was reset to `ceac5013e` at 16:01. That commit holds lupin rows `30e5e27a` (`7c3ed9b90`, the reply fix), `f233b7c8` (`aa39395b3`, both testing blocks deny) and the trust-gate mounts. Both test containers were created after it: `lupin-rest-cloud-gpu` at 16:02:30 and `lupin-rest-test` at 16:03:19.
