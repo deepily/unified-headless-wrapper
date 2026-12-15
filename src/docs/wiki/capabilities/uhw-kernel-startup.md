@@ -1,25 +1,25 @@
 ---
 capability: uhw-kernel-startup
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartEnded@e089bdb35d
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartRefused@a2b7422548
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartFailed@27634f3602
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartState@8af968a9d3
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_launch_overrides@971beb8202
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_total_memory_bytes@67ae13e59e
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.detect_privileged_account@a2de7cc9b8
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.build_settings_reader@b10881609e
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks@bf7115a1f0
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice@d590aa253d
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd@e54aa1ebee
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.prepare_engine_account@3c62166abc
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record@904083f3a4
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start@0e6bdb2a6f
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files@2c3be51b79
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.write_started@6228f51163
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.main@e046b03774
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_service@a10ae7f82c
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartEnded@6b96e51a55
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartRefused@373fb97015
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartFailed@253c256f1c
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.StartState@a4c7660c41
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_launch_overrides@bba10d77fe
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_total_memory_bytes@4ffe752222
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.detect_privileged_account@9728ae0b51
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.build_settings_reader@fa9b8a6996
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks@ae08b8d821
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice@6febcaa6cd
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd@2715c438d5
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.prepare_engine_account@caa48ccf64
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record@c9d167494c
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start@19e071e314
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files@6d8878634b
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.write_started@4e7bee2277
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.main@6f175f5694
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.run_service@3e974e8423
 ---
 # Kernel start and startup checks
 

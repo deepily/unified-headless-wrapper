@@ -1,25 +1,25 @@
 ---
 capability: uhw-kernel-persona-host-helpers
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.KillCounterCalls@e3dc86c49a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills@d65eac4119
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.__init__@56cc254999
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.find_new_kills@dbdd0e7a39
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.is_kill_told@a8ac005594
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.stop@493e2e77c9
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive@8faf5bd94d
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess@cf65e03e99
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.__init__@47c8ca3000
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running@1be682acf1
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.close@82475d4c39
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.wait@73996874fc
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_available@5a6c0af5ce
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.build_adopted_process@f64ee0a317
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_engine_version@d34db2a1d1
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal@437000de87
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.get_loop_if_running@f4b1407134
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_scope_path@2913574147
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.KillCounterCalls@8414951999
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills@2aac021add
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.__init__@cecbad15ec
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.find_new_kills@3c1b0f9552
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.is_kill_told@2e73eef687
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.LaunchKills.stop@7966ebf11d
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive@ab26b73bb8
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess@0b1983565d
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.__init__@85af93f876
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running@e5bcaaafcb
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.close@3becdd78ca
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.wait@c3bc7ad52e
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_available@4ad961a843
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.build_adopted_process@683d0a29b3
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_engine_version@6dbd9b0270
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal@d56e015fbb
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.get_loop_if_running@ab0130275b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_scope_path@bdb4859f5f
 ---
 # Persona host: adopted engines and kill-watch helpers
 

@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-service-serve
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel@c3feb0a138
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_entry_points@21070c7b86
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_services@7a833f0db0
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions@9f24f0e772
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ping_watchdog@896607da1e
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session@066f2e213c
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_gate_wiring@fa00d3cdef
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel@73fc7eaf62
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_entry_points@b3d4a1ef98
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_services@3c1c5de723
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions@b6c111d1bf
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ping_watchdog@e37cb2c383
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session@e24169ced1
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_gate_wiring@d34733e3bd
 ---
 # Kernel service: serving
 

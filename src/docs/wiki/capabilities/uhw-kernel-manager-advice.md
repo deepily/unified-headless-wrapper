@@ -1,29 +1,29 @@
 ---
 capability: uhw-kernel-manager-advice
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.check_level@692708dc31
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_count@00aa629900
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_pressure_advice@bd794ae444
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_compaction_advice@7eb286816e
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_hibernation_advice@158fcaef04
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_unmerged_advice@448602b078
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_held_advice@0a38eb3cdb
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_held_call_advice@f6116be71c
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_quiet_turn_advice@11cf35ce38
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause@58364eec19
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_silent_launch_cause@99bba60156
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_advice@8e6c6c6fc7
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_silent_launch_advice@79bf2249b0
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_kill_advice@1cdb3663d0
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_crash_loop_advice@1079d46ddc
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_crash_advice@c61e3b94b8
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.choose_crash_word@432e40d9a9
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_overdue_memento_advice@0fa0fd1107
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_manager_block@b3e6c400ce
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_human_card@eb9679f3c1
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager@fbcaf827db
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_fields@a964588785
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.check_level@29a9fb070b
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_count@1ed6a4b597
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_pressure_advice@6f6647e10b
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_compaction_advice@c363e10705
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_hibernation_advice@fc647ed3d3
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_unmerged_advice@e5abb8b359
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_held_advice@2e85aec3ad
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_held_call_advice@ad4ac12354
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_quiet_turn_advice@35c6645523
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause@7a4bd9d2bc
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_silent_launch_cause@363b683a8d
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_advice@8a69a97c04
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_silent_launch_advice@7c66791268
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_kill_advice@598cce33fa
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_crash_loop_advice@ab501028ee
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_crash_advice@ba42698cd1
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.choose_crash_word@502d3f2c2a
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_overdue_memento_advice@8484c9e893
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_manager_block@b65eb27826
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_human_card@9bda5ea272
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager@24122d8bb6
+  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_fields@59e508afef
 ---
 # Advice to a persona's manager
 

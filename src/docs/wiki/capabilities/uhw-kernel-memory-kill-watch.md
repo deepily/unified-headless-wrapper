@@ -1,17 +1,17 @@
 ---
 capability: uhw-kernel-memory-kill-watch
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.read_oom_kill_count@f4f32801fc
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.get_seeded_kill_count@83176472d1
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount@5821ad3378
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount.__init__@410ff7b0b8
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount.find_new_kills@2ce07e07b6
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.watch_kill_count@0ea9ae65b7
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.find_kills_at_engine_end@9b165f3870
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.open_kill_counter@587f22e2f2
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.wait_for_counter_change@175d728c5d
-  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.read_counter@87747ad6a6
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.read_oom_kill_count@1fb9a20a13
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.get_seeded_kill_count@ab6f02e4f0
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount@70154f242e
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount.__init__@6a0f2e5359
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.KillCount.find_new_kills@0e9725af2d
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.watch_kill_count@c3bb4d7191
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.find_kills_at_engine_end@cc922e321d
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.open_kill_counter@88aae232e7
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.wait_for_counter_change@96b8a237ba
+  - unified-headless-wrapper-builder:uhw_kernel.memory_kill_watch.read_counter@dae983568a
 ---
 # Memory kill watch
 

@@ -1,28 +1,28 @@
 ---
 capability: uhw-kernel-persona-socket
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.SocketCollaborators@880c40a936
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket@478f2013de
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.__init__@16e91643b3
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.send_sign_in@4bf162a649
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.write_socket_record@5d74c1f854
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.handle_event@b2b3ce1f06
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.resume_catch_up@6956e88683
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.end_catch_up@0dc1ebbba6
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.run_catch_up@f3c8632d78
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.deliver_caught_up@c43331e0e4
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.ask@b3f361694c
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.pull_answers@677ebfa5d5
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.pull_direct_messages@86abd6c93a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets@0e783cc181
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.__init__@b8bf26d1f6
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.is_held@ef832a7ab0
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.start@c73d23ff1c
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.count_sockets@52bbe9e7aa
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.resume_catch_up@c721e898ef
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.end@9ff7dd380f
-  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.close@1b88d2a714
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.SocketCollaborators@ca753649c1
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket@e44fee5858
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.__init__@fb7633624a
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.send_sign_in@f7a26e0ef6
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.write_socket_record@c53d1f2cae
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.handle_event@8854a63184
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.resume_catch_up@ebfe03eb06
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.end_catch_up@1c608dd124
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.run_catch_up@1d06ba35d9
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.deliver_caught_up@a156398166
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.ask@e931ebc304
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.pull_answers@85f2443890
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.pull_direct_messages@440b8914a0
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets@5e093484a5
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.__init__@655f893c99
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.is_held@e5eb989098
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.start@acd7aabe93
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.count_sockets@892a07b7f5
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.resume_catch_up@8f06ca06ca
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.end@947e03603e
+  - unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.close@149d574e8f
 ---
 # Persona socket
 

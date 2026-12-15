@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-gate
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate.Rule@bfa53614f0
-  - unified-headless-wrapper-builder:uhw_kernel.gate.Decision@16bfeda700
-  - unified-headless-wrapper-builder:uhw_kernel.gate.order_rules@3cfa493c70
-  - unified-headless-wrapper-builder:uhw_kernel.gate.find_match@24e506c7a4
-  - unified-headless-wrapper-builder:uhw_kernel.gate.build_refusal_text@dc4db23205
-  - unified-headless-wrapper-builder:uhw_kernel.gate.decide@90397c9a0d
-  - unified-headless-wrapper-builder:uhw_kernel.gate.generate_random_hex@2a4524741f
-  - unified-headless-wrapper-builder:uhw_kernel.gate.mint_call_id@d25149c50d
-  - unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments@1d86de6bab
-  - unified-headless-wrapper-builder:uhw_kernel.gate.build_reply@5740c08de2
-  - unified-headless-wrapper-builder:uhw_kernel.gate.build_unreachable_record@acf365d6df
-  - unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call@1581a53dfd
-  - unified-headless-wrapper-builder:uhw_kernel.gate.build_record@b393c56dfe
+  - unified-headless-wrapper-builder:uhw_kernel.gate.Rule@bc618ce355
+  - unified-headless-wrapper-builder:uhw_kernel.gate.Decision@4e05294976
+  - unified-headless-wrapper-builder:uhw_kernel.gate.order_rules@983c4ae333
+  - unified-headless-wrapper-builder:uhw_kernel.gate.find_match@08a2f4e00b
+  - unified-headless-wrapper-builder:uhw_kernel.gate.build_refusal_text@1f8788fb07
+  - unified-headless-wrapper-builder:uhw_kernel.gate.decide@4ed4fbd825
+  - unified-headless-wrapper-builder:uhw_kernel.gate.generate_random_hex@525366af61
+  - unified-headless-wrapper-builder:uhw_kernel.gate.mint_call_id@2d1fc9e1a2
+  - unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments@f314af28ec
+  - unified-headless-wrapper-builder:uhw_kernel.gate.build_reply@33dfc5ea7e
+  - unified-headless-wrapper-builder:uhw_kernel.gate.build_unreachable_record@4880f1bc2b
+  - unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call@3b273858e5
+  - unified-headless-wrapper-builder:uhw_kernel.gate.build_record@b3cf8e1b4d
 ---
 # The gate's decision over one call
 

@@ -1,18 +1,18 @@
 ---
 capability: uhw-kernel-engine-adapter
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_launch_line@7e17932366
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_user_frame@7313853366
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_interrupt_frame@6afe59e096
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.is_snap_binary@5803bb4c61
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.refuse_snap_binary@6a4064f343
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.find_text_path@8dac339e9e
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.get_call_id@a05df37da0
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame@167cd82142
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.map_tool_call@6faac39c39
-  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_table@c49b4dbbca
-  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@31d80a3374
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_launch_line@fb01238caf
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_user_frame@1cc687b369
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_interrupt_frame@aefc540f1f
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.is_snap_binary@a89276280b
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.refuse_snap_binary@c54cc149d5
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.find_text_path@56db05f799
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.get_call_id@ca4bd006f5
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame@e55ea5516f
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.map_tool_call@346d85ccad
+  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_table@c725607efe
+  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@ba7d252df8
 ---
 # Jetski-family engine adapter and context windows
 

@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-engine-account
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount@15c257aa28
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.QuotaPolicy@c8a536ede1
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.check_admission@02c7fe93ff
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.gate_turn@fe7c0d6ce4
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.name_clock@bb70c961de
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_pool_name@763e863384
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.build_refusal_sentence@9567711c4d
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount@4922badb07
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.QuotaPolicy@c9cc954084
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.check_admission@207950a564
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.gate_turn@127a3c8b65
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.name_clock@0e18f8ed22
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_pool_name@52d88a5b53
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.build_refusal_sentence@4de0d9ea07
 ---
 # Engine account: state and admission decisions
 

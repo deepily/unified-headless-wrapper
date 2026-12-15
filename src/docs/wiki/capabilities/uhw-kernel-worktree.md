@@ -1,13 +1,13 @@
 ---
 capability: uhw-kernel-worktree
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.run_git@b686996bb7
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.remove_empty_folders@acf2bd6938
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.append_exclude_patterns@19fafde428
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree@3880d47a3c
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.find_record_level@fb74818023
-  - unified-headless-wrapper-builder:uhw_kernel.worktree.build_record_fields@a305d70796
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.run_git@ed2d9e57a6
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.remove_empty_folders@6524d3bf3e
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.append_exclude_patterns@3e84428896
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree@c969d71b8b
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.find_record_level@6ccd58aef1
+  - unified-headless-wrapper-builder:uhw_kernel.worktree.build_record_fields@6c87c4834c
 ---
 # A persona's private git worktree
 

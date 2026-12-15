@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-reply-pyramid
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.strip_spoken_syntax@df68fcc075
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.has_spoken_markup@a059faba2f
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.find_first_sentence@dc0f64f03c
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.read_markers@581eb74ee5
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.parse_pyramid@45bfe09224
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_document_slug@a45dc8855d
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_document_name@8f48aa37f7
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_link_line@dee1cd0da6
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.find_free_name@921b800d03
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.write_document@a52b78e24b
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.cut_abstract_head@918a6cd7b8
-  - unified-headless-wrapper-builder:uhw_kernel.pyramid.finalize_pyramid@2f5366491d
-  - unified-headless-wrapper-builder:uhw_kernel.redaction.redact@6aff894846
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.strip_spoken_syntax@e4bdaee3a3
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.has_spoken_markup@15752259da
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.find_first_sentence@519dea5d67
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.read_markers@55ed0c8753
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.parse_pyramid@2ff10fa8d7
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_document_slug@dbfc56a771
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_document_name@94d3b4c220
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.build_link_line@87c030a1ef
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.find_free_name@232c843fbd
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.write_document@0fcf7c1fef
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.cut_abstract_head@75fc107627
+  - unified-headless-wrapper-builder:uhw_kernel.pyramid.finalize_pyramid@afc6ce7203
+  - unified-headless-wrapper-builder:uhw_kernel.redaction.redact@609efc5306
 ---
 # Reply pyramid: spoken, abstract and document
 

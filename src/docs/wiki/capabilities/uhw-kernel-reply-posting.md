@@ -1,13 +1,13 @@
 ---
 capability: uhw-kernel-reply-posting
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_spoken_message@582b9a2bbf
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_posted_abstract@47cf53c368
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.count_payload_bytes@97b6233369
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_result@b964f8fac3
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_posted@2164a28394
-  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_reply_poster@e55436868e
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_spoken_message@52d05ea402
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_posted_abstract@a3d32a0ad5
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.count_payload_bytes@855d3d0585
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_result@2d8e29b749
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_posted@5dd9a51582
+  - unified-headless-wrapper-builder:uhw_kernel.notifications.build_reply_poster@92437660b8
 ---
 # Posting a reply
 

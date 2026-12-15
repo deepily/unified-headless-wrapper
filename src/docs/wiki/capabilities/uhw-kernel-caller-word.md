@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-caller-word
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines@1660664204
-  - unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record@1f22d59271
-  - unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record@5599eb26e8
-  - unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair@89d12949e8
-  - unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope@939c282d1e
+  - unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines@de54799ae5
+  - unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record@9fe2ef8e3e
+  - unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record@4980d54f17
+  - unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair@ea5971884c
+  - unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope@d7d54f1a3d
 ---
 # A caller's word, said plainly
 

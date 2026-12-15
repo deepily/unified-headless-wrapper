@@ -1,28 +1,28 @@
 ---
 capability: uhw-kernel-config-tables
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ConfigurationError@04c909b537
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ContextWindow@635288350a
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.EngineMemory@df83760288
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.MemorySettings@294b22e63e
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ContextPressure@3c6ddf5e24
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.normalize_model_name@c665648658
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_key@0f4bbbd1a2
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_key@7edefac8e3
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_whole_number@8f372039e7
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_windows@2f3329a589
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_context_window@143e19f617
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory@0b64b6d057
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_engine_memory@5d3be67e78
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_required_value@cc84448c38
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_fraction@335b0883ab
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_word@2b06d812d0
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_fraction@5ecead40fa
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory_settings@700f21d28b
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_pressure@3e07605c33
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_lines@d22eb474ec
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_lines@cda731c6d5
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ConfigurationError@e0ddbce2dd
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ContextWindow@0f41bacedc
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.EngineMemory@85abd055b4
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.MemorySettings@8c7b5969a1
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.ContextPressure@0a46bbb91e
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.normalize_model_name@063a7da962
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_key@08abbbd9b6
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_key@04bc646c7f
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_whole_number@7e68e3dc0f
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_windows@577dc0647a
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_context_window@dbe6d64065
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory@8f021e47c4
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_engine_memory@571a2bb054
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.get_required_value@b536ec87ec
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_fraction@08e0087df9
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.check_word@142ab53c24
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.parse_fraction@7271977bd4
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory_settings@c3ba9b7238
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_pressure@b28aafb43a
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_context_lines@929419df1c
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.build_memory_lines@aa5048d2b1
 ---
 # Context and memory tables
 

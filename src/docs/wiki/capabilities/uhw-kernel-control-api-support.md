@@ -1,18 +1,18 @@
 ---
 capability: uhw-kernel-control-api-support
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.api.describe_row@e3e490df67
-  - unified-headless-wrapper-builder:uhw_kernel.api.describe_row_of@67e3f09c31
-  - unified-headless-wrapper-builder:uhw_kernel.api.fail_invalid@87b44a9745
-  - unified-headless-wrapper-builder:uhw_kernel.api.find_job_table@85136833b1
-  - unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job@7a3c1547f0
-  - unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply@50783f61d9
-  - unified-headless-wrapper-builder:uhw_kernel.api.find_row@44150434b2
-  - unified-headless-wrapper-builder:uhw_kernel.api.find_idempotent_reply@d42b054a5e
-  - unified-headless-wrapper-builder:uhw_kernel.api.keep_idempotent_reply@6bb49ad5a8
-  - unified-headless-wrapper-builder:uhw_kernel.api.check_voice_names@ba3bf24196
-  - unified-headless-wrapper-builder:uhw_kernel.api.check_overrides@0a54761e64
+  - unified-headless-wrapper-builder:uhw_kernel.api.describe_row@c09f8698e7
+  - unified-headless-wrapper-builder:uhw_kernel.api.describe_row_of@5069c55b0a
+  - unified-headless-wrapper-builder:uhw_kernel.api.fail_invalid@de23d6441d
+  - unified-headless-wrapper-builder:uhw_kernel.api.find_job_table@19446dce19
+  - unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job@0bfd91a1bf
+  - unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply@98497af129
+  - unified-headless-wrapper-builder:uhw_kernel.api.find_row@981003d511
+  - unified-headless-wrapper-builder:uhw_kernel.api.find_idempotent_reply@effbf3f50d
+  - unified-headless-wrapper-builder:uhw_kernel.api.keep_idempotent_reply@e0ff6ac679
+  - unified-headless-wrapper-builder:uhw_kernel.api.check_voice_names@d2c3c2b5b9
+  - unified-headless-wrapper-builder:uhw_kernel.api.check_overrides@8351dac24d
 ---
 # Kernel control API lookups and validation
 

@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-command-parts
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.find_closing@db7307bd9e
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes@1c5d295c5c
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.split_words@5568075433
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words@93ba6364d3
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.find_shell_text@84d7695414
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_handed_texts@23d1095851
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts@4f6286acd5
-  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs@36e17b61c0
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.find_closing@6677a78d0a
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes@7e143e5dfd
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.split_words@5783ca85b6
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words@20829fe19e
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.find_shell_text@a5bd6ca76d
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_handed_texts@6356e5c830
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts@4f54497850
+  - unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs@26551ef835
 ---
 # Which texts of a command line are judged
 

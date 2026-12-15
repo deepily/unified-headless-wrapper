@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-persona-name
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.get_display_name@8b8392ded7
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.get_name_of@36942f7175
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused@0e71d6e179
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused.__init__@24656c43f4
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.is_key_form@be9de2f4d4
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.kernel_accepts@ec644436a4
-  - unified-headless-wrapper-builder:uhw_kernel.persona_name.build_error_body@554e071a35
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.get_display_name@35086fe491
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.get_name_of@14a148424c
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused@2f5c1eb7e3
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused.__init__@b6a64d30c4
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.is_key_form@e3423be9a2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.kernel_accepts@e082a5ea77
+  - unified-headless-wrapper-builder:uhw_kernel.persona_name.build_error_body@a5bb0a042a
 ---
 # Persona names
 

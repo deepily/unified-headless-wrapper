@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-frame-delivery
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text@71c364ccec
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_answer_data@cdd4a2ffd5
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame@829af20a83
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record@6ff324ef44
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.tells_operator@41a0059140
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_card@93fa89cc96
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered@fbacdb071d
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.deliver_frame@1c2997fbf1
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender@f5ebe7f46f
-  - unified-headless-wrapper-builder:uhw_kernel.events.EngineEvent@b8f6492512
-  - unified-headless-wrapper-builder:uhw_kernel.events.InboundMessage@1dda88dea7
-  - unified-headless-wrapper-builder:uhw_kernel.events.ResponsePyramid@f27ced652b
-  - unified-headless-wrapper-builder:uhw_kernel.events.SessionState@0ce4eff1be
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text@ea97255671
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_answer_data@9ba1e8ecfa
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame@ef919c71d1
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record@3f256ea53d
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.tells_operator@5bcebd142a
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_card@56ca6cea94
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered@16b3cd8601
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.deliver_frame@d8a213ed66
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender@b7674a54d8
+  - unified-headless-wrapper-builder:uhw_kernel.events.EngineEvent@03a325ddb3
+  - unified-headless-wrapper-builder:uhw_kernel.events.InboundMessage@e33c47e1d8
+  - unified-headless-wrapper-builder:uhw_kernel.events.ResponsePyramid@57a5e08cdc
+  - unified-headless-wrapper-builder:uhw_kernel.events.SessionState@d5ccc14f3f
 ---
 # Inbound frame delivery and shared data types
 

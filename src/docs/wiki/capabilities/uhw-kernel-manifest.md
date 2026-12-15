@@ -1,26 +1,26 @@
 ---
 capability: uhw-kernel-manifest
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.ManifestError@d88db14f28
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.Manifest@744dc9ecf9
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.build_role_tools@f7947352af
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_native_tools@3d2985ff3f
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_mcp_role@fdd1289df7
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.parse_manifest@26194d34ac
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.load_manifest@f98151e67d
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_text_field@927eb92e3d
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_billing@7c7089fad5
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_inbox@49f6e79525
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.validate_manifest@0d3c25a136
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.find_role_mismatch@dc4aabd49a
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.find_fallback_pool_fault@75de5817fa
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.apply_overrides@f6c94183e5
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.fill_text@f44e9884e8
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.fill_template@196557779e
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.render_manifest_text@075c1f2c2a
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory@67a318e9c2
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest@e38cbbee8b
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.ManifestError@d3903eb4d5
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.Manifest@cc3a0c8945
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.build_role_tools@2ba7fae9d4
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_native_tools@5cf403afa2
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_mcp_role@77b98ec43d
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.parse_manifest@b7312a6cef
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.load_manifest@bad4fe1a9d
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_text_field@4827b7b1a5
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_billing@236a178574
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.check_inbox@db27de66ef
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.validate_manifest@69b74aaac5
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.find_role_mismatch@ade31f99fe
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.find_fallback_pool_fault@b04d5a72e2
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.apply_overrides@79dbbdcead
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.fill_text@564fd6be3a
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.fill_template@078103c6f7
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.render_manifest_text@babb9fe6d8
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory@f440d5a90a
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest@21fc0c06f8
 ---
 # Persona manifests
 

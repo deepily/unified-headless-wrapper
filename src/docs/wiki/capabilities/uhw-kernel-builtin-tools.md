@@ -1,23 +1,23 @@
 ---
 capability: uhw-kernel-builtin-tools
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.Tool@adb3e17678
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead@315da12b74
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.ToolListError@d74b25a0f4
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.validate_tool_list@4474e4e7fb
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.list_expected_tools@512c32cf29
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.is_known_to_gate@2cacd98e86
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_canonical_name@85057997a5
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_name@b524049dfc
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry@1da168a5ca
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call@ff05c11f78
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes@51c013add9
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_unknown@15611258fe
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.note_unknown@1fa0395aac
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_unknown_tool_record@9c142464fb
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_names_in_reply@4226ed4391
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply@0838242f5b
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.Tool@26b3242670
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead@5c43fb1fce
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.ToolListError@4cb48f4485
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.validate_tool_list@b0c59b2cd6
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.list_expected_tools@33e63732c9
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.is_known_to_gate@835590b270
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_canonical_name@d16b9093fc
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_name@bfd05adada
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry@04fb80ac92
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call@4004f2487c
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes@c7d1bbe46f
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_unknown@940073a290
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.note_unknown@83eb6c385e
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_unknown_tool_record@a1313aee85
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_names_in_reply@2d61fc8679
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply@c97efc2d22
 ---
 # Kernel built-in tool lists and the gate's shapes
 

@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-session
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.SessionIdentity@e05763cdbd
-  - unified-headless-wrapper-builder:uhw_kernel.session.SessionIdentity.name@e18145b4ab
-  - unified-headless-wrapper-builder:uhw_kernel.session.PressureSettings@c6039510be
-  - unified-headless-wrapper-builder:uhw_kernel.session.VoiceOutSettings@8d76e3f71a
-  - unified-headless-wrapper-builder:uhw_kernel.session.SessionSettings@573fd3846f
-  - unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators@c435c2337b
-  - unified-headless-wrapper-builder:uhw_kernel.session.get_sender_of@099420ea83
-  - unified-headless-wrapper-builder:uhw_kernel.session.compute_occupancy@45cfd0eba0
-  - unified-headless-wrapper-builder:uhw_kernel.session.select_pressure_lines@303383ff6f
+  - unified-headless-wrapper-builder:uhw_kernel.session.SessionIdentity@cd1908b097
+  - unified-headless-wrapper-builder:uhw_kernel.session.SessionIdentity.name@a2af3f22de
+  - unified-headless-wrapper-builder:uhw_kernel.session.PressureSettings@df49b63ecc
+  - unified-headless-wrapper-builder:uhw_kernel.session.VoiceOutSettings@7d14c66b4f
+  - unified-headless-wrapper-builder:uhw_kernel.session.SessionSettings@7a446bcfb1
+  - unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators@f70febf6c8
+  - unified-headless-wrapper-builder:uhw_kernel.session.get_sender_of@4d1c33a38d
+  - unified-headless-wrapper-builder:uhw_kernel.session.compute_occupancy@3aba576a0d
+  - unified-headless-wrapper-builder:uhw_kernel.session.select_pressure_lines@01b9c87b1a
 ---
 # A session's identity, settings and collaborators
 

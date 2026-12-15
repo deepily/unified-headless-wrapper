@@ -1,24 +1,24 @@
 ---
 capability: uhw-kernel-capacity
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.format_gibibytes@bcb270c036
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.HostConfig@bed67eee6b
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows@48f8d452bb
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.sum_committed_bytes@6ca13dbe61
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake@30528070ea
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.count_fitting@3c7d072635
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity@ae4a5e6790
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.MemoryLines@df2fa4a7c9
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_memory_status@f0fed79ec7
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.HostPressure@7d53d1eaaa
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader@5168b3f00a
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_scope_command@f1c1a58f45
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_slice_command@371ee60424
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_oomd_reading@6ed19774c4
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.decide_uncapped_disposition@7cb97d5557
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_oom_killed_record@7e19dec720
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.report_oom_kill@776903fd13
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.format_gibibytes@ab110eaf34
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.HostConfig@d921756fbb
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows@0627d1d215
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.sum_committed_bytes@0b9f06644c
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake@0309cc066e
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.count_fitting@a0c97b186f
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity@2ba2460d6c
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.MemoryLines@07d7830e3e
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_memory_status@6b4d7a4d11
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.HostPressure@833a934512
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader@aed5428801
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_scope_command@30895f74f5
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_slice_command@9e3ad6294d
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_oomd_reading@3550bcda38
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.decide_uncapped_disposition@715cc4054e
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.build_oom_killed_record@1d9ee8e4e0
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.report_oom_kill@73b9740d3e
 ---
 # Kernel host capacity and memory pressure
 

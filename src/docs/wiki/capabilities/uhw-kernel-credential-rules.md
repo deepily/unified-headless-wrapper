@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-credential-rules
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_key_file_patterns@8b5da3667c
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home@2074551a95
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path@6c75138d54
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.split_command@c0c12649aa
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read@11c05d3e3f
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.is_environment_print@c92764e5ab
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings@828e113c0a
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_word_of_text@10751f93aa
-  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_direct_call@b087980517
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_key_file_patterns@d127fc3dce
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home@a0ddd484ae
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path@2d4c23ddeb
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.split_command@6f2e5c5f66
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read@919a3bce12
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.is_environment_print@ea960d2b2e
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings@66a3bfbd29
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_word_of_text@adc696f475
+  - unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_direct_call@1906505689
 ---
 # What the credential rules read
 

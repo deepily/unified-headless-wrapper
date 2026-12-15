@@ -1,8 +1,8 @@
 ---
 capability: uhw-kernel-inbox-queue
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox@cfb0297748
+  - unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox@bf59fd47fa
 ---
 # Persona inbox queue
 

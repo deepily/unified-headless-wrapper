@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-launch
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.launch.Launch@78abe8a8c8
-  - unified-headless-wrapper-builder:uhw_kernel.launch.LaunchContext@3e35cd0b83
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_launch@4ac725706b
-  - unified-headless-wrapper-builder:uhw_kernel.launch.write_launch_files@5c7b9ed39f
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_layers@a8436b9d67
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_system_prompt@08ed78a477
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_kernel_contract@50c58778f7
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_agent_definition@b2e7d6171a
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_hooks_document@da5dd6cb4a
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_mandates@1938a35662
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment@3e343c84cd
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_format_rules_version@cb9b92a490
-  - unified-headless-wrapper-builder:uhw_kernel.launch.read_launch_opening_seconds@60ad0158e7
+  - unified-headless-wrapper-builder:uhw_kernel.launch.Launch@9521513ed3
+  - unified-headless-wrapper-builder:uhw_kernel.launch.LaunchContext@50da030a35
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_launch@7c73c5f35c
+  - unified-headless-wrapper-builder:uhw_kernel.launch.write_launch_files@a97c70a5f6
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_layers@5b1397fcf1
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_system_prompt@523635bccf
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_kernel_contract@2efa1f276f
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_agent_definition@b944a94af6
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_hooks_document@dfcb467ddf
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_mandates@df2cfbe217
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment@ace782e5ff
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_format_rules_version@e241b07519
+  - unified-headless-wrapper-builder:uhw_kernel.launch.read_launch_opening_seconds@ae4c486b85
 ---
 # Persona launch
 

@@ -1,10 +1,10 @@
 ---
 capability: uhw-kernel-socket-frames
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.read_frame_kind@9c7399df1d
-  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.takes_frame@38b1498fcb
-  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.name_frame_kind@9aaca9bf88
+  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.read_frame_kind@89e7740860
+  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.takes_frame@36895b38b2
+  - unified-headless-wrapper-builder:uhw_kernel.socket_frames.name_frame_kind@c230913130
 ---
 # Which frames of a persona's socket are handled
 

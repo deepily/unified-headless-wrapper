@@ -1,22 +1,22 @@
 ---
 capability: uhw-kernel-launch-checks
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.get_engine_mode_word@52c129bcc9
-  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.build_mode_arguments@b1b85a11fb
-  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.read_permission_word@faa0d9cf0b
-  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.is_refused_for_permission@eed975e84b
-  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.build_permission_sentence@77822f3720
-  - unified-headless-wrapper-builder:uhw_kernel.launch_environment.check_heap_keys@051e12c31f
-  - unified-headless-wrapper-builder:uhw_kernel.launch_environment.build_launch_environment@09e1eb81e6
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.decide_launch_outcome@88d24d7853
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_decided@f7e63cc566
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence@96fd260676
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.get_reason@42bd92c086
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_retried@0a2b3321e4
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_counted_as_crash@0a28e034bd
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_quiet_turn@3c63d3808d
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_unmeasured@14696a62eb
+  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.get_engine_mode_word@2727aafa8c
+  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.build_mode_arguments@39c0297ea3
+  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.read_permission_word@5fa33604f5
+  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.is_refused_for_permission@4d769e7de9
+  - unified-headless-wrapper-builder:uhw_kernel.launch_mode.build_permission_sentence@b13ba105a8
+  - unified-headless-wrapper-builder:uhw_kernel.launch_environment.check_heap_keys@830f2bb623
+  - unified-headless-wrapper-builder:uhw_kernel.launch_environment.build_launch_environment@d53a6f8017
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.decide_launch_outcome@237f9a51e6
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_decided@ccebdd6bd4
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence@55b1aea83d
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.get_reason@cac5ec763c
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_retried@5b747bbc7b
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_counted_as_crash@6a91d29f45
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_quiet_turn@ceb4075d18
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_unmeasured@25704e45d7
 ---
 # Launch mode, environment and outcome
 

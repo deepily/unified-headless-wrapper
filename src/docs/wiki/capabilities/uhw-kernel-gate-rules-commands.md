@@ -1,22 +1,22 @@
 ---
 capability: uhw-kernel-gate-rules-commands
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_own_task@1ecdbad442
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login@7b72035b77
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_sign_in_path@98c19a3c57
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs@aa2c6e1646
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles@091ad5f974
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb@2f605b77b6
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles@06a059ae1b
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop@4e4fa7dea9
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command@cdc9433ea1
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_git_arguments@b41c20ce7b
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_history_act@59c65d446b
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_work_folder@c6ce196c2f
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_history_key@37cb007892
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key@9e17f4e549
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_names@054ea2d159
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_own_task@686a4b3b00
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login@f8bd046fde
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_sign_in_path@a0f4c20dc0
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs@12f076b5b4
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles@4c302bfbbb
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb@0c33cbfbf1
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles@fddcb19648
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop@87ed9bb472
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command@b0b631885a
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_git_arguments@2445bcefef
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_history_act@3a88cc8e81
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_work_folder@6d4b0965d1
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_history_key@e562d58b2e
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key@fa953662e2
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_names@f0cda915f0
 ---
 # The gate's command readers
 
