@@ -255,6 +255,7 @@ class Session:
         self.state             = SessionState.idle
         self.turn_id           = turn_count
         self.in_flight         = []                # the messages of the turn written and not yet answered
+        self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
@@ -696,7 +697,8 @@ class Session:
             inbox.requeue( messages )
             self.turn_id -= 1
             return False                                              # the process's exit follows
-        self.in_flight = messages
+        self.in_flight         = messages
+        self.interrupt_noticed = interrupted_tool is not None
         now = self.collaborators.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
@@ -1042,9 +1044,10 @@ class Session:
         Raises:
             - nothing
         """
+        broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
+        broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
-        broadcast_only = notifications.is_broadcast_only( message.kind for message in self.in_flight )
-        self.in_flight = []
+        self.in_flight         = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
         if event.status != "success": self.result_error = event.text
@@ -1110,7 +1113,7 @@ class Session:
         if self.collaborators.post_reply is None: return
         message, abstract = notifications.build_spoken_message( reply ), notifications.build_posted_abstract( reply )
         try:
-            quiet = { "broadcast_only": True } if broadcast_only else {}
+            quiet          = { "broadcast_only": True } if broadcast_only else {}
             status, answer = await self.collaborators.post_reply( message, abstract, **quiet )
         except Exception as error:                                                # a post never ends the session
             print( f"{self.identity.name}: the reply was not posted: {type( error ).__name__}: {error}", file=sys.stderr )
