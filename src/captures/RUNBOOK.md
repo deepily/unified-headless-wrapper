@@ -10,6 +10,28 @@ export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
     --to-persona maria --sender-id agy.planner@lupin.deepily.ai
 ```
 
+## Trust gate: the review's handoff applied to the plain reader's plan; a read hidden inside a substitution ruled (trust-gate rows 49, 57 and 58, 2026-12-15, twelfth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The capture of the hidden read,** zero tokens, half a minute, under the trust-gate builder's interpreter. It prints what the plain reference gives for sixteen typed lines, and counts the corpus lines that hold a redirect with no command, inside a substitution and outside one (none of 11,527):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row57_read_inside_substitution.py $B/src/uhw_trust_gate/corpus
+```
+
+**The plan's figures,** now measured with the newest reference the spec holds (`--as-repaired` and `--as-first-ruled` take the two before it); every figure is as it was:
+
+```bash
+$B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio,** sent by planning over the bridge once both commits are pushed, with their short hashes in place of `<REFERENCE>` and `<PLAN>` (trust-gate row 59):
+
+```text
+Planning (the trust gate's session) to Mr. Radio: the review's handoff is applied and the plan of the plain reader is revised, pushed at <PLAN>: src/rnd/v0.0.1/trust-gate/plans/2026.12.15-plan-stage-1-the-plain-reader.md. Build from it. The seven files were applied in the order of revision-handoff.md, a later file winning; the plan's last section, "The review, and how its handoff was applied", lists the nine places where the applied text is not a file's words. Three to know. (1) The reference you copy is NOT the one at 75cc15e: Rick ruled owed item 9 tonight, as planning recommended: a file read by a redirect with no command inside a substitution (echo "$(< ~/.ssh/id_rsa)", X=$(< f), cat <(< f)) puts the line outside the plain subset and it is refused with the fourth refusal that exists, "text the gate's parser cannot read"; still eight refusals, no new reading; the write inside a substitution and every redirect with no command elsewhere stay no act, by his ruling at the review (owed item 10, recorded). The reference with that one function more and 52 tests is in the act parser's spec, "Amendment (2026-12-15, a file read hidden inside a substitution)", Section 2, at commit <REFERENCE>, which row P2 names; no corpus line holds the form and every figure of the plan stands. (2) The fourth file's sentence that a line of 2,000 assignments exceeds 250 ms is restated: the repair reads it in 61 ms and it is one of the reference's tests. (3) The repair's two tables (SHELL_VALUED, SHELL_INPUT) go into plain_reader_tables.py with the five the review named; SUBSTITUTIONS stays in the reader with the parser's mechanics. The stub manifest is beside the plan, .stubs.json. Planning owes you the agreement script before your stop (trust-gate row 25). Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say if anything here contradicts what you built or read.
+```
+
 ## Trust gate: how a boxed engine is stopped, and the plain reference repaired for the review (trust-gate rows 16 and 49, 2026-12-15, eleventh session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The stopping capture,** zero tokens, no engine launched, about three minutes, standard library only. A stand-in engine is launched as the kernel launches one, under eleven launch lines, and each of the kernel's acts is done to it; part 6 counts the corpus's real lines that look at processes:

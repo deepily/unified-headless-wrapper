@@ -1,0 +1,182 @@
+{
+    "plan_ref": "src/rnd/v0.0.1/trust-gate/plans/2026.12.15-plan-stage-1-the-plain-reader.md",
+    "project": "unified-headless-wrapper-trust-gate",
+    "prefix": "UHW",
+    "plan_name": "Trust gate, stage 1: the plain reader",
+    "correlation_key": "epic:uhw-trust-gate-plain-reader",
+    "owner_persona": "mr radio",
+    "phases": [
+        {
+            "phase": 1,
+            "name": "Build the plain reader, relabel, pass the corpus, offer",
+            "steps": [
+                {
+                    "key": "planning-reference",
+                    "name": "Planning commits the reference the build copies (the hidden-read ruling's amendment, Section 2)",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The plan's row P2 names the heading and the commit; the reference's 52 tests pass",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "p1",
+                    "name": "plain_reader_tables.py: the eight refusals, their rewrites and order, the sentence, the subset, the lists",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-4, first half",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "planning-reference"
+                    ]
+                },
+                {
+                    "key": "p2",
+                    "name": "plain_reader.py: read_acts, the reference brought into the package",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-1, with the readings of \"P2's acceptance test, in full\"; TG-Rules-4",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p1"
+                    ]
+                },
+                {
+                    "key": "p3",
+                    "name": "Nothing raises, and every corpus line is read within 250 ms",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-5, over 11,386 case lines and 141 held lines",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p2"
+                    ]
+                },
+                {
+                    "key": "p4",
+                    "name": "tests/test_corpus.py brought to the eight plain reasons and the three labels",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "The form tests; TG-Plain-4, second half",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p1"
+                    ]
+                },
+                {
+                    "key": "p5",
+                    "name": "corpus/tools/relabel.py and reference_rules.py: the 2,752 cases relabelled by the reader",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "The script's tests; 10,798 good, 113 unsafe, 475 opaque",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p2",
+                        "p4"
+                    ]
+                },
+                {
+                    "key": "p6",
+                    "name": "The corpus passes; the names file of hand-labelled cases the reader refuses",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-2; good: 34 and unsafe: 10, by name",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p5"
+                    ]
+                },
+                {
+                    "key": "planning-agreement-script",
+                    "name": "Planning writes src/captures/tg_reader_agreement.py (trust-gate row 25)",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "Its self-test on a seeded difference passes; it prints the commit, the reference's heading and commit, each reader's file and 11,386 cases",
+                    "owner_role": "planning",
+                    "depends_on": [
+                        "planning-reference"
+                    ]
+                },
+                {
+                    "key": "p7",
+                    "name": "The build and the reference agree on every corpus line; the settlements file",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-3: the agreement script exits 0 on the builder's commit, run by planning",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p6",
+                        "planning-agreement-script"
+                    ]
+                },
+                {
+                    "key": "p8",
+                    "name": "The kept code is untouched; the import census extended with list_imported_paths",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Plain-7: the extended census; the six files byte-identical to 1a4fe5f; the full reference's 61 tests pass",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p2"
+                    ]
+                },
+                {
+                    "key": "p9",
+                    "name": "The offer: the log entry, then the as-built Reviewer seat asked of Rick",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "The entry exists and names the AS-BUILT record",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "p7",
+                        "p8"
+                    ]
+                },
+                {
+                    "key": "stop-planning-runs",
+                    "name": "Planning runs the stop's clauses 2, 3 and 5 and P8's two checks on the builder's commit",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "Each run's output filed under src/captures/out/ with the builder's sha",
+                    "owner_role": "planning",
+                    "depends_on": [
+                        "p9"
+                    ]
+                },
+                {
+                    "key": "stop-as-built-review",
+                    "name": "The as-built review of the plain reader against the plan and the reference",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The AS-BUILT record; each deviated or missing line repaired or named as owed",
+                    "owner_role": "reviewer",
+                    "depends_on": [
+                        "p9"
+                    ]
+                },
+                {
+                    "key": "stop-ricks-word",
+                    "name": "Rick's word at the stop of the plain reader's stage",
+                    "item_class": "decision",
+                    "priority": "P2",
+                    "acceptance": "The stop's five clauses hold, or each that cannot run is listed as waiting",
+                    "owner_role": "operator",
+                    "depends_on": [
+                        "stop-planning-runs",
+                        "stop-as-built-review"
+                    ]
+                },
+                {
+                    "key": "p10",
+                    "name": "The canary per engine: planning writes src/captures/tg_reader_canary.py; Rick runs it (waiting, outside the stop)",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Parser-8; its record under src/captures/out/",
+                    "owner_role": "planning",
+                    "depends_on": [
+                        "stop-ricks-word"
+                    ]
+                }
+            ]
+        }
+    ]
+}
