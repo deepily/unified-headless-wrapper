@@ -1,0 +1,11 @@
+version                                        1.5.31
+A. --agent body under --agent                  loaded
+A. AGENTS.md under --agent                     loaded
+A. .agents/skills index under --agent          loaded
+A. .agents/rules always_on under --agent       loaded
+B. --mode auto                                 tools=['write_file', 'run_command'] status=['SUCCESS'] marker=True
+B. --mode accept-edits                         tools=['write_file', 'run_command'] status=['SUCCESS'] marker=True
+B. accept-edits indistinguishable from auto    yes
+C. calls before/around the MCP call            ['run_command', 'call_mcp_tool']
+C. schema file read first                      no
+VERDICT c15: surfaces together=4/4; accept-edits==auto=yes; schema read under --agent=no

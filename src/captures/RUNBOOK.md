@@ -1,8 +1,17 @@
 # Capture runbook
 
-## The three narratives ruled and the review's handoff taken up (rows 166, 121, 221 and 365, 2026-12-15). One run owed by Rick (row 13); one note, sent by planning after the push
+## The three narratives ruled and the review's handoff taken up (rows 166, 121, 221 and 365, 2026-12-15). Rick's run (row 13) done 2026-12-15, 15:50: it passes, see row 13; the note sent 15:46 and acknowledged 15:47
 
-**Rick's run, row 13: the launch-surfaces measurement (C15), which the review makes a gate before any of phase 6 is built.** The block for it, "Then: C15–C17" far below, dates from 2026-11-03 and names a model the engine no longer lists (`gemini-3.8-flash-high`; the engine is AGY 1.5.31). **Do not run it as written.** A session checks `src/captures/c15_launch_surfaces.py` against today's engine and puts the current command here first.
+**Rick's run, row 13: the launch-surfaces measurement (C15), which the review makes a gate before any of phase 6 is built.** The block for it, "Then: C15–C17" far below, dates from 2026-11-03 and names a model the engine no longer lists (`gemini-3.8-flash-high`; the engine is AGY 1.5.31). **Do not run that block as written; run this** (checked 2026-12-15 against AGY 1.5.31: the script needs no change, only a model the engine lists). About 4 minutes, on the test VM, from the planning checkout; it calls a model three or four times on the Flash Lite allowance:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+MODEL=gemini-3.5-flash-lite python3 src/captures/c15_launch_surfaces.py agy
+```
+
+- **For the length of the run it adds one server entry, `uhw-probe`, to `~/.gemini/config/mcp_config.json`,** backed up first and restored on any exit. An AGY session started on this host in those minutes would see that entry; start none until it ends.
+- **Its second part launches once with `--mode auto`, which this account refuses** (row 165, 2026-11-30). That leg is expected to fail and its question is already answered; the first part (the four launch surfaces loaded together) and the third (the schema file read before a tool server's first call) are what phase 6 waits on.
+- **What to paste back:** the last line, which begins `surfaces together=`, and the path it prints after `output:`. The Jetski leg, on the cloud workstation, holds nothing on the test VM.
 
 **Run by the session, zero tokens** (ruling 6 on row 166): `python3 src/captures/t08_refused_launch_probe.py agy`, on AGY 1.5.31; report `src/captures/out/t08-refused-launch-agy-lupin-host-test-20261215.txt`. A started engine still ends by itself after an error result, 0.28 s later, exit code 2.
 

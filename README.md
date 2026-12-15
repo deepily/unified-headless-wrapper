@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**28 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, afternoon: **the cascaded review of the plan of stage 5 has returned and planning has taken what it left; the three narratives the plan waited on are ruled; nothing of phase 6 is built, and every wave of it waits on Rick's launch-surfaces measurement (row 13).
+**27 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, afternoon: **the cascaded review of the plan of stage 5 has returned and planning has taken what it left; the three narratives the plan waited on are ruled; nothing of phase 6 is built, and every wave of it waits on Rick's launch-surfaces measurement (row 13).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -239,11 +239,11 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 6: interrupt and resume on the real engine (closes Kernel-5 and Kernel-8)
 
-**Before Kernel-5, seventh to be built (7 of 12 left)**
+**Before Kernel-5, seventh to be built (6 of 12 left)**
 
 - [x] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [x] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
-- [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
+- [x] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
 - [x] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
 - [x] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
 - [x] **Row 280** · a session, at the draft of phase 6 · say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8

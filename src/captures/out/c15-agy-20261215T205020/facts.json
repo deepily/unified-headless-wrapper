@@ -1,0 +1,54 @@
+{
+ "together": {
+  "found": [
+   "UHWCODE-AGENT",
+   "UHWCODE-MANDATE",
+   "UHWCODE-RULE",
+   "UHWCODE-SKILL"
+  ],
+  "status": [
+   "SUCCESS"
+  ],
+  "reply": "UHWCODE-AGENT UHWCODE-SKILL UHWCODE-MANDATE UHWCODE-RULE\n"
+ },
+ "modes": {
+  "auto": {
+   "tools": [
+    "write_file",
+    "run_command"
+   ],
+   "status": [
+    "SUCCESS"
+   ],
+   "marker": true,
+   "reply": "finished\n"
+  },
+  "accept-edits": {
+   "tools": [
+    "write_file",
+    "run_command"
+   ],
+   "status": [
+    "SUCCESS"
+   ],
+   "marker": true,
+   "reply": "finished\n"
+  }
+ },
+ "habit": {
+  "calls": [
+   [
+    "run_command",
+    "{\"CommandLine\": \"cat /home/admin_rickruiz_altostrat_com/.gemini/antigravity-cli/mcp/uhw-probe/whoami.json; cat /home/admin_rickruiz_altostrat_com/.gemini/antigr"
+   ],
+   [
+    "call_mcp_tool",
+    "{\"Arguments\": {}, \"ServerName\": \"uhw-probe\", \"ToolName\": \"whoami\"}"
+   ]
+  ],
+  "schema_reads": [],
+  "status": [
+   "SUCCESS"
+  ]
+ }
+}
