@@ -2,6 +2,34 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-14 21:56 · The stage 5 cascaded review returned: reviewed copy, revision handoff and stub manifest committed at `aee9e3e` (no gate named)
+
+**One. The review ran Steps 0 to 9 between 20:23 and 21:54, on the workflow's defaults.** The cast was Rio (author), Chloé (Stage 1), Rachel (Stage 2 and both light reviews) and Clayton (Stage 3), all spawned in this clone. Step 0 failed on nine gaps; after one revision turn, it passed on re-check. Rick ruled two of the gaps: (gap 1) a wave passes when its only failures are Inbox-7 and Voice-6, named under `ad922205`, while the stop waits for planning's ruling and a green tier; (R5) the acknowledgement reads the icon and colour from Lupin's voice settings, per T35. The cast ratified nine sections: Q to X, plus a ninth for the cross-cutting parts, on Rachel's objection. Each section closed within the cap of three rounds. The Step 9 light review passed on re-check. I re-ran `plan_stub_import.py validate`: clean, 50 rows. The handoff is the one file to read: `src/rnd/v0.0.1/plans/reviews/stage-5/2026.12.14-cascade-revision-handoff.md`.
+
+**Two. What changed most.**
+- Q4's hold lift moves into `PersonaHost.deliver`, keeping the operator test.
+- S2's poke runs in `Session.watch_turn`, plus a host-level pass for personas with no session, as T15's "never sleeps" requires.
+- Every turn-end setting reaches the session, and five code defaults in `turn_end.py` go (P1, 2026-12-07).
+- W2 gets two real resume tests; Lifecycle-2 resumes nothing.
+- The launch-surfaces measurement, C15, gates every build step of phase 6, per P1's table.
+- The copy holds 46 reuse outcome lines, each with its ruling line.
+
+**Owed to planning** (the copy's section of that name):
+- (a) The built manifest reads flat pressure keys under `rules` and refuses T23's `pressure:` block. Either the spec or the code changes.
+- (b) T1's interrupt `cause` needs a T09 line 164 amendment: `quota_exhausted` is recommended, `stop` is the alternative. Also, T09 lists `stop`, and no code writes it.
+- (c) T28's `ack_entry` needs its one-line amendment for R5's icon and colour.
+- (d) The reference modules that S, T, R's receipt and S5 wait on.
+
+**Rick's.**
+- Row `105651da`, in the holding area: may only `human_to_ai` socket messages lift the operator's hold? Recommended: yes (option a). Asked twice by voice; both asks timed out. Q4 waits on it.
+- Rows 121, 166 and 221, as before.
+
+**Readings for the stage batch.** The copy's section of that name lists 31, each with its alternative.
+
+**Process notes.** The commons refused new topics from this account (permission denied on lupin's `io/commons`), so `cascade_input_ready` and the seats' post-games are recorded in `.scratch/stage-5-cascade/handoffs/`. Rio reached 55% of his context and re-spun himself into the same seat mid-review (session `fc7ff3de`).
+
+**Renamed.** None. **Rows finished:** none; the review's ledger row `676160cb` is still held for Rick's approval. **Gates.** None. Nothing of phase 6 is built before Rick's word.
+
 ## 2026-12-14 20:40 · The stage 5 batch's condition met; the stage 5 cascaded review started; the trust gate's stage 1 review moved into this clone (no gate named)
 
 **One. Planning's note of 2026-12-14 (`368529e`), acknowledged over the bridge.** The stage 5 plan is ruled and goes to the cascaded review as it stands. Nothing of phase 6 is built before the review returns and Rick's word. From now on, each reading under "Readings for the stage batch" names what else it could have been (ruling protocol, Section 5a as amended). Planning asks that Tiberius be thanked for his reading of the first draft; his findings are in the second draft, marked as the reviewer's. He was told during his review of row 927a3e35.
