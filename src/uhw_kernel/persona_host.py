@@ -27,7 +27,7 @@ from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
-from uhw_kernel.control_api import API_VERSION, KernelError
+from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
@@ -1216,6 +1216,29 @@ class PersonaHost:
             manifest = load_manifest( os.path.join( self.get_persona_directory( row.persona_id ), "manifest.yaml" ), rendered=True )
             self.manifests[ row.persona_id ] = manifest
         return await self.build_session( row, manifest, is_new=False, conversation_id=row.conversation_id )
+
+    async def set_topic( self, persona_id, topic ):
+        """
+        Set a persona's topic from a frame, as the persona's own `PATCH` of it would.
+
+        Requires:
+            - persona_id has a registry row and topic is a text that is not blank.
+
+        Ensures:
+            - the row's `topic` is the text cut to 64 characters, by the control API's own check.
+            - one `persona.setting { key: topic, from, to, actor: lupin }` is in the persona's log.
+            - a closed persona is left as it is.
+
+        Raises:
+            - KeyError when there is no such row.
+        """
+        [ ( key, value ) ] = validate_patch( { "topic": topic }, Caller( "persona", persona_id, "declared" ), persona_id )
+        async with self.registry.lock:
+            row = self.registry.get_row( persona_id )
+            if row.state == "closed": return
+            before = row.topic
+            self.registry.update_row( persona_id, { key: value } )
+            self.write_persona_record( persona_id, "persona.setting", { "key": key, "from": before, "to": value, "actor": "lupin" } )
 
     async def deliver( self, row, message, via="live" ):
         """

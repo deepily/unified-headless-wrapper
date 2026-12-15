@@ -298,3 +298,20 @@ def test_the_result_record_and_the_post_say_whether_the_turn_held_only_broadcast
         await harness.session.handle_result( EngineEvent( "result", "Done.", None, "success", {} ) )
         assert posted == [ not mixed ] and harness.log.of( "voice.result" )[ 0 ][ "broadcast_only" ] is ( not mixed )
     run( go() )
+
+
+# ---------------------------------------------------------------- R7: the topic
+
+@pytest.mark.parametrize( "topic, stored", [ ( "Stage five waves", "Stage five waves" ), ( "t" * 65, "t" * 64 ), ( "  ", None ) ] )
+def test_a_topic_frame_sets_the_rows_topic_and_begins_no_turn( tmp_path, topic, stored ):
+    """The topic is stored cut to 64 characters with one record, and a blank one changes nothing."""
+    async def checks( kit, session, results ):
+        """Ensures: the row, the record and the turn count are as the case says."""
+        persona = session.identity.persona_id
+        assert results == [ "action" ] and kit.registry.get_row( persona ).topic == stored
+        expected = [] if stored is None else [ { "key": "topic", "from": None, "to": stored, "actor": "lupin" } ]
+        await wait_until( lambda: read_persona_records( kit, persona, "persona.setting" ) == expected )
+        assert session.turn_id == 0 and read_persona_records( kit, persona, "inbox.received" ) == []
+    frame = lambda persona: { "type": UPDATE, "notification": { "id": "n-topic", "type": "custom", "title": "action:set_session_topic",
+                                                               "job_id": persona, "message": topic } }
+    deliver_to_session( tmp_path, lambda persona: [ frame( persona ) ], checks )
