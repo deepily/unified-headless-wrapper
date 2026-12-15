@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**29 of 169 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-14, after midnight: **the stop after phase 5 is passed, by Rick's word at 00:23 (US East Coast).
+**26 of 169 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-14, evening: **the plan of stage 5 (Kernel-5 and Kernel-8).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -214,7 +214,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 5: the tool gate and its shim (closes Kernel-6)
 
-**Before Kernel-6, sixth to be built (5 of 20 left)**
+**Before Kernel-6, sixth to be built (3 of 20 left)**
 
 - [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
 - [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
@@ -223,7 +223,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
 - [x] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
 - [x] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave
-- [ ] **Row 306** · a session, then Rick · give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)
+- [x] **Row 306** · a session, then Rick · give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)
 - [x] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**
 - [ ] **Row 322** · a session, then Rick · say in which stage the voice tool server is started for kernel personas, in Phase 2 (its tool list is read and the seven entries are written, 2026-12-09)
 - [x] **Row 312** · Rick, then a session · read the narrative on saying plainly that a caller's word is taken on a host that cannot make scopes, and rule its six decisions; the design then goes into the plan (Rick, 2026-12-09)
@@ -232,21 +232,21 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [ ] **Row 320** · Rick or the development server · the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy
 - [x] **Row 344** · a session, then Rick · Rick's word on the stop after phase 5: planning reads the as-built records beside the plan first; **the builder is stopped**
 - [x] **Row 349** · a session, then Rick · rule whether a quoted mention passes the rules that read every word (a key file, `/logout` or `DROP` named in a commit message): the builder's question; **it stops her change, and so the stop after phase 5**
-- [ ] **Row 346** · the builder, then a session, then Rick · the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**
+- [x] **Row 346** · the builder, then a session, then Rick · the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**
 - [x] **Row 347** · Rick, in a session · confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time
 - [x] **Row 343** · a session, then Rick · confirm or change how the tool gate's history rule reads a line of several parts: each part judged (the fix of bug 22988a50), and a `;` inside quotes also splits; protected, one at a time
 - [ ] **Row 334** · a session, then Rick · answer the builder's twelve items owed to planning from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step
 
 #### Build phase 6: interrupt and resume on the real engine (closes Kernel-5 and Kernel-8)
 
-**Before Kernel-5, seventh to be built (5 of 6 left)**
+**Before Kernel-5, seventh to be built (4 of 6 left)**
 
 - [x] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [ ] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
 - [ ] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
 - [ ] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
 - [ ] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
-- [ ] **Row 280** · a session, at the draft of phase 6 · say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8
+- [x] **Row 280** · a session, at the draft of phase 6 · say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8
 
 **Before Kernel-8, eighth to be built (nothing owed)**
 
