@@ -232,7 +232,7 @@ for line in sys.stdin:
     elif word in ERROR_SENTENCES:
         result( "ERROR", error=ERROR_SENTENCES[ word ] )
         state[ "in_turn" ] = False
-        delay = os.environ.get( "SCRIPT_EXIT_AFTER_ERROR" )
+        delay              = os.environ.get( "SCRIPT_EXIT_AFTER_ERROR" )
         if delay is not None:                         # the real engine may leave by itself after an error result
             time.sleep( float( delay ) )
             os._exit( 2 )                             # borrowed from a refused launch (src/captures/out/t08-refused-launch-agy-lupin-host-test-20261215.txt, line 10);
