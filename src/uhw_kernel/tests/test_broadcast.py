@@ -5,14 +5,21 @@ The frame is the one Lupin's door sends (`routers/commons.py`, `perform_fanout`)
 `action:broadcast_received`, an empty message and `payload { broadcast_id, body, sender_user_id }`. A list of recipients
 and `from` are not sent by the door today, so the frames that carry them are made by hand. No network calls are made.
 """
+import re
+from pathlib import Path
+
 import pytest
 
 from uhw_kernel.frame_delivery import deliver_frame
+from uhw_kernel.log.segment_reader import read_records_newest_first
+from uhw_kernel.lupin_compat import ENTRY_SEPARATOR, build_ack_entry, write_broadcast_ack
 from uhw_kernel.tests.test_frame_delivery import OTHER, PERSONA, UPDATE, FakeHost, deliver
 from uhw_kernel.tests.test_persona_host import Kit, read_persona_records, run
 from uhw_kernel.tests.test_session import wait_until
 
 BROADCAST_ID = "8b1e77c2-9c1d-4b77-a1b2-000000000001"
+GOLDEN       = Path( __file__ ).parent / "fixtures" / "broadcast_acks_golden.md"
+TIMES        = re.compile( r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}[+-]\d\d:\d\d" )
 
 
 def make_broadcast( persona=PERSONA, notification=None, **payload ):
@@ -136,3 +143,77 @@ def test_an_urgent_broadcast_with_a_bang_waits_for_the_turn_and_interrupts_nothi
         assert session.state.value == "busy"
         assert read_persona_records( kit, session.identity.persona_id, "session.interrupt" ) == []
     deliver_to_session( tmp_path, lambda persona: [ make_broadcast( persona, notification={ "priority": "urgent" }, body="!stop now" ) ], checks, busy_text="hold-tool" )
+
+
+# ---------------------------------------------------------------- R2: the acknowledgement
+
+def test_the_writer_reproduces_the_entry_lupins_store_writes( tmp_path ):
+    """
+    The kernel's file equals the golden one byte for byte, the two times apart.
+
+    The golden file was made once, outside both trees. `git show` took lupin's store at `4164f56c57` to a scratch folder.
+    The command was:
+
+        CommonsStore( <temp root> ).post( "broadcast-acks", "completed", <persona id>, persona_name="María",
+            metadata={ "kind": "ack", "broadcast_id": <broadcast id>, "status": "completed", "body_summary": <cut body> } )
+    """
+    golden = GOLDEN.read_text( encoding="utf-8" )
+    created, stamp = TIMES.findall( golden )
+    body = "Restart at five — bitte speichern. " * 8
+    write_broadcast_ack( str( tmp_path ), stamp, build_ack_entry( BROADCAST_ID, "completed", body, PERSONA, "María" ) )
+    written = ( tmp_path / "io" / "commons" / "broadcast-acks.md" ).read_text( encoding="utf-8" )
+    assert written == golden.replace( created, stamp )
+
+
+def test_a_second_entry_is_appended_with_no_second_frontmatter( tmp_path ):
+    """A file that holds an entry gets the separator and the next entry only."""
+    entry = build_ack_entry( BROADCAST_ID, "completed", "short", PERSONA, "Ada" )
+    write_broadcast_ack( str( tmp_path ), "2026-12-15T17:00:00.000000-05:00", entry )
+    write_broadcast_ack( str( tmp_path ), "2026-12-15T17:00:01.000000-05:00", entry )
+    text = ( tmp_path / "io" / "commons" / "broadcast-acks.md" ).read_text( encoding="utf-8" )
+    assert text.count( "topic: broadcast-acks" ) == 1 and text.count( ENTRY_SEPARATOR ) == 2
+
+
+def read_acks( kit ):
+    """Ensures: the text of the acknowledgement file under the kit, or `None` with no file."""
+    path = kit.tmp_path / "main" / "io" / "commons" / "broadcast-acks.md"
+    return path.read_text( encoding="utf-8" ) if path.exists() else None
+
+
+def test_a_written_broadcast_is_acknowledged_after_its_inbox_record( tmp_path ):
+    """One `completed` entry follows `inbox.written`, with `inbox.broadcast_acked` in the log."""
+    async def checks( kit, session, results ):
+        """Ensures: the entry, its record and their order are as the case says."""
+        persona = session.identity.persona_id
+        await wait_until( lambda: read_persona_records( kit, persona, "inbox.broadcast_acked" ) != [] )
+        assert read_persona_records( kit, persona, "inbox.broadcast_acked" ) == [ { "broadcast_id": BROADCAST_ID, "status": "completed" } ]
+        records = [ record[ "kind" ] for record in reversed( list( read_records_newest_first( Path( kit.registry.get_row( persona ).log_dir ) ) ) ) ]
+        assert records.index( "inbox.written" ) < records.index( "inbox.broadcast_acked" )
+        text = read_acks( kit )
+        assert f"#{persona}\n" in text and '"status": "completed"' in text and text.count( ENTRY_SEPARATOR ) == 1
+    deliver_to_session( tmp_path, lambda persona: [ make_broadcast( persona ) ], checks )
+
+
+def test_a_message_that_is_no_broadcast_is_not_acknowledged( tmp_path ):
+    """A typed message's turn writes no entry and no acknowledgement record."""
+    async def checks( kit, session, results ):
+        """Ensures: no file and no record are there."""
+        await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+        assert read_acks( kit ) is None and read_persona_records( kit, session.identity.persona_id, "inbox.broadcast_acked" ) == []
+    deliver_to_session( tmp_path, lambda persona: [ { "type": UPDATE, "notification":
+        { "id": "n-voice", "type": "user_initiated_message", "job_id": persona, "message": "hello" } } ], checks )
+
+
+def test_a_failed_append_leaves_one_record_and_the_turn_goes_on( tmp_path ):
+    """With no folder to write in, the turn ends with one failure record and no entry."""
+    ( tmp_path / "main" ).mkdir()
+    ( tmp_path / "main" / "io" ).write_text( "a file where the folder goes" )
+
+    async def checks( kit, session, results ):
+        """Ensures: the failure's record stands alone and the turn ended."""
+        persona = session.identity.persona_id
+        await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
+        [ record ] = read_persona_records( kit, persona, "inbox.broadcast_ack_failed" )
+        assert record == { "broadcast_id": BROADCAST_ID, "error": record[ "error" ] } and record[ "error" ] in ( "NotADirectoryError", "FileExistsError" )
+        assert read_persona_records( kit, persona, "inbox.broadcast_acked" ) == []
+    deliver_to_session( tmp_path, lambda persona: [ make_broadcast( persona ) ], checks )

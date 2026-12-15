@@ -11,7 +11,8 @@ import asyncio
 import sys
 
 from uhw_kernel.events import InboundMessage
-from uhw_kernel.kernel_clock import read_seconds
+from uhw_kernel.kernel_clock import get_now, read_seconds
+from uhw_kernel.lupin_compat import build_ack_entry, write_broadcast_ack
 from uhw_kernel.lupin_sender import send_request_in_thread
 from uhw_kernel.manager_advice import ALERT, UNDELIVERED, build_human_card, build_undelivered_fields
 from uhw_kernel.persona_name import get_name_of
@@ -278,6 +279,40 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
             return None
         await record_undelivered( host, persona_id, message, error )
         return None
+
+
+def build_broadcast_acknowledger( lupin_root, persona_id, read_name, zone, clock ):
+    """
+    Build the coroutine that writes one persona's acknowledgement of one broadcast.
+
+    Requires:
+        - lupin_root is lupin's checkout; read_name returns the persona's display name when called.
+        - zone is the application's ZoneInfo and clock has `time()`.
+
+    Ensures:
+        - returns `acknowledge( message )`, which appends one `completed` entry for the broadcast off the event loop.
+        - the entry's time is local time in `app timezone`, with its offset.
+
+    Raises:
+        - nothing
+    """
+    async def acknowledge( message ):
+        """
+        Append the `completed` entry of one broadcast message.
+
+        Requires:
+            - message is a `broadcast` InboundMessage that has been written to the engine.
+
+        Ensures:
+            - one entry is in `broadcast-acks.md` when this returns.
+
+        Raises:
+            - whatever stops the write or the name's reading
+        """
+        entry = build_ack_entry( message.notification_id, "completed", message.text, persona_id, read_name() )
+        stamp = get_now( zone, clock.time() ).isoformat( timespec="microseconds" )
+        await asyncio.to_thread( write_broadcast_ack, lupin_root, stamp, entry )
+    return acknowledge
 
 
 def build_receipt_sender( lupin_url, key, timeout_seconds, send=send_request_in_thread ):

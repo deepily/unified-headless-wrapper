@@ -33,7 +33,7 @@ from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.frame_delivery import build_receipt_sender
+from uhw_kernel.frame_delivery import build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
@@ -657,7 +657,10 @@ class PersonaHost:
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
             record_crash=lambda now: self.record_crash( row.persona_id, now ),
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
-            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
+            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
+            acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
+                lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ), zone,
+                self.clock ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version, resume_reason=row.resume_reason )

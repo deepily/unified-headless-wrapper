@@ -138,6 +138,7 @@ class SessionCollaborators:
     - post_alert: (text) posting an alert naming the persona for a resume mismatch.
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
+    - acknowledge_broadcast: optional async (message) from frame_delivery.build_broadcast_acknowledger, awaited for each broadcast after ledger and log sync. None writes none.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
@@ -171,6 +172,7 @@ class SessionCollaborators:
     release_descriptors      : object = None
     free_scope               : object = None
     check_shim               : object = None
+    acknowledge_broadcast    : object = None
 
 
 def get_sender_of( message ):
@@ -672,7 +674,7 @@ class Session:
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
             - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
-            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, then receipt
+            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, broadcast acknowledgements, then receipt
             - on `BrokenPipeError` or `ConnectionResetError`, requeues messages at the head, acknowledges nothing, and does not go busy
 
         Raises:
@@ -708,10 +710,36 @@ class Session:
         if self.crash_block_id is not None and any( message.notification_id == self.crash_block_id for message in messages ):
             self.crash_block_id = None
             await self.write_row( { "interrupted_block": None } )                # the crash block is delivered: no later wake rebuilds it (H1)
+        await self.acknowledge_broadcasts( messages )
         if self.collaborators.send_receipt is not None:
             result = self.collaborators.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
         return True
+
+    async def acknowledge_broadcasts( self, messages ):
+        """
+        Write the acknowledgement of each broadcast among the messages just written.
+
+        Requires:
+            - messages have been written to the engine and their `inbox.written` records synced
+
+        Ensures:
+            - each broadcast gets one `completed` entry and one `inbox.broadcast_acked` record
+            - a failed write leaves one durable `inbox.broadcast_ack_failed` with the error's class name, and no entry
+
+        Raises:
+            - nothing
+        """
+        acknowledge = self.collaborators.acknowledge_broadcast
+        if acknowledge is None: return
+        for message in messages:
+            if message.kind != "broadcast": continue
+            try:
+                await acknowledge( message )
+            except Exception as error:                                            # the turn goes on
+                await self.record( "inbox.broadcast_ack_failed", { "broadcast_id": message.notification_id, "error": type( error ).__name__ } )
+                continue
+            await self.record( "inbox.broadcast_acked", { "broadcast_id": message.notification_id, "status": "completed" } )
 
     # ------------------------------------------------------------------ the pumps
 
