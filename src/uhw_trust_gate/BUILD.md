@@ -4,6 +4,22 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The plain reader, its tables and its first tests (the plain reader's plan, the rows on tables, the reader and speed)
+
+Built from the plan at `c5884f3`, which applies the review's handoff. The reference copied is the one at `b8b4dc9`, in the amendment of a file read hidden inside a substitution.
+
+| What | Where |
+|---|---|
+| The eight refusals, their rewrites and order, the sentence, the subset and the closed lists, with `SOURCES` naming each table's source | `plain_reader_tables.py` |
+| The reader, brought in from the reference: the contract's `Act` and `build_opaque_act`, so a refused line has no words | `plain_reader.py` |
+| The reference's 52 tests, copied; one expected value differs, a refused line's words | `tests/test_plain_reader_copied.py` |
+| The eight sentences typed from the amendment, a reading for each member of each closed list, the folder tests and the redirect ruling | `tests/test_plain_reader.py` |
+| Every case line (11,386) and held line (141) read, none raising, each inside 250 ms | `tests/test_plain_reader.py` |
+
+The slowest line was `session-de48db01256f`, at 90 ms. Planning measured 16 ms for the slowest line on its own run, so this host was loaded. Both are inside the bound.
+
+Tests: **159 passed** (`pytest src/uhw_trust_gate`). The kept full-reader code is byte-identical to `1a4fe5f`. Not yet built: the corpus's form tests, the relabelling, the corpus pass, the census extension and the offer.
+
 ## The two grammars (the stage-1 plan, Section B, with Rick's nine rulings)
 
 Built from the plan at `fa3155d`, its rulings section winning over the rows above it. The functions take words, not lines; a word unknown until run time is None.
