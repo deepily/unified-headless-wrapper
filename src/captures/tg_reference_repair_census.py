@@ -41,6 +41,7 @@ def extract_readers( folder ):
     text = open( SPEC, encoding="utf-8" ).read()
     if text.count( HEAD ) != 1: sys.exit( f"the spec holds the amendment's heading {text.count( HEAD )} times, not once" )
     before, after = text.split( HEAD )
+    after = after.split( "\n## Amendment (" )[ 0 ]          # a later amendment holds code of its own (the plain reader's, 2026-12-15)
     first    = re.findall( r"^```python\n(.*?)^```", before, flags=re.S | re.M )
     repaired = re.findall( r"^```python\n(.*?)^```", after, flags=re.S | re.M )
     if len( first ) < 2 or len( repaired ) != 2: sys.exit( "the spec's code blocks are not as expected" )
