@@ -2573,7 +2573,7 @@ def test_contract_9_an_override_set_on_a_live_session_is_read_at_the_next_crossi
     """
     async def go():
         """Ensures: the clause of the enclosing test."""
-        harness, row_settings = Harness( tmp_path, action="respin" ), {}
+        harness, row_settings                              = Harness( tmp_path, action="respin" ), {}
         harness.session.collaborators.read_persona_setting = lambda key, default: read_persona_setting( key, row_settings, None, default )
         await start_with_model( harness )
         row_settings[ "pressure.action" ] = "advise"
@@ -2592,7 +2592,7 @@ def test_contract_9_an_override_set_on_a_live_session_is_read_at_the_next_held_c
     """
     async def go():
         """Ensures: the clause of the enclosing test."""
-        harness, row_settings = Harness( tmp_path, held_turn_seconds=1, held_turn_action="advise" ), {}
+        harness, row_settings                              = Harness( tmp_path, held_turn_seconds=1, held_turn_action="advise" ), {}
         harness.session.collaborators.read_persona_setting = lambda key, default: read_persona_setting( key, row_settings, None, default )
         await harness.session.start()
         row_settings[ "watch.held_turn_action" ] = "interrupt"
