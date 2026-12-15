@@ -6,6 +6,7 @@ Lifecycle-3 installs the kernel's unit, stops it and starts it. Lifecycle-4 kill
 import contextlib
 import json
 import os
+import secrets
 import shutil
 import signal
 import subprocess
@@ -26,11 +27,11 @@ from uhw_kernel.tests.test_restart_testvm import ( ACCOUNT_HOME, RECORD_SECONDS,
 from uhw_kernel.tests.test_stop_testvm import UNIT_FILE, UNIT_NAME, run_user_systemctl
 
 STOP_SECONDS    = 240                     # past the unit's `TimeoutStopSec=230`
-LONG_TURN      = "Write, in plain text and with no tool, a numbered list of two hundred short sentences about rivers, one per line."
+LONG_TURN       = "Write, in plain text and with no tool, a numbered list of two hundred short sentences about rivers, one per line."
 WRITTEN_SECONDS = 120        # how long a sent message may take to be written to the engine
-TURN_SECONDS   = 240
-CRASH_SECONDS  = 60          # how long the kernel may take to record a crash after the kill
-KILL_TRIES     = 3           # kills that find the turn ended are retried this many times
+TURN_SECONDS    = 240
+CRASH_SECONDS   = 60          # how long the kernel may take to record a crash after the kill
+KILL_TRIES      = 3           # kills that find the turn ended are retried this many times
 
 
 def read_row( persona_id ):
@@ -140,13 +141,14 @@ def run_kernel_under_its_unit( tmp_path, record, record_file ):
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
     assert not list_persona_scopes(), f"persona scopes are left from an earlier run: {list_persona_scopes()}; stop them before this test"
 
-    built       = build_test_account_root( tmp_path / "copy", email )
-    environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment[ "LUPIN_ROOT" ] = built[ "environment" ][ "LUPIN_ROOT" ]
-    checkout_before = read_checkout_state( LUPIN_CHECKOUT )
+    work                                  = tmp_path / f"copy-{secrets.token_hex( 3 )}"      # a rerun clones into a folder of its own
+    built                                 = build_test_account_root( work, email )
+    environment                           = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
+    environment[ "LUPIN_ROOT" ]           = built[ "environment" ][ "LUPIN_ROOT" ]
+    checkout_before                       = read_checkout_state( LUPIN_CHECKOUT )
     held_env, jobs_written, home, spawned = os.environ.get( SOCKET_VARIABLE ), None, None, []
     try:
-        home = run_home_probe( environment, record )
+        home             = run_home_probe( environment, record )
         record[ "home" ] = home or str( ACCOUNT_HOME )
         kernel_directory = Path( home or ACCOUNT_HOME ) / ".lupin" / "kernel"
         if home is None:

@@ -168,7 +168,7 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
     clauses = Clauses( record )
     with run_kernel_under_its_unit( tmp_path, record, PROBE_FILE ) as unit:
         kernel_log, spawned = unit.kernel_log, unit.spawned
-        busy = spawn_the_chief_of_staff()
+        busy                = spawn_the_chief_of_staff()
         spawned.append( busy[ "persona_id" ] )
         record[ "persona" ] = busy[ "persona_id" ]
 
@@ -177,9 +177,9 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
         assert code == 0, err
         assert wait_until_busy( busy, sent_at ), "the busy persona wrote no frame before the stop"
 
-        stop_began = get_present_seconds()
-        began      = time.monotonic()
-        stopped    = stop_unit()
+        stop_began               = get_present_seconds()
+        began                    = time.monotonic()
+        stopped                  = stop_unit()
         record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }
         judge_stop( kernel_log, busy, stop_began, record, clauses )
 
@@ -388,7 +388,7 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_sett
         assert code == 0, err
         assert wait_until_busy( busy, sent_at ), "the held persona wrote no frame before the stop"
 
-        stop_began = get_present_seconds()
+        stop_began               = get_present_seconds()
         began      = time.monotonic()
         stopped    = run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
         record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }

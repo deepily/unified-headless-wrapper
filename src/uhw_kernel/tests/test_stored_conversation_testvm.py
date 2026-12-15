@@ -107,10 +107,10 @@ def keep_one_kernel_folder( work ):
     """
     email, password = read_test_account()
     wait_for_health()
-    work  = Path( work ) / secrets.token_hex( 3 )
-    built = build_test_account_root( work, email )
-    home  = tempfile.mkdtemp( prefix="uhw-kernel-" )
-    held  = os.environ.get( SOCKET_VARIABLE )
+    work                          = Path( work ) / secrets.token_hex( 3 )
+    built                         = build_test_account_root( work, email )
+    home                          = tempfile.mkdtemp( prefix="uhw-kernel-" )
+    held                          = os.environ.get( SOCKET_VARIABLE )
     os.environ[ SOCKET_VARIABLE ] = os.path.join( get_kernel_directory( home ), SOCKET_NAME )
     try:
         with require_checkout_unchanged():

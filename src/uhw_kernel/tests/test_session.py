@@ -2673,7 +2673,7 @@ def test_w3_a_continue_launch_that_is_refused_too_is_a_refused_launch( tmp_path 
     """
     async def go():
         """Ensures: the clauses of the enclosing test."""
-        harness = Harness( tmp_path, environment={ "SCRIPT_UNKNOWN_CONVERSATION": "aaaa" }, conversation_id="aaaa", on_resume_mismatch="continue" )
+        harness                                  = Harness( tmp_path, environment={ "SCRIPT_UNKNOWN_CONVERSATION": "aaaa" }, conversation_id="aaaa", on_resume_mismatch="continue" )
         harness.session.collaborators.post_alert = lambda text: ( harness.alerts.append( text ), harness.environment.update( SCRIPT_MODE="refuse" ) )
         await harness.session.start()
         assert len( harness.log.of( "session.resume_mismatch" ) ) == 1 and len( harness.log.of( "session.launch_refused" ) ) == 2
