@@ -14,6 +14,7 @@ Environment variables:
 - `SCRIPT_EXIT_CODE`: exit code after `SIGINT` (default `0`; the real engine exits `1`).
 - `SCRIPT_PERMISSION`: opening permission word in `normal` mode (default `always-proceed`).
 - `SCRIPT_CRASH_MARKER`: file path that makes `crash` exit only while absent, then creates it.
+- `SCRIPT_EXIT_AFTER_ERROR`: seconds after a `quota-error` or `bare-429` result at which the engine exits by itself, code `2`, a stand-in from a refused launch (unset: it stays open).
 - `SCRIPT_STDERR_LINES`: warning lines written to stderr at startup (default `1`).
 
 Directives matched in each user message:
@@ -24,8 +25,8 @@ Directives matched in each user message:
   A refusal ends the step with the reason as the reply; an allow ends it as run.
 - `quiet`: writes nothing and stays open.
 - `busy-text`: writes a `text_delta` frame every 0.03 s and stays open.
-- `quota-error`: an error result for an exhausted quota, with a stated reset; the engine stays open for the next message.
-- `bare-429`: an error result for a 429 that states no reset; the engine stays open for the next message.
+- `quota-error`: an error result for an exhausted quota, with a stated reset; the engine stays open unless `SCRIPT_EXIT_AFTER_ERROR` is set.
+- `bare-429`: an error result for a 429 that states no reset; the engine stays open unless `SCRIPT_EXIT_AFTER_ERROR` is set.
 - `sleep:N`: answers after `N` seconds.
 - `usage:N[:C]`: writes usage (`N` input, `C` cached tokens) and a result.
 - `malformed:<code>`: returns that code's reply from `malformed_replies.py` beside this file.
@@ -230,6 +231,12 @@ for line in sys.stdin:
         result( "SUCCESS", text )
     elif word in ERROR_SENTENCES:
         result( "ERROR", error=ERROR_SENTENCES[ word ] )
+        state[ "in_turn" ] = False
+        delay = os.environ.get( "SCRIPT_EXIT_AFTER_ERROR" )
+        if delay is not None:                         # the real engine may leave by itself after an error result
+            time.sleep( float( delay ) )
+            os._exit( 2 )                             # borrowed from a refused launch (src/captures/out/t08-refused-launch-agy-lupin-host-test-20261215.txt, line 10);
+                                                      # the quota exit code is not established and is given no meaning (T22 spec, line 2600)
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )
