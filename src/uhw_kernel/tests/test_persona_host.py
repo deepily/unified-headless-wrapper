@@ -2810,7 +2810,7 @@ def test_the_four_setting_words_come_from_the_nested_blocks_and_never_from_rules
         - with the blocks absent, or a key null, the baseline words stand
         - a flat key inside `rules` is not read (Contract-9)
     """
-    read = PersonaHost.get_manifest_words
+    read   = PersonaHost.get_manifest_words
     nested = types.SimpleNamespace( watch={ "held_turn_action": "interrupt" }, rules="default",
                                     pressure={ "action": "advise", "respin_ratio": 0.01, "compaction_action": "interrupt" } )
     assert read( None, nested ) == ( "interrupt", "advise", 0.01, "interrupt" )
