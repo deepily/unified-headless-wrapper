@@ -12,9 +12,10 @@ import pytest
 import yaml
 
 from uhw_kernel import builtin_tools, launch_mode, manifest as manifest_module
+from uhw_kernel.control_api import SETTINGS
 from uhw_kernel.manifest import ( ADMITTED_KEYS, ENGINES, MODES, OVERRIDE_KEYS, ROLES, ROLE_TOOLS, Manifest, ManifestError, apply_overrides,
                                   build_role_tools, fill_template, get_mcp_role, get_native_tools, get_persona_directory, load_manifest,
-                                  parse_manifest, render_manifest_text, validate_manifest, write_rendered_manifest )
+                                  parse_manifest, read_persona_setting, render_manifest_text, validate_manifest, write_rendered_manifest )
 from uhw_kernel.tests.project_paths import get_tests_root
 
 FIXTURE  = get_tests_root() / "fixtures" / "chief-of-staff.yaml"
@@ -608,3 +609,35 @@ def test_a_faulty_setting_block_is_refused_naming_the_dotted_key( field_name, bl
 def test_a_ratio_of_one_and_a_null_key_are_admitted():
     """Ensures: the upper end of a ratio is inside it, and a key written as null is no fault."""
     validate_manifest( make_manifest( pressure={ "respin_ratio": 1, "action": None } ) )
+
+
+SIX_SETTINGS = [   # key, the operator's value, the manifest as written, the manifest's value, the default in force without either
+    ( "inbox.rider",            False,       { "inbox": { "rider": { "append": "a" } } },     { "append": "a" }, None ),
+    ( "inbox.grade_dms",        False,       { "inbox": { "grade_dms": True } },              True,              True ),
+    ( "turn_end.pokes",         False,       { "turn_end": { "pokes": True } },               True,              True ),
+    ( "pressure.action",        "advise",    { "pressure": { "action": "respin" } },          "respin",          "respin" ),
+    ( "memory.action",          "advise",    { "memory": { "action": "respin" } },            "respin",          "respin" ),
+    ( "watch.held_turn_action", "interrupt", { "watch": { "held_turn_action": "advise" } },   "advise",          "advise" ),
+]
+
+
+def test_the_six_settings_of_the_control_api_are_the_six_read_here():
+    """Ensures: the clause test covers every key the route admits, and no other."""
+    assert sorted( row[ 0 ] for row in SIX_SETTINGS ) == sorted( SETTINGS )
+
+
+@pytest.mark.parametrize( "key, override, written, from_manifest, default", SIX_SETTINGS )
+def test_contract_9_the_next_use_reads_the_override_then_the_manifest_then_the_default( key, override, written, from_manifest, default ):
+    """
+    Read each of the six settings in its three states.
+
+    Ensures:
+        - with an override the next use reads it; cleared, the manifest's value; with none there, the default
+        - a flat key inside the manifest's `rules` is not read
+    """
+    row_settings = { key: override }
+    assert read_persona_setting( key, row_settings, written, default ) == override
+    del row_settings[ key ]
+    assert read_persona_setting( key, row_settings, written, default ) == from_manifest
+    for absent in ( None, {}, { "rules": { key: override, key.split( "." )[ -1 ]: override } }, { key.split( "." )[ 0 ]: None } ):
+        assert read_persona_setting( key, row_settings, absent, default ) == default, absent

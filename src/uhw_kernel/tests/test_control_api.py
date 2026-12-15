@@ -157,7 +157,7 @@ def test_contract_9_settings_patch():
     Raises:
         - nothing
     """
-    assert validate_patch( { "settings": { "inbox.dm_grades": False, "pressure.action": None } }, OPERATOR, "a1b2c3d4" ) == [ ( "settings.inbox.dm_grades", False ), ( "settings.pressure.action", None ) ]
+    assert validate_patch( { "settings": { "inbox.grade_dms": False, "pressure.action": None } }, OPERATOR, "a1b2c3d4" ) == [ ( "settings.inbox.grade_dms", False ), ( "settings.pressure.action", None ) ]
     assert validate_patch( { "topic": "x" * 80 }, PERSONA, "a1b2c3d4" ) == [ ( "topic", "x" * 64 ) ]
     for body, caller, persona_id, code in [ ( { "state": "idle" }, OPERATOR, "a1b2c3d4", "unknown_field" ),
                                             ( { "settings": { "voice": 1 } }, OPERATOR, "a1b2c3d4", "unknown_field" ),
