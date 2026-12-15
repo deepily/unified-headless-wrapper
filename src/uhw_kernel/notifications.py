@@ -3,7 +3,7 @@ Outbound Lupin notifications for turn results and their log records.
 
 Replies post once to `/api/notify` via `reply_post.build_reply_request` and
 `lupin_sender.send_request_in_thread`. Failed posts raise nothing and are not
-retried. Each turn produces a fifteen-field `voice.result` record and a
+retried. Each turn produces a sixteen-field `voice.result` record and a
 seven-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
 key, owner address, persona ID, sender, and timeout for
 `SessionCollaborators.post_reply`. This module imports nothing from `lupin`
@@ -61,9 +61,26 @@ def count_payload_bytes( message, abstract ):
     return len( message.encode( "utf-8" ) ) + len( abstract.encode( "utf-8" ) )
 
 
-def build_voice_result( pyramid, engine, model, persona_id, format_rules_version, inbox_rider, abstract_chars ):
+def is_broadcast_only( kinds ):
     """
-    Build the fifteen-field voice.result payload dict from a finalized pyramid.
+    Tell whether every block of an envelope is a broadcast, so its result goes out quietly.
+
+    Requires:
+        - kinds are the `kind` of each message of the envelope.
+
+    Ensures:
+        - True when there is at least one and every one is `broadcast`.
+
+    Raises:
+        - nothing
+    """
+    kinds = list( kinds )
+    return bool( kinds ) and all( kind == "broadcast" for kind in kinds )
+
+
+def build_voice_result( pyramid, engine, model, persona_id, format_rules_version, inbox_rider, abstract_chars, broadcast_only ):
+    """
+    Build the sixteen-field voice.result payload dict from a finalized pyramid.
 
     Requires:
         - pyramid is a ResponsePyramid returned by finalize_pyramid
@@ -71,9 +88,10 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
         - format_rules_version comes from launch.build_format_rules_version()
         - inbox_rider is True when the persona's envelopes carry a rider
         - abstract_chars is the abstract length after redact() and before spill, or 0 if none
+        - broadcast_only is `is_broadcast_only` of the turn's messages
 
     Ensures:
-        - returns a dict with the fifteen fields of voice.result
+        - returns a dict with the sixteen fields of voice.result
 
     Raises:
         - nothing
@@ -94,7 +112,8 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
              "abstract_spilled"     : pyramid.abstract_spilled,
              "needs_repair"         : pyramid.needs_repair,
              "repair_reasons"       : list( pyramid.repair_reasons ),
-             "payload_bytes"        : count_payload_bytes( message, abstract ) }
+             "payload_bytes"        : count_payload_bytes( message, abstract ),
+             "broadcast_only"       : broadcast_only }
 
 
 def build_voice_posted( status, reply, message, abstract, document_mode ):
@@ -124,7 +143,7 @@ def build_voice_posted( status, reply, message, abstract, document_mode ):
              "document_mode"   : document_mode }
 
 
-def build_reply_poster( lupin_url, key, owner_address, persona_id, sender, timeout_seconds, send=send_request_in_thread ):
+def build_reply_poster( lupin_url, key, owner_address, persona_id, sender, timeout_seconds, send=send_request_in_thread, broadcast_priority=None ):
     """
     Build a coroutine function that posts a single reply to Lupin.
 
@@ -134,13 +153,14 @@ def build_reply_poster( lupin_url, key, owner_address, persona_id, sender, timeo
         - send is send_request_in_thread or a test stand-in with the same signature.
 
     Ensures:
-        - Returns post_reply( message, abstract ), a coroutine function that sends the reply once without retrying.
+        - Returns post_reply( message, abstract, broadcast_only=False ), a coroutine function that sends the reply once without retrying.
+        - with broadcast_only, the reply goes at `broadcast_priority` with the ding suppressed.
         - post_reply returns ( status, reply ) as produced by send.
 
     Raises:
         - ValueError from the returned function, before sending, when build_reply_request rejects the fields.
     """
-    async def post_reply( message, abstract ):
+    async def post_reply( message, abstract, broadcast_only=False ):
         """
         Post a reply notification to the configured Lupin endpoint.
 
@@ -152,6 +172,7 @@ def build_reply_poster( lupin_url, key, owner_address, persona_id, sender, timeo
         Raises:
             - nothing
         """
-        address, headers = build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key )
+        address, headers = build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key,
+                                                broadcast_priority if broadcast_only else None )
         return await send( address, headers, POST_METHOD, timeout_seconds )
     return post_reply

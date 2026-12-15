@@ -27,13 +27,13 @@ from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
-from uhw_kernel.control_api import API_VERSION, KernelError
+from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.frame_delivery import LIVE_CHANNEL, build_receipt_sender
+from uhw_kernel.frame_delivery import LIVE_CHANNEL, build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
@@ -679,7 +679,10 @@ class PersonaHost:
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
             record_crash=lambda now: self.record_crash( row.persona_id, now ),
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
-            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
+            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
+            acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
+                lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ), zone,
+                self.clock ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version, resume_reason=row.resume_reason )
@@ -724,7 +727,7 @@ class PersonaHost:
         """
         if self.sender_timeout_seconds is None: return None
         return build_reply_poster( self.state.connection.url, self.state.key, self.state.owner_address, row.persona_id, row.sender_id,
-                                   self.sender_timeout_seconds )
+                                   self.sender_timeout_seconds, broadcast_priority=self.state.values[ "kernel inbox broadcast result priority" ] )
 
     def build_receipt_sender( self ):
         """
@@ -1269,6 +1272,29 @@ class PersonaHost:
             manifest = load_manifest( os.path.join( self.get_persona_directory( row.persona_id ), "manifest.yaml" ), rendered=True )
             self.manifests[ row.persona_id ] = manifest
         return await self.build_session( row, manifest, is_new=False, conversation_id=row.conversation_id )
+
+    async def set_topic( self, persona_id, topic ):
+        """
+        Set a persona's topic from a frame, as the persona's own `PATCH` of it would.
+
+        Requires:
+            - persona_id has a registry row and topic is a text that is not blank.
+
+        Ensures:
+            - the row's `topic` is the text cut to 64 characters, by the control API's own check.
+            - one `persona.setting { key: topic, from, to, actor: lupin }` is in the persona's log.
+            - a closed persona is left as it is.
+
+        Raises:
+            - KeyError when there is no such row.
+        """
+        [ ( key, value ) ] = validate_patch( { "topic": topic }, Caller( "persona", persona_id, "declared" ), persona_id )
+        async with self.registry.lock:
+            row = self.registry.get_row( persona_id )
+            if row.state == "closed": return
+            before = row.topic
+            self.registry.update_row( persona_id, { key: value } )
+            self.write_persona_record( persona_id, "persona.setting", { "key": key, "from": before, "to": value, "actor": "lupin" } )
 
     async def deliver( self, row, message, via="live" ):
         """

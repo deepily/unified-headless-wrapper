@@ -140,12 +140,13 @@ class SessionCollaborators:
     - read_persona_setting: optional ( key, default ) -> value, the persona's setting in force now: the operator's override,
       else the manifest's value, else `default`. Without it the value the session was built with stands.
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
+    - acknowledge_broadcast: optional async (message) from frame_delivery.build_broadcast_acknowledger, awaited for each broadcast after ledger and log sync. None writes none.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
-    - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
+    - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
@@ -174,6 +175,7 @@ class SessionCollaborators:
     release_descriptors      : object = None
     free_scope               : object = None
     check_shim               : object = None
+    acknowledge_broadcast    : object = None
 
 
 def get_sender_of( message ):
@@ -256,6 +258,7 @@ class Session:
         self.state             = SessionState.idle
         self.turn_id           = turn_count
         self.in_flight         = []                # the messages of the turn written and not yet answered
+        self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
@@ -689,7 +692,7 @@ class Session:
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
             - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
-            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, then receipt
+            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, broadcast acknowledgements, then receipt
             - on `BrokenPipeError` or `ConnectionResetError`, requeues messages at the head, acknowledges nothing, and does not go busy
 
         Raises:
@@ -712,7 +715,8 @@ class Session:
             inbox.requeue( messages )
             self.turn_id -= 1
             return False                                              # the process's exit follows
-        self.in_flight = messages
+        self.in_flight         = messages
+        self.interrupt_noticed = interrupted_tool is not None
         now = self.collaborators.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
@@ -726,10 +730,36 @@ class Session:
         if self.crash_block_id is not None and any( message.notification_id == self.crash_block_id for message in messages ):
             self.crash_block_id = None
             await self.write_row( { "interrupted_block": None } )                # the crash block is delivered: no later wake rebuilds it (H1)
+        await self.acknowledge_broadcasts( messages )
         if self.collaborators.send_receipt is not None:
             result = self.collaborators.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
         return True
+
+    async def acknowledge_broadcasts( self, messages ):
+        """
+        Write the acknowledgement of each broadcast among the messages just written.
+
+        Requires:
+            - messages have been written to the engine and their `inbox.written` records synced
+
+        Ensures:
+            - each broadcast gets one `completed` entry and one `inbox.broadcast_acked` record
+            - a failed write leaves one durable `inbox.broadcast_ack_failed` with the error's class name, and no entry
+
+        Raises:
+            - nothing
+        """
+        acknowledge = self.collaborators.acknowledge_broadcast
+        if acknowledge is None: return
+        for message in messages:
+            if message.kind != "broadcast": continue
+            try:
+                await acknowledge( message )
+            except Exception as error:                                            # the turn goes on
+                await self.record( "inbox.broadcast_ack_failed", { "broadcast_id": message.notification_id, "error": type( error ).__name__ } )
+                continue
+            await self.record( "inbox.broadcast_acked", { "broadcast_id": message.notification_id, "status": "completed" } )
 
     # ------------------------------------------------------------------ the pumps
 
@@ -1032,8 +1062,10 @@ class Session:
         Raises:
             - nothing
         """
+        broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
+        broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
-        self.in_flight = []
+        self.in_flight         = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
         if event.status != "success": self.result_error = event.text
@@ -1041,7 +1073,7 @@ class Session:
             self.unmeasured_noted = True
             await self.record( launch_outcome.PRESSURE_UNMEASURED, { "turn_id": self.turn_id } )
         if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
-        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
+        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "", broadcast_only )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
@@ -1076,12 +1108,13 @@ class Session:
             reply.abstract, reply.document, reply.document_mode = kept
             return pyramid.finalize_pyramid( reply, self.identity.persona_id, None, False, 1, today ), abstract_chars
 
-    async def voice_out( self, text ):
+    async def voice_out( self, text, broadcast_only=False ):
         """
         Finalize the reply, record `voice.result`, and post to Lupin when configured.
 
         Requires:
             - `text` is the result's final response, or an empty string.
+            - `broadcast_only` is true when every message of the turn was a broadcast.
 
         Ensures:
             - The reply is repaired and finalized, and one `voice.result` event is recorded.
@@ -1095,11 +1128,12 @@ class Session:
         rider = self.turn_ridden
         if rider is None: rider = self.collaborators.get_rider is not None and self.collaborators.get_rider() is not None   # a turn this session did not write
         await self.record( "voice.result", notifications.build_voice_result( reply, self.identity.engine, self.identity.model_requested,
-                                                                             self.identity.persona_id, build_format_rules_version(), rider, abstract_chars ) )
+                                                                             self.identity.persona_id, build_format_rules_version(), rider, abstract_chars, broadcast_only ) )
         if self.collaborators.post_reply is None: return
         message, abstract = notifications.build_spoken_message( reply ), notifications.build_posted_abstract( reply )
         try:
-            status, answer = await self.collaborators.post_reply( message, abstract )
+            quiet          = { "broadcast_only": True } if broadcast_only else {}
+            status, answer = await self.collaborators.post_reply( message, abstract, **quiet )
         except Exception as error:                                                # a post never ends the session
             print( f"{self.identity.name}: the reply was not posted: {type( error ).__name__}: {error}", file=sys.stderr )
             status, answer = None, None

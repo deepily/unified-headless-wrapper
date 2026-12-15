@@ -19,7 +19,7 @@ REPLY_TYPE     = "task"
 PERSONA_ID     = re.compile( r"[0-9a-f]{8}" )
 SENDER         = re.compile( r"[a-z][a-z0-9.-]*@[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.deepily\.ai#([0-9a-f]{8})" )
 
-def build_reply_query( message, abstract, persona_id, sender, owner_address ):
+def build_reply_query( message, abstract, persona_id, sender, owner_address, broadcast_priority=None ):
     """
     Build the query dictionary for posting a kernel reply.
 
@@ -29,9 +29,11 @@ def build_reply_query( message, abstract, persona_id, sender, owner_address ):
         - `persona_id` is an eight-character hexadecimal string from the registry.
         - `sender` matches `{engine}@{project}.deepily.ai#{persona_id}` and ends with `persona_id`.
         - `owner_address` is a non-blank string returned by `read_owner_address`.
+        - `broadcast_priority` is `kernel inbox broadcast result priority` for the reply of a turn that held only broadcasts, else None.
 
     Ensures:
         - returns a dict with the seven kernel reply fields in order.
+        - with `broadcast_priority`, `priority` is that word and an eighth field `suppress_ding` is `true`.
         - omits title, `payload`, direction, and deduplication key to keep Lupin's defaults.
         - includes `abstract` as an empty string when the reply has none.
 
@@ -53,10 +55,12 @@ def build_reply_query( message, abstract, persona_id, sender, owner_address ):
         raise ValueError( "a reply's sender_id has the form {engine}@{project}.deepily.ai#{persona_id}" )
     if match.group( 1 ) != persona_id:
         raise ValueError( "a reply's sender_id ends with the persona's identifier" )
-    return { "message": message, "abstract": abstract, "job_id": persona_id, "priority": REPLY_PRIORITY, "type": REPLY_TYPE,
-             "target_user": owner_address, "sender_id": sender }
+    query = { "message": message, "abstract": abstract, "job_id": persona_id, "priority": REPLY_PRIORITY, "type": REPLY_TYPE,
+              "target_user": owner_address, "sender_id": sender }
+    if broadcast_priority is not None: query.update( priority=broadcast_priority, suppress_ding="true" )
+    return query
 
-def build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key ):
+def build_reply_request( lupin_url, message, abstract, persona_id, sender, owner_address, key, broadcast_priority=None ):
     """
     Build the URL and headers for a bodyless POST request that delivers a reply.
 
@@ -71,7 +75,7 @@ def build_reply_request( lupin_url, message, abstract, persona_id, sender, owner
     Raises:
         - nothing
     """
-    query = build_reply_query( message, abstract, persona_id, sender, owner_address )
+    query = build_reply_query( message, abstract, persona_id, sender, owner_address, broadcast_priority )
     return f"{lupin_url.rstrip( '/' )}{NOTIFY_PATH}?{urlencode( query )}", { KEY_HEADER: key }
 
 def read_answer( status, reply ):
