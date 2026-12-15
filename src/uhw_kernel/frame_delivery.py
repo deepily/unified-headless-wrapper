@@ -3,7 +3,7 @@ Deliver inbound persona socket frames and acknowledge received answers.
 
 `deliver_frame` filters, routes, and delivers each frame as a turn. `build_message_from_frame` converts an accepted frame into `InboundMessage` keyword arguments. `build_receipt_sender` builds the callback that acknowledges answers to Lupin after the ledger write.
 
-Frames rejected by `socket_frames.read_frame_kind` write nothing, start no turn, and skip the ledger. `action` and `dm_grade` frames also write nothing and start no turn. Each persona's socket only accepts frames matching its own `job_id`. A live answer with no asker is accepted on its arrival socket; one naming an asker must match this persona.
+Frames rejected by `socket_frames.read_frame_kind` write nothing, start no turn, and skip the ledger. An `action:broadcast_received` frame becomes one `broadcast` message, never urgent. Every other `action` frame, and `dm_grade`, writes nothing and starts no turn. Each persona's socket only accepts frames matching its own `job_id`. A live answer with no asker is accepted on its arrival socket; one naming an asker must match this persona.
 
 Nothing here imports from `lupin`. Delivery never raises. A fault before the frame becomes a message logs its class name to standard error. A fault after that leaves one durable `inbox.undelivered` with the frame kept (decision 29). The message is taken off the queue and is not tried again. The next connect's catch-up fetches an answer or a direct message again. A message a person typed is not fetched again, so one card tells the operator.
 """
@@ -23,7 +23,11 @@ LIVE_CHANNEL         = "web"
 URGENT_PRIORITY      = "urgent"
 URGENT_PREFIX        = "!"
 UNSENT_QUESTION      = "(Lupin did not send the question's text with this answer.)"
-KINDS_WITHOUT_TURN   = ( "action", "dm_grade" )
+KINDS_WITHOUT_TURN   = ( "dm_grade", )
+BROADCAST_TITLE      = "action:broadcast_received"
+BROADCAST_ID_LENGTH  = 8                                                    # the head of the door's UUID, shown in the header
+LUPIN_AUTHOR         = "lupin"
+HUMAN_AUTHOR         = "human"
 POST_METHOD          = "POST"
 UNDELIVERED_KIND     = "inbox.undelivered"                                  # durable; the persona's log when open, else the kernel's
 TYPED_KIND           = "voice"                                              # `InboundMessage.kind` of a message a person typed
@@ -58,12 +62,45 @@ def read_answer_data( event_data ):
     return data
 
 
+def build_broadcast_from_frame( notification, persona_id, now ):
+    """
+    Build keyword arguments for the `broadcast` InboundMessage of one door frame.
+
+    Requires:
+        - `notification` is the frame's notification, titled `action:broadcast_received`.
+        - `persona_id` identifies the persona whose socket received the frame.
+
+    Ensures:
+        - returns `None` when the payload has no non-blank `broadcast_id` and `body`.
+        - returns `None` for a `recipients` value that is no list, and for a list that does not name `persona_id`.
+        - an absent or empty list means all, held as `broadcast_to` `()`.
+        - `notification_id` is the whole `broadcast_id`, so a replay under another notification id is the same message;
+          `broadcast_id` is its first eight characters.
+        - `broadcast_from` is `lupin` when the payload's `from` says so, else `human`.
+        - the message is never urgent, whatever the frame's priority or first character.
+
+    Raises:
+        - nothing
+    """
+    payload = notification.get( "payload" )
+    if not isinstance( payload, dict ): return None
+    identifier, text = read_frame_text( payload.get( "broadcast_id" ) ), read_frame_text( payload.get( "body" ) )
+    if identifier.strip() == "" or text.strip() == "": return None
+    recipients = payload.get( "recipients" )
+    if recipients is None: recipients = []
+    if not isinstance( recipients, list ) or ( recipients and persona_id not in recipients ): return None
+    return { "persona_id": persona_id, "notification_id": identifier, "kind": "broadcast", "channel": None, "text": text,
+             "urgent": False, "received_at": now, "broadcast_id": identifier[ :BROADCAST_ID_LENGTH ],
+             "broadcast_from": LUPIN_AUTHOR if payload.get( "from" ) == LUPIN_AUTHOR else HUMAN_AUTHOR,
+             "broadcast_to": tuple( str( recipient ) for recipient in recipients ), "raw": dict( notification ) }
+
+
 def build_message_from_frame( kind, event_data, persona_id, now, zone ):
     """
     Build keyword arguments for an InboundMessage from a live socket frame.
 
     Requires:
-        - `kind` is `message` or `answer`, as returned by `read_frame_kind`.
+        - `kind` is `message`, `answer` or `action`, as returned by `read_frame_kind`.
         - `persona_id` identifies the persona whose socket received the frame.
         - `zone` is the application `ZoneInfo` used to interpret offset-naive timestamps from Lupin.
 
@@ -72,6 +109,7 @@ def build_message_from_frame( kind, event_data, persona_id, now, zone ):
         - returns `None` when the id is missing, the text is blank, or `takes_live_answer` rejects the answer.
         - `takes_live_answer` rejects answers naming another asker, while accepting answers that name none.
         - `message` frames with `direction` `ai_to_ai` produce kind `dm` with sender, message, and thread fields.
+        - an `action` frame titled `action:broadcast_received` is built by `build_broadcast_from_frame`; any other is `None`.
         - other `message` frames produce kind `voice` on `web`, marked urgent for urgent priority or a `!` prefix.
         - `answer` frames produce kind `answer` with `question` set to `UNSENT_QUESTION`.
         - for `answer` frames, `received_at` uses the frame timestamp when present, falling back to `now`.
@@ -93,6 +131,8 @@ def build_message_from_frame( kind, event_data, persona_id, now, zone ):
                  "text": answer if isinstance( answer, str ) else str( answer ), "urgent": False, "received_at": received,
                  "ticket_id": f"ask-{identifier[ :8 ]}", "answered_by": "human", "question": UNSENT_QUESTION, "raw": dict( data ) }
     notification = event_data.get( "notification" ) if isinstance( event_data, dict ) else None
+    if kind == "action" and isinstance( notification, dict ) and notification.get( "title" ) == BROADCAST_TITLE:
+        return build_broadcast_from_frame( notification, persona_id, now )
     if kind != "message" or not isinstance( notification, dict ): return None
     identifier, text = notification.get( "id" ), read_frame_text( notification.get( "message" ) )
     if not isinstance( identifier, str ) or not identifier or text.strip() == "": return None
@@ -209,8 +249,9 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
 
     Ensures:
         - Returns `None` without writing, starting a turn, or updating the ledger when filtered out.
-        - Returns the kind word without writing for `action` or `dm_grade` frames.
-        - Hands a `message` or `answer` frame to `host.deliver` and returns its kind word.
+        - Returns the kind word without writing for a `dm_grade` frame.
+        - Returns `action` for an action other than a broadcast, writing nothing.
+        - Hands a `message`, `answer` or broadcast frame to `host.deliver` and returns its kind word.
         - `host.deliver` writes the frame to the inbox (dropping seen IDs) and runs a turn.
         - A fault before the frame is a message logs only the exception type to standard error (a frame's text may be in the
           message) and returns `None`.
@@ -227,7 +268,7 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         if kind in KINDS_WITHOUT_TURN: return kind
         if kind == "answer" and not isinstance( event_data, dict ): return None
         fields = build_message_from_frame( kind, event_data, persona_id, host.clock.time(), host.get_zone() )
-        if fields is None: return None
+        if fields is None: return "action" if kind == "action" else None
         message = InboundMessage( **fields )
         await host.deliver( host.registry.get_row( persona_id ), message )
         return kind
