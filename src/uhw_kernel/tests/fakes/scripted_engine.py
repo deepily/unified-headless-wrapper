@@ -11,6 +11,7 @@ Environment variables:
 - `SCRIPT_IGNORE_TERM`: `1` ignores `SIGTERM`.
 - `SCRIPT_HOLD_AFTER_STDIN`: `1` stays open, idle, after stdin closes (an idle engine that only SIGKILL ends, with `SCRIPT_IGNORE_TERM`).
 - `SCRIPT_EXIT_DELAY`: seconds before exit after `SIGINT` (default `0`).
+- `SCRIPT_EXIT_CODE`: exit code after `SIGINT` (default `0`; the real engine exits `1`).
 - `SCRIPT_PERMISSION`: opening permission word in `normal` mode (default `always-proceed`).
 - `SCRIPT_CRASH_MARKER`: file path that makes `crash` exit only while absent, then creates it.
 - `SCRIPT_STDERR_LINES`: warning lines written to stderr at startup (default `1`).
@@ -22,6 +23,9 @@ Directives matched in each user message:
   `SCRIPT_HOOK_TOOL` and `SCRIPT_HOOK_ARGS` (JSON) name the call (defaults `run_command` and `{}`). The command runs under `sh -c` in the folder holding `hooks.json`, with the payload of `hook_support.build_hook_payload` on standard input.
   A refusal ends the step with the reason as the reply; an allow ends it as run.
 - `quiet`: writes nothing and stays open.
+- `busy-text`: writes a `text_delta` frame every 0.03 s and stays open.
+- `quota-error`: an error result for an exhausted quota, with a stated reset; the engine stays open for the next message.
+- `bare-429`: an error result for a 429 that states no reset; the engine stays open for the next message.
 - `sleep:N`: answers after `N` seconds.
 - `usage:N[:C]`: writes usage (`N` input, `C` cached tokens) and a result.
 - `malformed:<code>`: returns that code's reply from `malformed_replies.py` beside this file.
@@ -43,7 +47,13 @@ conversation = os.environ.get( "SCRIPT_INIT_ID" ) or requested or uuid.uuid4().h
 state    = { "in_turn": False }
 
 
-DIRECTIVES = ( "hold-tool", "hook-tool", "quiet", "checkpoint", "crash" )
+DIRECTIVES = ( "hold-tool", "hook-tool", "quiet", "busy-text", "quota-error", "bare-429", "checkpoint", "crash" )
+
+# the engine-account spec's two 429 sentences (its Section 13), carried by the `error` field of an error result
+ERROR_SENTENCES = {
+    "quota-error" : "API error (attempt 3): RESOURCE_EXHAUSTED (code 429): Individual quota reached. Contact your administrator to enable overages. Resets in 148h49m28s.",
+    "bare-429"    : "RESOURCE_EXHAUSTED (code 429): Resource has been exhausted (e.g. check quota)."
+}
 
 
 def find_directive( text ):
@@ -74,11 +84,16 @@ def out( frame ):
 
     Ensures:
         - Writes one newline-terminated JSON line to sys.stdout and flushes the stream.
+        - Holds `SIGINT` back until the line is out, so the handler's own frame never lands inside another.
 
     Raises:
         - TypeError when frame is not JSON-serializable.
     """
-    sys.stdout.write( json.dumps( frame ) + "\n" ); sys.stdout.flush()
+    held = signal.pthread_sigmask( signal.SIG_BLOCK, { signal.SIGINT } )
+    try:
+        sys.stdout.write( json.dumps( frame ) + "\n" ); sys.stdout.flush()
+    finally:
+        signal.pthread_sigmask( signal.SIG_SETMASK, held )
 
 
 def result( status, response="", error=None ):
@@ -127,22 +142,22 @@ def run_hook( hooks_file, payload ):
 
 def on_sigint( number, frame ):
     """
-    Handle SIGINT by optionally emitting an interrupted error and exiting with status 0.
+    Handle SIGINT by optionally emitting an interrupted error and exiting.
 
-    Returns immediately without exiting when `SCRIPT_IGNORE_SIGINT` is set to `"1"`. Otherwise sleeps for `SCRIPT_EXIT_DELAY` seconds before terminating via `os._exit(0)`.
+    Returns immediately without exiting when `SCRIPT_IGNORE_SIGINT` is set to `"1"`. Otherwise sleeps for `SCRIPT_EXIT_DELAY` seconds before terminating via `os._exit` with `SCRIPT_EXIT_CODE`.
 
     Ensures:
         - Returns without side effects when `SCRIPT_IGNORE_SIGINT` is `"1"`.
         - Emits an interrupted error result when `state["in_turn"]` is truthy.
-        - Terminates the process with exit code 0 after sleeping for `SCRIPT_EXIT_DELAY` seconds.
+        - Terminates the process with exit code `SCRIPT_EXIT_CODE` (default 0) after sleeping for `SCRIPT_EXIT_DELAY` seconds.
 
     Raises:
-        - ValueError when `SCRIPT_EXIT_DELAY` cannot be parsed as a float.
+        - ValueError when `SCRIPT_EXIT_DELAY` cannot be parsed as a float or `SCRIPT_EXIT_CODE` as an integer.
     """
     if os.environ.get( "SCRIPT_IGNORE_SIGINT" ) == "1": return
     if state[ "in_turn" ]: result( "ERROR", error="interrupted" )
     time.sleep( float( os.environ.get( "SCRIPT_EXIT_DELAY", "0" ) ) )
-    os._exit( 0 )
+    os._exit( int( os.environ.get( "SCRIPT_EXIT_CODE", "0" ) ) )
 
 
 signal.signal( signal.SIGINT, on_sigint )
@@ -196,6 +211,10 @@ for line in sys.stdin:
         continue
     if word == "quiet":
         while True: time.sleep( 0.05 )
+    if word == "busy-text":                             # the streaming loop of fake_engine.py, with no last word
+        while True:
+            out( { "event": "step_update", "step_update": { "step_index": 2, "state": "ACTIVE", "step_type": "agent_response", "text_delta": "busy " } } )
+            time.sleep( 0.03 )
     if word.startswith( "usage:" ):
         parts = word.split( ":" )
         usage = { "input_tokens": int( parts[ 1 ] ), "output_tokens": 5, "cache_read_tokens": int( parts[ 2 ] ) if len( parts ) > 2 else 0 }
@@ -209,6 +228,8 @@ for line in sys.stdin:
         out( { "event": "step_update", "step_update": { "step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": text,
                                                         "usage": { "input_tokens": 100, "output_tokens": 2 } } } )
         result( "SUCCESS", text )
+    elif word in ERROR_SENTENCES:
+        result( "ERROR", error=ERROR_SENTENCES[ word ] )
     elif word == "checkpoint":
         out( { "event": "step_update", "step_update": { "step_index": 3, "state": "DONE", "step_type": "checkpoint", "duration_seconds": 2.5 } } )
         result( "SUCCESS", "ok" )
