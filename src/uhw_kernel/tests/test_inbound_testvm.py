@@ -356,7 +356,7 @@ def test_inbox_7_a_reply_to_nobody_is_not_delivered_a_connected_replys_own_frame
 
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
                 # 2: the human connected
-                before = len( read_envelopes( get_log_directory( row ) ) )
+                before       = len( read_envelopes( get_log_directory( row ) ) )
                 tasks_before = read_frame_kind_count( "task" )                        # the kind of a persona's own reply
                 code, _, err = run_command( "persona", "send", persona_id, PRESENT_PROMPT, "--json" )
                 assert code == 0, err
