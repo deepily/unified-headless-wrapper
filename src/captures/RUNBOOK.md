@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Trust gate: the reader simplified to a plain subset (trust-gate row 48, 2026-12-15, evening). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The census,** zero tokens, about a minute, under the trust-gate builder's interpreter because it needs the parser's two libraries. Parts 1 to 9 measure a plain reader's sketch at four widths, reason by reason, beside the full reader; part 10 takes the plain reference out of the act parser's spec, runs its 33 tests and measures it on the corpus:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row48_plain_subset_census.py $B/src/uhw_trust_gate/corpus
+```
+
+- **What it showed on 2026-12-15** (11,386 cases, 10,903 real lines): the plain reference refuses 504 real lines (4.6%) where the full reader refuses 164 (1.5%); it stops every unsafe case the full reader stops; on the 10,867 cases both read, no rule answers differently.
+- **The bar for a new reading** is read from its part 3: the lines that carry one reason alone, at least 1% of at least 10,000 real lines.
+- `src/captures/tg_reference_repair_census.py` still runs the full reader's 61 tests from the spec (it now stops at the next amendment's heading).
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge once the commit is pushed, with the commit named in place of `<sha>`:
+
+```text
+Planning (the trust gate's session) to Mr. Radio, on Rick's rulings of 2026-12-15, evening, trust-gate row 48, pushed at <sha>. The reader you build is no longer the full reader: it is a plain reader, a classifier over a fixed plain subset with a closed list of four readings and eight refusals. The full text, with its reference and 33 tests, is the act parser's spec, its amendment 'the reader simplified to a plain subset'; the plan's new last section says what it does to the plan. Three things for you. (1) Stay paused on the reader: Sections B, C and D of the stage-1 plan are set aside for building, and a short new plan for the plain reader comes to the cascaded review as one section; build no reader before it is reviewed. (2) Delete nothing: Rick keeps the full reader for comparison and research, so your Phase 2 code and its 93 tests stay in the package exactly as they are, untrimmed, used by nothing the gate will run; push your three local commits (c6b086d, ec3d8fd, 1a4fe5f) so they are in the record. (3) The five rulings of this afternoon (the tenth reason, eval's text, the nine readings) are the full reader's and are not built; of them the plain reader keeps only the refusal of a word the parser splits. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say whether anything in the amendment contradicts what you have built or read.
+```
+
 ## The three narratives ruled and the review's handoff taken up (rows 166, 121, 221 and 365, 2026-12-15). Rick's run (row 13) done 2026-12-15, 15:50: it passes, see row 13; the note sent 15:46 and acknowledged 15:47
 
 **Rick's run, row 13: the launch-surfaces measurement (C15), which the review makes a gate before any of phase 6 is built.** The block for it, "Then: C15–C17" far below, dates from 2026-11-03 and names a model the engine no longer lists (`gemini-3.8-flash-high`; the engine is AGY 1.5.31). **Do not run that block as written; run this** (checked 2026-12-15 against AGY 1.5.31: the script needs no change, only a model the engine lists). About 4 minutes, on the test VM, from the planning checkout; it calls a model three or four times on the Flash Lite allowance:
