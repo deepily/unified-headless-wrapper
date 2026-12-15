@@ -58,7 +58,7 @@ TOOL_WORDS_WRITE   = ( "write", "write_file", "edit", "write_to_file" )
 TOOL_WORDS_COMMAND = ( "shell", "run_command" )
 
 
-def spawn_on( tmp_path, engine, model ):
+def spawn_on( tmp_path, engine, model, blocks=None ):
     """
     Spawn the chief of staff on one engine and model.
 
@@ -66,14 +66,14 @@ def spawn_on( tmp_path, engine, model ):
         - a kernel answers on the socket
 
     Ensures:
-        - writes the fixture manifest with the engine and model swapped into a file under tmp_path, spawns it and waits up to 60 seconds
+        - writes the fixture manifest, engine and model swapped in and `blocks` added as top-level keys, to a file under tmp_path, spawns it and waits up to 60 seconds
         - returns the one row
 
     Raises:
         - AssertionError when the spawn fails or does not return one row
     """
     manifest = yaml.safe_load( FIXTURE.read_text() )
-    manifest.update( engine=engine, model=model )
+    manifest.update( engine=engine, model=model, **( blocks or {} ) )
     path = tmp_path / "manifest.yaml"
     path.write_text( yaml.safe_dump( manifest ) )
     code, out, err = run_command( "persona", "spawn", str( path ), "--wait", "60", "--json" )

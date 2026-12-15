@@ -758,18 +758,20 @@ class PersonaHost:
 
     def get_manifest_words( self, manifest ):
         """
-        Extract the four session setting words from a manifest's rules.
+        Extract the four session setting words from a manifest's `watch` and `pressure` blocks.
 
         Ensures:
             - Returns `(held_turn_action, pressure_action, respin_ratio, compaction_action)` for `RuntimeSettings.build_session_settings`.
-            - Falls back to baseline defaults (`"advise"`, `"respin"`, `None`, `"none"`) when keys or a rules dict are absent.
+            - Falls back to baseline defaults (`"advise"`, `"respin"`, `None`, `"none"`) when a key or its block is absent or null.
+            - Reads nothing from `rules`.
 
         Raises:
             - nothing
         """
-        rules = manifest.rules if isinstance( manifest.rules, dict ) else {}
-        return ( rules.get( "held_turn_action", "advise" ), rules.get( "pressure_action", "respin" ), rules.get( "respin_ratio" ),
-                 rules.get( "compaction_action", "none" ) )
+        watch    = manifest.watch or {}
+        pressure = manifest.pressure or {}
+        return ( watch.get( "held_turn_action" ) or "advise", pressure.get( "action" ) or "respin", pressure.get( "respin_ratio" ),
+                 pressure.get( "compaction_action" ) or "none" )
 
     def post_alert_of( self, row ):
         """
@@ -1163,8 +1165,8 @@ class PersonaHost:
         """
         lines        = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
         manifest     = self.manifests.get( row.persona_id )
-        rules        = manifest.rules if manifest is not None and isinstance( manifest.rules, dict ) else {}
-        preference   = rules.get( "memory_action", "respin" )
+        memory       = ( manifest.memory if manifest is not None else None ) or {}
+        preference   = memory.get( "action" ) or "respin"
         line, action = lines.evaluate( current, cap, self.state.runtime.host_config, now, "advise" )
         if line is None: return
         data = { "current_bytes": current, "cap_bytes": cap, "ratio": round( current / cap, 4 ), "line": line, "action": action }
