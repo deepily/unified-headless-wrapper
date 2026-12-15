@@ -1,5 +1,15 @@
 # Capture runbook
 
+## The plan of stage 5 is ruled and goes to the cascaded review (row 181, 2026-12-14). Rick submits the plan; one note, sent by planning
+
+Nothing to run by hand. Probe 7 was run by planning at zero tokens: `python3 src/captures/stage5_probe7_whether_lupins_broadcast_door_lists_a_kernel_persona.py` (read-only; it pushes no broadcast). Still owed, the builder's: probe 6 again once lupin's testing blocks say `deny` on the test VM (her store row `cc39f31f`).
+
+The note, sent over the bridge after the push with the commit named in place of `<commit>` (ruling protocol, Section 13):
+
+```text
+The planner to María, 2026-12-14, for the builder, recorded at <commit>. ONE: THE PLAN OF STAGE 5 IS RULED AND RICK SUBMITS IT TO THE CASCADED REVIEW AS IT STANDS: src/rnd/v0.0.1/plans/2026.12.13-plan-stage-5-kernel-5-and-kernel-8.md, second draft, corrected from the probes and from Tiberius's reading (thank him: his findings are in it, marked as the reviewer's). Its eighteen decisions were ruled today, each as proposed; the narrative is src/rnd/v0.0.1/narratives/2026.12.14-row181-the-sixteen-decisions-of-the-stage-5-plan.md and the amendments of 2026-12-14 are the last section of eight specs plus the control API contract spec. Section T (quota) and requirement S5 (the idle card) are submitted marked as waiting on three narratives Rick has not ruled; the review reads them for shape. Nothing of phase 6 is built before the review returns and Rick's word. TWO, the headlines: phase 6 builds no gate rule and no guard, every unbuilt class goes to the trust gate's planning root; Kernel-8 is read on a kernel stop and start or an engine crash, not on a dismissal; an engine that refuses a stored conversation with its not-found error is a resume mismatch (alert, close, or one fresh launch under continue); Pressure-5 moves to phase 8 with the handshake; Name-5 and Broadcast-1's real-engine clause move to the switch-over (probe 7: Lupin's broadcast door lists no kernel persona); Quota-5's hibernated persona moves to Phase 2; a typed voice frame on the socket lifts the operator's hold as the route does, a dm and an answer do not; V1 runs under deny set on the test's own clone. THREE: THE BATCH OF STAGE 5 IS RULED, src/rnd/v0.0.1/batches/stage-5-details.md: your seven readings of 2026-12-12 are accepted as set, ONE WITH A CONDITION THAT IS A TASK ROW FOR YOU: add one test that UNREACHABLE_SETTING in caller_word.py equals the one in shim/jetski_family_hook.py. FOUR: from the ruling protocol's Section 5a as amended today, a batch is now put to Rick with a narrative, so list each reading with what else it could have been. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the rules' seam is ruled; the contract is at revision 2 (trust-gate rows 29, 30 and 33, 2026-12-14, evening). One note, sent by planning; nothing owed to run by Rick
 
 The note, sent to Mr. Radio over the bridge after the round trip, with the commit named in place of `<commit>` (ruling protocol, Section 13). This block is the record.
