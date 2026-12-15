@@ -1,5 +1,20 @@
 # Capture runbook
 
+## Trust gate: the reference reader repaired, five decisions ruled (trust-gate row 38, 2026-12-15, afternoon). Nothing for Rick to run; the census and the note to the builder
+
+**The census,** as it was run (zero tokens, read only; it takes both readers out of the act parser's spec, runs the repaired one's tests, and reads the corpus with each):
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python src/captures/tg_reference_repair_census.py \
+    --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio. HELD, on Rick's word (2026-12-15, afternoon): not sent until trust-gate row 48, the reader simplified to a plain subset, is ruled; that ruling may withdraw most of what it carries.** Kept here as the record of what was ruled:
+
+```text
+The trust-gate planner to Mr. Radio, 2026-12-15 (afternoon), recorded at <commit>. RICK HAS RULED FIVE MORE DECISIONS, each as planning recommended, and THE REFERENCE READER IS REPAIRED. Read the plan's new last section, "Rulings of 2026-12-15, afternoon" (src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md); it wins over every row, test and hand-written expected result above it, the morning's section included. The act parser's spec carries the same, with the repaired reference and its 61 tests, as its amendment "the reference reader repaired". In brief. ROW 11, a new row C16: the parser library reads a word such as $A/$B/c as two words and reports no error; a line that holds the parser's mark of it (a lone `$` token, not inside a simple expansion, with a letter, digit, _, { or ( as the next byte) is ONE OPAQUE ACT HOLDING THE WHOLE LINE, with a TENTH reason, copied from the spec's amendment; OPAQUE_REASONS holds ten; 31 corpus lines, 6 of them labelled good, are relabelled by the reader. ROW 12: C12's first deep line gives 2,999 opaque acts for the second reason and raises nothing; its "no opaque act" was planning's error. ROW 13: literal text handed to eval is read as if it stood in the line: its cd and its assignments hold after it. ROW 14: nine readings, each with its test, the first of which matters most: the parser hangs a redirection that ends a chain or a pipeline on the whole of it, and it is the LAST COMMAND'S ALONE. Two faults of the old reference that the build has if it took them from it: a command inside $( ) on a line ending in a redirection is given twice, and `cd sub` gives sub/sub. The comparison of the two readers (D4) will be run against the repaired reference; where it and a row of the plan differ, the row wins and the case is a difference to settle. THE GAP stands unchanged. Nothing here changes Phase 1 or the option table but the count of reasons. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the nine questions ruled, the corpus repair checked, the container case held out (trust-gate rows 37 and 39, 2026-12-15). Nothing for Rick to run; the note to the builder
 
 **The clone check, repaired on Rick's word the same day** (trust-gate row 44): it allows the installed-workflows block after the import line and refuses a second import. Both builders' clones pass every line:
