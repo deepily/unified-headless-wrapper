@@ -13,7 +13,7 @@
         { "name": "targets",   "type": "tuple", "meaning": "the paths it names, absolute, against the folder it runs in; the string reader gives none" },
         { "name": "redirects", "type": "tuple", "meaning": "the files it reads or writes by redirection; the string reader gives none" },
         { "name": "opaque",    "type": "str",   "meaning": "why the reader cannot see what runs, in words; empty when it can" },
-        { "name": "folder",    "type": "str",   "meaning": "the folder it runs in, absolute, after any cd the reader followed; None when the reader cannot name it; the string reader gives the folder it was given" }
+        { "name": "folder",    "type": "str or None", "meaning": "the folder it runs in, absolute, after any cd the reader followed; None when the reader cannot name it; the string reader gives the folder it was given; the one opaque act that stands for a whole line (a line that does not parse, a reader that failed) carries the folder the reader was given" }
       ]
     },
     "RuleMatch": {
@@ -22,7 +22,7 @@
         { "name": "rule", "type": "str",   "meaning": "the name of a rule of the trust gate that matched" },
         { "name": "mode", "type": "str",   "meaning": "enforce, ask or observe, as the rule's own ruling set it; the kernel does not override it" },
         { "name": "text", "type": "str",   "meaning": "the reason, as the rule words it; the kernel puts the rule's name before an enforce text and an observe note" },
-        { "name": "key",  "type": "tuple", "meaning": "the approval key of an ask rule, a tuple whose first item is the rule's name; None for the other modes" }
+        { "name": "key",  "type": "tuple or None", "meaning": "the approval key of an ask rule, a tuple whose first item is the rule's name; None for the other modes" }
       ]
     },
     "PersonaBounds": {
@@ -65,7 +65,7 @@
       "inputs": [ "act" ],
       "returns": "a tuple, the default approval key of an act for a rule that defines no key of its own",
       "written_by": { "implementation": "the trust-gate builder" },
-      "notes": "A rule's own key stays a tuple whose first item is the rule's name, built from the act's fields."
+      "notes": "A rule's own key stays a tuple whose first item is the rule's name, built from the act's fields. An ask rule that uses this default puts its own name in front: ( rule, then the general key's items )."
     },
     "build_boxed_line": {
       "inputs": [ "engine_line", "facts" ],
