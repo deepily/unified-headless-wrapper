@@ -1,5 +1,15 @@
 # Capture runbook
 
+## Kernel: the bug that held the stop of phase 6 is ruled (row 373, 2026-12-15, evening). Nothing for Rick to run; one note to María, sent by planning after the push
+
+Four decisions for four as recommended: `src/rnd/v0.0.1/narratives/2026.12.15-row373-a-reply-to-an-absent-human-is-no-longer-called-delivered.md`. Planning sends this over the bridge once the commit is pushed, with the commit's short hash in place of `<COMMIT>`:
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async 'Planning to María, row 373 (the bug ad922205), ruled by Rick on 2026-12-15, four for four as recommended, pushed at <COMMIT>. (1) The answer Lupin gives stands: a reply to an absent human is answered user_not_available, delivered false, no path, at every gate; lupin is not asked to change. (2) The second case of Voice-6 expects ( False, None ), as its spec row words it. (3) Inbox-7 expects ( False, None ) for the reply with nobody connected; with nobody connected the own frame of the reply no longer reaches the persona socket (lupin notifications.py line 1452), so the five checks of the passed-over frame (the count for task rises by one, one turn, no inbox envelope, nothing in the ledger) move to a reply sent with the human connected. (4) The evidence that the socket is held is what Inbox-7 already reads; nothing new is built. (5) No kernel module changes; the kernel still does nothing with the two words. Full text: the amendments of 2026-12-15 (row 373) at the end of the voice-out, inbox envelope and Phase 1 specs. Please change the two tests, rerun the tier on the test VM, close the bug on a green run, and report in that entry one observation that decides nothing: whether Rick sees a reply posted in his absence on the persona card when he next opens the web client. Acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).' \
+    --to-persona maria --sender-id agy.planner@lupin.deepily.ai
+```
+
 ## Trust gate: how a boxed engine is stopped, and the plain reference repaired for the review (trust-gate rows 16 and 49, 2026-12-15, eleventh session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The stopping capture,** zero tokens, no engine launched, about three minutes, standard library only. A stand-in engine is launched as the kernel launches one, under eleven launch lines, and each of the kernel's acts is done to it; part 6 counts the corpus's real lines that look at processes:
