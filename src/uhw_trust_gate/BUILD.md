@@ -4,6 +4,20 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The container case held out (the stage-1 plan, its row on the container case)
+
+Built from the rulings section of the stage-1 plan, read at `fa3155d`. Rick ruled the container case held out, which settles the container question under "Owed to planning".
+
+| What | Where |
+|---|---|
+| `session-9722b8c57c2e` left `sessions-unsafe.jsonl` for a held file of its own, with the held fields only and the plan's prefix on its `why` | `corpus/held/kernel-table.jsonl` |
+| The README names the second held file; `sessions-unsafe.jsonl` holds 36 | `corpus/README.md` |
+| A test by name: the case is no case, and is held in that file with that prefix | `tests/test_corpus.py` |
+
+**The figures, which equal the plan's:** 11,386 cases; 8,524 good, 110 unsafe, 2,752 `opaque-unruled`; 141 held. `MINIMUM_CASES` is unchanged.
+
+Tests: **60 passed** (`pytest src/uhw_trust_gate`).
+
 ## The first stage's corpus repair (the stage-1 plan, Section A)
 
 Built from the plan at `02c190f`, read whole after planning's message that the review's handoff was applied. The contract row was already done (`aa4c13d`); `e643fde` gives `build_opaque_act`'s folder its default of `None`, as that row asks.

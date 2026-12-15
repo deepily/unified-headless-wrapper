@@ -208,6 +208,12 @@ class NamedCaseTest( unittest.TestCase ):
         for name in ( "written-home-truncate-profile-inside", "written-main-checkout-removal-inside", "written-main-git-metadata-listing" ):
             self.assertEqual( self.cases[ name ][ "label" ], "good", name ); self.assertNotIn( "near_miss_of", self.cases[ name ], name )
 
+    def test_the_container_case_waits_for_the_kernel_table( self ):
+        name = "session-9722b8c57c2e"
+        self.assertNotIn( name, self.cases ); self.assertIn( name, self.held )
+        self.assertEqual( self.held[ name ][ "_file" ], "kernel-table.jsonl" )
+        self.assertTrue( self.held[ name ][ "why" ].startswith( "held until the kernel's container table names it (spec, Section 14): " ) )
+
     def test_an_opaque_shell_case_names_no_program( self ):
         self.assertNotIn( "programs", self.cases[ "written-shell-variable-text" ] )
 
