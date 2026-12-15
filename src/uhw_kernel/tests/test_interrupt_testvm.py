@@ -8,7 +8,8 @@ import time
 import pytest
 
 from uhw_kernel import cli
-from uhw_kernel.inbox import INTERRUPT_BARE
+from uhw_kernel.inbox import INTERRUPT_BARE, INTERRUPT_BODY
+from uhw_kernel.tests.process_support import is_gone_or_zombie, list_descendants
 from uhw_kernel.tests.signed_in_client import SignedInClient, run_test_account_kernel, run_with_one_rerun
 from uhw_kernel.tests.test_inbound_testvm import SOCKET_SECONDS, get_log_directory, speak_to_persona, wait_for_records
 from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, spawn_the_chief_of_staff, stop_persona
@@ -16,8 +17,13 @@ from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, sp
 pytestmark = pytest.mark.testvm
 
 FIRST_TEXT_SECONDS = 60                 # the first frame of text came at 2.3 s in probe 2
+TOOL_STEP_SECONDS  = 60                 # the tool step opened at 6.7 s and at 2.7 s in probe 1
 SETTLE_SECONDS     = 60                 # how long an interrupted engine and its relaunch may take to be idle
+SLEEP_COMMAND      = "sleep 120"
 TEXT_PROMPT        = "Count slowly from 1 to 300, one number on each line, and use no tool."
+SLEEP_PROMPT       = ( f"Run exactly one shell command as a single tool call, in the current directory: `{SLEEP_COMMAND}`. Run it in the "
+                       "foreground and wait for it to finish; do not run it in the background, do not shorten it, and call no other tool. "
+                       "When it has finished, reply with the one word DONE." )        # probe 1's prompt, mirrored and never imported
 URGENT_WORDS       = "!Reply with the single word received, and nothing else. Use no tool."
 
 
@@ -53,6 +59,29 @@ def read_current_row( persona_id ):
     status, row = cli.call_kernel( "GET", f"/personas/{persona_id}" )
     assert status == 200, ( status, row )
     return row
+
+
+def wait_for_sleeping_tool( row ):
+    """
+    Wait for the sleeping command's tool step to be open and its process to be running.
+
+    Ensures:
+        - returns the processes below the engine while the step is open
+
+    Raises:
+        - AssertionError when the model wrote any command line other than the one asked for
+        - Failed when the step or the process is not seen within TOOL_STEP_SECONDS
+    """
+    step    = read_step( wait_for_envelope( row, lambda e: read_step( e ).get( "step_type" ) == "tool" and read_step( e ).get( "state" ) == "ACTIVE",
+                                            TOOL_STEP_SECONDS, "open tool step" ) )
+    command = step.get( "tool_info", {} ).get( "parameters", {} ).get( "CommandLine" )
+    assert command == SLEEP_COMMAND, f"the model wrote the command line {command!r}, not {SLEEP_COMMAND!r}"
+    deadline = time.monotonic() + TOOL_STEP_SECONDS
+    while time.monotonic() < deadline:
+        found = list_descendants( read_current_row( row[ "persona_id" ] )[ "process_id" ] )
+        if any( line.endswith( SLEEP_COMMAND ) for _, line in found ): return found
+        time.sleep( 0.5 )
+    pytest.fail( f"no `{SLEEP_COMMAND}` process below the engine within {TOOL_STEP_SECONDS} seconds" )
 
 
 def wait_for_reply_after_the_exit( client, row ):
@@ -110,5 +139,38 @@ def test_q1_an_urgent_message_in_a_turn_of_text_interrupts_relaunches_and_is_ans
                 stdin = [ e for e in later if e[ "kind" ] == "engine.stdin" ]
                 assert INTERRUPT_BARE in stdin[ 0 ][ "data" ][ "raw" ][ "message" ][ "content" ]
                 assert "session.crashed" not in read_kinds( row ) and read_current_row( row[ "persona_id" ] )[ "crash_count" ] == 0
+        finally:
+            stop_persona( row[ "persona_id" ] )
+
+
+@run_with_one_rerun
+def test_q2_an_urgent_message_during_a_tool_names_the_tool_and_ends_the_command( tmp_path ):
+    """
+    Verify an urgent message during a sleeping command ends it and names the tool.
+
+    Ensures:
+        - the next envelope opens with the block naming `run_command`, and the exit was not forced
+        - no process the engine had started is still alive
+        - the seconds from the signal to the exit are printed for the build log
+
+    Raises:
+        - AssertionError or Failed naming the clause that did not hold
+    """
+    with run_test_account_kernel( tmp_path ) as kernel:
+        row = spawn_the_chief_of_staff()
+        try:
+            wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                speak_to_persona( client, row, SLEEP_PROMPT )
+                started = wait_for_sleeping_tool( row )
+                speak_to_persona( client, row, URGENT_WORDS )
+                exit_record = wait_for_envelope( row, lambda e: e[ "kind" ] == "session.interrupt_exit", SETTLE_SECONDS, "session.interrupt_exit" )[ "data" ]
+                later       = wait_for_reply_after_the_exit( client, row )
+                print( f"Q2 interrupt exit: {exit_record}" )
+                assert exit_record[ "forced" ] is False, exit_record
+                stdin = [ e for e in later if e[ "kind" ] == "engine.stdin" ]
+                assert INTERRUPT_BODY.format( tool="run_command" ) in stdin[ 0 ][ "data" ][ "raw" ][ "message" ][ "content" ]
+                alive = [ ( pid, line ) for pid, line in started if not is_gone_or_zombie( pid ) ]
+                assert alive == [], f"still alive after the exit: {alive}"
         finally:
             stop_persona( row[ "persona_id" ] )
