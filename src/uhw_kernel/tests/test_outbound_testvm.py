@@ -17,7 +17,6 @@ from uhw_kernel.registry import build_sender_id
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.kernel_clock import get_now
 from uhw_kernel.log import mapper
-from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.redaction import redact
 from uhw_kernel.tests.signed_in_client import ( ServerConnectionLost, SignedInClient, read_frames_read, read_notification,
                                                 run_test_account_kernel, run_with_one_rerun, send_request, test_account_kernel )
@@ -27,7 +26,6 @@ from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spa
 pytestmark = pytest.mark.testvm
 
 TURN_SECONDS    = 240
-SOCKET_PATH     = LISTENER_PREFIX.rstrip( "-" )          # the word Lupin gives as `delivery_path` for a reply a persona's held socket took (E6)
 NO_SOCKET_ID    = "deadbeef"                            # a persona id no kernel holds a socket for
 FRAME_SECONDS   = 30
 SPILL_SETTING   = "kernel voice out abstract spill characters"
@@ -337,14 +335,14 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
     """
     Verify reply delivery with a connected client and after the client disconnects.
 
-    With a signed-in client connected, the reply is queued and arrives as a task notification on the client socket. The notification matches the posted notification ID, spoken text, and persona job ID. After the client disconnects, the persona's held socket still receives the reply. The `voice.posted` record reports `delivered` true and `delivery_path` equal to the socket path.
+    With a signed-in client connected, the reply is queued and arrives as a task notification on the client socket. The notification matches the posted notification ID, spoken text, and persona job ID. After the client disconnects, the `voice.posted` record reports `delivered` false with no `delivery_path`, though the persona's socket is held.
 
     Requires:
         - `test_account_kernel` provides valid `email` and `password` credentials for the test account.
 
     Ensures:
         - Connected replies deliver a matching task notification frame and record `delivery_path` as `queue`.
-        - Disconnected replies record `delivered` true and `delivery_path` as the persona socket path.
+        - Disconnected replies record `delivered` false and `delivery_path` as None.
         - The spawned persona is stopped in cleanup.
 
     Raises:
@@ -368,7 +366,7 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
         nobody = send_and_wait_for_turn( row, PRESENT_PROMPT )
         posted = find_data( nobody, "voice.posted" )
         assert_posted_as_lupin_gave_it( posted )
-        assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, SOCKET_PATH ), posted      # E6: the persona's own socket is held (Kernel-4), so Lupin answers by its path
+        assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( False, None ), posted          # row 373: the persona's held socket is no way to the human
     finally:
         stop_persona( persona_id )
 

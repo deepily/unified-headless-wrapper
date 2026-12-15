@@ -12,19 +12,17 @@ from pathlib import Path
 
 import pytest
 
-from uhw_kernel.lupin_compat import LISTENER_PREFIX
 from uhw_kernel.socket_admission import TEST_VOICE_NAME
 from uhw_kernel.tests import signed_in_client
 from uhw_kernel.tests.signed_in_client import ( REAL_KEY_FILE, SignedInClient, TEST_SERVER_URL, ServerConnectionLost, run_test_account_kernel,
                                                 run_with_one_rerun, send_request )
 from uhw_kernel.tests.test_kernel_testvm import SOURCE_ROOT, read_envelopes, run_command, spawn_the_chief_of_staff, stop_persona
-from uhw_kernel.tests.test_outbound_testvm import PRESENT_PROMPT, find_data, send_and_wait_for_turn
+from uhw_kernel.tests.test_outbound_testvm import PRESENT_PROMPT, assert_posted_as_lupin_gave_it, find_data, send_and_wait_for_turn
 
 pytestmark = pytest.mark.testvm
 
 TURN_SECONDS      = 240
 FACTS_FILE        = Path( SOURCE_ROOT ).parent / "io" / "tmp" / "p4e-inbox7-host-facts.json"   # the two host facts, written on every run, green or not
-SOCKET_PATH       = LISTENER_PREFIX.rstrip( "-" )          # the word Lupin gives as `delivery_path` for a reply a persona's socket took
 SETTLE_SECONDS    = 6          # how long the persona's own frame is given to arrive, and to be wrongly acted on
 SOCKET_SECONDS    = 60         # how long a persona's socket may take to hold `socket.connected` and `socket.caught_up`
 ANSWER_SECONDS    = 30
@@ -323,16 +321,17 @@ def test_kernel_4_words_sent_from_a_signed_in_client_arrive_over_the_personas_so
 
 
 @run_with_one_rerun
-def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socket_its_own_frame_is_passed_over_and_the_socket_records_and_host_facts_hold( tmp_path, monkeypatch ):
+def test_inbox_7_a_reply_to_nobody_is_not_delivered_a_connected_replys_own_frame_is_passed_over_and_the_socket_records_and_host_facts_hold( tmp_path, monkeypatch ):
     """
-    Verify persona socket delivery, self-frame filtering, socket logs, and host facts.
+    Verify the absent-human answer, self-frame filtering, socket logs, and host facts.
 
-    Sends a persona prompt with no human connected, then checks live answer events and socket logs.
-    Writes measured host facts to `io/tmp/p4e-inbox7-host-facts.json` on every run.
+    The persona ends one turn with a reply while no human is connected, then one with the human connected. Only the second
+    reply's own frame reaches the persona's socket. Writes measured host facts to `io/tmp/p4e-inbox7-host-facts.json` on every run.
 
     Ensures:
-        - With no human connected, `voice.posted` reports `delivered` true on the persona listener socket.
-        - The reply's own socket frame produces no extra turn, no `inbox.*` envelope, and no ledger entry.
+        - With no human connected, `voice.posted` reports `delivered` false and no `delivery_path`.
+        - With the human connected, `voice.posted` reports `delivered` true by the path `queue`.
+        - That reply's own socket frame produces no extra turn, no `inbox.*` envelope, and no ledger entry.
         - The reader's count for the kind `task` rises by one (`/status` `sockets.frame_kinds`; written, not run).
         - The persona log records `socket.connected` and `socket.caught_up`.
         - Any `socket.dropped` event from an external port 8000 restart is followed by `socket.connected` with `down_seconds`.
@@ -350,26 +349,31 @@ def test_inbox_7_a_reply_with_nobody_connected_is_answered_by_the_personas_socke
         try:
             wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
 
-            # 1 and 2: nobody connected
-            before = len( read_envelopes( get_log_directory( row ) ) )
-            tasks_before = read_frame_kind_count( "task" )                            # the kind of a persona's own reply
-            code, _, err = run_command( "persona", "send", persona_id, PRESENT_PROMPT, "--json" )
-            assert code == 0, err
-            turn   = wait_for_posted_after( row, before )
-            posted = find_data( turn, "voice.posted" )
-            assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, SOCKET_PATH ), posted
-            reply_id = posted[ "notification_id" ]
-            time.sleep( SETTLE_SECONDS )                                              # the reply's own frame arrives on the socket meanwhile
-            assert read_frame_kind_count( "task" ) == tasks_before + 1, "the reader's count for the reply's own frame did not rise by one"   # written, not run (E2b)
-            after = read_envelopes( get_log_directory( row ) )[ before: ]
-            turns = [ envelope for envelope in after if envelope[ "kind" ] == "engine.stdin" ]
-            assert len( turns ) == 1, f"{len( turns )} turns after the persona's own reply: its frame began one"
-            assert reply_id not in json.dumps( [ envelope for envelope in after if envelope[ "kind" ].startswith( "inbox." ) ] ), "the reply's own frame reached the inbox"
-            assert reply_id not in read_ledger_text( row ), "the reply's own frame reached the ledger"
+            # 1: nobody connected
+            posted = find_data( send_and_wait_for_turn( row, PRESENT_PROMPT ), "voice.posted" )
+            assert_posted_as_lupin_gave_it( posted )
+            assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( False, None ), posted
 
-            # 5 needs the human connected; the human's own message is its own test, below
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
-                # 5: the two host facts
+                # 2: the human connected
+                before       = len( read_envelopes( get_log_directory( row ) ) )
+                tasks_before = read_frame_kind_count( "task" )                        # the kind of a persona's own reply
+                code, _, err = run_command( "persona", "send", persona_id, PRESENT_PROMPT, "--json" )
+                assert code == 0, err
+                turn   = wait_for_posted_after( row, before )
+                posted = find_data( turn, "voice.posted" )
+                assert_posted_as_lupin_gave_it( posted )
+                assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, "queue" ), posted
+                reply_id = posted[ "notification_id" ]
+                time.sleep( SETTLE_SECONDS )                                          # the reply's own frame arrives on the socket meanwhile
+                assert read_frame_kind_count( "task" ) == tasks_before + 1, "the reader's count for the reply's own frame did not rise by one"   # written, not run (E2b)
+                after = read_envelopes( get_log_directory( row ) )[ before: ]
+                turns = [ envelope for envelope in after if envelope[ "kind" ] == "engine.stdin" ]
+                assert len( turns ) == 1, f"{len( turns )} turns after the persona's own reply: its frame began one"
+                assert reply_id not in json.dumps( [ envelope for envelope in after if envelope[ "kind" ].startswith( "inbox." ) ] ), "the reply's own frame reached the inbox"
+                assert reply_id not in read_ledger_text( row ), "the reply's own frame reached the ledger"
+
+                # 5: the two host facts; the human's own message is its own test, below
                 question_id = ask_as_persona( client, persona_id, client.email, QUESTION_WORDS )
                 answer_as_human( client, question_id, "yes" )
                 event = client.wait_for_frame( lambda frame: isinstance( frame, dict ) and frame.get( "type" ) == "notification_responded"
