@@ -29,6 +29,8 @@ Built from the plan at `02c190f`, read whole after planning's message that the r
 
 Tests: **59 passed** (`pytest src/uhw_trust_gate`). Planning's check is not run here: this clone has no `src/captures/`. This phase ends when planning reports that parts 1 to 5 each say `nothing found`.
 
+**The corpus repair has ended.** Planning's check of `1ae8d85` reported that parts 1 to 5 each say `nothing found`, and every figure equals the plan's. Its own before-and-after comparison by case name found no line changed except the 177 folder and worktree repairs. The 33 removed lines all had the guessed folder, and the only new names are the two near misses. The updated check comes with the commit that carries the nine rulings. Two things still wait on Rick. The container case under "Owed to planning" stays an unsafe case until he rules. The act reader waits on its plan's nine questions (`b790cda`).
+
 ## This side of the contract at revision 2 (trust-gate row 33)
 
 Rick gave his word by voice at about 20:00 Eastern time. He said: "Yes bring your contract code up to Revision 2 now". It is built against `trust-gate.contract-1.json` at revision 2, as completed in `17856bc`. The rulings are the rules' seam's spec, Section 11, and its amendment. The clone is at `cc0a957`.
