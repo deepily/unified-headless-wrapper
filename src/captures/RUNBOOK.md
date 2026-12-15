@@ -1,5 +1,23 @@
 # Capture runbook
 
+## Trust gate: the plan of the plain reader (trust-gate row 49, 2026-12-15). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push; Rick names the review's cast
+
+**The figures of the plan,** zero tokens, about a minute, under the trust-gate builder's interpreter because it needs the parser's two libraries. It takes the plain reference and the full reference's rule half out of the act parser's spec and prints what the relabelling gives, which hand-labelled cases the reader refuses, how the cases it reads compare with what they state, and the held files:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
+```
+
+- **What it showed on 2026-12-15** (11,386 cases, 141 held lines, the builder's clone at `1a4fe5f`): of the 2,752 cases still to label, 475 opaque, 3 unsafe, 2,274 good; 34 good and 10 unsafe cases labelled by hand are refused; 753 of 753 programs and 31 of 32 targets equal, the one being `written-pem-read`; raises on nothing; the slowest line 16 ms.
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge once the commit is pushed, with the commit named in place of `<sha>`:
+
+```text
+Planning (the trust gate's session) to Mr. Radio, trust-gate row 49, pushed at <sha>. The plan of the plain reader is written and is submitted to the cascaded review as one section: src/rnd/v0.0.1/trust-gate/plans/2026.12.15-plan-stage-1-the-plain-reader.md, one section, rows P1 to P10. You are its author for the review, author only, as before; the reuse line for each new thing is owed from you in the first round, from the section's Reuse line. Rick names the manager and the reviewers; start nothing until he has. Your question of 16:13 is answered in rows P1 and P4: the eight texts live in a new module, plain_reader_tables.py; reader_tables.py and find_opaque_reason are not changed; tests/test_corpus.py checks that a refused case's reason is exactly one of the eight. Two clicks of Rick's are in the plan and in the act parser's spec, its amendment 'the plan of the plain reader': the corpus test compares targets exactly and written-pem-read is written with both paths; the as-built review of your two grammars is not run now. Build no reader before the review closes. Your push of c6b086d, ec3d8fd and 1a4fe5f still waits on Rick's word (trust-gate row 53). Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say whether anything in the plan contradicts what you have built or read.
+```
+
 ## Trust gate: the reader simplified to a plain subset (trust-gate row 48, 2026-12-15, evening). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The census,** zero tokens, about a minute, under the trust-gate builder's interpreter because it needs the parser's two libraries. Parts 1 to 9 measure a plain reader's sketch at four widths, reason by reason, beside the full reader; part 10 takes the plain reference out of the act parser's spec, runs its 33 tests and measures it on the corpus:
