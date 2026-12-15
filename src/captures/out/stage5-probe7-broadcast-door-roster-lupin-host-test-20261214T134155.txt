@@ -1,0 +1,26 @@
+Stage 5, probe 7 · whether Lupin's broadcast door lists a kernel persona · lupin-host-test · 2026-12-14 13:41 US Eastern
+cost of this run: no engine launched, no model request, nothing posted
+
+1. The door's recipients, read in lupin at 7b83cfb3ec (src/cosa/rest/routers/commons.py)
+    line 1042: raw_sessions                     = find_active_voice_persona_sessions(),
+    line 1078: raw_sessions_fn                  = find_active_voice_persona_sessions,
+    line 1029: route "/active-sessions",
+    line 1056: route "/broadcast-to-cc-sessions",
+    the request body's fields (line 77): message, broadcast_id, require_ack, include_originator; a list of recipients is among them: no
+   Where that function looks (src/lupin_cli/claude_code/hooks/lib/session_bridge.py)
+    line 56: SESSION_DIR = sessions_dir()
+    line 1911: def find_active_sessions( stale_threshold_seconds: int = 43200, require_persona: bool = True,
+    line 2018: def find_active_voice_persona_sessions( stale_threshold_seconds: int = 43200 ):
+
+2. The kernel's production files that name a session bridge, read at a659a0b (words searched: session_bridge, sessions_dir, LUPIN_HOOK_SESSIONS_DIR, .claude/sessions, atomic_write_json)
+    none
+
+3. The running Lupin's roster, by GET /api/commons/active-sessions at http://localhost:7999 (read-only)
+    sessions listed: 2
+        1 x claude.code@unified-headless-wrapper-builder.deepily.ai
+        1 x claude.code@unified-headless-wrapper-trust-gate-builder.deepily.ai
+    of them, with a kernel persona's sender id (`agy@…` or `jetski@…`): 0
+    kernel processes on this host while it was read: 0 (with none, the roster cannot hold a kernel persona whatever the door does; lines 1 and 2 carry the answer)
+
+in one line: the door sends to the Claude Code sessions whose bridge files it finds; the kernel writes no such file, so the door lists no kernel persona.
+decides: R1 and R2 of the stage 5 plan have no leg through Lupin's door in Phase 1. Not shown: a frame on a held socket (no broadcast was pushed: the route takes no list of recipients).
