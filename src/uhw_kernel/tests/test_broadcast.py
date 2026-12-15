@@ -7,15 +7,19 @@ and `from` are not sent by the door today, so the frames that carry them are mad
 """
 import re
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
+from uhw_kernel import launch_outcome
+from uhw_kernel.events import EngineEvent, InboundMessage
 from uhw_kernel.frame_delivery import deliver_frame
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.lupin_compat import ENTRY_SEPARATOR, build_ack_entry, write_broadcast_ack
-from uhw_kernel.tests.test_frame_delivery import OTHER, PERSONA, UPDATE, FakeHost, deliver
+from uhw_kernel.notifications import build_reply_poster, is_broadcast_only
+from uhw_kernel.tests.test_frame_delivery import NOW, OTHER, PERSONA, UPDATE, FakeHost, deliver
 from uhw_kernel.tests.test_persona_host import Kit, read_persona_records, run
-from uhw_kernel.tests.test_session import wait_until
+from uhw_kernel.tests.test_session import Harness, wait_until
 
 BROADCAST_ID = "8b1e77c2-9c1d-4b77-a1b2-000000000001"
 GOLDEN       = Path( __file__ ).parent / "fixtures" / "broadcast_acks_golden.md"
@@ -247,3 +251,50 @@ def test_a_repeated_broadcast_id_under_a_new_notification_id_is_dropped( tmp_pat
         assert read_persona_records( kit, persona, "inbox.duplicate" ) == [ { "notification_id": BROADCAST_ID, "via": "live" } ]
         assert session.turn_id == 1 and session.collaborators.inbox.queue == []
     deliver_to_session( tmp_path, lambda persona: [ make_broadcast( persona ) ], checks )
+
+
+# ---------------------------------------------------------------- R6: the result
+
+@pytest.mark.parametrize( "kinds, expected", [ ( [ "broadcast" ], True ), ( [ "broadcast", "broadcast" ], True ),
+                                              ( [ "broadcast", "dm" ], False ), ( [ "voice" ], False ), ( [], False ) ] )
+def test_an_envelope_is_broadcast_only_when_every_message_is_one( kinds, expected ):
+    """The predicate is the broadcasts spec's, over each mix of kinds."""
+    assert is_broadcast_only( kinds ) is expected
+
+
+def test_a_broadcast_reply_is_posted_at_the_settings_priority_without_a_ding():
+    """A broadcast-only reply takes the priority given and no ding; any other stays as it was."""
+    sent = []
+
+    async def send( address, headers, method, timeout_seconds ):
+        """Ensures: the address is kept and no answer is given."""
+        sent.append( dict( parse_qsl( urlsplit( address ).query ) ) )
+        return None, None
+    post = build_reply_poster( "http://localhost:8000", "k", "o@example.org", PERSONA, f"agy@uhw.deepily.ai#{PERSONA}", 4,
+                               send=send, broadcast_priority="low" )
+    run( post( "Done.", "", broadcast_only=True ) )
+    run( post( "Done.", "" ) )
+    assert [ ( query[ "priority" ], query.get( "suppress_ding" ) ) for query in sent ] == [ ( "low", "true" ), ( "high", None ) ]
+
+
+@pytest.mark.parametrize( "mixed", [ False, True ] )
+def test_the_result_record_and_the_post_say_whether_the_turn_held_only_broadcasts( tmp_path, mixed ):
+    """A turn of one broadcast is quiet, and one that also holds a typed message is not."""
+    posted = []
+
+    async def post_reply( message, abstract, broadcast_only=False ):
+        """Ensures: the flag is kept and the post answers 200."""
+        posted.append( broadcast_only )
+        return 200, {}
+
+    async def go():
+        """Ensures: one turn of the case's messages ends and is checked."""
+        harness = Harness( tmp_path )
+        harness.session.collaborators.post_reply = post_reply
+        harness.session.launch_outcome = launch_outcome.STARTED
+        held = [ InboundMessage( PERSONA, "b-1", "broadcast", None, "t", False, NOW, broadcast_id="8b1e77c2", broadcast_from="human", broadcast_to=() ) ]
+        if mixed: held.append( InboundMessage( PERSONA, "v-1", "voice", "web", "hi", False, NOW ) )
+        harness.session.in_flight = held
+        await harness.session.handle_result( EngineEvent( "result", "Done.", None, "success", {} ) )
+        assert posted == [ not mixed ] and harness.log.of( "voice.result" )[ 0 ][ "broadcast_only" ] is ( not mixed )
+    run( go() )

@@ -705,7 +705,7 @@ class PersonaHost:
         """
         if self.sender_timeout_seconds is None: return None
         return build_reply_poster( self.state.connection.url, self.state.key, self.state.owner_address, row.persona_id, row.sender_id,
-                                   self.sender_timeout_seconds )
+                                   self.sender_timeout_seconds, broadcast_priority=self.state.values[ "kernel inbox broadcast result priority" ] )
 
     def build_receipt_sender( self ):
         """
