@@ -1,21 +1,21 @@
 ---
 capability: uhw-kernel-config-admission-reread
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionSettings@9ed49c9d05
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfiguration@52a3aca214
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.load_admission_settings@bad533c05c
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.load_admission_configuration@a299a94e84
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity@dce71cc29d
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refusal_message@5eeee78817
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refusal_detail@b58604406d
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refused_census@44ca6e6eb0
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_deferred_wake_record@32075773ac
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_spoken_line@496275c4b0
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfigurationReader@abae6f7e65
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.get_splainer_line@b3cc74cf33
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.build_refusal_text@5b86696c88
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.find_unexplained_settings@53db908153
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionSettings@db74936241
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfiguration@472eb95c16
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.load_admission_settings@1ca70332aa
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.load_admission_configuration@9846883478
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity@337bcf5933
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refusal_message@d2fa77acf3
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refusal_detail@6758a8ea02
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_refused_census@789b5de2e0
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_deferred_wake_record@ff9f806734
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.build_spoken_line@a9e330d811
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfigurationReader@a2fa8b8b50
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.get_splainer_line@2dee02acf2
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.build_refusal_text@9140875748
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_splainer.find_unexplained_settings@a5b320f69d
 ---
 # Admission settings and their reread
 

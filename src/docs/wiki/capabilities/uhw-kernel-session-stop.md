@@ -1,17 +1,17 @@
 ---
 capability: uhw-kernel-session-stop
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_process@32c43cd84c
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record_exit@87e8ae01dd
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_exit@1de738ab0d
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record_turn_cut@2c21018d44
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.interrupt@d491b98e60
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.finish_interrupt@be59b9ca4e
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.respawn@4ec165ca71
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group_now@d289a5c38f
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group@7e11bb2726
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.stop@cd71168a78
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_process@460808e538
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record_exit@bbf3e93e93
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_exit@dea876bf34
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record_turn_cut@5cfcb144a2
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.interrupt@77159e8820
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.finish_interrupt@7c07cc7654
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.respawn@6cc587205c
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group_now@9bcd74ed0c
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group@e4c1dc93ed
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.stop@280d02a51d
 ---
 # A session's exit, interrupt and stop
 

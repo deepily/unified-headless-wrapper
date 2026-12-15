@@ -1,18 +1,18 @@
 ---
 capability: uhw-kernel-engine-account-meter
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_pool_key@27e10fb566
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.Bucket@c392201659
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_groups@f607ea950d
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.is_fraction@08a07481a0
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_usage@87a4974b87
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_group_names@ca477b0a00
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_group_models@1eafa4ae26
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_model_list@5e615a41e5
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.place_models@919bfd1bcd
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds@4599cc2fea
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error@bd7f326b51
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_pool_key@6af3f31555
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.Bucket@6681270a03
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.get_groups@973d4fa378
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.is_fraction@5fd83d9bc6
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_usage@887048e555
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_group_names@4d448bb6fe
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_group_models@9cb2192428
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_model_list@527f858102
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.place_models@24ef956893
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds@2484e67a47
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error@401f90425f
 ---
 # Engine account: reading the meter and errors
 

@@ -1,11 +1,11 @@
 ---
 capability: uhw-kernel-outbound-rules
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.get_level_of_voice_posted@e7ff5369ff
-  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.resolve_documents@53c7e2b42a
-  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.decide_rerun@843310157d
-  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.may_restart_test_server@076d9b8f0b
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.get_level_of_voice_posted@d219642f3b
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.resolve_documents@dd91ea143b
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.decide_rerun@977b457481
+  - unified-headless-wrapper-builder:uhw_kernel.outbound_rules.may_restart_test_server@cf05d577df
 ---
 # Outbound rules
 

@@ -1628,7 +1628,8 @@
                     "priority": "P2",
                     "owner_role": "operator",
                     "acceptance": "Row 121 (the quota spec's older kernel lines; 'pool blocked' and its words; T8 per persona or not), row 166 (whether an error result ends the engine) and row 221 (the record of how an idle episode began) ruled",
-                    "gate_class": "operator"
+                    "gate_class": "operator",
+                    "done_receipt": "Rick, 2026-12-15: rows 166, 121 and 221 ruled, twenty decisions as recommended; planning commit ccbdcc2"
                 },
                 {
                     "key": "ph6-owed-t1-cause",
@@ -1636,7 +1637,8 @@
                     "item_class": "gate",
                     "priority": "P2",
                     "owner_role": "planning",
-                    "acceptance": "T09 line 164 amended: quota_exhausted recommended, stop the alternative"
+                    "acceptance": "T09 line 164 amended: quota_exhausted recommended, stop the alternative",
+                    "done_receipt": "quota_exhausted; the control contract spec's amendment of 2026-12-15, commit ccbdcc2"
                 },
                 {
                     "key": "ph6-owed-pressure-form",
@@ -1644,7 +1646,8 @@
                     "item_class": "gate",
                     "priority": "P2",
                     "owner_role": "planning",
-                    "acceptance": "Ruled whether T23's pressure.* form or the built reader's flat keys under rules changes, and amended"
+                    "acceptance": "Ruled whether T23's pressure.* form or the built reader's flat keys under rules changes, and amended",
+                    "done_receipt": "nested blocks, ruled 2026-12-11 (host capacity spec, line 1453); restated by planning 2026-12-15 at ccbdcc2"
                 },
                 {
                     "key": "ph6-owed-stop-cause",
@@ -1652,7 +1655,8 @@
                     "item_class": "gate",
                     "priority": "P2",
                     "owner_role": "planning",
-                    "acceptance": "Ruled: T09 drops stop, or the kernel's stop path writes it"
+                    "acceptance": "Ruled: T09 drops stop, or the kernel's stop path writes it",
+                    "done_receipt": "stop withdrawn, session.stopped gains stopped_in_turn; T09 and T17 amendments of 2026-12-15, commit ccbdcc2"
                 },
                 {
                     "key": "ph6-ref-owed-set",
@@ -1671,7 +1675,8 @@
                     "acceptance": "The session's lines and states for T2, T3 and T7, written after rows 121 and 166 are ruled",
                     "depends_on": [
                         "ph6-rick-rows-121-166-221"
-                    ]
+                    ],
+                    "done_receipt": "quota_turn.py with sixteen tests, in the sign-in and quota spec's amendment of 2026-12-15, commit ccbdcc2"
                 },
                 {
                     "key": "ph6-ref-broadcast",
@@ -1690,7 +1695,8 @@
                     "acceptance": "The reference module for S5's record, written after row 221 is ruled",
                     "depends_on": [
                         "ph6-rick-rows-121-166-221"
-                    ]
+                    ],
+                    "done_receipt": "idle_card.py with ten tests, in the turn-end policy spec's amendment of 2026-12-15, commit ccbdcc2"
                 },
                 {
                     "key": "ph6-probe5-capture",
@@ -1710,7 +1716,8 @@
                     "priority": "P2",
                     "owner_role": "operator",
                     "acceptance": "The host run done and its result put into launch.py before any of phase 6 is built, as P1's table has it for the build of phase 6",
-                    "gate_class": "operator"
+                    "gate_class": "operator",
+                    "done_receipt": "C15 on AGY 1.5.31 run by Rick 2026-12-15 15:50; gate met, nothing changes in launch.py; status row 13 at 33c4f2c"
                 },
                 {
                     "key": "ph6-bug-ad922205",

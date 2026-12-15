@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-service-start-reason
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records@a2c999a91d
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_run@4de79a5fb5
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_start@d5925e1d14
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_boot_id@9d29f98d95
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_stop_result@6498a02405
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason@4a48c1aff6
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_personas@a6bd878af9
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_stop_card@59aff68eee
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card@70dec8d375
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records@735b6edb54
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_run@3ac3259f92
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_start@20932c5a2c
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_boot_id@1670d04d93
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_stop_result@d810c15d7c
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason@4cdb07c761
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_personas@41650f0fde
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_stop_card@a0ddcb4582
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card@1605ee0a65
 ---
 # Kernel service: why the kernel started
 

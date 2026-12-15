@@ -1,10 +1,10 @@
 ---
 capability: uhw-kernel-sentences
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.sentences.mask_full_stops@ae8388e317
-  - unified-headless-wrapper-builder:uhw_kernel.sentences.find_prose_lines@9e8c422edd
-  - unified-headless-wrapper-builder:uhw_kernel.sentences.count_sentences@29d84755ca
+  - unified-headless-wrapper-builder:uhw_kernel.sentences.mask_full_stops@953efe7230
+  - unified-headless-wrapper-builder:uhw_kernel.sentences.find_prose_lines@25e6766d59
+  - unified-headless-wrapper-builder:uhw_kernel.sentences.count_sentences@86ffe3fcf6
 ---
 # Counting spoken sentences
 

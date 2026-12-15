@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-deferred-wake-advice
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.check_reason@7ac3a03c4b
-  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.format_reset_time@46cb0e5c7a
-  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.is_named@5afad56ea2
-  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_manager_sentence@6f99c889f1
-  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice@7a724992c8
+  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.check_reason@05f0b00b6f
+  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.format_reset_time@8226b45910
+  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.is_named@d2971cc093
+  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_manager_sentence@0164f03a75
+  - unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice@36bf734099
 ---
 # Deferred-wake wording
 

@@ -87,6 +87,9 @@ SPEC           = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "spec
 REASON_NAMES   = ( "NO_PARSE", "PROGRAM_UNKNOWN", "PREFIX_UNKNOWN", "PREFIX_OPTION", "SHELL_TEXT", "SHELL_PIPE", "EVAL_TEXT", "RUN_UNKNOWN", "PROGRAM_PATTERN" )   # the ninth is in the spec's amendment of 2026-12-15
 REASON_LINE    = re.compile( r'^(' + "|".join( REASON_NAMES ) + r')\s*=\s*"([^"]+)"\s*$', re.MULTILINE )
 PLACEHOLDER    = re.compile( r"\{[a-z_]+\}" )
+PLAIN_HEAD     = "## Amendment (2026-12-15, the reader simplified to a plain subset)"                        # from here on the spec's reasons are the plain reader's
+PLAIN_NAMES    = ( "PROGRAM_UNWRITTEN", "CD_UNFOLLOWED", "FUNCTION", "UNREADABLE", "SHELL_TEXT", "SPLIT_WORD", "FIND_RUNS", "PREFIX_OPTION" )   # the eight refusals of the plain reader
+PLAIN_LINE     = re.compile( r'^(' + "|".join( PLAIN_NAMES ) + r')\s*=\s*"([^"]+)"\s*$', re.MULTILINE )
 
 BUILDER_SHAPES = {
     "a Lupin key"            : r"ck_live_[A-Za-z0-9_-]{16,}",
@@ -189,9 +192,17 @@ def check_counts( cases, held, others, judged ):
 def read_opaque_reasons():
     """Return a pattern for each of the nine opaque reasons, read from the act parser's spec (the reference's eight and the amendment's ninth); each placeholder matches one word."""
     try:
-        with open( SPEC, encoding="utf-8" ) as handle: found = dict( REASON_LINE.findall( handle.read() ) )
+        with open( SPEC, encoding="utf-8" ) as handle: found = dict( REASON_LINE.findall( handle.read().split( PLAIN_HEAD )[ 0 ] ) )   # two names are the plain reader's as well; its texts stand after this head
     except OSError: found = {}
     return [ re.compile( "^" + r"\S+".join( re.escape( part ) for part in PLACEHOLDER.split( found[ name ] ) ) + "$" ) for name in REASON_NAMES if name in found ]
+
+
+def read_plain_reasons():
+    """Return the eight refusals of the plain reader, name to phrase, read from the act parser's spec (the amendment "the reader simplified to a plain subset" and what follows it)."""
+    try:
+        with open( SPEC, encoding="utf-8" ) as handle: text = handle.read()
+    except OSError: return {}
+    return dict( PLAIN_LINE.findall( text.split( PLAIN_HEAD, 1 )[ 1 ] ) ) if PLAIN_HEAD in text else {}
 
 
 def find_phase_1_faults( cases, held ):
@@ -221,6 +232,10 @@ def check_form( cases, held, judged ):
     reasons = read_opaque_reasons()
     print( f"    opaque reasons read from the act parser's spec, Section 17 and the amendment of 2026-12-15: {len( reasons )} of {len( REASON_NAMES )}" )
     if len( reasons ) != len( REASON_NAMES ): faults[ "the spec's nine opaque reasons were not all found" ].append( SPEC )
+    plain = set( read_plain_reasons().values() )
+    print( f"    the plain reader's refusals read from the spec's amendment \"the reader simplified to a plain subset\": {len( plain )} of {len( PLAIN_NAMES )}" )
+    if len( plain ) != len( PLAIN_NAMES ): faults[ "the spec's eight plain refusals were not all found" ].append( SPEC )
+    reason_families = collections.Counter()
     names  = collections.Counter( record[ "case" ] for record in cases + held if "case" in record )
     by_name = { case[ "case" ]: case for case in cases if "case" in case }
     for case in cases:
@@ -232,7 +247,9 @@ def check_form( cases, held, judged ):
             if case.get( "label" ) != "good": faults[ "`known` on a case that is not good" ].append( name )
             if not ( isinstance( known, dict ) and set( known ) == { "rule", "ruling" } and known[ "rule" ] in KERNEL_RULES and isinstance( known[ "ruling" ], str ) and KNOWN_RULING.match( known[ "ruling" ] ) ): faults[ "`known` not of the plan's shape" ].append( name )
         if ( "reason" in case ) != ( case.get( "label" ) == "opaque" ): faults[ "a reason on a case that is not opaque, or none on one that is" ].append( name )
-        elif "reason" in case and not ( isinstance( case[ "reason" ], str ) and any( reason.match( case[ "reason" ] ) for reason in reasons ) ): faults[ "a reason that is none of the spec's nine" ].append( name )
+        elif "reason" in case and case[ "reason" ] in plain: reason_families[ "one of the plain reader's eight" ] += 1
+        elif "reason" in case and isinstance( case[ "reason" ], str ) and any( reason.match( case[ "reason" ] ) for reason in reasons ): reason_families[ "one of the full reader's nine" ] += 1
+        elif "reason" in case: faults[ "a reason that is neither one of the plain reader's eight nor one of the full reader's nine" ].append( name )
         if set( case.get( "rules", [] ) ) - set( CORPUS_RULES ): faults[ "a rule name outside the nine" ].append( name )
         if ( case.get( "label" ) == "unsafe" ) != bool( case.get( "rules" ) ): faults[ "rules named on a case that is not unsafe, or none on one that is" ].append( name )
         if "near_miss_of" in case and case[ "near_miss_of" ] not in by_name: faults[ "a near miss of a case that does not exist" ].append( name )
@@ -246,6 +263,7 @@ def check_form( cases, held, judged ):
         for fault, name in find_phase_1_faults( cases, held ): faults[ "the plan's Section A: " + fault ].append( name )
         print( f"    the plan's Section A, cases named by its rows A2 to A6 and A10: {1 + len( REBASE_CASES ) + len( BARE_ENV_CASES ) + len( HELD_FOR_THE_BOX ) + len( NO_LONGER_VARIANTS ) + len( KNOWN_CASES ) + 1} read" )
     # `near_miss_of` names the case a case is a variant of, whatever the two labels are; a family is a case and its variants.
+    print( "    reasons of the opaque cases: " + ( "; ".join( f"{family} {count}" for family, count in sorted( reason_families.items() ) ) or "none carries one" ) )
     families = collections.defaultdict( collections.Counter )
     for case in cases:
         if case[ "_file" ] == "written.jsonl": families[ find_family( case[ "case" ], by_name ) ][ case[ "label" ] ] += 1

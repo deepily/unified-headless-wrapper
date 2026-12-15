@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-credential-invariants
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.KernelRefused@73bd82f717
-  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.list_credential_paths@89d02ea293
-  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_credential_invariants@3e7ac84416
-  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.read_service_login@97bd7160d4
-  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_sign_in@c340eead6f
+  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.KernelRefused@e585b94dc5
+  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.list_credential_paths@7ab406f546
+  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_credential_invariants@2f94fa9181
+  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.read_service_login@c5059a3dee
+  - unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_sign_in@5ce28eba90
 ---
 # Credential checks at kernel start
 

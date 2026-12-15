@@ -19,6 +19,7 @@ from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import Inbox, Ledger
+from uhw_kernel.manifest import read_persona_setting
 from uhw_kernel.launch import Launch
 from uhw_kernel.manager_advice import build_crash_advice
 from uhw_kernel.session import ( DISPOSITION_DEFERRED, DISPOSITION_QUEUED, DISPOSITION_WRITTEN, PressureSettings, Session,
@@ -2560,4 +2561,44 @@ def test_every_clock_the_session_writes_is_on_the_application_zone( tmp_path ):
         assert harness.session.get_now().tzinfo == ZONE and harness.session.get_now().strftime( "%H:%M:%S" ) == "12:00:00"
         assert harness.session.get_clock_words() == "12:00:00"
         harness.session.monitor_task = None
+    run( go() )
+
+
+def test_contract_9_an_override_set_on_a_live_session_is_read_at_the_next_crossing( tmp_path ):
+    """
+    Word the pressure line from the setting in force at the crossing.
+
+    Ensures:
+        - a session built to say `respin` says `advise only` once the override says `advise`
+    """
+    async def go():
+        """Ensures: the clause of the enclosing test."""
+        harness, row_settings                              = Harness( tmp_path, action="respin" ), {}
+        harness.session.collaborators.read_persona_setting = lambda key, default: read_persona_setting( key, row_settings, None, default )
+        await start_with_model( harness )
+        row_settings[ "pressure.action" ] = "advise"
+        await send_and_wait( harness, "usage:200000" )
+        assert "its settings say advise only." in harness.blocks[ 0 ][ 1 ]
+        await finish( harness )
+    run( go() )
+
+
+def test_contract_9_an_override_set_on_a_live_session_is_read_at_the_next_held_call( tmp_path ):
+    """
+    Interrupt a held call once the override says so.
+
+    Ensures:
+        - a session built to say `advise` interrupts under the override `interrupt`
+    """
+    async def go():
+        """Ensures: the clause of the enclosing test."""
+        harness, row_settings                              = Harness( tmp_path, held_turn_seconds=1, held_turn_action="advise" ), {}
+        harness.session.collaborators.read_persona_setting = lambda key, default: read_persona_setting( key, row_settings, None, default )
+        await harness.session.start()
+        row_settings[ "watch.held_turn_action" ] = "interrupt"
+        await harness.session.deliver( harness.message( "hold-tool" ) )
+        await wait_until( lambda: len( harness.log.of( "session.respawn" ) ) == 1, 8 )
+        assert harness.log.of( "watch.held_turn" )[ 0 ][ "action" ] == "interrupt"
+        await wait_until( lambda: harness.session.state == SessionState.idle )
+        await finish( harness )
     run( go() )

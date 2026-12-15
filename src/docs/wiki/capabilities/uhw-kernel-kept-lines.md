@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-kept-lines
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record@b179d1bd3a
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines@1188b9c67b
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_records@db350f702b
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files@2c3be51b79
-  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start@0e6bdb2a6f
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record@fff0545aff
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines@8adc26987e
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_records@74591bef13
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files@6d8878634b
+  - unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start@19e071e314
 ---
 # Kept lines at the kernel's start
 

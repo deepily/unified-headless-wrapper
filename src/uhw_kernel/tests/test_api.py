@@ -1056,7 +1056,7 @@ def test_contract_9_patch_of_each_setting_an_unknown_key_and_a_persona_patching_
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", role="manager" )
         harness.add_row( "bbbbbbbb", manager_id="aaaaaaaa" )
-        values = { "inbox.rider": True, "inbox.dm_grades": False, "turn_end.pokes": False, "pressure.action": "advise", "memory.action": "respin", "watch.held_turn_action": "interrupt" }
+        values = { "inbox.rider": True, "inbox.grade_dms": False, "turn_end.pokes": False, "pressure.action": "advise", "memory.action": "respin", "watch.held_turn_action": "interrupt" }
         async with harness.client() as client:
             for key, value in values.items():
                 response = await client.patch( "/personas/bbbbbbbb", json={ "settings": { key: value } } )

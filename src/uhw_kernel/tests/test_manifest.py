@@ -12,9 +12,10 @@ import pytest
 import yaml
 
 from uhw_kernel import builtin_tools, launch_mode, manifest as manifest_module
+from uhw_kernel.control_api import SETTINGS
 from uhw_kernel.manifest import ( ADMITTED_KEYS, ENGINES, MODES, OVERRIDE_KEYS, ROLES, ROLE_TOOLS, Manifest, ManifestError, apply_overrides,
                                   build_role_tools, fill_template, get_mcp_role, get_native_tools, get_persona_directory, load_manifest,
-                                  parse_manifest, render_manifest_text, validate_manifest, write_rendered_manifest )
+                                  parse_manifest, read_persona_setting, render_manifest_text, validate_manifest, write_rendered_manifest )
 from uhw_kernel.tests.project_paths import get_tests_root
 
 FIXTURE  = get_tests_root() / "fixtures" / "chief-of-staff.yaml"
@@ -557,3 +558,86 @@ def test_the_role_table_names_each_role_once_and_the_tables_agree():
     assert ROLES == tuple( ROLE_TOOLS ) and len( set( ROLES ) ) == 7
     assert ENGINES == ( "agy", "jetski" )
     assert re.fullmatch( r"\^\[0-9a-f\]\{8\}\$", manifest_module.PERSONA_ID_PATTERN.pattern )
+
+
+BLOCKS = """\
+pressure:
+  action: advise
+  respin_ratio: 0.01
+  compaction_action: none
+watch:
+  held_turn_action: interrupt
+memory:
+  action: advise
+  cap: 8589934592
+  respin_ratio: 0.8
+"""
+
+
+def test_the_nested_setting_blocks_are_admitted_and_survive_rendering():
+    """
+    Admit the nested setting blocks and render them.
+
+    Ensures:
+        - the context exhaustion spec's `pressure:` block parses and validates beside `watch:` and `memory:`
+        - a rendered copy carries the three blocks unchanged
+    """
+    manifest = parse_manifest( TEMPLATE + BLOCKS )
+    validate_manifest( manifest )
+    assert manifest.pressure == { "action": "advise", "respin_ratio": 0.01, "compaction_action": "none" }
+    again = parse_manifest( render_manifest_text( fill_template( manifest, PERSONA, "p", "s" ) ), rendered=True )
+    assert ( again.pressure, again.watch, again.memory ) == ( manifest.pressure, manifest.watch, manifest.memory )
+
+
+@pytest.mark.parametrize( "field_name, block, fault", [
+    ( "pressure", "respin",                          "pressure: a mapping of action, respin_ratio, compaction_action" ),
+    ( "pressure", { "respin": 0.5 },                 "pressure.respin: not a manifest key" ),
+    ( "pressure", { "action": "kill" },              "pressure.action: 'kill' is not one of respin, advise" ),
+    ( "pressure", { "compaction_action": "stop" },   "pressure.compaction_action: 'stop' is not one of none, interrupt" ),
+    ( "pressure", { "respin_ratio": 0 },             "pressure.respin_ratio: a number above 0 and at most 1" ),
+    ( "pressure", { "respin_ratio": 1.01 },          "pressure.respin_ratio: a number above 0 and at most 1" ),
+    ( "pressure", { "respin_ratio": "0.5" },         "pressure.respin_ratio: a number above 0 and at most 1" ),
+    ( "watch",    { "held_turn_action": "respin" },  "watch.held_turn_action: 'respin' is not one of advise, interrupt" ),
+    ( "memory",   { "cap": 0 },                      "memory.cap: a whole number of bytes above 0" ),
+    ( "memory",   { "respin_ratio": True },          "memory.respin_ratio: a number above 0 and at most 1" ),
+] )
+def test_a_faulty_setting_block_is_refused_naming_the_dotted_key( field_name, block, fault ):
+    """Ensures: each faulty block is refused with a fault that names it."""
+    assert fault in refusal( make_manifest( **{ field_name: block } ) )
+
+
+def test_a_ratio_of_one_and_a_null_key_are_admitted():
+    """Ensures: the upper end of a ratio is inside it, and a key written as null is no fault."""
+    validate_manifest( make_manifest( pressure={ "respin_ratio": 1, "action": None } ) )
+
+
+SIX_SETTINGS = [   # key, the operator's value, the manifest as written, the manifest's value, the default in force without either
+    ( "inbox.rider",            False,       { "inbox": { "rider": { "append": "a" } } },     { "append": "a" }, None ),
+    ( "inbox.grade_dms",        False,       { "inbox": { "grade_dms": True } },              True,              True ),
+    ( "turn_end.pokes",         False,       { "turn_end": { "pokes": True } },               True,              True ),
+    ( "pressure.action",        "advise",    { "pressure": { "action": "respin" } },          "respin",          "respin" ),
+    ( "memory.action",          "advise",    { "memory": { "action": "respin" } },            "respin",          "respin" ),
+    ( "watch.held_turn_action", "interrupt", { "watch": { "held_turn_action": "advise" } },   "advise",          "advise" ),
+]
+
+
+def test_the_six_settings_of_the_control_api_are_the_six_read_here():
+    """Ensures: the clause test covers every key the route admits, and no other."""
+    assert sorted( row[ 0 ] for row in SIX_SETTINGS ) == sorted( SETTINGS )
+
+
+@pytest.mark.parametrize( "key, override, written, from_manifest, default", SIX_SETTINGS )
+def test_contract_9_the_next_use_reads_the_override_then_the_manifest_then_the_default( key, override, written, from_manifest, default ):
+    """
+    Read each of the six settings in its three states.
+
+    Ensures:
+        - with an override the next use reads it; cleared, the manifest's value; with none there, the default
+        - a flat key inside the manifest's `rules` is not read
+    """
+    row_settings = { key: override }
+    assert read_persona_setting( key, row_settings, written, default ) == override
+    del row_settings[ key ]
+    assert read_persona_setting( key, row_settings, written, default ) == from_manifest
+    for absent in ( None, {}, { "rules": { key: override, key.split( "." )[ -1 ]: override } }, { key.split( "." )[ 0 ]: None } ):
+        assert read_persona_setting( key, row_settings, absent, default ) == default, absent

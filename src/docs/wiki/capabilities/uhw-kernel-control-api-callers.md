@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-control-api-callers
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerAddress@a3aae0d655
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerProtocol@262cb7c4a1
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_persona_of_cgroup@dc3fa8e1c7
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.read_cgroup@fc6f1e64c8
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.Caller@494779a52f
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller@440ad31c43
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_operator@b0ce8ffa46
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_self_or_operator@a83e1fb40e
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_gate_caller@db68a2eb38
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerAddress@1967eac383
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.PeerProtocol@427adc2a79
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_persona_of_cgroup@c2e4526559
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.read_cgroup@0e934c59a2
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.Caller@ff2a3c9e6f
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller@234468f2e2
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_operator@4aa5339941
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_self_or_operator@60788896fe
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.require_gate_caller@8130137003
 ---
 # Control API: who is calling
 

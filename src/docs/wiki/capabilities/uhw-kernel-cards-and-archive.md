@@ -1,18 +1,18 @@
 ---
 capability: uhw-kernel-cards-and-archive
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.card_post.read_owner_address@4ca592f25a
-  - unified-headless-wrapper-builder:uhw_kernel.card_post.silence_card@22195e736f
-  - unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_query@62abcc5707
-  - unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_request@e777789c28
-  - unified-headless-wrapper-builder:uhw_kernel.card_post.is_posted@a4bd52b993
-  - unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster@5494e87f53
-  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory@18fe9d21fc
-  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_name@1833c4e223
-  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive@fd6f6a0237
-  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive@c7a3ab4e74
-  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action@08fbab84f4
+  - unified-headless-wrapper-builder:uhw_kernel.card_post.read_owner_address@6e4281bab0
+  - unified-headless-wrapper-builder:uhw_kernel.card_post.silence_card@b73d354b4a
+  - unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_query@bfff75bd62
+  - unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_request@486634e1c9
+  - unified-headless-wrapper-builder:uhw_kernel.card_post.is_posted@ec4e63421f
+  - unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster@eb9a22239f
+  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory@95055aedbc
+  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_name@c21f343f09
+  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive@7cd3feb578
+  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive@328e9ac764
+  - unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action@9530339be3
 ---
 # Kernel notification cards and archive sweep
 

@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-admission
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.admission.CapacityContext@169438b01b
-  - unified-headless-wrapper-builder:uhw_kernel.admission.QuotaContext@360b8a12ee
-  - unified-headless-wrapper-builder:uhw_kernel.admission.admit@768cf06ffa
-  - unified-headless-wrapper-builder:uhw_kernel.admission.build_resume_deferred_record@d9f1f08da4
-  - unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake@ccbc9f8592
+  - unified-headless-wrapper-builder:uhw_kernel.admission.CapacityContext@a4eb4990b7
+  - unified-headless-wrapper-builder:uhw_kernel.admission.QuotaContext@8c8644bfb6
+  - unified-headless-wrapper-builder:uhw_kernel.admission.admit@305d6bc61f
+  - unified-headless-wrapper-builder:uhw_kernel.admission.build_resume_deferred_record@8a36b26a6c
+  - unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake@b99e71bd80
 ---
 # Kernel admission and deferred wakes
 

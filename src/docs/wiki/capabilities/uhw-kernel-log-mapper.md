@@ -1,21 +1,21 @@
 ---
 capability: uhw-kernel-log-mapper
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_api_refused@3d198a3337
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_engine_login@1b88ae6927
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree@c79db9c252
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_resume_deferred@f75a4230f5
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_watch_memory@e649314f0e
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_interrupt_exit@236b47a3e7
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_job_finished@55c3b18c2c
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level@ff46a3b62d
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_unplaced_kinds@0394382418
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_kinds_placed_twice@b4441f60eb
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_stray_kinds@2f373320e4
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_text@a6755cea8d
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record@47c946e5ac
-  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.is_visible@aceaf4d62b
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_api_refused@435161bc9d
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_engine_login@7325dbe313
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree@c912644366
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_resume_deferred@9f821bee7f
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_watch_memory@d7fe7aaf87
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_interrupt_exit@30265f7e4d
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_job_finished@87e91b9f32
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level@380456c1af
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_unplaced_kinds@fbd3ec45cc
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_kinds_placed_twice@1a927072e0
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.find_stray_kinds@c6de91bdc5
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_text@65d10f9825
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record@7327e1a886
+  - unified-headless-wrapper-builder:uhw_kernel.log.mapper.is_visible@b62a1d762c
 ---
 # Log mapper
 

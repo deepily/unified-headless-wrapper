@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-session-process
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.start@3a3f8f3b71
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.launch@8b6fb667ab
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.await_launch_outcome@d94e542465
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch@a39329dc68
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch@e53c034f34
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.start_for_queue@6156ac053b
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt@fc065e75de
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.start@8ca66828fb
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.launch@22a306551e
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.await_launch_outcome@d7047217a6
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch@2051e925f2
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch@d059711cb8
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.start_for_queue@44641ace4d
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt@c0b1187e6d
 ---
 # A session's engine process: launch and adoption
 

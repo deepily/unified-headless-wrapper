@@ -137,6 +137,8 @@ class SessionCollaborators:
     - write_row: (fields) updating the persona's registry row.
     - post_alert: (text) posting an alert naming the persona for a resume mismatch.
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
+    - read_persona_setting: optional ( key, default ) -> value, the persona's setting in force now: the operator's override,
+      else the manifest's value, else `default`. Without it the value the session was built with stands.
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
@@ -160,6 +162,7 @@ class SessionCollaborators:
     write_row                : object
     post_alert               : object
     get_rider                : object = None
+    read_persona_setting     : object = None
     send_receipt             : object = None
     request_respin           : object = None
     read_engine_version      : object = None
@@ -298,6 +301,7 @@ class Session:
         self.usage_arrived       = False
         self.last_result_frame   = False
         self.crossed             = set()
+        self.turn_ridden         = None                # whether the newest turn written here carried a rider
         self.last_occupancy      = None
         self.window_noted        = False
         self.mismatch_close      = False
@@ -357,6 +361,19 @@ class Session:
             - nothing
         """
         return self.get_now().strftime( "%H:%M:%S" )
+
+    def get_setting_in_force( self, key, default ):
+        """
+        Return one of the persona's settings as it stands at this use.
+
+        Ensures:
+            - returns what `read_persona_setting` answers, or `default` when the session has no such collaborator
+
+        Raises:
+            - nothing
+        """
+        if self.collaborators.read_persona_setting is None: return default
+        return self.collaborators.read_persona_setting( key, default )
 
     def advise( self, advice ):
         """
@@ -683,6 +700,7 @@ class Session:
         taken = inbox.take_envelope( interrupted_tool, rider )
         if taken is None: return False
         text, messages = taken
+        self.turn_ridden = rider is not None                # the reply's record says what this turn carried, though the override may change mid-turn
         self.turn_id += 1
         frame = adapter.build_user_frame( text )
         line  = ( json.dumps( frame ) + "\n" ).encode()
@@ -1074,7 +1092,8 @@ class Session:
             - Exceptions from `post_reply` are caught; exceptions from other calls propagate.
         """
         reply, abstract_chars = self.finalize_reply( pyramid.parse_pyramid( text ) )
-        rider = self.collaborators.get_rider is not None and self.collaborators.get_rider() is not None
+        rider = self.turn_ridden
+        if rider is None: rider = self.collaborators.get_rider is not None and self.collaborators.get_rider() is not None   # a turn this session did not write
         await self.record( "voice.result", notifications.build_voice_result( reply, self.identity.engine, self.identity.model_requested,
                                                                              self.identity.persona_id, build_format_rules_version(), rider, abstract_chars ) )
         if self.collaborators.post_reply is None: return
@@ -1155,7 +1174,7 @@ class Session:
                                                     "ratio": round( ratio, 4 ), "line": line, "action": action, "model": self.reading.model,
                                                     "source": "step_update" } )
             if line != "respin": continue
-            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, settings.action ) )
+            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, self.get_setting_in_force( "pressure.action", settings.action ) ) )
 
     async def record_turn_cut( self, by ):
         """
@@ -1221,7 +1240,8 @@ class Session:
             if self.state != SessionState.busy or self.last_frame_at is None: continue
             now   = self.collaborators.clock.monotonic()
             quiet = now - self.last_frame_at
-            threshold, action = self.settings.held_turn_seconds, self.settings.held_turn_action
+            threshold = self.settings.held_turn_seconds
+            action    = self.get_setting_in_force( "watch.held_turn_action", self.settings.held_turn_action )
             if self.has_open_call() and quiet >= threshold:
                 for call_id, ( tool, opened ) in list( self.open_calls.items() ):
                     if call_id in self.held_advised: continue

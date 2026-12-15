@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-control-api
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.api.SpawnBody@ba75823ced
-  - unified-headless-wrapper-builder:uhw_kernel.api.MessageBody@c09820af72
-  - unified-headless-wrapper-builder:uhw_kernel.api.InterruptBody@65488d488b
-  - unified-headless-wrapper-builder:uhw_kernel.api.JobRunBody@361fd91a2b
-  - unified-headless-wrapper-builder:uhw_kernel.api.RespinBody@ba20e5e652
-  - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@81069154c4
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor@b858d78c47
-  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@1674669329
-  - unified-headless-wrapper-builder:uhw_kernel.api.collect_contract_items@712626db75
-  - unified-headless-wrapper-builder:uhw_kernel.api.find_removed_contract_items@73e49b5efc
-  - unified-headless-wrapper-builder:uhw_kernel.api.GateBody@0c772c057c
-  - unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload@b433e53c55
-  - unified-headless-wrapper-builder:uhw_kernel.api.write_call_record@95a57c9fda
+  - unified-headless-wrapper-builder:uhw_kernel.api.SpawnBody@6f90f973ee
+  - unified-headless-wrapper-builder:uhw_kernel.api.MessageBody@aba756411f
+  - unified-headless-wrapper-builder:uhw_kernel.api.InterruptBody@57b3bf42e8
+  - unified-headless-wrapper-builder:uhw_kernel.api.JobRunBody@23414f346e
+  - unified-headless-wrapper-builder:uhw_kernel.api.RespinBody@ddf56c70be
+  - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@5662f440f6
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor@def5155610
+  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@157b8be674
+  - unified-headless-wrapper-builder:uhw_kernel.api.collect_contract_items@bc5fe73144
+  - unified-headless-wrapper-builder:uhw_kernel.api.find_removed_contract_items@c9f63b51be
+  - unified-headless-wrapper-builder:uhw_kernel.api.GateBody@0b372365e0
+  - unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload@4f2f26ffa5
+  - unified-headless-wrapper-builder:uhw_kernel.api.write_call_record@a47a54663d
 ---
 # Kernel control API
 

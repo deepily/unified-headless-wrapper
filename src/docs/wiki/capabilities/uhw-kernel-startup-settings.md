@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-startup-settings
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.RuntimeSettings@2b4b15a51e
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.DocumentsSettings@c34e6644d6
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.check_documents_folders@3f077bd12a
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.resolve_documents_at_start@dc2b0ddc04
-  - unified-headless-wrapper-builder:uhw_kernel.__main__.map_runtime_settings@bc1ee695a8
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.RuntimeSettings@5288366f5d
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.DocumentsSettings@df044928ac
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.check_documents_folders@28f9558fca
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.resolve_documents_at_start@ab8716febc
+  - unified-headless-wrapper-builder:uhw_kernel.__main__.map_runtime_settings@d0e230bc5e
 ---
 # Kernel runtime and document settings
 

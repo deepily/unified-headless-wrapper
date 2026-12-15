@@ -1,23 +1,23 @@
 ---
 capability: uhw-kernel-lupin-link
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.read_lupin_root@00c2b8e64e
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.read_launch_words@6b1059ae02
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.get_settings_block@03e91d0e49
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.build_launch_refusal_text@c4d5e0421e
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.LupinConnection@b95d3c46b1
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.load_lupin_connection@043178a1be
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_lupin_key@c2f42052cb
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_start_request_timeout@2c521868e9
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinUnreachable@e77c060f63
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinRefused@e02e2cf33b
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts@3dff271bfd
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.build_status_sentence@0c7c46c368
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request@b07763706b
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request_in_thread@80180881cb
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_error_reply@edddf85d97
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_json_reply@5944a653c1
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.read_lupin_root@07340e8a9c
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.read_launch_words@f72f5763fe
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.get_settings_block@602fe17b54
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_root.build_launch_refusal_text@5508f52324
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.LupinConnection@818536eac0
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.load_lupin_connection@ae2872e441
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_lupin_key@1232e53e5f
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_start_request_timeout@aaaeb735aa
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinUnreachable@92d7d3673e
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinRefused@71f491e4db
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts@2c74375e80
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_client.build_status_sentence@9da4019a9f
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request@ef97356ee0
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request_in_thread@d01eaf558d
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_error_reply@a778c57d58
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_json_reply@ac32946b5b
 ---
 # Reaching Lupin
 

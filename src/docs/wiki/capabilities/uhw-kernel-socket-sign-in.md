@@ -1,17 +1,17 @@
 ---
 capability: uhw-kernel-socket-sign-in
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.read_sign_in@f4ce26722e
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.find_sign_in_fault@f9c032d282
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.classify_sign_in_answer@18f5cc69d0
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate@2e705cd31f
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.__init__@5b7b3d2a7a
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.may_try@9dd9ab6aeb
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.note_answer@6c89fcb52b
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.reset@3fa1493a4d
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.build_refusal_card@e778192be8
-  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.build_auth_message@776e0ef275
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.read_sign_in@b443777caf
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.find_sign_in_fault@096c7770cf
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.classify_sign_in_answer@3c57ec4c98
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate@30aa0e2be5
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.__init__@6c3b8ab1aa
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.may_try@1326cba0b4
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.note_answer@1863cf1d4d
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.SignInGate.reset@b4962a85c3
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.build_refusal_card@10d46eb00c
+  - unified-headless-wrapper-builder:uhw_kernel.socket_sign_in.build_auth_message@632669e21a
 ---
 # Signing in to Lupin for a persona's socket
 

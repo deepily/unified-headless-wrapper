@@ -1,12 +1,12 @@
 ---
 capability: uhw-kernel-gate-settlement
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.find_vetted_engines_path@ac38a8ee89
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.read_vetted_engines@cd99473f49
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.mark_unknown_tool_seen@0296d29585
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_unknown_tool_card@169ba111f3
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate@3db8c0e996
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.find_vetted_engines_path@5f285e3499
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.read_vetted_engines@f4b21e6d06
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.mark_unknown_tool_seen@f8d4c06162
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_unknown_tool_card@a16c9e9bb0
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate@7ba2c0f0bc
 ---
 # Effects after a gate decision
 

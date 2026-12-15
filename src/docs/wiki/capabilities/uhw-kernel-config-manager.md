@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-config-manager
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.singleton@825fe2438f
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.MissingConfigKeyError@dde0491d35
-  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager@7db78106ec
-  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.get_project_root@132cbdd68e
-  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.print_banner@3fcdc669a5
-  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.sanity_check_file_path@a9bbd1d434
-  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.get_name_value_pairs@95d0e94f80
-  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.register_stand_in@7cd8c03a84
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.singleton@1206695711
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.MissingConfigKeyError@f0a6466fda
+  - unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager@d9197d6ab2
+  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.get_project_root@929929eb4a
+  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.print_banner@c199384de0
+  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.sanity_check_file_path@caf49cb2d1
+  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.get_name_value_pairs@ec721344d7
+  - unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.register_stand_in@3cfcbb436a
 ---
 # Kernel configuration manager and stand-ins
 

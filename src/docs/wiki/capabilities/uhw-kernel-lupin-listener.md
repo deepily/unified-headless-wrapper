@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-lupin-listener
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.build_socket_address@c7f5457eb2
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener@70d0b5dc6d
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.__init__@c15f0dbeec
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.is_connected@831f7dfc02
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.authorization@e05768ff16
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.run@634d07ce57
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.stop@0ff31202ae
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.build_socket_address@fce6c68fbe
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener@9d19507b35
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.__init__@f03b6c1d6e
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.is_connected@675f940415
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.authorization@885bbd3f61
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.run@eb4bbcf4ee
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.stop@a0301b624a
 ---
 # Lupin WebSocket listener
 

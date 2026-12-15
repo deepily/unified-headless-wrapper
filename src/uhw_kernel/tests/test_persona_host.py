@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import types
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -866,7 +867,7 @@ def test_capacity_3_a_second_launch_of_the_same_persona_counts_its_kills_from_ze
 MEMORY_STEPS = { "low": 100, "notice": 250, "respin": 330 }          # mebibytes against a cap of 400: ratios 0.25, 0.625, 0.825
 
 
-async def build_memory_rig( kit, client, manifest_rules=None ):
+async def build_memory_rig( kit, client, manifest_memory=None ):
     """
     Spawn a persona with a cgroup scope and memory-sampling spies.
 
@@ -899,7 +900,7 @@ async def build_memory_rig( kit, client, manifest_rules=None ):
         """
         respins.append( ( row.persona_id, trigger ) )
     kit.host.begin_respin = spy
-    if manifest_rules is not None: kit.host.manifests[ persona_id ] = types.SimpleNamespace( rules=manifest_rules )
+    if manifest_memory is not None: kit.host.manifests[ persona_id ] = types.SimpleNamespace( memory=manifest_memory )
     async def sample( step ):
         """
         Write the cgroup memory reading, sample host memory, and await host tasks.
@@ -1175,7 +1176,7 @@ def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( 
         """
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
-            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client, manifest_rules={ "memory_action": "advise" } )
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client, manifest_memory={ "action": "advise" } )
             for _ in range( 3 ): await sample( "respin" ); await sample( "low" )
             assert [ data[ "action" ] for data in watched( records ) if data[ "line" ] == "respin" ] == [ "advise" ] * 3
             assert respins == [] and not any( "level" in data for data in watched( records ) )
@@ -2799,3 +2800,52 @@ def test_a_process_this_user_may_not_signal_still_counts_as_alive( monkeypatch )
     assert persona_host.is_process_alive( 1 )
     monkeypatch.setattr( persona_host.os, "kill", lack )
     assert not persona_host.is_process_alive( 1 )
+
+
+def test_the_four_setting_words_come_from_the_nested_blocks_and_never_from_rules():
+    """
+    Read the setting words from the nested blocks only.
+
+    Ensures:
+        - `watch` and `pressure` supply the four words
+        - with the blocks absent, or a key null, the baseline words stand
+        - a flat key inside `rules` is not read (Contract-9)
+    """
+    read   = PersonaHost.get_manifest_words
+    nested = types.SimpleNamespace( watch={ "held_turn_action": "interrupt" }, rules="default",
+                                    pressure={ "action": "advise", "respin_ratio": 0.01, "compaction_action": "interrupt" } )
+    assert read( None, nested ) == ( "interrupt", "advise", 0.01, "interrupt" )
+    flat = types.SimpleNamespace( watch=None, pressure={ "action": None },
+                                  rules={ "held_turn_action": "interrupt", "pressure_action": "advise", "respin_ratio": 0.01, "compaction_action": "interrupt" } )
+    assert read( None, flat ) == ( "advise", "respin", None, "none" )
+
+
+def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_path ):
+    """
+    Read the rider, a session setting and the memory action from the row as it stands.
+
+    Ensures:
+        - an override written to the row after the session is built is what the session and the memory lines read next
+        - cleared, the manifest's value returns, and with none there the default
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            session = kit.host.sessions[ persona_id ]
+            written = replace( kit.host.manifests[ persona_id ], inbox={ "rider": { "append": "a" } } )
+            read    = lambda: session.get_setting_in_force( "watch.held_turn_action", "advise" )
+            assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
+            kit.host.registry.update_row( persona_id, { "settings": { "watch.held_turn_action": "interrupt", "inbox.rider": False,
+                                                                      "memory.action": "advise" } } )
+            assert read() == "interrupt" and kit.host.read_rider( persona_id, written ) is None
+            assert session.collaborators.get_rider() is None
+            await sample( "respin" )
+            assert not any( "level" in data for data in watched( records ) ), watched( records )
+            kit.host.registry.update_row( persona_id, { "settings": {} } )
+            assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
+            await sample( "low" ); await sample( "respin" )
+            assert [ data.get( "level" ) for data in watched( records ) if data[ "line" ] == "respin" ] == [ None, "alert" ]
+            await kit.stop_all()
+    run( go() )

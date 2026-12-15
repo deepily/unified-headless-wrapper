@@ -186,19 +186,19 @@ def test_the_probe_never_prints_an_empty_object_for_a_pre_tool_event( tmp_path )
         assert json.loads( run_probe( tmp_path, payload, **environment ).stdout ) != {}, environment
 
 
-# ---- the scripted engine's new directive
+# ---- the scripted engine's new directives
 
-def test_the_scripted_engine_gains_one_directive_and_hold_tool_stays():
+def test_the_scripted_engine_gains_its_named_directives_and_hold_tool_stays():
     """
-    Verify `DIRECTIVES` holds the four it held and one more, the directive that runs the hook.
+    Verify `DIRECTIVES` holds the four it held and the four added since, and no other.
 
     Ensures:
-        - `hold-tool`, `quiet`, `checkpoint` and `crash` are still there, and exactly one name is new
+        - `hold-tool`, `quiet`, `checkpoint` and `crash` are still there
+        - the new names are exactly `hook-tool`, `busy-text`, `quota-error` and `bare-429`
 
     Raises:
-        - AssertionError when the tuple is unchanged or holds more than one new name
+        - AssertionError when a name is missing or another is added
     """
     text   = ( FAKES / "scripted_engine.py" ).read_text( encoding="utf-8" )
     names  = set( re.findall( r'"([\w-]+)"', re.search( r"^DIRECTIVES\s*=\s*\((.*?)\)", text, re.MULTILINE | re.DOTALL ).group( 1 ) ) )
-    assert { "hold-tool", "quiet", "checkpoint", "crash" } <= names
-    assert len( names - { "hold-tool", "quiet", "checkpoint", "crash" } ) == 1, names
+    assert names == { "hold-tool", "quiet", "checkpoint", "crash", "hook-tool", "busy-text", "quota-error", "bare-429" }, names

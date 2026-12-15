@@ -25,6 +25,14 @@ PERSONA_ID_PATTERN = re.compile( r"^[0-9a-f]{8}$" )
 PERSONA_ID_PLACEHOLDER = "{persona_id}"
 RIDER_KEYS = ( "prepend", "append", "rider_version" )
 
+# The per-persona settings blocks (context exhaustion, log schema and host capacity specs; the nested form ruled 2026-12-11).
+# A tuple is the closed set of words a key admits; None marks a number, checked in `check_setting_blocks`.
+SETTING_BLOCKS = {
+    "pressure" : { "action": ( "respin", "advise" ), "respin_ratio": None, "compaction_action": ( "none", "interrupt" ) },
+    "watch"    : { "held_turn_action": ( "advise", "interrupt" ) },
+    "memory"   : { "action": ( "respin", "advise" ), "cap": None, "respin_ratio": None },
+}
+
 # The role table's Section 1 after the built-in tools ruling (Jetski-family names, current names only). `manage_task` is never
 # listed: the engine attaches it beside `run_command`. `invoke_subagent` is the chief of staff's alone, and not on AGY (D39).
 ROLE_TOOLS = {
@@ -75,6 +83,9 @@ class Manifest:
     seed_memento       : str | None = None
     fallback_model     : str | None = None
     inbox              : dict | None = None
+    pressure           : dict | None = None
+    watch              : dict | None = None
+    memory             : dict | None = None
     persona_id         : str | None = None
     sender_id          : str | None = None
 
@@ -119,6 +130,46 @@ def get_mcp_role( manifest ):
         - nothing
     """
     return manifest.mcp_role if manifest.mcp_role is not None else manifest.role
+
+
+def find_manifest_value( manifest, key ):
+    """
+    Find the value a manifest holds at a dotted key.
+
+    Requires:
+        - manifest is a mapping (the manifest as written, its blocks nested) or None; key is dotted, as `memory.action`
+
+    Ensures:
+        - returns the value at the nested key, or None when any step of the path is absent or is no mapping
+
+    Raises:
+        - nothing
+    """
+    found = manifest
+    for step in key.split( "." ):
+        if not isinstance( found, dict ) or step not in found: return None
+        found = found[ step ]
+    return found
+
+
+def read_persona_setting( key, row_settings, manifest, default ):
+    """
+    Read one setting of a persona at the moment of use.
+
+    Requires:
+        - key is the dotted key the control API admits, without `settings.` in front (`memory.action`)
+        - row_settings is the row's `settings` mapping; manifest is the persona's manifest as a mapping, or None
+        - default is the value in force when neither names the key: the baseline, or the kernel setting where the contract says the default lives there
+
+    Ensures:
+        - returns the row's override when the key is in `row_settings`, else the manifest's value at the same dotted key, else `default`
+
+    Raises:
+        - nothing
+    """
+    if key in row_settings: return row_settings[ key ]
+    found = find_manifest_value( manifest, key )
+    return default if found is None else found
 
 
 def parse_manifest( text, rendered=False ):
@@ -213,6 +264,39 @@ def check_inbox( faults, inbox ):
         faults.append( f"inbox.rider: a mapping of {', '.join( RIDER_KEYS )} to text" )
 
 
+def check_setting_blocks( faults, manifest ):
+    """
+    Validate the optional `pressure`, `watch` and `memory` blocks and record every fault.
+
+    A key left out, or written as `null`, takes the value in force without it.
+
+    Ensures:
+        - Appends a fault unless each block is `None` or a mapping.
+        - Appends a fault naming the dotted key for a key the block does not admit, or a word outside its closed set.
+        - Appends a fault unless a `respin_ratio` is a number above 0 and at most 1, and `memory.cap` a whole number of bytes above 0.
+
+    Raises:
+        - nothing
+    """
+    for name, admitted in SETTING_BLOCKS.items():
+        block = getattr( manifest, name )
+        if block is None: continue
+        if not isinstance( block, dict ):
+            faults.append( f"{name}: a mapping of {', '.join( admitted )}" )
+            continue
+        for key, value in block.items():
+            if key not in admitted:
+                faults.append( f"{name}.{key}: not a manifest key" )
+            elif value is None:
+                continue
+            elif admitted[ key ] is not None:
+                if value not in admitted[ key ]: faults.append( f"{name}.{key}: {value!r} is not one of {', '.join( admitted[ key ] )}" )
+            elif key == "cap":
+                if type( value ) is not int or value <= 0: faults.append( f"{name}.{key}: a whole number of bytes above 0" )
+            elif type( value ) not in ( int, float ) or not 0 < value <= 1:
+                faults.append( f"{name}.{key}: a number above 0 and at most 1" )
+
+
 def validate_manifest( manifest ):
     """
     Requires:
@@ -223,7 +307,7 @@ def validate_manifest( manifest ):
     Raises:
         - ManifestError naming every faulty field at once (the field first, then the ruling): role; engine; the mode against
           `MODES`; billing against the engine; `native_tools` through `builtin_tools.validate_tool_list`; the shapes of
-          `workspace`, `instructions`, `rules`, `brief`, `on_resume_mismatch`, `mcp_role`, `voice_preference`, `inbox` and the rest
+          `workspace`, `instructions`, `rules`, `brief`, `on_resume_mismatch`, `mcp_role`, `voice_preference`, `inbox`, the `pressure`, `watch` and `memory` blocks and the rest
     """
     faults = []
     if manifest.role not in ROLES: faults.append( f"role: {manifest.role!r} is not one of {', '.join( ROLES )}" )
@@ -260,6 +344,7 @@ def validate_manifest( manifest ):
     if manifest.fallback_model is not None and manifest.fallback_model == manifest.model:
         faults.append( f"fallback_model: {manifest.fallback_model!r} is the model itself" )         # row 199, ruling 7; the pool is checked at admission, Phase 2
     check_inbox( faults, manifest.inbox )
+    check_setting_blocks( faults, manifest )
     if manifest.persona_id is not None and not PERSONA_ID_PATTERN.match( str( manifest.persona_id ) ): faults.append( f"persona_id: {manifest.persona_id!r} is not eight hex digits" )
     if faults: raise ManifestError( "; ".join( faults ) )
 

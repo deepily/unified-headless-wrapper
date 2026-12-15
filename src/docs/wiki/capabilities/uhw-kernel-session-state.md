@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-session-state
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session@0e63e8d940
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__@d2f22b5adf
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@965ccf5241
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record@799ce3d86d
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state@046c94ca24
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_now@d4bd148094
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words@1424fa34ce
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.write_row@3d7d9cce2a
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.advise@e7dc01593e
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.build_kernel_message@2e8a8d9046
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.requeue_crash_block@e9bdbf47e3
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.describe_open_call@7eb0a7c0db
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.has_open_call@7ed6622253
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session@d2277b0295
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__@d8152596f3
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@38bd3a7aaa
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.record@d7ffea7067
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state@230652c307
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_now@752c39070e
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words@3b955a48cf
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.write_row@83f2f6d870
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.advise@784c4fad21
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.build_kernel_message@dfcd53f31f
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.requeue_crash_block@e48539d937
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.describe_open_call@36379d6f96
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.has_open_call@1bdc4980f1
 ---
 # A session's state, records and advice
 

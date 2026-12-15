@@ -1,10 +1,10 @@
 ---
 capability: uhw-kernel-reply-post
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_query@310c6b5426
-  - unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_request@bf2ce96801
-  - unified-headless-wrapper-builder:uhw_kernel.reply_post.read_answer@541cb4f5c3
+  - unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_query@ca1e094b02
+  - unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_request@03c08efd39
+  - unified-headless-wrapper-builder:uhw_kernel.reply_post.read_answer@4a828902ab
 ---
 # The reply request to Lupin
 
