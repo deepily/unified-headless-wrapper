@@ -1,12 +1,13 @@
 """
-The trust gate's side of the reader contract against the contract file (TG-Reader-1), and the default approval key
-(TG-Reader-5). Numbered as the reference tests of the contract's spec, Section 10, that they are taken from.
+The trust gate's side of the reader contract against the contract file (TG-Reader-1; at revision 2, TG-Rules-1), and the
+default approval key (TG-Reader-5). Numbered as the reference tests of the contract's spec, Section 10, that they are
+taken from; the revision-2 tests are numbered 15 on.
 """
 import json
 import os
 import unittest
 
-from uhw_trust_gate.contract import Act, BoxFacts, BoxRefused, PersonaBounds, build_general_key, build_opaque_act, list_contract_differences
+from uhw_trust_gate.contract import Act, BoxFacts, BoxRefused, PersonaBounds, RuleMatch, build_general_key, build_opaque_act, list_contract_differences
 
 CONTRACT_PATH_PARTS = ( "src", "rnd", "v0.0.1", "trust-gate", "trust-gate.contract-1.json" )
 
@@ -44,15 +45,19 @@ class ContractFileTest( unittest.TestCase ):
         self.assertEqual( list_contract_differences( document ), [ "fields of Act", "kernel gate box enabled" ] )
 
     def test_contract_2b_each_other_difference_is_found( self ):
-        changes = {
-            "contract or revision" : lambda document: document.update( revision=2 ),
-            "fields of BoxFacts"   : lambda document: document[ "records" ][ "BoxFacts" ][ "fields" ].reverse(),
-            "kernel gate reader"   : lambda document: document[ "settings" ][ "kernel gate reader" ].update( default="acts" ),
-            "reader modes"         : lambda document: document[ "settings" ][ "kernel gate reader" ][ "modes" ][ "acts" ].update( witness=None ),
-            "functions"            : lambda document: document[ "functions" ].pop( "build_boxed_line" ),
-            "inputs of read_acts"  : lambda document: document[ "functions" ][ "read_acts" ].update( inputs=[ "line", "folder" ] ),
-        }
-        for expected, change in changes.items():
+        changes = [
+            ( "contract or revision", lambda document: document.update( revision=3 ) ),
+            ( "fields of RuleMatch",  lambda document: document[ "records" ][ "RuleMatch" ][ "fields" ].pop() ),
+            ( "types of Act",         lambda document: document[ "records" ][ "Act" ][ "fields" ][ 6 ].update( type="str" ) ),
+            ( "types of RuleMatch",   lambda document: document[ "records" ][ "RuleMatch" ][ "fields" ][ 3 ].update( type="tuple" ) ),
+            ( "fields of BoxFacts",   lambda document: document[ "records" ][ "BoxFacts" ][ "fields" ].reverse() ),
+            ( "kernel gate reader",   lambda document: document[ "settings" ][ "kernel gate reader" ].update( default="acts" ) ),
+            ( "reader modes",         lambda document: document[ "settings" ][ "kernel gate reader" ][ "modes" ][ "acts" ].update( witness=None ) ),
+            ( "functions",            lambda document: document[ "functions" ].pop( "build_boxed_line" ) ),
+            ( "functions",            lambda document: document[ "functions" ].pop( "match_acts" ) ),
+            ( "inputs of read_acts",  lambda document: document[ "functions" ][ "read_acts" ].update( inputs=[ "line", "folder" ] ) ),
+        ]
+        for expected, change in changes:
             document = read_contract(); change( document )
             self.assertEqual( list_contract_differences( document ), [ expected ], expected )
 
@@ -66,8 +71,11 @@ class ContractFileTest( unittest.TestCase ):
 class OpaqueActTest( unittest.TestCase ):
 
     def test_contract_7_an_opaque_act_always_says_why( self ):
-        self.assertTrue( build_opaque_act( "x", "" ).opaque )
-        self.assertEqual( build_opaque_act( "rm -rf ~; ls", "the reader raised RuntimeError" ).programs, () )
+        self.assertTrue( build_opaque_act( "x", "", "/work/tree" ).opaque )
+        self.assertEqual( build_opaque_act( "rm -rf ~; ls", "the reader raised RuntimeError", "/work/tree" ).programs, () )
+
+    def test_contract_15_a_whole_line_opaque_act_carries_the_folder_it_was_given( self ):
+        self.assertEqual( build_opaque_act( "if; then", "the line does not parse", "/work/tree" ).folder, "/work/tree" )
 
 
 class GeneralKeyTest( unittest.TestCase ):
@@ -90,8 +98,24 @@ class GeneralKeyTest( unittest.TestCase ):
         self.assertNotEqual( build_general_key( here ), build_general_key( there ) )
 
     def test_contract_14_an_opaque_act_is_keyed_on_its_text( self ):
-        self.assertEqual( build_general_key( build_opaque_act( "$X y", "dynamic program" ) ), ( "opaque", "$X y" ) )
-        self.assertNotEqual( build_general_key( build_opaque_act( "$X  y", "dynamic program" ) ), ( "opaque", "$X y" ) )
+        self.assertEqual( build_general_key( build_opaque_act( "$X y", "dynamic program", "/w" ) ), ( "opaque", "$X y" ) )
+        self.assertNotEqual( build_general_key( build_opaque_act( "$X  y", "dynamic program", "/w" ) ), ( "opaque", "$X y" ) )
+
+    def test_contract_16_the_folder_is_not_part_of_the_general_key( self ):
+        here  = Act( "rm -rf x", ( "rm", "-rf", "x" ), ( "rm", ), ( "/w/x", ), folder="/w" )
+        there = Act( "rm -rf x", ( "rm", "-rf", "x" ), ( "rm", ), ( "/w/x", ), folder="/elsewhere" )
+        self.assertEqual( build_general_key( here ), build_general_key( there ) )
+
+
+class RevisionTwoRecordsTest( unittest.TestCase ):
+
+    def test_contract_17_an_act_given_no_folder_has_none( self ):
+        self.assertIsNone( Act( "ls", ( "ls", ), ( "ls", ) ).folder )
+
+    def test_contract_18_a_rule_match_has_no_key_unless_it_asks( self ):
+        refused = RuleMatch( "protected_folder", "enforce", "removes a protected folder" )
+        asked   = RuleMatch( "history", "ask", "rewrites history", ( "history", "/w", "main" ) )
+        self.assertEqual( ( refused.key, asked.key[ 0 ] ), ( None, "history" ) )
 
 
 if __name__ == "__main__":

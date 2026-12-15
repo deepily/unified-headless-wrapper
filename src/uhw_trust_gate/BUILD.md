@@ -4,6 +4,24 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## This side of the contract at revision 2 (trust-gate row 33)
+
+Rick gave his word by voice at about 20:00 Eastern time. He said: "Yes bring your contract code up to Revision 2 now". It is built against `trust-gate.contract-1.json` at revision 2, as completed in `17856bc`. The rulings are the rules' seam's spec, Section 11, and its amendment. The clone is at `cc0a957`.
+
+| Change | Where |
+|---|---|
+| `REVISION = 2`; `match_acts` added to the contract's functions (its implementation is the second stage's) | `contract.py` |
+| `Act.folder`, the seventh field, default `None` | `contract.py` |
+| `RuleMatch`: `rule`, `mode`, `text`, `key` (default `None`) | `contract.py` |
+| `build_opaque_act( line, reason, folder )`: the whole-line opaque act carries the folder the reader was given (the amendment, second ruling) | `contract.py` |
+| The check reads each field's type wording too, as the amendment asks: `Act.folder` is `str or None` and `RuleMatch.key` is `tuple or None`; a difference is named `types of <record>` | `contract.py`, `FIELD_TYPES` |
+| `build_general_key` unchanged (the amendment, third ruling); a test that the folder is not part of it | `tests/test_contract.py`, 16 |
+| TG-Rules-1: the three tests that failed against revision 2 now pass; new cases for `RuleMatch`'s fields, both types and `match_acts`; tests 15 to 18 | `tests/test_contract.py` |
+
+Tests: **31 passed** (`pytest src/uhw_trust_gate`, 1.3 s); before, 3 failed and 24 passed, the three being the contract-file tests.
+
+**Not done:** `match_acts` and every rule are the second stage's. The act reader is the first stage's; it waits until planning applies the review's handoff to the plan.
+
 ## 2026-12-14 (overnight) · the work ahead of a reviewed plan: package, contract, parser library, corpus (trust-gate row 17)
 
 Brief: the top block of `src/captures/RUNBOOK.md` at `2b3027d`. Its five items, and nothing beyond them.

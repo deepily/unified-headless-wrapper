@@ -1,22 +1,27 @@
 """
-The trust gate's side of the reader contract, `trust-gate.contract-1`, revision 1 (TG-Decision-7).
+The trust gate's side of the reader contract, `trust-gate.contract-1`, revision 2.
 
+Revision 1 is TG-Decision-7; revision 2 is TG-Decision-9, the rules' seam, worded as its spec's amendment says.
 Taken from the reference module in the contract's spec, Section 10
-(`src/rnd/v0.0.1/trust-gate/specs/2026.12.13-the-reader-contract-spec.md`). It holds the three records, the
-refusal, the default approval key and the check against the contract file. The reference module's kernel-side
-behaviour (guarding a reader, choosing readers, logging a disagreement, composing the launch line) is the
-kernel builder's and is not repeated here.
+(`src/rnd/v0.0.1/trust-gate/specs/2026.12.13-the-reader-contract-spec.md`). It holds the records, the
+refusal, the default approval key and the check against the contract file. Revision 2 adds `Act.folder`, the record
+`RuleMatch` and the function `match_acts`. Its source is the rules' seam's spec, Section 11:
+`src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md`.
+
+`match_acts` itself is the second stage's. The reference module's kernel side is the
+kernel builder's and is not repeated here. That side guards a reader, chooses readers, logs a disagreement
+and composes the launch line.
 """
 from dataclasses import dataclass, fields
 
 CONTRACT         = "trust-gate.contract-1"
-REVISION         = 1
+REVISION         = 2
 READER_SETTING   = "kernel gate reader"
 READER_VALUES    = ( "strings", "observe", "acts" )
 READER_MODES     = { "strings": ( "strings", None ), "observe": ( "strings", "acts" ), "acts": ( "acts", "strings" ) }
 BOX_SETTING      = "kernel gate box enabled"
 BOX_VALUES       = [ "false", "true" ]
-FUNCTION_NAMES   = [ "build_boxed_line", "build_general_key", "read_acts" ]
+FUNCTION_NAMES   = [ "build_boxed_line", "build_general_key", "match_acts", "read_acts" ]
 READ_ACTS_INPUTS = [ "line", "folder", "home" ]
 
 
@@ -29,6 +34,7 @@ class Act:
     targets   : tuple = ()      # the paths it names, absolute, against the folder it runs in
     redirects : tuple = ()      # the files it reads or writes by redirection
     opaque    : str   = ""      # why the reader cannot see what runs; empty when it can
+    folder    : object = None   # str or None: the folder it runs in, absolute, after any cd the reader followed; None when the reader cannot name it
 
 
 @dataclass( frozen=True )
@@ -53,28 +59,47 @@ class BoxFacts:
     key_file      : str
 
 
+@dataclass( frozen=True )
+class RuleMatch:
+    """One rule of the trust gate that matched; `match_acts` returns a list of these."""
+    rule : str              # the name of the rule that matched
+    mode : str              # enforce, ask or observe, as the rule's own ruling set it
+    text : str              # the reason, as the rule words it
+    key  : object = None    # tuple or None: an ask rule's approval key, whose first item is the rule's name; None for the other modes
+
+
 class BoxRefused( Exception ):
     """The box cannot be built; the text says why."""
 
 
-RECORDS = { "Act": Act, "PersonaBounds": PersonaBounds, "BoxFacts": BoxFacts }
+RECORDS = { "Act": Act, "RuleMatch": RuleMatch, "PersonaBounds": PersonaBounds, "BoxFacts": BoxFacts }
+
+# Each field's type as the contract file words it; the amendment of 2026-12-14 (night) asks each side's test to check it.
+FIELD_TYPES = {
+    "Act"           : [ "str", "tuple", "tuple", "tuple", "tuple", "str", "str or None" ],
+    "RuleMatch"     : [ "str", "str", "str", "tuple or None" ],
+    "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function" ],
+    "BoxFacts"      : [ "str", "str", "str", "str", "str" ],
+}
 
 
-def build_opaque_act( line, reason ):
+def build_opaque_act( line, reason, folder ):
     """
     Return the one act that stands for a whole line the reader could not read.
 
     Requires:
         - line is the whole command line; reason is a reason in words, or empty
+        - folder is the folder the reader was given
 
     Ensures:
         - the act's text is the line; it has no words, programs, targets or redirects
         - its reason is never empty
+        - its folder is the folder the reader was given (the rules' seam's spec, its amendment)
 
     Raises:
         - nothing
     """
-    return Act( line, (), (), opaque=reason or "the reader failed" )
+    return Act( line, (), (), opaque=reason or "the reader failed", folder=folder )
 
 
 def build_general_key( act ):
@@ -107,7 +132,7 @@ def list_contract_differences( document ):
         - document is the parsed contract file, a dict
 
     Ensures:
-        - each difference is named in words: the revision, a record's fields, a setting, the functions
+        - each difference is named in words: the revision, a record's fields or their types, a setting, the functions
 
     Raises:
         - nothing
@@ -117,6 +142,8 @@ def list_contract_differences( document ):
     for name, record in RECORDS.items():
         written = [ item[ "name" ] for item in document.get( "records", {} ).get( name, {} ).get( "fields", [] ) ]
         if written != [ item.name for item in fields( record ) ]: found.append( f"fields of {name}" )
+        typed = [ item[ "type" ] for item in document.get( "records", {} ).get( name, {} ).get( "fields", [] ) ]
+        if written == [ item.name for item in fields( record ) ] and typed != FIELD_TYPES[ name ]: found.append( f"types of {name}" )
     reader = document.get( "settings", {} ).get( READER_SETTING, {} )
     if tuple( reader.get( "values", () ) ) != READER_VALUES or reader.get( "default" ) != "strings": found.append( READER_SETTING )
     modes = { value: ( mode.get( "decides" ), mode.get( "witness" ) ) for value, mode in reader.get( "modes", {} ).items() }
