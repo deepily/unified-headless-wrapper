@@ -191,9 +191,9 @@ def test_row_291_a_cut_turn_is_stopped_in_turn( tmp_path ):
         """Ensures: ( outcome, the session's mark )."""
         harness = await start_busy( tmp_path, "a" )
         outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
-        return outcome, harness.session.stopped_in_turn
+        return outcome, harness.session.stopped_in_turn, harness.log.of( "session.stopped" )[ 0 ][ "stopped_in_turn" ]
 
-    assert run( go() ) == ( "cut", True )
+    assert run( go() ) == ( "cut", True, True )
 
 
 def test_row_291_a_cut_turn_that_then_needs_the_kill_signal_is_killed_and_still_stopped_in_turn( tmp_path ):
@@ -282,3 +282,14 @@ def test_row_291_the_kernel_stop_writes_the_sessions_mark_on_the_row_not_one_rea
         returned, written = run( go( outcome, mark ) )
         assert returned == outcome and written[ "stopped_in_turn" ] is mark, ( outcome, mark, written )
         assert written[ "state" ] == "idle" and written[ "process_id" ] is None and written[ "resume_reason" ] == "kernel_restart"
+
+
+def test_row_365_a_stop_of_an_idle_session_records_that_no_turn_was_cut( tmp_path ):
+    """Ensures: `session.stopped` carries `stopped_in_turn` False, as the session's own mark is."""
+    async def go():
+        """Ensures: ( the mark, the record's word )."""
+        harness = await start_idle( tmp_path, "a" )
+        await harness.session.stop( by="kernel_stop", drain_seconds=0.2, term_seconds=0.2, kill_seconds=0.2 )
+        return harness.session.stopped_in_turn, harness.log.of( "session.stopped" )[ 0 ][ "stopped_in_turn" ]
+
+    assert run( go() ) == ( False, False )

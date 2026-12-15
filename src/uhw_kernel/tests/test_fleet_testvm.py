@@ -16,6 +16,7 @@ import pytest
 from uhw_kernel import launch
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.tests import memory_kill_test_shape as shape
+from uhw_kernel.tests.process_support import is_gone_or_zombie, list_descendants
 from uhw_kernel.tests.test_persona_host import Kit, run
 from uhw_kernel.persona_host import REAL_KILL_COUNTER_CALLS, read_engine_version
 from uhw_kernel.worktree import create_worktree
@@ -133,19 +134,6 @@ def run_git( directory, *arguments ):
         - OSError when the git executable cannot be started.
     """
     return subprocess.run( [ "git", "-C", str( directory ), *arguments ], capture_output=True, text=True, check=True ).stdout
-
-
-def list_descendants( process_id ):
-    """Ensures: ( pid, command line ) of every process below the one given, from `ps`."""
-    table    = [ line.split( None, 2 ) for line in subprocess.run( [ "ps", "-eo", "pid=,ppid=,args=" ], capture_output=True, text=True ).stdout.splitlines() ]
-    children = {}
-    for pid, parent, command in table: children.setdefault( int( parent ), [] ).append( ( int( pid ), command ) )
-    found, queue = [], [ process_id ]
-    while queue:
-        for pid, command in children.get( queue.pop(), [] ):
-            found.append( ( pid, command ) )
-            queue.append( pid )
-    return found
 
 
 def test_fleet_2_a_spawn_makes_a_detached_locked_tree_leaves_the_main_checkout_alone_and_ends_idle_on_the_real_engine( tmp_path ):
@@ -354,5 +342,5 @@ def test_capacity_7_the_engine_has_no_engine_like_child_and_a_dismissal_stops_it
             elapsed = time.monotonic() - began
             assert kit.registry.get_row( persona_id ).state == "closed"
             assert elapsed < PRODUCTION_STOP[ "stop_term_seconds" ] + PRODUCTION_STOP[ "stop_kill_seconds" ] + 2
-            assert not Path( f"/proc/{pid}" ).exists() or "Z" in Path( f"/proc/{pid}/stat" ).read_text().split( ")" )[ -1 ][ :3 ]
+            assert is_gone_or_zombie( pid )
     run( go() )
