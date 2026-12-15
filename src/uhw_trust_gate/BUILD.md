@@ -25,6 +25,8 @@ Built from the plan at `02c190f`, read whole after planning's message that the r
 
 **How the folder repair was checked before it ran.** A probe over the transcripts found 197 lines with one folder. It found 32 with none and 1 with several, as the review measured. Every folder found came from the session whose record lacked one.
 
+**The corpus repair ends at commit `1ae8d85`.** The clone stays there for planning's check; this line's own commit changes only the log.
+
 Tests: **59 passed** (`pytest src/uhw_trust_gate`). Planning's check is not run here: this clone has no `src/captures/`. This phase ends when planning reports that parts 1 to 5 each say `nothing found`.
 
 ## This side of the contract at revision 2 (trust-gate row 33)
