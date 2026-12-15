@@ -4,6 +4,23 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The two grammars (the stage-1 plan, Section B, with Rick's nine rulings)
+
+Built from the plan at `fa3155d`, its rulings section winning over the rows above it. The functions take words, not lines; a word unknown until run time is None.
+
+| What | Where |
+|---|---|
+| Thirteen prefix grammars, `builtin` the thirteenth; `sudo`'s six amended long forms; `xargs -i` and `--replace` as joined-only options standing for `{}` | `reader_tables.py`, `PREFIX_GRAMMARS` |
+| The option table: `head`, `tail` and the nine pattern programs, each option with its source | `reader_tables.py`, `OPTION_GRAMMARS` |
+| The ninth reason, `PROGRAM_PATTERN`, copied from the spec's amendment; nothing reads it yet, which is the reader's | `reader_tables.py`, `OPAQUE_REASONS` |
+| The one walker, `walk_options`: strict for a prefix, lenient for a program; a cluster is read to its end | `prefix_grammar.py` |
+| `read_prefixes` gives `PrefixReading`; `mark_run_time_words` makes unknown the words `xargs` fills, for the reader to use | `prefix_grammar.py` |
+| `read_path_words` gives `PathWords`; git, `find` and the three test programs by their own rules; `list_find_runs` gives the runners' spans | `path_grammar.py` |
+| The ruled table typed in from the spec and its amendment, and a test that every entry names its source | `tests/test_reader_tables.py` |
+| Every test the plan names for this section, with the rulings' cases in place of the ones they reverse | `tests/test_prefix_grammar.py`, `tests/test_path_grammar.py` |
+
+Tests: **93 passed** (`pytest src/uhw_trust_gate`). The as-built review is owed: skeleton crew is on, so no Reviewer seat is spawned, and the phase waits for one.
+
 ## The container case held out (the stage-1 plan, its row on the container case)
 
 Built from the rulings section of the stage-1 plan, read at `fa3155d`. Rick ruled the container case held out, which settles the container question under "Owed to planning".
@@ -177,3 +194,12 @@ What the table shows:
 14. **The repair's "same session"** is the session of the records that carry no folder. Every one of the 197 folders came from that session. Pooling all sessions would have given the same result.
 15. **`corpus/` and `corpus/tools/` are packages,** each with an `__init__.py`, so the tests can import the repair script. The import census reads them too.
 
+16. **The option table's entries.** Each program's valued options beyond those the plan names are in `OPTION_GRAMMARS`. Each carries the option table's row of the plan as its source. `jq`'s `--arg`, `--argjson`, `--slurpfile` and `--rawfile` take two values, held as `twice_valued`.
+17. **How a joined-only option is held.** `PrefixGrammar` holds `xargs -i` and `--replace` in `joined_only`, with `default_value` `{}`. The options whose value is the replacement text are in `replacement_options`.
+18. **A program's options never make an act opaque.** Its walk is lenient. A letter or a long option the table does not name takes no value. An unknown long option's joined value is a path, by the last rule.
+19. **Folder options in a chain of prefixes.** An absolute value replaces the folder and a relative one is joined to it. Once a value is unknown, the folder stays unknown until an absolute value comes.
+20. **An unknown word where a prefix's option would stand** ends its options. For `timeout` it is then the duration, so `timeout "$T" rm x` is an act of `rm`.
+21. **The test programs' other unary operators.** `-n`, `-z`, `-v`, `-R`, `-o` and `-t` take a string, a name or a number, never a path.
+22. **find.** A starting point unknown until run time counts as one, so there is no implied `.`. A runner's words end at a `;` or a `+` word.
+23. **Where a leading `~` expands.** `PathWord.expands_home` is true only for the value side of `NAME=value`. The reader has already expanded a whole word.
+24. **git.** Several `-C` options are joined in order. After an unknown `-C`, only absolute words after `--` are paths.
