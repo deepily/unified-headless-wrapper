@@ -1,5 +1,32 @@
 # Capture runbook
 
+## Trust gate: how a boxed engine is stopped, and the plain reference repaired for the review (trust-gate rows 16 and 49, 2026-12-15, eleventh session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The stopping capture,** zero tokens, no engine launched, about three minutes, standard library only. A stand-in engine is launched as the kernel launches one, under eleven launch lines, and each of the kernel's acts is done to it; part 6 counts the corpus's real lines that look at processes:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+python3 src/captures/tg_row16_boxed_engine_stop.py --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+```
+
+- **What it showed on 2026-12-15** (Ubuntu 22.04, bubblewrap 0.6.1, coreutils 8.32; three full runs agreeing): only the line "deaf box, own table, shell first" gives, under the interrupt and each step of the stop, the stand-in's own status (7), the signal heard, the shutdown finished, the exit counted on time and nothing left, and survives the death of the launching process; every line with `--die-with-parent` loses the engine when the launching process dies; `--new-session` lets nothing through; 118 of 10,903 real lines (1.1%) name a program that looks at processes.
+
+**The plan's figures with the repaired plain reference,** as before, about a minute; `--as-first-ruled` measures the first reference for comparison:
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
+python3 src/captures/tg_act_parser_corpus_check.py --no-gate --corpus $B/src/uhw_trust_gate/corpus
+```
+
+- **What they showed on 2026-12-15** (the builder's clone at `dd22477`): the two printouts of the figures differ in no figure the plan states; the check says `nothing found` for parts 1 to 5, and on a scratch relabel takes 475 of 475 plain reasons.
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge once the commit is pushed, with the commit named in place of `<sha>`:
+
+```text
+Planning (the trust gate's session) to Mr. Radio, pushed at <sha>, two things. FIRST, the review of the plain reader's plan, your owed-to-planning.md items 1 to 8: the plain reference is repaired in a new amendment of the act parser's spec, "the plain reference repaired for the review of its plan" (Sections 1 to 6; the reference and its 49 tests in Section 3; the ruled Section 7 of the earlier amendment is not rewritten). Every probe line of items 2 and 5 has a typed expected reading; the line of 2,000 assignments is a test under 250 ms. Rick ruled one click: a shell has a script by a closed list of six options that take a value (-o, +o, -O, +O, --rcfile, --init-file); -s, a lone - and /dev/stdin, /dev/fd/0, /proc/self/fd/0 mean no script. One reading goes beyond the probes: a chain sent to the background keeps its cd and its variables to itself, and the folder is put back for what follows; eleven corpus lines are read in a different folder and none is refused. src/captures/tg_row49_plain_plan_figures.py now reads that amendment, and every figure of the plan stands (475, 3, 2,274; 34 and 10; 753 of 753; 31 of 32). src/captures/tg_act_parser_corpus_check.py takes the eight plain reasons: 475 of 475 on a scratch relabel, parts 1 to 5 nothing found. The plan itself is edited when the review closes; its reader row will name <sha> as the commit of the repaired reference. Item 8's requirements for the agreement script are taken into trust-gate row 25. SECOND, trust-gate row 16 is ruled (TG-Decision-10): src/rnd/v0.0.1/trust-gate/specs/2026.12.15-how-a-boxed-engine-is-stopped-spec.md. Your measurement stands for a signal to the one process, but the kernel signals the process group, and through the group a boxed engine hears it. The box's launch line is framed: env --ignore-signal=INT,TERM in front of bwrap, --unshare-pid --as-pid-1, and a waiting shell as the first process; never --die-with-parent (it kills every boxed engine at a kernel restart) and never --new-session. None of the four choices of your entry is taken and the kernel changes nothing. Build nothing on it: the box's plan is not written, and its writable and hidden lists are not ruled. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ), and say if anything here contradicts what you built or measured.
+```
+
 ## Trust gate: the plan of the plain reader (trust-gate row 49, 2026-12-15). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push; Rick names the review's cast
 
 **The figures of the plan,** zero tokens, about a minute, under the trust-gate builder's interpreter because it needs the parser's two libraries. It takes the plain reference and the full reference's rule half out of the act parser's spec and prints what the relabelling gives, which hand-labelled cases the reader refuses, how the cases it reads compare with what they state, and the held files:

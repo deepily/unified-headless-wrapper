@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""
+Trust-gate row 16: what each of the kernel's ways of ending an engine does when the engine runs inside a bubblewrap box.
+Zero tokens; no engine is launched; about three minutes. Standard library only.
+
+    python3 src/captures/tg_row16_boxed_engine_stop.py            # every part
+    python3 src/captures/tg_row16_boxed_engine_stop.py --runs 1   # one run a line instead of three
+    python3 src/captures/tg_row16_boxed_engine_stop.py --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+                                                                  # part 6 as well: who would notice a process table of their own
+
+The kernel launches an engine in a session of its own (`start_new_session=True`, `src/uhw_kernel/session.py`) and ends it
+in three ways, each addressed to the process GROUP, not to the one process it holds: an interrupt (SIGINT to the group),
+a stop (stdin closed, then SIGTERM to the group, then SIGKILL to the group), and a kill (SIGKILL to the group). It counts
+an engine as exited when the process it holds is reaped AND both output pipes are at their end. This script launches a
+stand-in the same way, under each launch line, does each of those things, and prints what happened.
+
+The stand-in for an engine (written to a temporary folder, removed at the end):
+    - records each SIGINT and SIGTERM it receives, then takes 0.6 s to "shut down cleanly", says so, and exits 7;
+    - exits 5 when its stdin ends;
+    - has two children: `child`, a process in its own group (as a program an engine runs directly), and `tool`, a process
+      started in a session of its own, which is how Claude Code starts each shell tool on this host (seen with `ps`).
+The naive stand-in is `sleep`: no handler of its own, so a signal does whatever the launch line left it to do.
+
+Parts:
+    1. the host: versions;
+    2. every launch line under every way of ending, the engine-like stand-in;
+    3. the same lines inside a memory scope, with two more ways: the scope stopped, the scope killed;
+    4. the naive stand-in, where an ignored signal would show;
+    5. the launching process dies (a kernel restart leaves its engines running and takes them back): what survives;
+    6. with `--corpus`: the real lines of the trust gate's corpus that name a program which lists, inspects or signals
+       processes. A rough count by pattern, in front of any here-document: an upper bound on the lines that would behave
+       differently in a box with a process table of its own, where only the box's own processes exist.
+
+Columns: `code` is what the launching process is given as the exit status (negative: killed by that signal); `heard` is
+what the stand-in recorded; `clean` says whether it finished its clean shutdown; `seen at` is when the kernel would count
+the engine exited, in seconds after the act (`never`: not within 5 s); `left` names what was still running 5 s after.
+
+It writes nothing outside a temporary folder and its own transient scopes, and ends every process it started.
+"""
+import argparse
+import concurrent.futures
+import os
+import glob
+import json
+import random
+import re
+import shutil
+import signal
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+WATCH_SECONDS = 5.0
+READY_SECONDS = 10.0
+SESSION       = random.randint( 100, 899 )
+
+STAND_IN = r'''
+import os, select, signal, subprocess, sys, time
+folder, child_seconds, tool_seconds, reads_stdin = sys.argv[ 2 ], sys.argv[ 3 ], sys.argv[ 4 ], sys.argv[ 5 ] == "stdin"
+heard = []
+def note( name, text="" ):
+    with open( os.path.join( folder, name ), "a" ) as file: file.write( text )
+def hear( number, frame ):
+    heard.append( number )
+    note( "heard", signal.Signals( number ).name + " " )
+signal.signal( signal.SIGINT, hear )
+signal.signal( signal.SIGTERM, hear )
+quiet = dict( stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL )
+subprocess.Popen( [ "sleep", child_seconds ], **quiet )
+subprocess.Popen( [ "sleep", tool_seconds ], start_new_session=True, **quiet )
+note( "ready" )
+while not heard:
+    if reads_stdin:
+        ready, _, _ = select.select( [ sys.stdin ], [], [], 0.05 )
+        if ready and os.read( 0, 4096 ) == b"":
+            note( "eof" )
+            sys.exit( 5 )
+    else:
+        time.sleep( 0.05 )
+time.sleep( 0.6 )
+note( "clean" )
+sys.exit( 7 )
+'''
+
+NAIVE = r'''
+import os, sys
+open( os.path.join( sys.argv[ 2 ], "ready" ), "a" ).close()
+os.execvp( "sleep", [ "sleep", sys.argv[ 3 ] ] )
+'''
+
+
+def build_box( folder, *options ):
+    return [ "bwrap", *options, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", folder, folder, "--" ]
+
+
+DEAF_OUTSIDE = [ "env", "--ignore-signal=INT,TERM" ]
+DEAF_INSIDE  = [ "env", "--default-signal=INT,TERM" ]
+# the box's first process is a shell that runs the engine as its child, waits, and exits with its status; when the first
+# process of a process table exits, Linux ends every process left in that table
+WAITING_SHELL = [ "sh", "-c", 'env --default-signal=INT,TERM "$@"; exit $?', "sh" ]
+
+# name -> ( words in front of the box, the box's options, words between the box and the engine ); None for no box
+LINES = {
+    "no box (today)"                    : None,
+    "box, die-with-parent (the sketch)" : ( [], [ "--die-with-parent" ], [] ),
+    "box alone"                         : ( [], [], [] ),
+    "deaf box alone"                    : ( DEAF_OUTSIDE, [], DEAF_INSIDE ),
+    "box, own process table, die-w-p"   : ( [], [ "--die-with-parent", "--unshare-pid" ], [] ),
+    "box, own process table"            : ( [], [ "--unshare-pid" ], [] ),
+    "box, own table, new session"       : ( [], [ "--unshare-pid", "--new-session" ], [] ),
+    "deaf box, own process table"       : ( DEAF_OUTSIDE, [ "--unshare-pid" ], DEAF_INSIDE ),
+    "deaf box, own table, die-w-p"      : ( DEAF_OUTSIDE, [ "--die-with-parent", "--unshare-pid" ], DEAF_INSIDE ),
+    "deaf box, signals not given back"  : ( DEAF_OUTSIDE, [ "--unshare-pid" ], [] ),
+    "deaf box, own table, engine first" : ( DEAF_OUTSIDE, [ "--unshare-pid", "--as-pid-1" ], DEAF_INSIDE ),
+    "box, own table, shell first"       : ( [], [ "--unshare-pid", "--as-pid-1" ], WAITING_SHELL[ :2 ] + [ '"$@"; exit $?', "sh" ] ),
+    "deaf box, own table, shell first"  : ( DEAF_OUTSIDE, [ "--unshare-pid", "--as-pid-1" ], WAITING_SHELL ),
+}
+PART_2_LINES = [ name for name in LINES if name != "deaf box, signals not given back" ]
+PART_3_LINES = [ "no box (today)", "box, own process table, die-w-p", "deaf box, own table, shell first" ]
+PART_4_LINES = [ "no box (today)", "deaf box alone", "box, own process table", "deaf box, own process table", "deaf box, signals not given back",
+                 "deaf box, own table, engine first", "box, own table, shell first", "deaf box, own table, shell first" ]
+PART_5_LINES = [ "no box (today)", "box, die-with-parent (the sketch)", "box alone", "deaf box alone", "box, own process table, die-w-p",
+                 "box, own process table", "deaf box, own process table", "deaf box, own table, die-w-p",
+                 "deaf box, own table, engine first", "box, own table, shell first", "deaf box, own table, shell first" ]
+
+ACTS       = [ "interrupt: INT to the group", "stop, step 1: stdin closed", "stop, step 2: TERM to the group",
+               "kill: KILL to the group", "TERM to the one process", "KILL to the one process" ]
+SCOPE_ACTS = [ "the scope stopped", "the scope killed" ]
+NAIVE_ACTS = [ "interrupt: INT to the group", "stop, step 2: TERM to the group" ]
+
+
+def list_processes():
+    found = []
+    for name in os.listdir( "/proc" ):
+        if not name.isdigit(): continue
+        try:
+            with open( f"/proc/{name}/cmdline", "rb" ) as file: words = file.read().split( b"\0" )
+        except OSError:
+            continue
+        found.append( ( int( name ), [ word.decode( "utf-8", "replace" ) for word in words if word ] ) )
+    return found
+
+
+def find_left( token, seconds ):
+    """Which of the run's processes exist now: the engine, its child, its tool, the naive sleep; with their process numbers."""
+    names, numbers = [], []
+    for number, words in list_processes():
+        if number == os.getpid(): continue
+        kind = None
+        if token in words and words[ 0 ] not in ( "bwrap", "env", "systemd-run", "sh" ): kind = "engine"
+        elif words[ :1 ] == [ "sleep" ] and words[ 1: ] == [ seconds[ "child" ] ]: kind = "child"
+        elif words[ :1 ] == [ "sleep" ] and words[ 1: ] == [ seconds[ "tool" ] ]:  kind = "tool"
+        elif words[ :1 ] == [ "sleep" ] and words[ 1: ] == [ seconds[ "naive" ] ]: kind = "engine"
+        elif token in words: kind = "box"
+        if kind is not None:
+            numbers.append( number )
+            if kind not in names: names.append( kind )
+    order = [ "engine", "child", "tool", "box" ]
+    return [ name for name in order if name in names ], numbers
+
+
+def read_note( folder, name ):
+    try:
+        with open( os.path.join( folder, name ) ) as file: return file.read().strip()
+    except OSError:
+        return None
+
+
+def run_once( number, line, act, root, scoped=False, naive=False, parent_dies=False ):
+    token   = f"tgrow16-{SESSION}-{number:04d}"
+    folder  = os.path.join( root, token )
+    os.mkdir( folder )
+    seconds = { key: f"{SESSION}{number:04d}{digit}" for key, digit in ( ( "child", 1 ), ( "tool", 2 ), ( "naive", 3 ) ) }
+    if naive: engine = [ sys.executable, os.path.join( root, "naive.py" ), token, folder, seconds[ "naive" ] ]
+    else:     engine = [ sys.executable, os.path.join( root, "stand_in.py" ), token, folder, seconds[ "child" ], seconds[ "tool" ],
+                         "none" if parent_dies else "stdin" ]
+    shape = LINES[ line ]
+    command = engine if shape is None else shape[ 0 ] + build_box( folder, *shape[ 1 ] ) + shape[ 2 ] + engine
+    unit = f"{token}.scope"
+    if scoped: command = [ "systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={token}", "--" ] + command
+    result = { "code": None, "heard": "", "clean": False, "eof": False, "exit_at": None, "pipes_at": None, "left": [], "fault": None }
+    process = None
+    try:
+        if parent_dies:
+            helper = ( "import subprocess, sys\n"
+                       "subprocess.Popen( sys.argv[ 1: ], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True )\n"
+                       "import time; time.sleep( 1.0 )\n" )
+            subprocess.Popen( [ sys.executable, "-c", helper ] + command, cwd=folder )
+        else:
+            process = subprocess.Popen( command, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True )
+            os.set_blocking( process.stdout.fileno(), False )
+        limit = time.monotonic() + READY_SECONDS
+        while read_note( folder, "ready" ) is None and time.monotonic() < limit: time.sleep( 0.02 )
+        if read_note( folder, "ready" ) is None:
+            result[ "fault" ] = "never ready" + ( "" if process is None or process.poll() is None else f": {process.stderr.read()[ :200 ]!r}" )
+            return result
+        time.sleep( 0.3 )
+        if parent_dies:
+            time.sleep( 3.0 )                                    # the helper is gone after one second
+            result[ "left" ], _ = find_left( token, seconds )
+            return result
+        started = time.monotonic()
+        if   act == "interrupt: INT to the group":     os.killpg( process.pid, signal.SIGINT )
+        elif act == "stop, step 2: TERM to the group": os.killpg( process.pid, signal.SIGTERM )
+        elif act == "kill: KILL to the group":         os.killpg( process.pid, signal.SIGKILL )
+        elif act == "TERM to the one process":         os.kill( process.pid, signal.SIGTERM )
+        elif act == "KILL to the one process":         os.kill( process.pid, signal.SIGKILL )
+        elif act == "stop, step 1: stdin closed":      process.stdin.close()
+        elif act == "the scope stopped":               subprocess.Popen( [ "systemctl", "--user", "stop", unit ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL )
+        elif act == "the scope killed":                subprocess.Popen( [ "systemctl", "--user", "kill", "--signal=KILL", unit ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL )
+        else: raise ValueError( act )
+        while time.monotonic() - started < WATCH_SECONDS:
+            now = time.monotonic() - started
+            if result[ "exit_at" ] is None and process.poll() is not None: result[ "exit_at" ] = now
+            if result[ "pipes_at" ] is None:
+                try:
+                    if process.stdout.read( 4096 ) == b"": result[ "pipes_at" ] = now
+                except BlockingIOError:
+                    pass
+            if result[ "exit_at" ] is not None and result[ "pipes_at" ] is not None: break
+            time.sleep( 0.01 )
+        time.sleep( max( 0.0, WATCH_SECONDS - ( time.monotonic() - started ) ) )
+        result[ "code" ]  = process.poll()
+        result[ "heard" ] = read_note( folder, "heard" ) or ""
+        result[ "clean" ] = read_note( folder, "clean" ) is not None
+        result[ "eof" ]   = read_note( folder, "eof" ) is not None
+        result[ "left" ], _ = find_left( token, seconds )
+        return result
+    except Exception as fault:                                   # a run that fails is reported, never hidden
+        result[ "fault" ] = f"{type( fault ).__name__}: {fault}"
+        return result
+    finally:
+        if scoped:
+            for words in ( [ "kill", "--signal=KILL", unit ], [ "stop", unit ] ):
+                subprocess.run( [ "systemctl", "--user" ] + words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20 )
+        if process is not None:
+            try: os.killpg( process.pid, signal.SIGKILL )
+            except ( ProcessLookupError, PermissionError ): pass
+        for _ in range( 3 ):
+            _, numbers = find_left( token, seconds )
+            for found in numbers:
+                try: os.kill( found, signal.SIGKILL )
+                except ( ProcessLookupError, PermissionError ): pass
+            if not numbers: break
+            time.sleep( 0.1 )
+        if process is not None:
+            try: process.wait( timeout=5 )
+            except subprocess.TimeoutExpired: pass
+            for stream in ( process.stdin, process.stdout, process.stderr ):
+                try: stream.close()
+                except Exception: pass
+
+
+def summarize( results, parent_dies=False ):
+    """One table cell per column; runs that agree are shown once, runs that differ are shown each, separated by ` / `."""
+    def show( values ):
+        values = [ str( value ) for value in values ]
+        return values[ 0 ] if len( set( values ) ) == 1 else " / ".join( values )
+    faults = [ result[ "fault" ] for result in results if result[ "fault" ] ]
+    if faults: return [ "FAULT: " + show( faults ) ]
+    left = show( [ ", ".join( result[ "left" ] ) or "nothing" for result in results ] )
+    if parent_dies: return [ left ]
+    seen = []
+    for result in results:
+        seen.append( None if result[ "exit_at" ] is None or result[ "pipes_at" ] is None else max( result[ "exit_at" ], result[ "pipes_at" ] ) )
+    seen_text = "never" if all( value is None for value in seen ) else ( f"{statistics.median( seen ):.1f}" if None not in seen else show( [ "never" if value is None else f"{value:.1f}" for value in seen ] ) )
+    heard = show( [ ( result[ "heard" ] or ( "end of stdin" if result[ "eof" ] else "nothing" ) ) for result in results ] )
+    return [ show( [ result[ "code" ] for result in results ] ), heard, show( [ "yes" if result[ "clean" ] or result[ "eof" ] else "no" for result in results ] ), seen_text, left ]
+
+
+def print_table( title, heads, rows ):
+    print( f"\n{title}\n" )
+    print( "| " + " | ".join( heads ) + " |" )
+    print( "|" + "---|" * len( heads ) )
+    for row in rows: print( "| " + " | ".join( row ) + " |" )
+
+
+PROCESS_WORDS = ( "ps", "pgrep", "pkill", "kill", "killall", "top", "htop", "lsof", "fuser", "pidof", "strace" )
+
+
+def count_process_lines( corpus ):
+    """Count the corpus's real lines that name a program of PROCESS_WORDS in a command's first position, or `/proc/`."""
+    counts, lines, total = {}, 0, 0
+    for path in sorted( glob.glob( os.path.join( corpus, "sessions-*.jsonl" ) ) ):
+        with open( path ) as file:
+            for row in file:
+                total += 1
+                body  = re.split( r"<<-?\s*['\"]?\w+", json.loads( row )[ "line" ] )[ 0 ]
+                found = { word for word in PROCESS_WORDS
+                          if re.search( r"(^|[;&|(]\s*|\b(sudo|timeout \S+|xargs)\s+)" + re.escape( word ) + r"(\s|$)", body ) }
+                if "/proc/" in body: found.add( "/proc/" )
+                if found: lines += 1
+                for word in found: counts[ word ] = counts.get( word, 0 ) + 1
+    return total, lines, counts
+
+
+def main():
+    parser = argparse.ArgumentParser( description="Trust-gate row 16: ending a boxed engine, measured." )
+    parser.add_argument( "--runs", type=int, default=3 )
+    parser.add_argument( "--workers", type=int, default=10 )
+    parser.add_argument( "--corpus", default=None )
+    arguments = parser.parse_args()
+    for program in ( "bwrap", "env", "systemd-run", "systemctl" ):
+        if shutil.which( program ) is None: sys.exit( f"{program} is not installed" )
+    root = tempfile.mkdtemp( prefix="tg-row16-" )
+    with open( os.path.join( root, "stand_in.py" ), "w" ) as file: file.write( STAND_IN )
+    with open( os.path.join( root, "naive.py" ), "w" ) as file: file.write( NAIVE )
+
+    print( "1. The host\n" )
+    for words in ( [ "uname", "-sr" ], [ "bwrap", "--version" ], [ "env", "--version" ], [ "systemctl", "--version" ] ):
+        print( "    " + subprocess.run( words, capture_output=True, text=True ).stdout.splitlines()[ 0 ] )
+    print( f"    runs for each line: {arguments.runs}; the launching process starts each stand-in in a session of its own, as the kernel does" )
+
+    plan = []                                                    # ( part, line, act, keyword arguments )
+    for line in PART_2_LINES:
+        for act in ACTS: plan.append( ( 2, line, act, {} ) )
+    for line in PART_3_LINES:
+        for act in ACTS[ :4 ] + SCOPE_ACTS: plan.append( ( 3, line, act, { "scoped": True } ) )
+    for line in PART_4_LINES:
+        for act in NAIVE_ACTS: plan.append( ( 4, line, act, { "naive": True } ) )
+    for line in PART_5_LINES: plan.append( ( 5, line, "the launching process dies", { "parent_dies": True } ) )
+    for line in ( "box, own process table, die-w-p", "deaf box, own table, shell first" ):
+        plan.append( ( 5, line, "the launching process dies", { "parent_dies": True, "scoped": True } ) )
+
+    jobs, number = {}, 0
+    with concurrent.futures.ThreadPoolExecutor( max_workers=arguments.workers ) as pool:
+        for index, ( part, line, act, keywords ) in enumerate( plan ):
+            for _ in range( arguments.runs ):
+                number += 1
+                jobs.setdefault( index, [] ).append( pool.submit( run_once, number, line, act, root, **keywords ) )
+        done = { index: [ job.result() for job in found ] for index, found in jobs.items() }
+
+    heads = [ "launch line", "the kernel's act", "code", "heard", "clean", "seen at", "left" ]
+    for part, title in ( ( 2, "2. Each launch line under each way of ending (the engine-like stand-in)" ),
+                         ( 3, "3. The same inside a memory scope (`systemd-run --user --scope`), with the scope's own two ways" ),
+                         ( 4, "4. The naive stand-in (`sleep`, no handler of its own)" ) ):
+        rows = [ [ line, act ] + summarize( done[ index ] ) for index, ( found, line, act, _ ) in enumerate( plan ) if found == part ]
+        print_table( title, heads, rows )
+    rows = [ [ line + ( ", in a scope" if keywords.get( "scoped" ) else "" ) ] + summarize( done[ index ], True )
+             for index, ( found, line, _, keywords ) in enumerate( plan ) if found == 5 ]
+    print_table( "5. The launching process dies and nothing is signalled: what is still running 3 s later", [ "launch line", "left" ], rows )
+
+    if arguments.corpus:
+        total, lines, counts = count_process_lines( arguments.corpus )
+        print( f"\n6. Real lines of the corpus that name a program which lists, inspects or signals processes\n" )
+        print( f"    real lines: {total}; lines naming one: {lines} ({100 * lines / total:.1f}%)" )
+        print( "    " + ", ".join( f"{word} {count}" for word, count in sorted( counts.items(), key=lambda item: -item[ 1 ] ) ) )
+
+    shutil.rmtree( root, ignore_errors=True )
+    stray = [ number for number, words in list_processes() if any( f"tgrow16-{SESSION}-" in word for word in words ) ]
+    print( f"\nprocesses of this run still alive at the end: {len( stray )}" )
+
+
+if __name__ == "__main__":
+    main()
