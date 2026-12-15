@@ -24,6 +24,7 @@ from uhw_kernel.api import build_application
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.control_api import KernelError, identify_caller
+from uhw_kernel.events import InboundMessage
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
@@ -2799,3 +2800,34 @@ def test_a_process_this_user_may_not_signal_still_counts_as_alive( monkeypatch )
     assert persona_host.is_process_alive( 1 )
     monkeypatch.setattr( persona_host.os, "kill", lack )
     assert not persona_host.is_process_alive( 1 )
+
+
+def test_kernel_5_an_urgent_message_in_a_turn_of_text_interrupts_and_moves_no_crash_count( tmp_path ):
+    """
+    Interrupt a turn of text on an engine that exits with code 1, as AGY does.
+
+    Ensures:
+        - one `session.interrupt_exit` not forced, a relaunch on the same conversation, and the next envelope opened by the bare block
+        - no `session.crashed` is written and the row's crash count stays 0
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, engine_environment={ "SCRIPT_EXIT_CODE": "1" } )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            records = lambda kind: read_persona_records( kit, persona_id, kind )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "busy-text please", 1 ) )
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: any( "text_delta" in str( frame ) for frame in records( "engine.frame" ) ) )
+            conversation = session.conversation_id
+            urgent = InboundMessage( persona_id, "n-urgent", "voice", "web", "!what's 2+2", True, 1764608500.0 )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), urgent )
+            await wait_until( lambda: len( records( "engine.stdin" ) ) == 2 and session.state.value == "idle" )
+            assert [ data[ "cause" ] for data in records( "session.interrupt" ) ] == [ "urgent" ]
+            assert [ data[ "forced" ] for data in records( "session.interrupt_exit" ) ] == [ False ]
+            assert [ data[ "conversation_id" ] for data in records( "session.respawn" ) ] == [ conversation ]
+            assert "Your previous turn was interrupted by the urgent message below." in records( "engine.stdin" )[ 1 ][ "raw" ][ "message" ][ "content" ]
+            assert records( "session.crashed" ) == [] and kit.registry.get_row( persona_id ).crash_count == 0
+            await kit.stop_all()
+    run( go() )
