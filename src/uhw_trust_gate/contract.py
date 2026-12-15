@@ -83,13 +83,13 @@ FIELD_TYPES = {
 }
 
 
-def build_opaque_act( line, reason, folder ):
+def build_opaque_act( line, reason, folder=None ):
     """
     Return the one act that stands for a whole line the reader could not read.
 
     Requires:
         - line is the whole command line; reason is a reason in words, or empty
-        - folder is the folder the reader was given
+        - folder is the folder the reader was given; it defaults to None so that two-argument calls still build (the stage-1 plan, the row that brings the contract to revision 2)
 
     Ensures:
         - the act's text is the line; it has no words, programs, targets or redirects

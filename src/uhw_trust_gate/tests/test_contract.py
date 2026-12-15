@@ -71,7 +71,8 @@ class ContractFileTest( unittest.TestCase ):
 class OpaqueActTest( unittest.TestCase ):
 
     def test_contract_7_an_opaque_act_always_says_why( self ):
-        self.assertTrue( build_opaque_act( "x", "", "/work/tree" ).opaque )
+        self.assertTrue( build_opaque_act( "x", "" ).opaque )
+        self.assertIsNone( build_opaque_act( "x", "" ).folder )
         self.assertEqual( build_opaque_act( "rm -rf ~; ls", "the reader raised RuntimeError", "/work/tree" ).programs, () )
 
     def test_contract_15_a_whole_line_opaque_act_carries_the_folder_it_was_given( self ):
