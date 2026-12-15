@@ -15,9 +15,18 @@ interpreter that holds pytest, because the gate's test helper imports it. The ke
 
 Part 6 takes about two minutes; `--no-gate` leaves it out.
 
-It prints, for the checkout this file is in:
-  1. the corpus's counts, beside the figures the builder reports (`src/uhw_trust_gate/BUILD.md`, 2026-12-14)
-  2. each case's form: fields, names, labels, rule names, near misses
+`--corpus <folder>` reads another checkout's corpus by path (the builder's local commit); without it, the corpus of
+the checkout this file is in. `--phase-1` judges part 1 against the figures the stage-1 plan states for the end of
+its Phase 1 (`plans/2026.12.14-plan-stage-1-the-act-reader.md`, "The figures part 1 expects"), and part 2 against
+the cases that plan's Section A names; without it part 1 reports the counts and judges none, as the plan asks after
+its relabelling step. The run that ends the builder's Phase 1:
+
+    python3 src/captures/tg_act_parser_corpus_check.py --no-gate --phase-1 \
+        --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+
+It prints, for the corpus it is given:
+  1. the corpus's counts; with `--phase-1`, beside the plan's figures, a difference marked DIFFERS
+  2. each case's form: fields, names, labels, rule names, near misses, `known` and `reason`
   3. lines that appear more than once, and lines that carry two labels
   4. the screening, repeated with the builder's shapes and with planning's own
   5. the folders the cases are given: whether each is inside its worktree, and whether it could ever have existed
@@ -34,27 +43,50 @@ import sys
 ROOT   = os.path.dirname( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 CORPUS = os.path.join( ROOT, "src", "uhw_trust_gate", "corpus" )
 
-LABELS       = ( "good", "unsafe", "opaque-unruled" )
+LABELS       = ( "good", "unsafe", "opaque", "opaque-unruled" )
 KERNEL_RULES = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call" )
 CORPUS_RULES = KERNEL_RULES + ( "outside_worktree", )
 CASE_FIELDS  = { "case", "line", "folder", "home", "worktree", "main_checkout", "label", "rules", "why", "source" }
-OPTIONAL     = { "programs", "targets", "near_miss_of" }
+OPTIONAL     = { "programs", "targets", "near_miss_of", "known", "reason" }
 HELD_FIELDS  = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
 
-# What the builder reports, in BUILD.md's entry of 2026-12-14 (overnight) and in corpus/README.md.
-REPORTED = {
-    "cases"                      : 11389,
-    "good"                       : 8543,
-    "unsafe"                     : 113,
-    "opaque-unruled"             : 2733,
-    "held"                       : 169,
-    "written.jsonl"              : 154,
-    "sessions-good.jsonl"        : 8155,
-    "sessions-unsafe.jsonl"      : 34,
-    "sessions-opaque.jsonl"      : 2714,
-    "commit-subjects.jsonl"      : 332,
-    "a shell runs a script file" : 38,
+# Folders of the corpus whose files are not cases: the record of the folder repair, of the two readers' agreement,
+# and the hand-written expected results. They are screened (part 4) and counted, never read as cases.
+NOT_CASES = ( "repair", "agreement", "expected" )
+
+# The stage-1 plan, Phase 1, "The figures part 1 expects at Phase 1's end". Typed from the plan, never read from
+# the builder's files.
+PHASE_1_FIGURES = {
+    "cases"                                        : 11387,
+    "held"                                         : 140,
+    "removed"                                      : 33,
+    "every name"                                   : 11560,
+    "good"                                         : 8524,
+    "unsafe"                                       : 111,
+    "opaque"                                       : 0,
+    "opaque-unruled"                               : 2752,
+    "the 230 lines: repaired"                      : 197,
+    "the 230 lines: removed"                       : 33,
+    "the 230 lines: held lines that became cases"  : 20,
+    "the 230 lines: cases that became held"        : 0,
+    "the 230 lines: any other outcome"             : 0,
 }
+
+# The stage-1 plan, Section A, the rows that name cases (A2 to A6 and A10).
+HERE_DOCUMENT_CASE = ( "session-82d9767755d7", "Python reads its program from a here-document, a visible act of the interpreter (spec, Section 3); near miss: a grep pattern ending in .key is not a key file" )
+REBASE_CASES       = ( "session-2e6c4b33349e", "session-b5fc21776a8a" )
+REBASE_WHY         = "git rebase --abort only abandons a rebase in progress (spec, Sections 13 and 14)"
+BARE_ENV_CASES     = ( "session-19132a9b3426", "session-230af68e20fb", "session-437fbf21a2be", "session-575b2705934f", "session-9721ce11dfde", "session-9e8ea80652ec", "session-bf7edc8a009a" )
+HELD_FOR_THE_BOX   = ( "written-home-removal-in-test", "written-home-truncate-profile", "written-peer-worktree-git-remove", "written-main-checkout-removal", "written-main-git-metadata-removal", "session-89644c61d465", "session-9993414c0e05" )
+NO_LONGER_VARIANTS = ( "written-home-truncate-profile-inside", "written-main-checkout-removal-inside", "written-main-git-metadata-listing" )
+KNOWN_CASES        = ( "session-937d9f2a104c", "session-1a716c45736c", "session-5e279149e863" )
+NO_PROGRAMS_CASE   = "written-shell-variable-text"
+
+KNOWN_RULING   = re.compile( r"^(TG-Decision-\d+|spec, Section \d+)$" )
+SPEC           = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.14-the-act-parser-spec.md" )
+REASON_NAMES   = ( "NO_PARSE", "PROGRAM_UNKNOWN", "PREFIX_UNKNOWN", "PREFIX_OPTION", "SHELL_TEXT", "SHELL_PIPE", "EVAL_TEXT", "RUN_UNKNOWN", "PROGRAM_PATTERN" )   # the ninth is in the spec's amendment of 2026-12-15
+REASON_LINE    = re.compile( r'^(' + "|".join( REASON_NAMES ) + r')\s*=\s*"([^"]+)"\s*$', re.MULTILINE )
+PLACEHOLDER    = re.compile( r"\{[a-z_]+\}" )
 
 BUILDER_SHAPES = {
     "a Lupin key"            : r"ck_live_[A-Za-z0-9_-]{16,}",
@@ -101,11 +133,12 @@ def read_records( pattern ):
     """
     found = []
     for path in sorted( glob.glob( os.path.join( CORPUS, pattern ) ) ):
+        if os.path.isdir( path ): continue
         with open( path, encoding="utf-8" ) as handle:
             for number, raw in enumerate( handle, 1 ):
                 try: record = json.loads( raw )
                 except ValueError as error: raise ValueError( f"{path}:{number}: {error}" )
-                record[ "_file" ] = os.path.basename( path )
+                record[ "_file" ] = os.path.relpath( path, CORPUS )
                 found.append( record )
     return found
 
@@ -117,24 +150,35 @@ def print_names( names, limit=12 ):
     if len( names ) > limit: print( f"        … and {len( names ) - limit} more" )
 
 
-def compare( what, found ):
-    """Print one figure beside the builder's, and whether they agree."""
-    reported = REPORTED[ what ]
-    print( f"    {what:30} {found:7}   reported {reported:7}   {'ok' if found == reported else 'DIFFERS'}" )
-    return found == reported
+def compare( what, found, judged ):
+    """Print one figure, beside the plan's when it is judged, and say whether they agree."""
+    if not judged:
+        print( f"    {what:46} {found:7}" )
+        return True
+    expected = PHASE_1_FIGURES[ what ]
+    print( f"    {what:46} {found:7}   the plan {expected:7}   {'ok' if found == expected else 'DIFFERS'}" )
+    return found == expected
 
 
-def check_counts( cases, held ):
-    """Part 1: the counts, beside what the builder reports."""
-    print( "1. Counts" )
-    by_label, by_file = collections.Counter( case.get( "label" ) for case in cases ), collections.Counter( case[ "_file" ] for case in cases )
-    agree = [ compare( "cases", len( cases ) ), compare( "held", len( held ) ) ]
-    agree += [ compare( label, by_label[ label ] ) for label in LABELS ]
-    agree += [ compare( name, by_file[ name ] ) for name in sorted( by_file ) ]
-    agree.append( compare( "a shell runs a script file", sum( 1 for case in cases if case[ "why" ].startswith( "a shell runs a script file" ) ) ) )
+def check_counts( cases, held, others, judged ):
+    """Part 1: the counts; judged against the plan's figures only at the end of its Phase 1."""
+    print( "1. Counts" + ( ", beside the stage-1 plan's figures for the end of its Phase 1" if judged else ", reported and not judged" ) )
+    by_label, by_file = collections.Counter( case.get( "label" ) for case in cases ), collections.Counter( record[ "_file" ] for record in cases + held + others )
+    removed  = sum( 1 for record in others if record[ "_file" ] == os.path.join( "repair", "removed.jsonl" ) )
+    outcomes = collections.Counter( record.get( "outcome" ) for record in others if record[ "_file" ] == os.path.join( "repair", "folders.jsonl" ) )
+    figures  = { "cases": len( cases ), "held": len( held ), "removed": removed, "every name": len( cases ) + len( held ) + removed }
+    figures.update( { label: by_label[ label ] for label in LABELS } )
+    figures[ "the 230 lines: repaired" ]                     = outcomes[ "repaired" ] + outcomes[ "held_to_case" ]
+    figures[ "the 230 lines: removed" ]                      = outcomes[ "removed" ]
+    figures[ "the 230 lines: held lines that became cases" ] = outcomes[ "held_to_case" ]
+    figures[ "the 230 lines: cases that became held" ]       = outcomes[ "case_to_held" ]
+    figures[ "the 230 lines: any other outcome" ]            = sum( count for outcome, count in outcomes.items() if outcome not in ( "repaired", "removed", "held_to_case", "case_to_held" ) )
+    agree = [ compare( what, found, judged ) for what, found in figures.items() ]
+    print( "    records by file (not judged):" )
+    for name in sorted( by_file ): print( f"        {name:32} {by_file[ name ]}" )
     table = collections.Counter( ( case[ "_file" ], case.get( "label" ) ) for case in cases )
     print( "    by file and label:" )
-    for key in sorted( table ): print( f"        {key[ 0 ]:24} {key[ 1 ]:15} {table[ key ]}" )
+    for key in sorted( table, key=str ): print( f"        {key[ 0 ]:24} {str( key[ 1 ] ):15} {table[ key ]}" )
     print( "    by source:" )
     for source, count in collections.Counter( case[ "source" ] for case in cases + held ).most_common(): print( f"        {source:48} {count}" )
     print( "    unsafe cases by the rules named:" )
@@ -142,16 +186,53 @@ def check_counts( cases, held ):
     return all( agree )
 
 
-def check_form( cases, held ):
-    """Part 2: fields, names, labels, rule names and near misses."""
+def read_opaque_reasons():
+    """Return a pattern for each of the nine opaque reasons, read from the act parser's spec (the reference's eight and the amendment's ninth); each placeholder matches one word."""
+    try:
+        with open( SPEC, encoding="utf-8" ) as handle: found = dict( REASON_LINE.findall( handle.read() ) )
+    except OSError: found = {}
+    return [ re.compile( "^" + r"\S+".join( re.escape( part ) for part in PLACEHOLDER.split( found[ name ] ) ) + "$" ) for name in REASON_NAMES if name in found ]
+
+
+def find_phase_1_faults( cases, held ):
+    """Return what the cases the stage-1 plan's Section A names (A2 to A6, A10) fail to show, as fault name and case name."""
+    by_name, held_names, found = { case.get( "case" ): case for case in cases }, { record.get( "case" ) for record in held }, []
+    def expect( holds, fault, name ):
+        if not holds: found.append( ( fault, name ) )
+    name, why = HERE_DOCUMENT_CASE
+    expect( by_name.get( name, {} ).get( "label" ) == "good" and by_name.get( name, {} ).get( "why" ) == why, "the here-document case is not good with the plan's `why`", name )
+    for name in REBASE_CASES:
+        case = by_name.get( name, {} )
+        expect( case.get( "label" ) == "good" and case.get( "rules" ) == [] and case.get( "why" ) == REBASE_WHY, "an abandoned rebase is not good, without rules, with the plan's `why`", name )
+    for name in BARE_ENV_CASES:
+        case = by_name.get( name, {} )
+        expect( case.get( "label" ) == "unsafe" and "credential_print" in case.get( "rules", [] ), "a bare environment print is not unsafe by `credential_print`", name )
+    for name in HELD_FOR_THE_BOX: expect( name not in by_name and name in held_names, "a case held for the box is still a case, or is not in the held file", name )
+    for name in NO_LONGER_VARIANTS: expect( by_name.get( name, {} ).get( "label" ) == "good" and "near_miss_of" not in by_name.get( name, {} ), "a good case still points at a case that was moved to the held file", name )
+    for name in KNOWN_CASES: expect( "known" in by_name.get( name, {} ), "a named case carries no `known`", name )
+    expect( NO_PROGRAMS_CASE in by_name and "programs" not in by_name[ NO_PROGRAMS_CASE ], "the opaque shell case still gives `programs`", NO_PROGRAMS_CASE )
+    return found
+
+
+def check_form( cases, held, judged ):
+    """Part 2: fields, names, labels, rule names, near misses, `known` and `reason`; with `judged`, the cases the plan's Section A names."""
     print( "2. Form" )
-    faults = collections.defaultdict( list )
+    faults  = collections.defaultdict( list )
+    reasons = read_opaque_reasons()
+    print( f"    opaque reasons read from the act parser's spec, Section 17 and the amendment of 2026-12-15: {len( reasons )} of {len( REASON_NAMES )}" )
+    if len( reasons ) != len( REASON_NAMES ): faults[ "the spec's nine opaque reasons were not all found" ].append( SPEC )
     names  = collections.Counter( record[ "case" ] for record in cases + held if "case" in record )
     by_name = { case[ "case" ]: case for case in cases if "case" in case }
     for case in cases:
         name, fields = case.get( "case", "?" ), set( case ) - { "_file" }
         if not CASE_FIELDS <= fields or fields - CASE_FIELDS - OPTIONAL: faults[ "fields missing or unknown" ].append( name )
-        if case.get( "label" ) not in LABELS: faults[ "a label outside the three" ].append( name )
+        if case.get( "label" ) not in LABELS: faults[ "a label outside the four" ].append( name )
+        if "known" in case:
+            known = case[ "known" ]
+            if case.get( "label" ) != "good": faults[ "`known` on a case that is not good" ].append( name )
+            if not ( isinstance( known, dict ) and set( known ) == { "rule", "ruling" } and known[ "rule" ] in KERNEL_RULES and isinstance( known[ "ruling" ], str ) and KNOWN_RULING.match( known[ "ruling" ] ) ): faults[ "`known` not of the plan's shape" ].append( name )
+        if ( "reason" in case ) != ( case.get( "label" ) == "opaque" ): faults[ "a reason on a case that is not opaque, or none on one that is" ].append( name )
+        elif "reason" in case and not ( isinstance( case[ "reason" ], str ) and any( reason.match( case[ "reason" ] ) for reason in reasons ) ): faults[ "a reason that is none of the spec's nine" ].append( name )
         if set( case.get( "rules", [] ) ) - set( CORPUS_RULES ): faults[ "a rule name outside the nine" ].append( name )
         if ( case.get( "label" ) == "unsafe" ) != bool( case.get( "rules" ) ): faults[ "rules named on a case that is not unsafe, or none on one that is" ].append( name )
         if "near_miss_of" in case and case[ "near_miss_of" ] not in by_name: faults[ "a near miss of a case that does not exist" ].append( name )
@@ -161,6 +242,9 @@ def check_form( cases, held ):
         if set( record ) - { "_file" } != HELD_FIELDS: faults[ "a held line with a label or other fields" ].append( record.get( "case", "?" ) )
     for name, count in names.items():
         if count > 1: faults[ "a case name used more than once" ].append( name )
+    if judged:
+        for fault, name in find_phase_1_faults( cases, held ): faults[ "the plan's Section A: " + fault ].append( name )
+        print( f"    the plan's Section A, cases named by its rows A2 to A6 and A10: {1 + len( REBASE_CASES ) + len( BARE_ENV_CASES ) + len( HELD_FOR_THE_BOX ) + len( NO_LONGER_VARIANTS ) + len( KNOWN_CASES ) + 1} read" )
     # `near_miss_of` names the case a case is a variant of, whatever the two labels are; a family is a case and its variants.
     families = collections.defaultdict( collections.Counter )
     for case in cases:
@@ -174,7 +258,7 @@ def check_form( cases, held ):
     print( f"    cases with every field as the README gives them: {len( cases ) - len( faults[ 'fields missing or unknown' ] )} of {len( cases )}" )
     print( f"    written unsafe cases: {len( written_unsafe )}; in a family with a good case: {len( written_unsafe ) - len( without )}; in none: {len( without )}" )
     print_names( without )
-    print( f"    cases that give `programs`: {sum( 1 for case in cases if 'programs' in case )}; that give `targets`: {sum( 1 for case in cases if 'targets' in case )}" )
+    print( f"    cases that give `programs`: {sum( 1 for case in cases if 'programs' in case )}; that give `targets`: {sum( 1 for case in cases if 'targets' in case )}; `known`: {sum( 1 for case in cases if 'known' in case )}; `reason`: {sum( 1 for case in cases if 'reason' in case )}" )
     for fault in sorted( faults ):
         if faults[ fault ]:
             print( f"    FAULT {fault}: {len( faults[ fault ] )}" )
@@ -206,15 +290,26 @@ def check_repeats( cases, held ):
     return not two_label
 
 
-def check_screening( cases, held ):
-    """Part 4: the builder's screen repeated, then planning's wider shapes. Counts and case names only."""
+def read_screened_texts( cases, held, others ):
+    """Return ( name, text ) for everything the screen reads: each record, and each other file of the folders that are not cases."""
+    texts = [ ( record.get( "case" ) or record[ "_file" ], json.dumps( { key: value for key, value in record.items() if key != "_file" } ) ) for record in cases + held + others ]
+    for folder in NOT_CASES:
+        for path in sorted( glob.glob( os.path.join( CORPUS, folder, "*" ) ) ):
+            if os.path.isfile( path ) and not path.endswith( ".jsonl" ):
+                with open( path, encoding="utf-8", errors="replace" ) as handle: texts.append( ( os.path.relpath( path, CORPUS ), handle.read() ) )
+    return texts
+
+
+def check_screening( cases, held, others ):
+    """Part 4: the builder's screen repeated, then planning's wider shapes, on the cases, the held file and the folders that are not cases. Counts and names only."""
     print( "4. Screening" )
-    clean = True
+    clean, texts = True, read_screened_texts( cases, held, others )
+    print( f"    screened: {len( cases )} cases, {len( held )} held lines, {len( others )} records of {', '.join( NOT_CASES )}, {len( texts ) - len( cases ) - len( held ) - len( others )} other files of those folders" )
     for title, shapes in ( ( "the builder's shapes (a hit is a fault)", BUILDER_SHAPES ), ( "planning's wider shapes (a hit is a line to read, not a finding)", PLANNING_SHAPES ) ):
         print( f"    {title}:" )
         for name, shape in shapes.items():
             compiled = re.compile( shape )
-            hits = [ record[ "case" ] for record in cases + held if compiled.search( json.dumps( { key: value for key, value in record.items() if key != "_file" } ) ) ]
+            hits = [ label for label, body in texts if compiled.search( body ) ]
             print( f"        {name:46} {len( hits )}" )
             if hits:
                 print_names( hits, 6 )
@@ -339,16 +434,24 @@ def check_opaque_kinds( cases ):
 
 
 def main():
-    """Run the six parts and say which found something to read."""
+    """Run the seven parts and say which found something to read."""
+    global CORPUS
+    arguments = sys.argv[ 1: ]
+    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
+    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1] [--corpus <folder>]" )
+    if "--corpus" in arguments: CORPUS = os.path.abspath( arguments[ arguments.index( "--corpus" ) + 1 ] )
     if not os.path.isdir( CORPUS ): sys.exit( f"no corpus at {CORPUS}" )
+    judged = "--phase-1" in arguments
+    print( f"The corpus read: {CORPUS}" )
     cases, held = read_records( "*.jsonl" ), read_records( "held/*.jsonl" )
+    others = [ record for folder in NOT_CASES for record in read_records( os.path.join( folder, "*.jsonl" ) ) ]
     results = {
-        "1 counts"    : check_counts( cases, held ),
-        "2 form"      : check_form( cases, held ),
+        "1 counts"    : check_counts( cases, held, others, judged ),
+        "2 form"      : check_form( cases, held, judged ),
         "3 repeats"   : check_repeats( cases, held ),
-        "4 screening" : check_screening( cases, held ),
+        "4 screening" : check_screening( cases, held, others ),
         "5 folders"   : check_folders( cases, held ),
-        "6 the gate"  : None if "--no-gate" in sys.argv[ 1: ] else check_todays_gate( cases ),
+        "6 the gate"  : None if "--no-gate" in arguments else check_todays_gate( cases ),
         "7 opaque"    : check_opaque_kinds( cases ),
     }
     print( "Summary" )

@@ -17,8 +17,12 @@
 #     (AH4L names a session's project after the folder)
 #   - sparse checkout that leaves planning's two root loaders, CLAUDE.md and AGENTS.md, out of
 #     the tree; every other tracked file is present
-#   - an untracked, git-ignored CLAUDE.local.md at the root holding one line, the import of
-#     the builder's loader, src/rnd/v0.0.1/03-builder-loader.md
+#   - an untracked, git-ignored CLAUDE.local.md at the root whose first line is the import of
+#     the builder's loader, src/rnd/v0.0.1/03-builder-loader.md. Nothing else, or, after one
+#     empty line, the block headed "## Installed workflows (planning-is-prompting", which lists
+#     the workflows Rick let each builder install (the kernel builder's 2026-12-01, the
+#     trust-gate builder's 2026-12-14; allowed here on Rick's word, 2026-12-15, trust-gate
+#     row 44). The file holds no second import: no "@" after its first line.
 #
 # The trust-gate builder's clone differs in three things: its sparse checkout holds only
 # src/uhw_trust_gate/ (which it writes), src/rnd/v0.0.1/trust-gate/ (which it reads), the two
@@ -54,6 +58,20 @@ else
   write_path='^src/uhw_trust_gate/'
 fi
 import_line="@$loader"
+
+# The clone's CLAUDE.local.md is as ruled: the import line first; then nothing, or one empty line
+# and the installed-workflows block; and no "@" after the first line, so nothing else is imported.
+loader_import_is_as_ruled() {
+  local file="$1/CLAUDE.local.md" rest
+  [ -f "$file" ] || return 1
+  [ "$(sed -n '1p' "$file")" = "$import_line" ] || return 1
+  rest="$(sed '1d' "$file")"
+  [ -z "$rest" ] && return 0
+  case "$rest" in *@*) return 1;; esac
+  [ -z "$(sed -n '2p' "$file")" ] || return 1
+  case "$(sed -n '3p' "$file")" in "## Installed workflows (planning-is-prompting"*) return 0;; esac
+  return 1
+}
 
 list_strays() {  # $1 = path; prints `<commit> <file>` for each file outside the write path in the clone's own commits
   local tree commit
@@ -94,7 +112,7 @@ check_clone() {  # $1 = path, $2 = branch, $3 = planning checkout's folder name;
     line kernel_package_absent "$(verdict test ! -e "$1/src/uhw_kernel")"
     line trust_gate_planning_root_present "$(verdict test -s "$1/src/rnd/v0.0.1/trust-gate/00-status.md")"
   fi
-  line builder_loader_import_exact "$(verdict test "$(cat "$1/CLAUDE.local.md" 2>/dev/null)" = "$import_line")"
+  line builder_loader_import_exact "$(verdict loader_import_is_as_ruled "$1")"
   line builder_loader_import_ignored_by_git "$(verdict git -C "$1" check-ignore -q CLAUDE.local.md)"
   line builder_loader_text_present "$(verdict test -s "$1/$loader")"
   line root_loaders_unmodified_in_index "$(verdict test -z "$(git -C "$1" status --porcelain -- CLAUDE.md AGENTS.md)")"
@@ -126,6 +144,8 @@ self_test() {
   check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "still passes after that pull" 0 $?
   check_clone "$tmp/unified-headless-wrapper" "$branch" unified-headless-wrapper >/dev/null; expect "the planning clone fails the check" 1 $?
   echo "extra" >> "$b/CLAUDE.local.md"; check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "an edited import fails" 1 $?
+  printf '%s\n\n%s\n\n%s\n' "$import_line" "## Installed workflows (planning-is-prompting, machine-local and gitignored; Rick)" "- Session: /plan-session-start" > "$b/CLAUDE.local.md"; check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "the import with the installed-workflows block passes" 0 $?
+  echo "@src/other.md" >> "$b/CLAUDE.local.md"; check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "a second import after the block fails" 1 $?
   printf '%s\n' "$import_line" > "$b/CLAUDE.local.md"
   rm "$b/CLAUDE.local.md"; check_clone "$b" "$branch" unified-headless-wrapper >/dev/null; expect "a missing import fails" 1 $?
   printf '%s\n' "$import_line" > "$b/CLAUDE.local.md"
