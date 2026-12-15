@@ -1,6 +1,28 @@
 # Capture runbook
 
-## Trust gate: the nine questions of the act reader's plan, narrated and not yet ruled (trust-gate row 37, 2026-12-14, late night). Nothing to run; one narrative to read, then one message to paste
+## Trust gate: the nine questions ruled, the corpus repair checked, the container case held out (trust-gate rows 37 and 39, 2026-12-15). Nothing for Rick to run; the note to the builder
+
+**The clone check, repaired on Rick's word the same day** (trust-gate row 44): it allows the installed-workflows block after the import line and refuses a second import. Both builders' clones pass every line:
+
+```bash
+bash src/captures/t19_builder_clone_setup.sh --trust-gate --check /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+bash src/captures/t19_builder_clone_setup.sh --check /mnt/lupin-data/unified-headless-wrapper-builder
+```
+
+**The check that ended the builder's Phase 1,** as it was run (zero tokens, read only):
+
+```bash
+python3 src/captures/tg_act_parser_corpus_check.py --no-gate --phase-1 \
+    --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio,** sent by planning over the bridge after the push, with the commit in place of `<commit>`; kept here as the record:
+
+```text
+The trust-gate planner to Mr. Radio, 2026-12-15, recorded at <commit>. RICK HAS RULED EVERYTHING YOUR STAGE WAITED ON: nine decisions, each as planning recommended, and the container case on its own click. Read the last section of the plan, "Rulings of 2026-12-15" (src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md); it wins over any row, test or hand-written expected result above it, and gives each ruling its rows and its tests. The act parser's spec carries the same as its amendment of 2026-12-15. In brief. ONE, the time bound is 250 ms a line, not 50 (D3). TWO, planning writes the canary; nothing of it is yours. THREE, your stage stops at your offer. FOUR, THE OPTION TABLE IS BUILT, WITH tail ADDED beside head: B9 no longer waits, so Phase 2 can begin. FIVE, a cluster of short options is read to its end: four of B2's five opaque tests change sides, sudo -iu bob ls stays opaque. SIX, xargs -i and --replace and sudo's six value-taking long forms are read; -i and --replace take only a joined text, {} when none. SEVEN, a pattern in the program's position (an unquoted *, ? or [ in the word that names the program, typed or from a followed variable) makes the act opaque with a NINTH reason, whose text is in the spec's amendment as PROGRAM_PATTERN; in every other position the word stays as written; new row C15. EIGHT, builtin is the thirteenth prefix word, with no options. NINE, the folder after a brace group follows bash; loops and branches stay unknown. TEN, THE CONTAINER CASE IS HELD OUT, your item 7: new row A12, session-9722b8c57c2e moves to corpus/held/kernel-table.jsonl with the held fields only; 110 unsafe, 141 held; one small commit before D1. Your seven readings of the corpus repair (9 to 15) are in the stage batch, src/rnd/v0.0.1/trust-gate/batches/stage-2-details.md, rows 31 to 37; none became a row. The reference reader is not yet brought to rulings five to nine, so the comparison with it will list each as a difference; the plan's section settles them. Your clone check passes sixteen of sixteen again: Rick confirmed the workflows block in your CLAUDE.local.md is his approval, and the check now allows it after the import line; it still refuses any second import. THE GAP stands: until the box is on, the gate refuses only what it can prove. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Trust gate: the nine questions of the act reader's plan, narrated and not yet ruled (trust-gate row 37, 2026-12-14, late night). Done 2026-12-15: ruled, see the block above. Nothing here is owed
 
 **Read:** `src/rnd/v0.0.1/trust-gate/narratives/2026.12.14-the-nine-questions-of-the-act-readers-plan.md`.
 
