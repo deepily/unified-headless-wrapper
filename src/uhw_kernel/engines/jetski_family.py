@@ -3,16 +3,20 @@ Adapter for the Jetski engine family, covering AGY and Jetski under one schema.
 
 Provides launch line building, user frames, interrupt handling, frame parsing, and tool tables. Uses only the standard library and `uhw_kernel`, with no imports from `lupin`. Mode arguments come from `launch_mode.build_mode_arguments`. Model names are reported only when `reported_model.is_report` returns true, never from the opening frame.
 """
+import os
 import shutil
 import signal
 
 from uhw_kernel import builtin_tools, launch_mode
+from uhw_kernel.engine_account_host import TOKEN_FOLDER
 from uhw_kernel.events import EngineEvent
 
 BINARIES               = ( "agy", "jetski" )
 INTERRUPT_SIGNAL       = signal.SIGINT        # sent to the process group; the process exits after its result frame
 SUPPORTS_CONTROL_FRAME = False                # control_request: "not supported yet" (AGY, 2026-10-12)
 ACCEPTS_INPUT_MID_TURN = False                # inbox envelope spec, Section 7: the Jetski family queues, Claude writes at once
+
+TRANSCRIPT_PARTS       = ( "brain", "{conversation_id}", ".system_generated", "logs", "transcript.jsonl" )   # under the engine's folder
 
 # Where the display text sits in the frame (log spec, Section 4.3 `text_at`), by the kind of event the frame carried.
 TEXT_PATHS = {
@@ -67,6 +71,22 @@ def build_interrupt_frame( request_number ):
         - nothing
     """
     return None
+
+
+def build_transcript_path( home, conversation_id ):
+    """
+    Build the path of the engine's stored transcript of a conversation.
+
+    Requires:
+        - `home` is the engine account's home folder.
+
+    Ensures:
+        - returns the path, which may not exist
+
+    Raises:
+        - nothing
+    """
+    return os.path.join( home, TOKEN_FOLDER, *( part.format( conversation_id=conversation_id ) for part in TRANSCRIPT_PARTS ) )
 
 
 def is_snap_binary( binary ):
