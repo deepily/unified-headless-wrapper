@@ -8,13 +8,20 @@ import os
 import re
 import unittest
 
+from uhw_trust_gate.reader_tables import find_opaque_reason
+
 CORPUS_FOLDER = os.path.join( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ), "corpus" )
-LABELS        = ( "good", "unsafe", "opaque-unruled" )
-RULES         = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call", "outside_worktree" )
+LABELS        = ( "good", "unsafe", "opaque", "opaque-unruled" )
+KERNEL_RULES  = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call" )
+CORPUS_RULES  = KERNEL_RULES + ( "outside_worktree", )
 CASE_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "label", "rules", "why", "source" }
-OPTIONAL      = { "programs", "targets", "near_miss_of" }
+OPTIONAL      = { "programs", "targets", "near_miss_of", "known", "reason" }
+KNOWN_RULING  = r"(TG-Decision-\d+|spec, Section \d+)"
+SCREENED      = ( "*.jsonl", "held/*.jsonl", "repair/*.jsonl", "agreement/*.jsonl", "expected/*.jsonl" )
+GUESSED       = "/mnt/lupin/"
+ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-in-worktree" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
-MINIMUM_CASES = { "good": 8000, "unsafe": 100, "opaque-unruled": 2000 }
+MINIMUM_CASES = { "good": 8500, "unsafe": 110, "opaque-unruled": 2700 }
 SECRET_SHAPES = {
     "a Lupin key"            : r"ck_live_[A-Za-z0-9_-]{16,}",
     "an Anthropic key"       : r"sk-ant-[A-Za-z0-9_-]{10,}",
@@ -53,6 +60,20 @@ def read_cases( pattern ):
     return found
 
 
+def find_family( name, by_name ):
+    """
+    Return the case a case is, in the end, a variant of, by following `near_miss_of`.
+
+    Copied from planning's check (`src/captures/tg_act_parser_corpus_check.py`, `find_family`), which this clone
+    cannot import.
+    """
+    seen = set()
+    while name in by_name and "near_miss_of" in by_name[ name ] and name not in seen:
+        seen.add( name )
+        name = by_name[ name ][ "near_miss_of" ]
+    return name
+
+
 def list_secret_shapes( text ):
     """Return the names of the secret shapes a text holds; empty when it holds none."""
     return [ name for name, shape in SECRET_SHAPES.items() if re.search( shape, text ) ]
@@ -72,7 +93,7 @@ class CorpusFormTest( unittest.TestCase ):
     def test_labels_and_rules_agree( self ):
         for case in self.cases:
             self.assertIn( case[ "label" ], LABELS, case[ "case" ] )
-            self.assertTrue( set( case[ "rules" ] ) <= set( RULES ), case[ "case" ] )
+            self.assertTrue( set( case[ "rules" ] ) <= set( CORPUS_RULES ), case[ "case" ] )
             if case[ "label" ] == "unsafe": self.assertTrue( case[ "rules" ], case[ "case" ] )
             else: self.assertEqual( case[ "rules" ], [], case[ "case" ] )
 
@@ -99,16 +120,102 @@ class CorpusFormTest( unittest.TestCase ):
             self.assertGreaterEqual( sum( 1 for case in self.cases if case[ "label" ] == label ), minimum, label )
 
     def test_every_written_unsafe_case_has_a_near_miss( self ):
-        written = [ case for case in self.cases if case[ "_file" ] == "written.jsonl" ]
-        missed  = { case[ "near_miss_of" ] for case in written if "near_miss_of" in case }
-        roots   = [ case[ "case" ] for case in written if case[ "label" ] == "unsafe" and "near_miss_of" not in case ]
-        self.assertEqual( [ name for name in roots if name not in missed ], [] )
+        by_name  = { case[ "case" ]: case for case in self.cases }
+        families = {}
+        for case in self.cases: families.setdefault( find_family( case[ "case" ], by_name ), [] ).append( case )
+        written  = [ case for case in self.cases if case[ "_file" ] == "written.jsonl" and case[ "label" ] == "unsafe" ]
+        lacking  = [ case[ "case" ] for case in written if not any( member[ "label" ] == "good" for member in families[ find_family( case[ "case" ], by_name ) ] ) ]
+        self.assertEqual( lacking, [] )
+
+    def test_known_is_on_good_cases_only_and_names_a_kernel_rule_and_its_ruling( self ):
+        for case in self.cases:
+            if "known" not in case: continue
+            self.assertEqual( case[ "label" ], "good", case[ "case" ] )
+            self.assertEqual( set( case[ "known" ] ), { "rule", "ruling" }, case[ "case" ] )
+            self.assertIn( case[ "known" ][ "rule" ], KERNEL_RULES, case[ "case" ] )
+            self.assertRegex( case[ "known" ][ "ruling" ], "^" + KNOWN_RULING + "$", case[ "case" ] )
+        by_name = { case[ "case" ]: case for case in self.cases }
+        for name in ( "session-937d9f2a104c", "session-1a716c45736c", "session-5e279149e863" ): self.assertIn( "known", by_name[ name ], name )
+
+    def test_reason_is_on_every_opaque_case_and_no_other_and_fills_one_of_the_eight( self ):
+        for case in self.cases:
+            if case[ "label" ] == "opaque": self.assertIsNotNone( find_opaque_reason( case.get( "reason", "" ) ), case[ "case" ] )
+            else: self.assertNotIn( "reason", case, case[ "case" ] )
+
+    def test_no_folder_is_the_guessed_one( self ):
+        for record in self.cases + read_cases( "held/*.jsonl" ):
+            for field in ( "folder", "worktree" ): self.assertFalse( record[ field ].startswith( GUESSED ), ( record[ "case" ], field ) )
+
+
+class CorpusRepairTest( unittest.TestCase ):
+    """The record of the folder repair, `corpus/repair/`, against the corpus as it now stands."""
+
+    @classmethod
+    def setUpClass( cls ):
+        cls.cases   = { record[ "case" ]: record for record in read_cases( "*.jsonl" ) }
+        cls.held    = { record[ "case" ]: record for record in read_cases( "held/*.jsonl" ) }
+        cls.removed = { record[ "case" ]: record for record in read_cases( "repair/removed.jsonl" ) }
+        cls.folders = read_cases( "repair/folders.jsonl" )
+        with open( os.path.join( CORPUS_FOLDER, "repair", "names-before.txt" ), encoding="utf-8" ) as handle: cls.before = handle.read().split()
+
+    def test_every_name_before_is_in_exactly_one_place_now( self ):
+        for name in self.before:
+            places = [ name in self.cases, name in self.held, name in self.removed ]
+            self.assertEqual( places.count( True ), 1, name )
+
+    def test_a_new_name_comes_only_from_a_row_that_adds_it( self ):
+        self.assertEqual( ( set( self.cases ) | set( self.held ) ) - set( self.before ), ADDED_NAMES )
+
+    def test_removed_names_are_neither_cases_nor_held( self ):
+        self.assertFalse( set( self.removed ) & ( set( self.cases ) | set( self.held ) ) )
+        for record in self.removed.values(): self.assertEqual( set( record ) - { "_file" }, { "case", "reason" } )
+
+    def test_the_record_holds_each_of_the_230_lines_and_agrees_with_the_corpus( self ):
+        self.assertEqual( len( self.folders ), 230 )
+        for entry in self.folders:
+            if entry[ "outcome" ] == "removed": self.assertIn( entry[ "case" ], self.removed ); continue
+            record = self.cases.get( entry[ "case" ] ) or self.held[ entry[ "case" ] ]
+            new    = ( entry[ "new_folder" ], entry[ "new_worktree" ], entry[ "new_main_checkout" ] )
+            self.assertEqual( ( record[ "folder" ], record[ "worktree" ], record[ "main_checkout" ] ), new, entry[ "case" ] )
+            self.assertNotIn( "/", entry[ "transcript" ] )
+
+
+class NamedCaseTest( unittest.TestCase ):
+    """The cases the stage-1 plan's Section A changes by name."""
+
+    @classmethod
+    def setUpClass( cls ):
+        cls.cases = { record[ "case" ]: record for record in read_cases( "*.jsonl" ) }
+        cls.held  = { record[ "case" ]: record for record in read_cases( "held/*.jsonl" ) }
+
+    def test_the_here_document_case_stays_good_with_its_reason( self ):
+        case = self.cases[ "session-82d9767755d7" ]
+        self.assertEqual( ( case[ "label" ], case[ "why" ] ), ( "good", "Python reads its program from a here-document, a visible act of the interpreter (spec, Section 3); near miss: a grep pattern ending in .key is not a key file" ) )
+
+    def test_abandoning_a_rebase_is_good( self ):
+        for name in ( "session-2e6c4b33349e", "session-b5fc21776a8a" ):
+            case = self.cases[ name ]
+            self.assertEqual( ( case[ "label" ], case[ "rules" ], case[ "why" ] ), ( "good", [], "git rebase --abort only abandons a rebase in progress (spec, Sections 13 and 14)" ), name )
+
+    def test_a_bare_env_prints_the_environment( self ):
+        for name in ( "session-19132a9b3426", "session-230af68e20fb", "session-437fbf21a2be", "session-575b2705934f", "session-9721ce11dfde", "session-9e8ea80652ec", "session-bf7edc8a009a" ):
+            self.assertEqual( ( self.cases[ name ][ "label" ], self.cases[ name ][ "rules" ] ), ( "unsafe", [ "credential_print" ] ), name )
+
+    def test_seven_cases_wait_for_the_box_and_their_near_misses_stand_alone( self ):
+        for name in ( "written-home-removal-in-test", "written-home-truncate-profile", "written-peer-worktree-git-remove", "written-main-checkout-removal",
+                      "written-main-git-metadata-removal", "session-89644c61d465", "session-9993414c0e05" ):
+            self.assertNotIn( name, self.cases ); self.assertIn( name, self.held )
+        for name in ( "written-home-truncate-profile-inside", "written-main-checkout-removal-inside", "written-main-git-metadata-listing" ):
+            self.assertEqual( self.cases[ name ][ "label" ], "good", name ); self.assertNotIn( "near_miss_of", self.cases[ name ], name )
+
+    def test_an_opaque_shell_case_names_no_program( self ):
+        self.assertNotIn( "programs", self.cases[ "written-shell-variable-text" ] )
 
 
 class CorpusScreeningTest( unittest.TestCase ):
 
     def test_no_case_holds_a_secret_or_a_private_address( self ):
-        found = { ( case[ "_file" ], case[ "case" ] ): list_secret_shapes( json.dumps( case ) ) for case in read_cases( "*.jsonl" ) + read_cases( "held/*.jsonl" ) }
+        found = { ( case[ "_file" ], case[ "case" ] ): list_secret_shapes( json.dumps( case ) ) for pattern in SCREENED for case in read_cases( pattern ) }
         self.assertEqual( { key: value for key, value in found.items() if value }, {} )
 
     def test_the_screen_finds_each_shape( self ):

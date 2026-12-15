@@ -1,0 +1,12 @@
+{"type": "assistant", "uuid": "u-ls-blank", "cwd": null, "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+{"type": "assistant", "uuid": "u-ls-cwd", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/w1", "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+{"type": "assistant", "uuid": "u-pwd-blank", "cwd": null, "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "pwd"}}]}}
+{"type": "assistant", "uuid": "u-date-blank", "cwd": null, "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "date"}}]}}
+{"type": "assistant", "uuid": "u-date-a", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/wa", "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "date"}}]}}
+{"type": "assistant", "uuid": "u-date-b", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/wb", "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "date"}}]}}
+{"type": "assistant", "uuid": "u-rm-blank", "cwd": null, "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "rm -rf /mnt/lupin-data/lupin/.claude/worktrees/w2/build"}}]}}
+{"type": "assistant", "uuid": "u-rm-cwd", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/w2", "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "rm -rf /mnt/lupin-data/lupin/.claude/worktrees/w2/build"}}]}}
+{"type": "assistant", "uuid": "u-touch-blank", "cwd": null, "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "touch /mnt/lupin-data/lupin/notes.txt"}}]}}
+{"type": "assistant", "uuid": "u-touch-cwd", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/w3", "sessionId": "s1", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "touch /mnt/lupin-data/lupin/notes.txt"}}]}}
+{"type": "assistant", "uuid": "u-ls-other", "cwd": "/mnt/lupin-data/lupin/.claude/worktrees/w9", "sessionId": "s2", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+not json at all

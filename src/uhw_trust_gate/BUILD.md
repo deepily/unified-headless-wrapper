@@ -4,6 +4,29 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The first stage's corpus repair (the stage-1 plan, Section A)
+
+Built from the plan at `02c190f`, read whole after planning's message that the review's handoff was applied. The contract row was already done (`aa4c13d`); `e643fde` gives `build_opaque_act`'s folder its default of `None`, as that row asks.
+
+| Row | What was done | Where |
+|---|---|---|
+| the folder repair | The 230 lines whose folder began `/mnt/lupin/` repaired in place: 177 repaired, 20 held lines became `opaque-unruled` cases, 33 removed (16 good, 16 held, 1 unruled), none moved to held. Only `folder`, `worktree` and `main_checkout` changed; I checked every other field against the commit before | `corpus/tools/repair_folders.py`, run once on `~/.claude/projects`; `corpus/repair/`; `tests/test_repair_folders.py` |
+| the here-document case | It keeps `good`, with the plan's `why` | `sessions-good.jsonl` |
+| abandoning a rebase | The two `git rebase --abort` lines are `good` | moved to `sessions-good.jsonl` |
+| the bare environment prints | The seven bare `env` lines are `unsafe`, `credential_print` | moved to `sessions-unsafe.jsonl` |
+| the cases held for the box | Seven cases moved to the held file; three near misses lost `near_miss_of` | `held/outside-writes.jsonl`, `written.jsonl` |
+| the expected matches | `known` on the three named cases; `KERNEL_RULES` and `CORPUS_RULES` in the tests | `tests/test_corpus.py` |
+| the near misses of the key cases | Two good near misses written by hand; the family test follows `near_miss_of` with planning's `find_family`, copied | `written.jsonl`, `tests/test_corpus.py` |
+| the labels and fields | The labels add `opaque`; the fields add `known` and `reason`; the screen reads `repair/`, `agreement/` and `expected/` too; the README restated | `tests/test_corpus.py`, `corpus/README.md` |
+| the reasons table | `reader_tables.py` holds the eight reasons, copied with their sources, and `find_opaque_reason` | `reader_tables.py`, `tests/test_reader_tables.py` |
+| the opaque shell case | `written-shell-variable-text` has no `programs` | `written.jsonl` |
+
+**The figures, which equal the plan's:** 8,524 good, 111 unsafe, 2,752 `opaque-unruled`; 11,387 cases, 140 held, 33 removed, 11,560 names. `MINIMUM_CASES` is now 8,500 good, 110 unsafe and 2,700 `opaque-unruled`: this phase's counts, rounded down.
+
+**How the folder repair was checked before it ran.** A probe over the transcripts found 197 lines with one folder. It found 32 with none and 1 with several, as the review measured. Every folder found came from the session whose record lacked one.
+
+Tests: **59 passed** (`pytest src/uhw_trust_gate`). Planning's check is not run here: this clone has no `src/captures/`. This phase ends when planning reports that parts 1 to 5 each say `nothing found`.
+
 ## This side of the contract at revision 2 (trust-gate row 33)
 
 Rick gave his word by voice at about 20:00 Eastern time. He said: "Yes bring your contract code up to Revision 2 now". It is built against `trust-gate.contract-1.json` at revision 2, as completed in `17856bc`. The rulings are the rules' seam's spec, Section 11, and its amendment. The clone is at `cc0a957`.
@@ -116,6 +139,8 @@ What the table shows:
 5. **`git rebase --abort` matches the history rule.** It only abandons a rebase in progress. The corpus follows today's rule and labels the two real lines unsafe, with a note. Protected, as in 4.
 6. **A Lupin server missing from the kernel's container table.** A real line restarts `lupin-rest-cloud-gpu`, which `lupin_compat.CONTAINERS` does not name, so today's liveness rule would not stop it. It is labelled unsafe (liveness), with the gap in its note. The table is the kernel's.
 
+7. **The container case: held, or a case?** The plan says the case for `lupin-rest-cloud-gpu` (`session-9722b8c57c2e`) is held until the kernel's table is ruled. But the corpus repair's figures count it among the 111 unsafe cases, and 140 held lines leave no room for it. I followed the figures and left it an unsafe case. If it should be held, the figures become 110 unsafe and 141 held.
+
 ## Readings for the stage batch
 
 1. **The corpus's layout and fields**: `corpus/*.jsonl`, one case per line; the fields in `corpus/README.md`; held lines under `corpus/held/`, which the cases' tests do not read as cases.
@@ -126,3 +151,11 @@ What the table shows:
 6. **Killing one's own process is unsafe** (`kill`), because today's kill rule asks for every `kill`, `pkill` and `killall`.
 7. **117 real lines were left out** because the sorting script did not know their programs (mostly `tmux send-keys`, `backup.sh`, the engine's own binary). None is labelled.
 8. **The corpus is 13 MB.** Most of it is the long here-document bodies of real lines, kept whole because each line is a case.
+9. **A relabelled case moves to the file its label names,** so the README's file table stays true. The two rebase lines go to `sessions-good.jsonl`; the seven `env` lines go to `sessions-unsafe.jsonl`.
+10. **The texts the plan left open.** An `env` line's `why` is "runs a bare env, which prints the environment (spec, Section 14)". A line held for the box keeps its `why`, with a prefix. The prefix is "held for the box's writable list (spec, Section 11): ".
+11. **The rules `known` names.** The search for `/logout` names `engine_login`; the two searches the direct-call rule notes name `direct_call`. All three cite "spec, Section 14", which lists them.
+12. **The two new near misses** are `cat docs/ssh/id_ed25519.example` and `mv .ssh-fixtures /tmp/`, each in the worktree. Each is good and names its unsafe case.
+13. **The repair's test of being inside a root** is that the folder is the root or lies under it. The first build's `triage.py` read any path beginning with the root's text. So `/mnt/lupin-data/lupin-workbench` would have counted as lupin's.
+14. **The repair's "same session"** is the session of the records that carry no folder. Every one of the 197 folders came from that session. Pooling all sessions would have given the same result.
+15. **`corpus/` and `corpus/tools/` are packages,** each with an `__init__.py`, so the tests can import the repair script. The import census reads them too.
+
