@@ -208,14 +208,16 @@ def test_an_urgent_broadcast_with_a_bang_waits_for_the_turn_and_interrupts_nothi
 
 # ---------------------------------------------------------------- R2: the acknowledgement
 
-# The golden file: lupin's `commons_store.py` and `main_tree.py` at 4164f56c57, taken by `git show` into a scratch folder, then
-#     CommonsStore( <temp root> ).post( "broadcast-acks", "completed", <persona id>, persona_name="María",
-#         metadata={ "kind": "ack", "broadcast_id": <broadcast id>, "status": "completed", "body_summary": <cut body> } )
 def test_the_writer_reproduces_the_entry_lupins_store_writes( tmp_path ):
     """
     The kernel's file equals the golden one byte for byte, the two times apart.
 
-    The golden file was made once, outside both trees; the comment above this test gives the command.
+    Requires:
+        - the golden file was made once, outside both trees, from lupin `4164f56c57` (taken by `git show`).
+        - the command was:
+
+              CommonsStore( <temp root> ).post( "broadcast-acks", "completed", <persona id>, persona_name="María",
+                  metadata={ "kind": "ack", "broadcast_id": <broadcast id>, "status": "completed", "body_summary": <cut body> } )
 
     Ensures:
         - the file written is the golden one with its creation time replaced.
@@ -475,7 +477,7 @@ def test_a_broadcast_written_under_the_interrupt_notice_is_not_posted_quietly( t
 
     async def go():
         """Ensures: one broadcast is written to a stand-in engine and its result is handled."""
-        harness = Harness( tmp_path )
+        harness                        = Harness( tmp_path )
         harness.session.launch_outcome = launch_outcome.STARTED
         harness.session.process        = types.SimpleNamespace( stdin=types.SimpleNamespace( write=lambda line: None, drain=drain ) )
         harness.inbox.receive( InboundMessage( PERSONA, "b-1", "broadcast", None, "t", False, NOW, broadcast_id="8b1e77c2",
