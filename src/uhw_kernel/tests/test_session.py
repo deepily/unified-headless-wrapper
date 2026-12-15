@@ -2602,3 +2602,92 @@ def test_contract_9_an_override_set_on_a_live_session_is_read_at_the_next_held_c
         await wait_until( lambda: harness.session.state == SessionState.idle )
         await finish( harness )
     run( go() )
+
+
+def test_w3_an_unknown_stored_conversation_under_close_is_reported_as_a_mismatch_and_closes( tmp_path ):
+    """
+    Close the session when the engine refuses the launch for a conversation it does not have.
+
+    Ensures:
+        - one `session.launch_refused`, then one `session.resume_mismatch` with `got` null and `action` close, and one alert naming the persona
+        - the session is closed, with no `session.resume_deferred`, no held launch and no advice to the manager
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        harness = Harness( tmp_path, environment={ "SCRIPT_UNKNOWN_CONVERSATION": "aaaa" }, conversation_id="aaaa" )
+        await harness.session.start()
+        assert harness.log.of( "session.resume_mismatch" ) == [ { "requested": "aaaa", "got": None, "action": "close" } ]
+        assert len( harness.log.of( "session.launch_refused" ) ) == 1 and harness.log.of( "session.resume_deferred" ) == []
+        assert len( harness.alerts ) == 1 and "aaaa" in harness.alerts[ 0 ] and "does not have it" in harness.alerts[ 0 ]
+        assert harness.session.state == SessionState.closed and harness.session.launch_blocked == set() and harness.blocks == []
+        await finish( harness )
+    run( go() )
+
+
+def test_w3_an_unknown_stored_conversation_under_continue_launches_once_more_with_none_named( tmp_path ):
+    """
+    Launch again with no conversation and keep the new one.
+
+    Ensures:
+        - the record says `continue`, the alert is still posted, and the second launch names no conversation
+        - the session is idle on a new conversation, and a message queued before is answered on it
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        harness = Harness( tmp_path, environment={ "SCRIPT_UNKNOWN_CONVERSATION": "aaaa" }, conversation_id="aaaa", on_resume_mismatch="continue" )
+        await harness.session.start()
+        assert [ data[ "action" ] for data in harness.log.of( "session.resume_mismatch" ) ] == [ "continue" ] and len( harness.alerts ) == 1
+        assert [ data[ "conversation_id_requested" ] for data in harness.log.of( "session.spawned" ) ] == [ "aaaa", None ]
+        assert { "conversation_id": None } in harness.rows
+        assert harness.session.state == SessionState.idle and harness.session.conversation_id not in ( None, "aaaa" )
+        assert harness.log.of( "session.resume_deferred" ) == []
+        await send_and_wait( harness, "hello" )
+        await finish( harness )
+    run( go() )
+
+
+def test_w3_a_launch_refused_for_another_reason_stays_a_refused_launch( tmp_path ):
+    """
+    Keep the refused launch for any cause but an unknown conversation.
+
+    Ensures:
+        - `session.launch_refused` and `session.resume_deferred`, no `session.resume_mismatch`, no alert, and the session not closed
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        harness = Harness( tmp_path, environment={ "SCRIPT_MODE": "refuse" }, conversation_id="aaaa" )
+        await harness.session.start()
+        assert len( harness.log.of( "session.launch_refused" ) ) == 1 and len( harness.log.of( "session.resume_deferred" ) ) == 1
+        assert harness.log.of( "session.resume_mismatch" ) == [] and harness.alerts == []
+        assert harness.session.state == SessionState.idle and harness.session.conversation_id == "aaaa"
+        await finish( harness )
+    run( go() )
+
+
+def test_w3_a_continue_launch_that_is_refused_too_is_a_refused_launch( tmp_path ):
+    """
+    Treat the second refusal as any other.
+
+    Ensures:
+        - one mismatch, two `session.launch_refused`, one `session.resume_deferred`, and no third launch
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        harness                                  = Harness( tmp_path, environment={ "SCRIPT_UNKNOWN_CONVERSATION": "aaaa" }, conversation_id="aaaa", on_resume_mismatch="continue" )
+        harness.session.collaborators.post_alert = lambda text: ( harness.alerts.append( text ), harness.environment.update( SCRIPT_MODE="refuse" ) )
+        await harness.session.start()
+        assert len( harness.log.of( "session.resume_mismatch" ) ) == 1 and len( harness.log.of( "session.launch_refused" ) ) == 2
+        assert len( harness.log.of( "session.resume_deferred" ) ) == 1 and len( harness.log.of( "session.spawned" ) ) == 2
+        await finish( harness )
+    run( go() )
+
+
+def test_w3_the_adapter_reads_the_not_found_words_only_for_the_id_asked( tmp_path ):
+    """Ensures: only the asked id in the not-found words, on either stream, is a not-found."""
+    words = 'conversation "aaaa" not found'
+    assert adapter.is_conversation_not_found( "aaaa", words, [] )
+    assert adapter.is_conversation_not_found( "aaaa", None, [ "warning: x", f"error: {words}" ] )
+    assert not adapter.is_conversation_not_found( "bbbb", words, [ words ] )
+    assert not adapter.is_conversation_not_found( "aaaa", "model 'nope' is not available", [] )
+    assert not adapter.is_conversation_not_found( None, words, [] )
+    assert adapter.build_transcript_path( "/h", "aaaa" ) == "/h/.gemini/antigravity-cli/brain/aaaa/.system_generated/logs/transcript.jsonl"

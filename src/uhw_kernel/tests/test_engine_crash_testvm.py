@@ -11,27 +11,19 @@ A signed-in client of the test account is held open for the whole test, as Voice
 crashed, looping) are therefore delivered, not answered `user_not_available`. The test asserts that each reached the
 client and that none was recorded as undelivered. `session.resumed { reason: crash }`, now built, is asserted at the return.
 """
-import contextlib
-import json
-import os
-import signal
 import time
 
 import pytest
 
+from uhw_kernel.tests.lifecycle_support import LONG_TURN, TURN_SECONDS, has_turn_ended, kill_in_turn, read_after, read_row, send, wait_for
 from uhw_kernel.tests.signed_in_client import SignedInClient, read_notification, test_account_kernel   # noqa: F401 (`test_account_kernel` is the fixture)
 from uhw_kernel.tests.test_inbound_testvm import get_log_directory
-from uhw_kernel.tests.test_kernel_testvm import read_envelopes, read_records, run_command, spawn_the_chief_of_staff, stop_persona
+from uhw_kernel.tests.test_kernel_testvm import read_envelopes, read_records, spawn_the_chief_of_staff, stop_persona
 
 pytestmark = pytest.mark.testvm
 
-LONG_TURN      = "Write, in plain text and with no tool, a numbered list of two hundred short sentences about rivers, one per line."
 SHORT_TURN     = "Reply with the single word received, and nothing else. Use no tool."
-WRITTEN_SECONDS = 120        # how long a sent message may take to be written to the engine
-CRASH_SECONDS  = 60          # how long the kernel may take to record a crash after the kill
-TURN_SECONDS   = 240
 CARD_SECONDS   = 60          # how long the three cards may take to reach the signed-in client after the last kill
-KILL_TRIES     = 3           # kills that find the turn ended are retried this many times
 CRASHED_CARD   = "Its row is kept, and it starts again at its next message"     # `manager_advice.build_crash_advice`'s words
 LOOPING_CARD   = "It is not started again, and its messages are kept"           # `manager_advice.build_crash_loop_advice`'s words
 
@@ -48,76 +40,6 @@ def count_cards( client, words ):
     """
     with client.arrived: frames = list( client.frames )
     return sum( 1 for frame in frames if words in str( ( read_notification( frame ) or {} ).get( "message", "" ) ) )
-
-
-def read_row( persona_id ):
-    """Ensures: the persona's row as `lupin persona list --json` gives it."""
-    code, out, err = run_command( "persona", "list", "--json" )
-    assert code == 0, err
-    return next( row for row in json.loads( out )[ "rows" ] if row[ "persona_id" ] == persona_id )
-
-
-def send( persona_id, text ):
-    """Ensures: the send route's answer, `{ message_id, disposition, queued_position }`."""
-    code, out, err = run_command( "persona", "send", persona_id, text, "--json" )
-    assert code == 0, err
-    return json.loads( out )
-
-
-def read_after( row, start, kind ):
-    """Ensures: the envelopes of the kind after the persona log's first `start` envelopes."""
-    return [ envelope for envelope in read_envelopes( get_log_directory( row ) )[ start: ] if envelope[ "kind" ] == kind ]
-
-
-def has_turn_ended( row, start ):
-    """Ensures: True when a turn ended with a result after `start` (busy to idle, no exit)."""
-    return any( envelope[ "data" ][ "from" ] == "busy" and envelope[ "data" ][ "to" ] == "idle" and envelope[ "data" ][ "reason" ] != "process exit"
-                for envelope in read_after( row, start, "session.state" ) )
-
-
-def wait_for( condition, seconds, what ):
-    """
-    Poll a condition once a second.
-
-    Ensures:
-        - returns once `condition()` is true
-
-    Raises:
-        - pytest.fail.Exception when it is not true within `seconds`
-    """
-    deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        if condition(): return
-        time.sleep( 1 )
-    pytest.fail( f"{what} within {seconds} seconds" )
-
-
-def kill_in_turn( row ):
-    """
-    Make one kill in a turn and return its message's identifier and the crash's record.
-
-    Ensures:
-        - the long turn's envelope was written (`inbox.written`), the turn had not ended, and the engine's process group was killed with SIGKILL
-        - `session.crashed { in_turn: true, signal: 9 }` follows; a kill that found the turn ended is retried, never counted
-
-    Raises:
-        - pytest.fail.Exception when no kill lands in a turn within `KILL_TRIES` tries
-    """
-    persona_id = row[ "persona_id" ]
-    for _ in range( KILL_TRIES ):
-        start      = len( read_envelopes( get_log_directory( row ) ) )
-        message_id = send( persona_id, LONG_TURN )[ "message_id" ]
-        wait_for( lambda: any( envelope[ "data" ][ "notification_id" ] == message_id for envelope in read_after( row, start, "inbox.written" ) ),
-                  WRITTEN_SECONDS, "the long turn was not written" )
-        process_id = read_row( persona_id )[ "process_id" ]
-        if has_turn_ended( row, start ) or process_id is None: continue
-        with contextlib.suppress( ProcessLookupError ): os.killpg( process_id, signal.SIGKILL )
-        wait_for( lambda: read_after( row, start, "session.crashed" ) or has_turn_ended( row, start ), CRASH_SECONDS, "neither a crash nor a result followed the kill" )
-        crashed = read_after( row, start, "session.crashed" )
-        if not crashed: continue                                                   # the turn ended first: retried, not counted
-        assert crashed[ 0 ][ "data" ][ "in_turn" ] is True and crashed[ 0 ][ "data" ][ "signal" ] == 9, crashed[ 0 ][ "data" ]
-        return message_id, crashed[ 0 ][ "data" ]
-    pytest.fail( f"no kill landed in a turn in {KILL_TRIES} tries" )
 
 
 def test_lifecycle_4_a_kill_in_a_turn_the_return_on_the_same_conversation_and_three_kills_hold_the_persona( test_account_kernel ):

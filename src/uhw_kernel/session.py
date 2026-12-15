@@ -523,8 +523,7 @@ class Session:
                 return outcome
             await self.write_row( { "spawn": { "status": "spawned" } } )
             return outcome
-        await self.decide_failed_launch( outcome )
-        return outcome
+        return await self.decide_failed_launch( outcome )
 
     async def await_launch_outcome( self ):
         """
@@ -558,6 +557,10 @@ class Session:
         Ensures:
             - Kills the process group and clears `self.process`.
             - Writes one durable launch-failure record and sends one advice line to the manager.
+            - A launch refused because the engine does not have the stored conversation is a resume mismatch instead: after
+              `session.launch_refused` it is reported (`report_resume_mismatch`, `got` None), with no advice line, no deferral and no
+              held launch. Under `close` the session is closed; under `continue` one launch with no conversation named follows.
+            - Returns the launch outcome: `outcome`, or that of the `continue` launch.
             - Does not count the failure as a crash.
             - Closes a new session after writing a failed spawn row.
             - Sets an existing session to idle, records deferral, and blocks launch until `allow_launch()`.
@@ -572,6 +575,16 @@ class Session:
             sentence  = self.permission_sentence if self.permission_sentence is not None else launch_outcome.read_engine_sentence( self.result_error, self.standard_error )
             await self.end_process_group( signal.SIGKILL )
             await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": exit_code, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
+            requested = self.conversation_id
+            if self.permission_sentence is None and adapter.is_conversation_not_found( requested, self.result_error, self.standard_error ):
+                await self.report_resume_mismatch( requested, None )
+                self.process = None
+                if self.mismatch_close:
+                    await self.set_state( SessionState.closed, "resume mismatch" )
+                    return outcome
+                self.conversation_id = None
+                await self.write_row( { "conversation_id": None } )                    # never asked for again, were the next launch to end early
+                return await self.launch( "start" )
             new_advice      = manager_advice.build_refused_launch_advice( name, sentence )
             deferral_advice = deferred_wake.build_deferral_advice( name, reason, engine_sentence=sentence )
         else:
@@ -585,12 +598,13 @@ class Session:
             self.advise( new_advice )
             await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
             await self.set_state( SessionState.closed, f"launch {outcome}" )
-            return
+            return outcome
         self.process        = None
         self.launch_blocked.add( outcome )
         await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
         self.advise( deferral_advice )
         await self.set_state( SessionState.idle, f"launch {outcome}" )
+        return outcome
 
     async def write_row( self, fields ):
         """
@@ -1032,11 +1046,7 @@ class Session:
             self.launch_signal.set()
             return
         requested = self.conversation_id
-        if requested and event.conversation_id != requested:
-            action = "continue" if self.identity.on_resume_mismatch == "continue" else "close"
-            await self.record( "session.resume_mismatch", { "requested": requested, "got": event.conversation_id, "action": action }, durable=True )
-            self.collaborators.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
-            if action == "close": self.mismatch_close = True
+        if requested and event.conversation_id != requested: await self.report_resume_mismatch( requested, event.conversation_id )
         if not self.mismatch_close and event.conversation_id: self.conversation_id = event.conversation_id
         if requested and event.conversation_id == requested and self.resume_reason is not None:
             await self.record( "session.resumed", { "reason": self.resume_reason, "conversation_id": requested }, durable=True )
@@ -1044,6 +1054,28 @@ class Session:
             await self.write_row( { "resume_reason": None } )                     # cleared with the record: the next wake owes no block (G3)
         self.saw_opening_frame = True
         self.launch_signal.set()
+
+    async def report_resume_mismatch( self, requested, got ):
+        """
+        Record that the engine did not honour the stored conversation, and tell of it.
+
+        Both ways an engine can fail to honour it end here, so their records and alerts cannot drift apart.
+
+        Requires:
+            - `requested` is the stored conversation's id; `got` is the id the engine started, or None when it refused the launch.
+
+        Ensures:
+            - writes one durable `session.resume_mismatch { requested, got, action }` and posts one alert naming the persona
+            - sets `mismatch_close` unless the manifest's `on_resume_mismatch` is `continue`
+
+        Raises:
+            - nothing
+        """
+        action = "continue" if self.identity.on_resume_mismatch == "continue" else "close"
+        await self.record( "session.resume_mismatch", { "requested": requested, "got": got, "action": action }, durable=True )
+        answer = "does not have it" if got is None else f"started {got}"
+        self.collaborators.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine {answer}." )
+        if action == "close": self.mismatch_close = True
 
     async def handle_result( self, event ):
         """
