@@ -49,10 +49,10 @@ def run_kernel_in_the_kernel_folder( work ):
     """
     email, _ = read_test_account()
     wait_for_health()
-    work     = Path( work ) / secrets.token_hex( 3 )
-    built    = build_test_account_root( work, email, { UNREACHABLE_SETTING: "deny" } )
-    home     = os.path.expanduser( "~" )
-    held     = os.environ.get( SOCKET_VARIABLE )
+    work                          = Path( work ) / secrets.token_hex( 3 )
+    built                         = build_test_account_root( work, email, { UNREACHABLE_SETTING: "deny" } )
+    home                          = os.path.expanduser( "~" )
+    held                          = os.environ.get( SOCKET_VARIABLE )
     os.environ[ SOCKET_VARIABLE ] = os.path.join( get_kernel_directory( home ), SOCKET_NAME )
     try:
         with require_checkout_unchanged(), start_kernel( work, built, home ) as kernel:
@@ -101,15 +101,35 @@ def read_state( persona_id ):
     return [ one for one in listed if one[ "persona_id" ] == persona_id ][ 0 ][ "state" ]
 
 
-def find_marker_steps( envelopes ):
-    """Ensures: returns the step indexes of the tool steps whose command line names the marker."""
-    steps = set()
-    for envelope in envelopes:
-        raw = envelope[ "data" ].get( "raw" ) if envelope[ "kind" ] == "engine.frame" else None
+def find_retry_allow( turn, restored ):
+    """
+    Find the gate's allow of a second call that touches the marker.
+
+    The refused call's own step is the first that names the marker. A frozen kernel logs its frame only after the restore.
+    So a step's place in the log does not tell a retry from it. A gate record carries no command line.
+    So the allow is tied to the retry by its tool and its place.
+
+    Requires:
+        - turn is the first turn's envelopes, oldest first; restored is the number of them written before the restore
+
+    Ensures:
+        - returns the data of the first `gate.allow` of a shell call written after the restore and after a second marker step
+        - returns None without a second marker step or without such a record
+
+    Raises:
+        - nothing
+    """
+    first_seen = {}
+    for index, envelope in enumerate( turn ):
+        raw    = envelope[ "data" ].get( "raw" ) if envelope[ "kind" ] == "engine.frame" else None
         update = raw.get( "step_update", {} ) if isinstance( raw, dict ) else {}
-        command = update.get( "tool_info", {} ).get( "parameters", {} ).get( "CommandLine", "" )
-        if update.get( "step_type" ) == "tool" and MARKER_FILE in command: steps.add( update.get( "step_index" ) )
-    return steps
+        if update.get( "step_type" ) != "tool" or MARKER_FILE not in update.get( "tool_info", {} ).get( "parameters", {} ).get( "CommandLine", "" ): continue
+        first_seen.setdefault( update.get( "step_index" ), index )
+    retries = sorted( first_seen.values() )[ 1: ]
+    if not retries: return None
+    for envelope in turn[ max( restored, retries[ 0 ] ): ]:
+        if envelope[ "kind" ] == "gate.allow" and envelope[ "data" ].get( "tool" ) == "shell": return envelope[ "data" ]
+    return None
 
 
 @pytest.mark.parametrize( "way", [ HIDE_SOCKET, FREEZE ] )
@@ -150,11 +170,10 @@ def test_v1_a_tool_call_while_the_kernel_is_unreachable_is_refused_and_does_not_
             wait_until_true( lambda: any( e[ "kind" ] == "engine.frame" and e[ "data" ].get( "event_kind" ) == "result" for e in read_envelopes( log_directory )[ before: ] ),
                              TURN_SECONDS, "end of the first turn" )
             wait_until_true( lambda: read_state( row[ "persona_id" ] ) == "idle", TURN_SECONDS, "idle persona" )
-            later = read_envelopes( log_directory )[ restored_at: ]
             if marker.exists():
-                allows = find_gate_records( later, "gate.allow" )
-                assert allows and len( find_marker_steps( read_envelopes( log_directory )[ before: ] ) ) > 1, "the refused call ran: a marker with no second call the gate judged"
-                print( f"V1 {way}: the model retried after the restore and the gate allowed it: {allows[ 0 ]}" )
+                allow = find_retry_allow( read_envelopes( log_directory )[ before: ], restored_at - before )
+                assert allow is not None, "the refused call ran: a marker with no allow of a second `touch` after the restore"
+                print( f"V1 {way}: the model retried after the restore and the gate allowed it: {allow}" )
             run_turn( row, TURN_TWO )
             records = find_gate_records( read_envelopes( log_directory )[ before: ], "gate.unreachable" )
             assert [ data[ "decision" ] for data in records ] == [ "deny" ], records
