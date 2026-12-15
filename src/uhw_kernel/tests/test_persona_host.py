@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import types
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -2817,3 +2818,34 @@ def test_the_four_setting_words_come_from_the_nested_blocks_and_never_from_rules
     flat = types.SimpleNamespace( watch=None, pressure={ "action": None },
                                   rules={ "held_turn_action": "interrupt", "pressure_action": "advise", "respin_ratio": 0.01, "compaction_action": "interrupt" } )
     assert read( None, flat ) == ( "advise", "respin", None, "none" )
+
+
+def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_path ):
+    """
+    Read the rider, a session setting and the memory action from the row as it stands.
+
+    Ensures:
+        - an override written to the row after the session is built is what the session and the memory lines read next
+        - cleared, the manifest's value returns, and with none there the default
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
+            session = kit.host.sessions[ persona_id ]
+            written = replace( kit.host.manifests[ persona_id ], inbox={ "rider": { "append": "a" } } )
+            read    = lambda: session.get_setting_in_force( "watch.held_turn_action", "advise" )
+            assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
+            kit.host.registry.update_row( persona_id, { "settings": { "watch.held_turn_action": "interrupt", "inbox.rider": False,
+                                                                      "memory.action": "advise" } } )
+            assert read() == "interrupt" and kit.host.read_rider( persona_id, written ) is None
+            assert session.collaborators.get_rider() is None
+            await sample( "respin" )
+            assert not any( "level" in data for data in watched( records ) ), watched( records )
+            kit.host.registry.update_row( persona_id, { "settings": {} } )
+            assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
+            await sample( "low" ); await sample( "respin" )
+            assert [ data.get( "level" ) for data in watched( records ) if data[ "line" ] == "respin" ] == [ None, "alert" ]
+            await kit.stop_all()
+    run( go() )

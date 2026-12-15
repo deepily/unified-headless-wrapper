@@ -324,7 +324,7 @@ def decide_interrupt( row, hold_seconds, now, open_call=None ):
 # ---------------------------------------------------------------- 9. settings
 
 SETTINGS = {   # key: admitted values ( None clears the override and the manifest's value returns )
-    "inbox.rider"            : ( True, False ),        "inbox.dm_grades"       : ( True, False ),
+    "inbox.rider"            : ( True, False ),        "inbox.grade_dms"       : ( True, False ),
     "turn_end.pokes"         : ( True, False ),        "pressure.action"       : ( "respin", "advise" ),
     "memory.action"          : ( "respin", "advise" ), "watch.held_turn_action": ( "advise", "interrupt" ),
 }

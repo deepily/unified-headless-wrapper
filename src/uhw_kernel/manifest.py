@@ -132,6 +132,46 @@ def get_mcp_role( manifest ):
     return manifest.mcp_role if manifest.mcp_role is not None else manifest.role
 
 
+def find_manifest_value( manifest, key ):
+    """
+    Find the value a manifest holds at a dotted key.
+
+    Requires:
+        - manifest is a mapping (the manifest as written, its blocks nested) or None; key is dotted, as `memory.action`
+
+    Ensures:
+        - returns the value at the nested key, or None when any step of the path is absent or is no mapping
+
+    Raises:
+        - nothing
+    """
+    found = manifest
+    for step in key.split( "." ):
+        if not isinstance( found, dict ) or step not in found: return None
+        found = found[ step ]
+    return found
+
+
+def read_persona_setting( key, row_settings, manifest, default ):
+    """
+    Read one setting of a persona at the moment of use.
+
+    Requires:
+        - key is the dotted key the control API admits, without `settings.` in front (`memory.action`)
+        - row_settings is the row's `settings` mapping; manifest is the persona's manifest as a mapping, or None
+        - default is the value in force when neither names the key: the baseline, or the kernel setting where the contract says the default lives there
+
+    Ensures:
+        - returns the row's override when the key is in `row_settings`, else the manifest's value at the same dotted key, else `default`
+
+    Raises:
+        - nothing
+    """
+    if key in row_settings: return row_settings[ key ]
+    found = find_manifest_value( manifest, key )
+    return default if found is None else found
+
+
 def parse_manifest( text, rendered=False ):
     """
     Parse YAML manifest text into a Manifest and validate its keys.

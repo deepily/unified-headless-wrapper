@@ -44,7 +44,7 @@ from uhw_kernel import launch as launch_module
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
-                                  validate_manifest, write_rendered_manifest )
+                                  read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
@@ -647,7 +647,8 @@ class PersonaHost:
             build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
-            get_rider=( lambda: ( manifest.inbox or {} ).get( "rider" ) ) if manifest.inbox else None,
+            get_rider=lambda: self.read_rider( row.persona_id, manifest ),
+            read_persona_setting=lambda key, default: self.read_setting_in_force( row.persona_id, manifest, key, default ),
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
@@ -755,6 +756,39 @@ class PersonaHost:
         write_launch_files( launched.files )
         self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
         return launched
+
+    def read_setting_in_force( self, persona_id, manifest, key, default ):
+        """
+        Read one setting of a persona from its row as it stands now and from its manifest.
+
+        Requires:
+            - `persona_id` has a registry row; `manifest` is the persona's manifest, or None.
+
+        Ensures:
+            - returns what `read_persona_setting` gives for the row's `settings`, the manifest and `default`
+
+        Raises:
+            - KeyError when the registry holds no such row
+        """
+        written = None if manifest is None else vars( manifest )
+        return read_persona_setting( key, self.registry.get_row( persona_id ).settings, written, default )
+
+    def read_rider( self, persona_id, manifest ):
+        """
+        Return the envelope rider in force for a persona.
+
+        `inbox.rider` set to false by the operator turns the manifest's rider off; true leaves it as the manifest has it.
+
+        Ensures:
+            - returns the manifest's rider mapping, or None when the override is false or the manifest names none
+
+        Raises:
+            - KeyError when the registry holds no such row
+        """
+        written = ( manifest.inbox or {} ).get( "rider" )
+        value   = self.read_setting_in_force( persona_id, manifest, "inbox.rider", None )
+        if value is False: return None
+        return written if value is True else value
 
     def get_manifest_words( self, manifest ):
         """
@@ -1165,8 +1199,7 @@ class PersonaHost:
         """
         lines        = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
         manifest     = self.manifests.get( row.persona_id )
-        memory       = ( manifest.memory if manifest is not None else None ) or {}
-        preference   = memory.get( "action" ) or "respin"
+        preference   = self.read_setting_in_force( row.persona_id, manifest, "memory.action", "respin" )
         line, action = lines.evaluate( current, cap, self.state.runtime.host_config, now, "advise" )
         if line is None: return
         data = { "current_bytes": current, "cap_bytes": cap, "ratio": round( current / cap, 4 ), "line": line, "action": action }
