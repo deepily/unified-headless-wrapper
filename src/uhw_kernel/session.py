@@ -1374,7 +1374,7 @@ class Session:
         Ensures:
             - A busy engine gets `drain_seconds` to finish; an idle one closes at once.
             - Stdin is closed, then SIGTERM follows after `term_seconds` and SIGKILL after `kill_seconds` more.
-            - Writes `session.exited` with `expected: true` and `session.stopped` with `by` and `grace_seconds_used`.
+            - Writes `session.exited` with `expected: true` and `session.stopped` with `by`, `grace_seconds_used` and `stopped_in_turn`.
             - Sets the session state to closed and cancels any running interrupt or monitor task.
             - Returns `"drained"`, `"cut"`, or `"killed"` for the kernel's stop to count in `kernel.stopped`.
             - `"drained"` means the engine exited on its own, or after finishing its result.
@@ -1407,8 +1407,9 @@ class Session:
                         if number == signal.SIGKILL: needed_the_kill = True
             await self.exit_event.wait()
             await self.record_exit( True )
-        await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collaborators.clock.monotonic() - started, 2 ) }, durable=True )
+        outcome, self.stopped_in_turn = decide_stop_outcome( busy_at_the_end, needed_the_kill )   # the reference's one decision (row 291)
+        await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collaborators.clock.monotonic() - started, 2 ),
+                                                "stopped_in_turn": self.stopped_in_turn }, durable=True )   # the row's own word, so the log alone tells a cut turn
         await self.set_state( SessionState.closed, "persona stop" )
         if self.monitor_task is not None: self.monitor_task.cancel()
-        outcome, self.stopped_in_turn = decide_stop_outcome( busy_at_the_end, needed_the_kill )   # the reference's one decision (row 291)
         return outcome
