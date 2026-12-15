@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-cli-jobs
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.cli.format_job@7a0ac0b7fb
-  - unified-headless-wrapper-builder:uhw_kernel.cli.list_jobs@4c366881e5
-  - unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job@c359649620
-  - unified-headless-wrapper-builder:uhw_kernel.cli.force_job@621576ae29
-  - unified-headless-wrapper-builder:uhw_kernel.cli.run_job@3ba07f0c5d
-  - unified-headless-wrapper-builder:uhw_kernel.cli.format_swept_row@51a1f75c7f
-  - unified-headless-wrapper-builder:uhw_kernel.cli.sweep_logs@20c3f5568f
+  - unified-headless-wrapper-builder:uhw_kernel.cli.format_job@8e0eac5a42
+  - unified-headless-wrapper-builder:uhw_kernel.cli.list_jobs@f51a20c72f
+  - unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job@7fa3b926c5
+  - unified-headless-wrapper-builder:uhw_kernel.cli.force_job@75c19b2788
+  - unified-headless-wrapper-builder:uhw_kernel.cli.run_job@0202693adf
+  - unified-headless-wrapper-builder:uhw_kernel.cli.format_swept_row@5da47ff9de
+  - unified-headless-wrapper-builder:uhw_kernel.cli.sweep_logs@df56cd6c1a
 ---
 # Kernel command line, jobs and sweep
 

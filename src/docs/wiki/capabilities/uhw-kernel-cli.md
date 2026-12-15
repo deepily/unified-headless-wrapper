@@ -1,26 +1,26 @@
 ---
 capability: uhw-kernel-cli
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.cli.UsageError@0a0374842f
-  - unified-headless-wrapper-builder:uhw_kernel.cli.Unreachable@b166ba928b
-  - unified-headless-wrapper-builder:uhw_kernel.cli.build_refusal_line@4caa22307c
-  - unified-headless-wrapper-builder:uhw_kernel.cli.get_socket_path@6a7b6602dd
-  - unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel@554daa4b5e
-  - unified-headless-wrapper-builder:uhw_kernel.cli.print_refusal@f2fd7a961b
-  - unified-headless-wrapper-builder:uhw_kernel.cli.format_row@8ffec8b741
-  - unified-headless-wrapper-builder:uhw_kernel.cli.flatten_status@abb7b1b7f5
-  - unified-headless-wrapper-builder:uhw_kernel.cli.read_options@3ffb5ee961
-  - unified-headless-wrapper-builder:uhw_kernel.cli.build_spawn_body@402fac08aa
-  - unified-headless-wrapper-builder:uhw_kernel.cli.spawn_personas@9a2ebe3b4b
-  - unified-headless-wrapper-builder:uhw_kernel.cli.send_message@466c1b4355
-  - unified-headless-wrapper-builder:uhw_kernel.cli.list_personas@149be658d4
-  - unified-headless-wrapper-builder:uhw_kernel.cli.stop_persona@99b21edd9f
-  - unified-headless-wrapper-builder:uhw_kernel.cli.respin_persona@93b159bf03
-  - unified-headless-wrapper-builder:uhw_kernel.cli.show_status@6de15eb1be
-  - unified-headless-wrapper-builder:uhw_kernel.cli.watch_persona@9a5945bf33
-  - unified-headless-wrapper-builder:uhw_kernel.cli.run_kernel@7a4413a332
-  - unified-headless-wrapper-builder:uhw_kernel.cli.main@7c2ae07277
+  - unified-headless-wrapper-builder:uhw_kernel.cli.UsageError@6bd7b8f3a1
+  - unified-headless-wrapper-builder:uhw_kernel.cli.Unreachable@7e5a7ef95a
+  - unified-headless-wrapper-builder:uhw_kernel.cli.build_refusal_line@8c9f1f2d16
+  - unified-headless-wrapper-builder:uhw_kernel.cli.get_socket_path@5b13b05616
+  - unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel@e66c048e6c
+  - unified-headless-wrapper-builder:uhw_kernel.cli.print_refusal@41116e2ec6
+  - unified-headless-wrapper-builder:uhw_kernel.cli.format_row@f60b7d554e
+  - unified-headless-wrapper-builder:uhw_kernel.cli.flatten_status@1ddd63ee39
+  - unified-headless-wrapper-builder:uhw_kernel.cli.read_options@6f5c25b9eb
+  - unified-headless-wrapper-builder:uhw_kernel.cli.build_spawn_body@b6ad671e7b
+  - unified-headless-wrapper-builder:uhw_kernel.cli.spawn_personas@1208f25e1f
+  - unified-headless-wrapper-builder:uhw_kernel.cli.send_message@38ff1f5822
+  - unified-headless-wrapper-builder:uhw_kernel.cli.list_personas@b178a6b446
+  - unified-headless-wrapper-builder:uhw_kernel.cli.stop_persona@1306272758
+  - unified-headless-wrapper-builder:uhw_kernel.cli.respin_persona@91fb135e93
+  - unified-headless-wrapper-builder:uhw_kernel.cli.show_status@9e8ae2c9ed
+  - unified-headless-wrapper-builder:uhw_kernel.cli.watch_persona@bd7aa873b8
+  - unified-headless-wrapper-builder:uhw_kernel.cli.run_kernel@d1ec3c84c6
+  - unified-headless-wrapper-builder:uhw_kernel.cli.main@13d8f99fad
 ---
 # Kernel command line
 

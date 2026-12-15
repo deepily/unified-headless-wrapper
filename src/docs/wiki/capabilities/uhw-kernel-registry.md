@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-registry
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.registry.RegistryError@25926047fe
-  - unified-headless-wrapper-builder:uhw_kernel.registry.AdmissionRefusal@a9734c03a5
-  - unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow@904f7eff21
-  - unified-headless-wrapper-builder:uhw_kernel.registry.build_sender_id@88f1d61aa2
-  - unified-headless-wrapper-builder:uhw_kernel.registry.digest_fields@f5721d8819
-  - unified-headless-wrapper-builder:uhw_kernel.registry.find_schema_pin_fault@2058a6d282
-  - unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one@0adce58a22
-  - unified-headless-wrapper-builder:uhw_kernel.registry.classify_refusal@f39708af2c
-  - unified-headless-wrapper-builder:uhw_kernel.registry.Registry@e684316ecb
+  - unified-headless-wrapper-builder:uhw_kernel.registry.RegistryError@81b017c492
+  - unified-headless-wrapper-builder:uhw_kernel.registry.AdmissionRefusal@ae1cf7f1c5
+  - unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow@c44bd1c9f5
+  - unified-headless-wrapper-builder:uhw_kernel.registry.build_sender_id@022a6b7b69
+  - unified-headless-wrapper-builder:uhw_kernel.registry.digest_fields@793fa61e54
+  - unified-headless-wrapper-builder:uhw_kernel.registry.find_schema_pin_fault@ca6a1ef690
+  - unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one@14e915de03
+  - unified-headless-wrapper-builder:uhw_kernel.registry.classify_refusal@08344bc117
+  - unified-headless-wrapper-builder:uhw_kernel.registry.Registry@4bd4d477f1
 ---
 # The persona registry
 

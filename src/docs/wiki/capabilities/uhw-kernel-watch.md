@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-watch
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.watch.cut_clock@b678a5a191
-  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection@6b058c0246
-  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.__init__@92a3da532f
-  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.connect@c4d8d932a2
-  - unified-headless-wrapper-builder:uhw_kernel.watch.get_log_directory@3ecf4c0d82
-  - unified-headless-wrapper-builder:uhw_kernel.watch.read_records@9497d757c1
-  - unified-headless-wrapper-builder:uhw_kernel.watch.render@91e802d123
-  - unified-headless-wrapper-builder:uhw_kernel.watch.watch@6c1ec96451
-  - unified-headless-wrapper-builder:uhw_kernel.watch.main@266c975d34
+  - unified-headless-wrapper-builder:uhw_kernel.watch.cut_clock@4f49bdab1e
+  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection@a5051d5f36
+  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.__init__@1db5235383
+  - unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.connect@998b696342
+  - unified-headless-wrapper-builder:uhw_kernel.watch.get_log_directory@20535f12d8
+  - unified-headless-wrapper-builder:uhw_kernel.watch.read_records@f077a1a81f
+  - unified-headless-wrapper-builder:uhw_kernel.watch.render@7437759b8a
+  - unified-headless-wrapper-builder:uhw_kernel.watch.watch@f49c7cf9d3
+  - unified-headless-wrapper-builder:uhw_kernel.watch.main@813dff526e
 ---
 # Watching a persona's log
 

@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-settings-digest
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.select_kernel_settings@84b6b58ea9
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_canonical_text@844900431b
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_canonical_digest@6ddae0c8da
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_settings_text@2d4d43eef8
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_settings_digest@a65d3e7760
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.find_changed_names@e0dec189c1
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_settings_changed_record@54e05757f6
-  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.has_changed_since_start@7fd219570c
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.select_kernel_settings@8ccbafd513
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_canonical_text@85bbd3c7d5
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_canonical_digest@b688828a56
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_settings_text@c678de9a16
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_settings_digest@5e60cf76f9
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.find_changed_names@dd13e5c433
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_settings_changed_record@8cefb6ff77
+  - unified-headless-wrapper-builder:uhw_kernel.settings_digest.has_changed_since_start@8403f2da6d
 ---
 # The digest of the kernel's settings
 

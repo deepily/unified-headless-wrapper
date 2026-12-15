@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-clock
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_zone@44c89ca838
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_now@ef6fe88f9f
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.read_seconds@7d9644d89d
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.read_moment@b80369673e
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time@a195272866
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time@41baa1a378
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_import_targets@e99011fd7c
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_dotted_names@ed8a4d3188
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_last_parts@2a5e501b4e
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_call@c98c54c39d
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_text@c8abf5cbc7
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_node@1418c31fe9
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.find_stray_clock_reads@a091327f6e
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_zone@e724e62ff3
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_now@5081082263
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.read_seconds@2ce746d138
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.read_moment@4e3b90d483
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time@c7e4464793
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time@294e198c6a
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_import_targets@17e9131cdc
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_dotted_names@9200a0b1c6
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_last_parts@016a61bae0
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_call@838b25039d
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_text@2cb0011608
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.is_stray_node@a8c4634add
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_clock.find_stray_clock_reads@13f950b096
 ---
 # Kernel clock
 

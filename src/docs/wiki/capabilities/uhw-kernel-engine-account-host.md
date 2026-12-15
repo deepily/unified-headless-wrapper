@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-engine-account-host
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.MeterRead@37d2c00f22
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process@13bf8ba850
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.is_usage_answer@d4c76f08e1
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.read_usage_meter@d8bc3d6dfa
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.AccountMonitor@e7bb8fdd02
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.fix_token_modes@560b872669
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.apply_overage_setting@c5947e57b8
-  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_meter_loop@5c7f26082e
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.MeterRead@99a30046a8
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process@875893a69f
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.is_usage_answer@18ef03c75a
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.read_usage_meter@37dc592cd3
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.AccountMonitor@9c1014377c
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.fix_token_modes@1963ec446c
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.apply_overage_setting@b5c5fea9f5
+  - unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_meter_loop@1d6b4111ed
 ---
 # Engine account on the host
 

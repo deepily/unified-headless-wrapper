@@ -1,13 +1,13 @@
 ---
 capability: uhw-kernel-socket-admission
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.build_account_address@e414690ab1
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.list_account_addresses@1f53d9bb16
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.takes_live_answer@c8655f0648
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.asks_for_owed_answers@c96bde1c10
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.holds_socket@90b638ad96
-  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.get_reconnect_bounds@7b0339eac3
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.build_account_address@0ed092f776
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.list_account_addresses@dd318c3d0e
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.takes_live_answer@1afe356cb9
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.asks_for_owed_answers@cf09d9b930
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.holds_socket@d52039435f
+  - unified-headless-wrapper-builder:uhw_kernel.socket_admission.get_reconnect_bounds@0fd9ec91ad
 ---
 # A persona's socket: addresses, answers and reconnect waits
 

@@ -1,19 +1,19 @@
 ---
 capability: uhw-kernel-restart-guard
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_idle_check_command@d6bad4213e
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_container_reading_command@e4775b72c9
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_restart_command@31505c7e42
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_instant@a812058281
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_container_reading@3854a04432
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_stamp@19651ff2a8
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.get_jobs_of_others_in_flight@548c9de861
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.is_deploy_under_way@c0e9415122
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.list_holds@44b5d18763
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.wait_until_clear@8c335b9950
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.is_readable@7f662c7158
-  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.judge_restart@7858fd722f
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_idle_check_command@c48273c52d
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_container_reading_command@0b9d583d4c
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.build_restart_command@1e40c559ca
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_instant@f23d3a9947
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_container_reading@3dca76a10f
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_stamp@cc7d03c105
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.get_jobs_of_others_in_flight@d592e1b2ef
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.is_deploy_under_way@b91e19b335
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.list_holds@2f09af5182
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.wait_until_clear@f6551274fe
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.is_readable@106eb51a20
+  - unified-headless-wrapper-builder:uhw_kernel.restart_guard.judge_restart@18b785b87e
 ---
 # The guard on restarting the test server
 

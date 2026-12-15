@@ -1,21 +1,21 @@
 ---
 capability: uhw-kernel-socket-catch-up
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_socket_level@f30da28939
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_socket_record@a07d77111d
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answers_request@50ee866e81
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_list@f51a77a26e
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_answers@bd96b8f658
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.takes_answer@0c6569cc8f
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answer_message@d7bbd508c3
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_next_cursor@baed0356d2
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_acknowledgement_request@73f46d4867
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.is_acknowledged@ef35b9d6fd
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_direct_messages_request@1676d7846b
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_direct_messages@77900f00b4
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_direct_message@c148658812
-  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_retry_wait@7f3ee1451f
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_socket_level@1aa7b20251
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_socket_record@676b8c7c02
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answers_request@44a95dc45a
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_list@88e4b8c936
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_answers@a09e1c44c1
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.takes_answer@52e67ceab8
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answer_message@f4d94db747
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_next_cursor@7d8e364696
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_acknowledgement_request@2000a4f618
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.is_acknowledged@9c4e90a9fe
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_direct_messages_request@770dff7450
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.read_direct_messages@715a123c07
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_direct_message@2e45e877b7
+  - unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.get_retry_wait@6344500cc4
 ---
 # Socket records and catching up over HTTP
 

@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-persona-host-stop
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session@05dc4457c1
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel@d9187d52c1
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal@0dd31d2ee1
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_launch_engine_version@723efb7036
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_waiting_respin@fade1db3de
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin@2f6efbacd7
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.adopt@b2c5a2944a
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session@27958d6f61
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel@f1897fe20b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal@3a9578a3c2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_launch_engine_version@a672e725aa
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_waiting_respin@53edbf8108
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin@86eb5c3ca5
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.adopt@5c0bd44b52
 ---
 # Persona host: stops, dismissal, re-spin and adoption
 

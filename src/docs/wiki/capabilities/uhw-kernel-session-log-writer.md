@@ -1,19 +1,19 @@
 ---
 capability: uhw-kernel-session-log-writer
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog@b220c34365
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.__init__@a73e90a062
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.start@d9e50c748d
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.append@0b61071181
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.close@eb46627360
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.list_segments@2b41615624
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.build_segment_path@6072360622
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.open_segment@f670dde949
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.build_line@5abc77563e
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.write_line@12cc1860f1
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.is_roll_due@a1b027c0c9
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.drain@65f345c068
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog@6f4cb91ab1
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.__init__@effe466820
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.start@1ef27ba71f
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.append@8486c75fc8
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.close@958f510aba
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.list_segments@49825911dd
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.build_segment_path@6a87e4adf4
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.open_segment@a525f51c8e
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.build_line@074f3cf6be
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.write_line@9903284b82
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.is_roll_due@e6b352bbe5
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.drain@06f4cc5209
 ---
 # The session log's writer class
 

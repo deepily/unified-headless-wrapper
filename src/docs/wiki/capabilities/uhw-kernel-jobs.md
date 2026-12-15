@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-jobs
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler@42f11ecbfa
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.Job@b966f3f292
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.Daily@9ca2c01bf5
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.Every@60b70e37a9
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.run_action@9554bc09c5
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs@690eed74e3
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@69de0e9023
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@7ca412c649
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler@665a3be4a0
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.Job@db0d2fb9fa
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.Daily@e52ec0956a
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.Every@5c72e80cb1
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.run_action@b5554b7e33
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs@6f3fcc12f3
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@b33e1748af
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@9dacd76ed0
 ---
 # Kernel jobs: the scheduler
 

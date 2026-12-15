@@ -1,11 +1,11 @@
 ---
 capability: uhw-kernel-reported-model
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.reported_model.is_placeholder_name@d9d8b2792d
-  - unified-headless-wrapper-builder:uhw_kernel.reported_model.is_report@b462945362
-  - unified-headless-wrapper-builder:uhw_kernel.reported_model.begin_launch@624daa9992
-  - unified-headless-wrapper-builder:uhw_kernel.reported_model.read_report@92c8d575c1
+  - unified-headless-wrapper-builder:uhw_kernel.reported_model.is_placeholder_name@88c8017d14
+  - unified-headless-wrapper-builder:uhw_kernel.reported_model.is_report@d789cff80f
+  - unified-headless-wrapper-builder:uhw_kernel.reported_model.begin_launch@d8f0967278
+  - unified-headless-wrapper-builder:uhw_kernel.reported_model.read_report@a050352e1a
 ---
 # The model name an engine reports
 

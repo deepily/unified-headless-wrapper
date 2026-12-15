@@ -1,27 +1,27 @@
 ---
 capability: uhw-kernel-log-sweep
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepSettings@4ace273ed7
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweptFile@5d419d686f
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepRow@47844cedb2
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepRow.build_record_data@5296c8d60e
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.build_sweep_settings@b28b7b21c0
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states@f6b638f776
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_folder_sweep_reason@c936786e3e
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts@59f4546ae2
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time@0ef043de80
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_age_minutes@efa8ced822
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention@bb35775713
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files@7edf7d6f0a
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_whole_folder@86fb3d4c54
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments@8c2ff89eb6
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.build_segment_row@256c0ebe7a
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder@073b360829
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep@1cb5b04cc6
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders@b8ca332bca
-  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.apply_sweep@33c218c427
-  - unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first@a740acd69f
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepSettings@141f3cf122
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweptFile@02a0c29654
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepRow@32e97319b8
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweepRow.build_record_data@bc60ea42fb
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.build_sweep_settings@3ece668e65
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states@ffbaeb4e8f
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_folder_sweep_reason@4e3b5c9143
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts@864a0baedc
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time@a3973fb25c
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_age_minutes@f19a01c0d1
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention@02041c4a7f
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files@c684a24e23
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_whole_folder@8d8481c846
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments@084574c405
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.build_segment_row@57b13d3fbf
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder@ea8cdc0ce0
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep@bcfa297852
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders@f7cd3d58fb
+  - unified-headless-wrapper-builder:uhw_kernel.log.sweep.apply_sweep@ef8a9ce903
+  - unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first@5ca3c740ef
 ---
 # Log sweep and segment reader
 

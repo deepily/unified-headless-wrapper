@@ -1,25 +1,25 @@
 ---
 capability: uhw-kernel-lifecycle-start-stop
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore@4404e475cf
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__@3045d33a27
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.push@4010fdd2eb
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.remove@7492089232
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.read_inherited@9e861914f5
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.send_notification@57703bd01e
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_descriptor_names@da4bebaa88
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_reattach@bda0bbd1d6
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.find_names_to_release@406607435b
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living@3b331343b1
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields@a83ef71e1b
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields@3082708a89
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage@01a0c551d0
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.discard_partial_line@a62d98a27c
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_budget_seconds@731fd83ae6
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.check_stop_budget@8492cc51b9
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_card_wait_seconds@7a90f786b4
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.decide_stop_outcome@8638de6a90
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore@9740a80630
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__@f2d0d5b932
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.push@18143ba209
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.remove@83364a3a72
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.read_inherited@8e700337f0
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.send_notification@899ffc2fdf
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_descriptor_names@89aa7ea4bb
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_reattach@073b852bbf
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.find_names_to_release@2b6ae26741
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living@9f679ef4b1
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields@c37163d385
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields@ebb69a5231
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage@73454f9cc0
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.discard_partial_line@ea65d325c2
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_budget_seconds@e6200b2b32
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.check_stop_budget@9ce0601868
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_card_wait_seconds@d47165210c
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.decide_stop_outcome@8ee6f61d48
 ---
 # Lifecycle: descriptors, start and stop
 

@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-scope-ending
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command@311d8cefda
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_name@018b139041
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands@6e27179131
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name@2a2069c3db
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.find_rows_not_taken_back@939aa8e629
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_ended_record@106d1d58d8
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start@1e8d9e9902
-  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch@8e6887d416
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command@4be2095b48
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_name@fd2c90d07c
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands@1e8d46671c
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name@d76da2a41f
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.find_rows_not_taken_back@3dfbc6768b
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_ended_record@18c14e8dfb
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start@00e37c86d4
+  - unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch@0ecde9ba52
 ---
 # Ending the memory scopes of rows
 

@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-job-table
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable@60f4fb6b9d
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.build_job_table@649d765160
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.build_log_sweep_actions@94695300c5
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.run_on_loop@aa8933a562
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.do_nothing_yet@2f9ed08683
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.report_unwired@a7f2efcfcc
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobUnknown@b08abf346b
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobAlreadyRunning@3919679310
-  - unified-headless-wrapper-builder:uhw_kernel.job_table.DryRunRefused@7f37a0b31c
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable@d3fa0de0c8
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.build_job_table@2fa7d18e35
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.build_log_sweep_actions@13ecbcabc5
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.run_on_loop@05be9eb608
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.do_nothing_yet@8b2f080d31
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.report_unwired@1f66b07167
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobUnknown@1dbb39b84c
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.JobAlreadyRunning@bfae822233
+  - unified-headless-wrapper-builder:uhw_kernel.job_table.DryRunRefused@8b5fa2623a
 ---
 # Kernel jobs: the table on the loop
 

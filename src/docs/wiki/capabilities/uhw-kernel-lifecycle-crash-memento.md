@@ -1,19 +1,19 @@
 ---
 capability: uhw-kernel-lifecycle-crash-memento
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard@cbb7ba7302
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.__init__@ffc074c1f7
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.record@00501ab753
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.clear@fe5301cfc4
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_crash_block@b583899ca8
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block@b5c03c7193
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.find_due_mementos@73d2c16d37
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times@90676f2da1
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block@a233329604
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.MementoVerifyPlan@2944b433a7
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify@d4badbc89a
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.count_expected_voice_results@9f7cae69a8
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard@701c140049
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.__init__@83aaf07e90
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.record@9f35450e52
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.clear@02db09abcc
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_crash_block@208e0951cb
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block@c7dce18405
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.find_due_mementos@953a6a8b58
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times@5c773653d5
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block@1cf4b31c31
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.MementoVerifyPlan@35d80dcafb
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify@9d703c254a
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.count_expected_voice_results@deb30496c1
 ---
 # Lifecycle: crashes and mementos
 

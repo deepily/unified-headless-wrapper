@@ -1,27 +1,27 @@
 ---
 capability: uhw-kernel-persona-host-watch
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify@b5aa5eb843
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence@abfa6eea5a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify@a45147ba47
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop@ff6ce342b7
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_process@abe721fd17
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_launch_kills@d1b07fa203
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_kill_watch@c1452cdbfa
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_adopted_kill_watch@d49c4a6870
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_kill_watch@b00e28e438
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_kill@400efb5f21
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_kills_at_engine_end@9120df5659
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_kill_told@623b34a83d
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memory_sampler@aa409518d0
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.sample_memory@7475c2745a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.evaluate_memory_lines@a046ad6206
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.park_descriptors@4dc6859092
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_descriptors@df10ea6f4b
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard@5688ff4ea9
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_crash@b038680095
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop@9f491d8780
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify@7d6081eee0
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence@4447b720a1
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify@8a3187a600
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop@67c8ed4609
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_process@aec15d8a13
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_launch_kills@3b64a7280b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_kill_watch@93bdaf8817
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_adopted_kill_watch@34121a5354
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_kill_watch@6bbfac3734
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_kill@c19bfccccd
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_kills_at_engine_end@89e65d57a8
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_kill_told@8b4cfe21b0
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memory_sampler@21ae6c20a0
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.sample_memory@4108c098d4
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.evaluate_memory_lines@b2ecca915f
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.park_descriptors@adb3cf01ee
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_descriptors@00798d7862
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard@ddd034465b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_crash@df88829bd7
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop@f7fce1c5a1
 ---
 # Persona host: mementos, memory and crashes
 

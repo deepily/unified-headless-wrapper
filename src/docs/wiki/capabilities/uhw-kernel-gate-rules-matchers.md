@@ -1,19 +1,19 @@
 ---
 capability: uhw-kernel-gate-rules-matchers
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts@4901f7ffa2
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool@f4833b8a0c
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_contract@72606a7d82
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents@8fddc9d11d
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_engine_login@5b133ed13f
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_read@df8bba3dce
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_print@609ba78a03
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_direct_call@41acbbf936
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness@79a4811e8c
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database@644dd282da
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_history@31ce969735
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill@72e4b7bfe9
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts@99bd87aeee
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool@303390d2e8
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_contract@babc84bcb5
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents@83d75dc979
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_engine_login@108041ebf3
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_read@d203e31f80
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_print@3bdba4804d
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_direct_call@5cecec3c0d
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness@b6fe342d6f
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database@ceb5e73c35
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_history@6952dbf84e
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill@ec713b9873
 ---
 # The gate's match functions
 

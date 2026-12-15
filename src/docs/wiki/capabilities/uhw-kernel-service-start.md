@@ -1,19 +1,19 @@
 ---
 capability: uhw-kernel-service-start
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceRefused@76cebea8bb
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceContext@2f9b62ee18
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.get_kernel_directory@3119131a7d
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.probe_kernel@3524a9710e
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.claim_socket@cdc459c633
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.take_socket_lock@4e256dd72c
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.release_socket_lock@f1ada215d0
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage@78465bd439
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine@5971d6d518
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back@1ebc31dd14
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan@1a4565d33e
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service@d055b0809f
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceRefused@c035f32d25
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceContext@17ec77c139
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.get_kernel_directory@14bcb6d5b9
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.probe_kernel@85dab15dab
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.claim_socket@68d6c7f476
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.take_socket_lock@b73f8017b8
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.release_socket_lock@0afd3faa76
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage@d929267190
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine@c6f4facb7c
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back@15369ef872
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan@4240c7de52
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service@cd9e7aecbd
 ---
 # Kernel service: preparing the start
 

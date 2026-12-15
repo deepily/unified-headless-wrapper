@@ -1,20 +1,20 @@
 ---
 capability: uhw-kernel-shim
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.DeadlineReached@e2157708f2
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.get_shim_deadline@f44e248ee7
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy@bb5499e638
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.classify_attempt@32963456c8
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer@9cf5f74fab
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_verdict@5183f4a10f
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict@de3b549d2e
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_client_header@ed21d9a426
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request@650db9e1a6
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer@2d7b940465
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run@f7839b600c
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket@78ed1468cb
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main@39e3c2e389
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.DeadlineReached@4d2decc7f2
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.get_shim_deadline@b56fd0523b
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy@c181ea80f8
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.classify_attempt@a6ac05060e
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer@bb0dde0594
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_verdict@192727fb8d
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict@fddf9a3462
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_client_header@ead2da66d6
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request@c1314c0310
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer@8f96fea797
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run@9115d5e140
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket@a05e2e77f0
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main@dc0b3dd9e0
 ---
 # The hook shim's call to the gate
 

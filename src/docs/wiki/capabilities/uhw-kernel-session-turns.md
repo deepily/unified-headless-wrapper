@@ -1,22 +1,22 @@
 ---
 capability: uhw-kernel-session-turns
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver@eadc2aaad7
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn@fcb1421efd
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.pump_standard_output@948a0dfce9
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.pump_standard_error@ec316b0eba
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.flush_stderr_window@47e1ace6dc
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_frame@99c77f087c
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_event@9d8da718a6
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_opening_frame@7a1f81912e
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result@79c9f76f82
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.finalize_reply@d2d372c2a3
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.voice_out@141df7a995
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.report_model@3ade18cb9f
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.assess_pressure@e82d3fb716
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_compaction@25b4a75b5d
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_turn@51b83ec8b3
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver@c9d6ead4d5
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn@e22794e719
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.pump_standard_output@2eb1f34ede
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.pump_standard_error@035fd85d99
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.flush_stderr_window@513f55445d
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_frame@2808d91732
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_event@a8ef2781d6
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_opening_frame@cc8c9efa17
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result@b19546d9f6
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.finalize_reply@7bb67a60f8
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.voice_out@03c8ba4666
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.report_model@14c949775b
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.assess_pressure@1870113010
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_compaction@19d0dea3b1
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_turn@36c1427ec4
 ---
 # A session's messages, frames and replies
 

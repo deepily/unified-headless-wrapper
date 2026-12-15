@@ -1,27 +1,27 @@
 ---
 capability: uhw-kernel-persona-host-launch
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@5fc7ff7eac
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__@6980d9930a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_zone@9aaaafbcbc
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory@44b4cf5108
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_persona_record@fe9f169857
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_capacity@9b7fbd3365
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_quota@6592ef3b99
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_settings@cead659ebe
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.resolve_requests@339173bf9a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision@496ad63d8b
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision@f24bec5450
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session@c6fa66081a
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.correct_sender@d590556ed6
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_post_reply@884f6d43ae
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_receipt_sender@7aeed0cf25
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.refuse_broken_shim@6445dd83a3
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files@c127fe22df
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest_words@9471596533
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of@71abd68860
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block@d22dff50b8
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@92b97e43ab
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__@20b86af1f2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_zone@4b18dfbd99
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory@9a95144960
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_persona_record@e1c9a3fdff
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_capacity@58bb4ede4b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_quota@5a1709eaf2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_settings@86371c96c7
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.resolve_requests@47ca1c12a6
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision@bff2d3ce66
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision@25c2b63137
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session@85fa2acf22
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.correct_sender@8066bd501d
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_post_reply@c7d70a065a
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_receipt_sender@428a34fee8
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.refuse_broken_shim@3813e82040
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files@929b3c2a10
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest_words@2486cd22dd
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of@f222ee29b3
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block@17dcf99676
 ---
 # Persona host: provisioning and launch
 

@@ -1,21 +1,21 @@
 ---
 capability: uhw-kernel-shim-kernel-side
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_unreachable_decision@8c7f702209
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start@772a4f48a3
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.render_hook_limit@8088c0b905
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_unreachable_line@269d6a4fca
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines@53e9e861b1
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.keep_line@7520e2f9bd
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines@140d228ba2
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines@690214b2c9
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_claimed_files@b5878e2973
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_state_folder@33c0bbb7f5
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_state_folder@9c733b79d6
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time@76d1bfc47f
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.answer_self_test@928aa1dc6e
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.is_self_test_answer@9aec7119ec
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_unreachable_decision@97478d64e6
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start@6786fd0ad2
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.render_hook_limit@1d1ad7a2ba
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_unreachable_line@5c0f959e51
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines@1e5f7e275b
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.keep_line@2318f2f3c4
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines@d09c3fd72b
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines@64ecd5f62f
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_claimed_files@095c39766f
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_state_folder@d6e56aebf8
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_state_folder@8a31b7c7bb
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time@077bde6d7b
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.answer_self_test@d2537cf129
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.is_self_test_answer@25275b9aae
 ---
 # The shim's kept lines and the kernel's side of the shim
 

@@ -1,24 +1,24 @@
 ---
 capability: uhw-kernel-persona-host-wake
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.wake_session@72dc4bfc28
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver@937328f19c
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block@2bacefc7fd
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.requeue_crash_block@ee56ffbb11
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_wake_lock@b7cbcbae68
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.resume_catch_up@bf57511926
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of@f62ef2d8e5
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets@7f5bba1b5f
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.has_room_to_wake@4f3f1c7346
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_sockets@e970e712e9
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_inbox@d3f7971713
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver_pulled@6aef44e142
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver_frame@f1044f8059
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_socket@3e798c93bb
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_open_sockets@dec266347b
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_socket@3c5771f8e8
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.close_sockets@13aeea9c74
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.wake_session@01e63c49d6
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver@b5423aab61
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block@27c0713922
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.requeue_crash_block@9b62cb2f98
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_wake_lock@8922ee1ddf
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.resume_catch_up@c77d6c44c7
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of@f2eab6bc49
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets@c8932441ae
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.has_room_to_wake@5cbf91ede9
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_sockets@c443cac692
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_inbox@d30b21cc00
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver_pulled@86a116171b
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver_frame@7bb1aa19a7
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_socket@c6529c51f2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_open_sockets@c2706c5783
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_socket@7c14f25ae2
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.close_sockets@70bbdae8fe
 ---
 # Persona host: waking, delivery, sockets and stops
 

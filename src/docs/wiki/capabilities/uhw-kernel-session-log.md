@@ -1,14 +1,14 @@
 ---
 capability: uhw-kernel-session-log
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.LogSettings@e3e56f7836
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind@6126b5151a
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.redact_strings@b45b95c3ea
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.find_largest_string@0504dc8829
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.cap_data@18636ecfb5
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.list_segment_paths@3603d981e2
-  - unified-headless-wrapper-builder:uhw_kernel.session_log.read_last_sequence@f1bc20e8ef
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.LogSettings@f1432245fd
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind@9f9cafa204
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.redact_strings@06ca4c9630
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.find_largest_string@cf97cbf711
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.cap_data@8a4ae6c3d0
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.list_segment_paths@ca74811534
+  - unified-headless-wrapper-builder:uhw_kernel.session_log.read_last_sequence@af22dc03e5
 ---
 # The session log's single writer
 

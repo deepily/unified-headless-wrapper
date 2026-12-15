@@ -1,22 +1,22 @@
 ---
 capability: uhw-kernel-turn-end
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedItem@68ffcce718
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict@f4d199f114
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict.owed@117dc112a5
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.evaluate_owed@22f46f6479
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.Hold@907f3122cb
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.declare_hold@7843840c12
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hold_live@1a12bccd25
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.does_hold_cover@b72c22c479
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.TurnEndState@b1bddc6201
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.Decision@b2911b5809
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end@fb69b3479d
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_stalled@b2d6355947
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hibernation_allowed@9e3bb19c24
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.render_poke_block@8b6d45840f
-  - unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_report_block@98bdabe841
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedItem@a50b06a255
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict@a172777b1a
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict.owed@920b926873
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.evaluate_owed@7289af165d
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.Hold@55d7814764
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.declare_hold@c96c77a3da
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hold_live@2b53170856
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.does_hold_cover@d416f3dc89
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.TurnEndState@e1f8d0758e
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.Decision@2f14e48dbf
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end@9db4848ce1
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_stalled@4fb53340d5
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hibernation_allowed@f03f746f10
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.render_poke_block@b23afed6ae
+  - unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_report_block@3ceee27ee1
 ---
 # The turn-end policy: owed work, holds and pokes
 

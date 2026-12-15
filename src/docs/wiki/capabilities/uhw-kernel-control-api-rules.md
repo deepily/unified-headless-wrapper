@@ -1,16 +1,16 @@
 ---
 capability: uhw-kernel-control-api-rules
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_error_response@0bb6272bca
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_state_refusal@a4ac12229f
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.parse_client@90ed326a95
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_version_refusal@a590dadcda
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_upgrade_plan@5a78c38fbc
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_interrupt@9ec89999f6
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.validate_patch@773eca0d90
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_send_disposition@9806d4329f
-  - unified-headless-wrapper-builder:uhw_kernel.control_api.create_application@f601d22066
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_error_response@bf7a677c9f
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_state_refusal@81d85a42f8
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.parse_client@38325cebfe
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.find_version_refusal@d78f8127de
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.build_upgrade_plan@f7613f674e
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_interrupt@94821aedb1
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.validate_patch@ba81c8f112
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.decide_send_disposition@cae4676af4
+  - unified-headless-wrapper-builder:uhw_kernel.control_api.create_application@a2ca160657
 ---
 # Control API: states, versions and route rules
 

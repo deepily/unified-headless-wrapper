@@ -1,15 +1,15 @@
 ---
 capability: uhw-kernel-interrupt-exit
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.validate_limit@3ec18bcd6d
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.decide_interrupting_step@59a5e02049
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.build_interrupt_exit_record@07ccbe3dae
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.counts_as_crash@df2e915691
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.classify_protocol_interrupt@3843e0fb54
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.vetting_passes@97faec4d50
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.build_capability_notice@8fb5aa154c
-  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.get_interrupt_mode_after_probe@1f5f0021ce
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.validate_limit@d0ae173a32
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.decide_interrupting_step@5b1f16ce73
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.build_interrupt_exit_record@2308e0ce9c
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.counts_as_crash@3c1698f17b
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.classify_protocol_interrupt@22ce056cc2
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.vetting_passes@1fcff4c668
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.build_capability_notice@d8cb8a0dbc
+  - unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.get_interrupt_mode_after_probe@1a4cbedadd
 ---
 # Interrupt exit and the protocol-interrupt probe
 

@@ -1,18 +1,18 @@
 ---
 capability: uhw-kernel-gate-rules
-pin_algorithm: py3.10.xb57c13
+pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall@bac2ab3a3e
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.Ticket@9a2e77e34a
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_gate_call@1616c5ec67
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_unknown_tool_reason@5739b645d5
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_ticket_text@b762c0fda0
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_shapes@769e0a5534
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_judged_shapes@9169a54335
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts@d870df06f5
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_question@0b3c177901
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_consult@a0826259b0
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules@52d843dbc9
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall@e14f978be3
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.Ticket@f5724680e8
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_gate_call@aa248b4bbc
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_unknown_tool_reason@347b3879be
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_ticket_text@3d0c0d6845
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_shapes@9ce37f479a
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_judged_shapes@e21f8c8480
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts@e4adccda54
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_question@5a61e675a8
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_consult@9edfb3a913
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules@fa74900b19
 ---
 # The gate's rules: the call, the tickets and the rule list
 
