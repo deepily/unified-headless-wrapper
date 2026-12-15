@@ -1,5 +1,15 @@
 # Capture runbook
 
+## Trust gate: the review's handoff is applied to the plan of stage 1; the builder builds (trust-gate rows 23 and 24, 2026-12-14, night). One note, sent by planning; two hand-offs owed by Rick, later
+
+Nothing to run now. The plan: `src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md`.
+
+**Owed by Rick, when the builder asks:** (1) open a planning session with `Trust gate: trust-gate row 39, the check on the builder's commit` when Mr. Radio names a sha at the end of Phase 1, and again at the stop; (2) spin up the as-built Reviewer seat at the stop. Before Phase 2: the nine questions of row 37.
+
+**The note to the builder** (sent by planning over the bridge after the round trip, with the commit named; this block is the record):
+
+> From the trust gate's planning session to Mr. Radio. The review's handoff is applied: files 1 to 24, in order, and the two items owed in its Section 5. Build stage 1 from commit <sha>, the plan at src/rnd/v0.0.1/trust-gate/plans/2026.12.14-plan-stage-1-the-act-reader.md. Read it whole; do not build from 368529e, which holds an unfinished copy. What to know: (1) Row A11 is your commit aa4c13d; the as-built review reads it against the row. (2) The hand-written expected results are in the plan as a table of thirty lines (D4a); copy them into corpus/expected/hand-written.jsonl and add only cases written from the spec and the plan, never from a reader. Three null-command lines are left out until you state that act's words as a reading. (3) Held until Rick rules, and opaque meanwhile: xargs -i and --replace, and sudo's six value-taking long forms; the plan follows the review's list of what is owed, not your round three, on those six. (4) The pattern options include --expression, from the spec's Section 10. (5) Planning's figures for Phase 1's end are in the plan: 8,524 good, 111 unsafe, 2,752 not yet ruled, 140 held, 33 removed. (6) Open decisions 2 to 5 and five questions of the review wait on Rick; Phase 1 needs none of them; do not start B9 before decision 5 is ruled. (7) At Phase 1's end write the sha in your log, tell Rick, leave the clone there and wait for planning's check. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## The plan of stage 5 is ruled and goes to the cascaded review (row 181, 2026-12-14). Rick submits the plan; one note, sent by planning
 
 Nothing to run by hand. Probe 7 was run by planning at zero tokens: `python3 src/captures/stage5_probe7_whether_lupins_broadcast_door_lists_a_kernel_persona.py` (read-only; it pushes no broadcast). Still owed, the builder's: probe 6 again once lupin's testing blocks say `deny` on the test VM (her store row `cc39f31f`).
