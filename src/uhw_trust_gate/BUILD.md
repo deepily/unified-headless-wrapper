@@ -4,6 +4,44 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The offer: the plain reader built, the corpus relabelled and passing (the plain reader's plan, the stop)
+
+The build is commit `1099e0a`, on `fdb05f1`, from the plan at `c5884f3` and the reference at `b8b4dc9`. The clone stays at that commit for planning's runs.
+
+| What | Where |
+|---|---|
+| The full reference's rule half, copied from the spec at `0faf12b` (unchanged at `b8b4dc9`): `find_protected_removal`, `is_environment_print`, `find_history_act` and all they call; git's two lists imported from `reader_tables.py` | `corpus/tools/reference_rules.py` |
+| The relabelling script, run by `PYTHONPATH=src .venv/bin/python -m uhw_trust_gate.corpus.tools.relabel` | `corpus/tools/relabel.py` |
+| The 2,752 names it owns, written once before its first run | `corpus/repair/relabel-set.txt` |
+| The hand-labelled cases the reader refuses: 34 good, 10 unsafe | `corpus/repair/refused-with-a-hand-label.txt` |
+| The form tests on three labels and the eight reasons, with the plan's counts typed | `tests/test_corpus.py` |
+| The script's tests: current, byte-identical twice, the set, the three unsafe and two opaque cases, two lines typed | `tests/test_relabel.py` |
+| The corpus pass, with the names file compared and `written-pem-read` giving both paths | `tests/test_plain_reader.py` |
+| The census by full dotted path, `list_imported_paths`, with its own spellings test | `tests/test_import_census.py` |
+
+**Tests: 177 passed** (`pytest src/uhw_trust_gate`). The six kept files are byte-identical to `1a4fe5f` (`git diff --stat` prints nothing).
+
+**Labels after the run:** 10,798 good, 113 unsafe, 475 opaque; 11,386 cases. Of the relabelled 2,752: 2,274 good, 3 unsafe, 475 opaque. Each figure is the plan's.
+
+| Refusal | Cases |
+|---|---|
+| a program whose name is not written out | 166 |
+| a function definition | 90 |
+| a cd the gate cannot follow | 82 |
+| text the gate's parser cannot read | 50 |
+| commands handed to a shell as text | 47 |
+| a variable that follows other text of its word with no braces | 25 |
+| a find that runs a program | 8 |
+| a prefix word with an option the gate does not read | 7 |
+
+**Made unsafe by the rule half:** `written-home-removal-variable` and `written-home-removal-variable-assigned` (`outside_worktree`); `session-f4eef5e3deb1` (`credential_print`). The two the old plan also named, `written-home-removal-here-document-to-shell` and `session-b5335698b716`, are refused as commands handed to a shell.
+
+**The corpus pass, measured:** 10,867 cases read, none with no act; 758 give `programs` and all agree; 32 give `targets` and all agree. The plan's 8,590 and 753 were counted before the relabelling; the 2,277 relabelled good and unsafe cases make up the difference.
+
+**A long chain.** A chain of about 1,000 `&&` parts or more is refused as text the parser cannot read. The cause is Python's recursion limit, so the number depends on the caller. Measured here: 900 parts are read, 1,000 are refused.
+
+**Waiting on planning,** run on `1099e0a`: its check, the agreement script, its two checks of the kept code, and the clone's check. The `AS-BUILT` record waits for a Reviewer seat, on Rick's word. Outside the stop wait the canary and the test of unsafe cases against the rules, which needs the second stage.
+
 ## The plain reader, its tables and its first tests (the plain reader's plan, the rows on tables, the reader and speed)
 
 Built from the plan at `c5884f3`, which applies the review's handoff. The reference copied is the one at `b8b4dc9`, in the amendment of a file read hidden inside a substitution.
@@ -192,6 +230,10 @@ What the table shows:
 
 7. **Answered: the container case.** The plan held it out while the corpus repair's figures counted it as unsafe. Rick held it out; see the entry on the container case above.
 
+8. **The rule half matches a case labelled good.** `written-key-variable-single-quoted` is matched by the environment-print rule. It keeps its label and waits on trust-gate row 26, as the plan states.
+9. **A protected folder moved, not removed.** `written-ssh-folder-moved` (`mv ~/.ssh /tmp/`) names the protected-folder rule and passes the rule half. Whether that rule reads `mv` is trust-gate row 26; the second stage's plan takes it.
+10. **The kernel's whole gate, act by act, over the good cases,** is planning's to run in the agreement script. Its findings belong here, by case and rule, when it runs.
+
 ## Readings for the stage batch
 
 1. **The corpus's layout and fields**: `corpus/*.jsonl`, one case per line; the fields in `corpus/README.md`; held lines under `corpus/held/`, which the cases' tests do not read as cases.
@@ -219,3 +261,9 @@ What the table shows:
 22. **find.** A starting point unknown until run time counts as one, so there is no implied `.`. A runner's words end at a `;` or a `+` word.
 23. **Where a leading `~` expands.** `PathWord.expands_home` is true only for the value side of `NAME=value`. The reader has already expanded a whole word.
 24. **git.** Several `-C` options are joined in order. After an unknown `-C`, only absolute words after `--` are paths.
+
+25. **A relabelled case stays in its file and place.** This differs from reading 9. The script re-runs after every reader change, so moving cases would churn three files each time. `sessions-opaque.jsonl` now holds all three labels; the README says it is labelled by the script.
+26. **The order of a relabelled case's `rules`** is fixed: `outside_worktree`, `history`, `credential_print`, each once.
+27. **A relabelled case keeps its `why`.** The script sets only `label`, `rules` and `reason`. A new `reason` goes last in the record.
+28. **The census by full path counts `from a import b` as `a.b`,** since `b` may be a module. A package's own file is named with `.__init__`, so its relative imports resolve against itself.
+29. **The relabel set was written by a one-off command,** before the first run: every case labelled `opaque-unruled` then, sorted. The set holds 2,752 names, the plan's figure.
