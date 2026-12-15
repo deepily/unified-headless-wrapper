@@ -174,6 +174,12 @@ STAGES = [
         ( 121, 'a session, then Rick', 'the sign-in and quota spec\'s older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"' ),
         ( 166, 'a session, then Rick', 'the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)' ),
         ( 280, 'a session, at the draft of phase 6', 'say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8' ),
+        ( 367, 'a session, then Rick', "write the reference module of the reader of the owed set and put its credential to Rick: **the turn-end wave waits on it**" ),
+        ( 370, 'a session', "write the one-line amendment of the acknowledgement's entry for its icon and colour (holds one requirement of the broadcasts wave)" ),
+        ( 366, 'a session, then Rick', "rule whether a broadcast gets a receipt: the broadcasts spec's order ends in one, the reviewed plan gives it none" ),
+        ( 371, 'the builder, then a session', "the builder builds what was ruled on rows 166, 121 and 221: the quota turn, the sign-in's hold and line, the idle card; planning reads its entry" ),
+        ( 365, 'the builder', "the builder builds the two rulings on the interrupt's log line: the cause `quota_exhausted`, and the mark of a cut turn on the stop's record" ),
+        ( 373, 'a session, then Rick if it is a choice', "rule on the builder's bug `ad922205` (Inbox-7 and Voice-6 red): **the stop of phase 6 waits on it**" ),
     ] ),
     ( "Before Kernel-6", [
         ( 303, 'a session', "write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)" ),

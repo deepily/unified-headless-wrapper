@@ -1,6 +1,6 @@
 # UHW and the Lupin kernel: master design and implementation framework
 
-**As of:** 2026-12-14 (created 2026-10-14) · **Author:** Rick Ruiz · **Status:** the master design. It holds every decision, every component and every open issue for building the Lupin kernel and retiring AH4L. Companion documents (Section 21) hold detail and evidence, and branch out from here.
+**As of:** 2026-12-15 (created 2026-10-14) · **Author:** Rick Ruiz · **Status:** the master design. It holds every decision, every component and every open issue for building the Lupin kernel and retiring AH4L. Companion documents (Section 21) hold detail and evidence, and branch out from here.
 
 **How to read it:**
 - Decisions are locked in Section 1.
@@ -386,7 +386,7 @@ stateDiagram-v2
 
 **D59 (11-09):** two more states. `provisioning`: admitted, the tree and files being made, no process yet. `dismissing`: Section 10.4 steps 2 to 6; a withheld dismissal returns to `idle`. Hibernation is not a state: a hibernated persona is `idle` with no `process_id` and `hibernated_at` set (Section 10.5).
 
-**D68 (11-11):** two more states that are neither crash nor held turn and are never poked: `login_held` (the host's engine sign-in has lapsed; the process is kept, its queue kept) and `quota_blocked` (its model's pool is blocked until a stated reset; the turn was interrupted, its message kept at the head of the queue). Both leave on the kernel's next good read or the reset, opening the next turn with one kernel line.
+**D68 (11-11):** two more states that are neither crash nor held turn and are never poked: `login_held` (the host's engine sign-in has lapsed; the process is kept, its queue kept) and `quota_blocked` (its model's pool is blocked until a stated reset; the turn was interrupted, its message kept at the head of the queue). Both leave on the kernel's next good read or the reset, opening the next turn with one kernel line. **Amended 2026-12-15 (rows 166 and 121):** a `quota_blocked` persona has no process through the block, whether its engine was interrupted or had already ended after its error result; the launch is held for the cause `quota` and the engine starts on the same conversation at the reset. A stated reset under 60 seconds blocks nothing. The two kernel lines are `quota restored` and `sign-in restored`, worded in the sign-in and quota spec's amendment of that date.
 
 **D73 (11-16; T34, the deferred captures):** `interrupting` is bounded on an adapter that interrupts by signal. If the process has not exited `kernel interrupt exit seconds` (30; 5 to 180) after the signal, the kernel sends `SIGKILL` to its process group and the exit goes to `respawning` as any other; the resume rule then says whether the conversation survived. One `session.interrupt_exit { seconds, forced, open_call_id }` is written either way, and a forced exit never moves the crash-loop count. `specs/2026.11.16-t34-deferred-captures-spec.md`, Section 4.
 
