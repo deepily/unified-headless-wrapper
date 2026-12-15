@@ -2,6 +2,36 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-15 17:10 · Phase 6 begun: the stage 5 rows imported; the scripted directives, wave U and the operator overrides merged (no gate named)
+
+**One. The gate before phase 6 is met, and the rows are on the board.** C15 on AGY was run by Rick (status row 13 at `33c4f2c`). On Rick's yes, I ran the stub import. Before the write, I marked seven owed steps done in the reviewed manifest (`dd0e082`): the rulings at `ccbdcc2` and C15 at `33c4f2c`. The import created 38 rows and re-titled 4, and Rick approved all 38. Planning's rulings of 2026-12-15 (`ccbdcc2`) are acknowledged in its inbox, and so is its answer on the registry schema numbering (row 45 of `batches/stage-6-details.md`): `idle_card_due` takes 3, and `blocked_pool` and `blocked_until` take 4.
+
+**Two. Merged, each after an as-built review by a seat that did not write it (Tiberius), and a unit tier run on the commit's archive.**
+
+| What | Built | Review | Unit tier on the archive | Merge |
+|---|---|---|---|---|
+| The scripted engine: busy text, quota error, bare 429, `SCRIPT_EXIT_CODE`, `SCRIPT_EXIT_AFTER_ERROR` (row `bceb34cb`) | John, `b2d4c2c`, `f6b7df2`; alignment `f929ba6` | `.scratch/review-ph6-directives-b2d4c2c.md`, met | 3108 passed, 45 deselected (`f6b7df2`) | `8ab4699` |
+| Wave U: the nested `pressure` block (planning, 2026-12-11), and U1's test VM test, **written and not run** | Chloé, `5af32ee`, `90f5d17`; alignment `7decbb6` | `.scratch/review-ph6-wave-u-90f5d17.md`, met | 3114 passed, 46 deselected (`90f5d17`) | `7b01d70` |
+| The six operator overrides, read at each use (control contract, amendment of 2026-12-11; Contract-9) (row `a3ca9cf6`, found at wave U) | Chloé, `381a018`; alignment `809d345` | `.scratch/review-override-381a018.md`, met | 3124 passed, 46 deselected (`381a018`) | `f12985d` |
+
+**The merged head, `f12985d`:** unit tier 3131 passed, 46 deselected, on its archive.
+
+Also merged: the wiki re-pinned to the index's pin algorithm (row `13f36fbd`; Tiffany `8b3c78f`, reviewed; `133d2b8`). A hand run of lupin's `wiki-librarian-tick.sh` defaults to Python 3.10 and would flag the algorithm again; the cron tick runs 3.13.
+
+**Renamed.** `inbox.dm_grades` → `inbox.grade_dms`, as the control contract's amendment names it.
+
+**Rows finished:** `bceb34cb`, `a3ca9cf6`, `13f36fbd`, `9a9e95a1` (the code-reuse lookup, closed on Rick's yes: the cascaded reviews' REUSE-OUTCOME lookups meet it), `676160cb`.
+
+**Owed to planning.**
+- `turn_end.pokes` and `inbox.grade_dms` have no consumer in the build yet, so Contract-9's "read at each use" is proved for them at the reader only (`381a018`; Tiberius's record).
+
+**Readings for the stage batch.**
+- **A faulty setting block is refused at validation** (`manifest.py`, lines 30 to 34 and 227 to 257, at `90f5d17`). A non-mapping block, a key the block does not admit, a word outside its set, a `respin_ratio` outside (0, 1], or a `memory.cap` that is not a whole number above 0 is refused, naming the dotted key. A null key reads as absent. Clauses: the host capacity spec, amendment of 2026-12-11, ruling 6, and its Section 6; the context exhaustion spec, Section 4. **What else it could have been:** admit any mapping and ignore what is unknown, falling back to the default. A mistyped key would then change nothing without saying so.
+- **`inbox.rider: true` leaves the manifest's rider as it is** (`381a018`, Chloé). **What else it could have been:** true replaces the manifest's rider with the default rider.
+- **The scripted engine's exit after an error uses code 2** (`scripted_engine.py`, `f6b7df2`). It is borrowed from a refused launch (`src/captures/out/t08-refused-launch-agy-lupin-host-test-20261215.txt`, line 10). The quota exit code is not established, and the kernel reads no meaning from it (T22, line 2600). **What else it could have been:** code 1, or 0.
+
+**Gates.** None. Running: wave Q (Chloé), and wave R (R1 to R4, R6 and R7; R5 waits on `ack_entry`'s amendment). U1's real-engine run is next, one run at a time. Wave S waits on the reader of the owed set.
+
 ## 2026-12-14 21:56 · The stage 5 cascaded review returned: reviewed copy, revision handoff and stub manifest committed at `aee9e3e` (no gate named)
 
 **One. The review ran Steps 0 to 9 between 20:23 and 21:54, on the workflow's defaults.** The cast was Rio (author), Chloé (Stage 1), Rachel (Stage 2 and both light reviews) and Clayton (Stage 3), all spawned in this clone. Step 0 failed on nine gaps; after one revision turn, it passed on re-check. Rick ruled two of the gaps: (gap 1) a wave passes when its only failures are Inbox-7 and Voice-6, named under `ad922205`, while the stop waits for planning's ruling and a green tier; (R5) the acknowledgement reads the icon and colour from Lupin's voice settings, per T35. The cast ratified nine sections: Q to X, plus a ninth for the cross-cutting parts, on Rachel's objection. Each section closed within the cap of three rounds. The Step 9 light review passed on re-check. I re-ran `plan_stub_import.py validate`: clean, 50 rows. The handoff is the one file to read: `src/rnd/v0.0.1/plans/reviews/stage-5/2026.12.14-cascade-revision-handoff.md`.
