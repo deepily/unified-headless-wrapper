@@ -16,6 +16,7 @@ INTERRUPT_SIGNAL       = signal.SIGINT        # sent to the process group; the p
 SUPPORTS_CONTROL_FRAME = False                # control_request: "not supported yet" (AGY, 2026-10-12)
 ACCEPTS_INPUT_MID_TURN = False                # inbox envelope spec, Section 7: the Jetski family queues, Claude writes at once
 
+CONVERSATION_NOT_FOUND = 'conversation "{conversation_id}" not found'       # the engine's words when it refuses a launch for this (AGY 1.5.30)
 TRANSCRIPT_PARTS       = ( "brain", "{conversation_id}", ".system_generated", "logs", "transcript.jsonl" )   # under the engine's folder
 
 # Where the display text sits in the frame (log spec, Section 4.3 `text_at`), by the kind of event the frame carried.
@@ -71,6 +72,27 @@ def build_interrupt_frame( request_number ):
         - nothing
     """
     return None
+
+
+def is_conversation_not_found( conversation_id, result_error, standard_error_lines ):
+    """
+    Return whether a refused launch says the engine does not have the stored conversation.
+
+    Requires:
+        - `conversation_id` is the id the launch named; `result_error` is the result frame's `error`, or None.
+        - `standard_error_lines` holds the engine's standard error lines.
+
+    Ensures:
+        - returns True when the result's error or a standard error line holds the engine's not-found words for that id
+        - returns False otherwise, and so for a launch that named no conversation
+
+    Raises:
+        - nothing
+    """
+    if not conversation_id: return False
+    words = CONVERSATION_NOT_FOUND.format( conversation_id=conversation_id )
+    said  = [ result_error if isinstance( result_error, str ) else "", *( standard_error_lines or [] ) ]
+    return any( words in line for line in said )
 
 
 def build_transcript_path( home, conversation_id ):
