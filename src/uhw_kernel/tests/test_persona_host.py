@@ -25,13 +25,14 @@ from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.control_api import KernelError, identify_caller
 from uhw_kernel.events import InboundMessage
+from uhw_kernel.frame_delivery import deliver_frame
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
 from uhw_kernel.lifecycle import CrashGuard, DescriptorStore
 from uhw_kernel.manifest import write_rendered_manifest
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
-from uhw_kernel.persona_host import KillCounterCalls, PersonaHost
+from uhw_kernel.persona_host import KillCounterCalls, PersonaHost, is_hold_lifted_by
 from uhw_kernel.registry import PersonaRow, Registry
 from uhw_kernel.session import PressureSettings, SessionSettings
 from uhw_kernel.session_log import CATALOGUE, LogSettings
@@ -2800,6 +2801,68 @@ def test_a_process_this_user_may_not_signal_still_counts_as_alive( monkeypatch )
     assert persona_host.is_process_alive( 1 )
     monkeypatch.setattr( persona_host.os, "kill", lack )
     assert not persona_host.is_process_alive( 1 )
+
+
+OPERATOR_HOLD = { "reason": "interrupted by the operator", "until": 4000000000.0, "by": "operator", "covers": "all" }
+
+
+def socket_frame( persona_id, number, direction ):
+    """Ensures: a live frame of a typed message, stamped with `direction` when given."""
+    notification = { "id": f"n-lift-{number}", "job_id": persona_id, "type": "user_initiated_message", "message": "carry on", "priority": "medium" }
+    if direction is not None: notification[ "direction" ] = direction
+    return { "notification": notification }
+
+
+LIFT_CASES = [   # hold's `by`, the message's kind, its channel, its raw direction, whether the hold is gone
+    ( "operator", "voice",     "cli",     None,          True  ),
+    ( "operator", "voice",     "console", None,          True  ),
+    ( "operator", "voice",     "web",     "human_to_ai", True  ),
+    ( "operator", "voice",     "web",     "ai_to_human", False ),
+    ( "operator", "voice",     "web",     None,          False ),
+    ( "operator", "dm",        None,      None,          False ),
+    ( "operator", "answer",    None,      "human_to_ai", False ),
+    ( "operator", "broadcast", None,      "human_to_ai", False ),
+    ( "operator", "kernel",    None,      None,          False ),
+    ( "persona",  "voice",     "cli",     None,          False ),
+    ( "persona",  "voice",     "web",     "human_to_ai", False ),
+]
+
+
+@pytest.mark.parametrize( "by, kind, channel, direction, lifted", LIFT_CASES )
+def test_contract_6_only_a_persons_own_words_lift_the_operators_hold( by, kind, channel, direction, lifted ):
+    """Ensures: each kind on each door lifts the hold or leaves it, as ruled."""
+    raw     = {} if direction is None else { "direction": direction }
+    message = InboundMessage( "a1b2c3d4", "n-1", kind, channel, "carry on", False, 0.0, raw=raw )
+    assert is_hold_lifted_by( { **OPERATOR_HOLD, "by": by }, message ) is lifted
+    assert is_hold_lifted_by( None, message ) is False
+
+
+def test_contract_6_the_hold_is_lifted_in_the_hosts_delivery_by_the_route_and_by_the_socket( tmp_path ):
+    """
+    Lift the operator's hold through both doors and leave it for a frame from an AI.
+
+    Ensures:
+        - a message posted to the route clears the hold
+        - a socket frame stamped `ai_to_human` leaves it, and one stamped `human_to_ai` clears it
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            hold  = lambda: kit.registry.get_row( persona_id ).hold
+            place = lambda: kit.registry.update_row( persona_id, { "hold": dict( OPERATOR_HOLD ) } )
+            place()
+            assert ( await client.post( f"/personas/{persona_id}/messages", json={ "text": "carry on" } ) ).status_code == 200
+            assert hold() is None
+            place()
+            await deliver_frame( kit.host, persona_id, "notification_queue_update", socket_frame( persona_id, 1, "ai_to_human" ) )
+            assert hold() == OPERATOR_HOLD
+            await deliver_frame( kit.host, persona_id, "notification_queue_update", socket_frame( persona_id, 2, "human_to_ai" ) )
+            assert hold() is None
+            await kit.stop_all()
+    run( go() )
 
 
 def test_kernel_5_an_urgent_message_in_a_turn_of_text_interrupts_and_moves_no_crash_count( tmp_path ):

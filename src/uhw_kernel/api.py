@@ -689,7 +689,7 @@ def build_application( services ):
         """
         Deliver an operator message to a persona and return its delivery metadata.
 
-        Clears any active operator hold on the persona before delivery. Marks the message urgent only when requested and the persona is busy.
+        Delivery lifts any active operator hold on the persona (`PersonaHost.deliver`). Marks the message urgent only when requested and the persona is busy.
 
         Requires:
             - `request.state.caller` is an operator.
@@ -697,7 +697,6 @@ def build_application( services ):
             - `body.channel` is a member of `CHANNELS`.
 
         Ensures:
-            - Any hold placed by an operator on the persona is cleared.
             - The message is delivered through `services.deliver`.
             - Returns a dictionary with `message_id`, `disposition`, and `queued_position`.
 
@@ -711,8 +710,6 @@ def build_application( services ):
         row = find_row( services, persona_id )
         if body.channel not in CHANNELS: fail_invalid( "channel", body.channel, f"A channel is {' or '.join( CHANNELS )}." )
         disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ) )
-        if row.hold is not None and row.hold.get( "by" ) == "operator":                  # the next human message lifts the operator's hold
-            services.registry.update_row( persona_id, { "hold": None } )
         message_id = uuid.uuid4().hex
         message = InboundMessage( persona_id, message_id, "voice", CHANNEL_OF_MESSAGE[ body.channel ], body.text, body.urgent and row.state == "busy",
                                   services.clock.time(), raw={ "actor": build_actor( caller ), "disposition": disposition } )

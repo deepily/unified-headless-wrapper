@@ -1,5 +1,5 @@
 """
-Test VM tests of the interrupt on a real engine.
+Test VM tests of the interrupt and the operator's hold on a real engine.
 
 Each test starts a kernel on a copy of the test account's settings. It speaks to the chief of staff over its socket, as the human does. So nothing reaches the owner. Each waits for `/health` and reruns once on a refused or reset connection. All carry the `testvm` marker and are deselected by default. Run them one at a time via `bash -ic`.
 """
@@ -25,6 +25,7 @@ SLEEP_PROMPT       = ( f"Run exactly one shell command as a single tool call, in
                        "foreground and wait for it to finish; do not run it in the background, do not shorten it, and call no other tool. "
                        "When it has finished, reply with the one word DONE." )        # probe 1's prompt, mirrored and never imported
 URGENT_WORDS       = "!Reply with the single word received, and nothing else. Use no tool."
+LIFTING_WORDS      = "Reply with the single word lifted, and nothing else. Use no tool."
 
 
 def wait_for_envelope( row, matches, seconds, what ):
@@ -59,6 +60,16 @@ def read_current_row( persona_id ):
     status, row = cli.call_kernel( "GET", f"/personas/{persona_id}" )
     assert status == 200, ( status, row )
     return row
+
+
+def wait_for_row( persona_id, matches, seconds, what ):
+    """Ensures: returns the row once `matches( row )` holds; fails naming `what` after `seconds`."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        row = read_current_row( persona_id )
+        if matches( row ): return row
+        time.sleep( 0.5 )
+    pytest.fail( f"no {what} within {seconds} seconds" )
 
 
 def wait_for_sleeping_tool( row ):
@@ -174,3 +185,38 @@ def test_q2_an_urgent_message_during_a_tool_names_the_tool_and_ends_the_command(
                 assert alive == [], f"still alive after the exit: {alive}"
         finally:
             stop_persona( row[ "persona_id" ] )
+
+
+@run_with_one_rerun
+def test_q4_the_operators_interrupt_holds_a_busy_engine_until_a_person_speaks( tmp_path ):
+    """
+    Verify the operator's default hold and its lift by a person's words.
+
+    Ensures:
+        - `session.interrupt` by `operator`, the hold on the row, and the hold gone once the person speaks
+        - the next envelope opens with the operator's interrupt block
+
+    Raises:
+        - AssertionError or Failed naming the clause that did not hold
+    """
+    with run_test_account_kernel( tmp_path ) as kernel:
+        row = spawn_the_chief_of_staff()
+        persona_id = row[ "persona_id" ]
+        try:
+            wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
+            with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                speak_to_persona( client, row, SLEEP_PROMPT )
+                wait_for_sleeping_tool( row )
+                status, answer = cli.call_kernel( "POST", f"/personas/{persona_id}/interrupt", body={} )
+                assert status == 200 and answer[ "interrupted" ] is True, ( status, answer )
+                held = wait_for_row( persona_id, lambda current: current[ "state" ] == "idle", SETTLE_SECONDS, "idle persona after the interrupt" )
+                assert held[ "hold" ] is not None and held[ "hold" ][ "by" ] == "operator", held[ "hold" ]
+                causes = [ e[ "data" ][ "cause" ] for e in read_envelopes( get_log_directory( row ) ) if e[ "kind" ] == "session.interrupt" ]
+                assert causes == [ "operator" ], causes
+                heard = read_envelopes( get_log_directory( row ) )[ -1 ][ "sequence" ]
+                speak_to_persona( client, row, LIFTING_WORDS )
+                wait_for_row( persona_id, lambda current: current[ "hold" ] is None, SETTLE_SECONDS, "lifted hold" )
+                opened = wait_for_envelope( row, lambda e: e[ "kind" ] == "engine.stdin" and e[ "sequence" ] > heard, SETTLE_SECONDS, "envelope after the lifting words" )
+                assert "interrupted by the operator" in opened[ "data" ][ "raw" ][ "message" ][ "content" ]
+        finally:
+            stop_persona( persona_id )
