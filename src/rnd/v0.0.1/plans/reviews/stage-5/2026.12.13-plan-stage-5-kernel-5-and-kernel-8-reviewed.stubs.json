@@ -1617,8 +1617,9 @@
                     "item_class": "decision",
                     "priority": "P2",
                     "owner_role": "operator",
-                    "acceptance": "Rick's ruling written in at the two PENDING RICK (Q, typed) markers, Q4 and R1; under option a, Q4 gains the unit case that an ai_to_human socket frame does not lift the hold",
-                    "gate_class": "operator"
+                    "acceptance": "Rick's ruling written in at Q4 and R1: option a, only a human_to_ai socket frame of kind voice lifts the hold; Q4 gains the unit case that an ai_to_human frame does not",
+                    "gate_class": "operator",
+                    "done_receipt": "Rick, 2026-12-14 22:36, option a; store row 105651da; written into the reviewed copy at Q4 and R1"
                 },
                 {
                     "key": "ph6-rick-rows-121-166-221",
@@ -1770,7 +1771,7 @@
                     "item_class": "task",
                     "priority": "P2",
                     "owner_role": "builder",
-                    "acceptance": "Contract-6's leg on the test VM; unit for the socket's path and the route's, each through PersonaHost.deliver",
+                    "acceptance": "Contract-6's leg on the test VM; unit for the socket's path and the route's, each through PersonaHost.deliver, and an ai_to_human voice frame that does not lift the hold",
                     "depends_on": [
                         "q1",
                         "ph6-rick-typed-lift"

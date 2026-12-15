@@ -21,7 +21,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 - (d) The reference modules that S, T, R's receipt and S5 wait on.
 
 **Rick's.**
-- Row `105651da`, in the holding area: may only `human_to_ai` socket messages lift the operator's hold? Recommended: yes (option a). Asked twice by voice; both asks timed out. Q4 waits on it.
+- Row `105651da`: may only `human_to_ai` socket messages lift the operator's hold? **Ruled at 22:36: option a.** Rick picked it himself at last call, after two earlier asks had timed out. Written in at Q4 and R1 at `e070cd5`, with the unit case that an `ai_to_human` frame does not lift the hold. The row is closed. Whether S5 checks the frame's direction is left to row 221's module. The manifest is 49 rows; validate is clean.
 - Rows 121, 166 and 221, as before.
 
 **Readings for the stage batch.** The copy's section of that name lists 31, each with its alternative.
