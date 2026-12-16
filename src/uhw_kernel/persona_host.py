@@ -2097,6 +2097,7 @@ class PersonaHost:
             - A busy session met without `wait_for_turn_end` is cut: one `turn.cut` record by `operator_respin` holds the turn's messages, then the session stops.
             - `respin.requested` is written with `trigger` once, unless `record_request` is False (the pressure path, whose session already wrote the record of its crossing).
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
+            - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
               loop held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
@@ -2118,6 +2119,9 @@ class PersonaHost:
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_after_dismissal", "error": None } )
                     return
                 held = self.sessions.get( row.persona_id )
+                if row.state in BLOCKED_STATES.values() or ( held is not None and held.hold_cause is not None ):   # no engine is launched into a hold
+                    self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_while_held", "error": None } )
+                    return
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or CRASH_LOOPING in held.launch_blocked ) else []   # a crash loop keeps its messages (row 167, ruling 1)
                 await self.stop_session( row, "respin" )

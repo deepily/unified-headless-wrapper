@@ -452,3 +452,30 @@ def test_t3_a_stopped_message_that_travelled_in_a_crash_block_is_kept( tmp_path 
         assert kit.registry.get_row( persona_id ).interrupted_block[ "text" ] == "[voice]\nplease port the gate"
         await kit.stop_all()
     run( go() )
+
+
+def test_t7_a_held_persona_is_not_re_spun( tmp_path ):
+    """
+    Verify both doors of a re-spin launch nothing for a held persona.
+
+    Ensures:
+        - the route answers `respawn_blocked`; the host's re-spin records its deferral
+        - the row stays blocked with its message, and no engine is launched
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: the route, then the host's function."""
+        kit, persona_id, account, clock = await start_blocked_persona( tmp_path )
+        launches = kit.launches
+        async with kit.client() as client:
+            reply = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await kit.finish()
+        assert reply.json()[ "error" ][ "code" ] == "respawn_blocked", reply.text
+        await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure" )
+        row = kit.registry.get_row( persona_id )
+        assert kit.launches == launches and row.state == "quota_blocked" and row.interrupted_block[ "text" ]
+        assert [ data[ "reason" ] for kind, data in kit.records if kind == "session.resume_deferred" ] == [ "respin_while_held" ]
+        await kit.stop_all()
+    run( go() )

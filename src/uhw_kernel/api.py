@@ -37,7 +37,7 @@ CHANNEL_OF_MESSAGE  = { "operator": "cli", "console": "console" }      # `Inboun
 RESPIN_TRIGGERS     = ( "operator", "persona", "pressure", "memory", "upgrade" )
 WAIT_LIMIT_SECONDS  = 60
 KEY_LIMIT_LENGTH    = 128
-BLOCKED_FOR_RESPIN  = ( "provisioning", "respinning", "dismissing" )
+BLOCKED_FOR_RESPIN  = ( "provisioning", "quota_blocked", "login_held", "respinning", "dismissing" )
 
 
 class SpawnBody( BaseModel ):
