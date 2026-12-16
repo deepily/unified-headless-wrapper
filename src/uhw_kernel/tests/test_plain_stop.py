@@ -196,6 +196,22 @@ def test_row_291_a_cut_turn_is_stopped_in_turn( tmp_path ):
     assert run( go() ) == ( "cut", True, True )
 
 
+def test_row_385_a_busy_engine_cut_with_no_drain_left_is_stopped_in_turn( tmp_path ):
+    """
+    Verify a busy engine stopped with a drain of nought is cut and marked in its turn.
+
+    Ensures:
+        - the outcome is `cut`, and the session's mark and the `session.stopped` record both read True
+    """
+    async def go():
+        """Ensures: ( outcome, the session's mark, the record's mark )."""
+        harness = await start_busy( tmp_path, "a" )
+        outcome = await harness.session.stop( by="kernel_stop", drain_seconds=0.0, term_seconds=0.2, kill_seconds=0.2 )
+        return outcome, harness.session.stopped_in_turn, harness.log.of( "session.stopped" )[ 0 ][ "stopped_in_turn" ]
+
+    assert run( go() ) == ( "cut", True, True )
+
+
 def test_row_291_a_cut_turn_that_then_needs_the_kill_signal_is_killed_and_still_stopped_in_turn( tmp_path ):
     """
     Verify a cut turn that then needs SIGKILL keeps the mark of a cut turn.

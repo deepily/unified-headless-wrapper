@@ -1,0 +1,27 @@
+The rules agreement (`TG-Rules-9`), run 2026-12-16 12:21 (US East Coast)
+    this checkout:  /mnt/lupin-data/unified-headless-wrapper at 2dc6fa2; this script as committed
+    the build:      /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder; the clone at bb6b01d; the package's last commit, its log aside: bb6b01d; uncommitted under the package: nothing
+                    the rules loaded from /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/act_rules.py (sha256 bfff4894c0b6)
+                    the reader, the build's own, from /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/plain_reader.py (sha256 a22a572eef4a)
+    the reference:  Amendment (2026-12-16: the reference repaired for the review of the plan of the second stage)
+                    of commit 73ab111; the block read is the one the seam's spec holds at that commit
+                    loaded from /tmp/tmppku7i9xj/rules_reference.py (sha256 c210d190995e), written there from src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md
+    the corpus:     /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+    the bounds:     built here for each line: its worktree, main checkout and home; the key file ~/.lupin/notification-api.key
+    lines compared: 11,388 cases (the plan: 11,388) and 140 held lines (the plan: 140); cases by label: good 10,799, opaque 475, unsafe 114; acts read: 57,475
+    the reference:  matches a rule on 616 lines (typed: 616); by rule and mode: opaque (enforce) 542, protected_folder (enforce) 25, history (ask) 20, credential_print (observe) 17, credential_read (enforce) 12
+    the build:      matches a rule on 616 lines (typed: 616); by rule and mode: opaque (enforce) 542, protected_folder (enforce) 25, history (ask) 20, credential_print (observe) 17, credential_read (enforce) 12
+
+1. Lines on which the build's `match_acts` and the reference's differ
+    lines listed: 0
+
+2. The key-file rule's nine patterns, by text
+    the kernel's file: /mnt/lupin-data/unified-headless-wrapper/src/uhw_kernel/credential_rules.py (last commit c3abcc7)
+    the kernel's:    9 patterns: src/conf/keys/, ~/.lupin/config, ~/.ssh/, ~/.claude/.credentials.json, ~/.gemini/*/*oauth*, ~/.gemini/*/credentials*, ~/.config/gcloud/, *.pem, *.key
+    the build's:     9 patterns: src/conf/keys/, ~/.lupin/config, ~/.ssh/, ~/.claude/.credentials.json, ~/.gemini/*/*oauth*, ~/.gemini/*/credentials*, ~/.config/gcloud/, *.pem, *.key
+    the reference's: 9 patterns: src/conf/keys/, ~/.lupin/config, ~/.ssh/, ~/.claude/.credentials.json, ~/.gemini/*/*oauth*, ~/.gemini/*/credentials*, ~/.config/gcloud/, *.pem, *.key
+    the same nine, in the same order, in all three; the build loads what its text holds
+
+Summary
+    `TG-Rules-9` passes: exit 0
+exit code: 0

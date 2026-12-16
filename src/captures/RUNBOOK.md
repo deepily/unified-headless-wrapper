@@ -1,5 +1,43 @@
 # Capture runbook
 
+## Trust gate: planning's comparison of the built rules with the reference (trust-gate row 62; the plan of the second stage, row R9; 2026-12-16). Nothing for Rick to run
+
+Zero tokens; it reads the builder's clone and writes nothing there. Under the trust-gate builder's interpreter, from this checkout's root. The run of the stop, about ten seconds, filed under `src/captures/out/` with the build's commit in the file's name:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_rules_agreement.py --build $B --commit bb6b01d --file
+```
+
+It exits 0 only when 11,388 cases and 140 held lines were compared, 616 lines had a match in the reference and in the build, no line is listed, the two modules are two files that differ, the reference is the block the seam's spec holds at `73ab111`, the clone holds no uncommitted change under the package, and the key-file rule's nine patterns are the kernel's, in its order, in all three texts. Its own test, about two and a half minutes (41 checks), and one line with both lists of matches:
+
+```bash
+$B/.venv/bin/python src/captures/tg_rules_agreement.py --build $B --self-test
+$B/.venv/bin/python src/captures/tg_rules_agreement.py --build $B --show <case>
+```
+
+**With it, the reader's agreement on the same commit** (the stop's clause 3; now at 11,388 cases, against the plain reference of the amendment "a script that is a process substitution"), about a minute and a quarter:
+
+```bash
+$B/.venv/bin/python src/captures/tg_reader_agreement.py --build $B --commit bb6b01d --file
+```
+
+## Trust gate: the facts each host holds for the box (TG-Item-3; trust-gate rows 13 and 15; 2026-12-16). For Rick to run once, on the development server
+
+Zero tokens, under a minute. It reads; it installs nothing, changes no setting, starts no engine, and prints no file's contents: of a key folder it says only whether it exists. On the development server, in this repository's checkout there:
+
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper
+git pull --rebase --autostash
+python3 src/captures/tg_box_host_facts.py --file
+git add src/captures/out/tg-box-host-facts-*.txt && git commit -m "Trust gate: the development server's facts for the box" && git push
+```
+
+The last line carries the output back; pasting the output into a trust-gate session does as well. What it answers: whether bubblewrap is there and offers `--as-pid-1`; whether unprivileged user namespaces are allowed; whether `env` takes `--ignore-signal`; whether engines run on the host or in a container; how a system program is installed there; which Python environments hold the parser's libraries; which folders the box's lists will name.
+
+**The test VM's run is made and filed** by the session that wrote the script: `src/captures/out/tg-box-host-facts-lupin-host-test-20261216T114411.txt`.
+
 ## Row 376: engine vetting is recorded and the plan of its stage is drafted (2026-12-15, night). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The note to the builder,** one message, sent over the bridge once the commit is pushed, with the commit's name in place of `<commit>`:

@@ -97,7 +97,7 @@ class Harness:
             write_kernel_record=lambda kind, data: self.write_kernel( kind, data ), write_persona_record=lambda persona_id, kind, data: self.write_persona( persona_id, kind, data ),
             resolve_requests=self.resolve_requests, provision=self.provision, begin_dismissal=self.begin_dismissal, begin_respin=self.begin_respin,
             has_room_to_wake=lambda row: self.has_room, deliver=self.deliver, describe_status=self.describe_status,
-            interrupt_hold_seconds=900, idempotency_minutes=10 )
+            interrupt_hold_seconds=900, idempotency_minutes=10, hold_maximum_seconds=14400 )
         self.application = build_application( self.services )
 
     def write_kernel( self, kind, data ):

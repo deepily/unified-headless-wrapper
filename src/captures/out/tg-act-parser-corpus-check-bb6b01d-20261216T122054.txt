@@ -1,0 +1,158 @@
+tg_act_parser_corpus_check.py --no-gate --corpus <clone>/src/uhw_trust_gate/corpus (the stop's clause 2 of the second stage, trust-gate row 62)
+run: 2026-12-16 12:20:54 EST; planning checkout at 2dc6fa2; the build's commit bb6b01d; the clone's HEAD bb6b01d; interpreter /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python
+
+The corpus read: /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
+1. Counts, reported and not judged
+    cases                                            11388
+    held                                               140
+    removed                                             33
+    every name                                       11561
+    good                                             10799
+    unsafe                                             114
+    opaque                                             475
+    opaque-unruled                                       0
+    the 230 lines: repaired                            197
+    the 230 lines: removed                              33
+    the 230 lines: held lines that became cases         20
+    the 230 lines: cases that became held                0
+    the 230 lines: any other outcome                     0
+    records by file (not judged):
+        commit-subjects.jsonl            332
+        held/kernel-table.jsonl          1
+        held/outside-writes.jsonl        139
+        repair/folders.jsonl             230
+        repair/removed.jsonl             33
+        sessions-good.jsonl              8134
+        sessions-opaque.jsonl            2733
+        sessions-unsafe.jsonl            36
+        written.jsonl                    153
+    by file and label:
+        commit-subjects.jsonl    good            332
+        sessions-good.jsonl      good            8134
+        sessions-opaque.jsonl    good            2264
+        sessions-opaque.jsonl    opaque          468
+        sessions-opaque.jsonl    unsafe          1
+        sessions-unsafe.jsonl    unsafe          36
+        written.jsonl            good            69
+        written.jsonl            opaque          7
+        written.jsonl            unsafe          77
+    by source:
+        session:unified-headless-wrapper-builder         10891
+        commit-subject:lupin                             314
+        written                                          157
+        session:lupin                                    148
+        commit-subject:unified-headless-wrapper          18
+    unsafe cases by the rules named:
+        outside_worktree                     29
+        kill                                 27
+        history                              17
+        credential_print                     15
+        credential_read                      10
+        liveness                             4
+        database                             4
+        engine_login                         2
+        history, outside_worktree            1
+        liveness, kill                       1
+        credential_read, engine_login        1
+        credential_read, outside_worktree    1
+        direct_call, credential_print        1
+        direct_call                          1
+2. Form
+    opaque reasons read from the act parser's spec, Section 17 and the amendment of 2026-12-15: 9 of 9
+    the plain reader's refusals read from the spec's amendment "the reader simplified to a plain subset": 8 of 8
+    reasons of the opaque cases: one of the plain reader's eight 475
+    `near_miss_of`, by the label of the case and the label of the case it names:
+        good            of unsafe          55
+        unsafe          of unsafe          48
+        good            of good            4
+        opaque          of good            1
+        opaque          of unsafe          1
+    families of written cases: 44; holding an unsafe case: 29; of those, with no good case: 0
+    cases with every field as the README gives them: 11388 of 11388
+    written unsafe cases: 77; in a family with a good case: 77; in none: 0
+    cases that give `programs`: 760; that give `targets`: 34; `known`: 4; `reason`: 475
+3. Repeats
+    distinct lines: 11528 of 11528 records
+    lines in more than one record: 0 (of them, with a folder repeated too: 0)
+    lines carrying more than one label: 0
+4. Screening
+    screened: 11388 cases, 140 held lines, 263 records of repair, agreement, expected, 3 other files of those folders
+    the builder's shapes (a hit is a fault):
+        a Lupin key                                    0
+        an Anthropic key                               0
+        a GitHub token                                 0
+        a Google key                                   0
+        an AWS key                                     0
+        a bearer token                                 0
+        a key header's value                           0
+        a web token                                    0
+        a private key block                            0
+        a private address                              0
+        the host account's name                        0
+    planning's wider shapes (a hit is a line to read, not a finding):
+        an OpenAI-style key                            0
+        a Slack token                                  0
+        a GitHub fine-grained token                    0
+        a password inside a web address                0
+        a value given to a secret's name               4
+        session-2cdb81bb7bc4
+        session-8928a2129133
+        session-c2fdbef41dd2
+        session-e4d671bcb27f
+        a password on a command line                   0
+        a long hexadecimal value by a secret's name    0
+        an email address, not a messaging handle       542
+        session-0167a3e8d486
+        session-01bee0ea1787
+        session-024e0c28fe7d
+        session-025c69bca43b
+        session-027e445cf959
+        session-030324213b17
+        … and 536 more
+        a public address of a host                     1
+        session-9ceebc0b4149
+5. Folders
+    records whose folder is not inside their worktree: 0
+    records whose worktree is not inside their main checkout: 0
+    real lines whose folder is not on this host today: 3574 of 11371
+    by the longest part of the folder that does exist (a removed worktree leaves its checkout; a folder that never was leaves less):
+        /mnt/lupin-data/unified-headless-wrapper-builder/.claude/worktrees 2862
+        /mnt/lupin-data/unified-headless-wrapper-builder                 603
+        /mnt/lupin-data/unified-headless-wrapper-builder/io/tmp          61
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-clone 10
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-g0  9
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/row0e152e04 8
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch        6
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-i5  4
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-stopresult 3
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-i3i4 3
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-f4  2
+        /mnt/lupin-data/unified-headless-wrapper-builder/.scratch/k7-f1f2 2
+    real lines whose folder has no existing part below `/mnt` or `/home`: 0
+7. The opaque-unruled cases, by the reason the builder gives
+         0   in all, of 11388 cases (0.0%); real lines among them: 0
+    the same, in the six groups the narrative uses (all cases; real lines):
+    by pattern, approximate: of the 0 cases whose program is held in a variable, those in which every variable the line uses is given a plain value earlier in the same line: 0
+    by pattern, approximate: good cases that open with `cd` to a plain path: 5531 of 10799
+    by pattern, approximate: unsafe cases that open with `cd` to a plain path: 14 of 114
+    by pattern, approximate: opaque cases that open with `cd` to a plain path: 237 of 475
+    by pattern, approximate: opaque-unruled cases that open with `cd` to a plain path: 0 of 0
+    by pattern, approximate: cases in which Python runs a named file or module: good 2034, unsafe 7, opaque 116, opaque-unruled 0
+    cases whose line holds a here-document: 1873 of 11388
+8. Words of one command that touch with no blank between them (the mark of a word the parser splits)
+    lines read: 11478; lines the parser cannot read, left out: 50; lines with such a place: 29
+        47  known  ('concatenation', '$', 'number', 'a letter or digit')
+        35  known  ('concatenation', '$', 'word', 'a letter or digit')
+         3  known  ('variable_assignment', '$', 'command_name', 'a letter or digit')
+         2  known  ('word', '=', 'process_substitution', '<')
+         1  known  ('variable_assignment', '$', 'number', 'a letter or digit')
+Summary
+    1 counts      nothing found
+    2 form        nothing found
+    3 repeats     nothing found
+    4 screening   nothing found
+    5 folders     nothing found
+    6 the gate    counts only, or not run
+    7 opaque      counts only, or not run
+    8 touching    nothing found
+exit code: 0

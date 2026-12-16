@@ -221,12 +221,12 @@ class Kit:
         self.store         = DescriptorStore( {}, sender=lambda text, descriptors: self.sent.append( text ) )
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
-            root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900,
+            root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400,
                                                     "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny",
                                                     "kernel inbox broadcast result priority": "low" }, pairs=dict( pairs or {} ), monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
-                                             stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10, build_crash_guard=lambda: CrashGuard( 3, 10 ) ) )
+                                             stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10, build_crash_guard=lambda: CrashGuard( 3, 10 ), turn_end=None ) )
         ( tmp_path / "manifests" ).mkdir( exist_ok=True )          # a second Kit on the same folder is the kernel started again
         self.host          = PersonaHost( state, context, str( tmp_path / "home" ), lambda kind, data: self.write_record( kind, data ), lambda card, **context: self.cards.append( card ), zone=zone,
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),

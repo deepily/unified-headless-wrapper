@@ -52,7 +52,7 @@ class OwedVerdict:
         return bool( self.items )
 
 
-def evaluate_owed( task_rows, reports, tickets, last_look_in, now, verify_after_seconds=600, sweep=None ):
+def evaluate_owed( task_rows, reports, tickets, last_look_in, now, verify_after_seconds, sweep=None ):
     """
     The four signals (decision 2). Each argument is the result of one query.
 
@@ -83,20 +83,23 @@ def evaluate_owed( task_rows, reports, tickets, last_look_in, now, verify_after_
 
 
 # The hold (decision 3).
+COVERS_ALL = "all"      # the operator's hold: every task row and report; tickets and a look-in owed still poke through
+
+
 @dataclass
 class Hold:
     """
     Record of a turn-end hold and its expiry time.
 
-    `until` uses the kernel clock in epoch seconds. `covers` holds `(kind, id)` pairs populated by the kernel at declaration. An empty `covers` set covers nothing.
+    `until` uses the kernel clock in epoch seconds. `covers` holds `(kind, id)` pairs populated by the kernel at declaration, or `COVERS_ALL` (the operator's hold). An empty `covers` set covers nothing.
     """
     reason   : str
     until    : float                    # kernel clock, epoch seconds
     awaiting : str       = "none"
-    covers   : frozenset = frozenset()  # ( kind, id ) pairs; empty means nothing (the kernel fills it at declaration)
+    covers   : frozenset = frozenset()  # ( kind, id ) pairs, or COVERS_ALL; empty means nothing (the kernel fills it at declaration)
 
 
-def declare_hold( reason, ttl_seconds, now, owed_now, covers=None, awaiting="none", maximum_seconds=14400 ):
+def declare_hold( reason, ttl_seconds, now, owed_now, maximum_seconds, covers=None, awaiting="none" ):
     """
     Create a Hold through the gate and stamp `until` from the kernel clock.
 
@@ -104,6 +107,7 @@ def declare_hold( reason, ttl_seconds, now, owed_now, covers=None, awaiting="non
         - reason is a non-blank string
         - ttl_seconds is a positive number
         - owed_now is the OwedVerdict as it stands at declaration
+        - maximum_seconds is `kernel turn end hold max seconds`
 
     Ensures:
         - returns a Hold whose `until` is now plus ttl_seconds, capped at maximum_seconds
@@ -119,6 +123,47 @@ def declare_hold( reason, ttl_seconds, now, owed_now, covers=None, awaiting="non
     lifetime = min( ttl_seconds, maximum_seconds )
     covered  = frozenset( covers ) if covers else frozenset( ( item.kind, item.id ) for item in owed_now.items )
     return Hold( reason=reason.strip(), until=now + lifetime, awaiting=awaiting, covers=covered )
+
+
+def read_hold( stored ):
+    """
+    Read a registry row's `hold` object as the policy's Hold.
+
+    One stored form serves the hold routes and the operator's interrupt: `{ reason, until, by, awaiting, covers }`.
+    Its `covers` is a list of `[ kind, id ]` pairs or the string `"all"`.
+
+    Requires:
+        - stored is the row's `hold` in that form, or None
+
+    Ensures:
+        - returns None for None
+        - otherwise returns a Hold whose `covers` is the frozenset of the pairs, or COVERS_ALL
+        - `awaiting` is carried through as given, and is "none" for a stored hold that names none
+
+    Raises:
+        - KeyError when the object has no reason, until or covers
+    """
+    if stored is None: return None
+    covers = stored[ "covers" ]
+    if covers != COVERS_ALL: covers = frozenset( ( kind, item_id ) for kind, item_id in covers )
+    return Hold( reason=stored[ "reason" ], until=stored[ "until" ], awaiting=stored.get( "awaiting", "none" ), covers=covers )
+
+
+def build_stored_hold( hold, by ):
+    """
+    Build the registry row's `hold` object from a Hold.
+
+    Requires:
+        - hold is a Hold; by is "persona" or "operator"
+
+    Ensures:
+        - returns `{ reason, until, by, awaiting, covers }`, `covers` sorted as a list of pairs or COVERS_ALL
+
+    Raises:
+        - nothing
+    """
+    covers = hold.covers if hold.covers == COVERS_ALL else [ list( pair ) for pair in sorted( hold.covers ) ]
+    return { "reason": hold.reason, "until": hold.until, "by": by, "awaiting": hold.awaiting, "covers": covers }
 
 
 def is_hold_live( hold, now ):
@@ -142,14 +187,15 @@ def does_hold_cover( hold, item ):
         - hold is a Hold; item is an OwedItem
 
     Ensures:
-        - returns False for a ticket or verification item; otherwise True when (item.kind, item.id) is in hold.covers
+        - returns False for a ticket or verification item
+        - otherwise True when the hold covers all, or (item.kind, item.id) is in hold.covers
 
     Raises:
         - nothing
     """
     if item.kind in ( "ticket", "verification" ):
         return False
-    return ( item.kind, item.id ) in hold.covers
+    return hold.covers == COVERS_ALL or ( item.kind, item.id ) in hold.covers
 
 
 # The decision (decisions 1, 4, 7, 8).
@@ -163,8 +209,8 @@ class TurnEndState:
     hold            : Optional[Hold]
     pokes_this_tick : int
     now             : float
-    pokes_enabled   : bool = True
-    poke_cap        : int  = 1
+    pokes_enabled   : bool
+    poke_cap        : int
 
 
 @dataclass
@@ -214,7 +260,7 @@ def decide_turn_end( state ):
     return Decision( POKE, uncovered, log={ "owed": len( uncovered ), "hold_overridden": live } )
 
 
-def is_stalled( poke_history, stalled_after=3 ):
+def is_stalled( poke_history, stalled_after ):
     """
     Three consecutive pokes with no store change mark the row stalled (decision 8).
 
@@ -301,3 +347,80 @@ def _make_forgery_safe( line ):
         - returns the line indented by one space when it opens with `[` and is not a kernel header; otherwise unchanged
     """
     return " " + line if ( line.startswith( "[" ) and not line.startswith( "[kernel " ) ) else line
+
+
+# The idle card (row 221): whether a person is owed the one quiet card when a persona settles.
+VOICE_KIND       = "voice"                      # `InboundMessage.kind` of a typed or spoken message
+ROUTE_CHANNELS   = ( "cli", "console" )         # `InboundMessage.channel` of a message sent through the operator's route
+PERSON_DIRECTION = "human_to_ai"                # a socket frame's `direction` when a person sent it; Lupin stamps `ai_to_human` unless told otherwise
+CARD_PRIORITY    = "low"
+CARD_TYPE        = "info"
+
+
+@dataclass
+class IdleCardDecision:
+    """Whether a verdict posts the idle card, and the row's `idle_card_due` after it."""
+    post          : bool
+    idle_card_due : bool
+
+
+def is_person_message( kind, channel=None, direction=None ):
+    """
+    Say whether a message is a person's, as the operator's hold reads it.
+
+    Requires:
+        - kind and channel are the message's; direction is its frame's `raw[ "direction" ]`, or None for a message that came through the route
+
+    Ensures:
+        - False for every kind but `voice`: a dm, an answer, a broadcast and a kernel block
+        - True for a `voice` message sent through the operator's route
+        - for any other `voice` message, True only when its direction is `human_to_ai`
+    """
+    if kind != VOICE_KIND: return False
+    return channel in ROUTE_CHANNELS or direction == PERSON_DIRECTION
+
+
+def mark_idle_card_due( idle_card_due, messages ):
+    """
+    Say whether the idle card is due after a turn is written to the engine.
+
+    Requires:
+        - messages is `( kind, channel, direction )` for each message of the turn's envelope
+
+    Ensures:
+        - returns True when the card was already due or any message is a person's; otherwise False
+    """
+    return bool( idle_card_due ) or any( is_person_message( *message ) for message in messages )
+
+
+def decide_idle_card( outcome, idle_card_due, idle_card_enabled=True ):
+    """
+    Called with each verdict of `decide_turn_end`, at a turn's end and at each tick.
+
+    Ensures:
+        - an outcome other than not-owed or honored posts nothing and leaves the debt as it is
+        - a settled outcome posts the card when it is due and the switch is on, and clears the debt either way
+    """
+    if outcome not in ( NOT_OWED, HONORED ):
+        return IdleCardDecision( False, bool( idle_card_due ) )
+    return IdleCardDecision( bool( idle_card_due ) and bool( idle_card_enabled ), False )
+
+
+def render_idle_card( name, outcome, covered=0, hold_reason="" ):
+    """
+    Render the idle card.
+
+    Ensures:
+        - returns `{ message, priority, type }`, priority `low`, type `info`
+        - not-owed says nothing is owed; honored counts what waits under the hold and gives the hold's reason
+
+    Raises:
+        - ValueError for any other outcome
+    """
+    if outcome == NOT_OWED:
+        message = f"{name} is idle. Nothing is owed."
+    elif outcome == HONORED:
+        message = f"{name} is idle. {covered} owed {'item waits' if covered == 1 else 'items wait'} under its hold: {hold_reason}"
+    else:
+        raise ValueError( f"no idle card is posted on {outcome!r}" )
+    return { "message": message, "priority": CARD_PRIORITY, "type": CARD_TYPE }

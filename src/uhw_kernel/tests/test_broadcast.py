@@ -5,19 +5,22 @@ The frame is the one Lupin's door sends (`routers/commons.py`, `perform_fanout`)
 `action:broadcast_received`, an empty message and `payload { broadcast_id, body, sender_user_id }`. A list of recipients
 and `from` are not sent by the door today, so the frames that carry them are made by hand. No network calls are made.
 """
+import asyncio
 import re
 import types
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from uhw_kernel import launch_outcome
 from uhw_kernel.events import EngineEvent, InboundMessage
-from uhw_kernel.frame_delivery import deliver_frame
+from uhw_kernel.frame_delivery import build_broadcast_acknowledger, deliver_frame
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.lupin_compat import ENTRY_SEPARATOR, build_ack_entry, write_broadcast_ack
 from uhw_kernel.notifications import build_reply_poster, is_broadcast_only
+from uhw_kernel.persona_name import get_icon_and_color
 from uhw_kernel.tests.test_frame_delivery import NOW, OTHER, PERSONA, UPDATE, FakeHost, deliver
 from uhw_kernel.tests.test_persona_host import Kit, read_persona_records, run
 from uhw_kernel.tests.test_session import Harness, wait_until
@@ -43,7 +46,7 @@ def make_broadcast( persona=PERSONA, notification=None, **payload ):
     return { "type": UPDATE, "notification": fields }
 
 
-def deliver_to_session( tmp_path, frames, checks, busy_text=None ):
+def deliver_to_session( tmp_path, frames, checks, busy_text=None, on_kit=None ):
     """
     Spawn a persona, end its first turn, give it the frames and check its session.
 
@@ -51,6 +54,7 @@ def deliver_to_session( tmp_path, frames, checks, busy_text=None ):
         - `frames` takes the persona's id and returns the frames; `checks` is a coroutine function of ( kit, session, results ).
 
     Ensures:
+        - `on_kit` is given the kit before the spawn.
         - with `busy_text`, a message holding that turn open is delivered before the frames.
         - every session is stopped before returning.
 
@@ -60,6 +64,7 @@ def deliver_to_session( tmp_path, frames, checks, busy_text=None ):
     async def go():
         """Ensures: the persona is spawned, given the frames, checked and stopped."""
         kit = Kit( tmp_path )
+        if on_kit is not None: on_kit( kit )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
@@ -250,6 +255,103 @@ def test_a_second_entry_is_appended_with_no_second_frontmatter( tmp_path ):
     assert text.count( "topic: broadcast-acks" ) == 1 and text.count( ENTRY_SEPARATOR ) == 2
 
 
+def test_the_entry_carries_the_icon_and_the_colour():
+    """
+    The entry returns the icon and the colour given.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    entry = build_ack_entry( BROADCAST_ID, "completed", "x", PERSONA, "María", persona_icon="🌸", persona_color="#F06292" )
+    assert ( entry[ "persona_icon" ], entry[ "persona_color" ] ) == ( "🌸", "#F06292" )
+    assert entry[ "metadata" ] == { "kind": "ack", "broadcast_id": BROADCAST_ID, "status": "completed", "body_summary": "x" }
+
+
+def test_a_persona_with_neither_passes_none_for_the_writer_to_fill():
+    """
+    With no icon and no colour the entry holds None for both.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    entry = build_ack_entry( BROADCAST_ID, "completed", "x", PERSONA, "María" )
+    assert ( entry[ "persona_icon" ], entry[ "persona_color" ] ) == ( None, None )
+
+
+def test_the_keys_are_the_keywords_of_lupins_post():
+    """
+    The entry's keys are those `CommonsStore.post` takes.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    entry = build_ack_entry( BROADCAST_ID, "completed", "x", PERSONA, "María" )
+    assert sorted( entry ) == [ "body", "metadata", "persona_color", "persona_icon", "persona_name", "sender_session_id", "topic" ]
+
+
+def test_the_rest_of_the_entry_is_as_it_was():
+    """
+    The deferred reason, the cut summary and the refusal of another status stand.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    entry = build_ack_entry( BROADCAST_ID, "deferred", "x" * 300, PERSONA, "María", deferred_reason="hibernated" )
+    assert ( entry[ "topic" ], entry[ "body" ], entry[ "sender_session_id" ], entry[ "persona_name" ] ) == ( "broadcast-acks", "deferred", PERSONA, "María" )
+    assert len( entry[ "metadata" ][ "body_summary" ] ) == 200 and entry[ "metadata" ][ "deferred_reason" ] == "hibernated"
+    with pytest.raises( AssertionError ): build_ack_entry( BROADCAST_ID, "rejected", "x", PERSONA, "María" )
+
+
+@pytest.mark.parametrize( "settings, icon, color", [
+    ( { "cc session voice persona maria icon": " 🌸 ", "cc session voice persona maria color": "#F06292" }, "🌸", "#F06292" ),
+    ( { "cc session voice persona maria icon": "  " }, None, None ),
+    ( None, None, None ),
+] )
+def test_the_icon_and_the_colour_are_read_under_the_personas_key( settings, icon, color ):
+    """
+    Each is the stripped setting under the voice persona's key, or None.
+
+    Ensures:
+        - the case in the summary line holds, and no voice persona gives None for both.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    assert get_icon_and_color( "maria", settings ) == ( icon, color )
+    assert get_icon_and_color( None, settings ) == ( None, None )
+
+
+def test_the_written_entry_carries_the_icon_and_colour_of_the_settings_in_force( tmp_path ):
+    """
+    The acknowledger reads both when called and writes them into the header and the metadata.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    held        = [ ( "🌸", "#F06292" ) ]
+    acknowledge = build_broadcast_acknowledger( str( tmp_path ), PERSONA, lambda: "María", lambda: held[ 0 ], ZoneInfo( "US/Eastern" ),
+                                                types.SimpleNamespace( time=lambda: 0.0 ) )
+    held[ 0 ]   = ( "🗼", "#00ACC1" )
+    asyncio.run( acknowledge( types.SimpleNamespace( notification_id=BROADCAST_ID, text="x" ) ) )
+    text = ( tmp_path / "io" / "commons" / "broadcast-acks.md" ).read_text( encoding="utf-8" )
+    assert f"| María 🗼 #{PERSONA}\n" in text and '"_persona_color": "#00ACC1"' in text
+
+
 def read_acks( kit ):
     """Ensures: the text of the acknowledgement file under the kit, or `None` with no file."""
     path = kit.tmp_path / "main" / "io" / "commons" / "broadcast-acks.md"
@@ -276,6 +378,33 @@ def test_a_written_broadcast_is_acknowledged_after_its_inbox_record( tmp_path ):
         text = read_acks( kit )
         assert f"#{persona}\n" in text and '"status": "completed"' in text and text.count( ENTRY_SEPARATOR ) == 1
     deliver_to_session( tmp_path, lambda persona: [ make_broadcast( persona ) ], checks )
+
+
+def test_a_personas_entry_at_the_host_carries_its_icon_and_colour( tmp_path ):
+    """
+    The host reads both from settings under the persona's voice key.
+
+    Ensures:
+        - the case in the summary line holds.
+
+    Raises:
+        - AssertionError when it does not.
+    """
+    kits = []
+
+    def build_frames( persona ):
+        """Ensures: the persona has a voice whose settings are held, and one broadcast is returned."""
+        kits[ 0 ].registry.update_row( persona, { "voice_persona": "maria" } )
+        kits[ 0 ].host.state.pairs.update( { "cc session voice persona maria icon": "🗼", "cc session voice persona maria color": "#00ACC1" } )
+        return [ make_broadcast( persona ) ]
+
+    async def checks( kit, session, results ):
+        """Ensures: the header holds the icon and the metadata the colour."""
+        await wait_until( lambda: read_persona_records( kit, session.identity.persona_id, "inbox.broadcast_acked" ) != [] )
+        text = read_acks( kit )
+        assert f" 🗼 #{session.identity.persona_id}\n" in text and '"_persona_color": "#00ACC1"' in text
+
+    deliver_to_session( tmp_path, build_frames, checks, on_kit=kits.append )
 
 
 def test_a_message_that_is_no_broadcast_is_not_acknowledged( tmp_path ):

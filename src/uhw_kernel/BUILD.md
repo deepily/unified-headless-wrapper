@@ -2,6 +2,63 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 12:15 · Phase 6: wave S built, reviewed and merged (no gate named)
+
+- **Wave S** (S1 to S7, the turn-end policy connected): built by Pocholo, `e6403fe` and `6c25e51` on `83d44b2`. **Review** by Tiberius (`/tmp/claude-1721846087/s/718780415046/scratchpad/review-S-6c25e51.md`): S1, S3 to S7, detail 86 and `6588f34` met; two findings repaired and re-checked met: **F2**, a live session's own poke bypassed `PersonaHost.deliver` (no wake lock, no `record_process`: one probe left a dead process id on the row, another wrote two `session.spawned`), repaired at `0dfa43c`; **F1**, a persona could lift the operator's hold by `POST` then `DELETE`, ruled by planning (detail 106, the control API contract spec's second amendment of 2026-12-16) and built at `64689e9`: a persona's `POST` is refused 403 `operator_only` while the operator's hold stands. Test docstrings and harness names brought under the conventions; the control API contract file regenerated at `7b073c9`. **Merged** `a9a3fdd`.
+- **Rulings built in:** the woken envelope opens with the restarted block, then the poke (detail 86); `DELETE …/hold` for the persona's own hold or the operator's, `POST` the persona's alone (row 389, Rick 11:13); F1 (detail 106).
+- **Tests:** unit tier on a clean archive of `a9a3fdd`, with `HOME` at an empty scratch folder: **3262 passed, 2 skipped**, 55 deselected; the one error, `test_host_guard_fixture`, came from the empty home's missing `.gitconfig` (git refused `/mnt/lupin-data/lupin`) and passes with it. The account's registry is untouched (schema 2).
+- **Schema 3.** Wave S moves the registry to schema 3. A real-engine kernel run from this commit in the account home migrates `~/.lupin/kernel/registry.json` (keep a copy first), and reads Lupin's real owed set, so a persona whose voice name owns rows is poked. Test support no longer migrates the host file (`6588f34`, with a test).
+- **Renamed:** none. New module `owed_set.py` (the reference module's names); `turn_end_cycle.py`.
+- **Changed outside the plan's text:** `Session.start_for_queue` now starts the turn watch (a session woken by a message was never re-poked). `test_turn_end.py` passes the settings its code defaults no longer supply.
+- **Rows finished:** steps 29 to 35 (S1 to S7).
+- **Owed to planning:** the turn-end spec's manifest overrides (`pokes`, `poke_cap`, `verify_after_seconds`, `hold_max_seconds`), the per-persona `turn_end.goal_line` override through `PATCH`, and `idle_since` with the sweep count are in the spec but not in S1 to S7, and are not built: say which stage owns them.
+
+**Readings for the stage batch** (each with what else it could have been; the builder's report, "Readings"):
+1. The owed-set reader sends its own GET, as the row 367 reference module does. Else: through `lupin_sender.send_request`, as S1's text says.
+2. Its time limit is the shared sender's; with none set the policy is not connected. Else: the start request's limit.
+3. The tick's cap window starts at its first poke and lasts `recheck seconds`. Else: counted from the last decision.
+4. A session never judged starts its clock at the watch's first look. Else: judged at once.
+5. The host pass runs at the kernel's start, then every `recheck seconds`. Else: it waits one interval first.
+6. The pass skips a crash-looping row and checks no capacity before a wake (decision 103). Else: check capacity.
+7. A session whose launch is held is not poked. Else: poked, the message kept.
+8. `turn_end.poke.tick` is the poke's number within the episode. Else: a kernel tick counter.
+9. `goal_line_version` is 8 hex of the line's SHA-256, null when off. Else: a setting of its own.
+10. Manager line: `chief_of_staff`, `manager`; worker line: `author`, `implementer`, `reviewer`, `tester`; `steward` takes the default. Else: `steward` as a manager.
+11. Progress is a change in the owed rows' ids or statuses. Else: any store change, a title or a DM too.
+12. `stalled` is built now; the manager's block does not wake; with no manager, one low card. Else: leave to the crew layer; wake the manager.
+13. The row's `owed` is the uncovered count, 0 when settled, unchanged when unknown. Else: every owed row.
+14. A hold declared while the store cannot be read, naming nothing, covers nothing. Else: refuse the request.
+15. In the hold request, `ttl_seconds` defaults to 900 and `awaiting` to `none`. Else: required fields.
+16. `DELETE` with no hold answers 200, null, with no record. Else: another code; a record.
+17. `POST hold` answers the hold object; `turn_end.hold` carries it; `turn_end.release` carries `by`. Else: the whole row.
+18. An open ticket is one `pending`; the watch then records, advises and interrupts nothing. Else: record without advising.
+19. The idle card is posted at level `info`, word `idle`. Else: another word.
+
+**Gates.** None. Left in phase 6: wave T and S8 (building, on `7b073c9`).
+
+## 2026-12-16 11:40 · Phase 6: R5 and row 385 built and merged; the wiki rollups merged; the host registry repaired (no gate named)
+
+- **Unblocked.** Planning's two gates for phase 6 were in the tree since `2d4e10d`: the broadcasts spec's amendment of 2026-12-15 (row 370) for R5, and the turn-end policy spec's amendment of the same day (row 367) for waves S and T. Store rows `f1c79716` and `65cf9a16` closed.
+- **R5** (the acknowledgement carries the persona's icon and colour): built by Chloé, `6bf240b`; review by Tiberius, met on every line (`/tmp/claude-1721846087/s/718780415046/scratchpad/review-R5-6bf240b.md`); merged `ca8a7bf`. Store row `1888cb2a` closed.
+- **Row 385** (a busy engine cut with drain 0 reads `stopped_in_turn` true): built by Chloé, `e8cb714`, in `Session.stop`; its test fails without the fix. Review by Tiberius, met (`…/scratchpad/review-row-385-e8cb714.md`); merged `83d44b2`. **Effect beyond the kernel's own stop:** `persona stop`, dismissal and re-spin default to a drain of 0, so a busy engine stopped by any of them now reads `cut` where it read `drained`.
+- **Tests:** unit tier on a clean archive of `83d44b2`, **3214 passed**, 55 deselected (the real-engine tier), 0 failed.
+- **Renamed:** none. New: `persona_name.get_icon_and_color`, `ICON_KEY`, `COLOR_KEY`. `build_ack_entry` gains `persona_icon` and `persona_color`; `write_broadcast_ack` loses `icon` and `color` and takes them from the entry; `build_broadcast_acknowledger` gains `read_icon_and_color`.
+- **The wiki:** the librarian's ten rollups and 22 further findings cleared by Chloé (`16b383d`, `a973942`), two clauses corrected on review (`4e32087`); Tiberius, 48 met; merged `6a9e67e`.
+- **The host registry.** At 10:36 a full unit run in wave S's worktree, whose code is schema 3, migrated the account's real `~/.lupin/kernel/registry.json` to schema 3: `tests/lupin_clone.read_open_rows`, documented as never writing, called `Registry.load()`, which migrates. Every other tree's unit tier then failed two host-guard tests. Restored by hand from the kept `registry.json.v2`; the schema-3 file is kept beside it as `registry.json.schema3-2026-12-16`. Pocholo's repair, `6588f34`, reads it as plain JSON, with a test that the host file is not rewritten; it is reviewed and merged with wave S.
+- **Rulings received today:** the woken envelope opens with the restarted block, then the poke (detail 86, planning); `DELETE …/hold` is open to the persona for its own hold and to the operator for either, `POST` to the persona alone (Rick, 11:13; t09 spec, amendment of 2026-12-16, row 389). Rick's four of 10:37 and planning's eighteen (details 67 to 84) stand as built. Row 386 (the acknowledgement's time against a UTC stamp) is ruled before the switch-over.
+- **Advice to planning** on the trust gate's call site: `.scratch/2026-12-16-trust-gate-call-site-advice.md`, read from the code at `1b10ebb` by Tiberius.
+- **Row 373** is answered on the development server by a Lupin ticket, on Rick's word (store row `0dcfaf50`).
+- **Owed to planning:** none new.
+
+**Readings for the stage batch** (each with what else it could have been):
+1. A blank icon or colour setting is None, so Lupin's default is written (`persona_name.get_icon_and_color`). Else: written blank, which leaves a header Lupin's reader rejects.
+2. The values are stripped, as the display name is. Else: written as held.
+3. Both are read at each write, from the settings in force and the row's voice. Else: read once when the session is built.
+4. A persona with no voice persona has neither. Else: keyed on its role.
+5. Every stop with a drain of 0 marks a busy cut, not only the kernel's (`session.py`, `Session.stop`). Else: only `by="kernel_stop"`.
+
+**Gates.** None. Left in phase 6: wave S (building), then wave T and S8.
+
 ## 2026-12-16 09:48 · Row 337's real-engine clause proved (no gate named)
 
 - **Pressure-6 phase 3 passed on the real engine**, on a clean archive of `4d7a65a` (under `src/uhw_kernel/` identical to `93446d1`): 1 passed, 18 s (`io/tmp/maria-testvm-pressure6-4d7a65a.log`). The AGY `third_party_models` allowance that refused the spawn twice last night has recovered.
