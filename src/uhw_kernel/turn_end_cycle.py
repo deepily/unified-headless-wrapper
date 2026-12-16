@@ -152,7 +152,7 @@ class TurnEndJudge:
 
         Requires:
             - record( kind, data ) writes one record of the persona, and may be awaitable
-            - send_poke( message ) is awaitable and delivers the poke to the persona
+            - send_poke( message ) is awaitable, delivers the poke to the persona, and returns False when it dropped it
             - is_still_idle() is True while the persona is idle with an empty queue
 
         Ensures:
@@ -205,6 +205,7 @@ class TurnEndJudge:
         Ensures:
             - one `kernel` message holding the block is delivered, and `turn_end.poke` written
             - the tick's count, the row's `pokes_this_episode` and `owed` move
+            - a dropped poke counts for nothing, writes no record, and is judged again at the next look
 
         Raises:
             - whatever send_poke raises
@@ -213,13 +214,19 @@ class TurnEndJudge:
         line, version = select_goal_line( self.settings, row.role )
         clock_words   = kernel_clock.get_now( self.zone, now ).strftime( "%H:%M:%S" )
         block         = turn_end.render_poke_block( clock_words, decision.uncovered, goal_line=line, hold=hold if live else None )
+        before        = ( self.tick_began_at, self.pokes_this_tick, self.poked_signature, self.progress_owed )
         if self.tick_began_at is None: self.tick_began_at = now
         self.pokes_this_tick += 1
         self.poked_signature  = build_signature( task_rows )
         self.progress_owed    = True
         episode               = row.pokes_this_episode + 1
         self.write_row( { "owed": len( decision.uncovered ), "pokes_this_episode": episode } )
-        await send_poke( InboundMessage( self.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, block, False, now ) )
+        message = InboundMessage( self.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, block, False, now )
+        if await send_poke( message ) is False:
+            self.tick_began_at, self.pokes_this_tick, self.poked_signature, self.progress_owed = before
+            self.write_row( { "pokes_this_episode": episode - 1 } )
+            self.decided_at = now - self.settings.recheck_seconds
+            return
         await write( record, "turn_end.poke", { "owed": len( decision.uncovered ), "kinds": kinds, "hold_overridden": live,
                                                 "goal_line_version": version, "tick": episode } )
 

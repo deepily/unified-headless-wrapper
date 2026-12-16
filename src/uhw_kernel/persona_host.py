@@ -695,6 +695,7 @@ class PersonaHost:
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
             turn_end_judge=self.get_turn_end_judge( row.persona_id ),
             quota_keeper=self.get_quota_keeper(),
+            send_poke=lambda message: self.send_poke( row.persona_id, message ),
             has_open_ticket=None if self.ticket_store is None else lambda: self.ticket_store.has_open_ticket( row.persona_id ),
             acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
                 lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ),
@@ -1388,10 +1389,33 @@ class PersonaHost:
             try:
                 await judge.judge_turn_end(
                     lambda kind, data, persona_id=persona_id: self.write_persona_record( persona_id, kind, data ),
-                    lambda message, persona_id=persona_id: self.deliver( self.registry.get_row( persona_id ), message ),
+                    lambda message, persona_id=persona_id: self.send_poke( persona_id, message ),
                     lambda persona_id=persona_id: self.is_wakeable_for_poke( persona_id ) )
             except Exception as error:
                 print( f"uhw-kernel: the turn-end verdict of persona {persona_id} failed: {type( error ).__name__}: {error}", file=sys.stderr )
+
+    async def send_poke( self, persona_id, message ):
+        """
+        Deliver a poke through `deliver`, or drop it.
+
+        It never waits for the wake lock. A holder is delivering, stopping or replacing the engine, and a stop waits for the
+        engine's output, which the turn-end's own caller may be reading.
+
+        Requires:
+            - message is the judge's `kernel` poke for this persona
+
+        Ensures:
+            - returns False, and delivers nothing, while the wake lock is held or a live session is no longer idle
+            - else the poke is delivered under the lock, with the engine's process recorded, and True is returned
+
+        Raises:
+            - KernelError (`persona_closed`) when the persona is closed
+        """
+        if self.get_wake_lock( persona_id ).locked(): return False
+        session = self.sessions.get( persona_id )
+        if session is not None and not session.is_still_idle(): return False
+        await self.deliver( self.registry.get_row( persona_id ), message )
+        return True
 
     def is_wakeable_for_poke( self, persona_id ):
         """

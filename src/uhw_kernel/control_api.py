@@ -19,7 +19,7 @@ from uhw_kernel.file_reading import read_text_file
 
 # the error words and `KernelError` live in `kernel_errors` (standard library only); re-exported here
 from uhw_kernel.kernel_errors import CATALOGUE, KernelError
-from uhw_kernel.turn_end import COVERS_ALL, Hold, build_stored_hold
+from uhw_kernel.turn_end import COVERS_ALL, Hold, build_stored_hold, is_hold_live, read_hold
 
 def build_error_response( error ):
     """
@@ -360,6 +360,22 @@ def require_release_caller( caller, persona_id, hold ):
         raise KernelError( "not_your_persona", f"Persona {caller.name} cannot release the hold of persona {persona_id}.", persona_id=persona_id )
     if hold is not None and hold.get( "by" ) == "operator":
         raise KernelError( "operator_only", "The operator's hold is lifted by the operator or by a person's message, not by the persona.", persona_id=persona_id )
+
+def require_no_operator_hold( hold, persona_id, now ):
+    """
+    Refuse a persona's declaration while the operator's hold stands.
+
+    Requires:
+        - hold is the row's `hold` object, or None; now is the kernel clock
+
+    Ensures:
+        - returns None when the row has no operator's hold, or its lifetime has passed
+
+    Raises:
+        - KernelError `operator_only`, naming the operator's hold, while that hold stands
+    """
+    if hold is None or hold.get( "by" ) != "operator" or not is_hold_live( read_hold( hold ), now ): return
+    raise KernelError( "operator_only", f"The operator's hold stands ({hold[ 'reason' ]}), so persona {persona_id} cannot declare a hold over it.", persona_id=persona_id )
 
 def read_covers( covers ):
     """

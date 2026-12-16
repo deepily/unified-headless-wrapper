@@ -22,7 +22,12 @@ OWED = { "tasks": [ { "id": "a1b2c3d4", "title": "Fix the watch", "status": "in_
 
 
 class FakeResponse:
-    """One canned HTTP response."""
+    """
+    One canned HTTP response.
+
+    Ensures:
+        - answers `read()` with the body and works as a context manager
+    """
 
     def __init__( self, status, body ):
         """Ensures: holds the status and body."""
@@ -59,14 +64,30 @@ def fail_with( error ):
 
 
 def test_the_address_asks_for_one_personas_owed_rows():
-    """Verify the path and query of the one GET."""
+    """
+    Verify the path and query of the one GET.
+
+    Ensures:
+        - the address names the task route, the one owner and the four parameters
+
+    Raises:
+        - AssertionError when it does not
+    """
     parts = urllib.parse.urlsplit( build_owed_address( URL + "/", "maria" ) )
     assert ( parts.netloc, parts.path ) == ( "localhost:7999", "/api/tasks" )
     assert urllib.parse.parse_qs( parts.query ) == { "owner_persona": [ "maria" ], "owed_only": [ "true" ], "terse": [ "true" ], "limit": [ "500" ] }
 
 
 def test_a_blank_key_is_refused_before_anything_is_sent():
-    """Verify a blank owner sends nothing: Lupin would answer with every persona's rows."""
+    """
+    Verify a blank owner sends nothing: Lupin would answer with every persona's rows.
+
+    Ensures:
+        - a blank owner raises, gives None to the policy and sends no request
+
+    Raises:
+        - AssertionError when it does not
+    """
     for key in ( "", "   ", None ):
         with pytest.raises( ValueError ):
             build_owed_address( URL, key )
@@ -75,7 +96,15 @@ def test_a_blank_key_is_refused_before_anything_is_sent():
 
 
 def test_one_get_with_the_kernels_key_and_no_body():
-    """Verify the request's method, key, body and timeout, and the rows kept."""
+    """
+    Verify the request's method, key, body and timeout, and the rows kept.
+
+    Ensures:
+        - exactly one GET carries the key, and each row keeps `id`, `status` and `title`
+
+    Raises:
+        - AssertionError when it does not
+    """
     seen = []
     rows, has_more = read_owed_set( URL, "the-key", "maria", 5, answer_with( 200, OWED, seen ) )
     request, timeout = seen[ 0 ]
@@ -85,18 +114,42 @@ def test_one_get_with_the_kernels_key_and_no_body():
 
 
 def test_a_persona_that_owes_nothing_is_an_empty_list_not_unknown():
-    """Verify an empty task list stays an empty list."""
+    """
+    Verify an empty task list stays an empty list.
+
+    Ensures:
+        - an empty answer is an empty list, never None
+
+    Raises:
+        - AssertionError when it does not
+    """
     assert read_owed_set_or_none( URL, "k", "maria", 5, answer_with( 200, { "tasks": [], "count": 0 } ) ) == []
 
 
 def test_a_set_cut_short_is_returned_and_marked():
-    """Verify `has_more` is passed back."""
+    """
+    Verify `has_more` is passed back.
+
+    Ensures:
+        - the rows are returned with `has_more` True
+
+    Raises:
+        - AssertionError when it does not
+    """
     rows, has_more = read_owed_rows( json.dumps( { "tasks": OWED[ "tasks" ], "has_more": True } ).encode() )
     assert ( len( rows ), has_more ) == ( 2, True )
 
 
 def test_an_outage_is_unknown():
-    """Verify timeouts and refused connections give None."""
+    """
+    Verify timeouts and refused connections give None.
+
+    Ensures:
+        - each failure of the connection is `LupinUnreachable`, and None to the policy
+
+    Raises:
+        - AssertionError when it does not
+    """
     for error in ( socket.timeout(), TimeoutError(), urllib.error.URLError( "refused" ), ConnectionRefusedError() ):
         with pytest.raises( LupinUnreachable ):
             read_owed_set( URL, "k", "maria", 5, fail_with( error ) )
@@ -104,7 +157,15 @@ def test_an_outage_is_unknown():
 
 
 def test_a_refusal_is_unknown():
-    """Verify every status but 200 gives None."""
+    """
+    Verify every status but 200 gives None.
+
+    Ensures:
+        - each status but 200 is `LupinRefused`, and None to the policy
+
+    Raises:
+        - AssertionError when it does not
+    """
     for status in ( 401, 403, 422, 500 ):
         error = urllib.error.HTTPError( URL, status, "no", None, io.BytesIO( b"" ) )
         with pytest.raises( LupinRefused ):
@@ -115,7 +176,15 @@ def test_a_refusal_is_unknown():
 
 
 def test_a_body_that_is_not_the_owed_set_is_a_refusal():
-    """Verify a malformed body gives None."""
+    """
+    Verify a malformed body gives None.
+
+    Ensures:
+        - each malformed body is `LupinRefused`, and None to the policy
+
+    Raises:
+        - AssertionError when it does not
+    """
     for body in ( b"<html>", b"[]", b'{"count": 0}', b'{"tasks": {}}', b'{"tasks": [{"title": "no id"}]}', b'{"tasks": ["x"]}' ):
         with pytest.raises( LupinRefused ):
             read_owed_rows( body )
