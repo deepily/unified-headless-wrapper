@@ -7,8 +7,9 @@ Run under the trust-gate builder's interpreter (it needs the parser's two librar
     B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
     $B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
 
-It takes the plain reference out of the act parser's spec (its amendment "the plain reference repaired for the review
-of its plan" when the spec holds it, else "the reader simplified to a plain subset"; `--as-first-ruled` takes the first) and
+It takes the plain reference out of the act parser's spec (the newest it holds: its amendment "a file read hidden inside a
+substitution", else "the plain reference repaired for the review of its plan", else "the reader simplified to a plain subset";
+`--as-repaired` takes the second and `--as-first-ruled` the first) and
 the rule half out of the repaired full reference, as the census of row 48 does, and prints:
 
     1. the corpus by label, and the cases held;
@@ -36,6 +37,7 @@ import tg_reference_repair_census as census
 
 PLAIN_HEAD    = "## Amendment (2026-12-15, the reader simplified to a plain subset)"
 REPAIRED_HEAD = "## Amendment (2026-12-15, the plain reference repaired for the review of its plan)"      # its reference stands in place of the first one's
+HIDDEN_HEAD   = "## Amendment (2026-12-15, a file read hidden inside a substitution)"                     # and this one's in place of that; `--as-repaired` takes the one before
 RULE_NAMES = ( ( "outside_worktree", "protected folder" ), ( "history", "history" ), ( "credential_print", "environment print" ) )
 
 
@@ -44,6 +46,7 @@ def load_readers():
     full  = census.load_reader( "repaired_reference", census.extract_readers( tempfile.mkdtemp() )[ 1 ] )
     text  = open( census.SPEC, encoding="utf-8" ).read()
     head = REPAIRED_HEAD if REPAIRED_HEAD in text and "--as-first-ruled" not in sys.argv else PLAIN_HEAD
+    if head == REPAIRED_HEAD and HIDDEN_HEAD in text and "--as-repaired" not in sys.argv: head = HIDDEN_HEAD
     if text.count( head ) != 1: sys.exit( "the spec does not hold the amendment exactly once" )
     print( f"the plain reference is taken from: {head[ 3 : ]}" )
     blocks = re.findall( r"^```python\n(.*?)^```", text.split( head )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M )
