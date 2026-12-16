@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from uhw_kernel.context_window_lookup import NO_USAGE, WINDOW_UNKNOWN, build_unknown_pressure
-from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt, read_covers, require_persona_itself, require_release_caller,
+from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt, read_covers, require_persona_itself, require_no_operator_hold, require_release_caller,
                                      decide_send_disposition, require_gate_caller, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.gate import build_record, build_reply, build_unreachable_record, decide, is_subagent_call, mint_call_id
@@ -791,6 +791,7 @@ def build_application( services ):
             - One `turn_end.hold` is written.
 
         Raises:
+            - KernelError `operator_only` while the operator's hold stands; the row's `hold` is unchanged.
             - KernelError `persona_not_found`, `not_your_persona`, `persona_closed`, or `invalid_value` for a blank reason,
               a lifetime that is not positive or a `covers` that is not a list of pairs.
         """
@@ -809,6 +810,8 @@ def build_application( services ):
             field_name, value = ( "reason", body.reason ) if "reason" in str( problem ) else ( "ttl_seconds", body.ttl_seconds )
             fail_invalid( field_name, value, str( problem ) )
         stored = build_stored_hold( hold, "persona" )
+        # Read the row again: the operator may have interrupted while the owed rows were read.
+        require_no_operator_hold( find_row( services, persona_id ).hold, persona_id, services.clock.time() )
         services.registry.update_row( persona_id, { "hold": stored } )
         services.write_persona_record( persona_id, "turn_end.hold", dict( stored ) )
         return stored

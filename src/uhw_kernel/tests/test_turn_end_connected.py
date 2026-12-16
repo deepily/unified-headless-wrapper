@@ -659,6 +659,37 @@ def test_s3_the_hold_routes( tmp_path ):
     run( go() )
 
 
+def test_a_persona_cannot_declare_a_hold_over_the_operators_and_so_cannot_delete_it( tmp_path ):
+    """
+    Verify a persona can neither declare over nor lift a standing operator's hold.
+
+    Ensures:
+        - both calls are 403 `operator_only`, the row's `hold` is unchanged and nothing is recorded
+        - a lapsed operator's hold no longer refuses the declaration
+
+    Raises:
+        - AssertionError when an answer differs
+    """
+    async def go():
+        """Ensures: the two calls, then the lapsed hold."""
+        harness = ApiHarness( tmp_path )
+        harness.services.read_owed_rows = Store( [ ROW_A ] ).read
+        harness.add_row( PERSONA_ID, voice_persona="maria" )
+        path      = f"/personas/{PERSONA_ID}/hold"
+        operators = { "reason": "interrupted by the operator", "until": time.time() + 900, "by": "operator", "awaiting": "none", "covers": "all" }
+        harness.registry.update_row( PERSONA_ID, { "hold": operators } )
+        async with harness.client( {} ) as client:
+            declared = await client.post( path, json={ "reason": "waiting" }, headers=PERSONA( PERSONA_ID ) )
+            assert ( declared.status_code, declared.json()[ "error" ][ "code" ] ) == ( 403, "operator_only" )
+            assert "operator's hold" in declared.json()[ "error" ][ "message" ]
+            released = await client.delete( path, headers=PERSONA( PERSONA_ID ) )
+            assert released.json()[ "error" ][ "code" ] == "operator_only"
+            assert harness.registry.get_row( PERSONA_ID ).hold == operators and harness.persona_records == []
+            harness.registry.update_row( PERSONA_ID, { "hold": { **operators, "until": time.time() - 1 } } )
+            assert ( await client.post( path, json={ "reason": "waiting" }, headers=PERSONA( PERSONA_ID ) ) ).status_code == 200
+    run( go() )
+
+
 def test_the_release_of_a_hold_who_may_lift_which():
     """
     Verify `require_release_caller`: the persona its own hold, the operator either.
