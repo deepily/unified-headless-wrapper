@@ -1,5 +1,5 @@
 """
-The kernel's test of its side of `trust-gate.contract-1` (TG-Reader-1 and the kernel's half of TG-Rules-1).
+The kernel's side of `trust-gate.contract-1`: TG-Reader-1 and its half of TG-Rules-1.
 
 The file is read from the project root, or from `TRUST_GATE_CONTRACT` when that is set. Every assertion names the path read.
 """
@@ -28,7 +28,7 @@ def document():
 
 
 def find_differences( document, **keywords ):
-    """Return the check's answer over the kernel's records, with the path read named in a failure."""
+    """Return the check's answer over the kernel's records."""
     return gate_reader.list_contract_differences( document, **keywords )
 
 

@@ -4,10 +4,14 @@ The kernel's call site of the contract `trust-gate.contract-1`, revision 4.
 It holds the kernel's own copy of the contract's records and the check of them against the contract file. The kernel imports nothing from the trust gate for a record.
 Its source is the reader contract's spec, Section 10, and the rules' seam's spec, Section 12.
 """
+import asyncio
 import dataclasses
 import inspect
+import threading
 from dataclasses import dataclass
 from typing import Callable, Optional
+
+from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 
 CONTRACT, REVISION = "trust-gate.contract-1", 4
 
@@ -20,6 +24,12 @@ READER_VALUES                 = ( STRINGS, OBSERVING, ACTS )
 READER_MODES                  = { STRINGS: ( STRINGS, None ), OBSERVING: ( STRINGS, ACTS ), ACTS: ( ACTS, STRINGS ) }
 
 READ_ACTS, MATCH_ACTS         = "read_acts", "match_acts"
+BUDGET_SECONDS                = 3           # one budget for a call: the reader and the rules together, over every line (D19)
+DECIDING_WORKERS              = 4
+WITNESS_WORKERS               = 2
+LATE_READER                   = f"the reader took longer than {BUDGET_SECONDS} seconds"
+NO_ACTS                       = "the reader returned no list of acts"
+
 FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, READ_ACTS )
 CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
 
@@ -182,3 +192,187 @@ def build_opaque_act( line, reason, folder ):
         - nothing
     """
     return Act( line, (), (), (), (), reason or "the reader failed", folder )
+
+
+def list_text_programs( text ):
+    """
+    Return the programs one judged text may run, by their last path parts.
+
+    Ensures:
+        - They come from `command_parts.list_program_words`, the one source of program names.
+
+    Raises:
+        - nothing
+    """
+    return [ program for program, arguments in list_program_words( text ) ]
+
+
+def read_strings( line, folder, home ):
+    """
+    Read a command line with the kernel's own reader of text.
+
+    Requires:
+        - line is one command line; folder is the folder it runs in; home is not read.
+
+    Ensures:
+        - One act for each part of `list_judged_parts`, with that part's words and programs and the folder given.
+        - `targets`, `redirects` and `opaque` are empty.
+
+    Raises:
+        - nothing
+    """
+    return [ Act( part, tuple( split_words( part ) ), tuple( list_text_programs( part ) ), (), (), "", folder ) for part in list_judged_parts( line ) ]
+
+
+def read_acts( line, folder, home ):
+    """
+    Read a command line into acts: the contract's function, as the kernel offers it.
+
+    Ensures:
+        - It is the string reader, which decides under `strings` and `observe`; under `acts` `read_guarded` calls the trust gate's.
+
+    Raises:
+        - nothing
+    """
+    return read_strings( line, folder, home )
+
+
+def choose_readers( setting ):
+    """
+    Return ( the deciding reader, the witness or None ) for a value of the setting.
+
+    Raises:
+        - ValueError for a value that is none of the three.
+    """
+    if setting not in READER_MODES: raise ValueError( f"{READER_SETTING} = {setting}: not one of {', '.join( READER_VALUES )}" )
+    return READER_MODES[ setting ]
+
+
+class LateCall( Exception ):
+    """A guarded call did not answer within its time, or no worker was free for it."""
+
+
+class GuardPool:
+    """
+    Run calls off the event loop on a pool of their own, with a deadline.
+
+    A call that is late keeps its worker, since Python cannot stop it. The threads are daemons, so a hung call does not hold the kernel's exit.
+    """
+
+    def __init__( self, workers, name, report_stuck=None ):
+        """
+        Make a pool of its own.
+
+        Requires:
+            - workers is how many calls may run at once.
+            - report_stuck() is called when every worker is held by a late call.
+
+        Ensures:
+            - No call is running.
+        """
+        self.workers      = workers
+        self.name         = name
+        self.report_stuck = report_stuck
+        self.abandoned    = 0
+        self.free         = asyncio.Semaphore( workers )
+
+    async def run( self, function, seconds ):
+        """
+        Run `function()` on a thread of this pool and give what it returns, within `seconds`.
+
+        Ensures:
+            - With every worker held by a late call, `report_stuck` is called and the call is late at once.
+            - A late call's worker is freed only when the call ends.
+
+        Raises:
+            - LateCall when no answer came in time, or `seconds` is not above zero
+            - whatever `function` raises
+        """
+        if self.abandoned >= self.workers:
+            if self.report_stuck is not None: self.report_stuck()
+            raise LateCall()
+        if seconds <= 0: raise LateCall()
+        loop = asyncio.get_running_loop()
+        ends = loop.time() + seconds
+        try: await asyncio.wait_for( self.free.acquire(), seconds )
+        except asyncio.TimeoutError: raise LateCall() from None
+        answer, left = loop.create_future(), []          # `left` is non-empty once the caller has gone on without the answer
+
+        def settle( outcome ):
+            """Free the worker and hand the outcome to the caller, if it still waits; runs on the loop."""
+            self.free.release()
+            if left: self.abandoned -= 1
+            elif not answer.done(): answer.set_result( outcome )
+
+        def work():
+            """Run the function on the pool's thread and post its outcome to the loop."""
+            try: outcome = ( True, function() )
+            except BaseException as error: outcome = ( False, error )
+            try: loop.call_soon_threadsafe( settle, outcome )
+            except RuntimeError: pass                     # the loop is closed: the kernel has stopped
+
+        threading.Thread( target=work, name=self.name, daemon=True ).start()
+        try:
+            await asyncio.wait( { answer }, timeout=max( 0.0, ends - loop.time() ) )
+        finally:
+            if not answer.done():
+                left.append( True )
+                self.abandoned += 1
+        if left: raise LateCall()
+        succeeded, value = answer.result()
+        if not succeeded: raise value
+        return value
+
+
+def copy_record( item, record ):
+    """
+    Return the kernel's copy of another package's record, or None when it is not one.
+
+    Requires:
+        - record is one of the kernel's dataclasses.
+
+    Ensures:
+        - item is a dataclass with the record's field names in order, each holding a value of the kernel's type.
+
+    Raises:
+        - nothing
+    """
+    names = [ field.name for field in dataclasses.fields( record ) ]
+    if not dataclasses.is_dataclass( item ) or isinstance( item, type ) or [ field.name for field in dataclasses.fields( item ) ] != names: return None
+    values = [ getattr( item, name ) for name in names ]
+    for value, field in zip( values, dataclasses.fields( record ) ):
+        kinds = field.type.__args__ if field.type in ( Optional[ str ], Optional[ tuple ] ) else ( field.type, )
+        if not isinstance( value, kinds ): return None
+    return record( *values )
+
+
+def copy_records( items, record ):
+    """
+    Return the kernel's copies of a list of records, or None when it is not such a list.
+
+    Raises:
+        - nothing
+    """
+    if not isinstance( items, list ): return None
+    copies = [ copy_record( item, record ) for item in items ]
+    return None if any( copy is None for copy in copies ) else copies
+
+
+async def read_guarded( read, line, folder, home, pool, seconds ):
+    """
+    Call a deciding reader off the loop; give its acts, or one opaque act when it fails.
+
+    Requires:
+        - read( line, folder, home ) is the reader the setting chose; pool is the deciding `GuardPool`; seconds is what is left of the call's budget.
+
+    Ensures:
+        - A reader that raises, is late or returns anything but a list of acts gives one opaque act with the reason and the folder given.
+        - The other reader is never called here.
+
+    Raises:
+        - nothing
+    """
+    try: acts = await pool.run( lambda: copy_records( read( line, folder, home ), Act ), seconds )
+    except LateCall: return [ build_opaque_act( line, LATE_READER, folder ) ]
+    except Exception as error: return [ build_opaque_act( line, f"the reader raised {type( error ).__name__}", folder ) ]
+    return acts if acts is not None else [ build_opaque_act( line, NO_ACTS, folder ) ]
