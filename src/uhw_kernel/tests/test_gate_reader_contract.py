@@ -3,6 +3,7 @@ The kernel's side of `trust-gate.contract-1`: TG-Reader-1 and its half of TG-Rul
 
 The file is read from the project root, or from `TRUST_GATE_CONTRACT` when that is set. Every assertion names the path read.
 """
+import configparser
 import copy
 import dataclasses
 import json
@@ -11,6 +12,7 @@ import os
 import pytest
 
 from uhw_kernel import gate_reader
+from uhw_kernel.config.kernel_settings import SETTINGS
 from uhw_kernel.tests.project_paths import get_project_root
 
 CONTRACT_RELATIVE = "src/rnd/v0.0.1/trust-gate/trust-gate.contract-1.json"
@@ -95,3 +97,35 @@ def test_the_opaque_act_and_every_act_need_their_folder():
     with pytest.raises( TypeError ): gate_reader.Act( "x", (), (), (), (), "" )
     with pytest.raises( TypeError ): gate_reader.build_opaque_act( "x", "why" )
     assert gate_reader.build_opaque_act( "x", "", "/w" ).opaque
+
+
+def read_baseline():
+    """Return the baseline block of the settings fixture, a setting's name to its text."""
+    parser = configparser.ConfigParser( interpolation=None )
+    parser.read( get_project_root() / "src" / "uhw_kernel" / "tests" / "fixtures" / "kernel_settings_baseline.ini", encoding="utf-8" )
+    return dict( parser.items( "Lupin: Baseline" ) )
+
+
+def test_the_kernels_settings_and_their_defaults_agree_with_the_file( document ):
+    """The settings' values and defaults equal the file's, from the kernel's own entries."""
+    assert find_differences( document, settings=SETTINGS, defaults=read_baseline() ) == [], find_contract_path()
+
+
+@pytest.mark.parametrize( "name, changes", [
+    ( "kernel gate reader", { "words": ( "strings", "acts" ) } ),
+    ( "kernel gate box enabled", { "kind": "word", "words": ( "false", "maybe" ) } ),
+    ( "kernel gate box shared writable folders", { "kind": "sentence" } ),
+] )
+def test_a_settings_values_that_drift_are_found( document, name, changes ):
+    """Case 8: a setting's values against `kernel_settings.SETTINGS`."""
+    settings = tuple( dataclasses.replace( item, **changes ) if item.name == name else item for item in SETTINGS )
+    assert find_differences( document, settings=settings, defaults=read_baseline() ) == [ f"values of {name}" ], find_contract_path()
+
+
+@pytest.mark.parametrize( "name, value", [ ( "kernel gate reader", "acts" ), ( "kernel gate box enabled", "true" ),
+                                           ( "kernel gate box shared writable folders", "/srv" ), ( "kernel gate reader", None ) ] )
+def test_a_default_that_drifts_is_found( document, name, value ):
+    """Case 9: a default against the baseline fixture; a missing line is one that differs."""
+    defaults = { **read_baseline(), name: value }
+    if value is None: del defaults[ name ]
+    assert find_differences( document, settings=SETTINGS, defaults=defaults ) == [ f"default of {name}" ], find_contract_path()
