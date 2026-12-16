@@ -4,6 +4,21 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## A source of the shell's own input, refused (trust-gate row 68)
+
+Planning pushed the ruling at `e001acb`, in the act parser's spec, amendment "a source of the shell's own input". I brought it in after the review of the second stage's plan closed, as planning asked. A `source` or `.` whose file is the shell's own input now refuses the line with the fifth refusal. It does so when it reads a pipe, a here-document or a here-string. There are still eight refusals.
+
+| What | Where |
+|---|---|
+| `SOURCES`, the reference's table of the two programs | `plain_reader_tables.py` |
+| `is_own_input` and the one line of `read_command`, copied as written | `plain_reader.py` |
+| The reference's three tests in `TestASourceOfTheShellsOwnInput`, before `TestItNeverRaises` | `tests/test_plain_reader_copied.py` |
+| Each program with each name of the shell's own input; the table typed | `tests/test_plain_reader.py` |
+
+**A reading for the stage batch:** the reference names its new table `SOURCES`, the name my own map of each table's origin already had. Copied code keeps the reference's names, so my map is renamed `TABLE_SOURCES`.
+
+Tests: **181 passed, 3 failed**. The three are `tests/test_contract.py`, failing because the contract file is at revision 3 and the code at 2. The second stage's contract row, which brings the code to revision 3, clears them. No corpus line is read differently: the corpus tests pass unchanged.
+
 ## The plain reader's stop passed
 
 Rick passed the stop by a voice yes, the night of the build, about 22:00 ET. All five clauses passed. The as-built record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.15/asbuilt-tg-plain-reader-1099e0a.md`, with its addendum at `3010934`. The last commit, `a8b691a`, aligns one block and adds log text; it was not re-reviewed. Two questions stay owed to planning: whether a copied reference keeps its own text, and the 656 matches listed by reference. The second stage waits on its plan.

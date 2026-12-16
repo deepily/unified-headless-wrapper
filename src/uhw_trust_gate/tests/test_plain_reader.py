@@ -30,7 +30,7 @@ SENTENCES = {
 }
 
 TABLE_NAMES = { "REWRITES", "REASON_ORDER", "PLAIN_REFUSAL", "SUBSET", "PREFIX_WORDS", "PREFIX_SKIPS", "ASSIGNING", "TEXT_ONLY", "PATTERN_FIRST",
-                "PATTERN_GIVEN", "SHELLS", "SHELL_VALUED", "SHELL_INPUT", "FIND_RUNNERS" }
+                "PATTERN_GIVEN", "SHELLS", "SHELL_VALUED", "SHELL_INPUT", "SOURCES", "FIND_RUNNERS" }
 
 REFUSED_HAND_LABELS = { "good": 34, "unsafe": 10 }                                         # the plain reader's plan, the corpus pass row, typed
 REFUSED_NAMES_FILE  = os.path.join( "repair", "refused-with-a-hand-label.txt" )
@@ -65,8 +65,8 @@ class RefusalSentenceTest( unittest.TestCase ):
         self.assertEqual( len( tables.REASON_ORDER ), 8 )
 
     def test_every_table_names_its_source( self ):
-        self.assertEqual( set( tables.SOURCES ), TABLE_NAMES )
-        for name, source in tables.SOURCES.items():
+        self.assertEqual( set( tables.TABLE_SOURCES ), TABLE_NAMES )
+        for name, source in tables.TABLE_SOURCES.items():
             self.assertTrue( isinstance( source, str ) and source.strip(), name )
             self.assertTrue( hasattr( tables, name ), name )
 
@@ -89,6 +89,15 @@ class ClosedListMemberTest( unittest.TestCase ):
         for shell in ( "dash", "zsh", "rbash" ):
             acts = read( shell + " -c 'ls'" )
             self.assertEqual( ( len( acts ), acts[ 0 ].opaque ), ( 1, tables.SHELL_TEXT ), shell )
+
+    def test_each_source_of_each_name_of_the_shells_own_input_is_refused( self ):
+        for program in ( "source", "." ):
+            for name in ( "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0" ):
+                line = program + " " + name + " <<< 'ls'"
+                self.assertEqual( [ act.opaque for act in read( line ) ], [ tables.SHELL_TEXT ], line )
+
+    def test_the_sources_table_is_the_ruled_two( self ):
+        self.assertEqual( tables.SOURCES, frozenset( { "source", "." } ) )
 
     def test_find_ok_and_okdir_are_refused( self ):
         for line in ( "find . -ok rm {} \\;", "find . -okdir rm {} \\;" ):

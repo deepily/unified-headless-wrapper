@@ -6,8 +6,8 @@ It is a classifier over a plain subset of bash.
 A line inside the subset is read, every command one act. Any other line is one opaque act holding the whole line, for
 one of eight reasons. It follows nothing through a loop, a branch, a subshell, a group or a substitution.
 
-It is brought in from the plain reference in the act parser's spec, at commit `b8b4dc9`. That is the amendment headed
-"a file read hidden inside a substitution", Section 2. It differs from the reference in three things only, as the plan allows.
+It is brought in from the plain reference in the act parser's spec, at commit `e001acb`. That is the amendment headed
+"a source of the shell's own input", Section 2. It differs from the reference in three things only, as the plan allows.
 It takes `Act` and `build_opaque_act` from `contract.py`, so a refused line has no words. It takes its tables from
 `plain_reader_tables.py`. Its docstrings follow the house style.
 """
@@ -21,7 +21,7 @@ from tree_sitter import Language, Parser
 from uhw_trust_gate.contract import Act, build_opaque_act
 from uhw_trust_gate.plain_reader_tables import (
     ASSIGNING, CD_UNFOLLOWED, FIND_RUNNERS, FIND_RUNS, FUNCTION, PATTERN_FIRST, PATTERN_GIVEN, PREFIX_OPTION, PREFIX_SKIPS,
-    PREFIX_WORDS, PROGRAM_UNWRITTEN, REASON_ORDER, REWRITES, SHELL_INPUT, SHELL_TEXT, SHELL_VALUED, SHELLS, SPLIT_WORD,
+    PREFIX_WORDS, PROGRAM_UNWRITTEN, REASON_ORDER, REWRITES, SHELL_INPUT, SHELL_TEXT, SHELL_VALUED, SHELLS, SOURCES, SPLIT_WORD,
     SUBSET, TEXT_ONLY, UNREADABLE, build_plain_refusal,
 )
 
@@ -291,6 +291,7 @@ class Reading:
         if program in SHELLS:
             if any( word is not None and re.match( r"^-[A-Za-z]*c$", word ) for word in rest ): self.reasons.add( SHELL_TEXT )
             elif not self.has_script( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
+        if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         if program == "eval": self.reasons.add( SHELL_TEXT )
         if program == "find" and any( word in FIND_RUNNERS for word in rest ): self.reasons.add( FIND_RUNS )
         operands = [ word for word in rest if word is not None and not word.startswith( "-" ) ]
@@ -323,6 +324,11 @@ class Reading:
             elif word.startswith( ( "-", "+" ) ): at += 1
             else: return word not in SHELL_INPUT
         return False
+
+    def is_own_input( self, rest ):
+        """Return whether the file `source` or `.` is given, the first word after a `--` if there is one, is one of the names of the shell's own input."""
+        words = rest[ 1 : ] if rest[ : 1 ] == [ "--" ] else rest
+        return bool( words ) and words[ 0 ] in SHELL_INPUT
 
     def is_pattern_given( self, word ):
         """

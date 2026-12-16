@@ -1,7 +1,8 @@
 """
-TG-Plain-1: the plain reference's 52 tests, copied from the act parser's spec (the amendment headed "a file read hidden
-inside a substitution", Section 2, commit b8b4dc9). One expected value differs, as the plan allows: a refused line has no
-words, `()`, since the contract builds it.
+TG-Plain-1: the plain reference's 55 tests, copied from the act parser's spec (the amendment headed "a source of the
+shell's own input", Section 2, commit e001acb; its 52 tests before it are those of the amendment "a file read hidden
+inside a substitution", commit b8b4dc9). One expected value differs, as the plan allows: a refused line has no words,
+`()`, since the contract builds it.
 
 The reference's own head follows.
 Tests of the plain reader's reference. Every expected reading is typed by hand from the rulings of 2026-12-15 (trust-gate
@@ -334,6 +335,28 @@ class TestAReadHiddenInsideASubstitution( unittest.TestCase ):
         self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in acts ], [ ( "ls", () ) ] )
         acts = read( 'echo "$(> ~/.bashrc)"' )
         self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.opaque ) for act in acts ], [ ( "echo", (), "" ) ] )
+
+
+class TestASourceOfTheShellsOwnInput( unittest.TestCase ):
+    """Trust-gate row 54 (ruled 2026-12-16): `source` or `.` of the shell's own input is commands handed to a shell as text."""
+
+    def assert_shell_text( self, line ):
+        acts = read( line )
+        self.assertEqual( [ ( act.opaque, act.text ) for act in acts ], [ ( reader.SHELL_TEXT, line ) ], line )
+
+    def test_a_source_of_its_own_input_that_reads_text_is_refused( self ):
+        for line in ( "source /dev/stdin <<< 'rm -rf ~'", ". /dev/stdin <<< 'rm -rf ~'", "echo ls | source /dev/stdin", "echo ls | . /dev/fd/0",
+                      "source /proc/self/fd/0 <<'E'\nrm -rf ~\nE", "source -- /dev/stdin <<< 'ls'", "echo ls | { . /dev/stdin; }" ):
+            self.assert_shell_text( line )
+
+    def test_a_source_of_a_file_is_still_one_act( self ):
+        for line, program in ( ( "source env.sh", "source" ), ( ". env.sh", "." ), ( "source /dev/stdin", "source" ), ( "source env.sh /dev/stdin", "source" ) ):
+            acts = read( line )
+            self.assertEqual( [ ( act.opaque, act.programs ) for act in acts ], [ ( "", ( program, ) ) ], line )
+
+    def test_a_source_of_a_file_beside_a_here_string_is_still_read( self ):
+        acts = read( "source env.sh; cat <<< 'x'" )
+        self.assertEqual( [ act.programs for act in acts ], [ ( "source", ), ( "cat", ) ] )
 
 
 class TestItNeverRaises( unittest.TestCase ):

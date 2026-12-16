@@ -1,9 +1,10 @@
 """
 The plain reader's tables: its eight refusals and the closed lists it reads by.
 
-Copied from the plain reference in the act parser's spec, the amendment headed "a file read hidden inside a substitution",
-Section 2, at commit `b8b4dc9`. `SOURCES` names, for every table, the amendment's section and the reference's name for
-it. The parser's own mechanics stay in the reader. Nothing here imports the full reader's tables.
+Copied from the plain reference in the act parser's spec, the amendment headed "a source of the shell's own input",
+Section 2, at commit `e001acb`. `TABLE_SOURCES` names, for every table, the amendment's section and the reference's name
+for it. `SOURCES` is the reference's own table: the two programs that run a file's text in the shell itself. The
+parser's own mechanics stay in the reader. Nothing here imports the full reader's tables.
 """
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -59,12 +60,13 @@ PATTERN_GIVEN = frozenset( { "-e", "-f", "--regexp", "--file", "--expression" } 
 SHELLS        = frozenset( { "bash", "sh", "dash", "zsh", "rbash" } )
 SHELL_VALUED  = frozenset( { "-o", "+o", "-O", "+O", "--rcfile", "--init-file" } )                # a shell's options that take a value
 SHELL_INPUT   = frozenset( { "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0" } )                    # names of a shell's own input
+SOURCES       = frozenset( { "source", "." } )                                                     # they run a file's text in the shell itself
 FIND_RUNNERS  = frozenset( { "-exec", "-execdir", "-ok", "-okdir" } )
 
-PLAIN_REFERENCE = "the act parser's spec, amendment 'a file read hidden inside a substitution', Section 2, commit b8b4dc9"
+PLAIN_REFERENCE = "the act parser's spec, amendment 'a source of the shell's own input', Section 2, commit e001acb"
 SUBSET_SECTION  = "the amendment 'the reader simplified to a plain subset'"
 
-SOURCES = {
+TABLE_SOURCES = {
     "REWRITES"      : SUBSET_SECTION + ", Section 4; " + PLAIN_REFERENCE + ": REWRITES",
     "REASON_ORDER"  : PLAIN_REFERENCE + ": REASON_ORDER",
     "PLAIN_REFUSAL" : SUBSET_SECTION + ", Section 4; " + PLAIN_REFERENCE + ": PLAIN_REFUSAL",
@@ -78,6 +80,7 @@ SOURCES = {
     "SHELLS"        : SUBSET_SECTION + ", Section 3, refused; " + PLAIN_REFERENCE + ": SHELLS",
     "SHELL_VALUED"  : "the amendment 'the plain reference repaired for the review of its plan'; " + PLAIN_REFERENCE + ": SHELL_VALUED",
     "SHELL_INPUT"   : "the amendment 'the plain reference repaired for the review of its plan'; " + PLAIN_REFERENCE + ": SHELL_INPUT",
+    "SOURCES"       : "the amendment 'a source of the shell's own input', Section 1; " + PLAIN_REFERENCE + ": SOURCES",
     "FIND_RUNNERS"  : SUBSET_SECTION + ", Section 3, refused; " + PLAIN_REFERENCE + ": FIND_RUNNERS",
 }
 
