@@ -40,6 +40,29 @@ DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
+def find_exit_signal( exit_code, boxed ):
+    """
+    Find the signal that ended an engine process, from its exit status.
+
+    A boxed process is bubblewrap, which exits 128 plus the number when a signal ends the engine inside it.
+
+    Requires:
+        - exit_code is a process's exit status or None; boxed says whether its launch was boxed
+
+    Ensures:
+        - a negative exit_code gives its positive number
+        - for a boxed launch, 128 plus the number of a signal in `signal.Signals` gives that number
+        - anything else gives None
+
+    Raises:
+        - nothing
+    """
+    if exit_code is None:  return None
+    if exit_code < 0:      return -exit_code
+    if boxed and exit_code - 128 in { int( number ) for number in signal.Signals }: return exit_code - 128
+    return None
+
+
 @dataclass
 class SessionIdentity:
     """
@@ -317,6 +340,7 @@ class Session:
         self.permission_sentence = None
         self.exited              = False
         self.exit_code           = None
+        self.boxed               = False              # whether this launch's process is the box's (bubblewrap)
         self.exit_event          = asyncio.Event()
         self.launch_signal       = asyncio.Event()
         self.standard_error      = []
@@ -951,13 +975,14 @@ class Session:
         Ensures:
             - Records `session.exited` durably with `code`, `signal`, and `expected` fields.
             - Maps a negative `self.exit_code` to a positive `signal` and sets `code` to `None`.
+            - For a boxed launch, a `self.exit_code` of 128 plus a known signal's number also fills `signal`; `code` is kept.
 
         Raises:
             - nothing
         """
         code = self.exit_code
         await self.record( "session.exited", { "code": code if code is not None and code >= 0 else None,
-                                               "signal": -code if code is not None and code < 0 else None, "expected": expected }, durable=True )
+                                               "signal": find_exit_signal( code, self.boxed ), "expected": expected }, durable=True )
 
     async def handle_exit( self ):
         """
@@ -967,7 +992,7 @@ class Session:
 
         Ensures:
             - Records `session.exited` for the process.
-            - When crashed, records `session.crashed` (its `signal` the positive number of a negative exit code, else None), sends the `alert crashed` line to the manager and the human unless the crash's
+            - When crashed, records `session.crashed` (its `signal` as `find_exit_signal` gives it, its `exit_code` as it came), sends the `alert crashed` line to the manager and the human unless the crash's
               memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
             - Each crash sends the engine's three pipe names out of the descriptor store (`release_descriptors`) after `session.crashed`,
               before any relaunch pushes new ones.
@@ -980,11 +1005,11 @@ class Session:
         """
         in_turn = self.state in ( SessionState.busy, SessionState.awaiting_human )
         crashed = in_turn and not self.last_result_frame and self.hold_cause is None
+        exit_code, signal_number = self.exit_code, find_exit_signal( self.exit_code, self.boxed )     # this launch's, read before any await
         await self.record_exit( self.ending_held )
         if crashed:
             oom_killed = self.collaborators.is_kill_told is not None and self.collaborators.is_kill_told( self.process )     # told by the time the crash is recorded
-            signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
-            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
+            await self.record( "session.crashed", { "exit_code": exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collaborators.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             if self.collaborators.release_descriptors is not None: self.collaborators.release_descriptors()    # the dead engine's names leave the store before a relaunch pushes new ones (row 284, question 4)
             guard_fired = self.collaborators.record_crash is not None and self.collaborators.record_crash( self.get_now() ) is True
@@ -993,7 +1018,7 @@ class Session:
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collaborators.clock.time()
             interrupted = self.read_stopped_text()
-            reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
+            reason      = f"signal {signal_number}" if signal_number is not None else f"exit {exit_code}"
             self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
