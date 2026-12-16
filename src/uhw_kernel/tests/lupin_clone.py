@@ -16,6 +16,7 @@ Nothing here writes under the source checkout: the clone and the settings copy o
 And `read_checkout_state` runs `git status` with `--no-optional-locks`, so git does not refresh the source's index.
 """
 import contextlib
+import json
 import os
 import shutil
 import subprocess
@@ -23,7 +24,6 @@ from pathlib import Path
 
 import pytest
 
-from uhw_kernel.registry import Registry
 from uhw_kernel.scope_ending import SCOPE_PREFIX
 
 from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, replace_setting
@@ -226,7 +226,7 @@ def read_open_rows( registry_paths ):
 
     Ensures:
         - returns the sorted `persona_id` of every row whose state is not `closed`, from `Registry.count_census`'s own definition of live
-        - the registry is read, never written
+        - the registry is read, never written: the file is parsed as it stands, since `Registry.load` migrates an older file and writes it back
 
     Raises:
         - nothing
@@ -234,9 +234,8 @@ def read_open_rows( registry_paths ):
     found = []
     for path in registry_paths:
         if not Path( path ).is_file(): continue
-        registry = Registry( str( path ) )
-        registry.load()
-        found += [ row.persona_id for row in registry.rows.values() if row.state != "closed" ]
+        document = json.loads( Path( path ).read_text( encoding="utf-8" ) )
+        found += [ row[ "persona_id" ] for row in document[ "rows" ] if row.get( "state" ) != "closed" ]
     return sorted( found )
 
 

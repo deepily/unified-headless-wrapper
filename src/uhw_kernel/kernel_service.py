@@ -604,7 +604,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
-        every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate )
+        every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate,
+        read_owed_rows=host.find_owed_reader(), hold_maximum_seconds=int( state.values[ "kernel turn end hold max seconds" ] ) )
 
 
 def build_gate_wiring( state, context, home, write_kernel_record, host, post_card ):
@@ -724,7 +725,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     for record in context.plan[ "settled" ]: write( SETTLED_KIND, record )               # carried from the start's preparation to the log, once it is open
     state.card_poster.begin_serving( write, sender_timeout_seconds )
     host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
-                             sender_timeout_seconds=sender_timeout_seconds ) if host is None else host
+                             sender_timeout_seconds=sender_timeout_seconds, turn_end_settings=state.runtime.turn_end ) if host is None else host
     for record in await asyncio.to_thread( end_scopes_not_taken_back, context.registry, context.plan, host.use_scope, run_scope_command ):
         write( SCOPE_ENDED_KIND, record )                   # after the plan, before the API serves: no adopt and no wake can come first
     loop       = asyncio.get_running_loop()
@@ -752,6 +753,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ),
+                asyncio.create_task( host.run_turn_end_pass( stop ) ),
                 asyncio.create_task( jobs.run_ticks( stop ) ) ]             # its first tick is the start's catch-up, step 10, after `READY=1`
     if state.monitor is not None:
         helpers.append( asyncio.create_task( run_meter_loop( state.monitor, lambda: state.admission_reader.configuration.overage, home, write, stop ) ) )

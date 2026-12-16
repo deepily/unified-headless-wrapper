@@ -21,7 +21,7 @@ def build_verdict( tasks=(), reports=(), tickets=(), look=None, unknown_tasks=Fa
     Raises:
         - nothing
     """
-    return evaluate_owed( None if unknown_tasks else list( tasks ), list( reports ), list( tickets ), look, NOW )
+    return evaluate_owed( None if unknown_tasks else list( tasks ), list( reports ), list( tickets ), look, NOW, 600 )
 
 
 def build_state( verdict, queue_length=0, hold=None, pokes=0, enabled=True ):
@@ -34,7 +34,7 @@ def build_state( verdict, queue_length=0, hold=None, pokes=0, enabled=True ):
     Raises:
         - nothing
     """
-    return TurnEndState( queue_length=queue_length, verdict=verdict, hold=hold, pokes_this_tick=pokes, now=NOW, pokes_enabled=enabled )
+    return TurnEndState( queue_length=queue_length, verdict=verdict, hold=hold, pokes_this_tick=pokes, now=NOW, pokes_enabled=enabled, poke_cap=1 )
 
 
 def test_queued_message_wins():
@@ -115,7 +115,7 @@ def test_hold_covers_the_owed_set_at_declaration():
         - AssertionError when the hold fails to honor declared tasks or covers new ones.
     """
     verdict = build_verdict( tasks=[ { "id": "t1", "status": "in_progress" } ] )
-    hold    = declare_hold( "waiting on the reviewer", 900, NOW, verdict )
+    hold    = declare_hold( "waiting on the reviewer", 900, NOW, verdict, 14400 )
     assert decide_turn_end( build_state( verdict, hold=hold ) ).outcome == HONORED
     more     = build_verdict( tasks=[ { "id": "t1", "status": "in_progress" }, { "id": "t2", "status": "pending" } ] )
     decision = decide_turn_end( build_state( more, hold=hold ) )
@@ -133,7 +133,7 @@ def test_due_ticket_pokes_through_a_hold():
         - AssertionError when the turn-end decision does not return a poke outcome.
     """
     verdict = build_verdict( tickets=[ { "id": "ask-9", "kind": "ask", "due": NOW - 1 } ] )
-    hold    = declare_hold( "long external job", 900, NOW, verdict )
+    hold    = declare_hold( "long external job", 900, NOW, verdict, 14400 )
     assert decide_turn_end( build_state( verdict, hold=hold ) ).outcome == POKE
 
 
@@ -148,7 +148,7 @@ def test_expired_hold_is_not_honored():
         - AssertionError when the turn-end outcome is not a poke.
     """
     verdict = build_verdict( tasks=[ { "id": "t1", "status": "in_progress" } ] )
-    hold    = declare_hold( "x", 100, NOW - 200, verdict )
+    hold    = declare_hold( "x", 100, NOW - 200, verdict, 14400 )
     assert decide_turn_end( build_state( verdict, hold=hold ) ).outcome == POKE
 
 
@@ -179,9 +179,9 @@ def test_stalled_after_three_unproductive_pokes_and_mute():
     Raises:
         - AssertionError when any assertion fails.
     """
-    assert not is_stalled( [ { "progress": False } ] * 2 )
-    assert is_stalled( [ { "progress": True } ] + [ { "progress": False } ] * 3 )
-    assert not is_stalled( [ { "progress": False }, { "progress": True }, { "progress": False } ] )
+    assert not is_stalled( [ { "progress": False } ] * 2, 3 )
+    assert is_stalled( [ { "progress": True } ] + [ { "progress": False } ] * 3, 3 )
+    assert not is_stalled( [ { "progress": False }, { "progress": True }, { "progress": False } ], 3 )
     verdict = build_verdict( tasks=[ { "id": "t1", "status": "in_progress" } ] )
     assert decide_turn_end( build_state( verdict, enabled=False ) ).log == { "suppressed": "pokes off" }
     body = render_poke_block( "19:40:01", verdict.items, goal_line="Your goal: finish your owed work.", sweep=( 3, 7 ) )

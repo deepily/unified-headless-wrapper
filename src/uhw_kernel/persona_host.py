@@ -49,6 +49,7 @@ from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
+from uhw_kernel.owed_set import read_owed_set_or_none
 from uhw_kernel.persona_name import get_icon_and_color, get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
@@ -58,6 +59,7 @@ from uhw_kernel.session_log import SessionLog
 from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, is_self_test_answer, read_unreachable_decision, SELF_TEST_ARGUMENT
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
+from uhw_kernel.turn_end_cycle import TurnEndJudge
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
@@ -381,7 +383,8 @@ class PersonaHost:
                   build_persona_launch=build_launch, find_main_checkout=None, manifest_directory=None, use_scope=None,
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
-                  *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command ):
+                  *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command, turn_end_settings=None,
+                  read_owed_rows=None, ticket_store=None ):
         """
         Initialize the persona host with runtime state, callbacks, and optional overrides.
 
@@ -399,6 +402,9 @@ class PersonaHost:
             - When sender_timeout_seconds is set, state holds `connection.url`, `key`, and `owner_address` for persona sockets.
             - socket_stand_ins maps test stand-ins for socket operations: `send`, `sleep`, `clock`, and `connect`.
             - run_scope_command( argv, seconds ) runs one service manager command before a launch under a scope (row 264).
+            - turn_end_settings is a TurnEndSettings, or None to leave the turn-end policy unconnected.
+            - read_owed_rows( persona_key ) is awaitable; None reads Lupin's task store when sender_timeout_seconds is set, and nothing otherwise.
+            - ticket_store is the gate's ticket store, or None on a host that has none.
 
         Ensures:
             - Session, manifest, log, task, wake-lock, and cgroup tracking collections are initialized empty.
@@ -446,6 +452,10 @@ class PersonaHost:
         self.sockets             = None        # the PersonaSockets, built when the first persona's socket starts
         self.loop                = get_loop_if_running()   # the kernel's loop, to which a job run off it hands its writes back
         self.crash_guard         = None        # the CrashGuard, built on the first crash (`get_crash_guard`)
+        self.turn_end_settings   = turn_end_settings
+        self.owed_reader         = read_owed_rows
+        self.ticket_store        = ticket_store
+        self.judges              = {}          # persona_id -> TurnEndJudge: the episode outlives the persona's sessions
 
     # ------------------------------------------------------------------ small helpers
 
@@ -680,6 +690,8 @@ class PersonaHost:
             record_crash=lambda now: self.record_crash( row.persona_id, now ),
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
+            turn_end_judge=self.get_turn_end_judge( row.persona_id ),
+            has_open_ticket=None if self.ticket_store is None else lambda: self.ticket_store.has_open_ticket( row.persona_id ),
             acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
                 lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ),
                 lambda: get_icon_and_color( self.registry.get_row( row.persona_id ).voice_persona, self.read_settings() ), zone,
@@ -1131,6 +1143,139 @@ class PersonaHost:
         """
         launch = self.launch_kills.get( persona_id )
         return launch is not None and launch.process is process and launch.is_kill_told()
+
+    # ------------------------------------------------------------------ the turn-end policy
+
+    def find_owed_reader( self ):
+        """
+        Find what reads a persona's owed rows.
+
+        Ensures:
+            - returns the reader the host was given, else `read_owed_rows_from_lupin` when the shared sender has a time limit, else None
+
+        Raises:
+            - nothing
+        """
+        if self.owed_reader is not None: return self.owed_reader
+        return None if self.sender_timeout_seconds is None else self.read_owed_rows_from_lupin
+
+    async def read_owed_rows_from_lupin( self, persona_key ):
+        """
+        Read a persona's owed rows from Lupin's task store, off the event loop.
+
+        Requires:
+            - sender_timeout_seconds is set, and state holds `connection.url` and `key`
+
+        Ensures:
+            - returns the rows, or None when Lupin could not be read or the key is blank
+
+        Raises:
+            - nothing
+        """
+        return await asyncio.to_thread( read_owed_set_or_none, self.state.connection.url, self.state.key, persona_key, self.sender_timeout_seconds )
+
+    def get_manifest( self, persona_id ):
+        """
+        Return a persona's rendered manifest, loading and keeping it on first use.
+
+        Ensures:
+            - returns the manifest, or None when its file cannot be read or is refused
+
+        Raises:
+            - nothing
+        """
+        if persona_id not in self.manifests:
+            try:
+                self.manifests[ persona_id ] = load_manifest( os.path.join( self.get_persona_directory( persona_id ), "manifest.yaml" ), rendered=True )
+            except ( OSError, ManifestError ):
+                return None
+        return self.manifests[ persona_id ]
+
+    def get_turn_end_judge( self, persona_id ):
+        """
+        Return the persona's one turn-end judge, built on first use.
+
+        Ensures:
+            - returns None where the policy is not connected: no settings, or nothing reads the owed set
+
+        Raises:
+            - nothing
+        """
+        reader = self.find_owed_reader()
+        if self.turn_end_settings is None or reader is None: return None
+        if persona_id not in self.judges:
+            self.judges[ persona_id ] = TurnEndJudge(
+                persona_id, self.turn_end_settings, self.clock, self.get_zone(),
+                read_row=lambda: self.registry.get_row( persona_id ),
+                write_row=lambda fields: self.registry.update_row( persona_id, fields ),
+                read_owed_rows=reader,
+                read_setting=lambda key, default: self.read_setting_in_force( persona_id, self.get_manifest( persona_id ), key, default ),
+                get_name=lambda: get_name_of( self.registry.get_row( persona_id ), self.read_settings() ),
+                post_card=self.post_card, write_block=self.write_block, write_record=self.write_kernel_record )
+        return self.judges[ persona_id ]
+
+    async def run_turn_end_pass( self, stop ):
+        """
+        Judge every persona with no session, on a fixed interval until stop is set.
+
+        A persona with a live session is judged by the session's own watch.
+
+        Requires:
+            - `stop` is an `asyncio.Event`.
+
+        Ensures:
+            - with the policy unconnected, returns at once
+            - else runs one pass at once and one every `kernel turn end recheck seconds` until `stop` is set
+            - logs any pass failure to standard error and goes on
+
+        Raises:
+            - nothing
+        """
+        if self.turn_end_settings is None: return
+        while not stop.is_set():
+            try:
+                await self.judge_sessionless_personas()
+            except Exception as error:                              # the task must outlive any one pass
+                print( f"turn-end pass failed: {type( error ).__name__}: {error}", file=sys.stderr )
+            with contextlib.suppress( asyncio.TimeoutError ):
+                await asyncio.wait_for( stop.wait(), timeout=self.turn_end_settings.recheck_seconds )
+
+    async def judge_sessionless_personas( self ):
+        """
+        Judge each idle row that has no session, once; a poke wakes the persona through `deliver`.
+
+        Ensures:
+            - a row with a session, one not idle, and one whose crash guard fired are left alone
+            - one persona's failure is one line on standard error and the pass goes on
+
+        Raises:
+            - nothing
+        """
+        for row in list( self.registry.list_rows() ):
+            persona_id = row.persona_id
+            if not self.is_wakeable_for_poke( persona_id ): continue
+            judge = self.get_turn_end_judge( persona_id )
+            if judge is None: return
+            try:
+                await judge.judge_turn_end(
+                    lambda kind, data, persona_id=persona_id: self.write_persona_record( persona_id, kind, data ),
+                    lambda message, persona_id=persona_id: self.deliver( self.registry.get_row( persona_id ), message ),
+                    lambda persona_id=persona_id: self.is_wakeable_for_poke( persona_id ) )
+            except Exception as error:
+                print( f"uhw-kernel: the turn-end verdict of persona {persona_id} failed: {type( error ).__name__}: {error}", file=sys.stderr )
+
+    def is_wakeable_for_poke( self, persona_id ):
+        """
+        Say whether the host's pass may poke a persona.
+
+        Ensures:
+            - True for an idle row with no session and no fired crash guard
+
+        Raises:
+            - KeyError when there is no such row
+        """
+        row = self.registry.get_row( persona_id )
+        return row.state == "idle" and persona_id not in self.sessions and not row.crash_looping
 
     # ------------------------------------------------------------------ the memory sampler
 

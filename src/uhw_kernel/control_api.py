@@ -19,6 +19,7 @@ from uhw_kernel.file_reading import read_text_file
 
 # the error words and `KernelError` live in `kernel_errors` (standard library only); re-exported here
 from uhw_kernel.kernel_errors import CATALOGUE, KernelError
+from uhw_kernel.turn_end import COVERS_ALL, Hold, build_stored_hold
 
 def build_error_response( error ):
     """
@@ -317,9 +318,65 @@ def decide_interrupt( row, hold_seconds, now, open_call=None ):
     """
     if row.state == "closed":
         raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed.", closed_at=row.closed_at )
-    hold = { "reason": "interrupted by the operator", "until": now + hold_seconds, "by": "operator", "covers": "all" } if hold_seconds > 0 else None
+    hold = None
+    if hold_seconds > 0:
+        hold = build_stored_hold( Hold( reason="interrupted by the operator", until=now + hold_seconds, covers=COVERS_ALL ), "operator" )
     busy = row.state in ( "busy", "awaiting_human" )
     return busy, { "interrupted": busy, "open_call": open_call if busy else None, "state": "interrupting" if busy else row.state }, hold
+
+# ---------------------------------------------------------------- 7. the hold routes
+
+def require_persona_itself( caller, persona_id ):
+    """
+    Admit the persona itself and no one else, the caller the hold's declaration takes.
+
+    Ensures:
+        - returns None when the caller is the persona the path names
+
+    Raises:
+        - KernelError `not_your_persona` for another persona and for the operator
+    """
+    if caller.kind != "persona" or caller.name != persona_id:
+        raise KernelError( "not_your_persona", f"Only persona {persona_id} declares its own hold.", persona_id=persona_id )
+
+def require_release_caller( caller, persona_id, hold ):
+    """
+    Admit a caller that may lift a persona's hold.
+
+    The one place this is decided: the persona lifts its own hold, never the operator's, and the operator lifts either.
+
+    Requires:
+        - hold is the row's `hold` object, or None
+
+    Ensures:
+        - returns None for the operator, and for the persona itself when the hold is not the operator's
+
+    Raises:
+        - KernelError `not_your_persona` for another persona
+        - KernelError `operator_only` for the persona when the hold is the operator's
+    """
+    if caller.kind == "operator": return
+    if caller.name != persona_id:
+        raise KernelError( "not_your_persona", f"Persona {caller.name} cannot release the hold of persona {persona_id}.", persona_id=persona_id )
+    if hold is not None and hold.get( "by" ) == "operator":
+        raise KernelError( "operator_only", "The operator's hold is lifted by the operator or by a person's message, not by the persona.", persona_id=persona_id )
+
+def read_covers( covers ):
+    """
+    Read the `covers` of a hold request.
+
+    Ensures:
+        - returns a list of `( kind, id )` pairs, empty when the request names none
+
+    Raises:
+        - KernelError `invalid_value` when an item is not a pair of a coverable kind (`task` or `report`) and a non-blank id
+    """
+    pairs = []
+    for item in covers:
+        if not ( isinstance( item, ( list, tuple ) ) and len( item ) == 2 and item[ 0 ] in ( "task", "report" ) and isinstance( item[ 1 ], str ) and item[ 1 ] ):
+            raise KernelError( "invalid_value", "`covers` is a list of [kind, id] pairs, the kind task or report.", field="covers", value=item )
+        pairs.append( ( item[ 0 ], item[ 1 ] ) )
+    return pairs
 
 # ---------------------------------------------------------------- 9. settings
 

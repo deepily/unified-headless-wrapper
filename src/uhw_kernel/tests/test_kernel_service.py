@@ -48,9 +48,9 @@ def build_state():
     Raises:
         - nothing
     """
-    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1 )
+    runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1, turn_end=None )
     pending = []
-    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel idempotency minutes": 10,
+    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
                                                                                   "kernel log retain minutes": 20160, "kernel log persona max megabytes": 128,
                                                                                   "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False,
@@ -604,7 +604,7 @@ async def run_until_stopped( context, home ):
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                    deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
                                     start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] } )
     task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
     await asyncio.wait_for( ready.wait(), 10 )
@@ -822,7 +822,7 @@ def serve_through_a_held_drain( during ):
     session = types.SimpleNamespace( describe_open_call=lambda: None, interrupt=interrupt )
     host    = types.SimpleNamespace( sessions={ "aaaa0001": session }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                      write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
-                                     has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=wait_for_stop,
+                                     has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop,
                                      close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
@@ -1050,7 +1050,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
-                                    run_memory_sampler=run_memory_sampler, close_sockets=close_sockets,
+                                    find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=run_memory_sampler, close_sockets=close_sockets,
                                     start_open_sockets=lambda: order.append( "sockets" ), run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
@@ -1113,7 +1113,7 @@ def test_the_personas_sockets_close_before_the_stop_waits_for_its_helpers_and_st
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                     write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
-                                    has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=run_memory_sampler,
+                                    has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=run_memory_sampler,
                                     close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
@@ -1192,7 +1192,7 @@ def test_a_frame_arriving_during_the_drain_starts_no_session( tmp_path ):
         host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                         write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
                                         has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
-                                        run_memory_sampler=lambda stop: stop.wait(), close_sockets=sockets.close, start_open_sockets=unused,
+                                        find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=lambda stop: stop.wait(), close_sockets=sockets.close, start_open_sockets=unused,
                                         run_memento_verify=lambda now: { "due": [] } )
         ready  = asyncio.Event()
         task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
@@ -1255,7 +1255,7 @@ def test_serve_kernel_ticks_the_job_table_after_ready_and_ends_it_at_the_stop( m
 
     host    = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                      resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                     deliver=unused, build_capacity=unused, build_quota=unused, run_memory_sampler=lambda stop: stop.wait(),
+                                     deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=lambda stop: stop.wait(),
                                      close_sockets=close_sockets, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] },
                                      count_sockets=lambda: { "connected": 0, "total": 0, "frame_kinds": {} } )
 

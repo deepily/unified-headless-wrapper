@@ -701,7 +701,7 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     A row as schema 1 stored it gains `due_since` and `due_told_at`.
 
     Ensures:
-        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 2
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 3, through both steps
         - the row reads both fields as None and the file as found is kept as `registry.json.v1`
 
     Raises:
@@ -711,6 +711,24 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
     registry = Registry( path )
-    assert SCHEMA_VERSION == 2 and registry.load() == 1
+    assert SCHEMA_VERSION == 3 and registry.load() == 1
     assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
-    assert json.loads( path.read_text() )[ "schema_version" ] == 2 and ( tmp_path / "registry.json.v1" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 3 and ( tmp_path / "registry.json.v1" ).exists()
+
+
+def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
+    """
+    Verify the migration from schema 2 owes no card for an earlier conversation.
+
+    Ensures:
+        - a row as schema 2 stored it gains `idle_card_due` False and the file as found is kept as `registry.json.v2`
+
+    Raises:
+        - AssertionError when the migration does not run
+    """
+    path = tmp_path / "registry.json"
+    row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key != "idle_card_due" }
+    path.write_text( json.dumps( { "schema_version": 2, "rows": [ row ] } ) )
+    registry = Registry( path )
+    assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
+    assert json.loads( path.read_text() )[ "schema_version" ] == 3 and ( tmp_path / "registry.json.v2" ).exists()

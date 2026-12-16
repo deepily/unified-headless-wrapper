@@ -12,6 +12,8 @@ import json
 import threading
 import time
 
+OWED_PATH = "/api/tasks"
+
 APPROVER_ACCOUNTS = { "owner@example.org": "chief_of_staff" }
 
 
@@ -27,6 +29,7 @@ class FakeLupin:
         self.approver_accounts = APPROVER_ACCOUNTS if approver_accounts is None else approver_accounts
         self.slow_seconds      = slow_seconds
         self.requests          = []
+        self.owed_tasks        = []
         fake                   = self
 
         class Handler( http.server.BaseHTTPRequestHandler ):
@@ -57,7 +60,7 @@ class FakeLupin:
                     raw = b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{\"app" if fake.mode == "cut" else b"NOT HTTP AT ALL\r\n\r\n"
                     self.wfile.write( raw )
                     return
-                status, body = fake.answer()
+                status, body = fake.answer_owed_set() if self.path.split( "?" )[ 0 ] == OWED_PATH else fake.answer()
                 payload      = json.dumps( body ).encode()
                 self.send_response( status )
                 self.send_header( "Content-Type", "application/json" )
@@ -96,6 +99,11 @@ class FakeLupin:
         if self.mode == "flat":         return 200, { "approver_accounts": self.approver_accounts }
         return 200, { "approvers": { "value": [ "chief_of_staff" ], "source": "file" },
                       "approver_accounts": { "value": self.approver_accounts, "source": "file" } }
+
+    def answer_owed_set( self ):
+        """Ensures: the mode's refusal, else `owed_tasks`, as ( status, body )."""
+        if self.mode in ( "unauthorized", "forbidden", "error" ): return self.answer()
+        return 200, { "tasks": self.owed_tasks, "count": len( self.owed_tasks ) }
 
     def __enter__( self ):
         """

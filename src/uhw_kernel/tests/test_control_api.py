@@ -138,7 +138,7 @@ def test_contract_6_interrupt_holds():
     busy = Row( state="busy", open_call={ "tool": "bash", "age_seconds": 41 } )
     signal, reply, hold = decide_interrupt( busy, 900, now=1000, open_call=busy.open_call )
     assert signal and reply == { "interrupted": True, "open_call": { "tool": "bash", "age_seconds": 41 }, "state": "interrupting" }
-    assert hold == { "reason": "interrupted by the operator", "until": 1900, "by": "operator", "covers": "all" }
+    assert hold == { "reason": "interrupted by the operator", "until": 1900, "by": "operator", "awaiting": "none", "covers": "all" }
     signal, reply, _ = decide_interrupt( Row(), 900, now=1000 )
     assert not signal and reply[ "interrupted" ] is False                                  # idempotent, not an error
 
