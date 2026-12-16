@@ -428,6 +428,7 @@ def decide_send_disposition( row, text, fits ):
 
     Ensures:
         - Returns `"held_crash_looping"` when the persona is crash-looping.
+        - Returns `"deferred_quota"` or `"deferred_login"` for a persona held on its allowance or its engine's sign-in.
         - Returns `"running"` for an idle process or `"queued"` for a busy one.
         - Returns `"waking"` when `fits` is true, or `"deferred_capacity"` otherwise.
 
@@ -440,6 +441,8 @@ def decide_send_disposition( row, text, fits ):
     if row.state == "closed":
         raise KernelError( "persona_closed", f"Persona {row.persona_id} is closed and takes no messages.", closed_at=row.closed_at )
     if row.crash_looping:    return "held_crash_looping"
+    if row.state == "quota_blocked": return "deferred_quota"
+    if row.state == "login_held":    return "deferred_login"
     if row.process_id:       return "running" if row.state == "idle" else "queued"
     return "waking" if fits else "deferred_capacity"
 

@@ -1,0 +1,265 @@
+"""
+The quota block and the sign-in hold connected to the session and the host.
+
+Every engine is the scripted one and the engine account a real `EngineAccount` behind a stand-in monitor. Nothing reaches a network or the test VM.
+"""
+import asyncio
+import time
+import types
+
+from uhw_kernel.engine_account import EngineAccount
+from uhw_kernel.events import SessionState
+from uhw_kernel.kernel_service import apply_start_plan
+from uhw_kernel.tests.test_engine_crash import build_message, read_envelopes, read_persona_records
+from uhw_kernel.tests.test_persona_host import Kit
+from uhw_kernel.tests.test_session import wait_until
+from uhw_kernel.tests.test_turn_end_connected import MovedClock, Store, connect_host
+
+
+def run( coroutine ):
+    """Ensures: the coroutine run to completion, its result returned."""
+    return asyncio.run( coroutine )
+
+
+def connect_quota( kit, login="ok", reserve_mode="observe" ):
+    """
+    Give the kit's host a monitored engine account.
+
+    Ensures:
+        - returns the account; `kit.host` builds its quota keeper from it on first use
+    """
+    account = EngineAccount( login=login )
+    monitor = types.SimpleNamespace( account=account, host_name="testhost", meter_seconds=300, list_held_personas=None,
+                                     poll=lambda: account.login == "ok",
+                                     build_status=lambda overage: { "login": account.login, "buckets": [], "blocked_until": dict( account.blocked_until ), "overage": overage } )
+    kit.host.state.monitor          = monitor
+    kit.host.state.account_settings = types.SimpleNamespace( pool_names={}, timings=types.SimpleNamespace( reopen_card_min_minutes=15, meter_max_age_seconds=900 ) )
+    kit.host.state.admission_reader.configuration.quota = types.SimpleNamespace( spawn_floor=0.05, reserve=0.2, reserved_roles=( "chief_of_staff", ), reserve_mode=reserve_mode )
+    return account
+
+
+def build_kinds( kit, persona_id ):
+    """Ensures: the kinds of the persona's records, oldest first."""
+    return [ record[ "kind" ] for record in read_persona_records( kit, persona_id ) ]
+
+
+async def start_blocked_persona( tmp_path ):
+    """
+    Spawn a persona and give it a message its engine answers with an exhausted quota.
+
+    Ensures:
+        - returns ( kit, persona_id, account, clock ) once the row is `quota_blocked` and no engine runs
+    """
+    kit, clock = Kit( tmp_path ), MovedClock( time.time() )
+    account = connect_quota( kit )
+    connect_host( kit, Store(), clock )
+    async with kit.client() as client:
+        persona_id = await kit.spawn( client )
+        await kit.finish()
+    session = kit.host.sessions[ persona_id ]
+    await wait_until( lambda: session.state == SessionState.idle )
+    await session.deliver( build_message( persona_id, "please port the gate quota-error", 1 ) )
+    await wait_until( lambda: kit.registry.get_row( persona_id ).state == "quota_blocked" and session.process is None )
+    return kit, persona_id, account, clock
+
+
+def test_t1_an_exhausted_quota_blocks_the_persona_keeps_its_message_and_counts_no_crash( tmp_path ):
+    """
+    Verify the row, the records and the one card after a turn meets the quota.
+
+    Ensures:
+        - the row is `quota_blocked` until the stated reset, with the stopped message and no process
+        - one card names the token buffet; no crash and no reply of the error is recorded
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: one blocked turn."""
+        kit, persona_id, account, clock = await start_blocked_persona( tmp_path )
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "quota_blocked" and row.process_id is None and row.crash_looping is False
+        assert 147 * 3600 < row.blocked_until - time.time() < 150 * 3600
+        assert "please port the gate" in row.interrupted_block[ "text" ] and row.interrupted_block[ "reason" ] == "quota"
+        kinds = build_kinds( kit, persona_id )
+        assert "session.crashed" not in kinds and "session.respawn" not in kinds and "voice.posted" not in kinds
+        assert "engine.quota_exhausted" in [ kind for kind, _ in kit.records ]
+        assert [ card for card in kit.cards if "token buffet" in card[ "message" ] ] and len( kit.cards ) == 1
+        await kit.stop_all()
+    run( go() )
+
+
+def test_t7_a_message_during_the_block_is_not_written_and_the_reset_reopens_the_turn( tmp_path ):
+    """
+    Verify a block writes nothing and the reset writes the `quota restored` line first.
+
+    Ensures:
+        - a message delivered during the block launches no engine, and the persona is not poked
+        - after the reset the row is idle with no blocked fields and the envelope opens with the kernel's line, then the stopped message
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: a block, a message, a pass, the reset, a pass."""
+        kit, persona_id, account, clock = await start_blocked_persona( tmp_path )
+        session  = kit.host.sessions[ persona_id ]
+        launches = kit.launches
+        await session.deliver( build_message( persona_id, "and the log", 2 ) )
+        await kit.host.run_quota_pass()
+        await kit.host.judge_sessionless_personas()
+        await session.judge_turn_end()
+        assert kit.launches == launches and len( read_envelopes( kit, persona_id ) ) == 1
+        assert "turn_end.poke" not in build_kinds( kit, persona_id )
+        clock.now = kit.registry.get_row( persona_id ).blocked_until + 1
+        await kit.host.run_quota_pass()
+        await wait_until( lambda: len( read_envelopes( kit, persona_id ) ) == 2 )
+        envelope = read_envelopes( kit, persona_id )[ -1 ]
+        assert envelope.index( "quota restored]" ) < envelope.index( "please port the gate" ) < envelope.index( "and the log" ), envelope
+        row = kit.registry.get_row( persona_id )
+        assert row.blocked_pool is None and row.blocked_until is None and row.state != "quota_blocked"
+        assert "engine.pool_reopened" in [ kind for kind, _ in kit.records ]
+        assert [ card for card in kit.cards if "has refilled" in card[ "message" ] ]
+        await kit.stop_all()
+    run( go() )
+
+
+def test_t7_a_restart_during_the_block_keeps_it_and_the_pass_lifts_it_with_no_message( tmp_path ):
+    """
+    Verify a kernel started again holds the block and lifts it at its time.
+
+    Ensures:
+        - the second host's pass leaves the row blocked before the reset and reopens the turn after it
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: block, stop, start, two passes."""
+        first, persona_id, account, clock = await start_blocked_persona( tmp_path )
+        second = Kit( tmp_path )
+        second.registry.load()
+        apply_start_plan( second.registry, second.store )
+        account = connect_quota( second )
+        connect_host( second, Store(), clock )
+        await second.host.run_quota_pass()
+        assert second.registry.get_row( persona_id ).state == "quota_blocked" and second.launches == 0
+        assert account.blocked_until
+        clock.now = second.registry.get_row( persona_id ).blocked_until + 1
+        await second.host.run_quota_pass()
+        await wait_until( lambda: any( "quota restored" in envelope for envelope in read_envelopes( second, persona_id ) ) )
+        assert second.registry.get_row( persona_id ).blocked_pool is None
+        await second.stop_all()
+    run( go() )
+
+
+def test_t7_the_reopened_card_is_suppressed_for_a_short_block( tmp_path ):
+    """
+    Verify the card of a reopened pool on each side of 15 minutes.
+
+    Ensures:
+        - a block of 14 minutes posts no reopened card and one of 15 does
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: two episodes by hand."""
+        for minutes, cards in ( ( 14, 0 ), ( 15, 1 ) ):
+            kit, clock = Kit( tmp_path ), MovedClock( time.time() )
+            account = connect_quota( kit )
+            kit.host.clock = clock
+            keeper = kit.host.get_quota_keeper()
+            account.note_exhaustion( "p", minutes * 60, clock.now )
+            keeper.episodes[ "p" ] = { "since": clock.now, "waiting": 1 }
+            clock.now += minutes * 60
+            keeper.reopen_due_pools()
+            assert len( [ card for card in kit.cards if "has refilled" in card[ "message" ] ] ) == cards, minutes
+    run( go() )
+
+
+def test_t5_the_second_bare_429_in_a_row_is_recorded_once_and_blocks_nothing( tmp_path ):
+    """
+    Verify two bare 429s raise `engine.refused_429_repeat` and hold nothing.
+
+    Ensures:
+        - one record after the second, none after the first; the persona stays unheld
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: two turns."""
+        kit = Kit( tmp_path )
+        connect_quota( kit )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        session = kit.host.sessions[ persona_id ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        for number, expected in ( ( 1, 0 ), ( 2, 1 ) ):
+            await session.deliver( build_message( persona_id, "try bare-429", number ) )
+            await wait_until( lambda: session.state == SessionState.idle and not session.in_flight and not session.is_waiting_after_error() )
+            assert build_kinds( kit, persona_id ).count( "engine.refused_429_repeat" ) == expected, number
+        assert session.hold_cause is None and kit.registry.get_row( persona_id ).blocked_pool is None
+        await kit.stop_all()
+    run( go() )
+
+
+def test_t8_a_lapsed_sign_in_holds_the_persona_until_the_meter_reads_good( tmp_path ):
+    """
+    Verify a turn not written for a lapsed sign-in, the hold, and its lift.
+
+    Ensures:
+        - the row is `login_held` and no message is written; once the account reads ok the pass writes the `sign-in restored` line
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: lapse, message, pass, restore, pass."""
+        kit = Kit( tmp_path )
+        account = connect_quota( kit )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        session = kit.host.sessions[ persona_id ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        written = len( read_envelopes( kit, persona_id ) )
+        account.login = "lapsed"
+        await session.deliver( build_message( persona_id, "are you there", 1 ) )
+        await wait_until( lambda: kit.registry.get_row( persona_id ).state == "login_held" and session.process is None )
+        await kit.host.run_quota_pass()
+        assert kit.registry.get_row( persona_id ).state == "login_held" and len( read_envelopes( kit, persona_id ) ) == written
+        account.login = "ok"
+        await kit.host.run_quota_pass()
+        await wait_until( lambda: len( read_envelopes( kit, persona_id ) ) == written + 1 )
+        envelope = read_envelopes( kit, persona_id )[ -1 ]
+        assert envelope.index( "sign-in restored]" ) < envelope.index( "are you there" ), envelope
+        await kit.stop_all()
+    run( go() )
+
+
+def test_t6_the_reserve_records_under_observe_and_keeps_the_message_under_enforce( tmp_path ):
+    """
+    Verify the reserve in both modes for an implementer and a reserved role.
+
+    Ensures:
+        - `observe` writes the turn and records `would_defer`; `enforce` keeps it queued until the meter shows allowance
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: both modes by the keeper's gate."""
+        kit = Kit( tmp_path )
+        account = connect_quota( kit )
+        keeper  = kit.host.get_quota_keeper()
+        keeper.account.pool_by_model = { "m": "p" }
+        account.buckets    = [ types.SimpleNamespace( pool="p", window="5h", remaining_fraction=0.1, reset_time=None ) ]
+        account.sampled_at = time.time()
+        assert keeper.gate( "implementer", "m" )[ 0 ] == "would_defer"
+        assert keeper.gate( "chief_of_staff", "m" ) == ( "start", "reserved_role" )
+        kit.host.state.admission_reader.configuration.quota.reserve_mode = "enforce"
+        assert keeper.gate( "implementer", "m" ) == ( "defer", "reserve" )
+    run( go() )

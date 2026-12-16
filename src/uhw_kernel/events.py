@@ -17,7 +17,7 @@ class EngineEvent:
     One normalized event of an engine's output stream.
 
     Valid `kind` values are `init`, `text`, `tool_start`, `tool_end`, `usage`,
-    `compacted`, and `result`. A `usage` event fires once per model call from the
+    `compacted`, `error`, and `result`. An `error` event is an error step that carries text. A `usage` event fires once per model call from the
     `agent_response` done step, never from cumulative `result.usage`. Token
     occupancy equals `input_tokens + cache_read_tokens`. A `compacted` event comes
     from a `checkpoint` step (Jetski family) or `compact_boundary` (Claude). The
@@ -32,6 +32,8 @@ class EngineEvent:
     conversation_id : str | None = None
     status          : str | None = None
     raw             : dict       = field( default_factory=dict )
+    error           : str | None = None          # a `result`'s error text as the frame gave it
+    response        : str | None = None          # a `result`'s response as the frame gave it
 
 
 @dataclass
@@ -86,6 +88,8 @@ class SessionState( str, Enum ):
     idle           = "idle"
     busy           = "busy"
     awaiting_human = "awaiting_human"
+    quota_blocked  = "quota_blocked"
+    login_held     = "login_held"
     interrupting   = "interrupting"
     respawning     = "respawning"
     closed         = "closed"

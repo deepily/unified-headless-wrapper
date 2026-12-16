@@ -17,6 +17,7 @@ from uhw_kernel.events import InboundMessage
 
 MANAGER_ROLES = ( "chief_of_staff", "manager" )
 WORKER_ROLES  = ( "author", "implementer", "reviewer", "tester" )
+HELD_STATES   = ( "quota_blocked", "login_held" )
 
 
 @dataclass( frozen=True )
@@ -168,6 +169,7 @@ class TurnEndJudge:
             task_rows = await self.read_owed_rows( self.read_row().voice_persona )
             if not is_still_idle(): return
             row  = self.read_row()
+            if row.state in HELD_STATES: return                                  # a held persona is not poked
             now  = self.clock.time()
             self.decided_at = now
             await self.assess_progress( row, task_rows, record )

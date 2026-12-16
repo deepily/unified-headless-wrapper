@@ -52,6 +52,7 @@ from uhw_kernel.notifications import build_reply_poster
 from uhw_kernel.owed_set import read_owed_set_or_none
 from uhw_kernel.persona_name import get_icon_and_color, get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
+from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD, QuotaKeeper
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
 from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
@@ -456,6 +457,8 @@ class PersonaHost:
         self.owed_reader         = read_owed_rows
         self.ticket_store        = ticket_store
         self.judges              = {}          # persona_id -> TurnEndJudge: the episode outlives the persona's sessions
+        self.quota_keeper        = None        # the QuotaKeeper, built on first use once the engine account is monitored
+        self.pass_wake           = None        # the event that shortens the pass's wait when a block is declared
 
     # ------------------------------------------------------------------ small helpers
 
@@ -691,6 +694,7 @@ class PersonaHost:
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
             turn_end_judge=self.get_turn_end_judge( row.persona_id ),
+            quota_keeper=self.get_quota_keeper(),
             has_open_ticket=None if self.ticket_store is None else lambda: self.ticket_store.has_open_ticket( row.persona_id ),
             acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
                 lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ),
@@ -703,6 +707,11 @@ class PersonaHost:
             *self.get_manifest_words( manifest ) )
         session  = Session( identity_of_session, settings, collaborators, turn_count=row.turn_count, **self.timing )
         if row.crash_looping: session.launch_blocked.add( CRASH_LOOPING )      # a session built after a kernel restart takes the hold from the row (H2)
+        for cause, state in BLOCKED_STATES.items():                              # and a quota block or a sign-in hold
+            if row.state != state: continue
+            session.hold_cause, session.state = cause, SessionState( state )
+            session.launch_blocked.add( cause )
+            session.restored_text = ( row.interrupted_block or {} ).get( "text" )
         self.sessions[ row.persona_id ] = session
         return session
 
@@ -1144,6 +1153,99 @@ class PersonaHost:
         launch = self.launch_kills.get( persona_id )
         return launch is not None and launch.process is process and launch.is_kill_told()
 
+    # ------------------------------------------------------------------ the quota block and the sign-in hold
+
+    def get_quota_keeper( self ):
+        """
+        Return the kernel's one quota keeper, built on first use.
+
+        Ensures:
+            - returns None where no engine account is monitored
+            - the first build takes back the blocks the rows hold and names the held personas to the monitor
+
+        Raises:
+            - nothing
+        """
+        monitor = self.state.monitor
+        if monitor is None: return None
+        if self.quota_keeper is None:
+            settings = self.state.account_settings
+            self.quota_keeper = QuotaKeeper(
+                monitor.account, self.registry, self.clock, self.get_zone(), self.read_quota_policy, settings.pool_names, monitor.host_name,
+                settings.timings.reopen_card_min_minutes, lambda row: get_name_of( row, self.read_settings() ),
+                lambda card: self.post_card( card, persona_id=None, level=None, word="quota" ), self.write_block, self.write_kernel_record,
+                lambda: asyncio.to_thread( monitor.poll ) )
+            self.quota_keeper.on_block  = lambda: self.pass_wake.set() if self.pass_wake is not None else None
+            monitor.list_held_personas  = lambda: [ row.persona_id for row in self.registry.list_rows() if row.state == BLOCKED_STATES[ LOGIN_HOLD ] ]
+            self.quota_keeper.restore_blocks()
+        return self.quota_keeper
+
+    def read_quota_policy( self ):
+        """
+        Read the quota policy from the last settings that passed.
+
+        Ensures:
+            - returns a `QuotaPolicy` of the four quota keys and the meter's greatest age
+
+        Raises:
+            - nothing
+        """
+        settings = self.state.admission_reader.configuration.quota
+        return QuotaPolicy( spawn_floor=settings.spawn_floor, reserve=settings.reserve, reserved_roles=settings.reserved_roles,
+                            reserve_mode=settings.reserve_mode, sample_max_age=self.state.account_settings.timings.meter_max_age_seconds )
+
+    async def run_quota_pass( self ):
+        """
+        Reopen due allowances, return held personas whose hold is over, and retry deferred turns.
+
+        Ensures:
+            - each due persona gets the line that reopens its turn, with or without a session before
+            - one persona's failure is one line on standard error and the pass goes on
+
+        Raises:
+            - nothing
+        """
+        keeper = self.get_quota_keeper()
+        if keeper is None: return
+        keeper.reopen_due_pools()
+        for row in list( self.registry.list_rows() ):
+            try:
+                if keeper.is_hold_over( row ): await self.return_held_persona( row.persona_id )
+                session = self.sessions.get( row.persona_id )
+                if session is not None and session.deferred_reason is not None: await session.write_queued()
+            except Exception as error:
+                print( f"uhw-kernel: persona {row.persona_id} was not returned from its hold: {type( error ).__name__}: {error}", file=sys.stderr )
+
+    async def return_held_persona( self, persona_id ):
+        """
+        Lift a persona's hold and give it the line that reopens its turn.
+
+        Requires:
+            - the row is `quota_blocked` or `login_held` and its hold is over
+
+        Ensures:
+            - the row is idle with no blocked fields
+            - the persona is woken on its conversation, the reopening line first, a `restarted` block ahead of it after a restart
+
+        Raises:
+            - whatever a wake raises
+        """
+        async with self.get_wake_lock( persona_id ):
+            row = self.registry.get_row( persona_id )
+            if not self.quota_keeper.is_hold_over( row ): return
+            stopped = ( row.interrupted_block or {} ).get( "text" )
+            block   = self.quota_keeper.build_restored_block( row.state, row.blocked_since, row.blocked_pool, stopped )
+            session = self.sessions.get( persona_id )
+            woken   = session is None
+            if woken: session = await self.wake_session( row )
+            session.restored_text = stopped
+            session.release_hold( block )
+            if woken: self.queue_restarted_block( session, row )
+            self.registry.update_row( persona_id, { "state": "idle", "blocked_pool": None, "blocked_until": None, "blocked_since": None } )
+            await session.write_queued()
+            await self.record_process( persona_id, session )
+            if woken: self.resume_catch_up( persona_id )
+
     # ------------------------------------------------------------------ the turn-end policy
 
     def find_owed_reader( self ):
@@ -1231,14 +1333,41 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        if self.turn_end_settings is None: return
+        if self.turn_end_settings is None and self.state.monitor is None: return
+        self.pass_wake = asyncio.Event()
+        forward = asyncio.create_task( self.forward_stop( stop ) )
         while not stop.is_set():
             try:
-                await self.judge_sessionless_personas()
+                await self.run_quota_pass()
+                if self.turn_end_settings is not None: await self.judge_sessionless_personas()
             except Exception as error:                              # the task must outlive any one pass
                 print( f"turn-end pass failed: {type( error ).__name__}: {error}", file=sys.stderr )
+            if stop.is_set(): break
             with contextlib.suppress( asyncio.TimeoutError ):
-                await asyncio.wait_for( stop.wait(), timeout=self.turn_end_settings.recheck_seconds )
+                await asyncio.wait_for( self.pass_wake.wait(), timeout=self.get_pass_wait() )
+            self.pass_wake.clear()
+        forward.cancel()
+
+    async def forward_stop( self, stop ):
+        """Ensures: the pass's wait ends when the kernel's stop is set."""
+        await stop.wait()
+        self.pass_wake.set()
+
+    def get_pass_wait( self ):
+        """
+        Say how long the pass waits.
+
+        Ensures:
+            - returns `kernel turn end recheck seconds`, or the meter's interval where the turn-end policy is not connected
+            - returns less when a block ends sooner
+
+        Raises:
+            - nothing
+        """
+        seconds = self.turn_end_settings.recheck_seconds if self.turn_end_settings is not None else self.state.monitor.meter_seconds
+        keeper  = self.get_quota_keeper()
+        ends    = None if keeper is None else keeper.get_next_reset()
+        return seconds if ends is None else min( seconds, max( 0.05, ends - self.clock.time() ) )
 
     async def judge_sessionless_personas( self ):
         """

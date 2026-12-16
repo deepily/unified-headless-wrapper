@@ -207,6 +207,7 @@ LEVELS = {
     # row 197: 22 levels copied from the specification that made the kind
     "engine.quota_exhausted"         : ALERT,
     "engine.pool_blocked"            : ALERT,
+    "engine.refused_429_repeat"      : ALERT,
     "engine.model_unplaced"          : ALERT,
     "api.refused"                    : get_level_of_api_refused,
     "engine.login"                   : get_level_of_engine_login,
