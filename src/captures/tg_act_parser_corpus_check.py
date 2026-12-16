@@ -32,6 +32,11 @@ It prints, for the corpus it is given:
   5. the folders the cases are given: whether each is inside its worktree, and whether it could ever have existed
   6. what today's gate decides on each case, by label
   7. the opaque-unruled cases by the builder's reason, and two approximate counts the narrative's options turn on
+  8. every place where two words of one command touch with no blank between them, the general mark of a word the
+     parser's library splits without an error, by form; a form not among the five known is something to read
+     (trust-gate row 47). It needs the parser's two libraries, so it runs only under the trust-gate builder's
+     interpreter (`/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python`), which cannot run
+     part 6: run with `--no-gate` there. Under any other interpreter it says `not run`
 """
 import collections
 import glob
@@ -451,8 +456,56 @@ def check_opaque_kinds( cases ):
     return None
 
 
+# The forms in which two words of one command touch, as measured on the corpus on 2026-12-15 (the act parser's spec,
+# its amendment "the reference reader repaired", Section 2; `tg_reference_repair_census.py`, part 5): the first
+# node's kind and last character, the second's kind and first character. The first, second, third and fifth are a
+# variable followed by text with no braces (`$A/$B/c`, `X=$A/b`); the fourth is `--name=<( … )`.
+KNOWN_TOUCHING_FORMS = {
+    ( "concatenation", "$", "number", "a letter or digit" ),
+    ( "concatenation", "$", "word", "a letter or digit" ),
+    ( "variable_assignment", "$", "command_name", "a letter or digit" ),
+    ( "word", "=", "process_substitution", "<" ),
+    ( "variable_assignment", "$", "number", "a letter or digit" ),
+}
+
+
+def check_touching_words( cases, held ):
+    """Part 8: two words of one command that touch with no blank between them, by form; quiet when every form is known."""
+    print( "8. Words of one command that touch with no blank between them (the mark of a word the parser splits)" )
+    try:
+        import tree_sitter_bash
+        from tree_sitter import Language, Parser
+    except Exception as error:
+        print( f"    not run: the parser's libraries do not import here ({type( error ).__name__}). Use the trust-gate builder's interpreter, with --no-gate." )
+        return None
+    parser = Parser( Language( tree_sitter_bash.language() ) )
+    forms, names, unread = collections.Counter(), collections.defaultdict( set ), 0
+    for record in cases + held:
+        source = record[ "line" ].encode( "utf-8", "surrogatepass" )
+        tree   = parser.parse( source )
+        if tree.root_node.has_error: unread += 1; continue
+        waiting = [ tree.root_node ]
+        while waiting:
+            node     = waiting.pop()
+            children = node.children
+            if node.type in ( "command", "declaration_command", "unset_command" ):
+                for at, child in enumerate( children[ :-1 ] ):
+                    later = children[ at + 1 ]
+                    if child.is_named and later.is_named and child.start_byte < child.end_byte == later.start_byte < later.end_byte and "redirect" not in child.type and "redirect" not in later.type:
+                        last, head = source[ child.end_byte - 1 : child.end_byte ].decode( "latin-1" ), source[ later.start_byte : later.start_byte + 1 ].decode( "latin-1" )
+                        form = ( child.type, last, later.type, "a letter or digit" if head.isalnum() else head )
+                        forms[ form ] += 1
+                        names[ form ].add( record[ "case" ] )
+            waiting.extend( children )
+    print( f"    lines read: {len( cases ) + len( held ) - unread}; lines the parser cannot read, left out: {unread}; lines with such a place: {len( set().union( *names.values() ) ) if names else 0}" )
+    for form, count in forms.most_common(): print( f"    {count:6}  {'known' if form in KNOWN_TOUCHING_FORMS else 'NEW  '}  {form}" )
+    fresh = sorted( form for form in forms if form not in KNOWN_TOUCHING_FORMS )
+    for form in fresh: print( f"    NEW {form}:" ); print_names( sorted( names[ form ] ), 8 )
+    return not fresh
+
+
 def main():
-    """Run the seven parts and say which found something to read."""
+    """Run the eight parts and say which found something to read."""
     global CORPUS
     arguments = sys.argv[ 1: ]
     unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
@@ -471,6 +524,7 @@ def main():
         "5 folders"   : check_folders( cases, held ),
         "6 the gate"  : None if "--no-gate" in arguments else check_todays_gate( cases ),
         "7 opaque"    : check_opaque_kinds( cases ),
+        "8 touching"  : check_touching_words( cases, held ),
     }
     print( "Summary" )
     for part, passed in results.items(): print( f"    {part:13} {'counts only, or not run' if passed is None else 'nothing found' if passed else 'something to read, above'}" )

@@ -1,5 +1,37 @@
 # Capture runbook
 
+## Trust gate: the script that compares the two readers is written (trust-gate rows 25 and 47, 2026-12-15, thirteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The agreement script** (`TG-Plain-3`, and planning's two checks of the kept code), zero tokens, about a minute, under the trust-gate builder's interpreter. It reads the builder's clone and writes nothing there. `--file` writes what it prints under `src/captures/out/`, the build's commit in the name; that is the run of the stop (trust-gate row 39):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_reader_agreement.py --build $B --commit 1099e0a --file
+```
+
+**Its self-test,** half a minute: each kind of difference seeded and listed, and the script's own exit code under no settlement, `build`, `reference` and `label`:
+
+```bash
+$B/.venv/bin/python src/captures/tg_reader_agreement.py --build $B --self-test
+```
+
+**One case, both readings** (the only form that prints a command line): `--show <case>` in place of `--file`.
+
+**Planning's check, with the scan for words the parser splits** (its new part 8), under the same interpreter, which cannot run part 6:
+
+```bash
+$B/.venv/bin/python src/captures/tg_act_parser_corpus_check.py --no-gate --corpus $B/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio,** sent by planning over the bridge once the commit is pushed, with its short hash in place of `<COMMIT>`:
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async 'Planning to Mr. Radio, trust-gate row 25: the agreement script is written and pushed at <COMMIT>, src/captures/tg_reader_agreement.py; the RUNBOOK top block holds its commands. A trial run on your build 1099e0a, not filed and not the run of the stop: 11,386 cases compared, no case listed, so no settlements file is needed today; the six kept files unchanged from 1a4fe5f; the full reference at 61 tests. The kernel gate, act by act over the good cases your reader reads, matches 669 cases that do not name the rule under known: 656 credential_print (observe), 6 direct_call (observe), 5 credential_read (enforce), 2 history (ask); the run of the stop files every name for your Owed to planning. The runs of the stop wait for Rick to open the session of trust-gate row 39; nothing is asked of you until then. Your readings 16, 17, 19 and 21 to 29 are in the stage batch; readings 18 and 20, of the kept code, are held as trust-gate row 61, since each is of what makes an act opaque or which program a rule sees, and they decide nothing while the full reader is not built. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).' \
+    --to-persona "mr radio" --sender-id agy.planner@lupin.deepily.ai
+```
+
 ## Kernel: the bug that held the stop of phase 6 is ruled (row 373, 2026-12-15, evening). Nothing for Rick to run; one note to María, sent by planning after the push
 
 Four decisions for four as recommended: `src/rnd/v0.0.1/narratives/2026.12.15-row373-a-reply-to-an-absent-human-is-no-longer-called-delivered.md`. Planning sends this over the bridge once the commit is pushed, with the commit's short hash in place of `<COMMIT>`:
