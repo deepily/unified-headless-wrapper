@@ -235,7 +235,7 @@ class Scheduler:
         Ensures:
             - returns one dictionary per job, in the table's order: `name`, `cadence`, `enabled`, `running`, `last_run` and
               `next_run` (`cadence.find_next_after( last_run )`), both formatted by `kernel_clock.format_time` in `zone` and
-              null before a first run, `last_status` and `detail`
+              null before a first run; `next_run` is null for a job switched off, which never runs, `last_status` and `detail`
             - `last_status` is `running` while a run is going, else `ok` or `failed` from the last run since the start, else null;
               it is kept in memory only, so it is null after a restart until the job next runs (detail 18, row 277)
             - `detail` is the last run's detail since the start, null before one
@@ -252,7 +252,7 @@ class Scheduler:
             else:                    status = "ok" if result[ "ok" ] else "failed"
             jobs.append( { "name": name, "cadence": job.cadence.describe_cadence(), "enabled": job.enabled, "running": name in self.running,
                            "last_run": None if last is None else format_time( last.timestamp(), zone ),
-                           "next_run": None if last is None else format_time( job.cadence.find_next_after( last ).timestamp(), zone ),
+                           "next_run": None if last is None or not job.enabled else format_time( job.cadence.find_next_after( last ).timestamp(), zone ),
                            "last_status": status, "detail": None if result is None else result[ "detail" ] } )
         return jobs
 

@@ -36,9 +36,8 @@ def check_status_after_restart( document, oomd_answer, moment, reattached=2, soc
         - `kernel.state` is `ready`, `kernel.previous_run.reason` is `restart`, `start.reattached` is `reattached`,
           `start.resume_pending` is 0, `sockets.total` is `sockets_total`
         - `host.oomd.active` says what `systemctl is-active systemd-oomd` says (True for `active`, else False)
-        - `jobs` holds the five names, each with a `last_run` and a `next_run`, and a `last_status` that is null or a word of a
-          run since the start (detail 18); `next_run` is later than `moment` for every job not in disabled_names, since a
-          job switched off never runs and its `next_run` stays where its last run left it (María's ruling)
+        - `jobs` holds the five names, each with a `last_run`, and a `last_status` that is null or a word of a
+          run since the start (detail 18); `next_run` is null for every job in disabled_names, which never runs, and later than `moment` for every other
 
     Raises:
         - AssertionError naming the first part that does not hold
@@ -61,7 +60,10 @@ def check_status_after_restart( document, oomd_answer, moment, reattached=2, soc
     assert set( jobs ) == JOB_NAMES, sorted( jobs )
     for name, job in jobs.items():
         assert set( job ) == JOB_KEYS, ( name, sorted( job ) )
-        assert job[ "last_run" ] is not None and job[ "next_run" ] is not None, ( name, job )
+        assert job[ "last_run" ] is not None, ( name, job )
         assert job[ "last_status" ] in LAST_STATUS_WORDS, ( name, job[ "last_status" ] )
-        if name in disabled_names: continue
+        if name in disabled_names:
+            assert job[ "next_run" ] is None, f"{name} is switched off and its next_run is {job[ 'next_run' ]}"
+            continue
+        assert job[ "next_run" ] is not None, ( name, job )
         assert datetime.fromisoformat( job[ "next_run" ] ) > moment, f"{name}'s next_run {job[ 'next_run' ]} is not later than {moment.isoformat()}"
