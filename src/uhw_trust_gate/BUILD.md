@@ -4,6 +4,20 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## This side of the contract at revision 4 (the box's writable and hidden lists)
+
+Planning asked for it at `edb98f6`, as for revision 2; nothing else of the box is built, its plan not yet written. `REVISION` is 4. `BoxFacts` gains `other_engine_state`, `persona_folder` and `shared_folders`, each with its default, so a kernel that fills five fields still builds one. `FIELD_TYPES` follows, and the check reads the new setting `kernel gate box shared writable folders` and its empty default. Tests: **257 passed**, the contract's new ones among them.
+
+**A measurement against the box's spec, owed to planning.** The spec hides a file with `--ro-bind /dev/null <file>` and says it then "reads as empty". On this host it reads as an error instead. Each probe below ran bubblewrap 0.6.1 on a file of the data disk, a disk mounted without `nodev`:
+
+| How the file is hidden | Reading it inside the box |
+|---|---|
+| `--ro-bind /dev/null <file>`, as the spec's frame | `cat: … Permission denied`, exit 1 |
+| `--dev-bind /dev/null <file>` | empty, exit 0 |
+| `--ro-bind-data 3 <file>`, with `/dev/null` on descriptor 3 | empty, exit 0 |
+
+bubblewrap mounts a read-only bind without device access, so `/dev/null` bound that way cannot be opened. The secret is not shown either way. What changes is that a tool reading it fails where the spec says it reads nothing. The way a file is hidden is on the protected list, so I build nothing on it. The hidden folder, `--tmpfs <folder>`, was seen empty as the spec says. The frame's `env --ignore-signal` and `--as-pid-1` ran, and passed the inner exit status, 5.
+
 ## The stop of the rules passed
 
 Rick passed the stop of the second stage, the rules that read acts, by a voice yes in the afternoon of the same day. All six clauses passed on the build `bb6b01d`. The log entry below cites planning's runs. The as-built record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.16/asbuilt-tg-rules-ef9c4b7.md`, 11 of 11 rows met. Nothing is switched on. `kernel gate reader = acts` waits on the kernel's call site, its test of the whole table and the canary, each in its own root. The third stage waits on its plan.

@@ -15,12 +15,13 @@ and composes the launch line.
 from dataclasses import dataclass, fields
 
 CONTRACT         = "trust-gate.contract-1"
-REVISION         = 3
+REVISION         = 4
 READER_SETTING   = "kernel gate reader"
 READER_VALUES    = ( "strings", "observe", "acts" )
 READER_MODES     = { "strings": ( "strings", None ), "observe": ( "strings", "acts" ), "acts": ( "acts", "strings" ) }
 BOX_SETTING      = "kernel gate box enabled"
 BOX_VALUES       = [ "false", "true" ]
+SHARED_SETTING   = "kernel gate box shared writable folders"     # revision 4: absolute folders, separated by commas
 FUNCTION_NAMES   = [ "build_boxed_line", "build_general_key", "match_acts", "read_acts" ]
 READ_ACTS_INPUTS = [ "line", "folder", "home" ]
 
@@ -53,11 +54,14 @@ class PersonaBounds:
 @dataclass( frozen=True )
 class BoxFacts:
     """What the kernel knows at launch that the box is built from."""
-    worktree      : str
-    main_checkout : str
-    engine_state  : str
-    home          : str
-    key_file      : str
+    worktree           : str
+    main_checkout      : str
+    engine_state       : str
+    home               : str
+    key_file           : str
+    other_engine_state : tuple = ()     # the engine's other state folders, absolute; empty for none (revision 4)
+    persona_folder     : str   = ""     # the persona's own state folder under the kernel's; empty for none (revision 4)
+    shared_folders     : tuple = ()     # the folders the shared-writable setting names on this host; empty for none (revision 4)
 
 
 @dataclass( frozen=True )
@@ -80,7 +84,7 @@ FIELD_TYPES = {
     "Act"           : [ "str", "tuple", "tuple", "tuple", "tuple", "str", "str or None" ],
     "RuleMatch"     : [ "str", "str", "str", "tuple or None" ],
     "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function", "str" ],
-    "BoxFacts"      : [ "str", "str", "str", "str", "str" ],
+    "BoxFacts"      : [ "str", "str", "str", "str", "str", "tuple of str", "str", "tuple of str" ],
 }
 
 
@@ -151,6 +155,8 @@ def list_contract_differences( document ):
     if modes != READER_MODES: found.append( "reader modes" )
     box = document.get( "settings", {} ).get( BOX_SETTING, {} )
     if box.get( "values" ) != BOX_VALUES or box.get( "default" ) != "false": found.append( BOX_SETTING )
+    shared = document.get( "settings", {} ).get( SHARED_SETTING )
+    if shared is None or shared.get( "default" ) != "": found.append( SHARED_SETTING )
     if sorted( document.get( "functions", {} ) ) != FUNCTION_NAMES: found.append( "functions" )
     if document.get( "functions", {} ).get( "read_acts", {} ).get( "inputs" ) != READ_ACTS_INPUTS: found.append( "inputs of read_acts" )
     return found

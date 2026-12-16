@@ -56,6 +56,9 @@ class ContractFileTest( unittest.TestCase ):
             ( "functions",            lambda document: document[ "functions" ].pop( "build_boxed_line" ) ),
             ( "functions",            lambda document: document[ "functions" ].pop( "match_acts" ) ),
             ( "inputs of read_acts",  lambda document: document[ "functions" ][ "read_acts" ].update( inputs=[ "line", "folder" ] ) ),
+            ( "kernel gate box shared writable folders", lambda document: document[ "settings" ][ "kernel gate box shared writable folders" ].update( default="/tmp" ) ),
+            ( "kernel gate box shared writable folders", lambda document: document[ "settings" ].pop( "kernel gate box shared writable folders" ) ),
+            ( "types of BoxFacts",    lambda document: document[ "records" ][ "BoxFacts" ][ "fields" ][ 5 ].update( type="str" ) ),
         ]
         for expected, change in changes:
             document = read_contract(); change( document )
@@ -66,6 +69,12 @@ class ContractFileTest( unittest.TestCase ):
         facts  = BoxFacts( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k" )
         self.assertEqual( ( bounds.list_own_processes(), bounds.key_file, facts.key_file ), ( None, "~/.lupin/notification-api.key", "/main/src/conf/keys/k" ) )
         with self.assertRaises( BoxRefused ): raise BoxRefused( "bubblewrap is not installed" )
+
+    def test_contract_2d_the_box_facts_of_revision_4_default_to_empty( self ):
+        facts = BoxFacts( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k" )
+        self.assertEqual( ( facts.other_engine_state, facts.persona_folder, facts.shared_folders ), ( (), "", () ) )
+        given = BoxFacts( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k", ( "/state-b", ), "/kernel/persona-a", ( "/shared", ) )
+        self.assertEqual( ( given.other_engine_state, given.persona_folder, given.shared_folders ), ( ( "/state-b", ), "/kernel/persona-a", ( "/shared", ) ) )
 
 
 class OpaqueActTest( unittest.TestCase ):
