@@ -9,7 +9,7 @@ import pytest
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import ConfigurationError
-from uhw_kernel.registry import ( ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
+from uhw_kernel.registry import ( MIGRATIONS, ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
 
 
 @dataclass
@@ -732,3 +732,18 @@ def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
     registry = Registry( path )
     assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
     assert json.loads( path.read_text() )[ "schema_version" ] == 4 and ( tmp_path / "registry.json.v2" ).exists()
+
+
+def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():
+    """
+    Verify the migration from schema 3 adds the held persona's fields.
+
+    Ensures:
+        - a row without them gains each as None, and a value already there is kept
+
+    Raises:
+        - AssertionError when the migration does not add them
+    """
+    bare, held = { "persona_id": "a1b2c3d4" }, { "persona_id": "b1b2c3d4", "blocked_pool": "p" }
+    document = MIGRATIONS[ 3 ]( { "schema_version": 3, "rows": [ bare, held ] } )
+    assert [ ( row[ "blocked_pool" ], row[ "blocked_until" ], row[ "blocked_since" ] ) for row in document[ "rows" ] ] == [ ( None, None, None ), ( "p", None, None ) ]
