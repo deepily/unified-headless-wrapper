@@ -1,0 +1,104 @@
+tg_box_host_facts.py · dual-rtx-4090s · 2026-12-16 12:00 EST · this checkout at d177ea7
+
+1. The host
+   name: dual-rtx-4090s; account: rruiz; home: /home/rruiz
+   system: Linux 5.15.0-33-generic; x86_64; Python 3.11.5
+   distribution: Ubuntu 22.04.2 LTS
+   first process: systemd
+   a container: /.dockerenv absent; /run/.containerenv absent; cgroup of this process: 0::/user.slice/user-1001.slice/session-249.scope
+
+2. How a system program is installed here
+   apt-get: /usr/bin/apt-get
+   sudo without a password (`sudo -n true`): exit 1; sudo: a password is required
+   package bubblewrap: exit 0; install ok installed 0.6.1-1
+   package coreutils: exit 0; install ok installed 8.32-4.1ubuntu1
+   bubblewrap, the version the package manager offers: exit 0; bubblewrap:
+        Installed: 0.6.1-1
+        Candidate: 0.6.1-1ubuntu0.1
+        Version table:
+           0.6.1-1ubuntu0.1 500
+              500 http://us.archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages
+              500 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages
+       *** 0.6.1-1 500
+              500 http://us.archive.ubuntu.com/ubuntu jammy/main amd64 Packages
+              100 /var/lib/dpkg/status
+
+3. Bubblewrap
+   bwrap: /usr/bin/bwrap
+   version: exit 0; bubblewrap 0.6.1
+   option --as-pid-1: offered
+   option --unshare-pid: offered
+   option --die-with-parent: offered
+   option --new-session: offered
+   option --ro-bind: offered
+   option --tmpfs: offered
+   option --bind: offered
+   set-user-id bit on the program: not set
+   a box that runs `true` (read-only root, own process table): exit 0; 
+   the same, its first process the command itself (`--as-pid-1`): exit 0; 
+
+4. Unprivileged user namespaces
+   kernel.unprivileged_userns_clone: 1
+   kernel.apparmor_restrict_unprivileged_userns: no such setting
+   user.max_user_namespaces: 1029947
+   one made by hand (`unshare --user --map-root-user true`): exit 0; 
+   AppArmor: exit 0; Yes
+
+5. Coreutils (the ruled launch line needs `env --ignore-signal`, 8.31 or later)
+   env: exit 0; env (GNU coreutils) 8.32
+   `env --ignore-signal=INT true`: exit 0; 
+   sh: exit 0; /usr/bin/dash
+
+6. systemd
+   systemd-run: /usr/bin/systemd-run
+   systemd's version: exit 0; systemd 249 (249.11-0ubuntu3.9)
+   this account's user manager (`systemctl --user is-system-running`): exit 0; running
+   linger for this account: exit 0; Linger=yes
+   memory control for this account: cgroup.controllers of the user slice: memory pids
+
+7. Where engines run
+   claude: /home/rruiz/.local/bin/claude -> /home/rruiz/.local/share/claude/versions/2.1.348; version: 2.1.348 (Claude Code)
+   agy: /home/rruiz/.local/bin/agy -> /home/rruiz/.local/bin/agy; version: 1.5.25
+   gemini: /home/rruiz/.nvm/versions/node/v22.15.0/bin/gemini -> /home/rruiz/.nvm/versions/node/v22.15.0/lib/node_modules/@google/gemini-cli/dist/index.js; version: 0.1.13
+   codex: /home/rruiz/.nvm/versions/node/v22.15.0/bin/codex -> /home/rruiz/.nvm/versions/node/v22.15.0/lib/node_modules/@openai/codex/bin/codex.js; version: codex-cli 0.39.0
+   jetski: not on this account's PATH
+   docker: /usr/bin/docker; podman: absent
+   containers this account can see: exit 0
+      lupin-rest-test | lupin:1.1.8-candidate | Up 2 hours (healthy)
+      lupin-rest-dev | lupin:1.1.7-candidate | Up 2 hours (healthy)
+      lupin-model-server | lupin-model-server:0.1.2 | Up 2 hours (healthy)
+      lupin-postgres | pgvector/pgvector:pg16 | Up 2 hours (healthy)
+   docker: exit 0; security options: [name=apparmor name=seccomp,profile=builtin name=cgroupns]; cgroup: systemd v2
+   processes of this account that look like an engine or a Lupin server (program names only):
+      claude, claude-monitor, python, python3, tmux:, uvicorn
+
+8. The parser's libraries, in each Python environment found
+   /mnt/DATA01/include/www.deepily.ai/projects/lupin/.venv/bin/python: tree-sitter absent; tree-sitter-bash absent; Python 3.13.7
+      pip: pip 26.1.1
+   /mnt/lupin-data/lupin/.venv/bin/python: absent
+   /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper/.venv/bin/python: absent
+   /home/rruiz/.venv-lupin-mcp/bin/python: absent
+   /home/rruiz/miniconda/bin/python3: tree-sitter absent; tree-sitter-bash absent; Python 3.11.5
+      pip: pip 25.0.1
+
+9. The folders the box's lists will name (exists or absent; the file system each is on; nothing is listed or read)
+   /home/rruiz: exists; on /dev/nvme1n1p3 ext4 /
+   /tmp: exists; on /dev/nvme1n1p3 ext4 /
+   /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper: exists; on /dev/nvme0n1 ext4 /mnt/DATA01
+   /mnt/DATA01/include/www.deepily.ai/projects: exists; on /dev/nvme0n1 ext4 /mnt/DATA01
+   /mnt/DATA01/include/www.deepily.ai/projects/lupin: exists; on /dev/nvme0n1 ext4 /mnt/DATA01
+   /mnt/lupin-data/lupin: absent
+   /home/rruiz/.ssh: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.claude: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.gemini: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.lupin: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.config/gcloud: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.cache: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.npm: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/.local: exists; on /dev/nvme1n1p3 ext4 /
+   /home/rruiz/projects: exists; on /dev/nvme1n1p3 ext4 /
+   /mnt/lupin-data: absent
+   /mnt/lupin-data/uhw-asbuilt-reviews: absent
+   /mnt/DATA01: exists; on /dev/nvme0n1 ext4 /mnt/DATA01
+   worktrees of /mnt/DATA01/include/www.deepily.ai/projects/lupin: 14, in the folders: /mnt/DATA01/include/www.deepily.ai/projects, /mnt/DATA01/include/www.deepily.ai/projects/lupin/.claude/worktrees, /mnt/DATA01/include/www.deepily.ai/projects/lupin/.claude/worktrees/seat-cc-reviewer-mr-radio-1/.claude/worktrees
+   worktree folders under this account's home, by pattern: 0 found
