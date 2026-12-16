@@ -1352,6 +1352,38 @@ def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
     run( go() )
 
 
+def test_a_project_name_the_kernel_does_not_know_is_refused_and_default_is_accepted( tmp_path ):
+    """
+    Verify the one known project name is `default`, and every other name is refused before a row is made.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - an override and a manifest naming another project answer 422 `invalid_value` with field `project`, and no row exists
+        - a manifest naming `default` spawns, with the sender address carrying it
+
+    Raises:
+        - AssertionError when another name is accepted or `default` is refused
+    """
+    async def go():
+        """Ensures: two refused spawns, then one accepted."""
+        kit      = Kit( tmp_path )
+        manifest = yaml.safe_load( FIXTURE.read_text() )
+        async with kit.client() as client:
+            for name, body in ( ( "lupin", { "role": "chief_of_staff", "manifest": manifest, "overrides": { "project": "lupin" } } ),
+                                ( "uhw",   { "role": "chief_of_staff", "manifest": dict( manifest, project="uhw" ) } ) ):
+                reply = await client.post( "/personas", json=body )
+                assert reply.status_code == 422 and reply.json()[ "error" ][ "code" ] == "invalid_value", reply.json()
+                assert reply.json()[ "error" ][ "detail" ] == { "field": "project", "value": name }
+            assert not kit.registry.list_rows()
+            persona_id = await kit.spawn( client, overrides={ "project": "default" } )
+            assert kit.registry.get_row( persona_id ).sender_id.endswith( f"@default.deepily.ai#{persona_id}" )
+            await kit.finish()
+            await kit.stop_all()
+    run( go() )
+
+
 def test_a_refused_working_tree_fails_that_child_and_starts_no_engine( tmp_path ):
     """
     Verify that a refused working tree fails the spawn and starts no engine.

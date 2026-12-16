@@ -65,6 +65,7 @@ from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
+KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
 SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
@@ -556,9 +557,11 @@ class PersonaHost:
             - returns one dictionary of row fields for each of `body.count` children, from the operator's manifest when the body
               carries one and else from `<manifest_directory>/<role>.yaml`, the overrides applied and the whole validated; the
               manifest itself is kept for `provision`, which is handed the same dictionary
+            - a manifest that names no project gets `KNOWN_PROJECT`
         Raises:
             - KernelError `invalid_value` naming the manifest's faults, or with `rule: manifest_role` when a handed-over manifest's role is
-              not the body's, before anything changes; `malformed_request` for a role with no template
+              not the body's, or with
+              `field: project` when the project name is not `KNOWN_PROJECT`, before anything changes; `malformed_request` for a role with no template
         """
         try:
             if body.manifest is not None:
@@ -574,7 +577,9 @@ class PersonaHost:
             validate_manifest( manifest )
         except ManifestError as error:
             raise KernelError( "invalid_value", str( error ), field="manifest", value=body.role )
-        project = manifest.project if manifest.project is not None else "default"
+        project = manifest.project if manifest.project is not None else KNOWN_PROJECT
+        if project != KNOWN_PROJECT:
+            raise KernelError( "invalid_value", f"The kernel knows no project {project!r}; the one known name is {KNOWN_PROJECT!r}.", field="project", value=project )
         requests = []
         for index in range( body.count ):
             request = dict( role=manifest.role, engine=manifest.engine, model=manifest.model, project=project,
