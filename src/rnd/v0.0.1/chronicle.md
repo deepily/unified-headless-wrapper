@@ -1966,3 +1966,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** `narratives/2026.12.15-row339-the-backlog-batch-in-context.md`; the batch file's last column; amendments to the naming spec and the exit criteria spec; seven rows struck.
 
 **Process.** Rick's word on reading it was "painful": sixty-seven details are sixty-seven even in groups. The page's use was that fifty-six could be read as tables and eleven as paragraphs. The same session checked the vetting narrative line by line; its head had miscounted its own protected decisions.
+
+## 2026-12-15 (late evening) · Row 357, the kernel's side of the trust gate's contract → six decisions as recommended, no decision number
+
+**Asked.** "Start a new session and take on Row 357." The row held what was left of the trust gate's five asks of 2026-12-13: the kernel builder's three tasks, two settings, and two matters waiting on Rick.
+
+**Read.** This repo at `f748fb5`, lupin's checkout at `75662456d4`. The handoff; the reader contract's spec and its three amendments; the contract file (revision 2); the handoffs on the rules' seam and on how a boxed engine is stopped; the loader's bullets on the trust gate and on the present gate; the tool approvals spec's amendment of 2026-12-14; the seam census and the settings check, both run; the inbox reader's options.
+
+**Found.** The ask had grown: a second function (`match_acts`), a seventh field on an act, and a guard rule of the kernel's own, which the builder's loader forbade as written. The row was due before the act reader was built, and the reader is at its stop. Six handoffs opening `Kernel:` are cited nowhere on the status page. The settings check never read the trust gate's specs. The inbox reader takes a mark file, so two roots can each keep a position with no change to lupin.
+
+**Ruled.** 2026-12-15, 21:55 (US East Coast), six for six as recommended, in one message after the narrative: the loader names the exception; the call site is a stage of its own, reviewed, built after the stop of phase 6; the launch wrap is that stage's second wave; the settings check reads the trust gate's specs; a switch's naming rule enters the protocol for new names; a mark file for each root.
+
+**Written.** `narratives/2026.12.15-row357-the-kernels-side-of-the-trust-gates-contract.md`; the loader; the ruling protocol's Sections 2, 10 and 13; the tool approvals spec's amendment of this date; `t15_kernel_settings_without_splainer_line.py`; row 49 of the batch of stage 6; `handoffs/2026.12.15-trust-gate-the-call-site-is-a-stage-and-the-inbox-mark.md`; the status page, rows 377 to 381.
+
+**Process.** The root was taken from the bare row number without the one question, and Rick was told. The two decisions on the protected list were ruled in the same message as the other four, not on clicks of their own; the narrative had marked them, and his word named all six. The meter stood at 19% at the opening, so the builder's two entries of the evening were read and left as a row, the framework was not touched, and no stage plan was begun. The plain inbox read moved the shared mark past the other root's messages, which is the fault the sixth ruling ends. A trust-gate session was working in the same checkout; only this session's files were committed.

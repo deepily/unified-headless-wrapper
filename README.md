@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**20 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, afternoon: **the cascaded review of the plan of stage 5 has returned and planning has taken what it left; the three narratives the plan waited on are ruled; nothing of phase 6 is built, and every wave of it waits on Rick's launch-surfaces measurement (row 13).
+**20 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, late evening: **row 357 is ruled, six decisions for six as recommended: the kernel's side of the trust gate's contract is a stage of its own in the kernel's build, planned and sent through the cascaded review, built after the stop of phase 6; the launch wrap is its second wave; nothing reaches the builder before the reviewed plan (row 377).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
