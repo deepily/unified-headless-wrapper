@@ -260,6 +260,7 @@ LEVELS = {
     "inbox.rider"                    : INFO,
     "inbox.suppressed"               : INFO,
     "inbox.broadcast_acked"          : INFO,
+    "inbox.broadcast_ack_failed"     : NOTICE,
     "gate.grant"                     : INFO,
     "vetting.capability"             : INFO,
     "vetting.tools"                  : INFO,

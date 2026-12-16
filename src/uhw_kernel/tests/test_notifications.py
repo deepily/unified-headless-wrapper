@@ -130,26 +130,26 @@ def test_the_spoken_lines_are_joined_by_the_separator():
     assert build_spoken_message( ResponsePyramid( [ "One is done.", "Two is done." ] ) ) == "One is done.\nTwo is done."
 
 
-def test_voice_result_holds_the_fifteen_fields_in_the_spec_order():
+def test_voice_result_holds_the_sixteen_fields_in_the_spec_order():
     """
-    Verify build_voice_result returns all fifteen fields in order with expected values.
+    Verify build_voice_result returns all sixteen fields in order with expected values.
 
     Ensures:
-        - The returned dictionary keys match the fifteen specified field names in order.
+        - The returned dictionary keys match the sixteen specified field names in order.
         - Every field value matches the counts, metadata, and repair flags from the sample reply.
 
     Raises:
         - AssertionError when the returned key order or any field value differs from the expected result.
     """
     reply = ResponsePyramid( [ "The build is green.", "Two tests were added." ], abstract="Details.", needs_repair=True, repair_reasons=[ "spoken_markup" ] )
-    data  = build_voice_result( reply, "agy", "fable-5.1-high", PERSONA, "abcd1234", True, 8 )
+    data  = build_voice_result( reply, "agy", "fable-5.1-high", PERSONA, "abcd1234", True, 8, False )
     assert list( data ) == [ "engine", "model", "persona_id", "format_rules_version", "inbox_rider", "spoken_lines", "spoken_sentences", "spoken_chars",
-                             "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair", "repair_reasons", "payload_bytes" ]
+                             "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair", "repair_reasons", "payload_bytes", "broadcast_only" ]
     message = "The build is green.\nTwo tests were added."
     assert data == { "engine": "agy", "model": "fable-5.1-high", "persona_id": PERSONA, "format_rules_version": "abcd1234", "inbox_rider": True,
                      "spoken_lines": 2, "spoken_sentences": 2, "spoken_chars": len( message ), "abstract_chars": 8, "document_mode": None,
                      "document_path": None, "abstract_spilled": False, "needs_repair": True, "repair_reasons": [ "spoken_markup" ],
-                     "payload_bytes": len( message ) + len( "Details." ) }
+                     "payload_bytes": len( message ) + len( "Details." ), "broadcast_only": False }
 
 
 def test_the_payload_bytes_count_utf_8():

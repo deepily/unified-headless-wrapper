@@ -140,12 +140,13 @@ class SessionCollaborators:
     - read_persona_setting: optional ( key, default ) -> value, the persona's setting in force now: the operator's override,
       else the manifest's value, else `default`. Without it the value the session was built with stands.
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
+    - acknowledge_broadcast: optional async (message) from frame_delivery.build_broadcast_acknowledger, awaited for each broadcast after ledger and log sync. None writes none.
     - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
-    - post_reply: optional async (message, abstract) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
+    - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
@@ -174,6 +175,7 @@ class SessionCollaborators:
     release_descriptors      : object = None
     free_scope               : object = None
     check_shim               : object = None
+    acknowledge_broadcast    : object = None
 
 
 def get_sender_of( message ):
@@ -256,6 +258,7 @@ class Session:
         self.state             = SessionState.idle
         self.turn_id           = turn_count
         self.in_flight         = []                # the messages of the turn written and not yet answered
+        self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
@@ -520,8 +523,7 @@ class Session:
                 return outcome
             await self.write_row( { "spawn": { "status": "spawned" } } )
             return outcome
-        await self.decide_failed_launch( outcome )
-        return outcome
+        return await self.decide_failed_launch( outcome )
 
     async def await_launch_outcome( self ):
         """
@@ -555,6 +557,10 @@ class Session:
         Ensures:
             - Kills the process group and clears `self.process`.
             - Writes one durable launch-failure record and sends one advice line to the manager.
+            - A launch refused because the engine does not have the stored conversation is a resume mismatch instead: after
+              `session.launch_refused` it is reported (`report_resume_mismatch`, `got` None), with no advice line, no deferral and no
+              held launch. Under `close` the session is closed; under `continue` one launch with no conversation named follows.
+            - Returns the launch outcome: `outcome`, or that of the `continue` launch.
             - Does not count the failure as a crash.
             - Closes a new session after writing a failed spawn row.
             - Sets an existing session to idle, records deferral, and blocks launch until `allow_launch()`.
@@ -569,6 +575,16 @@ class Session:
             sentence  = self.permission_sentence if self.permission_sentence is not None else launch_outcome.read_engine_sentence( self.result_error, self.standard_error )
             await self.end_process_group( signal.SIGKILL )
             await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": exit_code, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
+            requested = self.conversation_id
+            if self.permission_sentence is None and adapter.is_conversation_not_found( requested, self.result_error, self.standard_error ):
+                await self.report_resume_mismatch( requested, None )
+                self.process = None
+                if self.mismatch_close:
+                    await self.set_state( SessionState.closed, "resume mismatch" )
+                    return outcome
+                self.conversation_id = None
+                await self.write_row( { "conversation_id": None } )                    # never asked for again, were the next launch to end early
+                return await self.launch( "start" )
             new_advice      = manager_advice.build_refused_launch_advice( name, sentence )
             deferral_advice = deferred_wake.build_deferral_advice( name, reason, engine_sentence=sentence )
         else:
@@ -582,12 +598,13 @@ class Session:
             self.advise( new_advice )
             await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
             await self.set_state( SessionState.closed, f"launch {outcome}" )
-            return
+            return outcome
         self.process        = None
         self.launch_blocked.add( outcome )
         await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
         self.advise( deferral_advice )
         await self.set_state( SessionState.idle, f"launch {outcome}" )
+        return outcome
 
     async def write_row( self, fields ):
         """
@@ -689,7 +706,7 @@ class Session:
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
             - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
-            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, then receipt
+            - runs in order: stdin write, `Inbox.acknowledge`, log sync for `inbox.written`, broadcast acknowledgements, then receipt
             - on `BrokenPipeError` or `ConnectionResetError`, requeues messages at the head, acknowledges nothing, and does not go busy
 
         Raises:
@@ -712,7 +729,8 @@ class Session:
             inbox.requeue( messages )
             self.turn_id -= 1
             return False                                              # the process's exit follows
-        self.in_flight = messages
+        self.in_flight         = messages
+        self.interrupt_noticed = interrupted_tool is not None
         now = self.collaborators.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
@@ -726,10 +744,36 @@ class Session:
         if self.crash_block_id is not None and any( message.notification_id == self.crash_block_id for message in messages ):
             self.crash_block_id = None
             await self.write_row( { "interrupted_block": None } )                # the crash block is delivered: no later wake rebuilds it (H1)
+        await self.acknowledge_broadcasts( messages )
         if self.collaborators.send_receipt is not None:
             result = self.collaborators.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
         return True
+
+    async def acknowledge_broadcasts( self, messages ):
+        """
+        Write the acknowledgement of each broadcast among the messages just written.
+
+        Requires:
+            - messages have been written to the engine and their `inbox.written` records synced
+
+        Ensures:
+            - each broadcast gets one `completed` entry and one `inbox.broadcast_acked` record
+            - a failed write leaves one durable `inbox.broadcast_ack_failed` with the error's class name, and no entry
+
+        Raises:
+            - nothing
+        """
+        acknowledge = self.collaborators.acknowledge_broadcast
+        if acknowledge is None: return
+        for message in messages:
+            if message.kind != "broadcast": continue
+            try:
+                await acknowledge( message )
+            except Exception as error:                                            # the turn goes on
+                await self.record( "inbox.broadcast_ack_failed", { "broadcast_id": message.notification_id, "error": type( error ).__name__ } )
+                continue
+            await self.record( "inbox.broadcast_acked", { "broadcast_id": message.notification_id, "status": "completed" } )
 
     # ------------------------------------------------------------------ the pumps
 
@@ -1002,11 +1046,7 @@ class Session:
             self.launch_signal.set()
             return
         requested = self.conversation_id
-        if requested and event.conversation_id != requested:
-            action = "continue" if self.identity.on_resume_mismatch == "continue" else "close"
-            await self.record( "session.resume_mismatch", { "requested": requested, "got": event.conversation_id, "action": action }, durable=True )
-            self.collaborators.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine started {event.conversation_id}." )
-            if action == "close": self.mismatch_close = True
+        if requested and event.conversation_id != requested: await self.report_resume_mismatch( requested, event.conversation_id )
         if not self.mismatch_close and event.conversation_id: self.conversation_id = event.conversation_id
         if requested and event.conversation_id == requested and self.resume_reason is not None:
             await self.record( "session.resumed", { "reason": self.resume_reason, "conversation_id": requested }, durable=True )
@@ -1014,6 +1054,28 @@ class Session:
             await self.write_row( { "resume_reason": None } )                     # cleared with the record: the next wake owes no block (G3)
         self.saw_opening_frame = True
         self.launch_signal.set()
+
+    async def report_resume_mismatch( self, requested, got ):
+        """
+        Record that the engine did not honour the stored conversation, and tell of it.
+
+        Both ways an engine can fail to honour it end here, so their records and alerts cannot drift apart.
+
+        Requires:
+            - `requested` is the stored conversation's id; `got` is the id the engine started, or None when it refused the launch.
+
+        Ensures:
+            - writes one durable `session.resume_mismatch { requested, got, action }` and posts one alert naming the persona
+            - sets `mismatch_close` unless the manifest's `on_resume_mismatch` is `continue`
+
+        Raises:
+            - nothing
+        """
+        action = "continue" if self.identity.on_resume_mismatch == "continue" else "close"
+        await self.record( "session.resume_mismatch", { "requested": requested, "got": got, "action": action }, durable=True )
+        answer = "does not have it" if got is None else f"started {got}"
+        self.collaborators.post_alert( f"{self.identity.name} asked for conversation {requested} and the engine {answer}." )
+        if action == "close": self.mismatch_close = True
 
     async def handle_result( self, event ):
         """
@@ -1032,8 +1094,10 @@ class Session:
         Raises:
             - nothing
         """
+        broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
+        broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
-        self.in_flight = []
+        self.in_flight         = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
         if event.status != "success": self.result_error = event.text
@@ -1041,7 +1105,7 @@ class Session:
             self.unmeasured_noted = True
             await self.record( launch_outcome.PRESSURE_UNMEASURED, { "turn_id": self.turn_id } )
         if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
-        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "" )
+        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "", broadcast_only )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
@@ -1076,12 +1140,13 @@ class Session:
             reply.abstract, reply.document, reply.document_mode = kept
             return pyramid.finalize_pyramid( reply, self.identity.persona_id, None, False, 1, today ), abstract_chars
 
-    async def voice_out( self, text ):
+    async def voice_out( self, text, broadcast_only=False ):
         """
         Finalize the reply, record `voice.result`, and post to Lupin when configured.
 
         Requires:
             - `text` is the result's final response, or an empty string.
+            - `broadcast_only` is true when every message of the turn was a broadcast.
 
         Ensures:
             - The reply is repaired and finalized, and one `voice.result` event is recorded.
@@ -1095,11 +1160,12 @@ class Session:
         rider = self.turn_ridden
         if rider is None: rider = self.collaborators.get_rider is not None and self.collaborators.get_rider() is not None   # a turn this session did not write
         await self.record( "voice.result", notifications.build_voice_result( reply, self.identity.engine, self.identity.model_requested,
-                                                                             self.identity.persona_id, build_format_rules_version(), rider, abstract_chars ) )
+                                                                             self.identity.persona_id, build_format_rules_version(), rider, abstract_chars, broadcast_only ) )
         if self.collaborators.post_reply is None: return
         message, abstract = notifications.build_spoken_message( reply ), notifications.build_posted_abstract( reply )
         try:
-            status, answer = await self.collaborators.post_reply( message, abstract )
+            quiet          = { "broadcast_only": True } if broadcast_only else {}
+            status, answer = await self.collaborators.post_reply( message, abstract, **quiet )
         except Exception as error:                                                # a post never ends the session
             print( f"{self.identity.name}: the reply was not posted: {type( error ).__name__}: {error}", file=sys.stderr )
             status, answer = None, None
@@ -1394,7 +1460,7 @@ class Session:
         Ensures:
             - A busy engine gets `drain_seconds` to finish; an idle one closes at once.
             - Stdin is closed, then SIGTERM follows after `term_seconds` and SIGKILL after `kill_seconds` more.
-            - Writes `session.exited` with `expected: true` and `session.stopped` with `by` and `grace_seconds_used`.
+            - Writes `session.exited` with `expected: true` and `session.stopped` with `by`, `grace_seconds_used` and `stopped_in_turn`.
             - Sets the session state to closed and cancels any running interrupt or monitor task.
             - Returns `"drained"`, `"cut"`, or `"killed"` for the kernel's stop to count in `kernel.stopped`.
             - `"drained"` means the engine exited on its own, or after finishing its result.
@@ -1427,8 +1493,9 @@ class Session:
                         if number == signal.SIGKILL: needed_the_kill = True
             await self.exit_event.wait()
             await self.record_exit( True )
-        await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collaborators.clock.monotonic() - started, 2 ) }, durable=True )
+        outcome, self.stopped_in_turn = decide_stop_outcome( busy_at_the_end, needed_the_kill )   # the reference's one decision (row 291)
+        await self.record( "session.stopped", { "by": by, "grace_seconds_used": round( self.collaborators.clock.monotonic() - started, 2 ),
+                                                "stopped_in_turn": self.stopped_in_turn }, durable=True )   # the row's own word, so the log alone tells a cut turn
         await self.set_state( SessionState.closed, "persona stop" )
         if self.monitor_task is not None: self.monitor_task.cancel()
-        outcome, self.stopped_in_turn = decide_stop_outcome( busy_at_the_end, needed_the_kill )   # the reference's one decision (row 291)
         return outcome

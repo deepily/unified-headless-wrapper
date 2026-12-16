@@ -7,6 +7,7 @@ Usage: `scripted_engine.py [--conversation ID] [...ignored flags]`.
 Environment variables:
 - `SCRIPT_MODE`: `normal`, `refuse`, `silent`, `strict`, or `no_frames_then_exit`.
 - `SCRIPT_INIT_ID`: opening conversation ID (default `--conversation`, else a new ID).
+- `SCRIPT_UNKNOWN_CONVERSATION`: a launch that names this conversation is refused as AGY refuses one it does not have: no opening frame, exit code `1`.
 - `SCRIPT_IGNORE_SIGINT`: `1` ignores `SIGINT`.
 - `SCRIPT_IGNORE_TERM`: `1` ignores `SIGTERM`.
 - `SCRIPT_HOLD_AFTER_STDIN`: `1` stays open, idle, after stdin closes (an idle engine that only SIGKILL ends, with `SCRIPT_IGNORE_TERM`).
@@ -169,6 +170,11 @@ for number in range( int( os.environ.get( "SCRIPT_STDERR_LINES", "1" ) ) ):
 if mode == "refuse":
     sys.stderr.write( "error: model 'nope' is not available\n" ); sys.stderr.flush()
     result( "ERROR", error="model 'nope' is not available" )
+    sys.exit( 1 )
+if requested is not None and requested == os.environ.get( "SCRIPT_UNKNOWN_CONVERSATION" ):
+    words = f'conversation "{requested}" not found'                      # probe 4's words, on both streams
+    sys.stderr.write( f"error: {words}\n" ); sys.stderr.flush()
+    result( "ERROR", error=words )
     sys.exit( 1 )
 if mode == "silent":
     time.sleep( 600 )

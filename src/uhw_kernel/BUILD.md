@@ -2,6 +2,52 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-15 19:25 · Phase 6: W3's `close` leg repaired; W3 green on the real engine (no gate named)
+
+- **The fault was in the test, not the kernel.** The `close` case changed a row in a `Registry` it had never loaded, so `update_row` raised `KeyError`. Chloé's `0eb60e7` loads it first (`tests/test_stored_conversation_testvm.py` lines 203 to 205); test only, +3 −1.
+- **Review:** Tiberius, `.scratch/review-ph6-w3fix-0eb60e7.md`, met. He corrected `review-ph6-wave-w-020254e.md`, which had marked this step met at `020254e`.
+- **Merge** `b6c5334`; under `src/uhw_kernel/` it differs from `0eb60e7` only in this file. **Real engine** (AGY, `fable-5.2-high`, clean archive of `0eb60e7`): `tests/test_stored_conversation_testvm.py` **4 passed**, none skipped (`io/tmp/maria-testvm-w3-0eb60e7.log`).
+- **Rows finished:** W3 (`9ad94cb6`). No names renamed.
+- **Owed to planning:** unchanged from the 19:10 entry. Rick's answer on row 373 is still owed: I asked him twice and both asks timed out; it is now gate row `62606b6a`.
+
+**Gates.** None. Left in phase 6: R5, waiting on planning's `ack_entry` amendment; waves S and T, waiting on planning's reader of the owed set.
+
+## 2026-12-15 19:10 · Phase 6: waves Q, R, U, V and W built and merged; Q, U, V and W2 green on the real engine; bug ad922205 closed (no gate named)
+
+**One. Merged, each reviewed by a seat that did not write it (Tiberius), and tested on the commit's archive.**
+
+| Wave | Built | Review record (`.scratch/`) | Merge | Real engine, test VM |
+|---|---|---|---|---|
+| Q: Q1 to Q4, and `stopped_in_turn` (row 365) | Chloé, `4ae9e9f`..`2e39cfd`; repairs `104f6d8` | `review-ph6-wave-q-2e39cfd.md`, met | `37333c1` (tree `d53cd3f`, 3146 passed) | Q1, Q2, Q4: **3 passed** (`io/tmp/maria-testvm-q-37333c1.log`). Q2's owed measurement: interrupt exit 0.31 s, `forced: false`, open call `2` |
+| V1 | Chloé, `bc82ad5`; repairs `99b730c` | `review-ph6-wave-v-bc82ad5.md`, met | `073c268` (3152 passed) | **2 passed**, socket hidden and kernel frozen (`io/tmp/maria-testvm-v1-073c268.log`) |
+| U1 | (merged in the last entry) | | `7b01d70` | **1 passed** (`io/tmp/maria-testvm-u1-c4c5371.log`) |
+| R: R1 to R4, R6, R7 (R5 held) | Rio, `04e79f1`..`cc082c9`; repairs `27a0819`, `d375d4f` | `review-ph6-wave-r-cc082c9.md`, met | `911a0e0` (kernel tree as Rio's `6090656`, 3188 passed) | unit only, as the plan proves R |
+| W: W2, W3 | Chloé, `cdcb3b2`, `020254e`; repairs `35f890c`, `d84cf13` | `review-ph6-wave-w-020254e.md`, met | `11a3ca7` | W2 both legs **passed**; W3 (a) **passed**; W3's `close` leg **failed** in the test's own setup (below) |
+| Bug `ad922205`, row 373 | John, `dd8a3e9`; alignment `70dc13d` | `review-bug-ad922205-dd8a3e9.md`, met | `71e3850` | Inbox-7 and Voice-6 **passed** |
+
+**The test VM tier at `71e3850`** (`io/tmp/maria-testvm-tier-71e3850.log`): 50 passed, 1 failed, 3 errors, 1 skipped, 2 xfailed, against port 8000. The unit tier on its archive: 3193 passed. The 3 errors came from the two restarts of 7999 during the run, and all three **passed when rerun** (`io/tmp/maria-testvm-rerun3-71e3850.log`). Two were teardowns that found `src/conf/lupin-app.ini` changed in lupin's checkout mid-run; it is still changed, and nothing of ours writes there. One was a setup that met `ConnectionResetError` on port 8000. The one failure is W3's `close` leg: `Registry( kept[ "directory" ] / "registry.json" ).update_row` raises `KeyError` after the kernel stops (`test_stored_conversation_testvm.py:203`). Chloé is repairing it; it is not run green yet.
+
+**Renamed.** `broadcast_only` → `is_broadcast_only`, and `ack_entry` → `build_ack_entry` (Rio). `socket_frame` → `build_socket_frame` (a test helper). Inbox-7's function `..._a_reply_with_nobody_connected_is_answered_by_the_personas_socket_...` → `..._a_reply_to_nobody_is_not_delivered_a_connected_replys_own_frame_is_passed_over_...`.
+
+**Rows finished:** Q1 to Q4; R1 to R4, R6, R7; U1; V1; W2; bug `ad922205` and its gate `8310b005`. Dropped: probe 5's row `67a4c015`, superseded by ruling 6 of the quota amendment.
+
+**Owed to planning.**
+- **R2's acknowledgement time.** It is written in local time with its offset, but Lupin's `CommonsStore.read( since= )` compares `ts` as text against the UTC stamp `CommonsAckWatcher` passes. Tiberius ran Lupin's store at `4164f56c57`: an entry five seconds after the stamp was not returned. This is harmless in Phase 1 and needs a ruling before the switch-over.
+- **A turn cut with no drain left is marked not cut** (`session.py` line 1393, row 291's code). With `drain_seconds` 0, a busy engine is cut, and the row and `session.stopped { stopped_in_turn }` both say false. The log schema amendment ties the record to the row, so a repair changes row 291's mark too.
+- **V1 cannot tie an allow to its command.** `gate.allow` carries no command line, so the check after the restore can pass on a different allowed call in one narrow case. Closing it needs kernel code in the present gate, which this loader rules out.
+- **Planning's ask on row 373:** whether Rick sees, on the persona's card, a reply posted in his absence when he next opens the web client. It is not yet asked; I will ask him.
+
+**Readings for the stage batch.**
+- **A socket frame is told from a posted message by its channel** (`persona_host.py` line 94): `web` is the socket, and only there is `direction` required. **What else it could have been:** the absence of `direction` read as a posted message, or a new field on `InboundMessage` naming the door.
+- **The hold is lifted after the wake, just before the hand-over** (`persona_host.py` line 1269), so a wake that raises leaves the hold. **What else it could have been:** lift it before the wake.
+- **Kernel-8's stop and start runs under the unit; W3's legs run a plain process** (`tests/lifecycle_support.py`). **What else it could have been:** W2 on a plain process too.
+- **The refused launch's alert reads "<name> asked for conversation <id> and the engine does not have it."** (`session.py` line 1028). **What else it could have been:** "... and the engine refused it."
+- **Under `continue`, the row's conversation is cleared before the second launch** (`session.py` line 577). **What else it could have been:** keep the old id until the new one is recorded.
+- **The transcript's path is AGY's** (`engines/jetski_family.py` line 98); Jetski's layout is not captured. **What else it could have been:** a path per engine.
+- **Wave R's nine readings**, each with its alternative: `.scratch/ph6-wave-r-report.md`, "Readings". Among them: `broadcast_from`, the recipients list, the topic, the whole UUID in both ack records, `inbox.broadcast_ack_failed` at `notice`, `reserved: true` for a new ack file, Lupin's default icon and colour until R5, an adopted turn not counted as `broadcast_only`, and the worktree redirect not mirrored.
+
+**Gates.** None. Left in phase 6: W3's `close` leg (in repair); R5, waiting on planning's `ack_entry` amendment; and waves S and T, waiting on planning's reader of the owed set.
+
 ## 2026-12-15 17:10 · Phase 6 begun: the stage 5 rows imported; the scripted directives, wave U and the operator overrides merged (no gate named)
 
 **One. The gate before phase 6 is met, and the rows are on the board.** C15 on AGY was run by Rick (status row 13 at `33c4f2c`). On Rick's yes, I ran the stub import. Before the write, I marked seven owed steps done in the reviewed manifest (`dd0e082`): the rulings at `ccbdcc2` and C15 at `33c4f2c`. The import created 38 rows and re-titled 4, and Rick approved all 38. Planning's rulings of 2026-12-15 (`ccbdcc2`) are acknowledged in its inbox, and so is its answer on the registry schema numbering (row 45 of `batches/stage-6-details.md`): `idle_card_due` takes 3, and `blocked_pool` and `blocked_until` take 4.

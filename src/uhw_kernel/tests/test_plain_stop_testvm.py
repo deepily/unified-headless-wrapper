@@ -31,6 +31,7 @@ import pytest
 
 from uhw_kernel.kernel_clock import get_now
 from uhw_kernel.tests.lupin_clone import describe_state_change, read_checkout_state
+from uhw_kernel.tests.lifecycle_support import STOP_SECONDS, run_kernel_under_its_unit, start_unit, stop_unit
 from uhw_kernel.tests.signed_in_client import SOCKET_VARIABLE, build_test_account_root, read_test_account, wait_for_health
 from uhw_kernel.tests.start_support import LUPIN_CHECKOUT
 from uhw_kernel.tests.test_kernel_testvm import read_envelopes, run_command, spawn_the_chief_of_staff
@@ -43,7 +44,6 @@ from uhw_kernel.tests.test_stop_testvm import LOG_ZONE, PACKAGE_FOLDER, UNIT_FIL
 
 pytestmark = pytest.mark.testvm
 
-STOP_SECONDS   = 240                     # past the unit's `TimeoutStopSec=230`
 PROBE_FILE     = "lifecycle-3-record.json"
 RESTARTED_HEAD = re.compile( r"^\[kernel \d\d:\d\d:\d\d restarted\]", re.MULTILINE )   # an envelope of two messages opens with its `[inbox:` count line
 CUT_PROBE_FILE  = "lifecycle-3-cut-record.json"
@@ -164,34 +164,11 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
         - ClauseFailed naming every clause the kernel as built does not meet
         - AssertionError for a precondition or a failure of the harness
     """
-    email, _ = read_test_account()
-    wait_for_health()
-    assert not UNIT_FILE.exists(), f"{UNIT_FILE} is already installed: this test never installs over a unit"
-    loaded = run_user_systemctl( "show", UNIT_NAME, "-p", "LoadState", "-p", "ActiveState", "--value", check=False ).stdout.split()
-    assert loaded[ :2 ] in ( [ "not-found", "inactive" ], [] ), f"{UNIT_NAME} is known to the user manager: {loaded}"
-    assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
-    assert not list_persona_scopes(), f"persona scopes are left from an earlier run: {list_persona_scopes()}; stop them before this test"
-
-    record      = { "began": get_now( LOG_ZONE ).isoformat() }
-    clauses     = Clauses( record )
-    built       = build_test_account_root( tmp_path / "copy", email )
-    environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment[ "LUPIN_ROOT" ] = built[ "environment" ][ "LUPIN_ROOT" ]
-    checkout_before = read_checkout_state( LUPIN_CHECKOUT )
-    held_env, jobs_written, home, spawned = os.environ.get( SOCKET_VARIABLE ), None, None, []
-    try:
-        home = run_home_probe( environment, record )
-        record[ "home" ] = home or str( ACCOUNT_HOME )
-        kernel_directory = Path( home or ACCOUNT_HOME ) / ".lupin" / "kernel"
-        kernel_log       = kernel_directory / "log"
-        if home is None:
-            if not ( kernel_directory / "jobs.json" ).exists(): jobs_written = write_fresh_jobs( kernel_directory )
-        else:
-            os.environ[ SOCKET_VARIABLE ] = str( kernel_directory / "kernel.sock" )
-        install_unit( environment, home )
-        run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
-        assert wait_for_kernel( RECORD_SECONDS ), f"no kernel answers after the unit's start: {read_journal_tail( get_journal_mark(), 20 )}"
-        busy = spawn_the_chief_of_staff()
+    record  = { "began": get_now( LOG_ZONE ).isoformat() }
+    clauses = Clauses( record )
+    with run_kernel_under_its_unit( tmp_path, record, PROBE_FILE ) as unit:
+        kernel_log, spawned = unit.kernel_log, unit.spawned
+        busy                = spawn_the_chief_of_staff()
         spawned.append( busy[ "persona_id" ] )
         record[ "persona" ] = busy[ "persona_id" ]
 
@@ -200,38 +177,16 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
         assert code == 0, err
         assert wait_until_busy( busy, sent_at ), "the busy persona wrote no frame before the stop"
 
-        stop_began = get_present_seconds()
-        began      = time.monotonic()
-        stopped    = run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
+        stop_began               = get_present_seconds()
+        began                    = time.monotonic()
+        stopped                  = stop_unit()
         record[ "stop_command" ] = { "exit": stopped.returncode, "stderr": stopped.stderr.strip()[ -500: ], "seconds": round( time.monotonic() - began, 1 ) }
         judge_stop( kernel_log, busy, stop_began, record, clauses )
 
         start_began = get_present_seconds()
-        run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
-        assert wait_for_kernel( START_SECONDS ), f"no kernel answers after the start: {read_journal_tail( get_journal_mark(), 30 )}"
+        start_unit()
         judge_return( kernel_log, busy, start_began, record, clauses )
         record[ "dismissal" ] = dismiss_personas( spawned )
-    finally:
-        if spawned and wait_for_kernel( 1 ): record.setdefault( "dismissal_in_cleanup", dismiss_personas( spawned ) )
-        run_user_systemctl( "stop", UNIT_NAME, check=False, timeout=STOP_SECONDS )
-        for persona_id in spawned: subprocess.run( [ "systemctl", "--user", "stop", f"lupin-persona-{persona_id}.scope" ], capture_output=True, timeout=60 )
-        if UNIT_FILE.exists(): UNIT_FILE.unlink()
-        run_user_systemctl( "daemon-reload", check=False )
-        run_user_systemctl( "reset-failed", UNIT_NAME, check=False )
-        if jobs_written and os.path.exists( jobs_written ): os.unlink( jobs_written )
-        if home: shutil.rmtree( home, ignore_errors=True )
-        if held_env is None: os.environ.pop( SOCKET_VARIABLE, None )
-        else:                os.environ[ SOCKET_VARIABLE ] = held_env
-        record[ "scopes_left" ] = list_persona_scopes()
-        ( tmp_path / PROBE_FILE ).write_text( json.dumps( record, indent=2, default=str ), encoding="utf-8" )
-        print( f"\nLifecycle-3 record ({tmp_path / PROBE_FILE}):\n" + json.dumps( record, indent=2, default=str ) )
-    assert not UNIT_FILE.exists()
-    assert not record[ "scopes_left" ], f"persona scopes left after the run: {record[ 'scopes_left' ]}"
-    dismissal = record[ "dismissal" ] if "dismissal" in record else record.get( "dismissal_in_cleanup", {} )
-    left_open = { key: state for key, state in dismissal.items() if state not in ( "closed", "unknown" ) }
-    assert not left_open, f"rows not closed after the run, left for the next start to resume: {left_open}"
-    change = describe_state_change( checkout_before, read_checkout_state( LUPIN_CHECKOUT ) )
-    assert not change, f"the run changed {LUPIN_CHECKOUT}:\n{change}"
     clauses.raise_failed()
 
 

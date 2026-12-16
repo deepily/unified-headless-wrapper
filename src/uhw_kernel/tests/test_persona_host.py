@@ -25,6 +25,8 @@ from uhw_kernel.api import build_application
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import EngineMemory
 from uhw_kernel.control_api import KernelError, identify_caller
+from uhw_kernel.events import InboundMessage
+from uhw_kernel.frame_delivery import deliver_frame
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
@@ -220,7 +222,8 @@ class Kit:
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900,
-                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny" }, pairs=dict( pairs or {} ), monitor=None, pending_cards=self.cards,
+                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny",
+                                                    "kernel inbox broadcast result priority": "low" }, pairs=dict( pairs or {} ), monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
                                              stop_grace_seconds=1, crash_loop_count=3, crash_loop_minutes=10, build_crash_guard=lambda: CrashGuard( 3, 10 ) ) )
@@ -2847,5 +2850,110 @@ def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_p
             assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
             await sample( "low" ); await sample( "respin" )
             assert [ data.get( "level" ) for data in watched( records ) if data[ "line" ] == "respin" ] == [ None, "alert" ]
+            await kit.stop_all()
+    run( go() )
+
+
+OPERATOR_HOLD = { "reason": "interrupted by the operator", "until": 4000000000.0, "by": "operator", "covers": "all" }
+
+
+def build_socket_frame( persona_id, number, direction ):
+    """Ensures: a live frame of a typed message, stamped with `direction` when given."""
+    notification = { "id": f"n-lift-{number}", "job_id": persona_id, "type": "user_initiated_message", "message": "carry on", "priority": "medium" }
+    if direction is not None: notification[ "direction" ] = direction
+    return { "notification": notification }
+
+
+LIFT_CASES = [   # hold's `by`, the message's kind, its channel, its raw direction, whether the hold is gone
+    ( "operator", "voice",     "cli",     None,          True  ),
+    ( "operator", "voice",     "console", None,          True  ),
+    ( "operator", "voice",     "web",     "human_to_ai", True  ),
+    ( "operator", "voice",     "web",     "ai_to_human", False ),
+    ( "operator", "voice",     "web",     None,          False ),
+    ( "operator", "dm",        None,      None,          False ),
+    ( "operator", "answer",    None,      "human_to_ai", False ),
+    ( "operator", "broadcast", None,      "human_to_ai", False ),
+    ( "operator", "kernel",    None,      None,          False ),
+    ( "persona",  "voice",     "cli",     None,          False ),
+    ( "persona",  "voice",     "web",     "human_to_ai", False ),
+]
+
+
+@pytest.mark.parametrize( "by, kind, channel, direction, lifted", LIFT_CASES )
+def test_contract_6_only_a_persons_own_words_lift_the_operators_hold( tmp_path, by, kind, channel, direction, lifted ):
+    """Ensures: the host's delivery of each kind on each door lifts or keeps the hold, as ruled."""
+    async def go():
+        """Ensures: the clause of the enclosing test."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            hold    = { **OPERATOR_HOLD, "by": by }
+            raw     = {} if direction is None else { "direction": direction }
+            message = InboundMessage( persona_id, "n-1", kind, channel, "carry on", False, 1764608400.0, raw=raw,
+                                      sender_name="Ada", sender_persona_id="deadbeef", message_id="n-1",
+                                      thread_id="n-1", ticket_id="ask-n1", question="Carry on?", answered_by="human" )
+            kit.registry.update_row( persona_id, { "hold": hold } )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), message )
+            assert kit.registry.get_row( persona_id ).hold == ( None if lifted else hold )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_contract_6_the_hold_is_lifted_in_the_hosts_delivery_by_the_route_and_by_the_socket( tmp_path ):
+    """
+    Lift the operator's hold through both doors and leave it for a frame from an AI.
+
+    Ensures:
+        - a message posted to the route clears the hold
+        - a socket frame stamped `ai_to_human` leaves it, and one stamped `human_to_ai` clears it
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            hold  = lambda: kit.registry.get_row( persona_id ).hold
+            place = lambda: kit.registry.update_row( persona_id, { "hold": dict( OPERATOR_HOLD ) } )
+            place()
+            assert ( await client.post( f"/personas/{persona_id}/messages", json={ "text": "carry on" } ) ).status_code == 200
+            assert hold() is None
+            place()
+            await deliver_frame( kit.host, persona_id, "notification_queue_update", build_socket_frame( persona_id, 1, "ai_to_human" ) )
+            assert hold() == OPERATOR_HOLD
+            await deliver_frame( kit.host, persona_id, "notification_queue_update", build_socket_frame( persona_id, 2, "human_to_ai" ) )
+            assert hold() is None
+            await kit.stop_all()
+    run( go() )
+
+
+def test_kernel_5_an_urgent_message_in_a_turn_of_text_interrupts_and_moves_no_crash_count( tmp_path ):
+    """
+    Interrupt a turn of text on an engine that exits with code 1, as AGY does.
+
+    Ensures:
+        - one `session.interrupt_exit` not forced, a relaunch on the same conversation, and the next envelope opened by the bare block
+        - no `session.crashed` is written and the row's crash count stays 0
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, engine_environment={ "SCRIPT_EXIT_CODE": "1" } )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            records = lambda kind: read_persona_records( kit, persona_id, kind )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "busy-text please", 1 ) )
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: any( "text_delta" in str( frame ) for frame in records( "engine.frame" ) ) )
+            conversation = session.conversation_id
+            urgent       = InboundMessage( persona_id, "n-urgent", "voice", "web", "!what's 2+2", True, 1764608500.0 )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), urgent )
+            await wait_until( lambda: len( records( "engine.stdin" ) ) == 2 and session.state.value == "idle" )
+            assert [ data[ "cause" ] for data in records( "session.interrupt" ) ] == [ "urgent" ]
+            assert [ data[ "forced" ] for data in records( "session.interrupt_exit" ) ] == [ False ]
+            assert [ data[ "conversation_id" ] for data in records( "session.respawn" ) ] == [ conversation ]
+            assert "Your previous turn was interrupted by the urgent message below." in records( "engine.stdin" )[ 1 ][ "raw" ][ "message" ][ "content" ]
+            assert records( "session.crashed" ) == [] and kit.registry.get_row( persona_id ).crash_count == 0
             await kit.stop_all()
     run( go() )

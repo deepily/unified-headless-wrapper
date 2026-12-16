@@ -27,13 +27,13 @@ from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
-from uhw_kernel.control_api import API_VERSION, KernelError
+from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.frame_delivery import build_receipt_sender
+from uhw_kernel.frame_delivery import LIVE_CHANNEL, build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
@@ -71,6 +71,27 @@ SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engin
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
 GATE_RETRY_SETTING  = "kernel gate retry seconds"
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
+
+
+def is_hold_lifted_by( hold, message ):
+    """
+    Return whether a message lifts a persona's hold.
+
+    Only a person's own words lift an operator's hold. The kernel gives every live frame not from an AI the kind `voice`.
+    So a frame of the persona's socket counts only when Lupin stamped it as a person's. A posted operator message counts as it is.
+
+    Requires:
+        - `hold` is the row's hold or None; `message` is an `InboundMessage`.
+
+    Ensures:
+        - returns True when the hold is the operator's and the message is of kind `voice`, and, for a socket frame, its `direction` is `human_to_ai`
+        - returns False otherwise, and so for every `dm`, `answer`, `broadcast` and `kernel` message and every hold of the persona's own
+
+    Raises:
+        - nothing
+    """
+    if hold is None or hold.get( "by" ) != "operator" or message.kind != "voice": return False
+    return message.channel != LIVE_CHANNEL or ( message.raw or {} ).get( "direction" ) == "human_to_ai"
 
 
 @dataclass( frozen=True )
@@ -658,7 +679,10 @@ class PersonaHost:
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
             record_crash=lambda now: self.record_crash( row.persona_id, now ),
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
-            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ) )
+            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
+            acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
+                lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ), zone,
+                self.clock ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
                                                conversation_id=conversation_id, engine_version=row.engine_version, resume_reason=row.resume_reason )
@@ -703,7 +727,7 @@ class PersonaHost:
         """
         if self.sender_timeout_seconds is None: return None
         return build_reply_poster( self.state.connection.url, self.state.key, self.state.owner_address, row.persona_id, row.sender_id,
-                                   self.sender_timeout_seconds )
+                                   self.sender_timeout_seconds, broadcast_priority=self.state.values[ "kernel inbox broadcast result priority" ] )
 
     def build_receipt_sender( self ):
         """
@@ -1249,6 +1273,29 @@ class PersonaHost:
             self.manifests[ row.persona_id ] = manifest
         return await self.build_session( row, manifest, is_new=False, conversation_id=row.conversation_id )
 
+    async def set_topic( self, persona_id, topic ):
+        """
+        Set a persona's topic from a frame, as the persona's own `PATCH` of it would.
+
+        Requires:
+            - persona_id has a registry row and topic is a text that is not blank.
+
+        Ensures:
+            - the row's `topic` is the text cut to 64 characters, by the control API's own check.
+            - one `persona.setting { key: topic, from, to, actor: lupin }` is in the persona's log.
+            - a closed persona is left as it is.
+
+        Raises:
+            - KeyError when there is no such row.
+        """
+        [ ( key, value ) ] = validate_patch( { "topic": topic }, Caller( "persona", persona_id, "declared" ), persona_id )
+        async with self.registry.lock:
+            row = self.registry.get_row( persona_id )
+            if row.state == "closed": return
+            before = row.topic
+            self.registry.update_row( persona_id, { key: value } )
+            self.write_persona_record( persona_id, "persona.setting", { "key": key, "from": before, "to": value, "actor": "lupin" } )
+
     async def deliver( self, row, message, via="live" ):
         """
         Deliver a message to a persona's session, waking it first if needed.
@@ -1258,6 +1305,7 @@ class PersonaHost:
 
         Ensures:
             - The message is handed to the persona's session, which is woken first when absent.
+            - An operator's hold is lifted before the hand-over by a message `is_hold_lifted_by` accepts, by either door.
             - A session woken for a row whose `resume_reason` is `crash` opens with the crash block rebuilt from the row (H1).
             - A session woken for a row whose `resume_reason` is `kernel_restart` opens with the `restarted` block.
             - Waking a session also resumes any catch-up the persona's socket skipped at connect; a wake that raises resumes none.
@@ -1279,6 +1327,7 @@ class PersonaHost:
                     session = await self.wake_session( row )
                     self.requeue_crash_block( session, row )
                     self.queue_restarted_block( session, row )
+                if is_hold_lifted_by( self.registry.get_row( row.persona_id ).hold, message ): self.registry.update_row( row.persona_id, { "hold": None } )
                 await session.deliver( message, via )
             finally:
                 if woken and session is not None: self.resume_catch_up( row.persona_id )   # a catch-up skipped at connect, for want of a session; a wake that raised leaves none to run it (row 250, finding a)
