@@ -6,8 +6,8 @@ It is a classifier over a plain subset of bash.
 A line inside the subset is read, every command one act. Any other line is one opaque act holding the whole line, for
 one of eight reasons. It follows nothing through a loop, a branch, a subshell, a group or a substitution.
 
-It is brought in from the plain reference in the act parser's spec, at commit `e001acb`. That is the amendment headed
-"a source of the shell's own input", Section 2. It differs from the reference in three things only, as the plan allows.
+It is brought in from the plain reference in the act parser's spec, at commit `73ab111`. That is the amendment headed
+"a script that is a process substitution", Section 3. It differs from the reference in three things only, as the plan allows.
 It takes `Act` and `build_opaque_act` from `contract.py`, so a refused line has no words. It takes its tables from
 `plain_reader_tables.py`. Its docstrings follow the house style.
 """
@@ -67,6 +67,7 @@ class Reading:
             if node.is_named and node.type == "function_definition": self.reasons.add( FUNCTION )
             elif node.is_named and node.type not in SUBSET: self.reasons.add( UNREADABLE )
             if node.type in ( "heredoc_redirect", "herestring_redirect" ): self.documents = True
+            if node.type == "file_redirect" and node.children[ 0 ].type == "<" and any( child.type == "process_substitution" for child in node.children ): self.documents = True
             if node.type == "file_redirect" and self.is_hidden_read( node ): self.reasons.add( UNREADABLE )
             # The parser leaves a `$` standing alone where bash reads an expansion: the mark of a word it split in two.
             if node.type == "$" and not node.is_named and node.parent is not None and node.parent.type != "simple_expansion" and SPLIT_MARK.match( self.source[ node.end_byte : node.end_byte + 1 ] ):
@@ -292,6 +293,8 @@ class Reading:
             if any( word is not None and re.match( r"^-[A-Za-z]*c$", word ) for word in rest ): self.reasons.add( SHELL_TEXT )
             elif not self.has_script( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
+        script = self.find_script( rest ) if program in SHELLS else ( 1 if rest[ : 1 ] == [ "--" ] else 0 ) if program in SOURCES else None
+        if script is not None and script < len( rest ) and kinds[ at + 1 + script ] == "process_substitution": self.reasons.add( SHELL_TEXT )
         if program == "eval": self.reasons.add( SHELL_TEXT )
         if program == "find" and any( word in FIND_RUNNERS for word in rest ): self.reasons.add( FIND_RUNS )
         operands = [ word for word in rest if word is not None and not word.startswith( "-" ) ]
@@ -306,24 +309,29 @@ class Reading:
             if child.type not in REDIRECTIONS: self.walk_inside( child, piped )
 
     def has_script( self, rest ):
+        """Return whether a shell's words name a script file for it to run: a script that is not one of the names of the shell's own input."""
+        at = self.find_script( rest )
+        return at is not None and rest[ at ] not in SHELL_INPUT
+
+    def find_script( self, rest ):
         """
-        Return whether a shell's words name a script file for it to run.
+        Return the place, among a shell's words, of the word that is its script; None when it has none.
 
         Ensures:
             - The six options that take a value are skipped with their value; any other option is skipped alone.
             - `-s`, alone or in a cluster, and a lone `-` say the shell reads its commands from its input: no script.
-            - The first other word is the script, written out or not, unless it is one of the names of the shell's own input.
+            - The first other word is the script, written out or not; after `--`, the next word.
         """
         at = 0
         while at < len( rest ):
             word = rest[ at ]
-            if word is None: return True
-            if word == "--": return at + 1 < len( rest ) and rest[ at + 1 ] not in SHELL_INPUT
+            if word is None: return at
+            if word == "--": return at + 1 if at + 1 < len( rest ) else None
             if word in SHELL_VALUED: at += 2
-            elif word == "-" or re.match( r"^-[A-Za-z]*s[A-Za-z]*$", word ): return False
+            elif word == "-" or re.match( r"^-[A-Za-z]*s[A-Za-z]*$", word ): return None
             elif word.startswith( ( "-", "+" ) ): at += 1
-            else: return word not in SHELL_INPUT
-        return False
+            else: return at
+        return None
 
     def is_own_input( self, rest ):
         """Return whether the file `source` or `.` is given, the first word after a `--` if there is one, is one of the names of the shell's own input."""
