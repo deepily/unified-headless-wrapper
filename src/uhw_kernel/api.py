@@ -170,10 +170,10 @@ def describe_row( row, session=None, settings=None ):
     Raises:
         - nothing
     """
-    description = asdict( row )
+    description                = asdict( row )
     description[ "name" ]      = get_name_of( row, settings )
     description[ "open_call" ] = session.describe_open_call() if session is not None else None
-    pressure = description[ "pressure" ]
+    pressure                   = description[ "pressure" ]
     if pressure is None:
         description[ "pressure" ] = build_unknown_pressure( NO_USAGE )
     elif "reason" not in pressure:                      # stored by an earlier build, which wrote `unknown` only for a model with no window

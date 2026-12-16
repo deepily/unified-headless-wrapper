@@ -2838,11 +2838,11 @@ def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_p
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
-            session = kit.host.sessions[ persona_id ]
-            cards   = []
+            session                         = kit.host.sessions[ persona_id ]
+            cards                           = []
             session.collaborators.post_card = lambda card, **context: cards.append( card[ "message" ] )
-            written = replace( kit.host.manifests[ persona_id ], inbox={ "rider": { "append": "a" } } )
-            read    = lambda: session.get_setting_in_force( "watch.held_turn_action", "advise" )
+            written                         = replace( kit.host.manifests[ persona_id ], inbox={ "rider": { "append": "a" } } )
+            read                            = lambda: session.get_setting_in_force( "watch.held_turn_action", "advise" )
             assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
             kit.host.registry.update_row( persona_id, { "settings": { "watch.held_turn_action": "interrupt", "inbox.rider": False,
                                                                       "memory.action": "advise" } } )
@@ -2874,10 +2874,10 @@ def test_capacity_2_the_re_spin_line_tells_the_manager_and_the_human_under_each_
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 8 * GIBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, _ = await build_memory_rig( kit, client, { "action": action } )
-            session, blocks, cards = kit.host.sessions[ persona_id ], [], []
-            session.identity                  = replace( session.identity, manager_id=manager_id )
-            session.collaborators.write_block = lambda to, block, wakes: blocks.append( ( to, block, wakes ) )
-            session.collaborators.post_card   = lambda card, **context: cards.append( card )
+            session, blocks, cards                 = kit.host.sessions[ persona_id ], [], []
+            session.identity                       = replace( session.identity, manager_id=manager_id )
+            session.collaborators.write_block      = lambda to, block, wakes: blocks.append( ( to, block, wakes ) )
+            session.collaborators.post_card        = lambda card, **context: cards.append( card )
             async def sample_at( ratio ):
                 """Ensures: one sample at `ratio` of the cap."""
                 kit.cgroup_files[ f"{scope}/memory.current" ] = str( int( ratio * 8 * GIBIBYTE ) )

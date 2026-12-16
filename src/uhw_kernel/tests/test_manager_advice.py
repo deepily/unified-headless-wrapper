@@ -671,9 +671,6 @@ class TestALaunchThatDidNotStartAndATurnGoneQuiet( unittest.TestCase ):
         """
         self.assertNotIn( advice.REFUSED, { line.word for line in build_all() } | { advice.DEFERRED } )
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class MemoryAdviceTest( unittest.TestCase ):
     """The manager's line for an engine at the re-spin line of its memory cap."""
@@ -686,3 +683,7 @@ class MemoryAdviceTest( unittest.TestCase ):
         self.assertEqual( advice.build_memory_advice( "Ada", 0.82, 400 * 2 ** 20, "advise" ).body,
                           "Ada's engine is at 82% of its 0.4 GiB memory cap. The kernel will not re-spin it: its settings say advise only." )
         with self.assertRaises( ValueError ): advice.build_memory_advice( "Ada", 0.82, 2 ** 30, "kill" )
+
+
+if __name__ == "__main__":
+    unittest.main()
