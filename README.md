@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**2 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-16, afternoon: **Rick reads only what his answer could change (ruling protocol, Sections 5 and 5a, amended this day).
+**0 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-16, evening: **the stop of phase 6 is passed (Rick, 18:05, row 401).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -239,7 +239,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 
 #### Build phase 6: interrupt and resume on the real engine (closes Kernel-5 and Kernel-8)
 
-**Before Kernel-5, seventh to be built (2 of 12 left)**
+**Before Kernel-5, seventh to be built (0 of 12 left)**
 
 - [x] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
 - [x] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
@@ -250,8 +250,8 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 367** · a session, then Rick · write the reference module of the reader of the owed set and put its credential to Rick: **the turn-end wave waits on it**
 - [x] **Row 370** · a session · write the one-line amendment of the acknowledgement's entry for its icon and colour (holds one requirement of the broadcasts wave)
 - [x] **Row 366** · a session, then Rick · rule whether a broadcast gets a receipt: the broadcasts spec's order ends in one, the reviewed plan gives it none
-- [ ] **Row 371** · the builder, then a session · the builder builds what was ruled on rows 166, 121 and 221: the quota turn, the sign-in's hold and line, the idle card; planning reads its entry
-- [ ] **Row 365** · the builder · the builder builds the two rulings on the interrupt's log line: the cause `quota_exhausted`, and the mark of a cut turn on the stop's record
+- [x] **Row 371** · the builder, then a session · the builder builds what was ruled on rows 166, 121 and 221: the quota turn, the sign-in's hold and line, the idle card; planning reads its entry
+- [x] **Row 365** · the builder · the builder builds the two rulings on the interrupt's log line: the cause `quota_exhausted`, and the mark of a cut turn on the stop's record
 - [x] **Row 373** · a session, then Rick if it is a choice · rule on the builder's bug `ad922205` (Inbox-7 and Voice-6 red): **the stop of phase 6 waits on it**
 
 **Before Kernel-8, eighth to be built (nothing owed)**

@@ -2008,3 +2008,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The protocol's Sections 5, 5a and 7; the plan of stage 7 with thirty-seven decisions of planning's, reviewed by the cascade in about two hours and closed with nothing open; the vetting plan corrected; sixteen spec amendments; three narratives; rows 385 to 400.
 
 **Process.** The filter held on its first day, by its own measure: 19 put, 156 logged. What it cost is visible too: three of the nineteen went against the recommendation, which is a far higher share than before, as it should be if only real choices are put. Twice the builder thought an item might be Rick's and planning decided it, saying so to both: closing a way round a ruling of his is not a new ruling. One push went out with three files missing and was followed by a second; one check (the settings' splainer lines) now fails on the other root's unfinished setting. Helpers did the wide reading; the session checked what it acted on and wrote into each log line what it had not. The usage meter fell from 99% to 29%: the session was too long for one chat, and the cron that watched the inbox was replaced by a single timer when that was seen.
+
+## 2026-12-16, evening · Row 401, the stop of phase 6 → passed; Kernel-5 and Kernel-8 closed; no decision number
+
+**Asked.** Rick opened the chat with the handoff `handoffs/2026.12.16-kernel-resuming-row-401-the-stop-of-phase-6.md`: finish planning's check of the builder's offer of phase 6 at `72f24b5`, bring him one page, and on his word carry out what follows.
+
+**Read.** This repo at `51c435f`, lupin's at `8656495664`. The unit tier's result on a clean archive of `72f24b5`, a run the earlier chat had started; the inbox, seven messages over the chat; the code at `72f24b5` for the two quota rows; the vetting plan's four rows and the reviewed plan of stage 7, its sections AD, AE, AI and AJ; two handoffs of the trust gate's root.
+
+**Found.** The unit tier green, 3296 passed and 2 skipped, the builder's figure. The quota section built: the interrupt's cause, the quota turn with its sixteen tests, the sign-in's hold, the idle card's mark. The reviewed plan of stage 7 makes `Session.launch` the one place a launch is refused before a process starts and gives the box's refusals a branch that leaves the session unblocked, which a hold for vetting must not take. The trust gate's contract went to revision 4 after the plan of stage 7 was reviewed at revision 3, and two handoffs of that root were cited nowhere on the status page.
+
+**Ruled.** One decision, on one page, as recommended: the stop of phase 6 is passed (Rick, 18:05, "You got my word: go!"). Planning decided and logged five details: the one known project name is `default`; four readings of the vetting plan against stage 7.
+
+**Written.** The status page: rows 365, 371 and 401 struck, rows 403 to 405 raised, the first session's log line corrected. The vetting plan's Y3, Z1, Z5 and AA1 and its head. Details 224 to 228 of the log of stage 6. A handoff to the trust gate's root on its contract file's note. Four notes to the builder over the bridge. The countdown: 0 of 175 rows.
+
+**Process.** The meter opened at 15% and stood at 7% when the builder's two questions arrived, so the session answered them, raised rows for what the trust gate's handoffs ask, and closed rather than begin them. The page said what planning had not checked as plainly as what it had. A run begun by the chat before was found still going and was waited for, not started a second time.
