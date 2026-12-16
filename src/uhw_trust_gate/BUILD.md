@@ -4,6 +4,10 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The plain reader's stop passed
+
+Rick passed the stop by a voice yes, the night of the build, about 22:00 ET. All five clauses passed. The as-built record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.15/asbuilt-tg-plain-reader-1099e0a.md`, with its addendum at `3010934`. The last commit, `a8b691a`, aligns one block and adds log text; it was not re-reviewed. Two questions stay owed to planning: whether a copied reference keeps its own text, and the 656 matches listed by reference. The second stage waits on its plan.
+
 ## The as-built review of the plain reader, and its repair
 
 The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.15/asbuilt-tg-plain-reader-1099e0a.md`, by Sam, a Reviewer seat that wrote none of this code. It reads `1099e0a` against the plain reader's plan. Of its nine requirements, 6 are met, 3 deviated, 0 missing. It found no difference in behaviour from the reference over 11,527 lines.
