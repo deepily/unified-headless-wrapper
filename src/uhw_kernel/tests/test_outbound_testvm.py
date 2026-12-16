@@ -32,7 +32,7 @@ FRAME_SECONDS   = 30
 SPILL_SETTING   = "kernel voice out abstract spill characters"
 SPILL_THRESHOLD = 400                     # lowered on the test's copy so that a model's abstract surely crosses it (ruling 1's copy)
 KERNEL_ZONE     = "America/New_York"
-POSTED_FIELDS   = { "notification_id", "http_status", "delivered", "delivery_path", "bytes", "spoken_chars", "document_mode" }
+POSTED_FIELDS   = { "notification_id", "http_status", "delivered", "delivery_path", "connection_count", "bytes", "spoken_chars", "document_mode" }
 
 HELLO_PROMPT    = "Say hello"
 PRESENT_PROMPT  = "Reply with one short spoken sentence saying you are here, and nothing else. Use no tool."
@@ -204,7 +204,7 @@ def assert_posted_as_lupin_gave_it( posted ):
         - posted is a mapping representing a voice.posted payload
 
     Ensures:
-        - posted has exactly its seven expected fields and no others
+        - posted has exactly its eight expected fields and no others
         - posted["http_status"] is an integer from 200 to 299
 
     Raises:
@@ -364,6 +364,7 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
             posted, result = find_data( connected, "voice.posted" ), find_data( connected, "voice.result" )
             assert_posted_as_lupin_gave_it( posted )
             assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, "queue" ), posted
+            assert posted[ "connection_count" ] == 1, posted              # the test's own client is the one session Lupin counted
             spoken = build_spoken_text( connected )
             note   = client.wait_for_notification( posted[ "notification_id" ], FRAME_SECONDS )
             assert note is not None, "the signed-in client received no frame with the reply's notification id"

@@ -227,7 +227,7 @@ class WhatIsWrittenDownOfLupinsAnswer( unittest.TestCase ):
     QUEUED   = { "status": "queued", "delivered": True, "delivery_path": "queue", "connection_count": 2, "notification_id": ROW }
     LISTENER = { "status": "delivered_via_listener", "delivered": True, "delivery_path": LISTENER_PATH, "listener_session": LISTENER_PREFIX + "3f9a1c2e", "notification_id": ROW }
     NOBODY   = { "status": "user_not_available", "delivered": False, "delivery_path": None, "connection_count": 0, "notification_id": ROW }
-    NOTHING  = { "notification_id": None, "delivered": None, "delivery_path": None }
+    NOTHING  = { "notification_id": None, "delivered": None, "delivery_path": None, "connection_count": None }
 
     def test_the_words_are_written_as_lupin_gave_them( self ):
         """
@@ -239,9 +239,9 @@ class WhatIsWrittenDownOfLupinsAnswer( unittest.TestCase ):
         Raises:
             - AssertionError when read_answer returns a different mapping for any fixture.
         """
-        self.assertEqual( read_answer( 200, self.QUEUED ),   { "notification_id": self.ROW, "delivered": True,  "delivery_path": "queue" } )
-        self.assertEqual( read_answer( 200, self.LISTENER ), { "notification_id": self.ROW, "delivered": True,  "delivery_path": LISTENER_PATH } )
-        self.assertEqual( read_answer( 200, self.NOBODY ),   { "notification_id": self.ROW, "delivered": False, "delivery_path": None } )
+        self.assertEqual( read_answer( 200, self.QUEUED ),   { "notification_id": self.ROW, "delivered": True,  "delivery_path": "queue", "connection_count": 2 } )
+        self.assertEqual( read_answer( 200, self.LISTENER ), { "notification_id": self.ROW, "delivered": True,  "delivery_path": LISTENER_PATH, "connection_count": None } )
+        self.assertEqual( read_answer( 200, self.NOBODY ),   { "notification_id": self.ROW, "delivered": False, "delivery_path": None, "connection_count": 0 } )
 
     def test_nothing_is_concluded_from_the_path( self ):
         """
@@ -267,7 +267,7 @@ class WhatIsWrittenDownOfLupinsAnswer( unittest.TestCase ):
             - AssertionError when read_answer does not normalize a missing or invalid notification_id to None.
         """
         older = { "status": "queued", "delivered": True, "delivery_path": "queue" }
-        self.assertEqual( read_answer( 200, older ), { "notification_id": None, "delivered": True, "delivery_path": "queue" } )
+        self.assertEqual( read_answer( 200, older ), { "notification_id": None, "delivered": True, "delivery_path": "queue", "connection_count": None } )
         for value in ( None, "", 7, [ "a" ] ):
             self.assertIsNone( read_answer( 200, { **older, "notification_id": value } )[ "notification_id" ], value )
 
@@ -314,19 +314,21 @@ class WhatIsWrittenDownOfLupinsAnswer( unittest.TestCase ):
         """
         self.assertEqual( read_answer( 200, { "delivered": "true", "delivery_path": 3 } ), self.NOTHING )
         self.assertEqual( read_answer( 200, { "delivered": 1 } ),                          self.NOTHING )
+        for value in ( True, "2", 2.0 ):
+            self.assertEqual( read_answer( 200, { "connection_count": value } ),            self.NOTHING, value )
         self.assertEqual( read_answer( 200, { "status": "queued" } ),                      self.NOTHING )
 
     def test_only_the_three_words_are_kept( self ):
         """
-        Verify that read_answer returns only the three expected keys.
+        Verify that read_answer returns only the four expected keys.
 
         Ensures:
-            - The keys from read_answer(200, self.LISTENER) are notification_id, delivered, and delivery_path.
+            - The keys from read_answer(200, self.LISTENER) are notification_id, delivered, delivery_path, and connection_count.
 
         Raises:
             - AssertionError when the returned keys differ from the expected three.
         """
-        self.assertEqual( set( read_answer( 200, self.LISTENER ) ), { "notification_id", "delivered", "delivery_path" } )
+        self.assertEqual( set( read_answer( 200, self.LISTENER ) ), { "notification_id", "delivered", "delivery_path", "connection_count" } )
 
 if __name__ == "__main__":
     unittest.main()

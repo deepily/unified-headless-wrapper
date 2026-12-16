@@ -166,20 +166,20 @@ def test_the_payload_bytes_count_utf_8():
     assert count_payload_bytes( "café", "→" ) == 5 + 3
 
 
-def test_voice_posted_holds_the_seven_fields_as_lupin_gave_them():
+def test_voice_posted_holds_the_eight_fields_as_lupin_gave_them():
     """
-    Verify build_voice_posted returns the seven expected fields in order.
+    Verify build_voice_posted returns the eight expected fields in order.
 
     Ensures:
-        - The returned dictionary has the seven expected keys in order.
+        - The returned dictionary has the eight expected keys in order.
         - The returned values match the expected voice-posted payload.
 
     Raises:
         - AssertionError when the returned keys or values differ from expected.
     """
     data = build_voice_posted( 200, NOBODY, "Hi.", "", None )
-    assert list( data ) == [ "notification_id", "http_status", "delivered", "delivery_path", "bytes", "spoken_chars", "document_mode" ]
-    assert data == { "notification_id": "0b5c1d0e-7a42", "http_status": 200, "delivered": False, "delivery_path": None, "bytes": 3, "spoken_chars": 3, "document_mode": None }
+    assert list( data ) == [ "notification_id", "http_status", "delivered", "delivery_path", "connection_count", "bytes", "spoken_chars", "document_mode" ]
+    assert data == { "notification_id": "0b5c1d0e-7a42", "http_status": 200, "delivered": False, "delivery_path": None, "connection_count": 0, "bytes": 3, "spoken_chars": 3, "document_mode": None }
 
 
 def test_a_failed_post_leaves_the_three_words_null_and_keeps_the_status():
@@ -197,10 +197,10 @@ def test_a_failed_post_leaves_the_three_words_null_and_keeps_the_status():
     assert build_voice_posted( *NO_ANSWER, "Hi.", "", None )[ "http_status" ] is None
     for status, reply in ( NO_ANSWER, ( 404, { "detail": "no such user" } ), ( 500, None ) ):
         data = build_voice_posted( status, reply, "Hi.", "", "transient" )
-        assert ( data[ "notification_id" ], data[ "delivered" ], data[ "delivery_path" ], data[ "http_status" ] ) == ( None, None, None, status )
+        assert ( data[ "notification_id" ], data[ "delivered" ], data[ "delivery_path" ], data[ "connection_count" ], data[ "http_status" ] ) == ( None, None, None, None, status )
 
 
-def test_the_poster_sends_one_post_of_the_seven_fields_through_the_shared_sender_with_its_time_limit():
+def test_the_poster_sends_one_post_of_the_eight_fields_through_the_shared_sender_with_its_time_limit():
     """
     Verify that the reply poster sends one POST request with all seven reply fields.
 
@@ -297,7 +297,7 @@ def test_at_a_result_the_session_writes_voice_result_posts_once_and_writes_voice
     assert result[ "model" ] == "fable-5.1-high" and result[ "format_rules_version" ] == build_format_rules_version()
     assert result[ "abstract_chars" ] == len( "Two tests were added." )
     posted, = harness.log.of( "voice.posted" )
-    assert posted == { "notification_id": "0b5c1d0e-7a41", "http_status": 200, "delivered": True, "delivery_path": "queue",
+    assert posted == { "notification_id": "0b5c1d0e-7a41", "http_status": 200, "delivered": True, "delivery_path": "queue", "connection_count": 1,
                        "bytes": len( "The build is green." ) + len( "Two tests were added." ), "spoken_chars": len( "The build is green." ), "document_mode": None }
 
 

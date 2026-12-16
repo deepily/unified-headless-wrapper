@@ -4,7 +4,7 @@ Outbound Lupin notifications for turn results and their log records.
 Replies post once to `/api/notify` via `reply_post.build_reply_request` and
 `lupin_sender.send_request_in_thread`. Failed posts raise nothing and are not
 retried. Each turn produces a seventeen-field `voice.result` record and a
-seven-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
+eight-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
 key, owner address, persona ID, sender, and timeout for
 `SessionCollaborators.post_reply`. This module imports nothing from `lupin`
 and never writes the key into a record.
@@ -122,7 +122,7 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
 
 def build_voice_posted( status, reply, message, abstract, document_mode ):
     """
-    Build the seven-field `voice.posted` payload from a sender reply.
+    Build the eight-field `voice.posted` payload from a sender reply.
 
     Requires:
         - `(status, reply)` is the shared sender result, or `(None, None)` when no answer came.
@@ -130,8 +130,8 @@ def build_voice_posted( status, reply, message, abstract, document_mode ):
         - `document_mode` is the pyramid's document mode.
 
     Ensures:
-        - Returns a dict with `notification_id`, `http_status`, `delivered`, `delivery_path`, `bytes`, `spoken_chars`, and `document_mode`.
-        - Preserves `notification_id`, `delivered`, and `delivery_path` from Lupin's reply, or `None` for a failed post.
+        - Returns a dict with `notification_id`, `http_status`, `delivered`, `delivery_path`, `connection_count`, `bytes`, `spoken_chars`, and `document_mode`.
+        - Preserves `notification_id`, `delivered`, `delivery_path`, and `connection_count` from Lupin's reply, or `None` for a failed post.
         - Computes `bytes` from `message` and `abstract`, and `spoken_chars` from `len(message)`.
 
     Raises:
@@ -142,6 +142,7 @@ def build_voice_posted( status, reply, message, abstract, document_mode ):
              "http_status"     : status,
              "delivered"       : words[ "delivered" ],
              "delivery_path"   : words[ "delivery_path" ],
+             "connection_count": words[ "connection_count" ],
              "bytes"           : count_payload_bytes( message, abstract ),
              "spoken_chars"    : len( message ),
              "document_mode"   : document_mode }
