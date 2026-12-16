@@ -1,5 +1,33 @@
 # Capture runbook
 
+## Trust gate: the plan of the box's stage is written; a hidden file cannot be opened (trust-gate row 70, 2026-12-16, nineteenth session). One line for Rick on the development server, before the box is switched on there and not before; one note to Mr. Radio, sent by planning after the push
+
+**For Rick, on the development server, any time before `kernel gate box enabled = true` there** (`sudo` asks for a password on that host; bubblewrap is one security update behind, 0.6.1-1 where 0.6.1-1ubuntu0.1 is offered):
+
+```bash
+sudo apt-get update && sudo apt-get install --only-upgrade bubblewrap && apt-cache policy bubblewrap
+```
+
+**Planning's figures of the plan** (zero tokens; run and filed on the test VM, `src/captures/out/tg-row70-box-plan-figures-5daa2be-20261216T185438.txt`):
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row70_box_plan_figures.py --build $B --file
+```
+
+**One turn of a real engine inside the boxed line, outside the kernel** (IT SPENDS TOKENS: one short turn of Antigravity on `gemini-flash-next`, launched with `--dangerously-skip-permissions` on a throwaway repository; run and filed on the test VM, `src/captures/out/tg-box-engine-turn-lupin-host-test-20261216T185354.txt`). Without `--build` it takes the line from the spec's reference; with it, from the build:
+
+```bash
+python3 src/captures/tg_box_engine_turn.py --file
+python3 src/captures/tg_box_engine_turn.py --build /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder --file
+```
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge after the push, with the commit in place of `COMMIT`:
+
+```text
+Planning (trust gate) to Mr. Radio: Rick ruled your measurement on 2026-12-16 (evening), one decision as recommended: a hidden file cannot be opened. The line stands, --ro-bind /dev/null over each hidden file, and the sentence 'reads as empty' is corrected; a hidden folder is seen empty as before. It is recorded in the box's spec, src/rnd/v0.0.1/trust-gate/specs/2026.12.16-the-boxs-writable-and-hidden-lists-spec.md, its last section, which also holds one reference for the whole line (198 lines, 17 tests; it stands in place of the stopping frame's reference too) and how the 139 held lines are labelled. The plan of the box's stage is written and submitted to the cascaded review as one section: src/rnd/v0.0.1/trust-gate/plans/2026.12.16-plan-stage-3-the-box.md, rows B1 to B11, one stop, at commit COMMIT. Your seats arrange the review among themselves; you are its author; build nothing of the box until it closes. Its reuse lines are owed from the review's first round. Planning owes its scripts before your stop (rows B9 and B10). The gap stands and nothing is switched on. Acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the box's writable and hidden lists are ruled (TG-Item-3, 2026-12-16, eighteenth session). For Rick to run once, on the development server; one note to Mr. Radio, sent by planning after the push
 
 Zero tokens; about four minutes, most of it reading the names under the home folder. It opens no file there. Its part 5 makes a throwaway repository under `~/.cache`, boxes it with the ruled lists and removes it; inside the box, and nowhere else, the secrets it finds read as empty. On the development server, after a pull, with any Python 3 (`--host-only`: the home folder's census and the trial of the lists; no corpus, no clone and no parser's libraries are needed):
