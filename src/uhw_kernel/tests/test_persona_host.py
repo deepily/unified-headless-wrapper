@@ -1354,7 +1354,7 @@ def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
 
 def test_a_project_name_the_kernel_does_not_know_is_refused_and_default_is_accepted( tmp_path ):
     """
-    Verify the one known project name is `default`, and every other name is refused before a row is made.
+    Verify `default` is the one known project; other names are refused before a row is made.
 
     Requires:
         - tmp_path is a writable folder
@@ -2819,7 +2819,7 @@ async def build_held_persona( kit, client, texts, mode="refuse", cause="refused"
 @pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
 def test_a_respin_after_a_held_launch_keeps_the_held_message_and_writes_it( tmp_path, mode, cause ):
     """
-    Verify the message a refused or silent launch holds survives the re-spin that lifts the hold.
+    Verify a message held by a refused or silent launch survives the re-spin lifting it.
 
     Requires:
         - tmp_path is a writable temporary directory.
