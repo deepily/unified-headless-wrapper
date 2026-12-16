@@ -3,12 +3,14 @@ Outbound Lupin notifications for turn results and their log records.
 
 Replies post once to `/api/notify` via `reply_post.build_reply_request` and
 `lupin_sender.send_request_in_thread`. Failed posts raise nothing and are not
-retried. Each turn produces a sixteen-field `voice.result` record and a
+retried. Each turn produces a seventeen-field `voice.result` record and a
 seven-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
 key, owner address, persona ID, sender, and timeout for
 `SessionCollaborators.post_reply`. This module imports nothing from `lupin`
 and never writes the key into a record.
 """
+
+import hashlib
 
 from uhw_kernel.lupin_sender import send_request_in_thread
 from uhw_kernel.reply_post import build_reply_request, read_answer
@@ -80,7 +82,7 @@ def is_broadcast_only( kinds ):
 
 def build_voice_result( pyramid, engine, model, persona_id, format_rules_version, inbox_rider, abstract_chars, broadcast_only ):
     """
-    Build the sixteen-field voice.result payload dict from a finalized pyramid.
+    Build the seventeen-field voice.result payload dict from a finalized pyramid.
 
     Requires:
         - pyramid is a ResponsePyramid returned by finalize_pyramid
@@ -91,7 +93,8 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
         - broadcast_only is `is_broadcast_only` of the turn's messages
 
     Ensures:
-        - returns a dict with the sixteen fields of voice.result
+        - returns a dict with the seventeen fields of voice.result
+        - `spoken_sha256` is the SHA-256 of the posted spoken text's UTF-8 bytes, in lower-case hexadecimal
 
     Raises:
         - nothing
@@ -106,6 +109,7 @@ def build_voice_result( pyramid, engine, model, persona_id, format_rules_version
              "spoken_lines"         : len( pyramid.spoken ),
              "spoken_sentences"     : count_sentences( message ),
              "spoken_chars"         : len( message ),
+             "spoken_sha256"        : hashlib.sha256( message.encode( "utf-8" ) ).hexdigest(),
              "abstract_chars"       : abstract_chars,
              "document_mode"        : pyramid.document_mode,
              "document_path"        : pyramid.document_path,

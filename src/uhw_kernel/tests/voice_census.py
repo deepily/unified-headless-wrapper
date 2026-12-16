@@ -2,7 +2,7 @@
 Voice-5's census: every `voice.result` a run wrote, read back from its log folders.
 
 The voice-out spec's Section 8 names fifteen fields, and the broadcasts spec's Section 6 adds `broadcast_only`.
-Each record carries those sixteen and no other.
+Each record carries those seventeen and no other.
 Each engine that detail 14 names needs at least one record.
 Each folder's records equal its result frames, less interrupted turns and less the result frames of refused launches.
 An interrupted turn gets no `voice.result`, which row 225 leaves unruled.
@@ -22,9 +22,9 @@ from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.lifecycle import count_expected_voice_results
 from uhw_kernel.watch import read_records
 
-# The voice-out spec, Section 8, in its order, then the broadcasts spec's field; copied from the specs, not from the builder, so the check is independent.
+# The voice-out spec, Section 8, in its order, then the broadcasts spec's field and the log spec's `spoken_sha256`; copied from the specs, not from the builder, so the check is independent.
 VOICE_RESULT_FIELDS = ( "engine", "model", "persona_id", "format_rules_version", "inbox_rider", "spoken_lines", "spoken_sentences",
-                        "spoken_chars", "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair",
+                        "spoken_chars", "spoken_sha256", "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair",
                         "repair_reasons", "payload_bytes", "broadcast_only" )
 FAKE_ENGINES        = ( "fake_engine", "scripted_engine" )   # detail 14: the fakes of the tests, by script name
 REAL_ENGINES        = ( "agy", )                             # detail 14: the real engine of Phase 1
@@ -138,7 +138,7 @@ def count_voice_census( log_folder ):
 
 def find_field_faults( record ):
     """
-    Name the fields a `voice.result` record lacks or adds against the sixteen.
+    Name the fields a `voice.result` record lacks or adds against the seventeen.
 
     Requires:
         - record is the `data` of one `voice.result` record.
@@ -165,7 +165,7 @@ def check_stop_runs( runs, engines ):
         - engines is the engine names that must each have at least one record (`FAKE_ENGINES`, `REAL_ENGINES`, or both).
 
     Ensures:
-        - one line for each record whose keys differ from the sixteen.
+        - one line for each record whose keys differ from the seventeen.
         - one line for each log folder whose records differ from its result frames less its interrupted frames and less its
           refused launches' result frames.
         - one line for each engine of `engines` with no record in any run.
