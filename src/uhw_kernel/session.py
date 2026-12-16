@@ -156,6 +156,8 @@ class SessionCollaborators:
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     - turn_end_judge: optional turn_end_cycle.TurnEndJudge, asked when a turn ends with an empty queue and at each recheck while idle. None judges nothing.
     - has_open_ticket: optional () -> bool, True while the persona has an open ticket, and the held-turn watch then stays silent. None answers no.
+    - send_poke: optional async (message) -> bool from the host, delivering a poke as any message is delivered, False when it was dropped.
+      None hands it to the session's own `deliver`.
     """
     log                      : object
     clock                    : object
@@ -183,6 +185,7 @@ class SessionCollaborators:
     acknowledge_broadcast    : object = None
     turn_end_judge           : object = None
     has_open_ticket          : object = None
+    send_poke                : object = None
 
 
 def get_sender_of( message ):
@@ -1147,7 +1150,7 @@ class Session:
 
         Ensures:
             - nothing happens without a judge, or when the session is not idle with an empty queue
-            - a poke goes to the persona through `deliver`
+            - a poke goes to the persona through `send_poke`, the host's delivery, else through `deliver`
             - a fault is one line on standard error and the session goes on
 
         Raises:
@@ -1156,7 +1159,7 @@ class Session:
         judge = self.collaborators.turn_end_judge
         if judge is None or not self.is_still_idle(): return
         try:
-            await judge.judge_turn_end( self.record, self.deliver, self.is_still_idle )
+            await judge.judge_turn_end( self.record, self.collaborators.send_poke or self.deliver, self.is_still_idle )
         except Exception as error:                                                # a verdict never ends the session
             print( f"{self.identity.name}: the turn-end verdict failed: {type( error ).__name__}: {error}", file=sys.stderr )
 

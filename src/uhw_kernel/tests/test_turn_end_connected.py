@@ -15,7 +15,7 @@ from uhw_kernel.events import SessionState
 from uhw_kernel.kernel_service import apply_start_plan
 from uhw_kernel.session_log import CATALOGUE
 from uhw_kernel.tests.test_api import Harness as ApiHarness, OPERATOR, PERSONA
-from uhw_kernel.tests.test_engine_crash import read_envelopes, read_persona_records
+from uhw_kernel.tests.test_engine_crash import build_message, read_envelopes, read_persona_records
 from uhw_kernel.tests.test_gate_rules import FixtureStore
 from uhw_kernel.tests.test_persona_host import Kit
 from uhw_kernel.tests.test_session import ZONE, Harness, finish, wait_until
@@ -40,7 +40,12 @@ def build_settings( **changes ):
 
 
 class MovedClock:
-    """A wall clock the test moves, with the real monotonic clock."""
+    """
+    A wall clock the test moves, with the real monotonic clock.
+
+    Ensures:
+        - `time()` answers `now`, which the test moves, and `monotonic()` the real clock
+    """
 
     def __init__( self, now=1_800_000_000.0 ):
         """Ensures: starts at `now`."""
@@ -56,7 +61,12 @@ class MovedClock:
 
 
 class Store:
-    """The owed set the judge reads: `rows`, or None for an outage."""
+    """
+    The owed set the judge reads: `rows`, or None for an outage.
+
+    Ensures:
+        - `read` records each key and returns a copy of `rows`, or None for an outage
+    """
 
     def __init__( self, rows=() ):
         """Ensures: holds a copy of `rows` and counts the reads."""
@@ -76,7 +86,12 @@ def build_dm( harness, text ):
 
 
 class Connected:
-    """A session harness with a judge on a row the test reads."""
+    """
+    A session harness with a judge on a row the test reads.
+
+    Ensures:
+        - the session and the judge read and write one row, with the store and the moved clock
+    """
 
     def __init__( self, tmp_path, rows=(), settings=None, **row_fields ):
         """Ensures: the session's row writes and the judge's read the same row."""
@@ -100,11 +115,11 @@ class Connected:
         self.harness.rows.append( fields )
         for name, value in fields.items(): setattr( self.row, name, value )
 
-    def of( self, kind ):
+    def read_records( self, kind ):
         """Ensures: the data of every record of one kind."""
         return self.harness.log.of( kind )
 
-    def turn_end_kinds( self ):
+    def list_turn_end_kinds( self ):
         """Ensures: the turn-end record kinds written, oldest first."""
         return [ record[ 0 ] for record in self.harness.log.records if record[ 0 ].startswith( "turn_end." ) ]
 
@@ -113,9 +128,9 @@ class Connected:
         await wait_until( lambda: self.session.state == SessionState.idle )
         await asyncio.sleep( 0.1 )
 
-    def sent( self ):
+    def read_sent_texts( self ):
         """Ensures: the text of every envelope written to the engine."""
-        return [ data[ "raw" ][ "message" ][ "content" ] for data in self.of( "engine.stdin" ) ]
+        return [ data[ "raw" ][ "message" ][ "content" ] for data in self.read_records( "engine.stdin" ) ]
 
 
 def test_turn_end_2_one_poke_for_each_tick_and_the_cap_between( tmp_path ):
@@ -134,18 +149,18 @@ def test_turn_end_2_one_poke_for_each_tick_and_the_cap_between( tmp_path ):
         kit = Connected( tmp_path, rows=[ ROW_A ] )
         await kit.session.start()
         await kit.session.deliver( kit.harness.message( "hello" ) )
-        await wait_until( lambda: kit.of( "turn_end.cap_reached" ) )
+        await wait_until( lambda: kit.read_records( "turn_end.cap_reached" ) )
         await kit.settle()
-        assert len( kit.of( "turn_end.poke" ) ) == 1 and kit.of( "turn_end.poke" )[ 0 ][ "owed" ] == 1
-        assert "poke owed 1]" in kit.sent()[ 1 ] and "task t1 in_progress: port the gate" in kit.sent()[ 1 ] and kit.sent()[ 1 ].endswith( "Finish." )
+        assert len( kit.read_records( "turn_end.poke" ) ) == 1 and kit.read_records( "turn_end.poke" )[ 0 ][ "owed" ] == 1
+        assert "poke owed 1]" in kit.read_sent_texts()[ 1 ] and "task t1 in_progress: port the gate" in kit.read_sent_texts()[ 1 ] and kit.read_sent_texts()[ 1 ].endswith( "Finish." )
         kit.clock.now += 599
         await asyncio.sleep( 0.3 )
-        assert len( kit.of( "turn_end.poke" ) ) == 1
+        assert len( kit.read_records( "turn_end.poke" ) ) == 1
         kit.clock.now += 1
-        await wait_until( lambda: len( kit.of( "turn_end.poke" ) ) == 2 )
+        await wait_until( lambda: len( kit.read_records( "turn_end.poke" ) ) == 2 )
         await kit.settle()
         await asyncio.sleep( 0.3 )
-        assert len( kit.of( "turn_end.poke" ) ) == 2 and kit.row.pokes_this_episode == 2 and kit.row.owed == 1
+        assert len( kit.read_records( "turn_end.poke" ) ) == 2 and kit.row.pokes_this_episode == 2 and kit.row.owed == 1
         assert kit.store.keys[ 0 ] == "maria"
         await finish( kit.harness )
     run( go() )
@@ -155,6 +170,15 @@ def test_turn_end_2_one_poke_for_each_tick_and_the_cap_between( tmp_path ):
 def test_s2_the_switch_and_the_personas_override( tmp_path, host_on, override, poked ):
     """
     Verify the host's switch and the persona's `turn_end.pokes`: the persona's wins.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - a poke is sent or suppressed as the persona's setting says, else the host's
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: one tick under the case's switches."""
@@ -162,7 +186,7 @@ def test_s2_the_switch_and_the_personas_override( tmp_path, host_on, override, p
         if override is not None: kit.row.settings[ "turn_end.pokes" ] = override
         await kit.session.judge_turn_end()
         await kit.settle()
-        assert kit.turn_end_kinds()[ 0 ] == ( "turn_end.poke" if poked else "turn_end.poke_suppressed" )
+        assert kit.list_turn_end_kinds()[ 0 ] == ( "turn_end.poke" if poked else "turn_end.poke_suppressed" )
         await finish( kit.harness )
     run( go() )
 
@@ -170,14 +194,23 @@ def test_s2_the_switch_and_the_personas_override( tmp_path, host_on, override, p
 def test_s2_a_changed_setting_changes_the_decision( tmp_path ):
     """
     Verify a changed cap and goal line switch change the decision.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - a cap of two sends two pokes, with no goal line when it is off
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: two pokes under a cap of two."""
         kit = Connected( tmp_path, rows=[ ROW_A ], settings=build_settings( poke_cap=2, goal_line_enabled=False ) )
         await kit.session.judge_turn_end()
-        await wait_until( lambda: kit.of( "turn_end.cap_reached" ) )
-        assert len( kit.of( "turn_end.poke" ) ) == 2 and kit.of( "turn_end.poke" )[ 0 ][ "goal_line_version" ] is None
-        assert kit.sent()[ 0 ].endswith( "port the gate" )
+        await wait_until( lambda: kit.read_records( "turn_end.cap_reached" ) )
+        assert len( kit.read_records( "turn_end.poke" ) ) == 2 and kit.read_records( "turn_end.poke" )[ 0 ][ "goal_line_version" ] is None
+        assert kit.read_sent_texts()[ 0 ].endswith( "port the gate" )
         await finish( kit.harness )
     run( go() )
 
@@ -185,6 +218,15 @@ def test_s2_a_changed_setting_changes_the_decision( tmp_path ):
 def test_a_message_that_arrives_while_the_store_is_read_drops_the_poke( tmp_path ):
     """
     Verify decision 1: a message arriving meanwhile drops the poke.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - no record is written and nothing is sent
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: no turn-end record when a message queued during the read."""
@@ -196,7 +238,7 @@ def test_a_message_that_arrives_while_the_store_is_read_drops_the_poke( tmp_path
             return await read( key )
         kit.judge.read_owed_rows = read_and_queue
         await kit.session.judge_turn_end()
-        assert kit.turn_end_kinds() == [] and kit.sent() == []
+        assert kit.list_turn_end_kinds() == [] and kit.read_sent_texts() == []
     run( go() )
 
 
@@ -215,28 +257,37 @@ def test_s7_round_3_each_outcome_writes_its_record( tmp_path ):
         """Ensures: one judging for each quiet outcome."""
         kit = Connected( tmp_path )
         await kit.session.judge_turn_end()
-        assert kit.of( "turn_end.verdict" )[ -1 ] == { "outcome": "not_owed", "counts": {}, "unknown": False, "hold": None }
+        assert kit.read_records( "turn_end.verdict" )[ -1 ] == { "outcome": "not_owed", "counts": {}, "unknown": False, "hold": None }
         kit.store.rows = [ ROW_A ]
         kit.row.hold   = { "reason": "waiting on the review", "until": kit.clock.now + 900, "by": "persona", "awaiting": "none", "covers": [ [ "task", "t1" ] ] }
         await kit.session.judge_turn_end()
-        assert kit.of( "turn_end.verdict" )[ -1 ] == { "outcome": "honored", "counts": { "task": 1 }, "unknown": False, "hold": "waiting on the review" }
+        assert kit.read_records( "turn_end.verdict" )[ -1 ] == { "outcome": "honored", "counts": { "task": 1 }, "unknown": False, "hold": "waiting on the review" }
         kit.store.rows = None
         await kit.session.judge_turn_end()
-        assert kit.of( "turn_end.verdict" )[ -1 ][ "outcome" ] == "unknown" and kit.of( "turn_end.poke" ) == []
+        assert kit.read_records( "turn_end.verdict" )[ -1 ][ "outcome" ] == "unknown" and kit.read_records( "turn_end.poke" ) == []
         assert not kit.judge.is_recheck_due()
         kit.clock.now += 600
         assert kit.judge.is_recheck_due()
         kit.harness.inbox.receive( kit.harness.message( "queued" ), "live" )
-        before = len( kit.turn_end_kinds() )
+        before = len( kit.list_turn_end_kinds() )
         await kit.session.judge_turn_end()
-        assert len( kit.turn_end_kinds() ) == before
-        assert all( kind in CATALOGUE for kind in kit.turn_end_kinds() )
+        assert len( kit.list_turn_end_kinds() ) == before
+        assert all( kind in CATALOGUE for kind in kit.list_turn_end_kinds() )
     run( go() )
 
 
 def test_turn_end_3_a_row_added_after_the_hold_pokes_through_and_the_poke_names_it( tmp_path ):
     """
     Verify TurnEnd-3 on the connected session.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - the poke names the uncovered row and the hold, and no covered row
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: the new row alone is poked."""
@@ -244,8 +295,8 @@ def test_turn_end_3_a_row_added_after_the_hold_pokes_through_and_the_poke_names_
         kit.row.hold = { "reason": "waiting on the review", "until": kit.clock.now + 900, "by": "persona", "awaiting": "none", "covers": [ [ "task", "t1" ] ] }
         await kit.session.judge_turn_end()
         await kit.settle()
-        assert kit.of( "turn_end.poke" )[ 0 ][ "hold_overridden" ] is True and kit.of( "turn_end.poke" )[ 0 ][ "owed" ] == 1
-        assert "Your hold (waiting on the review) covers none of these." in kit.sent()[ 0 ] and "t2" in kit.sent()[ 0 ] and "t1" not in kit.sent()[ 0 ]
+        assert kit.read_records( "turn_end.poke" )[ 0 ][ "hold_overridden" ] is True and kit.read_records( "turn_end.poke" )[ 0 ][ "owed" ] == 1
+        assert "Your hold (waiting on the review) covers none of these." in kit.read_sent_texts()[ 0 ] and "t2" in kit.read_sent_texts()[ 0 ] and "t1" not in kit.read_sent_texts()[ 0 ]
         await finish( kit.harness )
     run( go() )
 
@@ -253,20 +304,29 @@ def test_turn_end_3_a_row_added_after_the_hold_pokes_through_and_the_poke_names_
 def test_turn_end_7_one_card_after_a_persons_message_and_none_at_the_next_tick( tmp_path ):
     """
     Verify TurnEnd-7: one card after a person's message, never for a dm.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - one card follows a person's message and none follows a dm or a later tick
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: one card after voice, none after a dm."""
         kit = Connected( tmp_path )
         await kit.session.start()
         await kit.session.deliver( build_dm( kit.harness, "a dm" ) )
-        await wait_until( lambda: kit.of( "turn_end.verdict" ) )
+        await wait_until( lambda: kit.read_records( "turn_end.verdict" ) )
         assert kit.harness.cards == []
         message = kit.harness.message( "hello" )
         message.channel = "cli"
         await kit.session.deliver( message )
-        await wait_until( lambda: kit.of( "turn_end.idle_card" ) )
+        await wait_until( lambda: kit.read_records( "turn_end.idle_card" ) )
         assert kit.harness.cards == [ { "message": "Maria is idle. Nothing is owed.", "priority": "low", "type": "info" } ]
-        assert kit.of( "turn_end.idle_card" ) == [ { "outcome": "not_owed" } ] and kit.row.idle_card_due is False
+        assert kit.read_records( "turn_end.idle_card" ) == [ { "outcome": "not_owed" } ] and kit.row.idle_card_due is False
         await kit.session.judge_turn_end()
         assert len( kit.harness.cards ) == 1
         await finish( kit.harness )
@@ -276,6 +336,15 @@ def test_turn_end_7_one_card_after_a_persons_message_and_none_at_the_next_tick( 
 def test_s6_the_operators_hold_covers_every_task_row_and_at_zero_seconds_there_is_none( tmp_path ):
     """
     Verify the operator's hold covers every row, and 0 seconds writes none.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - the verdict is honored under the hold and a poke is sent without one
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: honored under the hold, a poke without one."""
@@ -284,12 +353,12 @@ def test_s6_the_operators_hold_covers_every_task_row_and_at_zero_seconds_there_i
         _, _, kit.row.hold = decide_interrupt( busy, 900, kit.clock.now )
         assert kit.row.hold == { "reason": "interrupted by the operator", "until": kit.clock.now + 900, "by": "operator", "awaiting": "none", "covers": "all" }
         await kit.session.judge_turn_end()
-        assert kit.of( "turn_end.verdict" )[ -1 ][ "outcome" ] == "honored"
+        assert kit.read_records( "turn_end.verdict" )[ -1 ][ "outcome" ] == "honored"
         _, _, kit.row.hold = decide_interrupt( busy, 0, kit.clock.now )
         assert kit.row.hold is None
         await kit.session.judge_turn_end()
         await kit.settle()
-        assert len( kit.of( "turn_end.poke" ) ) == 1
+        assert len( kit.read_records( "turn_end.poke" ) ) == 1
         await finish( kit.harness )
     run( go() )
 
@@ -297,6 +366,12 @@ def test_s6_the_operators_hold_covers_every_task_row_and_at_zero_seconds_there_i
 def test_s3_the_one_converter_reads_each_stored_form():
     """
     Verify `read_hold` on pairs, "all" and no hold, and what "all" covers.
+
+    Ensures:
+        - each stored form reads as its hold, and "all" covers no ticket or look-in
+
+    Raises:
+        - AssertionError when it does not
     """
     pairs = turn_end.read_hold( { "reason": "r", "until": 10, "awaiting": "the review", "by": "persona", "covers": [ [ "task", "t1" ] ] } )
     every = turn_end.read_hold( { "reason": "r", "until": 10, "by": "operator", "covers": "all" } )
@@ -310,6 +385,12 @@ def test_s3_the_one_converter_reads_each_stored_form():
 def test_s4_a_hold_is_capped_and_a_header_shaped_line_is_indented_and_the_stalled_header_says_so():
     """
     Verify the three behaviours of `turn_end.py` that had no test.
+
+    Ensures:
+        - the cap, the indented line and the stalled header hold
+
+    Raises:
+        - AssertionError when it does not
     """
     verdict = turn_end.evaluate_owed( [ ROW_A ], [], [], None, 100.0, 600 )
     assert turn_end.declare_hold( "long", 99999, 100.0, verdict, 14400 ).until == 100.0 + 14400
@@ -321,6 +402,12 @@ def test_s4_a_hold_is_capped_and_a_header_shaped_line_is_indented_and_the_stalle
 def test_the_goal_line_follows_the_role():
     """
     Verify the manager's, the worker's and the default goal line.
+
+    Ensures:
+        - each role gets its own of the three lines
+
+    Raises:
+        - AssertionError when it does not
     """
     settings = build_settings()
     assert [ select_goal_line( settings, role )[ 0 ] for role in ( "chief_of_staff", "manager", "reviewer", "steward" ) ] == [ "Lead.", "Lead.", "Finish.", "Go on." ]
@@ -330,6 +417,15 @@ def test_the_goal_line_follows_the_role():
 def test_three_pokes_with_no_store_change_mark_the_row_stalled_once_and_a_change_clears_it( tmp_path, manager_id ):
     """
     Verify the stalled mark, who is told, and that a store change clears it.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - `stalled` is set and told once, and cleared by a changed row
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: three unproductive ticks, then a changed row."""
@@ -338,7 +434,7 @@ def test_three_pokes_with_no_store_change_mark_the_row_stalled_once_and_a_change
             await kit.session.judge_turn_end()
             await kit.settle()
             kit.clock.now += 600
-        assert kit.row.stalled and kit.of( "turn_end.stalled" ) == [ { "owed": 1, "pokes": 3 } ]
+        assert kit.row.stalled and kit.read_records( "turn_end.stalled" ) == [ { "owed": 1, "pokes": 3 } ]
         if manager_id is None: assert kit.harness.cards[ -1 ][ "priority" ] == "low" and "stalled" in kit.harness.cards[ -1 ][ "message" ]
         else:                  assert "report stalled" in kit.harness.blocks[ -1 ][ 1 ] and kit.harness.blocks[ -1 ][ 2 ] is False
         kit.store.rows = [ ROW_B ]
@@ -352,15 +448,24 @@ def test_three_pokes_with_no_store_change_mark_the_row_stalled_once_and_a_change
 def test_a_real_message_starts_the_episode_afresh( tmp_path ):
     """
     Verify a dm resets the cap and the episode count, so it pokes again.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - the turn a dm starts ends in a second poke, counted as the first of its episode
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: two pokes around one dm."""
         kit = Connected( tmp_path, rows=[ ROW_A ] )
         await kit.session.judge_turn_end()
-        await wait_until( lambda: kit.of( "turn_end.cap_reached" ) )
+        await wait_until( lambda: kit.read_records( "turn_end.cap_reached" ) )
         await kit.settle()
         await kit.session.deliver( build_dm( kit.harness, "news" ) )
-        await wait_until( lambda: len( kit.of( "turn_end.poke" ) ) == 2 )
+        await wait_until( lambda: len( kit.read_records( "turn_end.poke" ) ) == 2 )
         await kit.settle()
         assert kit.row.pokes_this_episode == 1
         await finish( kit.harness )
@@ -371,6 +476,15 @@ def test_a_real_message_starts_the_episode_afresh( tmp_path ):
 def test_log_5_the_held_turn_watch_is_silent_while_a_ticket_is_open( tmp_path, ticket_open ):
     """
     Verify an open ticket silences the watch, and nothing else changes it.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - the held turn is recorded only when no ticket is open
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: a quiet busy turn watched with and without a ticket."""
@@ -439,6 +553,15 @@ def test_s2_a_sessionless_persona_is_poked_once_after_a_stop_and_again_at_the_ne
 def test_the_envelope_of_a_persona_woken_after_a_stop_opens_with_the_restarted_block_and_the_poke_follows( tmp_path ):
     """
     Verify the `restarted` block comes first and the poke after it.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - the `restarted` block stands before the poke block in one envelope
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: one stop, one start, one pass."""
@@ -462,6 +585,15 @@ def test_the_envelope_of_a_persona_woken_after_a_stop_opens_with_the_restarted_b
 def test_the_hosts_pass_runs_at_once_and_ends_at_the_stop_and_does_nothing_unconnected( tmp_path ):
     """
     Verify `run_turn_end_pass`, and that a kit with no settings has no judge.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - one pass runs before the stop, and an unconnected host has no judge
+
+    Raises:
+        - AssertionError when it does not
     """
     async def go():
         """Ensures: one pass, then the stop."""
@@ -530,6 +662,12 @@ def test_s3_the_hold_routes( tmp_path ):
 def test_the_release_of_a_hold_who_may_lift_which():
     """
     Verify `require_release_caller`: the persona its own hold, the operator either.
+
+    Ensures:
+        - each admitted pair returns None and each other raises its code
+
+    Raises:
+        - AssertionError when it does not
     """
     own, operators = { "by": "persona" }, { "by": "operator" }
     persona, other, operator = Caller( "persona", "a", "witnessed" ), Caller( "persona", "b", "witnessed" ), Caller( "operator", "cli", "declared" )
@@ -539,3 +677,118 @@ def test_the_release_of_a_hold_who_may_lift_which():
         with pytest.raises( KernelError ) as refused:
             require_release_caller( caller, "a", hold )
         assert refused.value.code == code
+
+
+async def start_owed_persona_with_no_engine( tmp_path ):
+    """
+    Start a kit persona on a live session whose engine has left, idle with an empty queue.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - returns ( kit, persona_id, store, clock ): the session is idle with no process, and the persona now owes a row
+    """
+    kit, store, clock = Kit( tmp_path ), Store(), MovedClock( time.time() )
+    connect_host( kit, store, clock )
+    async with kit.client() as client:
+        persona_id = await kit.spawn( client )
+        await kit.finish()
+    session = kit.host.sessions[ persona_id ]
+    await wait_until( lambda: session.state == SessionState.idle )
+    session.process.kill()
+    await wait_until( lambda: session.process is None and session.state == SessionState.idle )
+    store.rows = [ ROW_A ]
+    return kit, persona_id, store, clock
+
+
+def count_records( kit, persona_id, kind ):
+    """
+    Count a persona's records of one kind.
+
+    Ensures:
+        - returns how many records of the kind its log holds
+    """
+    return len( [ record for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == kind ] )
+
+
+def test_a_live_sessions_poke_that_wakes_an_engine_records_its_process( tmp_path ):
+    """
+    Verify a live session's poke is delivered as any message is, its process recorded.
+
+    Ensures:
+        - after the watch pokes a session with no engine, the row's `process_id` is the new engine's
+
+    Raises:
+        - AssertionError when the row still names the engine that left
+    """
+    async def go():
+        """
+        Run one tick on a session whose engine left.
+
+        Ensures:
+            - the poke starts an engine and the row holds its pid
+        """
+        kit, persona_id, _, clock = await start_owed_persona_with_no_engine( tmp_path )
+        session = kit.host.sessions[ persona_id ]
+        clock.now += 600
+        await wait_until( lambda: count_records( kit, persona_id, "turn_end.poke" ) == 1 )
+        assert kit.registry.get_row( persona_id ).process_id == session.process.pid
+        await kit.stop_all()
+    run( go() )
+
+
+def test_a_poke_and_a_message_at_once_start_one_engine( tmp_path ):
+    """
+    Verify a poke and a message arriving together are serialized by the wake lock.
+
+    Ensures:
+        - one new `session.spawned`, not two, and no poke counted when the message took the lock first
+
+    Raises:
+        - AssertionError when two engines are started
+    """
+    async def go():
+        """
+        Judge and deliver together on a session whose engine left.
+
+        Ensures:
+            - exactly one engine is started
+        """
+        kit, persona_id, _, _ = await start_owed_persona_with_no_engine( tmp_path )
+        session = kit.host.sessions[ persona_id ]
+        before  = count_records( kit, persona_id, "session.spawned" )
+        row     = kit.registry.get_row( persona_id )
+        await asyncio.gather( kit.host.deliver( row, build_message( persona_id, "news", 9 ) ), session.judge_turn_end() )
+        await wait_until( lambda: session.state == SessionState.idle )
+        assert count_records( kit, persona_id, "session.spawned" ) == before + 1
+        await kit.stop_all()
+    run( go() )
+
+
+def test_a_dropped_poke_counts_for_nothing_and_is_judged_again( tmp_path ):
+    """
+    Verify a poke the sender drops leaves the tick's cap unspent and writes no record.
+
+    Ensures:
+        - no `turn_end.poke`, the episode count unchanged, the recheck due at once
+
+    Raises:
+        - AssertionError when the dropped poke is counted
+    """
+    async def go():
+        """
+        Judge once with a sender that drops.
+
+        Ensures:
+            - nothing is counted
+        """
+        kit = Connected( tmp_path, rows=[ ROW_A ] )
+        async def drop( message ):
+            """Ensures: returns False."""
+            return False
+        kit.session.collaborators.send_poke = drop
+        await kit.session.judge_turn_end()
+        assert kit.read_records( "turn_end.poke" ) == [] and kit.row.pokes_this_episode == 0 and kit.judge.pokes_this_tick == 0
+        assert kit.judge.is_recheck_due()
+    run( go() )
