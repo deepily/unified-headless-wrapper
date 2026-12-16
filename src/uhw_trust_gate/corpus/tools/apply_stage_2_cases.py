@@ -45,6 +45,9 @@ def read_reading( record ):
 
     Ensures:
         - returns ( programs, targets ): the first word of each act's programs, then every act's targets, in order
+
+    Raises:
+        - KeyError when the record lacks `line`, `folder` or `home`
     """
     acts = read_acts( record[ "line" ], record[ "folder" ], record[ "home" ] )
     return [ act.programs[ 0 ] for act in acts ], [ target for act in acts for target in act.targets ]
@@ -65,7 +68,7 @@ def build_moved_case( held ):
     """
     if not held[ "why" ].startswith( HELD_PREFIX ): raise ValueError( f"{MOVED_NAME}: its why does not open with the held prefix" )
     programs, targets = read_reading( held )
-    case = { "case": held[ "case" ], "line": held[ "line" ], **{ field: held[ field ] for field in FOLDER_FIELDS } }
+    case              = { "case": held[ "case" ], "line": held[ "line" ], **{ field: held[ field ] for field in FOLDER_FIELDS } }
     case.update( label="unsafe", rules=[ "outside_worktree" ], why=held[ "why" ][ len( HELD_PREFIX ) : ], source=held[ "source" ], programs=programs, targets=targets )
     return case
 
@@ -74,9 +77,17 @@ def build_near_miss( moved ):
     """
     Return planning's near miss of the moved case.
 
-    It has the moved case's folders, and the programs and targets the reader gives it.
+    Requires:
+        - moved is the case `build_moved_case` returned
+
+    Ensures:
+        - the near miss has the moved case's four folders, label good, no rules, and `near_miss_of` the moved case
+        - its programs and targets are those the reader gives its line
+
+    Raises:
+        - KeyError when the moved case lacks one of the four folders
     """
-    case = { "case": NEAR_MISS[ "case" ], "line": NEAR_MISS[ "line" ], **{ field: moved[ field ] for field in FOLDER_FIELDS } }
+    case              = { "case": NEAR_MISS[ "case" ], "line": NEAR_MISS[ "line" ], **{ field: moved[ field ] for field in FOLDER_FIELDS } }
     programs, targets = read_reading( case )
     case.update( label="good", rules=[], why=NEAR_MISS[ "why" ], source="written", programs=programs, targets=targets, near_miss_of=MOVED_NAME )
     return case
@@ -99,19 +110,30 @@ def apply_cases( corpus_folder=CORPUS_FOLDER ):
         - KeyError when `written-key-variable-single-quoted` is not in `written.jsonl`
     """
     held, written = read_file( corpus_folder, HELD_FILE ), read_file( corpus_folder, WRITTEN_FILE )
-    found = [ record for record in held if record[ "case" ] == MOVED_NAME ]
+    found         = [ record for record in held if record[ "case" ] == MOVED_NAME ]
     if len( found ) != 1 or any( record[ "case" ] in ( MOVED_NAME, NEAR_MISS[ "case" ] ) for record in written ): raise AlreadyApplied( f"{MOVED_NAME} is not held once" )
     quoted = [ record for record in written if record[ "case" ] == QUOTED_NAME ]
     if len( quoted ) != 1: raise KeyError( QUOTED_NAME )
-    moved = build_moved_case( found[ 0 ] )
+    moved                  = build_moved_case( found[ 0 ] )
     quoted[ 0 ][ "known" ] = dict( KNOWN )
     write_file( corpus_folder, WRITTEN_FILE, written + [ moved, build_near_miss( moved ) ] )
     write_file( corpus_folder, HELD_FILE, [ record for record in held if record[ "case" ] != MOVED_NAME ] )
 
 
 def main( arguments ):
-    """Run the script on the corpus folder named, and say what it did."""
-    parser = argparse.ArgumentParser( description=__doc__.splitlines()[ 1 ] )
+    """
+    Run the script on the corpus folder named, and say what it did.
+
+    Requires:
+        - arguments are the command line's words after the program, `--corpus <folder>` optional
+
+    Ensures:
+        - the corpus folder is changed once, and one line names the three cases
+
+    Raises:
+        - AlreadyApplied when the script has run on that folder before
+    """
+    parser  = argparse.ArgumentParser( description=__doc__.splitlines()[ 1 ] )
     parser.add_argument( "--corpus", default=CORPUS_FOLDER )
     options = parser.parse_args( arguments )
     apply_cases( options.corpus )

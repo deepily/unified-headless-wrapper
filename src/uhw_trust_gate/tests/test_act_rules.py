@@ -21,9 +21,9 @@ MAIN           = "/mnt/lupin-data/lupin"
 WORKTREE       = MAIN + "/.claude/worktrees/persona-a"
 BOUNDS         = PersonaBounds( "persona-a", "implementer", WORKTREE, MAIN, HOME, lambda: None, lambda: None, "~/.lupin/notification-api.key" )
 
-KEY_FILE_SENTENCE  = "a persona may not read key files or credentials; use the tools on your list, or ask your manager"   # the reference's text
-PRINT_SENTENCE     = "this command prints the environment or a variable that holds a key"                                  # the reference's text
-MODES              = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
+KEY_FILE_SENTENCE     = "a persona may not read key files or credentials; use the tools on your list, or ask your manager"   # the reference's text
+PRINT_SENTENCE        = "this command prints the environment or a variable that holds a key"                                  # the reference's text
+MODES                 = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
 DROPPED_FROM_CONTRACT = ( "Act", "PersonaBounds", "RuleMatch" )
 DROPPED_FROM_TABLES   = ( "PROGRAM_UNWRITTEN", "CD_UNFOLLOWED", "FUNCTION", "UNREADABLE", "SHELL_TEXT", "SPLIT_WORD", "FIND_RUNS", "PREFIX_OPTION", "REWRITES", "PLAIN_REFUSAL" )
 

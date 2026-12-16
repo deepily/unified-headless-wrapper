@@ -203,6 +203,18 @@ class RulesAllowListTest( unittest.TestCase ):
     """The plan of the second stage, row R2: the rules' module imports the standard library, the contract and the plain tables, nothing else."""
 
     def read_rules_source( self ):
+        """
+        Return the text of the rules' module.
+
+        Requires:
+            - `act_rules.py` exists in the package folder
+
+        Ensures:
+            - returns the file's whole text, read as UTF-8
+
+        Raises:
+            - OSError when the file cannot be read
+        """
         with open( os.path.join( PACKAGE_FOLDER, "act_rules.py" ), encoding="utf-8" ) as handle: return handle.read()
 
     def test_the_rules_module_imports_only_what_the_list_allows( self ):

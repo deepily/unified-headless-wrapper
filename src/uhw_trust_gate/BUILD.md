@@ -13,7 +13,9 @@ The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.16/asbuilt-tg-rules-e
 | the module's imports | the allow-list admitted every standard library module, where the plan names those the module uses | the list is the three it names, `fnmatch`, `os` and `re`, typed; `import subprocess` and `from time import time` are now caught |
 | the key-file rule | no test of a key file written with neither `~` nor `/` | `test_a_key_file_written_with_neither_a_tilde_nor_a_slash_matches_its_last_parts` |
 
-Tests: **256 passed**. The repair is offered to the reviewer again.
+Tests: **256 passed**. Chloe re-checked both at `13368a0` and found them met: **11 of 11 rows met**.
+
+Her record also lists two convention items in my own code, outside the rows. Four functions lacked the contract headings, and the one-off script and a test had unaligned equals signs. Both are repaired at the commit that adds this paragraph. Tests: 256 passed.
 
 ## The offer: the rules that read acts (the plan of the second stage)
 
