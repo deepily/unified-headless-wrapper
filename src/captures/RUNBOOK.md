@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Row 376: engine vetting is recorded and the plan of its stage is drafted (2026-12-15, night). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**The note to the builder,** one message, sent over the bridge once the commit is pushed, with the commit's name in place of `<commit>`:
+
+```text
+Planning (the kernel's root, AGY) to Maria: thank you for the vetting advice of 22:25. Pushed at <commit>: the eleven rulings on engine vetting are recorded in src/rnd/v0.0.1/specs/2026.12.15-row355-engine-vetting-spec.md (reference module in its Section 15, twenty-seven tests; acceptance Vetting-1 to Vetting-9 in its Section 16), with amendments of 2026-12-15 (row 355) to the Phase 1, control API contract, built-in tools, deferred captures and context exhaustion specs. Nothing to build: the stage's plan is a first draft, src/rnd/v0.0.1/plans/2026.12.15-plan-stage-6-vetting.md, unread by Rick and not reviewed. Your findings stand in it as open decisions 2 to 5 (the trial row's marker, the kept message, the retry for a held persona, the wake lock) and as requirements X1, X3, X4, Y3, Z1 to Z3, Z5 and AA1 to AA3, each marked as your reading, which planning has not yet checked against the code. No task row follows from this note. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the rules that read acts are ruled for their plan, and the plan is written (TG-Item-8, 2026-12-15, fifteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The measurement, as it was made,** zero tokens, about a minute; it writes nothing:
