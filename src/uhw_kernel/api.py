@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from uhw_kernel.context_window_lookup import NO_USAGE, WINDOW_UNKNOWN, build_unknown_pressure
-from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
+from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt, read_covers, require_persona_itself, require_no_operator_hold, require_release_caller,
                                      decide_send_disposition, require_gate_caller, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.gate import build_record, build_reply, build_unreachable_record, decide, is_subagent_call, mint_call_id
@@ -30,6 +30,7 @@ from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
 from uhw_kernel.registry import AdmissionRefusal, PersonaRow
+from uhw_kernel.turn_end import build_stored_hold, declare_hold, evaluate_owed
 
 CHANNELS            = ( "operator", "console" )
 CHANNEL_OF_MESSAGE  = { "operator": "cli", "console": "console" }      # `InboundMessage.channel` for a human's message
@@ -67,6 +68,14 @@ class InterruptBody( BaseModel ):
     reason       : str           = ""
     hold_seconds : Optional[int] = None
 
+
+class HoldBody( BaseModel ):
+    """`POST /personas/{id}/hold`: the hold verb's arguments."""
+    model_config = ConfigDict( extra="forbid" )
+    reason      : str         = ""
+    ttl_seconds : float       = 900
+    awaiting    : str         = "none"
+    covers      : list        = []
 
 class JobRunBody( BaseModel ):
     """`POST /jobs/{name}/run`: `dry_run` for `log.sweep` alone (row 277)."""
@@ -114,6 +123,8 @@ class KernelServices:
     - Field clock provides a time() method.
     - Field every_safeguard_required is true on a host class that requires every safeguard.
     - Field gate_rules holds the gate's `gate.Rule` objects, in any order; the gate reads them refusing first.
+    - Async callable read_owed_rows( persona_key ) -> rows or None reads the owed set a hold covers by default; None reads nothing.
+    - Field hold_maximum_seconds is `kernel turn end hold max seconds`, the cap on a declared hold.
     - Field settle_gate, when set, is an async callable `settle_gate( row, call, decision, engine_version )` the route awaits before it replies; it carries the rules' side effects.
     """
     state                  : str
@@ -145,6 +156,8 @@ class KernelServices:
     every_safeguard_required : bool = False
     gate_rules             : object = ()
     settle_gate            : object = None
+    read_owed_rows         : object = None
+    hold_maximum_seconds   : int | None = None
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
@@ -761,6 +774,71 @@ def build_application( services ):
             deadline = services.clock.time() + wait
             while services.clock.time() < deadline and row.state in ( "busy", "interrupting" ): await asyncio.sleep( 0.02 )
         return reply
+
+    @application.post( "/personas/{persona_id}/hold" )
+    async def declare_persona_hold( persona_id: str, request: Request, body: HoldBody ):
+        """
+        Declare a persona's own hold.
+
+        The hold covers the owed set as it stands now unless the request names what it covers. When the task store cannot be
+        read and nothing is named, the hold covers nothing, so every owed row pokes through.
+
+        Requires:
+            - `request.state.caller` is the persona the path names.
+
+        Ensures:
+            - The row's `hold` is stored in the one form, `until` stamped from the kernel's clock and capped, and returned.
+            - One `turn_end.hold` is written.
+
+        Raises:
+            - KernelError `operator_only` while the operator's hold stands; the row's `hold` is unchanged.
+            - KernelError `persona_not_found`, `not_your_persona`, `persona_closed`, or `invalid_value` for a blank reason,
+              a lifetime that is not positive or a `covers` that is not a list of pairs.
+        """
+        caller = request.state.caller
+        row    = find_row( services, persona_id )
+        require_persona_itself( caller, persona_id )
+        if row.state == "closed": raise KernelError( "persona_closed", f"Persona {persona_id} is closed.", closed_at=row.closed_at )
+        covers    = read_covers( body.covers )
+        task_rows = None
+        if not covers and services.read_owed_rows is not None: task_rows = await services.read_owed_rows( row.voice_persona )
+        now     = services.clock.time()
+        owed    = evaluate_owed( task_rows or [], [], [], None, now, 0 )          # the other three signals are Phase 2's
+        try:
+            hold = declare_hold( body.reason, body.ttl_seconds, now, owed, services.hold_maximum_seconds, covers=covers, awaiting=body.awaiting )
+        except ValueError as problem:
+            field_name, value = ( "reason", body.reason ) if "reason" in str( problem ) else ( "ttl_seconds", body.ttl_seconds )
+            fail_invalid( field_name, value, str( problem ) )
+        stored = build_stored_hold( hold, "persona" )
+        # Read the row again: the operator may have interrupted while the owed rows were read.
+        require_no_operator_hold( find_row( services, persona_id ).hold, persona_id, services.clock.time() )
+        services.registry.update_row( persona_id, { "hold": stored } )
+        services.write_persona_record( persona_id, "turn_end.hold", dict( stored ) )
+        return stored
+
+    @application.delete( "/personas/{persona_id}/hold" )
+    async def release_persona_hold( persona_id: str, request: Request ):
+        """
+        Lift a persona's hold.
+
+        Requires:
+            - `request.state.caller` passes `require_release_caller`.
+
+        Ensures:
+            - The row's `hold` is None, and one `turn_end.release` is written when there was a hold.
+            - Returns None.
+
+        Raises:
+            - KernelError `persona_not_found`, `not_your_persona`, `operator_only` or `persona_closed`.
+        """
+        caller = request.state.caller
+        row    = find_row( services, persona_id )
+        require_release_caller( caller, persona_id, row.hold )
+        if row.state == "closed": raise KernelError( "persona_closed", f"Persona {persona_id} is closed.", closed_at=row.closed_at )
+        if row.hold is None: return None
+        services.registry.update_row( persona_id, { "hold": None } )
+        services.write_persona_record( persona_id, "turn_end.release", { "by": "operator" if caller.kind == "operator" else "persona" } )
+        return None
 
     @application.post( "/gate" )
     async def judge_tool_call( body: GateBody, request: Request ):

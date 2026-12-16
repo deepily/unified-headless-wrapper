@@ -46,6 +46,7 @@ from uhw_kernel.lupin_root import ( LAUNCH_VARIABLE, LAUNCH_WORDS, build_launch_
 from uhw_kernel.outbound_rules import resolve_documents
 from uhw_kernel.pyramid import DOCUMENT_FOLDERS
 from uhw_kernel.session import PressureSettings, SessionSettings, VoiceOutSettings
+from uhw_kernel.turn_end_cycle import build_turn_end_settings
 from uhw_kernel.session_log import LogSettings, SessionLog
 from uhw_kernel.shim.jetski_family_hook import must_record_at_start
 from uhw_kernel.settings_digest import compute_settings_digest
@@ -108,6 +109,7 @@ class RuntimeSettings:
     context_pressure           : object
     voice_out                  : VoiceOutSettings
     sweep_settings             : SweepSettings      # the log sweep's two settings, read here once (Kernel-7 plan, F3)
+    turn_end                   : object = None     # turn_end_cycle.TurnEndSettings
 
     def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
         """
@@ -117,7 +119,7 @@ class RuntimeSettings:
             - the four arguments are the persona's manifest values: `watch.held_turn_action`, `pressure.action`, `pressure.respin_ratio` (or None), and `pressure.compaction_action`
 
         Ensures:
-            - returns a SessionSettings combining the kernel's four numbers, context pressure, manifest values, and resolved `voice_out`
+            - returns a SessionSettings combining the kernel's four numbers, context pressure, manifest values, resolved `voice_out` and the turn-end settings
 
         Raises:
             - nothing
@@ -127,7 +129,7 @@ class RuntimeSettings:
                                      self.context_pressure.compaction_drop_fraction, pressure_action, respin_ratio_override,
                                      compaction_action )
         return SessionSettings( self.held_turn_seconds, held_turn_action, self.interrupt_exit_seconds, self.launch_opening_seconds,
-                                self.stderr_lines_per_minute, pressure, self.voice_out )
+                                self.stderr_lines_per_minute, pressure, self.voice_out, self.turn_end )
 
     def build_crash_guard( self ):
         """Ensures: a CrashGuard on `kernel crash loop count` and `kernel crash loop minutes`."""
@@ -346,7 +348,7 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
                             values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
                             values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
                             values[ "kernel log stderr lines per minute" ], context_windows, context_pressure, voice_out,
-                            build_sweep_settings( values ) )
+                            build_sweep_settings( values ), build_turn_end_settings( values ) )
 
 
 def build_settings_reader( environment, root, words, reset_singleton=False ):

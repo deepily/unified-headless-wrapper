@@ -600,10 +600,11 @@ SOCKET_VARIABLE      = "LUPIN_KERNEL_SOCKET"
 KERNEL_LAUNCH = """
 import json, sys
 from uhw_kernel.engines import jetski_family as adapter
-from uhw_kernel import kernel_service
+from uhw_kernel import kernel_service, kept_lines
 from uhw_kernel import __main__ as start
 kernel_home, find_directory, write_started = sys.argv[ 2 ], kernel_service.get_kernel_directory, start.write_started
 kernel_service.get_kernel_directory = lambda home: find_directory( kernel_home )
+kept_lines.get_kernel_directory = kernel_service.get_kernel_directory     # it holds the name by its own import and loads the registry
 async def write_started_in_kernel_home( state, home, *arguments, **keywords ):
     return await write_started( state, kernel_home, *arguments, **keywords )
 start.write_started = write_started_in_kernel_home

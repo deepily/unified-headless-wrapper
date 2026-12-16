@@ -50,7 +50,7 @@ def build_stand_in_host( count_sockets=None ):
     """
     unused = lambda *arguments, **options: None
     counts = count_sockets or { "connected": 0, "total": 0 }
-    return types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, write_persona_record=unused, resolve_requests=unused,
+    return types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, find_owed_reader=lambda: None, write_persona_record=unused, resolve_requests=unused,
                                   provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused, deliver=unused,
                                   build_capacity=unused, build_quota=unused, count_sockets=lambda: dict( counts ) )
 

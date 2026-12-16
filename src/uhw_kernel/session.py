@@ -20,6 +20,7 @@ from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
 from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.persona_name import get_display_name
+from uhw_kernel.turn_end import mark_idle_card_due
 from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, decide_stop_outcome, discard_partial_line
 from uhw_kernel.redaction import redact
 
@@ -111,7 +112,7 @@ class SessionSettings:
     """
     Configuration values the session reads from kernel settings and the manifest.
 
-    Only `voice_out` has a default, where `None` means voice output is off.
+    `voice_out` and `turn_end` have defaults: `None` means voice output, or the turn-end policy, is off.
     """
     held_turn_seconds       : int           # `kernel watch held turn seconds`
     held_turn_action        : str           # the manifest's `watch.held_turn_action`: advise | interrupt
@@ -120,6 +121,7 @@ class SessionSettings:
     stderr_lines_per_minute : int           # `kernel log stderr lines per minute`
     pressure                : PressureSettings
     voice_out               : VoiceOutSettings | None = None
+    turn_end                : object = None           # turn_end_cycle.TurnEndSettings, or None where the policy is not connected
 
 
 @dataclass
@@ -152,6 +154,10 @@ class SessionCollaborators:
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
+    - turn_end_judge: optional turn_end_cycle.TurnEndJudge, asked when a turn ends with an empty queue and at each recheck while idle. None judges nothing.
+    - has_open_ticket: optional () -> bool, True while the persona has an open ticket, and the held-turn watch then stays silent. None answers no.
+    - send_poke: optional async (message) -> bool from the host, delivering a poke as any message is delivered, False when it was dropped.
+      None hands it to the session's own `deliver`.
     """
     log                      : object
     clock                    : object
@@ -177,6 +183,9 @@ class SessionCollaborators:
     free_scope               : object = None
     check_shim               : object = None
     acknowledge_broadcast    : object = None
+    turn_end_judge           : object = None
+    has_open_ticket          : object = None
+    send_poke                : object = None
 
 
 def get_sender_of( message ):
@@ -655,6 +664,7 @@ class Session:
         Raises:
             - nothing
         """
+        if self.monitor_task is None: self.monitor_task = asyncio.create_task( self.watch_turn() )   # a woken session is watched as a started one is
         outcome = await self.launch( "message" )
         if outcome == launch_outcome.STARTED and self.state == SessionState.idle and self.collaborators.inbox.queue:
             await self.write_next_turn()
@@ -738,7 +748,14 @@ class Session:
         self.usage_arrived   = False
         self.last_result_frame = False
         await self.set_state( SessionState.busy, "turn written" )
-        await self.write_row( { "last_turn_at": self.collaborators.clock.time(), "turn_count": self.turn_id } )
+        fields = { "last_turn_at": self.collaborators.clock.time(), "turn_count": self.turn_id }
+        if mark_idle_card_due( False, [ ( message.kind, message.channel, ( message.raw or {} ).get( "direction" ) ) for message in messages ] ):
+            fields[ "idle_card_due" ] = True                          # a person's words reached the engine (row 221)
+        judge = self.collaborators.turn_end_judge
+        if judge is not None and any( message.kind != "kernel" for message in messages ):
+            judge.reset_episode()                                     # a real message starts the pokes afresh (T15, decision 4)
+            fields.update( pokes_this_episode=0, stalled=False )
+        await self.write_row( fields )
         written = inbox.acknowledge( messages, self.turn_id, rider )
         pending = [ future for future in ( written or [] ) if future is not None ]
         if pending: await asyncio.gather( *pending )
@@ -1110,7 +1127,41 @@ class Session:
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         await self.set_state( SessionState.idle, "result" )
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
-        if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken (TurnEnd-7 is phase 6's)
+        if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken
+        else: await self.judge_turn_end()
+
+    # ------------------------------------------------------------------ the turn-end policy
+
+    def is_still_idle( self ):
+        """
+        Say whether the turn-end policy may still act on this session.
+
+        Ensures:
+            - True while the session is idle with an empty queue, is not stopping and its launch is not held
+
+        Raises:
+            - nothing
+        """
+        return self.state == SessionState.idle and not self.stopping and not self.collaborators.inbox.queue and not self.launch_blocked
+
+    async def judge_turn_end( self ):
+        """
+        Ask the persona's judge for one verdict.
+
+        Ensures:
+            - nothing happens without a judge, or when the session is not idle with an empty queue
+            - a poke goes to the persona through `send_poke`, the host's delivery, else through `deliver`
+            - a fault is one line on standard error and the session goes on
+
+        Raises:
+            - nothing
+        """
+        judge = self.collaborators.turn_end_judge
+        if judge is None or not self.is_still_idle(): return
+        try:
+            await judge.judge_turn_end( self.record, self.collaborators.send_poke or self.deliver, self.is_still_idle )
+        except Exception as error:                                                # a verdict never ends the session
+            print( f"{self.identity.name}: the turn-end verdict failed: {type( error ).__name__}: {error}", file=sys.stderr )
 
     # ------------------------------------------------------------------ voice out
 
@@ -1291,9 +1342,10 @@ class Session:
 
     async def watch_turn( self ):
         """
-        Monitor a busy turn each tick for held calls or quiet stalls.
+        Watch a busy turn for held or quiet stalls, and an idle persona for owed work.
 
-        Checks for an open call or a quiet turn with no engine frames past the held-turn threshold. Advises once per stall and interrupts if configured.
+        While idle with an empty queue, asks the turn-end judge once `kernel turn end recheck seconds` have passed since the last
+        decision. While busy, stays silent as long as the persona has an open ticket. Checks for an open call or a quiet turn with no engine frames past the held-turn threshold. Advises once per stall and interrupts if configured.
 
         Ensures:
             - Each held open call is recorded and advised at most once.
@@ -1305,7 +1357,12 @@ class Session:
         """
         while not self.stopping and self.state != SessionState.closed:
             await asyncio.sleep( self.tick_seconds )
+            judge = self.collaborators.turn_end_judge
+            if judge is not None and self.is_still_idle():
+                if judge.is_recheck_due(): await self.judge_turn_end()
+                continue
             if self.state != SessionState.busy or self.last_frame_at is None: continue
+            if self.collaborators.has_open_ticket is not None and self.collaborators.has_open_ticket(): continue   # a turn held on a ticket is not stuck (Log-5)
             now   = self.collaborators.clock.monotonic()
             quiet = now - self.last_frame_at
             threshold = self.settings.held_turn_seconds
