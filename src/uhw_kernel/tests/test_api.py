@@ -742,7 +742,9 @@ def test_pressure_6_a_row_never_measured_reads_unknown_with_a_null_ratio_and_a_m
         - tmp_path is a writable temporary directory provided by pytest.
 
     Ensures:
-        - Unmeasured rows return status unknown with null ratio and measured_at.
+        - Unmeasured rows return status unknown with reason `no_usage` and null ratio and measured_at.
+        - A row with no `memory` is answered with every figure null, `unknown`, or `uncapped` when it is not capped.
+        - A reading stored without `reason` is answered with one, and no stored row is changed.
         - Measured rows return the stored ratio, status, and measured_at values.
 
     Raises:
@@ -762,13 +764,20 @@ def test_pressure_6_a_row_never_measured_reads_unknown_with_a_null_ratio_and_a_m
         harness = Harness( tmp_path )
         harness.add_row( "aaaaaaaa", state="idle" )
         harness.add_row( "bbbbbbbb", state="idle", pressure={ "ratio": 0.5, "status": "ok", "measured_at": 1.0 } )
+        harness.add_row( "cccccccc", state="idle", capped=False, pressure={ "ratio": None, "status": "unknown", "measured_at": 2.0 } )
         async with harness.client( {} ) as client:
             listed = ( await client.get( "/personas" ) ).json()[ "rows" ]
             one    = ( await client.get( "/personas/aaaaaaaa" ) ).json()
+        stored = harness.registry.get_row( "aaaaaaaa" )
+        assert stored.pressure is None and stored.memory is None
         return listed, one
     listed, one = run( go() )
-    assert listed[ 0 ][ "pressure" ] == one[ "pressure" ] == { "ratio": None, "status": "unknown", "measured_at": None }
-    assert listed[ 1 ][ "pressure" ] == { "ratio": 0.5, "status": "ok", "measured_at": 1.0 }
+    assert listed[ 0 ][ "pressure" ] == one[ "pressure" ] == { "ratio": None, "status": "unknown", "reason": "no_usage", "measured_at": None }
+    assert listed[ 1 ][ "pressure" ] == { "ratio": 0.5, "status": "ok", "reason": None, "measured_at": 1.0 }
+    assert listed[ 2 ][ "pressure" ] == { "ratio": None, "status": "unknown", "reason": "window_unknown", "measured_at": 2.0 }
+    missing = { "current_bytes": None, "anon_bytes": None, "peak_bytes": None, "cap_bytes": None, "ratio": None, "measured_at": None }
+    assert listed[ 0 ][ "memory" ] == one[ "memory" ] == missing | { "status": "unknown" }
+    assert listed[ 2 ][ "memory" ] == missing | { "status": "uncapped" }
 
 
 def test_dismiss_answers_202_with_a_dismissing_row_and_the_work_runs_after_it( tmp_path ):

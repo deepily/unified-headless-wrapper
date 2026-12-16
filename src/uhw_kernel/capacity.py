@@ -185,13 +185,17 @@ class MemoryLines:
         """
         self.notice_seen = self.respin_seen = False
 
-    def evaluate( self, current_bytes, cap_bytes, host, now, action_preference="respin" ):
+    def find_crossings( self, current_bytes, cap_bytes, host, now, action_preference="respin" ):
         """
+        Find the lines this sample crosses.
+
         Requires:
             - cap_bytes is positive, host has the two ratios and the window
 
         Ensures:
-            - returns ( line, action ) for a crossing, or ( None, None )
+            - returns a list of ( line, action ), empty when no line is crossed
+            - a sample at or above both lines, neither yet seen, returns both, the notice first
+            - the notice is never returned by a later sample than the re-spin line's
             - the third memory re-spin inside the window is `advise`
 
         Raises:
@@ -200,7 +204,11 @@ class MemoryLines:
         ratio = current_bytes / cap_bytes
         if ratio < host.notice_ratio:
             self.rearm()
-            return None, None
+            return []
+        crossings = []
+        if not self.notice_seen:
+            self.notice_seen = True
+            crossings.append( ( "notice", "none" ) )
         if ratio >= host.respin_ratio and not self.respin_seen:
             self.respin_seen = True
             window = host.respin_window_hours * 3600
@@ -208,11 +216,8 @@ class MemoryLines:
             action = "advise" if ( action_preference == "advise" or len( recent ) >= 2 ) else "respin"
             if action == "respin":
                 self.respins_at = recent + [ now ]
-            return "respin", action
-        if ratio >= host.notice_ratio and not self.notice_seen:
-            self.notice_seen = True
-            return "notice", "none"
-        return None, None
+            crossings.append( ( "respin", action ) )
+        return crossings
 
 
 def get_memory_status( current_bytes, cap_bytes, capped, host ):

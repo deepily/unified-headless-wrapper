@@ -14,12 +14,12 @@ INFO_SENTENCES = {
     "compacted":  "Ada's engine compacted its context. It has been asked to write its memento.",
     "hibernated": "Ada has been hibernated for 24 hours. It keeps its place in the fleet until it is dismissed.",
 }
-RESPIN_SETTING_SENTENCE = ( "Ada is at 76% of its 256,000-token ceiling. Nothing re-spins it: "
-                            "the kernel re-spins by itself only once the memento handshake is built." )
+RESPIN_SETTING_SENTENCE = ( "Ada is at 76% of its 256,000-token ceiling. The kernel will not re-spin it: "
+                            "automatic re-spins wait for the memento handshake." )
 ALERT_SENTENCES = {
     "unmerged": "Ada was dismissed with 3 commits its working line lacks, on persona/ada. The branch is kept. "
                 "Reassign it: someone must merge it or finish its work.",
-    "pressure": "Ada is at 76% of its 256,000-token ceiling. Nothing re-spins it: its settings say advise only.",
+    "pressure": "Ada is at 76% of its 256,000-token ceiling. The kernel will not re-spin it: its settings say advise only.",
     "held":     "Ada's call to bash has been open for 300 seconds with nothing from the engine. It is not interrupted: its settings say advise only.",
     "killed":   "Ada's process was killed for memory. Its row is kept, and it restarts at its next message.",
 }
@@ -145,7 +145,7 @@ class TestSentences( unittest.TestCase ):
         self.assertEqual( infos, INFO_SENTENCES )
         self.assertEqual( alerts, ALERT_SENTENCES )
 
-    def test_the_line_for_a_respin_setting_says_nothing_re_spins_until_the_handshake_is_built( self ):
+    def test_the_line_for_a_respin_setting_says_the_kernel_waits_for_the_handshake( self ):
         """
         Verify the pressure line under `respin` is the ruled alert and promises no re-spin.
 
@@ -670,6 +670,20 @@ class TestALaunchThatDidNotStartAndATurnGoneQuiet( unittest.TestCase ):
             - AssertionError when `advice.REFUSED` equals `advice.DEFERRED` or any `build_all()` line word.
         """
         self.assertNotIn( advice.REFUSED, { line.word for line in build_all() } | { advice.DEFERRED } )
+
+
+class MemoryAdviceTest( unittest.TestCase ):
+    """The manager's line for an engine at the re-spin line of its memory cap."""
+
+    def test_the_cap_is_printed_whole_when_whole_and_with_one_decimal_otherwise( self ):
+        """Ensures: "8" for 8 GiB and "0.4" for 400 MiB, and the two second sentences."""
+        whole = advice.build_memory_advice( "Ada", 0.82, 8 * 2 ** 30, "respin" )
+        self.assertEqual( ( whole.level, whole.word, whole.body ), ( "alert", "memory", "Ada's engine is at 82% of its 8 GiB memory cap. "
+                          "The kernel will not re-spin it: automatic re-spins wait for the memento handshake." ) )
+        self.assertEqual( advice.build_memory_advice( "Ada", 0.82, 400 * 2 ** 20, "advise" ).body,
+                          "Ada's engine is at 82% of its 0.4 GiB memory cap. The kernel will not re-spin it: its settings say advise only." )
+        with self.assertRaises( ValueError ): advice.build_memory_advice( "Ada", 0.82, 2 ** 30, "kill" )
+
 
 if __name__ == "__main__":
     unittest.main()

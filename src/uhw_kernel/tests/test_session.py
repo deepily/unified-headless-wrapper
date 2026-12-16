@@ -1305,11 +1305,11 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
         await send_and_wait( harness, "usage:200000" )
         respin = harness.log.of( "watch.pressure" )[ 1 ]
         assert respin[ "line" ] == "respin" and respin[ "action" ] == "advise" and respin[ "ratio" ] == round( 200000 / 256000, 4 )
-        assert last_pressure( harness )[ "status" ] == "over_budget"
+        assert last_pressure( harness )[ "status" ] == "over_budget" and last_pressure( harness )[ "reason" ] is None
         assert harness.log.of( "respin.requested" ) == [] and harness.respin_requests == []
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ] == ( "[kernel 12:00:00 alert pressure a1b2c3d4]\n"
-                                                                            "Alpha is at 78% of its 256,000-token ceiling. Nothing re-spins it: "
-                                                                            "the kernel re-spins by itself only once the memento handshake is built." )
+                                                                            "Alpha is at 78% of its 256,000-token ceiling. The kernel will not re-spin it: "
+                                                                            "automatic re-spins wait for the memento handshake." )
         assert harness.blocks[ 0 ][ 2 ] is True and harness.cards[ 0 ][ "priority" ] == "high" and harness.cards[ 0 ][ "message" ] == harness.blocks[ 0 ][ 1 ].split( "\n", 1 )[ 1 ]
         await send_and_wait( harness, "usage:210000" )
         assert len( harness.log.of( "watch.pressure" ) ) == 2                                     # one record for each upward crossing
@@ -1429,7 +1429,7 @@ def test_pressure_2_advise_sends_one_alert_and_requests_no_respin( tmp_path ):
         assert [ data[ "line" ] for data in harness.log.of( "watch.pressure" ) ] == [ "notice", "respin" ]
         assert harness.log.of( "watch.pressure" )[ 1 ][ "action" ] == "advise" and harness.log.of( "respin.requested" ) == []
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ].startswith( "[kernel 12:00:00 alert pressure a1b2c3d4]" ) and harness.blocks[ 0 ][ 2 ] is True
-        assert "Nothing re-spins it: its settings say advise only." in harness.blocks[ 0 ][ 1 ] and harness.cards[ 0 ][ "priority" ] == "high"
+        assert "The kernel will not re-spin it: its settings say advise only." in harness.blocks[ 0 ][ 1 ] and harness.cards[ 0 ][ "priority" ] == "high"
         await finish( harness )
     run( go() )
 
@@ -1553,7 +1553,7 @@ def test_pressure_a_model_with_no_row_is_unknown_and_nothing_follows_from_usage(
         await start_with_model( harness, model="auto" )
         assert harness.log.of( "pressure.window_unknown" ) == [ { "engine": "agy", "model": "auto" } ]
         await send_and_wait( harness, "usage:2000000" )
-        assert last_pressure( harness ) == { "ratio": None, "status": "unknown", "measured_at": last_pressure( harness )[ "measured_at" ] }
+        assert last_pressure( harness ) == { "ratio": None, "status": "unknown", "reason": "window_unknown", "measured_at": last_pressure( harness )[ "measured_at" ] }
         assert harness.log.of( "watch.pressure" ) == [] and harness.blocks == []
         await harness.session.report_model( "auto", "hook_payload" )
         assert len( harness.log.of( "pressure.window_unknown" ) ) == 1
@@ -2691,3 +2691,23 @@ def test_w3_the_adapter_reads_the_not_found_words_only_for_the_id_asked( tmp_pat
     assert not adapter.is_conversation_not_found( "aaaa", "model 'nope' is not available", [] )
     assert not adapter.is_conversation_not_found( None, words, [] )
     assert adapter.build_transcript_path( "/h", "aaaa" ) == "/h/.gemini/antigravity-cli/brain/aaaa/.system_generated/logs/transcript.jsonl"
+
+
+def test_row_337_an_unknown_pressure_says_why( tmp_path ):
+    """
+    Verify the reason written for a measured reading with no window row.
+
+    Ensures:
+        - before the engine names a model the reason is `model_unreported`; with a named model that has no row, `window_unknown`
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        harness = Harness( tmp_path )
+        await harness.session.start()
+        await harness.session.assess_pressure( {} )
+        assert last_pressure( harness )[ "reason" ] == "model_unreported"
+        harness.session.reading = harness.session.reading._replace( model="a-model-with-no-row" )
+        await harness.session.assess_pressure( {} )
+        assert ( last_pressure( harness )[ "status" ], last_pressure( harness )[ "reason" ] ) == ( "unknown", "window_unknown" )
+        await finish( harness )
+    run( go() )

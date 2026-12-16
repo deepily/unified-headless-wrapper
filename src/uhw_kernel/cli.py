@@ -21,6 +21,7 @@ from uhw_kernel import watch
 from uhw_kernel.__main__ import StartEnded
 from uhw_kernel.caller_word import build_start_lines
 from uhw_kernel.config.configuration_tables import ConfigurationError
+from uhw_kernel.context_window_lookup import describe_pressure
 from uhw_kernel.control_api import API_VERSION
 
 BUILD            = "0.0.1"
@@ -135,16 +136,16 @@ def format_row( row ):
     Format a persona row as one line for `lupin persona list`.
 
     Requires:
-        - `row` is a mapping with keys `persona_id`, `state`, `role`, `engine`, `model`, and `manager_id`.
+        - `row` is a mapping with keys `persona_id`, `state`, `role`, `engine`, `model`, `manager_id`, and `pressure`.
 
     Ensures:
-        - Returns one formatted line with the ID, state, role, engine, asked-for model, and manager.
+        - Returns one formatted line with the ID, state, role, engine, asked-for model, manager, and pressure status, an unknown one with its sentence.
         - Uses `-` when `manager_id` is falsy.
 
     Raises:
         - KeyError when a required key is missing from `row`.
     """
-    return f"{row[ 'persona_id' ]}  {row[ 'state' ]:<14} {row[ 'role' ]:<16} {row[ 'engine' ]:<7} {row[ 'model' ]}  manager {row[ 'manager_id' ] or '-'}"
+    return f"{row[ 'persona_id' ]}  {row[ 'state' ]:<14} {row[ 'role' ]:<16} {row[ 'engine' ]:<7} {row[ 'model' ]}  manager {row[ 'manager_id' ] or '-'}  pressure {describe_pressure( row[ 'pressure' ] )}"
 
 
 def flatten_status( document, prefix="" ):
