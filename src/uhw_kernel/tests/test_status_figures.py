@@ -255,7 +255,7 @@ def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_
 
     Ensures:
         - one row per job of the table, the job switched off included, in the table's order
-        - `last_run` and `next_run` formatted in the zone given; null before a first run; `last_status` null before a run since the start
+        - `last_run` and `next_run` formatted in the zone given; null before a first run, `next_run` null for the job switched off; `last_status` null before a run since the start
 
     Raises:
         - AssertionError when a row differs
@@ -266,7 +266,7 @@ def test_describe_jobs_includes_a_job_switched_off_and_formats_its_times_in_the_
     rows      = { row[ "name" ]: row for row in scheduler.describe_jobs( ZONE ) }
     assert list( rows ) == [ "first.job", "second.job", "off.job" ]
     assert rows[ "off.job" ][ "enabled" ] is False and rows[ "off.job" ][ "last_run" ] == "2026-12-07T08:00:00-05:00"
-    assert rows[ "off.job" ][ "next_run" ] == "2026-12-07T09:00:00-05:00" and rows[ "off.job" ][ "last_status" ] is None
+    assert rows[ "off.job" ][ "next_run" ] is None and rows[ "off.job" ][ "last_status" ] is None
     assert rows[ "first.job" ][ "last_run" ] is None and rows[ "first.job" ][ "next_run" ] is None
 
 
@@ -357,26 +357,26 @@ def test_contract_7s_clause_holds_on_a_document_as_ruled_and_names_each_part_tha
         with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
 
 
-def test_contract_7s_clause_does_not_hold_a_switched_off_jobs_next_run_to_the_moment_of_reading():
+def test_contract_7s_clause_holds_a_switched_off_jobs_next_run_to_null():
     """
-    Contract-7 does not hold a switched-off job's `next_run` to the moment of reading.
-
-    A job switched off never runs, so its `next_run` stays where its last run left it (María's ruling).
+    Contract-7 asserts a null `next_run` for a switched-off job, which never runs.
 
     Ensures:
-        - a past `next_run` on `memento.verify` passes when `memento.verify` is named switched off
-        - the same document fails when it is not named, and a switched-off job still needs a `next_run`
+        - a null `next_run` on `memento.verify` passes when `memento.verify` is named switched off, and fails when it is not
+        - a time on the switched-off job fails, a past one or a later one
 
     Raises:
-        - AssertionError when the clause refuses the switched-off job or passes the others
+        - AssertionError when the clause does not hold the switched-off job to null
     """
     moment   = datetime( 2026, 12, 7, 10, 0, 0, tzinfo=ZONE )
+    off      = frozenset( { "memento.verify" } )
     document = build_status_document()
-    document[ "jobs" ][ 0 ].update( { "next_run": "2026-12-07T03:30:00-05:00" } )
-    check_status_after_restart( document, "inactive", moment, disabled_names=frozenset( { "memento.verify" } ) )
-    with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
     document[ "jobs" ][ 0 ].update( { "next_run": None } )
-    with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment, disabled_names=frozenset( { "memento.verify" } ) )
+    check_status_after_restart( document, "inactive", moment, disabled_names=off )
+    with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment )
+    for stale in ( "2026-12-07T03:30:00-05:00", "2026-12-07T10:59:00-05:00" ):
+        document[ "jobs" ][ 0 ].update( { "next_run": stale } )
+        with pytest.raises( AssertionError ): check_status_after_restart( document, "inactive", moment, disabled_names=off )
 
 
 def test_status_jobs_are_the_job_tables_rows_at_each_read( tmp_path ):

@@ -4,6 +4,7 @@ Outbound kernel voice, watch, and document tests on the test VM.
 Each test starts a real kernel via `lupin kernel run` on a copy of the test account's settings. It spawns the chief of staff on the real `agy` engine and posts to port 8000 with the kernel's key. Posts target the test account, never the owner, using a browser-named session on Lupin's queue socket. Each test waits for `/health` and reruns once on a refused or reset connection. Fake-based counterparts live in `test_watch_turn.py`, `test_reply_post.py`, `test_notifications.py`, and `test_pyramid.py`. All tests carry the `testvm` marker and are deselected by default. Run them one at a time via `bash -ic` so the test account's environment variables load. Nothing writes under Lupin's checkout; documents land under the copy's own `io/tmp`, and no GPU is used.
 """
 import datetime
+import hashlib
 import json
 import re
 import time
@@ -31,7 +32,7 @@ FRAME_SECONDS   = 30
 SPILL_SETTING   = "kernel voice out abstract spill characters"
 SPILL_THRESHOLD = 400                     # lowered on the test's copy so that a model's abstract surely crosses it (ruling 1's copy)
 KERNEL_ZONE     = "America/New_York"
-POSTED_FIELDS   = { "notification_id", "http_status", "delivered", "delivery_path", "bytes", "spoken_chars", "document_mode" }
+POSTED_FIELDS   = { "notification_id", "http_status", "delivered", "delivery_path", "connection_count", "bytes", "spoken_chars", "document_mode" }
 
 HELLO_PROMPT    = "Say hello"
 PRESENT_PROMPT  = "Reply with one short spoken sentence saying you are here, and nothing else. Use no tool."
@@ -134,6 +135,11 @@ def build_spoken_text( turn ):
     return notifications.build_spoken_message( pyramid.parse_pyramid( read_result_text( turn ) ) )
 
 
+def hash_text( text ):
+    """Ensures: the SHA-256 of the text's UTF-8 bytes, in lower-case hexadecimal, as `voice.result` carries it."""
+    return hashlib.sha256( text.encode( "utf-8" ) ).hexdigest()
+
+
 def is_void( turn ):
     """
     Return whether a turn contains a tool_start engine frame.
@@ -198,7 +204,7 @@ def assert_posted_as_lupin_gave_it( posted ):
         - posted is a mapping representing a voice.posted payload
 
     Ensures:
-        - posted has exactly its seven expected fields and no others
+        - posted has exactly its eight expected fields and no others
         - posted["http_status"] is an integer from 200 to 299
 
     Raises:
@@ -299,6 +305,7 @@ def test_kernel_3_say_hello_reaches_the_signed_in_client_and_every_frame_and_the
                 note   = client.wait_for_notification( posted[ "notification_id" ], FRAME_SECONDS )
                 assert note is not None, "the signed-in client received no frame with the reply's notification id"
                 assert note[ "message" ] == spoken and len( spoken ) == result[ "spoken_chars" ], ( note[ "message" ], spoken, result[ "spoken_chars" ] )
+                assert hash_text( note[ "message" ] ) == result[ "spoken_sha256" ], ( note[ "message" ], result[ "spoken_sha256" ] )
                 assert result[ "document_mode" ] is None and result[ "abstract_spilled" ] is False, result
                 ours = [ read_notification( frame ) for frame in client.frames if ( read_notification( frame ) or {} ).get( "job_id" ) == persona_id ]
                 assert len( ours ) == 1, f"{len( ours )} notifications of the persona in the client's session after the hello"
@@ -357,10 +364,12 @@ def test_voice_6_a_reply_reaches_the_connected_test_account_as_a_task_card_and_n
             posted, result = find_data( connected, "voice.posted" ), find_data( connected, "voice.result" )
             assert_posted_as_lupin_gave_it( posted )
             assert ( posted[ "delivered" ], posted[ "delivery_path" ] ) == ( True, "queue" ), posted
+            assert posted[ "connection_count" ] == 1, posted              # the test's own client is the one session Lupin counted
             spoken = build_spoken_text( connected )
             note   = client.wait_for_notification( posted[ "notification_id" ], FRAME_SECONDS )
             assert note is not None, "the signed-in client received no frame with the reply's notification id"
             assert note[ "message" ] == spoken and len( spoken ) == result[ "spoken_chars" ], ( note[ "message" ], spoken )
+            assert hash_text( note[ "message" ] ) == result[ "spoken_sha256" ], ( note[ "message" ], result[ "spoken_sha256" ] )
             assert ( note[ "type" ], note[ "job_id" ] ) == ( "task", persona_id ), ( note[ "type" ], note[ "job_id" ] )
         time.sleep( 1 )                                                   # probe 6, L: answered as to nobody at once after the close
         nobody = send_and_wait_for_turn( row, PRESENT_PROMPT )
@@ -436,6 +445,7 @@ def test_voice_2_a_document_turn_writes_a_transient_document_with_the_ruled_name
             note = client.wait_for_notification( posted[ "notification_id" ], FRAME_SECONDS )
             assert note is not None, "the signed-in client received no frame with the reply's notification id"
             assert note[ "abstract" ].endswith( pyramid.build_link_line( "transient", name ) ), note[ "abstract" ]
+            assert hash_text( note[ "message" ] ) == result[ "spoken_sha256" ], ( note[ "message" ], result[ "spoken_sha256" ] )
     finally:
         stop_persona( persona_id )
 

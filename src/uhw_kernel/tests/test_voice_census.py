@@ -4,7 +4,7 @@ Voice-5's half on the fakes, and the census helper for the real engine's half.
 Each fake engine that detail 14 names runs a real session into a real log folder.
 The session answers one turn, has one turn cut by an urgent message, and answers that message.
 The census reads the folders back through `list_stop_run_logs`.
-Unit tests hold the census to the sixteen fields, the count of results, and one record per engine.
+Unit tests hold the census to the seventeen fields, the count of results, and one record per engine.
 Each fault names its run. No network, no `agy`, no test VM.
 """
 import asyncio
@@ -84,28 +84,28 @@ def build_frame( raw ):
 
 # ---------------------------------------------------------------- the census on planted segments
 
-def test_the_sixteen_fields_are_the_specs_fields_in_order():
+def test_the_seventeen_fields_are_the_specs_fields_in_order():
     """
-    Verify the census's field list is the specs' sixteen, independent of the builder.
+    Verify the census's field list is the specs' seventeen, independent of the builder.
 
     Ensures:
-        - sixteen distinct names, the voice-out spec's Section 8 order then `broadcast_only`.
+        - seventeen distinct names, the voice-out spec's Section 8 order then `broadcast_only`.
 
     Raises:
         - AssertionError when the list differs.
     """
     assert VOICE_RESULT_FIELDS == ( "engine", "model", "persona_id", "format_rules_version", "inbox_rider", "spoken_lines", "spoken_sentences",
-                                    "spoken_chars", "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair",
+                                    "spoken_chars", "spoken_sha256", "abstract_chars", "document_mode", "document_path", "abstract_spilled", "needs_repair",
                                     "repair_reasons", "payload_bytes", "broadcast_only" )
-    assert len( set( VOICE_RESULT_FIELDS ) ) == 16
+    assert len( set( VOICE_RESULT_FIELDS ) ) == 17
 
 
 def test_a_record_with_a_field_missing_or_added_is_named():
     """
-    Verify a missing and an added field are each named, and the exact sixteen pass.
+    Verify a missing and an added field are each named, and the exact seventeen pass.
 
     Ensures:
-        - the sixteen give no fault; one missing and one added are named.
+        - the seventeen give no fault; one missing and one added are named.
 
     Raises:
         - AssertionError when a fault is missed or invented.

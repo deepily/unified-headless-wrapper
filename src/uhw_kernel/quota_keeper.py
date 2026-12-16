@@ -132,7 +132,7 @@ class QuotaKeeper:
             - kind is the error's class, or None for a successful turn
 
         Ensures:
-            - returns the data of `engine.refused_429_repeat` at the second bare 429 in a row while the meter shows allowance, else None
+            - returns the data of `engine.refused_repeat` at the second bare 429 in a row while the meter shows allowance, else None
 
         Raises:
             - nothing

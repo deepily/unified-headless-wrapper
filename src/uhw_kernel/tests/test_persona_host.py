@@ -1352,6 +1352,38 @@ def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
     run( go() )
 
 
+def test_a_project_name_the_kernel_does_not_know_is_refused_and_default_is_accepted( tmp_path ):
+    """
+    Verify the one known project name is `default`, and every other name is refused before a row is made.
+
+    Requires:
+        - tmp_path is a writable folder
+
+    Ensures:
+        - an override and a manifest naming another project answer 422 `invalid_value` with field `project`, and no row exists
+        - a manifest naming `default` spawns, with the sender address carrying it
+
+    Raises:
+        - AssertionError when another name is accepted or `default` is refused
+    """
+    async def go():
+        """Ensures: two refused spawns, then one accepted."""
+        kit      = Kit( tmp_path )
+        manifest = yaml.safe_load( FIXTURE.read_text() )
+        async with kit.client() as client:
+            for name, body in ( ( "lupin", { "role": "chief_of_staff", "manifest": manifest, "overrides": { "project": "lupin" } } ),
+                                ( "uhw",   { "role": "chief_of_staff", "manifest": dict( manifest, project="uhw" ) } ) ):
+                reply = await client.post( "/personas", json=body )
+                assert reply.status_code == 422 and reply.json()[ "error" ][ "code" ] == "invalid_value", reply.json()
+                assert reply.json()[ "error" ][ "detail" ] == { "field": "project", "value": name }
+            assert not kit.registry.list_rows()
+            persona_id = await kit.spawn( client, overrides={ "project": "default" } )
+            assert kit.registry.get_row( persona_id ).sender_id.endswith( f"@default.deepily.ai#{persona_id}" )
+            await kit.finish()
+            await kit.stop_all()
+    run( go() )
+
+
 def test_a_refused_working_tree_fails_that_child_and_starts_no_engine( tmp_path ):
     """
     Verify that a refused working tree fails the spawn and starts no engine.
@@ -2753,6 +2785,95 @@ def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the
             written = [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ]
             assert written == [ "n-1", "n-2" ]
             await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            await kit.stop_all()
+    run( go() )
+
+
+async def build_held_persona( kit, client, texts, mode="refuse", cause="refused" ):
+    """
+    Spawn a persona, have its re-spin held at the launch, and send it messages.
+
+    Requires:
+        - kit and its client are fresh; texts are the messages' texts, ids `n-1` upwards
+        - mode is the scripted engine's failing `SCRIPT_MODE`, cause the hold it makes
+
+    Ensures:
+        - returns the persona id; the launch is held for `cause`, every message is queued and none written
+
+    Raises:
+        - AssertionError when the launch is not held
+    """
+    persona_id = await kit.spawn( client )
+    await kit.finish()
+    kit.engine_environment[ "SCRIPT_MODE" ] = mode
+    await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+    await kit.finish()
+    for number, text in enumerate( texts, 1 ):
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, text, number ) )
+    session = kit.host.sessions[ persona_id ]
+    assert session.launch_blocked == { cause } and len( session.collaborators.inbox.queue ) == len( texts )
+    assert not read_persona_records( kit, persona_id, "inbox.written" )
+    return persona_id
+
+
+@pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
+def test_a_respin_after_a_held_launch_keeps_the_held_message_and_writes_it( tmp_path, mode, cause ):
+    """
+    Verify the message a refused or silent launch holds survives the re-spin that lifts the hold.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - once the engine launches again, the held message is written to it as its first turn.
+
+    Raises:
+        - AssertionError when the message is dropped.
+    """
+    async def go():
+        """Ensures: a held launch, one message, one re-spin with the engine repaired."""
+        kit = Kit( tmp_path )
+        kit.host.session_settings = dataclasses.replace( kit.host.session_settings, launch_opening_seconds=1 )   # a silent engine is judged at 1 s
+        async with kit.client() as client:
+            persona_id = await build_held_persona( kit, client, [ "held" ], mode, cause )
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            assert [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ] == [ "n-1" ]
+            await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_refused_again_keeps_every_held_message_queued( tmp_path ):
+    """
+    Verify a re-spin whose launch is refused too writes nothing and loses nothing.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - after the refused re-spin both messages are still queued and none is written
+        - the next re-spin, with the engine repaired, writes both
+
+    Raises:
+        - AssertionError when a message is written to a held session or dropped.
+    """
+    async def go():
+        """Ensures: two refused launches, then a repaired one."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await build_held_persona( kit, client, [ "first", "second" ] )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            assert session.launch_blocked == { "refused" } and len( session.collaborators.inbox.queue ) == 2
+            assert not read_persona_records( kit, persona_id, "inbox.written" )
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            assert [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ] == [ "n-1", "n-2" ]
             await kit.stop_all()
     run( go() )
 

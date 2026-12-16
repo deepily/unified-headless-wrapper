@@ -917,6 +917,20 @@ def test_the_catalogue_names_only_well_formed_kinds():
     assert all( session_log.KIND_SHAPE.match( kind ) for kind in CATALOGUE )
 
 
+def test_the_kind_shape_refuses_a_digit_anywhere_in_a_record_s_name():
+    """
+    Verify a kind holds lowercase letters and underscores only, as the log spec's envelope has it.
+
+    Ensures:
+        - `engine.429` and `a.b.2` do not match `session_log.KIND_SHAPE`.
+
+    Raises:
+        - AssertionError when either matches.
+    """
+    for kind in ( "engine.429", "a.b.2" ):
+        assert session_log.KIND_SHAPE.match( kind ) is None, kind
+
+
 def test_log_1_a_line_cut_short_that_is_still_valid_json_is_not_counted( tmp_path ):
     """
     Verify that an unterminated valid JSON line is excluded from sequence counting.

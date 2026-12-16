@@ -16,7 +16,7 @@ from uhw_kernel.kernel_clock import format_precise_time, get_now
 from uhw_kernel.redaction import redact
 
 SCHEMA_VERSION      = 1
-KIND_SHAPE          = re.compile( r"^[a-z_]+(\.[a-z0-9_]+){1,2}$" )   # owner.event or owner.noun.event; a digit only after the owner, for `refused_429_repeat`
+KIND_SHAPE          = re.compile( r"^[a-z_]+(\.[a-z_]+){1,2}$" )   # owner.event or owner.noun.event
 SEGMENT_NAME_FORMAT = "%Y.%m.%d-%H%M%S"
 SEGMENT_SUFFIX      = ".jsonl"
 TRUNCATION_MARKER   = "\n…[truncated]…\n"
@@ -36,7 +36,7 @@ CATALOGUE = frozenset( {
     "kernel.started", "kernel.stopping", "kernel.stopped", "kernel.upgraded", "kernel.settings_changed",
     "kernel.gate_unreachable_allows", "kernel.callers_asserted",                   # Kernel-6, L10 and L11: written at a start, at notice
     "job.started", "job.finished", "job.skipped",
-    "engine.refused_429_repeat", "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
+    "engine.refused_repeat", "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
     "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
     "inbox.undelivered",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
