@@ -4,6 +4,17 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The as-built review of the rules, and its repair
+
+The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.16/asbuilt-tg-rules-ef9c4b7.md`, by Chloe, a Reviewer seat that wrote neither this code nor the kernel's. Of 11 rows, 9 are met, 2 deviated, 0 missing. Its comparison for stop clause 4 passes: 41 of 41 rules tests by name, with the allowed differences only.
+
+| Row | Deviation | Repair |
+|---|---|---|
+| the module's imports | the allow-list admitted every standard library module, where the plan names those the module uses | the list is the three it names, `fnmatch`, `os` and `re`, typed; `import subprocess` and `from time import time` are now caught |
+| the key-file rule | no test of a key file written with neither `~` nor `/` | `test_a_key_file_written_with_neither_a_tilde_nor_a_slash_matches_its_last_parts` |
+
+Tests: **256 passed**. The repair is offered to the reviewer again.
+
 ## The offer: the rules that read acts (the plan of the second stage)
 
 Built from the revised plan at planning's `73ab111`, after its cascaded review closed. **Offered at `e5b2f04`.** Nothing is pushed.

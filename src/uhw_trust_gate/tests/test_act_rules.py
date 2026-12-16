@@ -60,6 +60,12 @@ class TypedSentenceTest( unittest.TestCase ):
         text, _ = act_rules.match_credential_read( build_act( "cat key", targets=[ HOME + "/.lupin/api-credential" ] ), bounds )
         self.assertEqual( text, KEY_FILE_SENTENCE + " (~/.lupin/api-credential)" )
 
+    def test_a_key_file_written_with_neither_a_tilde_nor_a_slash_matches_its_last_parts( self ):
+        bounds  = PersonaBounds( "persona-a", "implementer", WORKTREE, MAIN, HOME, lambda: None, lambda: None, "conf/api-credential" )
+        text, _ = act_rules.match_credential_read( build_act( "cat conf/api-credential", targets=[ WORKTREE + "/conf/api-credential" ] ), bounds )
+        self.assertEqual( text, KEY_FILE_SENTENCE + " (conf/api-credential)" )
+        self.assertIsNone( act_rules.match_credential_read( build_act( "cat api-credential", targets=[ WORKTREE + "/api-credential" ] ), bounds ) )
+
     def test_the_environment_print_sentence( self ):
         for line in ( "env", "printenv", "set", "echo $NOTIFY_KEY" ):
             self.assertEqual( act_rules.match_credential_print( build_act( line ), BOUNDS ), ( PRINT_SENTENCE, None ), line )

@@ -17,7 +17,8 @@ TOOLS_PATH        = "uhw_trust_gate.corpus.tools"
 KEPT_MODULES      = ( "uhw_trust_gate.reader_tables", "uhw_trust_gate.prefix_grammar", "uhw_trust_gate.path_grammar" )
 PLAIN_MODULES     = ( "plain_reader.py", "plain_reader_tables.py" )
 RULES_MODULE      = "uhw_trust_gate.act_rules"
-RULES_ALLOWED     = ( "uhw_trust_gate.contract", "uhw_trust_gate.plain_reader_tables" )     # the plan of the second stage, row R2
+RULES_ALLOWED     = ( "uhw_trust_gate.contract", "uhw_trust_gate.plain_reader_tables" )     # the plan of the second stage, its row on the module
+RULES_STANDARD    = frozenset( { "fnmatch", "os", "re" } )                                     # the standard library modules the module names, typed
 
 
 def list_imported_modules( source ):
@@ -108,14 +109,14 @@ def list_rules_disallowed_imports( source ):
         - source is Python source text that parses
 
     Ensures:
-        - allowed are the standard library, `uhw_trust_gate.contract` and `uhw_trust_gate.plain_reader_tables`
-        - anything else is returned, sorted: the reader, the kept code, the corpus's tools, the kernel, any library
+        - allowed are the three standard library modules it names, `uhw_trust_gate.contract` and `uhw_trust_gate.plain_reader_tables`
+        - anything else is returned, sorted: any other standard module, the reader, the kept code, the tools, the kernel, any library
 
     Raises:
         - SyntaxError when the source does not parse
     """
     paths = list_imported_paths( source, RULES_MODULE )
-    return sorted( path for path in paths if path.split( "." )[ 0 ] not in sys.stdlib_module_names and not any( is_under( path, allowed ) for allowed in RULES_ALLOWED ) )
+    return sorted( path for path in paths if path.split( "." )[ 0 ] not in RULES_STANDARD and not any( is_under( path, allowed ) for allowed in RULES_ALLOWED ) )
 
 
 def list_package_files():
@@ -212,7 +213,8 @@ class RulesAllowListTest( unittest.TestCase ):
         self.assertEqual( list_rules_disallowed_imports( seeded ), [ "uhw_trust_gate.plain_reader" ] )
 
     def test_each_other_kind_of_forbidden_import_is_caught( self ):
-        for source in ( "import uhw_trust_gate.reader_tables", "from uhw_trust_gate.corpus.tools import relabel", "import tree_sitter", "import uhw_kernel" ):
+        for source in ( "import uhw_trust_gate.reader_tables", "from uhw_trust_gate.corpus.tools import relabel", "import tree_sitter", "import uhw_kernel",
+                        "import subprocess", "from time import time" ):
             self.assertTrue( list_rules_disallowed_imports( source ), source )
 
 
