@@ -919,7 +919,7 @@ def test_the_catalogue_names_only_well_formed_kinds():
 
 def test_the_kind_shape_refuses_a_digit_anywhere_in_a_record_s_name():
     """
-    Verify a kind holds lowercase letters and underscores only, as the log spec's envelope has it.
+    Verify a kind holds only lowercase letters and underscores, as the log envelope has it.
 
     Ensures:
         - `engine.429` and `a.b.2` do not match `session_log.KIND_SHAPE`.
