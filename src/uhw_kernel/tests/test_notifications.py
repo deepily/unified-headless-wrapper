@@ -200,7 +200,7 @@ def test_a_failed_post_leaves_the_three_words_null_and_keeps_the_status():
         assert ( data[ "notification_id" ], data[ "delivered" ], data[ "delivery_path" ], data[ "connection_count" ], data[ "http_status" ] ) == ( None, None, None, None, status )
 
 
-def test_the_poster_sends_one_post_of_the_eight_fields_through_the_shared_sender_with_its_time_limit():
+def test_the_poster_sends_one_post_of_the_seven_fields_through_the_shared_sender_with_its_time_limit():
     """
     Verify that the reply poster sends one POST request with all seven reply fields.
 
