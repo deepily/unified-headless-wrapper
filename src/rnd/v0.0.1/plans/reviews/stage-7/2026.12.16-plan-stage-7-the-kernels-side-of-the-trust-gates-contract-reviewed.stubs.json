@@ -18,7 +18,8 @@
      "priority": "P2",
      "acceptance": "Rick rules among (a) the boxed self-test reaches the kernel's socket, (b) a probe to POST /gate from inside the box, (c) D24 as it is; written into AI6",
      "owner_role": "operator",
-     "gate_class": "operator"
+     "gate_class": "operator",
+     "done_receipt": "D27, the draft at 3fffb01: the boxed self-test reaches the kernel's socket"
     },
     {
      "key": "w1-plan-osq10-exit-field",
@@ -26,7 +27,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into D1 and AJ1",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D25 (3fffb01)"
     },
     {
      "key": "w1-plan-osq11-d2",
@@ -34,7 +36,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning rules option (i) or (ii) and the alert's form; written into D2 and AJ2",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D26 (3fffb01): D2 withdrawn"
     },
     {
      "key": "w1-plan-osq12-reader-stuck",
@@ -42,7 +45,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AE3 and AH3, with its test",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "Rick, 2026-12-16 13:34: one spoken card at high priority, once each run (3fffb01)"
     },
     {
      "key": "w1-plan-ai3-refusal",
@@ -50,7 +54,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AI3 and the value table's row AI",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D28 (3fffb01)"
     },
     {
      "key": "w1-plan-d6-record",
@@ -58,7 +63,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into D6 and AH3",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D29 (3fffb01)"
     },
     {
      "key": "w1-plan-d18-default",
@@ -66,7 +72,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into D18 and AE2, with a test that a call with a command and no acts is never allowed",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D32 (3fffb01)"
     },
     {
      "key": "w1-plan-ad1-import",
@@ -74,7 +81,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AD1 and AI3",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D33 (3fffb01)"
     },
     {
      "key": "w1-plan-budget-outcome",
@@ -82,7 +90,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AE3 and AG5; their waiting tests written",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D31 (3fffb01)"
     },
     {
      "key": "w1-plan-unreadable-switch",
@@ -90,7 +99,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AI5; its waiting test written",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D35 (3fffb01)"
     },
     {
      "key": "w1-plan-witness-pool",
@@ -98,7 +108,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "Planning's answer written into AH3, with its case",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D30 (3fffb01)"
     },
     {
      "key": "w1-plan-small-items",
@@ -106,7 +117,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "D19 measured or reasoned and worded 'when deciding'; the head line's bold marker repaired",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D34 (3fffb01); the head line partly repaired at 3fffb01 (one stray bold marker remains after \"is ruled as recommended\")"
     },
     {
      "key": "w1-plan-t09",
@@ -114,7 +126,8 @@
      "item_class": "gate",
      "priority": "P2",
      "acceptance": "T09 amended for the reader's value (and the cap's, if the reading stands)",
-     "owner_role": "planning"
+     "owner_role": "planning",
+     "done_receipt": "D36; T09's amendment of 2026-12-16 (row 377)"
     },
     {
      "key": "w1-tg-contract-note",
@@ -230,7 +243,7 @@
      "name": "AJ: a boxed engine's stop",
      "item_class": "task",
      "priority": "P2",
-     "acceptance": "AJ1, AJ3 and AJ4's cases pass; AJ2's cases written to planning's answer",
+     "acceptance": "AJ1's six cases pass; AJ2 is kill_engine's docstring (D26); AJ3 and AJ4 as the reviewed copy says",
      "owner_role": "builder",
      "depends_on": [
       "ai",
@@ -254,7 +267,7 @@
      "name": "The stop's runs",
      "item_class": "task",
      "priority": "P2",
-     "acceptance": "The whole unit tier green on a clean archive of the offered commit, count recorded; the test VM's tier once with the shipped values",
+     "acceptance": "The whole unit tier green on a clean archive of the offered commit, count recorded; the test VM's tier once with the shipped values; the settlement and the call record of a decision measured on the test VM and recorded in BUILD.md, a misfit with D19's 2 seconds written under \"Owed to planning\" (D34); a copy of the host's registry.json kept and recorded in BUILD.md before the first start of this build's kernel",
      "owner_role": "builder",
      "depends_on": [
       "aj",
@@ -266,7 +279,7 @@
      "name": "As-built review of the offered commit",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "A Reviewer seat that did not write the code writes the AS-BUILT record against the reviewed plan, AE2's assertion diff and AJ3's line among them",
+     "acceptance": "A Reviewer seat that did not write the code writes the AS-BUILT record against the reviewed plan, AE2's assertion diff, AJ2's line (kill_engine's docstring, D26) and AJ3's line among them",
      "owner_role": "reviewer",
      "depends_on": [
       "stop-tier"
