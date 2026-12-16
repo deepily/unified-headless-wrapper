@@ -2,6 +2,31 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 14:20 · Phase 6: the stop offered at 72f24b5; the as-built record set complete; the test VM tier green in both orders (no gate named)
+
+- **Offered for the stop after phase 6:** commit `72f24b5` (the code as merged at `0c3dac8`), against the stage 5 plan's phase 6, Sections Q to W.
+- **The as-built record** is a set, under Rick's ruling of 2026-12-12 (row 344), assembled by Tiberius (step 44): `.scratch/phase6-records/phase6-record-set.md` (copied from the scratchpad with the records it cites there, so it survives a restart), headed `AS-BUILT :: stage-5 plan, phase 6 :: 72f24b5`. Verdict: **complete**. Every phase 6 requirement and every code commit up to `0c3dac8` is covered by one of the wave records it names (Q, R, U, V and W in `.scratch/review-ph6-wave-*.md`; R5, row 385, S and T in the scratchpad); the gaps it found it reviewed itself (G1 to G3).
+- **The test VM tier at `72f24b5`**, against port 8000 (the stop's "whole tier once, and once reversed, green"):
+
+  | Run | Log (`io/tmp/`) | Result |
+  |---|---|---|
+  | Normal order | `maria-testvm-tier-72f24b5.log` | **45 passed**, 2 xfailed, 8 skipped, 25 min |
+  | The 7 skipped there for want of an engine, `UHW_TEST_ENGINES=agy UHW_TEST_MODEL_AGY=fable-5.2-high` | `maria-testvm-engines-72f24b5.log` | **7 passed** |
+  | Reversed order (`--reverse-order`), engine set | `maria-testvm-tier-reversed-72f24b5.log` | **52 passed**, 2 xfailed, 1 skipped, 28 min |
+
+  The one skip in both orders is the standing one (`test_outbound_testvm.py:455`: the viewer on port 8000 serves lupin's checkout, which is never written). The kernel code did not change between the two normal-order runs.
+- **The account's registry.** Schema 4 code migrated `~/.lupin/kernel/registry.json` during the runs. It was copied first (`registry.json.before-testvm-72f24b5`) and restored after; it is schema 2 again, with the same SHA-256 as the copy. The migrated file is kept as `registry.json.schema4-after-testvm-72f24b5`.
+- **Rows finished:** step 44 (store row `0087cc05`). Status row 373 is answered yes by Lupin's development seat (13:52): a reply posted while the operator is offline shows on the persona's card and in the notifications after a fresh login, within the page's default 48 hours of history. Store rows `0dcfaf50` and `62606b6a` are closed.
+- **Removed from "Owed to planning",** answered by planning on 2026-12-16:
+  - the turn-end manifest overrides, the per-persona `goal_line` `PATCH`, and `idle_since` with the sweep count, which belong to Phase 2's first stage (status row 398);
+  - the record-kind shape, ruled as a rename to `engine.refused_repeat` with `KIND_SHAPE` put back (row `5ef71d4e`, waiting for Rick's approval).
+- **Owed to planning** (the record set's section 4; the other lines are already owed or ruled):
+  1. ~~**S1's reader sits in `owed_set.py`.**~~ Answered by planning at 14:20: it stays as built, and the plan's S1 yields (detail 223 of `batches/stage-6-details.md`).
+- **Filed for repair**, with the small builds of row `5ef71d4e`: the nested test helper `kinds` (`tests/test_turn_end_connected.py:537`) has no verb in its name.
+- **Reading 7 of wave T** (a re-spin of a held persona is refused) stays as built until Rick rules on it (planning, status row 400).
+
+**Gates.** None. The stop after phase 6 (step 45) waits for planning's check of this commit and these run files, then Rick's word. Step 46, the stage batch, asks nothing of Rick (ruling protocol, Section 5a, as amended 2026-12-16).
+
 ## 2026-12-16 13:15 · Phase 6: wave T and S8 built, reviewed and merged; the stage 7 plan through the cascaded review (no gate named)
 
 - **Wave T and S8** (T1 to T3, T5 to T8 and S8; a turn that meets the quota): built by Pocholo, `e17fcd6` and `be7d95d`, head `f7c9672`, with S merged in. **Review** by Tiberius: at `f7c9672` **not met**, with four defects reproduced by probe and one owed test (`/tmp/claude-1721846087/s/718780415046/scratchpad/review-T-f7c9672.md`):
