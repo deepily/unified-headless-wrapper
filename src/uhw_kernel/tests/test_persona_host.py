@@ -2789,35 +2789,37 @@ def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the
     run( go() )
 
 
-async def build_refused_persona( kit, client, texts ):
+async def build_held_persona( kit, client, texts, mode="refuse", cause="refused" ):
     """
-    Spawn a persona, have its re-spin refused at the launch, and send it messages.
+    Spawn a persona, have its re-spin held at the launch, and send it messages.
 
     Requires:
         - kit and its client are fresh; texts are the messages' texts, ids `n-1` upwards
+        - mode is the scripted engine's failing `SCRIPT_MODE`, cause the hold it makes
 
     Ensures:
-        - returns the persona id; the launch is held as refused, every message is queued and none written
+        - returns the persona id; the launch is held for `cause`, every message is queued and none written
 
     Raises:
         - AssertionError when the launch is not held
     """
     persona_id = await kit.spawn( client )
     await kit.finish()
-    kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
+    kit.engine_environment[ "SCRIPT_MODE" ] = mode
     await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
     await kit.finish()
     for number, text in enumerate( texts, 1 ):
         await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, text, number ) )
     session = kit.host.sessions[ persona_id ]
-    assert session.launch_blocked == { "refused" } and len( session.collaborators.inbox.queue ) == len( texts )
+    assert session.launch_blocked == { cause } and len( session.collaborators.inbox.queue ) == len( texts )
     assert not read_persona_records( kit, persona_id, "inbox.written" )
     return persona_id
 
 
-def test_a_respin_after_a_refused_launch_keeps_the_held_message_and_writes_it( tmp_path ):
+@pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
+def test_a_respin_after_a_held_launch_keeps_the_held_message_and_writes_it( tmp_path, mode, cause ):
     """
-    Verify the message a refused launch holds survives the re-spin that lifts the hold.
+    Verify the message a refused or silent launch holds survives the re-spin that lifts the hold.
 
     Requires:
         - tmp_path is a writable temporary directory.
@@ -2829,10 +2831,11 @@ def test_a_respin_after_a_refused_launch_keeps_the_held_message_and_writes_it( t
         - AssertionError when the message is dropped.
     """
     async def go():
-        """Ensures: a refused launch, one message, one re-spin with the engine repaired."""
+        """Ensures: a held launch, one message, one re-spin with the engine repaired."""
         kit = Kit( tmp_path )
+        kit.host.session_settings = dataclasses.replace( kit.host.session_settings, launch_opening_seconds=1 )   # a silent engine is judged at 1 s
         async with kit.client() as client:
-            persona_id = await build_refused_persona( kit, client, [ "held" ] )
+            persona_id = await build_held_persona( kit, client, [ "held" ], mode, cause )
             del kit.engine_environment[ "SCRIPT_MODE" ]
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
             await kit.finish()
@@ -2860,7 +2863,7 @@ def test_a_respin_refused_again_keeps_every_held_message_queued( tmp_path ):
         """Ensures: two refused launches, then a repaired one."""
         kit = Kit( tmp_path )
         async with kit.client() as client:
-            persona_id = await build_refused_persona( kit, client, [ "first", "second" ] )
+            persona_id = await build_held_persona( kit, client, [ "first", "second" ] )
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
             await kit.finish()
             session = kit.host.sessions[ persona_id ]

@@ -3,7 +3,7 @@ Outbound Lupin notifications for turn results and their log records.
 
 Replies post once to `/api/notify` via `reply_post.build_reply_request` and
 `lupin_sender.send_request_in_thread`. Failed posts raise nothing and are not
-retried. Each turn produces a seventeen-field `voice.result` record and a
+retried. Each turn produces a seventeen-field `voice.result` record and an
 eight-field `voice.posted` record. `build_reply_poster` binds the Lupin URL,
 key, owner address, persona ID, sender, and timeout for
 `SessionCollaborators.post_reply`. This module imports nothing from `lupin`
