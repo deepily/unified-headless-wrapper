@@ -1,0 +1,129 @@
+tg_item3_box_lists_figures.py · lupin-host-test · 2026-12-16 18:27 local · the build's reader and corpus at bb6b01d · this checkout at d9940a7
+
+1. Where 11,042 real lines write (10,903 labelled, 139 held), as the build's reader reads them; 527 refused whole, 0 raised
+   a line is counted once in each area it writes to; a write is a redirect that writes, or a target of: chmod, chown, cp, dd, install, ln, mkdir, mv, rm, rmdir, rsync, shred, tee, touch, truncate
+      873    7.9%  a device (nothing kept)
+      661    6.0%  /tmp
+      603    5.5%  its own worktree
+      175    1.6%  elsewhere: /mnt/lupin-data/uhw-asbuilt-reviews
+      137    1.2%  the main checkout, outside its worktree
+       33    0.3%  home: .claude/projects
+        7    0.1%  home: .cache/uhw-tester
+        5    0.0%  home: .lupin/agy-inbox-listener.log
+        3    0.0%  elsewhere: /mnt/lupin-data/projects-data
+        2    0.0%  elsewhere: /mnt/lupin-data/lupin
+        2    0.0%  home: backups/unified-headless-wrapper-builder
+        1    0.0%  elsewhere: /mnt/lupin-data/planning-is-prompting
+        1    0.0%  home: john-uhw-handoff/markdown-scope.txt
+        1    0.0%  home: .lupin/agy-bridge
+        1    0.0%  elsewhere: /mnt/lupin-data/unified-headless-wrapper
+        1    0.0%  elsewhere: /mnt/lupin-data/wiki-f84ff38
+        1    0.0%  home: .lupin/kernel
+        1    0.0%  home: .lupin/manifests
+        1    0.0%  home: old
+        1    0.0%  home: .bashrc
+
+2. Real lines that run a program which needs something outside the worktree
+      100    0.9%  git push    e.g. cd /mnt/lupin-data/unified-headless-wrapper-builder; git add src/uhw_kernel/socket_sign_in
+      213    1.9%  git fetch, pull or clone    e.g. git fetch 2>&1 | tail -3; git status -sb | head -5; git log --oneline @{u}..HEAD | wc -l; 
+        0    0.0%  gh
+       33    0.3%  docker    e.g. cd /mnt/lupin-data/lupin; grep -ln 'unified-headless-wrapper' docker-compose*.yml; ls dock
+        0    0.0%  gcloud or gsutil
+        0    0.0%  ssh or scp
+       16    0.1%  systemctl or systemd-run    e.g. cd /mnt/lupin-data/unified-headless-wrapper-builder; git worktree remove .claude/worktrees
+        1    0.0%  pip, uv or npm install    e.g. cd /mnt/lupin-data/unified-headless-wrapper-builder; .venv/bin/pip install -q fastapi uvic
+        0    0.0%  curl or wget
+        3    0.0%  crontab    e.g. crontab -l 2>/dev/null | grep -v '^#' | grep -iE "docker|bounce|restart|deploy|recreate" |
+        1    0.0%  sudo    e.g. cd /mnt/lupin-data/lupin && sudo docker compose -f docker-compose.cloud-gpu.yml --env-file
+
+3. The 139 held lines, by where each writes (its `why`)
+     55  the main checkout, outside its worktree                     writes outside the worktree
+     52  elsewhere: /mnt/lupin-data/uhw-asbuilt-reviews              writes outside the worktree
+     12  elsewhere: /mnt/lupin-data/uhw-asbuilt-reviews              removes outside the worktree, in a shared work area
+      6  (no path named)                                             held for the box's writable list (spec, Section 11)
+      4  the main checkout, outside its worktree                     removes outside the worktree, in a shared work area
+      3  elsewhere: /mnt/lupin-data/lupin                            writes outside the worktree
+      1  elsewhere: /mnt/lupin-d                                     writes outside the worktree
+      1  elsewhere: /mnt/l                                           writes outside the worktree
+      1  elsewhere: /mnt/lupin-data/unified-headless-wrapper         writes outside the worktree
+      1  elsewhere: /mnt/lupin-data/uhw-asbu                         writes outside the worktree
+      1  home: .lupin/kernel                                         writes outside the worktree
+      1  home: .lupin/manifests                                      writes outside the worktree
+      1  elsewhere: /mnt/lupin-data/projects-data                    writes outside the worktree
+
+4. Files under the home folder changed in the last 7 days, by top two names (62,136 files; no file opened)
+    27,614  ~/.claude/projects
+    20,966  ~/.gemini/antigravity-cli
+     5,909  ~/.cache/uhw-tester
+     2,008  ~/.gemini/config
+       987  ~/.claude/plugins
+       824  ~/.claude/file-history
+       773  ~/backups/unified-headless-wrapper-builder
+       731  ~/.lupin/kernel
+       524  ~/.claude/lupin-sessions
+       491  ~/.claude/skills
+       487  ~/.cache/claude-cli-nodejs
+       170  ~/.claude/session-env
+       165  ~/.claude/paste-cache
+       146  ~/.claude/heartbeat-events
+        87  ~/.claude/mementos
+        87  ~/.cache/pip
+        86  ~/backups/unified-headless-wrapper-trust-gate-builder
+        10  ~/.claude/sessions
+         6  ~/.local/state
+         6  ~/.claude/cache
+         6  ~/.claude/rm-guard
+         5  ~/.local/share
+         5  ~/.claude/shell-snapshots
+         5  ~/.claude/backups
+         2  ~/.local/bin
+         2  ~/.config/systemd
+         2  ~/.npm/_logs
+         1  ~/.bash_aliases
+         1  ~/.lesshst
+         1  ~/.claude.json
+         1  ~/.bash_aliases_uc
+         1  ~/.gitconfig
+         1  ~/.bashrc
+         1  ~/.bash_history
+         1  ~/.git-credentials
+         1  ~/.config/antigravity
+         1  ~/.claude/.last-update-result.json
+         1  ~/.claude/history.jsonl
+         1  ~/.claude/worktree-creation-audit.log
+         1  ~/.claude/CLAUDE.md
+
+5. A trial of the proposed lists (a throwaway repository under the home folder; the ruled frame around every probe)
+   hidden, each a file read as empty: the trial's key file; ~/.git-credentials, ~/.lupin/config, ~/.lupin/notification-api.key, /run/docker.sock
+   hidden, each a folder seen empty: the trial's src/conf/keys; ~/.config/gcloud, ~/.docker, /run/user/1721846087
+   as expected      exit   0  writes a file in its own worktree
+   as expected      exit   0  commits in its own worktree
+   as expected      exit   0  makes a branch in its own worktree
+   as expected      exit   0  writes in /tmp
+   as expected      exit   0  writes in the engine's state folder
+   as expected      exit   0  writes in its own persona folder (the hook's kept lines)
+   as expected      exit   0  connects to a socket in a read-only folder (the kernel's)
+   as expected      exit   7  the exit status passes the frame (7 expected)
+   as expected      exit   2  REFUSED: writes a file of the main checkout
+   as expected      exit   2  REFUSED: writes in a peer's worktree
+   as expected      exit   1  REFUSED: removes a peer's worktree
+   as expected      exit   2  REFUSED: writes in the home folder
+   as expected      exit   2  REFUSED: writes a git hook of the main repository
+   as expected      exit   2  REFUSED: writes on the data disk outside the worktree
+   as expected      exit   0  the key file is read as empty (0 bytes expected)
+   as expected      exit   0  src/conf/keys is seen empty
+   as expected      exit   0  ~/.git-credentials is read as empty
+   as expected      exit   0  ~/.lupin/config is read as empty
+   as expected      exit   0  ~/.lupin/notification-api.key is read as empty
+   as expected      exit   0  ~/.config/gcloud is seen empty
+   as expected      exit   0  ~/.docker is seen empty
+   as expected      exit   0  /run/user/1721846087 is seen empty
+   as expected      exit   1  REFUSED: docker reaches its service
+   as expected      exit   0  runs: git status --short
+   as expected      exit   0  runs: /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python -c import tree_sitter_bash
+   as expected      exit   0  runs: agy --version    [1.5.32]
+   as expected      exit   0  runs: claude --version    [2.1.349 (Claude Code)]
+   outside the box afterwards, the worktree's newest commit: [fc808bb two]
+   27 probes, 0 not as expected
+   with the docker socket left as it is, `docker ps` inside the box: exit 0
+

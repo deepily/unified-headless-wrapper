@@ -237,7 +237,7 @@ class Harness:
                  "start": { "reattached": 12, "resume_pending": 2, "crash_looping": [], "upgrade_pending": [], "schema_migrated_from": None },
                  "host": { "class": "test", "persona_account_privileged": True, "can_scope": False, "slice_bound": True,
                            "oomd": { "active": True, "user_service_pressure": "kill" }, "memory": { "total_bytes": 0 } },
-                 "sockets": { "connected": 14, "total": 14, "frame_kinds": {} }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ] }
+                 "sockets": { "connected": 14, "total": 14, "frame_kinds": {} }, "jobs": [ { "name": "memento.verify", "last_run": None, "next_run": None, "last_status": None } ], "engine_account": None }
 
     def add_row( self, persona_id, role="implementer", **changes ):
         """
@@ -954,7 +954,7 @@ def test_contract_7_health_answers_while_the_registry_lock_is_held_and_status_sh
     health, row, status = run( go() )
     assert health.json() == { "state": "ready", "api_version": API_VERSION, "api_minimum": API_MINIMUM, "kernel_version": "0.0.1", "process_id": 4121, "started_at": "2026-12-01T12:00:00-05:00" }
     document = status.json()
-    assert status.status_code == 200 and set( document ) == { "kernel", "start", "host", "fleet", "sockets", "jobs" }
+    assert status.status_code == 200 and set( document ) == { "kernel", "start", "host", "fleet", "sockets", "jobs", "engine_account" }
     assert document[ "start" ][ "reattached" ] == 12 and document[ "host" ][ "oomd" ][ "active"] is True and document[ "jobs" ][ 0 ][ "name" ] == "memento.verify"
     assert document[ "fleet" ] == { "by_state": { "idle": 1, "busy": 1 }, "running": 2, "size_cap": 14, "skeleton_crew": False }
     assert document[ "kernel" ][ "state" ] == "ready" and "settings_sha256" in document[ "kernel" ] and "config_sha256" not in document[ "kernel" ]

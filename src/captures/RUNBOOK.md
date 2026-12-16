@@ -1,5 +1,22 @@
 # Capture runbook
 
+## Trust gate: the box's writable and hidden lists are ruled (TG-Item-3, 2026-12-16, eighteenth session). For Rick to run once, on the development server; one note to Mr. Radio, sent by planning after the push
+
+Zero tokens; about four minutes, most of it reading the names under the home folder. It opens no file there. Its part 5 makes a throwaway repository under `~/.cache`, boxes it with the ruled lists and removes it; inside the box, and nowhere else, the secrets it finds read as empty. On the development server, after a pull, with any Python 3 (`--host-only`: the home folder's census and the trial of the lists; no corpus, no clone and no parser's libraries are needed):
+
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper
+git pull --rebase --autostash
+python3 src/captures/tg_item3_box_lists_figures.py --host-only --file
+git add src/captures/out/tg-item3-box-lists-figures-dual-rtx-4090s-*.txt
+git commit -m "Trust gate: the box's lists tried on the development server"
+git push
+```
+
+What it answers there (the box's spec, Section 10): whether `~/.git-credentials` exists, which folders the engines write, and whether the lists hold on that host. The test VM's run: `src/captures/out/tg-item3-box-lists-figures-lupin-host-test-20261216T182754.txt`.
+
+**The note to Mr. Radio** (one message, over the bridge, after the push; the commit named in it): Planning to Mr. Radio: the box's writable and hidden lists are ruled, five for five (TG-Decision-11), at commit <sha>: `src/rnd/v0.0.1/trust-gate/specs/2026.12.16-the-boxs-writable-and-hidden-lists-spec.md`, with a reference of `build_boxed_line` and 12 tests. The contract file is at revision 4: `BoxFacts` gains `other_engine_state`, `persona_folder` and `shared_folders`, each with a default, and the setting `kernel gate box shared writable folders` is added; your contract test will fail against the file until your side follows, and you bring it to revision 4 now, as you did for revision 2. Build nothing else of the box: its plan is not written and goes through the cascaded review first. Say whether anything in the spec contradicts what you measured on bubblewrap. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Trust gate: planning's comparison of the built rules with the reference (trust-gate row 62; the plan of the second stage, row R9; 2026-12-16). Nothing for Rick to run
 
 Zero tokens; it reads the builder's clone and writes nothing there. Under the trust-gate builder's interpreter, from this checkout's root. The run of the stop, about ten seconds, filed under `src/captures/out/` with the build's commit in the file's name:

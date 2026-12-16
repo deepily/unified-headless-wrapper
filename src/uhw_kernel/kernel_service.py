@@ -584,6 +584,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         - `jobs`, the kernel's `JobTable` when given, backs `GET /jobs`, `POST /jobs/{name}/run` and `/status`'s `jobs`
         - `gate_rules` and `settle_gate` are what `build_gate_wiring` gives; with the defaults the gate allows every call
         - `/status`'s `host.memory` names the five fields beyond `total_bytes` as null until the capacity check is built
+        - `/status`'s `engine_account` is the monitor's `build_status`, None where no engine account is monitored
         - `/status`'s `host.oomd` is `fields[ "oomd" ]`, read once at the start; its `sockets` is `host.count_sockets()` at each read
 
     Raises:
@@ -595,7 +596,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
                         "start": { key: fields[ key ] for key in ( "reattached", "resume_pending", "crash_looping", "schema_migrated_from" ) } | { "upgrade_pending": [] },
                         "host": { "class": state.values[ "kernel host class" ], "persona_account_privileged": state.account_privileged, "can_scope": host.use_scope,
                                   "slice_bound": fields[ "slice_bound" ], "oomd": fields[ "oomd" ], "memory": { "total_bytes": state.runtime.host_config.total_bytes } | dict.fromkeys( LATER_MEMORY_FIELDS ) },
-                        "sockets": host.count_sockets(), "jobs": [] if jobs is None else jobs.describe_status_jobs() }
+                        "sockets": host.count_sockets(), "jobs": [] if jobs is None else jobs.describe_status_jobs(),
+                        "engine_account": None if state.monitor is None else state.monitor.build_status( state.admission_reader.configuration.overage ) }
     return KernelServices(
         state=state_name, version=fields[ "version" ], process_id=os.getpid(), started_at=context.started_at, host_can_scope=host.use_scope,
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,

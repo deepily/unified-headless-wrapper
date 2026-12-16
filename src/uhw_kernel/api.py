@@ -37,7 +37,7 @@ CHANNEL_OF_MESSAGE  = { "operator": "cli", "console": "console" }      # `Inboun
 RESPIN_TRIGGERS     = ( "operator", "persona", "pressure", "memory", "upgrade" )
 WAIT_LIMIT_SECONDS  = 60
 KEY_LIMIT_LENGTH    = 128
-BLOCKED_FOR_RESPIN  = ( "provisioning", "respinning", "dismissing" )
+BLOCKED_FOR_RESPIN  = ( "provisioning", "quota_blocked", "login_held", "respinning", "dismissing" )
 
 
 class SpawnBody( BaseModel ):
@@ -116,7 +116,7 @@ class KernelServices:
     - Async callables begin_dismissal(row) and begin_respin(row, trigger, wait_for_turn_end=False) run after the reply.
     - Callable has_room_to_wake(row) -> bool checks whether the host has room to wake one persona (was `can_fit_wake`).
     - Async callable deliver(row, message) -> queued_position delivers a message or wakes the persona.
-    - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, and jobs.
+    - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, jobs and engine_account.
     - Callable read_settings() -> dict returns active lupin settings for computed row names, or None.
     - Fields interrupt_hold_seconds and idempotency_minutes set the hold duration and idempotency window.
     - Field jobs holds the kernel's `job_table.JobTable`, or None where no table is connected (the job routes then refuse).
@@ -487,13 +487,13 @@ def build_application( services ):
     @application.get( "/status" )
     async def read_status( request: Request ):
         """
-        Return the current status snapshot for the kernel, host, fleet, sockets, and jobs.
+        Return the current status snapshot of the kernel.
 
         Requires:
             - request.state.caller is an authorized operator.
 
         Ensures:
-            - Returns a dictionary with kernel, start, host, fleet, sockets, and jobs sections.
+            - Returns a dictionary with kernel, start, host, fleet, sockets, jobs and engine_account sections.
             - The kernel section includes the service state, API version, and minimum API version.
             - The fleet section includes state counts, running count, size_cap, and skeleton_crew.
 
@@ -510,7 +510,8 @@ def build_application( services ):
         configuration = services.reader.get_current()
         fleet.update( { "size_cap": configuration.settings.size_cap, "skeleton_crew": configuration.settings.skeleton_crew } )
         return { "kernel": { **figures[ "kernel" ], "state": services.state, "api_version": API_VERSION, "api_minimum": API_MINIMUM }, "start": figures[ "start" ],
-                 "host": figures[ "host" ], "fleet": fleet, "sockets": figures[ "sockets" ], "jobs": figures[ "jobs" ] }
+                 "host": figures[ "host" ], "fleet": fleet, "sockets": figures[ "sockets" ], "jobs": figures[ "jobs" ],
+                 "engine_account": figures[ "engine_account" ] }
 
     @application.get( "/personas" )
     async def list_personas( manager_id: Optional[str] = None, subtree: bool = False ):

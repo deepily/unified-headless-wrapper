@@ -2,6 +2,48 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 13:15 · Phase 6: wave T and S8 built, reviewed and merged; the stage 7 plan through the cascaded review (no gate named)
+
+- **Wave T and S8** (T1 to T3, T5 to T8 and S8; a turn that meets the quota): built by Pocholo, `e17fcd6` and `be7d95d`, head `f7c9672`, with S merged in. **Review** by Tiberius: at `f7c9672` **not met**, with four defects reproduced by probe and one owed test (`/tmp/claude-1721846087/s/718780415046/scratchpad/review-T-f7c9672.md`):
+  - **F1:** the turn after an error result launched outside the host, so a dead process id was left on the row and a second message gave two launches.
+  - **F2:** the error's exit left the dead process id on the row.
+  - **F3:** a stopped message that travelled in a kernel block was lost.
+  - **F4:** a re-spin of a quota-held persona launched into the block and lost the message.
+  - **The test of the schema 3 to 4 migration was missing.**
+- **Repaired** at `bb8b924` (F1, F2), `b83b589` (F3), `756ec48` (F4) and `234679d` (the test, which fails with `migrate_from_three` emptied). **Re-check met** at `234679d`, same record, "Re-check at 234679d". **Merged** `0c3dac8`.
+- **Tests:** unit tier on a clean archive of `0c3dac8`, `HOME` at a scratch folder holding a copy of `~/.gitconfig`, the repository's `.venv`: **3296 passed, 2 skipped**, 55 deselected (the real-engine tier), 13 subtests passed. The 2 skipped are the docstring gate, which needs the repository; it passes in the worktree. The account's `~/.lupin/kernel/registry.json` is still schema 2 after the run.
+- **Schema 4.** Wave T moves the registry to schema 4 (`quota_blocked`, `login_held` and three row fields). A real-engine kernel run from this commit in the account home migrates the registry, and trees on schema 3 or 2 then fail: keep a copy first. A lapsed sign-in or an exhausted quota on the real account now holds personas.
+- **Renamed:** none. New modules `quota_keeper.py` and `quota_turn.py`; `registry.migrate_from_three`.
+- **Changed outside the plan's text:** F3's repair also makes the crash of a turn that answered a crash block repeat the message in its block.
+- **Rows finished:** steps 36 to 43 (wave T and S8).
+- **Owed to planning:**
+  1. **The record-kind shape.** The log schema spec (T17, line 55) allows a record kind only lowercase letters and underscores, but the quota spec names `engine.refused_429_repeat`. The builder widened `KIND_SHAPE` (`session_log.py:19`) to `^[a-z_]+(\.[a-z0-9_]+){1,2}$`, which admits any digit in the second and third parts (`engine.429`, `a.1`, `a.b.2`, `a.9x`). The alternative is to rename the record. Sent to planning at 12:34.
+  2. **Reading 1's consequence.** An error step's text is read from `text_delta`, and `parse_frame` yields an `error` event only when the step has text (`engines/jetski_family.py:204`). So a quota result that is textless and carries a `response` is classed `stale_error`: no block, and the error is posted. Sent to planning at 12:34.
+  3. **Still owed from the 12:15 entry:** the turn-end manifest overrides, the per-persona `goal_line` `PATCH`, and `idle_since` with the sweep count. Which stage owns them?
+
+**Readings for the stage batch** (each with what else it could have been; `.claude/worktrees/T/io/T-report.md`):
+1. An error step's text is read from `text_delta`, untested against a real capture. Else: another field, settled by probe 5's capture.
+2. A held persona's run disposition is `deferred_quota` or `deferred_login`. Else: one word for both.
+3. A model in no group draws on an allowance named for the model. Else: block nothing.
+4. An engine that stays after a quota result is killed after 2 s. Else: left running, idle.
+5. A lapsed sign-in interrupts no engine in its turn (T22 Section 4 says a lapse holds a persona in a turn). Else: interrupt it.
+6. One schema step, 3 to 4, for both new states. Else: a step for each.
+7. (Changed by repair F4) A re-spin of a held persona is refused `respawn_blocked`, and the host writes `session.resume_deferred { reason: respin_while_held }`. A re-spin already waiting for a turn's end is kept when that turn ends held, and fires after the restored turn (probed by Tiberius). Else: a re-spin that launches nothing and keeps the hold; or a waiting one dropped at the hold.
+8. `/status` `engine_account` is null where no account is monitored. Else: omit the field.
+
+**Not checked by the review:** T22's sixteen reference tests one by one against `test_quota_turn`, and the contract file against `openapi()`. No unit test restarts the kernel during a sign-in hold.
+
+**The stage 7 plan** (the kernel's side of the trust gate's contract) passed the cascaded review on the workflow defaults, with the review's Step 9 light review. Committed `cc96d57`, pushed:
+- the reviewed copy, the revision handoff and the stub manifest (29 rows, two phases, epic `epic:uhw-kernel-tg-callsite`, not imported) are in `src/rnd/v0.0.1/plans/reviews/stage-7/`;
+- one item is open for Rick through planning, and is foundational: D24's boxed check runs the shim's `--self-test`, which opens no socket (`shim/jetski_family_hook.py:562`), so it cannot catch a box that hides the kernel's socket;
+- fifteen items are open with planning, and two with the trust gate's root; each is listed in the handoff's section 4 and marked held in the reviewed copy.
+
+Store row `64cc3324` is closed.
+
+**Filed:** bug row `dea4f9c2`. A refused or silent launch blocks the session until `allow_launch()`, which nothing in production calls (`session.py:613`, `633`).
+
+**Gates.** None. Left in phase 6: step 44, the as-built review of phase 6; step 45, Rick's stop; step 46, the stage batch.
+
 ## 2026-12-16 12:15 · Phase 6: wave S built, reviewed and merged (no gate named)
 
 - **Wave S** (S1 to S7, the turn-end policy connected): built by Pocholo, `e6403fe` and `6c25e51` on `83d44b2`. **Review** by Tiberius (`/tmp/claude-1721846087/s/718780415046/scratchpad/review-S-6c25e51.md`): S1, S3 to S7, detail 86 and `6588f34` met; two findings repaired and re-checked met: **F2**, a live session's own poke bypassed `PersonaHost.deliver` (no wake lock, no `record_process`: one probe left a dead process id on the row, another wrote two `session.spawned`), repaired at `0dfa43c`; **F1**, a persona could lift the operator's hold by `POST` then `DELETE`, ruled by planning (detail 106, the control API contract spec's second amendment of 2026-12-16) and built at `64689e9`: a persona's `POST` is refused 403 `operator_only` while the operator's hold stands. Test docstrings and harness names brought under the conventions; the control API contract file regenerated at `7b073c9`. **Merged** `a9a3fdd`.

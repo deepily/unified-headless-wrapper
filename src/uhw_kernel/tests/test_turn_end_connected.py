@@ -99,7 +99,7 @@ class Connected:
         self.clock   = MovedClock()
         self.store   = Store( rows )
         self.row     = types.SimpleNamespace( voice_persona="maria", role="implementer", manager_id="m0000001", hold=None, owed=0, stalled=False,
-                                              pokes_this_episode=0, idle_card_due=False, settings={} )
+                                              pokes_this_episode=0, idle_card_due=False, settings={}, state="idle" )
         for name, value in row_fields.items(): setattr( self.row, name, value )
         self.session = self.harness.session
         self.judge   = TurnEndJudge(

@@ -1424,7 +1424,7 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     Verify the start's forward migration on a registry of schema 1, the plan's detail 12.
 
     Ensures:
-        - `prepare_service` carries the row to schema 3 and `later_fields[ "schema_migrated_from" ]` is 1
+        - `prepare_service` carries the row to schema 4 and `later_fields[ "schema_migrated_from" ]` is 1
 
     Raises:
         - AssertionError when the start does not migrate the file
@@ -1438,7 +1438,7 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
-    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 3
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 4
 
 
 def test_a_second_kernel_is_refused_between_the_first_ones_claim_and_its_bind( tmp_path ):
