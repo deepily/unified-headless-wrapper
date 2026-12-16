@@ -7,7 +7,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.PressureSettings@df49b63ecc
   - unified-headless-wrapper-builder:uhw_kernel.session.VoiceOutSettings@7d14c66b4f
   - unified-headless-wrapper-builder:uhw_kernel.session.SessionSettings@7a446bcfb1
-  - unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators@f70febf6c8
+  - unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators@73321d815c
   - unified-headless-wrapper-builder:uhw_kernel.session.get_sender_of@4d1c33a38d
   - unified-headless-wrapper-builder:uhw_kernel.session.compute_occupancy@3aba576a0d
   - unified-headless-wrapper-builder:uhw_kernel.session.select_pressure_lines@01b9c87b1a
