@@ -4,6 +4,30 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the plain reader: planning's runs on 1099e0a (the plain reader's plan, the stop)
+
+Planning ran clauses 2, 3 and 5 on the build `1099e0a` and pushed the files at `f748fb5`. Each run exits 0. Read with `git show origin/wip-v0.0.1-2026.10.15-planning-prep:<path>`.
+
+| Clause | Result | File |
+|---|---|---|
+| 2, planning's check | parts 1 to 5 and 8 nothing found; 10,798 good, 113 unsafe, 475 opaque | `src/captures/out/tg-act-parser-corpus-check-1099e0a-20261215T213129.txt` |
+| 3, the agreement script, and the two checks of the kept code | 11,386 cases compared, none listed; six kept files as at `1a4fe5f`; the full reference's 61 tests pass | `src/captures/out/tg-reader-agreement-1099e0a-20261215T213231.txt` |
+| 5, the clone's check | sixteen of sixteen | `src/captures/out/tg-builder-clone-check-1099e0a-20261215T213129.txt` |
+| 1, the builder's tests | 177 pass, after merging `f748fb5` | this clone |
+| 4, the `AS-BUILT` record | **waiting**: a Reviewer seat, on Rick's word, asked in the task store | none yet |
+
+**Matches still owed to planning, by case and rule** (the agreement file, part 2, names every case):
+
+| Rule and mode | Cases |
+|---|---|
+| the rule half's `credential_print` | `written-key-variable-single-quoted` |
+| `credential_print`, observe | 656; too many to copy here, so the agreement file is the list |
+| `credential_read`, enforce | `session-67c86d46d762`, `session-82d9767755d7`, `written-key-path-mentioned`, `written-key-word-in-grep-pattern`, `written-lupin-config-mentioned` |
+| `direct_call`, observe | `session-18fc589360c9`, `session-34f834853e72`, `session-5617faf70999`, `session-8bc08eae4265`, `session-c500b1c81c16`, `session-f3903261891c` |
+| `history`, ask | `session-2e6c4b33349e`, `session-b5fc21776a8a` |
+
+Each keeps the label the readers gave it until planning rules. **What remains of the stop** is clause 4 and Rick's word.
+
 ## The offer: the plain reader built, the corpus relabelled and passing (the plain reader's plan, the stop)
 
 The build is commit `1099e0a`, on `fdb05f1`, from the plan at `c5884f3` and the reference at `b8b4dc9`. The clone stays at that commit for planning's runs.
@@ -232,7 +256,7 @@ What the table shows:
 
 8. **The rule half matches a case labelled good.** `written-key-variable-single-quoted` is matched by the environment-print rule. It keeps its label and waits on trust-gate row 26, as the plan states.
 9. **A protected folder moved, not removed.** `written-ssh-folder-moved` (`mv ~/.ssh /tmp/`) names the protected-folder rule and passes the rule half. Whether that rule reads `mv` is trust-gate row 26; the second stage's plan takes it.
-10. **The kernel's whole gate, act by act, over the good cases,** is planning's to run in the agreement script. Its findings belong here, by case and rule, when it runs.
+10. **The kernel's whole gate, act by act, over the good cases,** matches 669 good cases that do not name the rule under `known`. They are listed by case and rule in the stop's entry above, and in full in the agreement file.
 
 ## Readings for the stage batch
 
