@@ -1,7 +1,7 @@
 {
   "contract": "trust-gate.contract-1",
-  "revision": 3,
-  "ruled": "2026-12-13; revision 2, 2026-12-14 (the rules' seam): `Act.folder`, `RuleMatch` and `match_acts` added; revision 3, 2026-12-15 (the plan of the second stage): `PersonaBounds.key_file` added",
+  "revision": 4,
+  "ruled": "2026-12-13; revision 2, 2026-12-14 (the rules' seam): `Act.folder`, `RuleMatch` and `match_acts` added; revision 3, 2026-12-15 (the plan of the second stage): `PersonaBounds.key_file` added; revision 4, 2026-12-16 (the box's writable and hidden lists): `BoxFacts.other_engine_state`, `BoxFacts.persona_folder`, `BoxFacts.shared_folders` and the setting `kernel gate box shared writable folders` added",
   "change_rule": "A field, a function or a value added is a new revision of contract 1, by ruling. A field or a signature changed or removed is contract 2.",
   "records": {
     "Act": {
@@ -45,7 +45,10 @@
         { "name": "main_checkout", "type": "str", "meaning": "the main checkout, absolute" },
         { "name": "engine_state",  "type": "str", "meaning": "the engine's state folder, absolute" },
         { "name": "home",          "type": "str", "meaning": "the home folder" },
-        { "name": "key_file",      "type": "str", "meaning": "the value of `kernel lupin key file`" }
+        { "name": "key_file",      "type": "str", "meaning": "the value of `kernel lupin key file`" },
+        { "name": "other_engine_state", "type": "tuple of str", "meaning": "the engine's other state folders, absolute; empty for none (revision 4)" },
+        { "name": "persona_folder",     "type": "str",          "meaning": "the persona's own state folder under the kernel's, where the hook keeps its lines; empty for none (revision 4)" },
+        { "name": "shared_folders",     "type": "tuple of str", "meaning": "the folders `kernel gate box shared writable folders` names on this host; empty for none (revision 4)" }
       ]
     }
   },
@@ -92,6 +95,12 @@
       "values": [ "false", "true" ],
       "default": "false",
       "notes": "With `true`, a launch whose box cannot be built is refused with the reason. No value means box if possible."
+    },
+    "kernel gate box shared writable folders": {
+      "values": "absolute folders, separated by commas",
+      "default": "",
+      "taken_up": "at each launch, with the box's switch; the kernel fills `BoxFacts.shared_folders` from it",
+      "notes": "Every boxed persona of the host may write these. A folder that holds the main checkout, or lies inside it, refuses the launch (revision 4)."
     }
   },
   "failure": "A deciding reader that raises, returns late or returns anything but a list of Act gives one Act for the whole line, opaque with the reason; never the other reader. A witness that fails is logged as a disagreement and decides nothing. A match_acts that raises, returns late or returns anything but a list of RuleMatch with known modes refuses the command under the kernel's own enforce rule gate_rules_failed; never the kernel's rules it stands in for."
