@@ -1,5 +1,20 @@
 # Capture runbook
 
+## Trust gate: the facts each host holds for the box (TG-Item-3; trust-gate rows 13 and 15; 2026-12-16). For Rick to run once, on the development server
+
+Zero tokens, under a minute. It reads; it installs nothing, changes no setting, starts no engine, and prints no file's contents: of a key folder it says only whether it exists. On the development server, in this repository's checkout there:
+
+```bash
+cd /mnt/DATA01/include/www.deepily.ai/projects/unified-headless-wrapper
+git pull --rebase --autostash
+python3 src/captures/tg_box_host_facts.py --file
+git add src/captures/out/tg-box-host-facts-*.txt && git commit -m "Trust gate: the development server's facts for the box" && git push
+```
+
+The last line carries the output back; pasting the output into a trust-gate session does as well. What it answers: whether bubblewrap is there and offers `--as-pid-1`; whether unprivileged user namespaces are allowed; whether `env` takes `--ignore-signal`; whether engines run on the host or in a container; how a system program is installed there; which Python environments hold the parser's libraries; which folders the box's lists will name.
+
+**The test VM's run is made and filed** by the session that wrote the script: `src/captures/out/tg-box-host-facts-lupin-host-test-20261216T114411.txt`.
+
 ## Row 376: engine vetting is recorded and the plan of its stage is drafted (2026-12-15, night). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The note to the builder,** one message, sent over the bridge once the commit is pushed, with the commit's name in place of `<commit>`:
