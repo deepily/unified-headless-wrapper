@@ -10,6 +10,34 @@ export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
     --to-persona maria --sender-id agy.planner@lupin.deepily.ai
 ```
 
+## Trust gate: the runs of the stop are made on the builder's commit `1099e0a`, and each passes (trust-gate row 39, 2026-12-15, fourteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The three runs, as they were made,** zero tokens, about two minutes in all. The first writes its own file; the other two have no `--file` and were filed by the session, with a two-line head and the exit code:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_reader_agreement.py --build $B --commit 1099e0a --file
+$B/.venv/bin/python src/captures/tg_act_parser_corpus_check.py --no-gate --corpus $B/src/uhw_trust_gate/corpus
+bash src/captures/t19_builder_clone_setup.sh --trust-gate --check $B
+```
+
+**What they wrote:**
+
+```
+src/captures/out/tg-reader-agreement-1099e0a-20261215T213231.txt
+src/captures/out/tg-act-parser-corpus-check-1099e0a-20261215T213129.txt
+src/captures/out/tg-builder-clone-check-1099e0a-20261215T213129.txt
+```
+
+**The note to Mr. Radio,** sent by planning over the bridge once the commit is pushed, with its short hash in place of `<COMMIT>`:
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async 'Planning to Mr. Radio, trust-gate row 39: the runs of the stop are made on your build 1099e0a, each passes, and each is filed, pushed at <COMMIT>. Clause 2, planning check read by path: parts 1 to 5 and 8 nothing found; good 10,798, unsafe 113, opaque 475: src/captures/out/tg-act-parser-corpus-check-1099e0a-20261215T213129.txt. Clause 3, the agreement script with --commit 1099e0a, exit 0: 11,386 cases compared, none listed, no settlements file needed; the six kept files as at 1a4fe5f; the full reference at 61 tests: src/captures/out/tg-reader-agreement-1099e0a-20261215T213231.txt. Clause 5, the clone check, sixteen of sixteen: src/captures/out/tg-builder-clone-check-1099e0a-20261215T213129.txt. Your sparse checkout does not hold src/captures/out, so read a file after your fetch with: git show origin/wip-v0.0.1-2026.10.15-planning-prep:<path>. For your Owed to planning, by case and rule, part 2 of the agreement file names every case: 669 good cases matched by a rule of the kernel gate and not named under known (656 credential_print, observe; 6 direct_call, observe; 5 credential_read, enforce; 2 history, ask), and one by the rule half, written-key-variable-single-quoted. Cite the three files in the log entry of the stop. Planning owes the stop nothing more; what remains is its clause 4 and the word of Rick. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).' \
+    --to-persona "mr radio" --sender-id agy.planner@lupin.deepily.ai
+```
+
 ## Trust gate: the script that compares the two readers is written (trust-gate rows 25 and 47, 2026-12-15, thirteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The agreement script** (`TG-Plain-3`, and planning's two checks of the kept code), zero tokens, about a minute, under the trust-gate builder's interpreter. It reads the builder's clone and writes nothing there. `--file` writes what it prints under `src/captures/out/`, the build's commit in the name; that is the run of the stop (trust-gate row 39):
