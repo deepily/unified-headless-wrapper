@@ -2,6 +2,13 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 09:48 · Row 337's real-engine clause proved (no gate named)
+
+- **Pressure-6 phase 3 passed on the real engine**, on a clean archive of `4d7a65a` (under `src/uhw_kernel/` identical to `93446d1`): 1 passed, 18 s (`io/tmp/maria-testvm-pressure6-4d7a65a.log`). The AGY `third_party_models` allowance that refused the spawn twice last night has recovered.
+- **Rows finished:** status row 337 (store row `418d10b2`), all of it.
+- **Skeleton crew is on** (Rick's broadcast, 2026-12-16): no seats spawned; none were live to reap.
+- **Owed to planning:** unchanged from the 19:10 entry; Rick's answer on row 373 is still owed (gate row `62606b6a`).
+
 ## 2026-12-15 22:55 · Session end (no gate named)
 
 - **Row 337's real-engine clause is still not proved.** Pressure-6 phase 3, rerun at 22:38 on `93446d1`, was refused at the spawn again on the AGY `third_party_models` allowance (`io/tmp/maria-testvm-pressure6-93446d1.log`, line 54). Store row `418d10b2` stays open for it.
