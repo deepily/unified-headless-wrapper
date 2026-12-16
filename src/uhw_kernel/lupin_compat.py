@@ -30,16 +30,19 @@ from uhw_kernel.lupin_listener import BaseWebSocketListener                     
 from uhw_kernel.lupin_listener_figures import RECONNECT_JITTER_FRACTION               # noqa: E402,F401
 
 
-def build_ack_entry( broadcast_id, status, body, persona_id, persona_name, deferred_reason=None ):
+def build_ack_entry( broadcast_id, status, body, persona_id, persona_name, deferred_reason=None, persona_icon=None,
+                     persona_color=None ):
     """
     Build the `broadcast-acks` entry of one broadcast, as the spec's `ack_entry` gives it.
 
     Requires:
         - status is `completed` or `deferred`.
+        - persona_icon and persona_color are what Lupin's voice settings hold under the persona's key, or None.
 
     Ensures:
-        - returns the entry's topic, body (the status), sender, name and metadata `{ kind, broadcast_id, status, body_summary }`,
-          with `deferred_reason` when given.
+        - returns the keywords of Lupin's `CommonsStore.post`: the topic, the body (the status), the sender, the name, the icon,
+          the colour and metadata `{ kind, broadcast_id, status, body_summary }`, with `deferred_reason` when given.
+        - the icon and the colour are returned as given, None included.
         - a body over 200 characters is cut to 197 and ended with `...`.
 
     Raises:
@@ -49,10 +52,11 @@ def build_ack_entry( broadcast_id, status, body, persona_id, persona_name, defer
     summary  = body if len( body ) <= ACK_SUMMARY_CHARS else body[ :ACK_SUMMARY_CHARS - 3 ] + "..."
     metadata = { "kind": "ack", "broadcast_id": broadcast_id, "status": status, "body_summary": summary }
     if deferred_reason: metadata[ "deferred_reason" ] = deferred_reason
-    return { "topic": ACK_TOPIC, "body": status, "sender_session_id": persona_id, "persona_name": persona_name, "metadata": metadata }
+    return { "topic": ACK_TOPIC, "body": status, "sender_session_id": persona_id, "persona_name": persona_name,
+             "persona_icon": persona_icon, "persona_color": persona_color, "metadata": metadata }
 
 
-def write_broadcast_ack( lupin_root, stamp, entry, icon=DEFAULT_PERSONA_ICON, color=DEFAULT_PERSONA_COLOR ):
+def write_broadcast_ack( lupin_root, stamp, entry ):
     """
     Append one acknowledgement to `<lupin_root>/io/commons/broadcast-acks.md`.
 
@@ -61,6 +65,7 @@ def write_broadcast_ack( lupin_root, stamp, entry, icon=DEFAULT_PERSONA_ICON, co
 
     Ensures:
         - the folder and the file are created when absent.
+        - an icon or colour of None is written as Lupin's own default, as `CommonsStore.post` writes it.
         - under an exclusive `flock`, an empty file first gets the reserved topic's frontmatter, then the separator and the
           entry are appended and flushed.
 
@@ -69,6 +74,8 @@ def write_broadcast_ack( lupin_root, stamp, entry, icon=DEFAULT_PERSONA_ICON, co
     """
     folder = os.path.join( lupin_root, "io", "commons" )
     os.makedirs( folder, exist_ok=True )
+    icon     = entry[ "persona_icon" ] if entry[ "persona_icon" ] is not None else DEFAULT_PERSONA_ICON
+    color    = entry[ "persona_color" ] if entry[ "persona_color" ] is not None else DEFAULT_PERSONA_COLOR
     metadata = { **entry[ "metadata" ], "_persona_color": color, "_session_id": entry[ "sender_session_id" ] }
     text     = ( f"## {stamp} | {entry[ 'persona_name' ]} {icon} #{entry[ 'sender_session_id' ]}\n"
                  f"**metadata**: `{json.dumps( metadata, ensure_ascii=False )}`\n\n"

@@ -288,12 +288,13 @@ async def deliver_frame( host, persona_id, event_type, event_data ):
         return None
 
 
-def build_broadcast_acknowledger( lupin_root, persona_id, read_name, zone, clock ):
+def build_broadcast_acknowledger( lupin_root, persona_id, read_name, read_icon_and_color, zone, clock ):
     """
     Build the coroutine that writes one persona's acknowledgement of one broadcast.
 
     Requires:
         - lupin_root is lupin's checkout; read_name returns the persona's display name when called.
+        - read_icon_and_color returns ( icon, color ) from Lupin's voice settings when called, each None when not held.
         - zone is the application's ZoneInfo and clock has `time()`.
 
     Ensures:
@@ -314,10 +315,12 @@ def build_broadcast_acknowledger( lupin_root, persona_id, read_name, zone, clock
             - one entry is in `broadcast-acks.md` when this returns.
 
         Raises:
-            - whatever stops the write or the name's reading
+            - whatever stops the write or the reading of the name, icon or colour
         """
-        entry = build_ack_entry( message.notification_id, "completed", message.text, persona_id, read_name() )
-        stamp = get_now( zone, clock.time() ).isoformat( timespec="microseconds" )
+        icon, color = read_icon_and_color()
+        entry       = build_ack_entry( message.notification_id, "completed", message.text, persona_id, read_name(), persona_icon=icon,
+                                       persona_color=color )
+        stamp       = get_now( zone, clock.time() ).isoformat( timespec="microseconds" )
         await asyncio.to_thread( write_broadcast_ack, lupin_root, stamp, entry )
     return acknowledge
 

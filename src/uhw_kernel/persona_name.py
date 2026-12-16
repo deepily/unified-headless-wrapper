@@ -12,6 +12,8 @@ import re
 KEY_FORM     = re.compile( r"^[a-z0-9]+( [a-z0-9]+)*$" )
 HONORIFICS   = ( "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st" )           # the persona-name ruling, Section 4
 DISPLAY_KEY  = "cc session voice persona {key} display name"
+ICON_KEY     = "cc session voice persona {key} icon"
+COLOR_KEY    = "cc session voice persona {key} color"
 
 
 def get_display_name( voice_persona, role, settings=None ):
@@ -52,6 +54,26 @@ def get_name_of( persona, settings=None ):
         - nothing
     """
     return get_display_name( persona.voice_persona, persona.role, settings )
+
+
+def get_icon_and_color( voice_persona, settings=None ):
+    """
+    Return the icon and the colour Lupin's voice settings hold for a voice persona.
+
+    Requires:
+        - voice_persona is a key string or None.
+        - settings maps setting names to values, or is None.
+
+    Ensures:
+        - returns ( icon, color ), the stripped values of `cc session voice persona <key> icon` and `… color`.
+        - each is None when voice_persona is empty, or its setting is absent or blank.
+
+    Raises:
+        - nothing
+    """
+    if not voice_persona: return None, None
+    values = ( ( settings or {} ).get( key.format( key=voice_persona ) ) for key in ( ICON_KEY, COLOR_KEY ) )
+    return tuple( ( value or "" ).strip() or None for value in values )
 
 
 class NameRefused( Exception ):
