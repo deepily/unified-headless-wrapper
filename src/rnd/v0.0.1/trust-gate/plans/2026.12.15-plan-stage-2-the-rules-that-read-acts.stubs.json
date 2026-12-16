@@ -1,0 +1,180 @@
+{
+    "plan_ref": "src/rnd/v0.0.1/trust-gate/plans/2026.12.15-plan-stage-2-the-rules-that-read-acts.md",
+    "project": "unified-headless-wrapper-trust-gate",
+    "prefix": "UHW",
+    "plan_name": "Trust gate, stage 2: the rules that read acts",
+    "correlation_key": "epic:uhw-trust-gate-rules-that-read-acts",
+    "owner_persona": "mr radio",
+    "phases": [
+        {
+            "phase": 1,
+            "name": "Build the rules and the function, pass the corpus, offer",
+            "steps": [
+                {
+                    "key": "planning-reference",
+                    "name": "Planning commits the reference of the five rules and the contract file at revision 3",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The seam's amendment, Section 4, holds the reference; its 36 tests pass",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "r1",
+                    "name": "contract.py at revision 3: PersonaBounds.key_file",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Rules-1",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "planning-reference"
+                    ]
+                },
+                {
+                    "key": "r2",
+                    "name": "act_rules.py: the module, its imports, the two git lists",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the import census; the lists' equality test",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r1"
+                    ]
+                },
+                {
+                    "key": "r3",
+                    "name": "The protected-folder, history and environment-print rules from the reference; one copy in the package",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Parser-6, TG-Parser-7, TG-Rules-3",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r2"
+                    ]
+                },
+                {
+                    "key": "r4",
+                    "name": "The key-file rule: targets and redirects, ten patterns",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Parser-7",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r2"
+                    ]
+                },
+                {
+                    "key": "r5",
+                    "name": "The refusal rule: the plain sentence, also for a reason outside the eight",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Parser-5",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r2"
+                    ]
+                },
+                {
+                    "key": "r6",
+                    "name": "match_acts",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Rules-2",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r3",
+                        "r4",
+                        "r5"
+                    ]
+                },
+                {
+                    "key": "r7",
+                    "name": "The corpus: two cases changed by script",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the corpus's form tests",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r6"
+                    ]
+                },
+                {
+                    "key": "r8",
+                    "name": "The rules' corpus test",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Rules-5, TG-Plain-6",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r7"
+                    ]
+                },
+                {
+                    "key": "r10",
+                    "name": "Speed: the function's bound proposed; reader and rules inside 250 ms",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the timing test",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r6"
+                    ]
+                },
+                {
+                    "key": "r11",
+                    "name": "The log's entry for the stage",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "read by planning at the stop",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "r8",
+                        "r10"
+                    ]
+                },
+                {
+                    "key": "r9",
+                    "name": "Planning writes src/captures/tg_rules_agreement.py",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Rules-9; its self-test passes",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "stop-runs",
+                    "name": "Planning's runs of the stop on the builder's commit, each filed",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clauses 2, 3 and 5",
+                    "owner_role": "planning",
+                    "depends_on": [
+                        "r11",
+                        "r9"
+                    ]
+                },
+                {
+                    "key": "as-built",
+                    "name": "The AS-BUILT record",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clause 4",
+                    "owner_role": "reviewer",
+                    "depends_on": [
+                        "r11"
+                    ]
+                },
+                {
+                    "key": "stop-word",
+                    "name": "Rick's word at the stop",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clause 6",
+                    "owner_role": "operator",
+                    "depends_on": [
+                        "stop-runs",
+                        "as-built"
+                    ]
+                }
+            ]
+        }
+    ]
+}
