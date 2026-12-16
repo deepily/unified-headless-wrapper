@@ -7,9 +7,9 @@ Run under the trust-gate builder's interpreter (it needs the parser's two librar
     B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
     $B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
 
-It takes the plain reference out of the act parser's spec (the newest it holds: its amendment "a file read hidden inside a
-substitution", else "the plain reference repaired for the review of its plan", else "the reader simplified to a plain subset";
-`--as-repaired` takes the second and `--as-first-ruled` the first) and
+It takes the plain reference out of the act parser's spec (the newest it holds: its amendment "a script that is a process
+substitution", else "a source of the shell's own input", else "a file read hidden inside a substitution", else "the plain reference repaired for the review of its plan", else "the reader simplified to a plain subset";
+`--as-hidden` takes the third, `--as-repaired` the second and `--as-first-ruled` the first) and
 the rule half out of the repaired full reference, as the census of row 48 does, and prints:
 
     1. the corpus by label, and the cases held;
@@ -38,6 +38,8 @@ import tg_reference_repair_census as census
 PLAIN_HEAD    = "## Amendment (2026-12-15, the reader simplified to a plain subset)"
 REPAIRED_HEAD = "## Amendment (2026-12-15, the plain reference repaired for the review of its plan)"      # its reference stands in place of the first one's
 HIDDEN_HEAD   = "## Amendment (2026-12-15, a file read hidden inside a substitution)"                     # and this one's in place of that; `--as-repaired` takes the one before
+SOURCE_HEAD   = "## Amendment (2026-12-16, a source of the shell's own input)"                              # each of these two in place of the one before it;
+PROCESS_HEAD  = "## Amendment (2026-12-16, a script that is a process substitution)"                       # `--as-hidden` takes the one before both (trust-gate row 62)
 RULE_NAMES = ( ( "outside_worktree", "protected folder" ), ( "history", "history" ), ( "credential_print", "environment print" ) )
 
 
@@ -47,6 +49,9 @@ def load_readers():
     text  = open( census.SPEC, encoding="utf-8" ).read()
     head = REPAIRED_HEAD if REPAIRED_HEAD in text and "--as-first-ruled" not in sys.argv else PLAIN_HEAD
     if head == REPAIRED_HEAD and HIDDEN_HEAD in text and "--as-repaired" not in sys.argv: head = HIDDEN_HEAD
+    if head == HIDDEN_HEAD and "--as-hidden" not in sys.argv:
+        for newer in ( SOURCE_HEAD, PROCESS_HEAD ):
+            if newer in text: head = newer
     if text.count( head ) != 1: sys.exit( "the spec does not hold the amendment exactly once" )
     print( f"the plain reference is taken from: {head[ 3 : ]}" )
     blocks = re.findall( r"^```python\n(.*?)^```", text.split( head )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M )
