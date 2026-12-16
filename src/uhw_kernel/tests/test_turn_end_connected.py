@@ -534,18 +534,18 @@ def test_s2_a_sessionless_persona_is_poked_once_after_a_stop_and_again_at_the_ne
         clock, store = MovedClock( time.time() ), Store( [ ROW_A ] )
         connect_host( second, store, clock )
         await second.host.judge_sessionless_personas()
-        def kinds( kind ):
+        def read_kind_records( kind ):
             """Ensures: the persona's records of one kind."""
             return [ record for record in read_persona_records( second, persona_id ) if record[ "kind" ] == kind ]
-        await wait_until( lambda: kinds( "turn_end.cap_reached" ) )
+        await wait_until( lambda: read_kind_records( "turn_end.cap_reached" ) )
         await second.host.judge_sessionless_personas()
-        assert len( kinds( "turn_end.poke" ) ) == 1
+        assert len( read_kind_records( "turn_end.poke" ) ) == 1
         assert "poke owed 1]" in read_envelopes( second, persona_id )[ -1 ]
         clock.now += 600
-        await wait_until( lambda: len( kinds( "turn_end.poke" ) ) == 2 )
-        await wait_until( lambda: len( kinds( "turn_end.cap_reached" ) ) == 2 )
+        await wait_until( lambda: len( read_kind_records( "turn_end.poke" ) ) == 2 )
+        await wait_until( lambda: len( read_kind_records( "turn_end.cap_reached" ) ) == 2 )
         await asyncio.sleep( 0.3 )
-        assert len( kinds( "turn_end.poke" ) ) == 2
+        assert len( read_kind_records( "turn_end.poke" ) ) == 2
         await second.stop_all()
     run( go() )
 
