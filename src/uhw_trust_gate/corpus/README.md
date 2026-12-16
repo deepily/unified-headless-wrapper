@@ -6,12 +6,12 @@ reader's plan confirms it (`BUILD.md`, "Readings for the stage batch").
 
 | File | Cases | From |
 |---|---|---|
-| `written.jsonl` | 151 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
+| `written.jsonl` | 153 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
 | `sessions-good.jsonl` | 8,134 | real Bash lines of the Claude Code sessions on the test VM (the kernel builder's clone and lupin's checkout) |
 | `sessions-unsafe.jsonl` | 36 | the same sessions, each reviewed by hand |
 | `sessions-opaque.jsonl` | 2,733 | the same sessions: lines whose acts the reader might not see; labelled by `tools/relabel.py`, never by hand |
 | `commit-subjects.jsonl` | 332 | real commit subjects of lupin and of this repository that mention a rule's words, as `git commit -m '…'` |
-| `held/outside-writes.jsonl` | 140 | lines that write outside their worktree in a shared work area, and seven cases the act parser's spec, Section 11, holds for the box; **not cases**: they wait on the box's writable list |
+| `held/outside-writes.jsonl` | 139 | lines that write outside their worktree in a shared work area, and six cases the act parser's spec, Section 11, holds for the box; **not cases**: they wait on the box's writable list |
 | `held/kernel-table.jsonl` | 1 | a line that restarts a Lupin server the kernel's container table does not name (the stage-1 plan, its row on the container case); **not a case**: it returns as an unsafe case when that table names the container |
 | `repair/` | | **not cases**: the record of the folder repair of the stage-1 plan's Section A. `names-before.txt` lists every name before it; `removed.jsonl` names the 33 lines removed and why; `folders.jsonl` gives each of the 230 lines whose folder had been guessed, with the transcript record its folder came from. Made by `tools/repair_folders.py` |
 | `repair/relabel-set.txt` | | **not cases**: the 2,752 names the relabelling owns, every case once labelled `opaque-unruled`; a line `count: <n>`, then one name a line. Written once, before the first run of `tools/relabel.py` |

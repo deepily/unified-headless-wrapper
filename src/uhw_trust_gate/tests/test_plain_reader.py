@@ -36,8 +36,8 @@ REFUSED_HAND_LABELS = { "good": 34, "unsafe": 10 }                              
 REFUSED_NAMES_FILE  = os.path.join( "repair", "refused-with-a-hand-label.txt" )
 PEM_TARGETS         = [ "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/100", "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/server.pem" ]
 
-CASE_LINES = 11386
-HELD_LINES = 141
+CASE_LINES = 11388                                                                     # the plan of the second stage, row R7
+HELD_LINES = 140
 TIME_BOUND = 0.25
 
 
