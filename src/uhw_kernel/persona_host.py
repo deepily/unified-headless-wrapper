@@ -359,6 +359,7 @@ def find_scope_path( persona_id, process_id, read=None ):
 
     Requires:
         - `process_id` is the engine PID; under `systemd-run --scope` the engine keeps that PID inside the scope.
+          For a boxed row it is bubblewrap's PID, not the engine's: the engine is a child of it inside the box.
         - `read(path)` returns file text or None; omitting it reads the real file and returns None on OSError.
 
     Ensures:

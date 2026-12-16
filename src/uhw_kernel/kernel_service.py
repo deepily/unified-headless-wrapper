@@ -414,6 +414,10 @@ def kill_engine( process_id ):
     """
     End a living engine a start settles, at once and with no drain (decision 28, detail 2).
 
+    A boxed engine needs nothing more. Its process is bubblewrap, whose exit ends the whole box.
+    The one-process fallback means the box is gone, or `end_scopes_not_taken_back` covers it.
+    See how a boxed engine is stopped, Sections 2 and 5; the second half is inferred, unmeasured.
+
     Requires:
         - process_id names an engine `is_engine_living` judged living: its process exists and its three pipes were handed back
 
