@@ -2,6 +2,46 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 17:55 · Phase 6: the small builds of row 5ef71d4e and bug dea4f9c2's repair, reviewed and merged (no gate named)
+
+- **Built** by Pocholo in a detached tree from `d9bd6d5`, head `9bd0094`, ten commits. The commits and the tests each one added or changed are in `.scratch/sb-records/SB-report.md`. **Merged** at `cc2d84d`. The merged kernel tree is identical to `9bd0094`.
+  - `6a04bac`: the record is renamed `engine.refused_repeat`, and `KIND_SHAPE` (`session_log.py`) is back to letters and underscores, as T17 has it.
+  - `7c73f67`: a switched-off job's `next_run` is null, and Contract-7 now says so.
+  - `136ba42`: a spawn naming any project but `default` is refused (detail 224).
+  - `ab874b2`: `voice.result` gains `spoken_sha256`.
+  - `ca8063a`: `voice.posted` gains `connection_count`.
+  - `32407a0`, `9bd0094`: the repair of bug `dea4f9c2`, section (d)1. A re-spin keeps the held messages after a `refused` or a `silent` launch (`KEPT_CAUSES`, `persona_host.py`). Each test failed before the fix.
+  - `7e78eb2`: the helper `kinds` gets a verb.
+  - `e4e4960`: the two duplicates of the check of 16 December are folded in. `release_hold` now requeues through `requeue_crash_block`, and the hold lifts through `turn_end.is_person_message`.
+- **Review** by Tiberius: `.scratch/sb-records/as-built-SB-e4e4960.md`, headed `AS-BUILT :: small builds SB :: e4e4960`.
+  - At `e4e4960` he found no code defect, but marked two lines `deviated`: the report named no project names (2a-i), and it gave test counts for only one commit (P4). One convention line failed (S10: the alignment at `log/mapper.py:210`), and the `silent` launch had no test.
+  - All were repaired at `9bd0094`, and his re-check of the same record is **met**. The `silent` test fails with `SILENT` taken out of `KEPT_CAUSES`. He upheld all six readings.
+- **Tests:** the unit tier on a clean archive of `9bd0094`, with `HOME` at a scratch folder holding a copy of `~/.gitconfig` and the repository's `.venv`: **3301 passed, 2 skipped**, 55 deselected (the test VM tier), 13 subtests passed. The author's own run gave the same counts. **The test VM tests were edited but not run** (`test_outbound_testvm.py`, `test_restart_testvm.py`: Kernel-3, Voice-2 and Voice-6 now check the two new voice fields). Pyflakes finds nothing in them that it did not find at the base. They run with the test VM tier at the next stop.
+- **Renamed** (old → new):
+
+  | Old | New |
+  |---|---|
+  | `engine.refused_429_repeat` | `engine.refused_repeat` |
+  | `kinds` (`tests/test_turn_end_connected.py`) | `read_kind_records` |
+  | `test_contract_7s_clause_does_not_hold_a_switched_off_jobs_next_run_to_the_moment_of_reading` | `test_contract_7s_clause_holds_a_switched_off_jobs_next_run_to_null` |
+  | `test_voice_result_holds_the_sixteen_fields_in_the_spec_order` | `test_voice_result_holds_the_seventeen_fields_in_the_spec_order` |
+  | `test_the_sixteen_fields_are_the_specs_fields_in_order` | `test_the_seventeen_fields_are_the_specs_fields_in_order` |
+  | `test_voice_posted_holds_the_seven_fields_as_lupin_gave_them` | `test_voice_posted_holds_the_eight_fields_as_lupin_gave_them` |
+
+  New names: `KNOWN_PROJECT` and `KEPT_CAUSES` (`persona_host.py`); `hash_text` and `build_refused_persona` (tests).
+- **Item 2(a), the report made first:** today's spawn requests carry no project name, so the kernel fills in `default`. The fixture manifest, this host's manifest template and every test VM spawn name none, and every registry row on this host is `default`.
+- **Rows finished:** store rows `5ef71d4e` (the small builds) and `dea4f9c2` (the bug). The bug's three items for planning (loss on restart, the other lifters, and the send route's "waking") stay under status row 168.
+
+**Readings for the stage batch** (each with what else it could have been; the reviewer upheld all six):
+1. A refused project is `invalid_value`, 422, detail `field: project` (`persona_host.py`, `resolve_requests`). Else: `malformed_request`, or a new code.
+2. Only the spawn refuses a project; a registry row already naming another project is left alone. Else: refuse it at re-spin or restart too.
+3. `spoken_sha256` hashes the posted message: the spoken lines joined by a newline, in UTF-8. Else: the lines hashed without the join.
+4. `connection_count` is null when no readable answer came, or when Lupin's value is not a whole number. Else: 0, or the field left out.
+5. Voice-6 asserts `connection_count == 1` with the client connected, and nothing about the count with nobody connected. Else: at least 1, or 0 with nobody connected.
+6. Contract-7 still asks for a switched-off job's `last_run`, as before. Else: allow it to be null too.
+
+**Gates.** None. The stop after phase 6 (step 45) still waits for planning's check of `72f24b5` (row 401), then Rick's word. These builds land after the commit offered there.
+
 ## 2026-12-16 14:20 · Phase 6: the stop offered at 72f24b5; the as-built record set complete; the test VM tier green in both orders (no gate named)
 
 - **Offered for the stop after phase 6:** commit `72f24b5` (the code as merged at `0c3dac8`), against the stage 5 plan's phase 6, Sections Q to W.
