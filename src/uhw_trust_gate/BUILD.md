@@ -4,6 +4,10 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the rules passed
+
+Rick passed the stop of the second stage, the rules that read acts, by a voice yes in the afternoon of the same day. All six clauses passed on the build `bb6b01d`. The log entry below cites planning's runs. The as-built record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.16/asbuilt-tg-rules-ef9c4b7.md`, 11 of 11 rows met. Nothing is switched on. `kernel gate reader = acts` waits on the kernel's call site, its test of the whole table and the canary, each in its own root. The third stage waits on its plan.
+
 ## The stop of the rules: planning's runs on bb6b01d
 
 Planning ran clauses 2, 3 and 5 on the build `bb6b01d`, with its scripts as committed at `2dc6fa2`, and pushed the files at `9fe3b28`. Each run exits 0. Read with `git show origin/wip-v0.0.1-2026.10.15-planning-prep:<path>`.
@@ -15,7 +19,7 @@ Planning ran clauses 2, 3 and 5 on the build `bb6b01d`, with its scripts as comm
 | 3, the reader's agreement | 11,388 cases against the process-substitution reference, none listed; the kept code's two checks pass | `src/captures/out/tg-reader-agreement-bb6b01d-20261216T122210.txt` |
 | 5, the clone's check | sixteen of sixteen | `src/captures/out/tg-builder-clone-check-bb6b01d-20261216T122054.txt` |
 
-Clauses 1 and 4 are this log's: the offer, and the as-built record with its repairs below. The offer's six readings are decided and in force, in the third stage's decision log, `trust-gate/batches/stage-3-details.md`. The reader's 250 ms bound stands; the one overrun was the loaded host's. **What remains of the stop is Rick's word.**
+Clauses 1 and 4 are this log's: the offer, and the as-built record with its repairs below. The offer's six readings are decided and in force, in the third stage's decision log, `trust-gate/batches/stage-3-details.md`. The reader's 250 ms bound stands; the one overrun was the loaded host's.
 
 ## The as-built review of the rules, and its repair
 
