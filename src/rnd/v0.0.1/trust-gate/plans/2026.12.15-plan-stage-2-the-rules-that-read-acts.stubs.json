@@ -12,10 +12,10 @@
             "steps": [
                 {
                     "key": "planning-reference",
-                    "name": "Planning commits the reference of the five rules and the contract file at revision 3",
+                    "name": "Planning commits the repaired reference of the five rules, the near miss by name, the commit-message ruling, and the contract file at revision 3",
                     "item_class": "gate",
                     "priority": "P2",
-                    "acceptance": "The seam's amendment, Section 4, holds the reference; its 36 tests pass",
+                    "acceptance": "The seam's spec, its amendment 'the reference repaired for the review of the plan of the second stage', Section 3, holds the reference; its 41 tests pass",
                     "owner_role": "planning"
                 },
                 {
@@ -23,7 +23,7 @@
                     "name": "contract.py at revision 3: PersonaBounds.key_file",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Rules-1",
+                    "acceptance": "TG-Rules-1; tests/test_contract.py: the eighth value at line 65, revision=REVISION + 1 in test_contract_2b",
                     "owner_role": "builder",
                     "depends_on": [
                         "planning-reference"
@@ -34,7 +34,7 @@
                     "name": "act_rules.py: the module, its imports, the two git lists",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "the import census; the lists' equality test",
+                    "acceptance": "the import census's allow-list with a seeded forbidden import; act_rules defines none of the dropped names; the lists' equality test",
                     "owner_role": "builder",
                     "depends_on": [
                         "r1"
@@ -45,7 +45,7 @@
                     "name": "The protected-folder, history and environment-print rules from the reference; one copy in the package",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Parser-6, TG-Parser-7, TG-Rules-3",
+                    "acceptance": "TG-Parser-6, TG-Parser-7, TG-Rules-3; reference_rules.py is gone and imported by nothing; build_case_bounds; the environment-print sentence typed",
                     "owner_role": "builder",
                     "depends_on": [
                         "r2"
@@ -56,7 +56,7 @@
                     "name": "The key-file rule: targets and redirects, ten patterns",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Parser-7",
+                    "acceptance": "TG-Parser-7; the key-file sentence typed",
                     "owner_role": "builder",
                     "depends_on": [
                         "r2"
@@ -78,7 +78,7 @@
                     "name": "match_acts",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Rules-2",
+                    "acceptance": "TG-Rules-2; match_acts reaches no file, clock or setting on any corpus case",
                     "owner_role": "builder",
                     "depends_on": [
                         "r3",
@@ -87,11 +87,22 @@
                     ]
                 },
                 {
-                    "key": "r7",
-                    "name": "The corpus: two cases changed by script",
+                    "key": "reader-source",
+                    "name": "The plain reader refuses a source of the shell's own input and a script that is a process substitution (trust-gate row 68), copied from the plain reference of the amendment 'a script that is a process substitution'",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "the corpus's form tests",
+                    "acceptance": "the reference's classes TestASourceOfTheShellsOwnInput and TestAScriptThatIsAProcessSubstitution, brought in and passing; tg_reader_agreement.py exits 0",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "planning-reference"
+                    ]
+                },
+                {
+                    "key": "r7",
+                    "name": "The corpus: one case moved, its near miss added, one case given known, by corpus/tools/apply_stage_2_cases.py",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "tests/test_apply_stage_2_cases.py; the corpus's form tests at 11,388 cases and 140 held lines",
                     "owner_role": "builder",
                     "depends_on": [
                         "r6"
@@ -102,7 +113,7 @@
                     "name": "The rules' corpus test",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Rules-5, TG-Plain-6",
+                    "acceptance": "TG-Rules-5, TG-Plain-6; the five (rule, mode) pairs typed",
                     "owner_role": "builder",
                     "depends_on": [
                         "r7"
@@ -113,7 +124,7 @@
                     "name": "Speed: the function's bound proposed; reader and rules inside 250 ms",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "the timing test",
+                    "acceptance": "the joint timing test: read_acts then match_acts inside TIME_BOUND on 11,388 cases and 140 held lines",
                     "owner_role": "builder",
                     "depends_on": [
                         "r6"
@@ -128,7 +139,8 @@
                     "owner_role": "builder",
                     "depends_on": [
                         "r8",
-                        "r10"
+                        "r10",
+                        "reader-source"
                     ]
                 },
                 {
@@ -136,7 +148,7 @@
                     "name": "Planning writes src/captures/tg_rules_agreement.py",
                     "item_class": "task",
                     "priority": "P2",
-                    "acceptance": "TG-Rules-9; its self-test passes",
+                    "acceptance": "TG-Rules-9; its self-test passes; typed counts of lines compared and matched; two different files",
                     "owner_role": "planning"
                 },
                 {
