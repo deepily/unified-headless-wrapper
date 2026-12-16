@@ -13,7 +13,8 @@ from dataclasses import dataclass
 
 from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
 from uhw_kernel.config.configuration_tables import get_context_window
-from uhw_kernel.context_window_lookup import should_narrate_unknown_window
+from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN, build_unknown_pressure,
+                                              should_narrate_unknown_window )
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
@@ -1208,8 +1209,8 @@ class Session:
             - `usage` is the usage payload from a completed `agent_response` step.
 
         Ensures:
-            - Writes the persona `pressure` row with `ratio`, `status`, and `measured_at`.
-            - Sets `status` to `unknown` and `ratio` to null when no context window row exists.
+            - Writes the persona `pressure` row with `ratio`, `status`, `reason`, and `measured_at`.
+            - Sets `status` to `unknown` and `ratio` to null when no context window row exists, `reason` saying why.
             - Records one `watch.pressure` event per upward crossing of the notice and respin lines.
             - At the respin line, tells the manager at `alert`, writes no `respin.requested`, and does not stop the session, whatever `pressure.action` says.
             - The line's `watch.pressure` record carries `action: advise` (the kernel's act), while the manager's wording follows the setting.
@@ -1221,13 +1222,14 @@ class Session:
         settings = self.settings.pressure
         row      = get_context_window( settings.context_windows, self.identity.engine, self.reading.model )
         if row is None:
-            await self.write_row( { "pressure": { "ratio": None, "status": "unknown", "measured_at": self.collaborators.clock.time() } } )
+            reason = MODEL_UNREPORTED if self.reading.model is None else WINDOW_UNKNOWN
+            await self.write_row( { "pressure": build_unknown_pressure( reason, self.collaborators.clock.time() ) } )
             return
         occupancy = compute_occupancy( usage )
         ratio     = occupancy / row.ceiling_tokens
         notice, respin = select_pressure_lines( row.ceiling_tokens, settings )
         status = "over_budget" if ratio >= respin else "notice" if ratio >= notice else "ok"
-        await self.write_row( { "pressure": { "ratio": ratio, "status": status, "measured_at": self.collaborators.clock.time() } } )
+        await self.write_row( { "pressure": { "ratio": ratio, "status": status, "reason": None, "measured_at": self.collaborators.clock.time() } } )
         previous = self.last_occupancy
         if previous and occupancy < previous * ( 1 - settings.compaction_drop_fraction ):
             await self.handle_compaction( previous, occupancy, False, None )

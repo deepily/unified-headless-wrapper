@@ -20,6 +20,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from uhw_kernel.context_window_lookup import NO_USAGE, WINDOW_UNKNOWN, build_unknown_pressure
 from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, build_actor, build_error_response, create_application, decide_interrupt,
                                      decide_send_disposition, require_gate_caller, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
@@ -152,7 +153,7 @@ ROW_OF_RECORD.__doc__ = PersonaRow.__doc__
 # ruling 2); it keeps the contract's schema name `PersonaRow`, so the committed contract file names the same object
 
 
-UNMEASURED_PRESSURE = { "ratio": None, "status": "unknown", "measured_at": None }
+UNMEASURED_MEMORY = { "current_bytes": None, "anon_bytes": None, "peak_bytes": None, "cap_bytes": None, "ratio": None, "measured_at": None }
 
 
 def describe_row( row, session=None, settings=None ):
@@ -162,7 +163,9 @@ def describe_row( row, session=None, settings=None ):
     Ensures:
         - returns the row as a dictionary with `open_call` read from `session`, or None if `session` is None.
         - `name` is computed on read via `get_name_of` under `settings` and is never stored on the row.
-        - `pressure` is replaced with a copy of `UNMEASURED_PRESSURE` when `None`, never returned as null.
+        - a missing `pressure` goes out `unknown` with reason `no_usage`; a stored one that predates `reason` is given one.
+        - a missing `memory` goes out with every figure null and `status` `unknown`, or `uncapped` when the row is not capped.
+        - the stored row is not changed.
 
     Raises:
         - nothing
@@ -170,7 +173,13 @@ def describe_row( row, session=None, settings=None ):
     description = asdict( row )
     description[ "name" ]      = get_name_of( row, settings )
     description[ "open_call" ] = session.describe_open_call() if session is not None else None
-    if description[ "pressure" ] is None: description[ "pressure" ] = dict( UNMEASURED_PRESSURE )
+    pressure = description[ "pressure" ]
+    if pressure is None:
+        description[ "pressure" ] = build_unknown_pressure( NO_USAGE )
+    elif "reason" not in pressure:                      # stored by an earlier build, which wrote `unknown` only for a model with no window
+        pressure[ "reason" ] = WINDOW_UNKNOWN if pressure[ "status" ] == "unknown" else None
+    if description[ "memory" ] is None:
+        description[ "memory" ] = dict( UNMEASURED_MEMORY, status="uncapped" if row.capped is False else "unknown" )
     return description
 
 

@@ -980,13 +980,13 @@ def test_memory_notice_is_written_once_per_crossing_and_never_re_spins( tmp_path
 
 def test_memory_respin_line_is_crossed_once_and_re_spins_nobody_until_the_handshake_is_built( tmp_path ):
     """
-    Verify that repeated respin samples emit each line once and re-spin nobody.
+    Verify that respin samples emit each line once, notice first, and re-spin nobody.
 
     Requires:
         - tmp_path is a writable temporary directory.
 
     Ensures:
-        - Two respin-level samples record both respin and notice lines once at 330 MiB of 400 MiB.
+        - The first of two respin-level samples records the notice and then the respin line at 330 MiB of 400 MiB.
         - The respin line is recorded with action `advise` at level `alert`, and the persona is never re-spun.
 
     Raises:
@@ -1010,9 +1010,11 @@ def test_memory_respin_line_is_crossed_once_and_re_spins_nobody_until_the_handsh
         kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 400 * MEBIBYTE ) )
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
-            await sample( "respin" ); await sample( "respin" )
+            await sample( "respin" )
             first = { "current_bytes": 330 * MEBIBYTE, "cap_bytes": 400 * MEBIBYTE, "ratio": 0.825 }
-            assert watched( records ) == [ first | { "line": "respin", "action": "advise", "level": "alert" }, first | { "line": "notice", "action": "none" } ]   # each line once, whatever the order
+            assert watched( records ) == [ first | { "line": "notice", "action": "none" }, first | { "line": "respin", "action": "advise", "level": "alert" } ]
+            await sample( "respin" )
+            assert len( watched( records ) ) == 2                                          # each line once
             assert respins == []
             await kit.stop_all()
     run( go() )
@@ -1022,7 +1024,7 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
     """
     Verify memory lines re-arm below the notice threshold and after a respawn.
 
-    Also checks that jumping past both thresholds records only the re-spin line.
+    Also checks that jumping past both thresholds records both lines, the notice first.
 
     Requires:
         - tmp_path is a writable temporary directory.
@@ -1030,7 +1032,7 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
     Ensures:
         - Dropping below the notice threshold re-arms the notice line.
         - Respawning the engine process re-arms the memory lines.
-        - Jumping past both thresholds emits only the re-spin line.
+        - Jumping past both thresholds emits the notice line and then the re-spin line.
 
     Raises:
         - AssertionError when recorded memory lines do not match expected values.
@@ -1042,8 +1044,8 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
         Samples notice, low, notice, and respin levels on a scoped persona host, then respawns the process and repeats the respin sample.
 
         Ensures:
-            - Each notice crossing and each respin jump writes only its own watched record.
-            - A respawned process records a fresh respin line when sampled above the threshold.
+            - Each crossing writes its own watched record, a jump past both writing two.
+            - A respawned process records both lines again when sampled above the re-spin line.
             - The test kit stops all services before returning.
 
         Raises:
@@ -1054,13 +1056,13 @@ def test_memory_lines_re_arm_below_the_notice_line_and_on_a_respawn( tmp_path ):
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
             await sample( "notice" ); await sample( "low" ); await sample( "notice" )
             assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice" ]
-            await sample( "respin" )                                                       # a jump past both lines writes the re-spin line alone
+            await sample( "respin" )
             assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin" ]
             await PersonaHost.begin_respin( kit.host, kit.registry.get_row( persona_id ), "test" )   # a respawn: a new engine process
             put_scope( kit, persona_id, MEMORY_STEPS[ "respin" ] * MEBIBYTE, 0 )
             await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
             await sample( "respin" )
-            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin", "respin" ]     # one jump past both lines is the re-spin line alone
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "notice", "respin", "notice", "respin" ]     # a jump past both writes both
             await kit.stop_all()
     run( go() )
 
@@ -1153,17 +1155,17 @@ def test_every_memory_respin_crossing_is_advise_at_alert_level_and_none_re_spins
     run( go() )
 
 
-def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( tmp_path ):
+def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_still_an_alert( tmp_path ):
     """
-    Verify that the advise memory action skips respins and omits alert levels.
+    Verify that the advise memory action skips respins and keeps the alert level.
 
     Ensures:
         - Each respin sample records an action of advise.
         - No respin is triggered across three respin and low sample cycles.
-        - Watched records contain no level field.
+        - Each re-spin line's record is an `alert`, and the notice's carries no level.
 
     Raises:
-        - AssertionError when a respin occurs, an action differs from advise, or a level field appears.
+        - AssertionError when a respin occurs, an action differs from advise, or a level differs.
     """
     async def go():
         """
@@ -1171,7 +1173,7 @@ def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( 
 
         Ensures:
             - Each respin sample emits an advise action in watched records.
-            - No respins occur and no watched record includes a level field.
+            - No respins occur, and the level is on the re-spin line's record alone.
             - All kit components are stopped after the assertions pass.
 
         Raises:
@@ -1182,7 +1184,7 @@ def test_a_manifest_memory_action_of_advise_never_re_spins_and_is_not_an_alert( 
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client, manifest_memory={ "action": "advise" } )
             for _ in range( 3 ): await sample( "respin" ); await sample( "low" )
             assert [ data[ "action" ] for data in watched( records ) if data[ "line" ] == "respin" ] == [ "advise" ] * 3
-            assert respins == [] and not any( "level" in data for data in watched( records ) )
+            assert respins == [] and { ( data[ "line" ], data.get( "level" ) ) for data in watched( records ) } == { ( "notice", None ), ( "respin", "alert" ) }
             await kit.stop_all()
     run( go() )
 
@@ -2837,6 +2839,8 @@ def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_p
         async with kit.client() as client:
             persona_id, scope, records, respins, sample = await build_memory_rig( kit, client )
             session = kit.host.sessions[ persona_id ]
+            cards   = []
+            session.collaborators.post_card = lambda card, **context: cards.append( card[ "message" ] )
             written = replace( kit.host.manifests[ persona_id ], inbox={ "rider": { "append": "a" } } )
             read    = lambda: session.get_setting_in_force( "watch.held_turn_action", "advise" )
             assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
@@ -2845,11 +2849,77 @@ def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_p
             assert read() == "interrupt" and kit.host.read_rider( persona_id, written ) is None
             assert session.collaborators.get_rider() is None
             await sample( "respin" )
-            assert not any( "level" in data for data in watched( records ) ), watched( records )
+            assert cards[ -1 ].endswith( "its settings say advise only." ), cards
             kit.host.registry.update_row( persona_id, { "settings": {} } )
             assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
             await sample( "low" ); await sample( "respin" )
-            assert [ data.get( "level" ) for data in watched( records ) if data[ "line" ] == "respin" ] == [ None, "alert" ]
+            assert cards[ -1 ].endswith( "automatic re-spins wait for the memento handshake." ), cards
+            await kit.stop_all()
+    run( go() )
+
+
+@pytest.mark.parametrize( "action, second", [ ( "respin", "automatic re-spins wait for the memento handshake." ), ( "advise", "its settings say advise only." ) ] )
+@pytest.mark.parametrize( "manager_id", [ "77aa00bb", None ] )
+def test_capacity_2_the_re_spin_line_tells_the_manager_and_the_human_under_each_action( tmp_path, action, second, manager_id ):
+    """
+    Tell of the re-spin line once, under the word `memory`.
+
+    Ensures:
+        - at 0.65 of an 8 GiB cap the notice's record sends nothing
+        - at 0.85 the record carries `action: advise` and `level: alert`, one card is posted, and the manager when there is one gets one block that wakes
+        - a later sample on the line sends nothing more
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 8 * GIBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, _ = await build_memory_rig( kit, client, { "action": action } )
+            session, blocks, cards = kit.host.sessions[ persona_id ], [], []
+            session.identity                  = replace( session.identity, manager_id=manager_id )
+            session.collaborators.write_block = lambda to, block, wakes: blocks.append( ( to, block, wakes ) )
+            session.collaborators.post_card   = lambda card, **context: cards.append( card )
+            async def sample_at( ratio ):
+                """Ensures: one sample at `ratio` of the cap."""
+                kit.cgroup_files[ f"{scope}/memory.current" ] = str( int( ratio * 8 * GIBIBYTE ) )
+                await kit.host.sample_memory()
+            await sample_at( 0.65 )
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice" ] and blocks == [] and cards == []
+            await sample_at( 0.85 ); await sample_at( 0.85 )
+            assert [ ( data[ "line" ], data[ "action" ], data.get( "level" ) ) for data in watched( records ) ] == [ ( "notice", "none", None ), ( "respin", "advise", "alert" ) ]
+            sentence = f"{session.identity.name}'s engine is at 85% of its 8 GiB memory cap. The kernel will not re-spin it: {second}"
+            assert [ ( card[ "message" ], card[ "priority" ], card[ "type" ] ) for card in cards ] == [ ( sentence, "high", "alert" ) ]
+            assert [ ( to, wakes ) for to, _, wakes in blocks ] == ( [ ( manager_id, True ) ] if manager_id else [] )
+            for _, block, _ in blocks:
+                head, body = block.split( "\n", 1 )
+                assert re.fullmatch( rf"\[kernel \d\d:\d\d:\d\d alert memory {persona_id[ :8 ]}\]", head ) and body == sentence, block
+            await kit.stop_all()
+    run( go() )
+
+
+def test_capacity_2_a_jump_past_both_lines_writes_both_records_at_once_the_notice_first( tmp_path ):
+    """
+    Write both records in the one sample that jumps past both lines.
+
+    Ensures:
+        - samples at 0.55 then 0.85 of the cap: the second writes two records, the notice first
+        - a next sample at 0.85, or at 0.70, writes none
+    """
+    async def go():
+        """Ensures: the clauses of the enclosing test."""
+        kit = Kit( tmp_path, use_scope=True, memory=EngineMemory( 2 * GIBIBYTE, 8 * GIBIBYTE ) )
+        async with kit.client() as client:
+            persona_id, scope, records, respins, _ = await build_memory_rig( kit, client )
+            async def sample_at( ratio ):
+                """Ensures: one sample at `ratio` of the cap."""
+                kit.cgroup_files[ f"{scope}/memory.current" ] = str( int( ratio * 8 * GIBIBYTE ) )
+                await kit.host.sample_memory()
+            await sample_at( 0.55 )
+            assert watched( records ) == []
+            await sample_at( 0.85 )
+            assert [ data[ "line" ] for data in watched( records ) ] == [ "notice", "respin" ]
+            await sample_at( 0.85 ); await sample_at( 0.70 )
+            assert len( watched( records ) ) == 2, watched( records )
+            await asyncio.gather( *list( kit.host.tasks ), return_exceptions=True )
             await kit.stop_all()
     run( go() )
 

@@ -128,7 +128,7 @@ class PersonaRow:
     closed_reason       : str | None  = None
     harvested_at        : float | None = None
     harvested_by        : str | None  = None
-    pressure            : dict | None = None            # { ratio, status, measured_at }
+    pressure            : dict | None = None            # { ratio, status, reason, measured_at }
     memory              : dict | None = None
     capped              : bool | None = None
     owed                : int         = 0
