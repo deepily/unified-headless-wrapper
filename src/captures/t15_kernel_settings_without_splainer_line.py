@@ -66,6 +66,8 @@ def get_sources():
     for path in sorted( ( RECORD / "specs" ).glob( "*.md" ) ):
         tag = SPEC_TAG.search( path.name )
         sources.append( ( tag.group( 1 ) if tag else path.stem, path ) )
+    for path in sorted( ( RECORD / "trust-gate" / "specs" ).glob( "*.md" ) ):  # the trust gate's specs name kernel settings too (Rick, 2026-12-15, row 357)
+        sources.append( ( "trust-gate/" + path.stem, path ) )
     sources.append( ( FRAMEWORK, RECORD / "01-framework.md" ) )
     return sources
 

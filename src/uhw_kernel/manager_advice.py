@@ -15,6 +15,7 @@ INFO  = "info"
 CARD_LEVELS = { ALERT: ( "high", "alert" ), INFO: ( "low", "info" ) }        # ( priority, type ) suggested on the human's card
 
 PRESSURE   = "pressure"
+MEMORY     = "memory"                                                        # an engine crossed the re-spin line of its memory cap
 COMPACTED  = "compacted"
 HIBERNATED = "hibernated"
 UNMERGED   = "unmerged"
@@ -30,6 +31,9 @@ RESPIN    = "respin"
 ADVISE    = "advise"
 INTERRUPT = "interrupt"
 
+NO_RESPIN_YET   = " The kernel will not re-spin it: automatic re-spins wait for the memento handshake."
+NO_RESPIN_ASKED = " The kernel will not re-spin it: its settings say advise only."
+
 UNDELIVERED = "advice.undelivered"                                           # the record of a block or a card that failed
 
 Advice = collections.namedtuple( "Advice", "level word body" )
@@ -43,6 +47,11 @@ def build_count( number, unit ):
     """Ensures: the number and its unit, the unit singular for exactly one: "1 hour", "24 hours"."""
     return f"{number} {unit}" if number == 1 else f"{number} {unit}s"
 
+def check_respin_action( setting, action ):
+    """Raises: ValueError when the action is neither `respin` nor `advise`."""
+    if action not in ( RESPIN, ADVISE ):
+        raise ValueError( f"{setting} is respin or advise, not {action!r}" )
+
 def build_pressure_advice( name, ratio, ceiling_tokens, action ):
     """
     Build pressure advice for a persona that crossed its re-spin line.
@@ -51,22 +60,41 @@ def build_pressure_advice( name, ratio, ceiling_tokens, action ):
     So both settings yield an alert and only the wording differs.
 
     Requires:
-        - `action` is the manifest's `pressure.action` value, either `respin` or `advise`.
+        - `action` is the persona's `pressure.action` in force, either `respin` or `advise`.
 
     Ensures:
         - Returns an `Advice` item with alert severity for either value.
-        - For `respin` the line says the kernel re-spins by itself only once the memento handshake is built.
+        - For `respin` the line says automatic re-spins wait for the memento handshake.
         - For `advise` the line says the settings say advise only.
 
     Raises:
         - ValueError when `action` is neither `respin` nor `advise`.
     """
-    if action not in ( RESPIN, ADVISE ):
-        raise ValueError( f"pressure.action is respin or advise, not {action!r}" )
+    check_respin_action( "pressure.action", action )
     where = f"{name} is at {ratio:.0%} of its {ceiling_tokens:,}-token ceiling."
-    if action == RESPIN:
-        return Advice( ALERT, PRESSURE, where + " Nothing re-spins it: the kernel re-spins by itself only once the memento handshake is built." )
-    return Advice( ALERT, PRESSURE, where + " Nothing re-spins it: its settings say advise only." )
+    return Advice( ALERT, PRESSURE, where + ( NO_RESPIN_YET if action == RESPIN else NO_RESPIN_ASKED ) )
+
+def format_cap_gibibytes( byte_count ):
+    """Ensures: the count in gibibytes, whole when it is whole ("8"), else with one decimal."""
+    gibibytes = byte_count / 2 ** 30
+    return f"{gibibytes:.0f}" if gibibytes == int( gibibytes ) else f"{gibibytes:.1f}"
+
+def build_memory_advice( name, ratio, cap_bytes, action ):
+    """
+    Build the line for a persona whose engine crossed the re-spin line of its memory cap.
+
+    Requires:
+        - `cap_bytes` is positive; `action` is the persona's `memory.action` in force, `respin` or `advise`.
+
+    Ensures:
+        - Returns an `Advice` at `alert` under the word `memory` for either value; only the second sentence differs.
+
+    Raises:
+        - ValueError when `action` is neither `respin` nor `advise`.
+    """
+    check_respin_action( "memory.action", action )
+    where = f"{name}'s engine is at {ratio:.0%} of its {format_cap_gibibytes( cap_bytes )} GiB memory cap."
+    return Advice( ALERT, MEMORY, where + ( NO_RESPIN_YET if action == RESPIN else NO_RESPIN_ASKED ) )
 
 def build_compaction_advice( name ):
     """Ensures: the line for a persona whose engine compacted its own context."""

@@ -37,6 +37,37 @@ def build_table( rows=DEFAULT_ROWS ):
     return { ( engine, model ): ContextWindow( window, ceiling ) for engine, model, window, ceiling in rows }
 
 
+NO_USAGE         = "no_usage"            # why a pressure reading is `unknown`; the status stays one of its four words
+MODEL_UNREPORTED = "model_unreported"
+WINDOW_UNKNOWN   = "window_unknown"
+
+REASON_SENTENCES = {
+    NO_USAGE         : "no turn has reported usage yet",
+    MODEL_UNREPORTED : "the engine has not named its model yet (on AGY, at its first tool call)",
+    WINDOW_UNKNOWN   : "no context window is on file for this model",
+}
+
+
+def build_unknown_pressure( reason, measured_at=None ):
+    """
+    Build the pressure reading of a persona whose context cannot be measured.
+
+    Ensures:
+        - Returns `{ ratio: None, status: unknown, reason, measured_at }`.
+
+    Raises:
+        - ValueError for a reason outside the three.
+    """
+    if reason not in REASON_SENTENCES: raise ValueError( f"an unknown reading's reason is one of {', '.join( REASON_SENTENCES )}, not {reason!r}" )
+    return { "ratio": None, "status": "unknown", "reason": reason, "measured_at": measured_at }
+
+
+def describe_pressure( pressure ):
+    """Ensures: the status, and for an unknown reading `unknown: <sentence>`."""
+    if pressure[ "status" ] != "unknown": return pressure[ "status" ]
+    return f"unknown: {REASON_SENTENCES[ pressure[ 'reason' ] ]}"
+
+
 def should_narrate_unknown_window( table, engine, reported_model ):
     """
     Return whether to narrate `pressure.window_unknown` for a reported model.

@@ -175,22 +175,22 @@ def test_capacity_2_the_notice_line_then_the_respin_line_and_the_rearm():
     for respin, notice, ok, uncapped, and unknown states.
 
     Ensures:
-        - MemoryLines.evaluate returns expected line and action tuples across crossings.
-        - MemoryLines.rearm permits later respin triggers, and MemoryLines.evaluate returns ('respin', 'advise') on the third.
+        - MemoryLines.find_crossings returns expected line and action lists across crossings.
+        - MemoryLines.rearm permits later respin triggers, and the third re-spin is ('respin', 'advise').
         - get_memory_status returns respin, notice, ok, uncapped, and unknown as expected.
 
     Raises:
         - AssertionError when any memory line evaluation or status check fails.
     """
     host, lines, cap = build_host( 64 * GIBIBYTE ), MemoryLines(), 8 * GIBIBYTE
-    assert lines.evaluate( int( 0.50 * cap ), cap, host, now=0 ) == ( None, None )
-    assert lines.evaluate( int( 0.65 * cap ), cap, host, now=15 ) == ( "notice", "none" )
-    assert lines.evaluate( int( 0.70 * cap ), cap, host, now=30 ) == ( None, None )         # once per crossing
-    assert lines.evaluate( int( 0.85 * cap ), cap, host, now=45 ) == ( "respin", "respin" )
+    assert lines.find_crossings( int( 0.50 * cap ), cap, host, now=0 ) == []
+    assert lines.find_crossings( int( 0.65 * cap ), cap, host, now=15 ) == [ ( "notice", "none" ) ]
+    assert lines.find_crossings( int( 0.70 * cap ), cap, host, now=30 ) == []         # once per crossing
+    assert lines.find_crossings( int( 0.85 * cap ), cap, host, now=45 ) == [ ( "respin", "respin" ) ]
     lines.rearm()                                                                            # respawn
-    assert lines.evaluate( int( 0.85 * cap ), cap, host, now=3600 ) == ( "respin", "respin" )
+    assert lines.find_crossings( int( 0.85 * cap ), cap, host, now=3600 ) == [ ( "notice", "none" ), ( "respin", "respin" ) ]      # a jump past both lines
     lines.rearm()
-    assert lines.evaluate( int( 0.85 * cap ), cap, host, now=7200 ) == ( "respin", "advise" )   # third in 6 h
+    assert lines.find_crossings( int( 0.85 * cap ), cap, host, now=7200 ) == [ ( "notice", "none" ), ( "respin", "advise" ) ]   # third in 6 h
     assert get_memory_status( int( 0.85 * cap ), cap, True, host ) == "respin"
     assert get_memory_status( int( 0.65 * cap ), cap, True, host ) == "notice"
     assert get_memory_status( int( 0.10 * cap ), cap, True, host ) == "ok"
@@ -200,16 +200,16 @@ def test_capacity_2_the_notice_line_then_the_respin_line_and_the_rearm():
 
 def test_the_manifest_may_prefer_advise():
     """
-    Verify that MemoryLines.evaluate honours the advise action preference at 85% capacity.
+    Verify that find_crossings honours the advise preference at 85% of the cap.
 
     Ensures:
-        - MemoryLines.evaluate returns ("respin", "advise") at 85% of an 8 GiB cap.
+        - MemoryLines.find_crossings returns both lines at 85% of an 8 GiB cap, the re-spin line as `advise`.
 
     Raises:
-        - AssertionError when the returned tuple differs from ("respin", "advise").
+        - AssertionError when the returned list differs.
     """
     host, lines, cap = build_host( 64 * GIBIBYTE ), MemoryLines(), 8 * GIBIBYTE
-    assert lines.evaluate( int( 0.85 * cap ), cap, host, now=0, action_preference="advise" ) == ( "respin", "advise" )
+    assert lines.find_crossings( int( 0.85 * cap ), cap, host, now=0, action_preference="advise" ) == [ ( "notice", "none" ), ( "respin", "advise" ) ]
 
 
 def test_capacity_4_host_pressure_shortens_idleness_and_never_repeats():
@@ -464,14 +464,15 @@ def test_a_ratio_exactly_on_a_line_crosses_it( ratio, line, status ):
     Verify that a memory ratio on a threshold boundary crosses into that band.
 
     Ensures:
-        - MemoryLines.evaluate returns the expected band at each boundary ratio.
+        - MemoryLines.find_crossings returns the expected band last at each boundary ratio.
         - get_memory_status returns the matching status for the same ratio.
 
     Raises:
         - AssertionError when the evaluated line or status differs from the expected value.
     """
     host, cap = build_host( 64 * GIBIBYTE ), 100
-    assert MemoryLines().evaluate( int( ratio * cap ), cap, host, now=0 )[ 0 ] == line
+    crossings = MemoryLines().find_crossings( int( ratio * cap ), cap, host, now=0 )
+    assert [ crossed for crossed, _ in crossings ][ -1: ] == ( [ line ] if line else [] )
     assert get_memory_status( int( ratio * cap ), cap, True, host ) == status
 
 
@@ -480,8 +481,8 @@ def test_the_third_respin_is_advise_only_inside_the_window_and_a_respin_exactly_
     Verify respin window boundary excludes respins that are exactly one window old.
 
     Ensures:
-        - `MemoryLines.evaluate(...)[ 1 ]` is `"advise"` when two prior respins fall inside the window.
-        - `MemoryLines.evaluate(...)[ 1 ]` is `"respin"` when the oldest respin is exactly one window old.
+        - the re-spin line's action is `"advise"` when two prior respins fall inside the window.
+        - the re-spin line's action is `"respin"` when the oldest respin is exactly one window old.
 
     Raises:
         - nothing
@@ -489,9 +490,9 @@ def test_the_third_respin_is_advise_only_inside_the_window_and_a_respin_exactly_
     host, cap = build_host( 64 * GIBIBYTE ), 100
     window    = host.respin_window_hours * 3600
     lines     = MemoryLines( respins_at=[ 0, 10 ] )
-    assert lines.evaluate( 85, cap, host, now=window - 1 )[ 1 ] == "advise"             # both earlier re-spins are inside the window
+    assert lines.find_crossings( 85, cap, host, now=window - 1 )[ -1 ][ 1 ] == "advise"             # both earlier re-spins are inside the window
     lines     = MemoryLines( respins_at=[ 0, 10 ] )
-    assert lines.evaluate( 85, cap, host, now=window )[ 1 ] == "respin"                 # the first is exactly a window old: outside
+    assert lines.find_crossings( 85, cap, host, now=window )[ -1 ][ 1 ] == "respin"                 # the first is exactly a window old: outside
 
 
 def build_whole_budget_host():

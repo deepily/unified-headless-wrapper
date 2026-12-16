@@ -712,3 +712,15 @@ class ARefusal( unittest.TestCase ):
             - an error with no words is named by its class
         """
         self.assertEqual( cli.build_refusal_line( RuntimeError() )[ 0 ], "lupin: RuntimeError" )
+
+
+@pytest.mark.parametrize( "pressure, shown", [
+    ( { "status": "ok",      "reason": None },               "pressure ok" ),
+    ( { "status": "unknown", "reason": "no_usage" },         "pressure unknown: no turn has reported usage yet" ),
+    ( { "status": "unknown", "reason": "model_unreported" }, "pressure unknown: the engine has not named its model yet (on AGY, at its first tool call)" ),
+    ( { "status": "unknown", "reason": "window_unknown" },   "pressure unknown: no context window is on file for this model" ),
+] )
+def test_row_337_the_list_shows_the_pressure_status_and_why_it_is_unknown( pressure, shown ):
+    """Ensures: the list line ends with the status, an unknown one with its sentence."""
+    row = { "persona_id": "aaaaaaaa", "state": "idle", "role": "implementer", "engine": "agy", "model": "m", "manager_id": None, "pressure": pressure }
+    assert cli.format_row( row ).endswith( f"manager -  {shown}" )

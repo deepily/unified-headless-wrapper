@@ -42,7 +42,7 @@ from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, bu
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
-from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_overdue_memento_advice
+from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import STARTED
@@ -1204,31 +1204,34 @@ class PersonaHost:
 
     def evaluate_memory_lines( self, row, current, cap, now ):
         """
-        Evaluate memory thresholds for a persona and write the record of each crossing.
+        Record each memory line a persona crosses, and tell its manager of the re-spin line.
 
         The kernel re-spins no persona by itself until the memento handshake is built.
-        So a crossing is evaluated as `advise`, whatever `memory.action` says.
+        So a crossing is evaluated as `advise`, whatever `memory.action` says; only the manager's wording follows the setting.
 
         Requires:
-            - `cap` is positive and `now` is epoch seconds.
+            - `cap` is positive and `now` is epoch seconds; the persona has a session.
 
         Ensures:
-            - Writes one `watch.memory` record with `current_bytes`, `cap_bytes`, `ratio`, `line`, and `action` per upward line crossing; `action` is always `advise`.
-            - Sets `level` to `alert` when the `respin` line is crossed under a `respin` preference.
+            - Writes one `watch.memory` record with `current_bytes`, `cap_bytes`, `ratio`, `line`, and `action` per upward line crossing, the notice first.
+            - The re-spin line's record carries `action: advise` and `level: alert`; the notice's carries no level.
+            - Each crossing of the re-spin line goes through `advise_manager` once; the notice line tells nobody.
             - Never calls `begin_respin` and never writes `respin.requested`; the re-spin count of the host's window is not advanced.
-            - Does not send a manager line on crossings.
 
         Raises:
             - nothing
         """
-        lines        = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
-        manifest     = self.manifests.get( row.persona_id )
-        preference   = self.read_setting_in_force( row.persona_id, manifest, "memory.action", "respin" )
-        line, action = lines.evaluate( current, cap, self.state.runtime.host_config, now, "advise" )
-        if line is None: return
-        data = { "current_bytes": current, "cap_bytes": cap, "ratio": round( current / cap, 4 ), "line": line, "action": action }
-        if line == "respin" and preference == "respin": data[ "level" ] = "alert"
-        self.write_persona_record( row.persona_id, "watch.memory", data )
+        lines      = self.memory_lines.setdefault( row.persona_id, MemoryLines() )
+        manifest   = self.manifests.get( row.persona_id )
+        preference = self.read_setting_in_force( row.persona_id, manifest, "memory.action", "respin" )
+        ratio      = current / cap
+        for line, action in lines.find_crossings( current, cap, self.state.runtime.host_config, now, "advise" ):
+            data = { "current_bytes": current, "cap_bytes": cap, "ratio": round( ratio, 4 ), "line": line, "action": action }
+            if line == "respin": data[ "level" ] = "alert"
+            self.write_persona_record( row.persona_id, "watch.memory", data )
+            if line != "respin": continue
+            session = self.sessions[ row.persona_id ]
+            session.advise( build_memory_advice( session.identity.name, ratio, cap, preference ) )
 
     def park_descriptors( self, persona_id, process ):
         """

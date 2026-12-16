@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Trust gate: the rules that read acts are ruled for their plan, and the plan is written (TG-Item-8, 2026-12-15, fifteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**The measurement, as it was made,** zero tokens, about a minute; it writes nothing:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_item8_rules_plan_figures.py $B/src/uhw_trust_gate/corpus
+```
+
+**The note to Mr. Radio,** one message, sent over the bridge once the commit is pushed, with the commit's name in place of `<commit>`:
+
+> Planning to Mr. Radio, trust gate, commit <commit>. Seven decisions and three clicks of Rick's on the rules that read acts are recorded: the rules' seam's spec, its last amendment (the contract at revision 3: PersonaBounds gains key_file, last; the rules' corpus test restated; the reference of the five rules and match_acts, 337 lines, 36 tests), and the act parser's spec, its last amendment (git worktree remove of a sibling worktree is read as a removal; mv is not read; the main checkout is protected also from the seat that lives in it; a key's variable in single quotes is still noted; docker exec and ssh are not prefix words). The plan of the second stage is at src/rnd/v0.0.1/trust-gate/plans/2026.12.15-plan-stage-2-the-rules-that-read-acts.md, with its stub manifest beside it, and is hereby submitted to the cascaded review as ONE section, as the plain reader's plan was: you are its author only and owe the reuse lines in the first round; build nothing of it and change nothing in contract.py until the review closes and Rick has ruled what is foundational. The stage batch of the second stage is accepted whole, 104 of 104, with three marks in the batch file (rows 22, 31, 41, 48); none of your readings is overturned. Your owed items 8 and 9 are answered by the act parser's amendment. Say whether anything in the two amendments or the plan contradicts what you built or read. Answer with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Kernel: the backlog batch is accepted (row 339, 2026-12-15, night). Nothing for Rick to run; one note to María, sent by planning after the push
 
 Sixty-two details as set, three with a condition, two on a click of their own: `src/rnd/v0.0.1/narratives/2026.12.15-row339-the-backlog-batch-in-context.md`. Sent with the commit's short hash in place of `<COMMIT>`:
