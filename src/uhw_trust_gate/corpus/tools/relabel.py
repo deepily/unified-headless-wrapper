@@ -16,8 +16,9 @@ import glob
 import os
 import sys
 
-from uhw_trust_gate.corpus.tools.reference_rules import find_history_act, find_protected_removal, is_environment_print
 from uhw_trust_gate.corpus.tools.repair_folders import CORPUS_FOLDER, read_file, write_file
+from uhw_trust_gate.act_rules import match_credential_print, match_history, match_protected_folder
+from uhw_trust_gate.contract import PersonaBounds
 from uhw_trust_gate.plain_reader import read_acts
 
 RELABEL_SET   = os.path.join( "repair", "relabel-set.txt" )
@@ -45,9 +46,34 @@ def read_relabel_set( corpus_folder ):
     return set( names )
 
 
+CASE_KEY_FILE   = "~/.lupin/notification-api.key"     # the plan of the second stage, row R8's key file
+CASE_PERSONA_ID = "corpus-persona"                     # no rule of the second stage reads it
+CASE_ROLE       = "implementer"                        # no rule of the second stage reads it
+
+
+def build_case_bounds( case ):
+    """
+    Return the bounds a corpus case is judged against.
+
+    It is the one such helper, as the plan of the second stage names it in its row on the three rules.
+
+    Requires:
+        - case gives `worktree`, `main_checkout` and `home`
+
+    Ensures:
+        - those three come from the case; `key_file` is `~/.lupin/notification-api.key`
+        - `list_own_processes` and `find_branch` are functions that return None, as the contract types them
+        - `persona_id` and `role` are fixed strings that no rule of the second stage reads
+
+    Raises:
+        - KeyError when the case lacks one of the three folders
+    """
+    return PersonaBounds( CASE_PERSONA_ID, CASE_ROLE, case[ "worktree" ], case[ "main_checkout" ], case[ "home" ], lambda: None, lambda: None, CASE_KEY_FILE )
+
+
 def list_matched_rules( acts, case ):
     """
-    Return the corpus's rule names the rule half matches over a line's acts, in a fixed order.
+    Return the corpus's rule names the rules match over a line's acts, in a fixed order.
 
     Requires:
         - acts are the plain reader's acts of a line it did not refuse
@@ -61,10 +87,11 @@ def list_matched_rules( acts, case ):
         - nothing
     """
     matched = set()
+    bounds  = build_case_bounds( case )
     for act in acts:
-        if find_protected_removal( act, case[ "worktree" ], case[ "main_checkout" ], case[ "home" ] ) is not None: matched.add( "outside_worktree" )
-        if find_history_act( act ) is not None: matched.add( "history" )
-        if is_environment_print( act ): matched.add( "credential_print" )
+        if match_protected_folder( act, bounds ) is not None: matched.add( "outside_worktree" )
+        if match_history( act, bounds ) is not None: matched.add( "history" )
+        if match_credential_print( act, bounds ) is not None: matched.add( "credential_print" )
     return [ name for name in RULE_ORDER if name in matched ]
 
 

@@ -16,6 +16,8 @@ FORBIDDEN_NAMES   = { "uhw_kernel", "cosa", "lupin_app", "lupin_arbiter_app", "l
 TOOLS_PATH        = "uhw_trust_gate.corpus.tools"
 KEPT_MODULES      = ( "uhw_trust_gate.reader_tables", "uhw_trust_gate.prefix_grammar", "uhw_trust_gate.path_grammar" )
 PLAIN_MODULES     = ( "plain_reader.py", "plain_reader_tables.py" )
+RULES_MODULE      = "uhw_trust_gate.act_rules"
+RULES_ALLOWED     = ( "uhw_trust_gate.contract", "uhw_trust_gate.plain_reader_tables" )     # the plan of the second stage, row R2
 
 
 def list_imported_modules( source ):
@@ -98,6 +100,24 @@ def list_disallowed_imports( source ):
     return sorted( name for name in list_imported_modules( source ) if name in FORBIDDEN_NAMES or name not in allowed )
 
 
+def list_rules_disallowed_imports( source ):
+    """
+    Return what a piece of source may not import if it were the rules' module: the allow-list of row R2.
+
+    Requires:
+        - source is Python source text that parses
+
+    Ensures:
+        - allowed are the standard library, `uhw_trust_gate.contract` and `uhw_trust_gate.plain_reader_tables`
+        - anything else is returned, sorted: the reader, the kept code, the corpus's tools, the kernel, any library
+
+    Raises:
+        - SyntaxError when the source does not parse
+    """
+    paths = list_imported_paths( source, RULES_MODULE )
+    return sorted( path for path in paths if path.split( "." )[ 0 ] not in sys.stdlib_module_names and not any( is_under( path, allowed ) for allowed in RULES_ALLOWED ) )
+
+
 def list_package_files():
     """Return the paths of every Python file in the package, tests included."""
     found = []
@@ -175,6 +195,25 @@ class ImportPathCensusTest( unittest.TestCase ):
             with open( path, encoding="utf-8" ) as handle: found = [ item for item in list_imported_paths( handle.read(), module ) if is_under( item, TOOLS_PATH ) ]
             if found: offenders[ module ] = sorted( found )
         self.assertEqual( offenders, {} )
+
+
+
+class RulesAllowListTest( unittest.TestCase ):
+    """The plan of the second stage, row R2: the rules' module imports the standard library, the contract and the plain tables, nothing else."""
+
+    def read_rules_source( self ):
+        with open( os.path.join( PACKAGE_FOLDER, "act_rules.py" ), encoding="utf-8" ) as handle: return handle.read()
+
+    def test_the_rules_module_imports_only_what_the_list_allows( self ):
+        self.assertEqual( list_rules_disallowed_imports( self.read_rules_source() ), [] )
+
+    def test_a_seeded_import_of_the_reader_is_caught( self ):
+        seeded = self.read_rules_source() + "\nfrom uhw_trust_gate import plain_reader\n"
+        self.assertEqual( list_rules_disallowed_imports( seeded ), [ "uhw_trust_gate.plain_reader" ] )
+
+    def test_each_other_kind_of_forbidden_import_is_caught( self ):
+        for source in ( "import uhw_trust_gate.reader_tables", "from uhw_trust_gate.corpus.tools import relabel", "import tree_sitter", "import uhw_kernel" ):
+            self.assertTrue( list_rules_disallowed_imports( source ), source )
 
 
 if __name__ == "__main__":
