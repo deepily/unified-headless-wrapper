@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import time
+import types
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -225,7 +226,7 @@ def resolve_documents_at_start( values, root, lines, check_folders=check_documen
     return DocumentsSettings( resolution[ "mode" ], values[ SPILL_SETTING ], record )
 
 
-def load_trust_gate_functions( values, lines ):
+def load_trust_gate( values, lines ):
     """
     Load the trust gate's functions the reader's setting needs.
 
@@ -233,15 +234,15 @@ def load_trust_gate_functions( values, lines ):
         - values is what `read_kernel_settings` returned; lines are the splainer's lines
 
     Ensures:
-        - with `strings` returns an empty dict and imports nothing of the trust gate
-        - with `observe` or `acts` returns `read_acts` and `match_acts` by name
+        - with `strings` returns None and imports nothing of the trust gate
+        - with `observe` or `acts` returns an object holding `read_acts` and `match_acts`
 
     Raises:
         - StartRefused (exit code 78), naming the setting and printing its splainer line, when a module cannot be imported or
           offers no such function
     """
     word = values[ READER_SETTING ]
-    if word == STRINGS: return {}
+    if word == STRINGS: return None
     functions = {}
     for name, module in TRUST_GATE_MODULES.items():
         try:
@@ -249,7 +250,7 @@ def load_trust_gate_functions( values, lines ):
         except Exception as problem:                             # an import may fail in any way; each one refuses the start
             why = f"is {word}, and the trust gate's {name} cannot be loaded from {module}: {type( problem ).__name__}: {problem}"
             raise StartRefused( build_refusal_text( ConfigurationError( READER_SETTING, why ), lines ) ) from None
-    return functions
+    return types.SimpleNamespace( **functions )
 
 
 @dataclass
@@ -278,7 +279,7 @@ class StartState:
     monitor             : object = None
     pending_cards       : list = field( default_factory=list )
     card_poster         : object = None
-    trust_gate          : dict   = field( default_factory=dict )   # the trust gate's functions by name; empty with `strings`
+    trust_gate          : object = None                           # the trust gate's `read_acts` and `match_acts`; None with `strings`
 
     def build_started_fields( self, home ):
         """
@@ -457,7 +458,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     except ConfigurationError as error:
         raise StartRefused( build_refusal_text( error, lines ) ) from None
     documents = resolve_documents_at_start( values, root, lines, check_folders )
-    trust_gate = load_trust_gate_functions( values, lines )
+    trust_gate = load_trust_gate( values, lines )
     try:
         kwargs = {} if open_url is None else { "open_url": open_url }
         approver_accounts = read_approver_accounts( connection.url, key, pairs[ LUPIN_KEY_FILE ].strip(), start_timeout, **kwargs )

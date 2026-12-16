@@ -205,7 +205,7 @@ def test_the_start_record_is_written_once_with_its_fields_and_nothing_else_is_wr
         kinds = [ line[ "kind" ] for line in lines if line[ "kind" ] != "log.segment" ]
         assert kinds == [ "engine.meter" ] * 6 + [ "engine.login", "kernel.started" ]                  # the first meter read comes first
         data = started[ 0 ][ "data" ]
-        assert set( data ) == { "version", "host", "settings_sha256", "settings_block", "persona_account_privileged", "invariants", "slice_bound", "oomd" }
+        assert set( data ) == { "version", "host", "settings_sha256", "settings_block", "persona_account_privileged", "invariants", "gate_reader", "slice_bound", "oomd" }
         assert data[ "oomd" ] == oomd                                                                 # read once at the start, beside slice_bound (plan row K1)
         assert "config_sha256" not in data and "owner_user_id_present" not in data
         assert data[ "settings_block" ] == "Lupin: Testing" and data[ "slice_bound" ] is True

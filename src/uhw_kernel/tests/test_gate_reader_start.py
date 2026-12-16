@@ -25,7 +25,7 @@ READER_MODULE, RULES_MODULE = "uhw_trust_gate.plain_reader", "uhw_trust_gate.act
 
 
 def build_start( tmp_path, edits=None ):
-    """Ensures: returns the state of a start on a built root with the edits, against a fake Lupin."""
+    """Ensures: returns the state of a start on a built root with the edits."""
     with FakeLupin() as lupin:
         return start_with( build_start_root( tmp_path, lupin.url, edits=edits ) )
 
@@ -37,7 +37,7 @@ def build_refusal( tmp_path, edits ):
 
 
 def stand_in( monkeypatch, module, **functions ):
-    """Ensures: `module` imports as a stand-in holding the functions; None blocks its import."""
+    """Ensures: `module` imports as a stand-in with the functions, or not at all."""
     monkeypatch.setitem( sys.modules, module, types.SimpleNamespace( **functions ) if functions else None )
 
 
@@ -53,7 +53,7 @@ def test_the_shipped_values_are_read( tmp_path, monkeypatch ):
     stand_in( monkeypatch, RULES_MODULE )
     state = build_start( tmp_path )
     assert [ state.values[ name ] for name in ( READER_NAME, BOX_NAME, CAP_NAME, FOLDERS_NAME ) ] == [ "strings", False, 65536, () ]
-    assert state.trust_gate == {}
+    assert state.trust_gate is None
 
 
 @pytest.mark.parametrize( "name, value", [ ( READER_NAME, "both" ), ( BOX_NAME, "maybe" ), ( CAP_NAME, "1023" ), ( CAP_NAME, "many" ),
@@ -76,7 +76,7 @@ def test_a_reader_that_loads_hands_the_start_both_functions( tmp_path, monkeypat
     """Ensures: the state holds `read_acts` and `match_acts`."""
     stand_in_both( monkeypatch )
     state = build_start( tmp_path, { READER_NAME: word } )
-    assert sorted( state.trust_gate ) == [ "match_acts", "read_acts" ]
+    assert callable( state.trust_gate.read_acts ) and callable( state.trust_gate.match_acts )
 
 
 @pytest.mark.parametrize( "word", [ "observe", "acts" ] )
@@ -103,7 +103,7 @@ def test_the_start_record_carries_the_reader_in_force( tmp_path, monkeypatch, wo
 
 
 def test_a_changed_reader_and_cap_wait_for_a_restart( tmp_path ):
-    """Ensures: after the file is changed and re-read, the values of the start are the ones in force."""
+    """Ensures: after a change and a re-read, the values of the start stay in force."""
     with FakeLupin() as lupin:
         root  = build_start_root( tmp_path, lupin.url )
         state = start_with( root )
@@ -112,7 +112,7 @@ def test_a_changed_reader_and_cap_wait_for_a_restart( tmp_path ):
     path.write_text( replace_setting( text, BOX_NAME, "true" ) )
     state.admission_reader.get_current()
     assert state.admission_reader.reads == 1
-    assert ( state.values[ READER_NAME ], state.values[ CAP_NAME ], state.trust_gate ) == ( "strings", 65536, {} )
+    assert ( state.values[ READER_NAME ], state.values[ CAP_NAME ], state.trust_gate ) == ( "strings", 65536, None )
 
 
 CHILD = """
