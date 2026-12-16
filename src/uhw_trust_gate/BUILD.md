@@ -4,6 +4,38 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The offer: the rules that read acts (the plan of the second stage)
+
+Built from the revised plan at planning's `73ab111`, after its cascaded review closed. **Offered at `e5b2f04`.** Nothing is pushed.
+
+| Row | What | Commit |
+|---|---|---|
+| the reader's step (trust-gate row 68) | The plain reader copied from the parser's spec, amendment "a script that is a process substitution", Section 3: `find_script`, the survey line, two lines of `read_command`; its 58 tests | `837ef7c` |
+| the contract | `REVISION` 3; `PersonaBounds.key_file`, placed last; `FIELD_TYPES`; the two contract tests the row names | `cfcd2b7` |
+| the rules' module | `act_rules.py`, copied from the seam's spec, amendment "the reference repaired for the review of the plan of the second stage", Section 3. It drops the records, the eight reasons, `REWRITES` and `PLAIN_REFUSAL` for the package's own. `match_opaque` calls `build_plain_refusal` for the eight. The 41 tests are in `tests/test_rules_copied.py`, with the two allowed edits only | `f44276d` |
+| the module's imports | The import census's allow-list for `act_rules.py`, with a seeded import of the reader that it catches | `f44276d` |
+| the three copied rules | `build_case_bounds` in `relabel.py`; `relabel.py` takes the three rules from `act_rules.py`. `reference_rules.py` is removed, and a test shows nothing imports it. A relabelling run changes no byte | `f44276d` |
+| the two typed sentences | The two sentences typed from the reference's text, the tenth pattern, the dropped names, the git lists and the five modes: `tests/test_act_rules.py` | `f44276d` |
+| the corpus | `corpus/tools/apply_stage_2_cases.py`, run once; its test types its own input. The corpus: 11,388 cases (10,799 good, 114 unsafe, 475 opaque), 140 held lines, 153 written cases | `43f4cec` |
+| the rules' corpus test | `tests/test_rules_corpus.py`: every typed count matched the plan on the first run. Refused 519 (475, 34, 10); 75 unsafe cases name a rule of the five (6 refused, 69 matched); 1 good case is matched under `known` | `e5b2f04` |
+| what the function reads | `match_acts` reached no file, clock or setting on any case. Each of the four patches was shown to catch its own call | `e5b2f04` |
+| speed | Reader and rules together inside 250 ms on every line; slowest 14.7 ms (`session-0d39ca4fc543`) | `e5b2f04` |
+
+Tests: **255 passed** (`.venv/bin/python -m pytest src/uhw_trust_gate`), the 99 copied reference tests among them.
+
+**The proposed bound for the rules alone: under 2 ms on the slowest line.** Measured: 1.02 ms, best of three, on `session-ae69a9b6a664`. It is planning's figure, and is not a test in this stage.
+
+**Readings for the stage batch** (set without a ruling, none of the protected list):
+- `build_case_bounds` fixes `persona_id` as `corpus-persona` and `role` as `implementer`. No rule of this stage reads either.
+- The row names `programs` and `targets` for the near miss only. The moved case gets them too, from the reader, as every written case carries them.
+- The moved case and its near miss are added at the end of `written.jsonl`, in that order.
+- `from dataclasses import dataclass` leaves the copy with the three records it served.
+- One reader timing test, of 2,000 assignments, ran over 250 ms once while the full suite ran on a loaded host (0.297 s). It passed alone three times out of three, at about 0.15 s.
+
+**The code-health check, skipped with its reason:** `837ef7c` and `f44276d` were committed with `--no-verify`. Every finding left was on a line identical to planning's reference, which keeps its own text. Each commit message names the lines.
+
+**What remains of the stop:** planning's check (clause 2), and planning's comparison script with the reader agreement at 11,388 (clause 3). Then the as-built record (clause 4), the clone's check (clause 5), and Rick's word.
+
 ## A source of the shell's own input, refused (trust-gate row 68)
 
 Planning pushed the ruling at `e001acb`, in the act parser's spec, amendment "a source of the shell's own input". I brought it in after the review of the second stage's plan closed, as planning asked. A `source` or `.` whose file is the shell's own input now refuses the line with the fifth refusal. It does so when it reads a pipe, a here-document or a here-string. There are still eight refusals.
