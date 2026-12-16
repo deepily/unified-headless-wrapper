@@ -2,6 +2,15 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 18:25 · A correction to the 17:55 entry: the docstring gate was red at cc2d84d, repaired at e6036ec (no gate named)
+
+- **The 17:55 entry's unit tier was not green.** Its "3301 passed, 2 skipped" came from a clean archive, which has no repository. The 2 skipped are the docstring gate (`tests/test_docstring_gate.py`), so the gate never ran. Run in a git tree at `cc2d84d`, it **failed** on four test summaries over the 90-character limit, all from the small builds: `test_outbound_testvm.py:139` (104), `test_persona_host.py:1357` (101) and `:2822` (93), and `test_session_log.py:922` (94). Krishna found it at 18:11.
+- **Repaired** by Krishna at `af0549b`: the four summaries were shortened, with their meaning unchanged. Tiberius reviewed it as-built: met. **Merged** at `e6036ec`. The docstring gate run in the main checkout at `e6036ec`: **2 passed**.
+- **From now on,** every verification here runs the docstring gate in a git tree at the same commit, as well as the unit tier on a clean archive.
+- **Rows:** bug `db1b501f`, closed with this merge.
+
+**Gates.** None.
+
 ## 2026-12-16 17:55 · Phase 6: the small builds of row 5ef71d4e and bug dea4f9c2's repair, reviewed and merged (no gate named)
 
 - **Built** by Pocholo in a detached tree from `d9bd6d5`, head `9bd0094`, ten commits. The commits and the tests each one added or changed are in `.scratch/sb-records/SB-report.md`. **Merged** at `cc2d84d`. The merged kernel tree is identical to `9bd0094`.
