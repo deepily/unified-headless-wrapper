@@ -1470,6 +1470,7 @@ class Session:
             - `"killed"` means SIGKILL was required to end the process group.
             - Sets `stopped_in_turn` True exactly when a busy engine was still in its turn when the drain ran out, whether or not it
               then had to be killed; an idle engine that had to be killed leaves it False (row 291).
+            - A drain of 0 has run out at once, so a busy engine is cut and marked (row 385).
 
         Raises:
             - nothing
@@ -1478,7 +1479,7 @@ class Session:
         if term_seconds is None: term_seconds, kill_seconds = self.stop_term_seconds, self.stop_kill_seconds
         self.stopping, self.stopped_in_turn = True, False
         if self.interrupt_task is not None and not self.interrupt_task.done(): self.interrupt_task.cancel()
-        if self.process is not None and not self.exited and self.state == SessionState.busy and drain_seconds > 0:
+        if self.process is not None and not self.exited and self.state == SessionState.busy:             # a drain of 0 still cuts (row 385)
             deadline = started + drain_seconds
             while self.state == SessionState.busy and not self.exited and self.collaborators.clock.monotonic() < deadline: await asyncio.sleep( self.tick_seconds )
             busy_at_the_end = self.state == SessionState.busy and not self.exited
