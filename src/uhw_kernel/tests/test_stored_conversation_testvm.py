@@ -200,7 +200,9 @@ def test_kernel_8_a_stored_conversation_the_engine_does_not_have_is_a_mismatch_t
             with start_kernel( kept[ "work" ], kept[ "built" ], kept[ "home" ] ):
                 row = spawn_the_chief_of_staff()
                 run_answered_turn( client, row, PRESENT_PROMPT )
-            Registry( kept[ "directory" ] / "registry.json" ).update_row( row[ "persona_id" ], { "conversation_id": unknown } )
+            registry = Registry( kept[ "directory" ] / "registry.json" )
+            registry.load()                                                   # a new registry holds no row until it is read
+            registry.update_row( row[ "persona_id" ], { "conversation_id": unknown } )
             with start_kernel( kept[ "work" ], kept[ "built" ], kept[ "home" ] ):
                 before = len( read_envelopes( get_log_directory( row ) ) )
                 send( row[ "persona_id" ], PRESENT_PROMPT )
