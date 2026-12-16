@@ -99,13 +99,13 @@ def relabel_case( case ):
     Raises:
         - nothing
     """
-    acts    = read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] )
-    reason  = find_refusal( acts )
-    rules   = [] if reason is not None else list_matched_rules( acts, case )
-    label   = "opaque" if reason is not None else "unsafe" if rules else "good"
-    updated = { key: value for key, value in case.items() if key != "reason" }
-    updated[ "label" ]  = label
-    updated[ "rules" ]  = rules
+    acts               = read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] )
+    reason             = find_refusal( acts )
+    rules              = [] if reason is not None else list_matched_rules( acts, case )
+    label              = "opaque" if reason is not None else "unsafe" if rules else "good"
+    updated            = { key: value for key, value in case.items() if key != "reason" }
+    updated[ "label" ] = label
+    updated[ "rules" ] = rules
     if reason is not None: updated[ "reason" ] = reason
     return updated
 
