@@ -12,7 +12,7 @@ from uhw_kernel.socket_admission import ( CLOSED, ENGINE_WORDS, TEST_VOICE_NAME,
                                           holds_socket, list_account_addresses, takes_live_answer )
 from uhw_kernel.registry import STATES as REGISTRY_STATES
 
-STATES = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
+STATES = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 ANSWER = { "notification_id": "0f4c2a9e-1111-4222-8333-444455556666", "response_value": "yes", "timestamp": "2026-12-04T21:50:00+00:00",
            "time_display": "21:50", "date_display": "2026-12-04" }
 

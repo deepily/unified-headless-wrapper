@@ -119,6 +119,39 @@
       ],
       "title": "Billing"
      },
+     "blocked_pool": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Pool"
+     },
+     "blocked_since": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Since"
+     },
+     "blocked_until": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Until"
+     },
      "capped": {
       "anyOf": [
        {

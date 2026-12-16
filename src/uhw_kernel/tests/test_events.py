@@ -71,16 +71,16 @@ def test_response_pyramid_defaults():
     assert ResponsePyramid( [ "b" ] ).repair_reasons is not pyramid.repair_reasons
 
 
-def test_session_state_is_the_closed_set_of_six():
+def test_session_state_is_the_closed_set_of_eight():
     """
-    Verify that SessionState defines the six expected string values in order.
+    Verify that SessionState defines the eight expected string values in order.
 
     Ensures:
-        - SessionState enumerates idle, busy, awaiting_human, interrupting, respawning, and closed in order.
+        - SessionState enumerates idle, busy, awaiting_human, quota_blocked, login_held, interrupting, respawning, and closed in order.
         - SessionState.idle compares equal to the string "idle".
 
     Raises:
         - AssertionError when the enum values, order, or string equality check fails.
     """
-    assert [ state.value for state in SessionState ] == [ "idle", "busy", "awaiting_human", "interrupting", "respawning", "closed" ]
+    assert [ state.value for state in SessionState ] == [ "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "closed" ]
     assert SessionState.idle == "idle"

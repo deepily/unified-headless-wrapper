@@ -4,10 +4,12 @@ The quota block and the sign-in hold connected to the session and the host.
 Every engine is the scripted one and the engine account a real `EngineAccount` behind a stand-in monitor. Nothing reaches a network or the test VM.
 """
 import asyncio
+import dataclasses
 import time
 import types
 
 from uhw_kernel.engine_account import EngineAccount
+from uhw_kernel.engines.jetski_family import parse_frame
 from uhw_kernel.events import SessionState
 from uhw_kernel.kernel_service import apply_start_plan
 from uhw_kernel.tests.test_engine_crash import build_message, read_envelopes, read_persona_records
@@ -145,6 +147,8 @@ def test_t7_a_restart_during_the_block_keeps_it_and_the_pass_lifts_it_with_no_me
         await second.host.run_quota_pass()
         assert second.registry.get_row( persona_id ).state == "quota_blocked" and second.launches == 0
         assert account.blocked_until
+        await second.host.deliver( second.registry.get_row( persona_id ), build_message( persona_id, "still there", 2 ) )
+        assert second.launches == 0 and second.registry.get_row( persona_id ).state == "quota_blocked"
         clock.now = second.registry.get_row( persona_id ).blocked_until + 1
         await second.host.run_quota_pass()
         await wait_until( lambda: any( "quota restored" in envelope for envelope in read_envelopes( second, persona_id ) ) )
@@ -262,4 +266,91 @@ def test_t6_the_reserve_records_under_observe_and_keeps_the_message_under_enforc
         assert keeper.gate( "chief_of_staff", "m" ) == ( "start", "reserved_role" )
         kit.host.state.admission_reader.configuration.quota.reserve_mode = "enforce"
         assert keeper.gate( "implementer", "m" ) == ( "defer", "reserve" )
+    run( go() )
+
+
+def test_t1_a_quota_met_mid_turn_interrupts_the_engine_and_launches_nothing( tmp_path ):
+    """
+    Verify an error read while the engine is in its turn cuts it with no relaunch.
+
+    Ensures:
+        - `session.interrupt` names the cause `quota_exhausted`, the exit is recorded, no `session.respawn` follows
+        - the row is `quota_blocked` with no process and the launch count is unchanged
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: one held tool call, then the error's text."""
+        kit = Kit( tmp_path )
+        connect_quota( kit )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        session = kit.host.sessions[ persona_id ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        await session.deliver( build_message( persona_id, "run it hold-tool", 1 ) )
+        await wait_until( lambda: session.has_open_call() )
+        launches = kit.launches
+        await session.read_engine_error( "RESOURCE_EXHAUSTED (code 429): Individual quota reached. Resets in 148h49m28s." )
+        await wait_until( lambda: kit.registry.get_row( persona_id ).state == "quota_blocked" and session.process is None )
+        records = read_persona_records( kit, persona_id )
+        assert [ record[ "data" ][ "cause" ] for record in records if record[ "kind" ] == "session.interrupt" ] == [ "quota_exhausted" ]
+        kinds = [ record[ "kind" ] for record in records ]
+        assert "session.interrupt_exit" in kinds and "session.respawn" not in kinds and "session.crashed" not in kinds
+        assert kit.launches == launches
+        await kit.stop_all()
+    run( go() )
+
+
+def test_t1_an_error_step_with_text_is_an_error_event_and_one_without_is_not():
+    """
+    Verify the adapter yields an `error` event for an error step that carries text.
+
+    Ensures:
+        - the text is the event's; a step with no text yields no error event
+
+    Raises:
+        - AssertionError when one differs
+    """
+    frame = lambda **fields: { "event": "step_update", "step_update": { "step_type": "error_message", **fields } }
+    assert [ ( event.kind, event.text ) for event in parse_frame( frame( text_delta="quota reached" ) ) if event.kind == "error" ] == [ ( "error", "quota reached" ) ]
+    assert [ event for event in parse_frame( frame() ) if event.kind == "error" ] == []
+
+
+def test_t6_an_implementers_turn_under_the_reserve_in_a_session( tmp_path ):
+    """
+    Verify a session writes the turn under `observe` and keeps it under `enforce`.
+
+    Ensures:
+        - `observe` records `session.turn_deferred { would_defer: true }` and writes the turn
+        - `enforce` writes nothing until the pass finds the clock above the reserve
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: one turn in each mode."""
+        kit = Kit( tmp_path )
+        account = connect_quota( kit )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        session = kit.host.sessions[ persona_id ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        session.identity = dataclasses.replace( session.identity, role="implementer" )
+        bucket = types.SimpleNamespace( pool="p", window="5h", remaining_fraction=0.1, reset_time=None )
+        account.pool_by_model, account.buckets = { session.identity.model_requested: "p" }, [ bucket ]
+        await session.deliver( build_message( persona_id, "first", 1 ) )
+        await wait_until( lambda: session.state == SessionState.idle and not session.in_flight )
+        deferred = lambda: [ record[ "data" ][ "would_defer" ] for record in read_persona_records( kit, persona_id ) if record[ "kind" ] == "session.turn_deferred" ]
+        assert len( read_envelopes( kit, persona_id ) ) == 1 and deferred() == [ True ]
+        kit.host.state.admission_reader.configuration.quota.reserve_mode = "enforce"
+        await session.deliver( build_message( persona_id, "second", 2 ) )
+        await kit.host.run_quota_pass()
+        assert len( read_envelopes( kit, persona_id ) ) == 1 and deferred() == [ True, False ]
+        bucket.remaining_fraction = 0.9
+        await kit.host.run_quota_pass()
+        await wait_until( lambda: len( read_envelopes( kit, persona_id ) ) == 2 )
+        await kit.stop_all()
     run( go() )
