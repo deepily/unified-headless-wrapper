@@ -105,6 +105,17 @@ class FolderTest( unittest.TestCase ):
         self.assertEqual( ( len( acts ), acts[ 0 ].folder, acts[ 0 ].opaque ), ( 1, "/w", tables.SHELL_TEXT ) )
 
 
+class LastClassTimeTest( unittest.TestCase ):
+    """TG-Plain-5 on the strings of the reference's last test class, typed from it: each is read inside the bound."""
+
+    def test_each_string_is_read_inside_the_bound( self ):
+        for line in ( "echo " + "$(" * 400 + "true" + ")" * 400, "(" * 3000 + "ls" + ")" * 3000, "echo \udcff\udc80", "echo \x00", "\n\n\n", "a" * 100000 ):
+            started = time.perf_counter()
+            acts    = read( line )
+            self.assertIsInstance( acts, list, line[ : 20 ] )
+            self.assertLess( time.perf_counter() - started, TIME_BOUND, line[ : 20 ] )
+
+
 class RedirectRulingTest( unittest.TestCase ):
     """Rick's ruling at the review: a command that is only a redirect gives no act, alone or within a line."""
 
@@ -121,9 +132,9 @@ class CorpusRunTest( unittest.TestCase ):
 
     @classmethod
     def setUpClass( cls ):
-        cls.cases = read_cases( "*.jsonl" )
-        cls.held  = read_cases( "held/*.jsonl" )
-        cls.found = []
+        cls.cases   = read_cases( "*.jsonl" )
+        cls.held    = read_cases( "held/*.jsonl" )
+        cls.found   = []
         cls.slowest = ( 0.0, "" )
         for record in cls.cases + cls.held:
             started = time.perf_counter()
@@ -147,6 +158,11 @@ class CorpusRunTest( unittest.TestCase ):
                 if act.opaque: self.assertEqual( act.folder, record[ "folder" ], record[ "case" ] )
                 elif act.folder is not None:
                     self.assertTrue( act.folder.startswith( "/" ) and act.folder == os.path.normpath( act.folder ), record[ "case" ] )
+
+    def test_no_act_is_refused_for_a_reason_outside_the_eight( self ):
+        """TG-Plain-4, second half: over every case and held line, an act's opaque is empty or one of the eight."""
+        for record, acts, _ in self.found:
+            for act in acts: self.assertTrue( act.opaque == "" or act.opaque in tables.REASON_ORDER, ( record[ "case" ], act.opaque ) )
 
     def list_case_readings( self ):
         """Return ( case, acts, refusal ) for every case, the held lines left out."""

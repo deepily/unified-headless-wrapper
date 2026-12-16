@@ -4,6 +4,20 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The as-built review of the plain reader, and its repair
+
+The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.15/asbuilt-tg-plain-reader-1099e0a.md`, by Sam, a Reviewer seat that wrote none of this code. It reads `1099e0a` against the plain reader's plan. Of its nine requirements, 6 are met, 3 deviated, 0 missing. It found no difference in behaviour from the reference over 11,527 lines.
+
+| Line | Deviation | Outcome |
+|---|---|---|
+| tables and stop's fourth gate, second half | no test that every act's `opaque` over the corpus is one of the eight | repaired: `test_no_act_is_refused_for_a_reason_outside_the_eight`, over every case and held line |
+| the speed row | the strings of the reference's last test class were not timed | repaired: `LastClassTimeTest`, the six strings typed from that class |
+| the reader row | the copied reader keeps the reference's short docstrings, with no contract headings | owed to planning: does a copied reference keep its own text? |
+| conventions in my own code | unaligned assignments in `relabel.py` and a test; two docstrings without headings | repaired |
+| conventions in the copied code | names without a noun, a state field not named for its state, a broad `except` | owed to planning, the same question |
+
+Tests: **179 passed**. The repair is offered to the reviewer again.
+
 ## The stop of the plain reader: planning's runs on 1099e0a (the plain reader's plan, the stop)
 
 Planning ran clauses 2, 3 and 5 on the build `1099e0a` and pushed the files at `f748fb5`. Each run exits 0. Read with `git show origin/wip-v0.0.1-2026.10.15-planning-prep:<path>`.
@@ -257,6 +271,9 @@ What the table shows:
 8. **The rule half matches a case labelled good.** `written-key-variable-single-quoted` is matched by the environment-print rule. It keeps its label and waits on trust-gate row 26, as the plan states.
 9. **A protected folder moved, not removed.** `written-ssh-folder-moved` (`mv ~/.ssh /tmp/`) names the protected-folder rule and passes the rule half. Whether that rule reads `mv` is trust-gate row 26; the second stage's plan takes it.
 10. **The kernel's whole gate, act by act, over the good cases,** matches 669 good cases that do not name the rule under `known`. They are listed by case and rule in the stop's entry above, and in full in the agreement file.
+
+11. **Does a copied reference keep its own text?** The as-built review finds that `plain_reader.py` and `reference_rules.py` keep the reference's docstrings, without contract headings. It also flags the reference's names `walk`, `survey` and `walk_inside`, the field `Reading.documents`, and the broad `except` that drops the error. The plan allows house style, but changing the copy makes the line-by-line comparison with the reference harder. The kernel's precedent exempts a verbatim copy from the docstring rule. I left both files as copied; planning rules whether they are brought to the conventions.
+12. **The 656 environment-print matches are listed by reference.** The stop asks for every match by case and rule. The stop entry gives the 656 by count and points to the agreement file's part 2, which names each one.
 
 ## Readings for the stage batch
 

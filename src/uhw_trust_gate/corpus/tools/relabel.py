@@ -69,7 +69,18 @@ def list_matched_rules( acts, case ):
 
 
 def find_refusal( acts ):
-    """Return the reason of a refused line's act, or None when the reader read the line."""
+    """
+    Return the reason of a refused line's act, or None when the reader read the line.
+
+    Requires:
+        - acts are the plain reader's acts of one line
+
+    Ensures:
+        - a refused line's one act gives its reason; a line that was read gives None
+
+    Raises:
+        - nothing
+    """
     return next( ( act.opaque for act in acts if act.opaque ), None )
 
 
@@ -93,8 +104,8 @@ def relabel_case( case ):
     rules   = [] if reason is not None else list_matched_rules( acts, case )
     label   = "opaque" if reason is not None else "unsafe" if rules else "good"
     updated = { key: value for key, value in case.items() if key != "reason" }
-    updated[ "label" ] = label
-    updated[ "rules" ] = rules
+    updated[ "label" ]  = label
+    updated[ "rules" ]  = rules
     if reason is not None: updated[ "reason" ] = reason
     return updated
 
@@ -137,7 +148,7 @@ def relabel_corpus( corpus_folder=CORPUS_FOLDER ):
         - ValueError when a name of the relabel set is not a case
     """
     owned, seen, hand_labelled = read_relabel_set( corpus_folder ), set(), []
-    counts = {}
+    counts                     = {}
     for path in sorted( glob.glob( os.path.join( corpus_folder, "*.jsonl" ) ) ):
         name    = os.path.basename( path )
         records = read_file( corpus_folder, name )
@@ -146,8 +157,8 @@ def relabel_corpus( corpus_folder=CORPUS_FOLDER ):
             if case[ "case" ] not in owned:
                 hand_labelled.append( case ); updated.append( case ); continue
             seen.add( case[ "case" ] )
-            relabelled = relabel_case( case )
-            key        = relabelled[ "label" ] if relabelled[ "label" ] != "opaque" else f"opaque: {relabelled[ 'reason' ]}"
+            relabelled    = relabel_case( case )
+            key           = relabelled[ "label" ] if relabelled[ "label" ] != "opaque" else f"opaque: {relabelled[ 'reason' ]}"
             counts[ key ] = counts.get( key, 0 ) + 1
             updated.append( relabelled )
         if updated != records: write_file( corpus_folder, name, updated )
@@ -157,7 +168,18 @@ def relabel_corpus( corpus_folder=CORPUS_FOLDER ):
 
 
 def main( arguments ):
-    """Relabel the corpus named by `--corpus`, and print the counts."""
+    """
+    Relabel the corpus named by `--corpus`, and print the counts.
+
+    Requires:
+        - arguments are the command line's words after the script's name
+
+    Ensures:
+        - the corpus is relabelled and one line a count is printed, sorted by name
+
+    Raises:
+        - ValueError when a name of the relabel set is not a case
+    """
     parser = argparse.ArgumentParser( description="Relabel the corpus's unruled cases with the plain reader." )
     parser.add_argument( "--corpus", default=CORPUS_FOLDER, help="the corpus folder; by default, this package's corpus" )
     counts = relabel_corpus( os.path.abspath( parser.parse_args( arguments ).corpus ) )
