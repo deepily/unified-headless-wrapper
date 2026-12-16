@@ -4,6 +4,19 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the rules: planning's runs on bb6b01d
+
+Planning ran clauses 2, 3 and 5 on the build `bb6b01d`, with its scripts as committed at `2dc6fa2`, and pushed the files at `9fe3b28`. Each run exits 0. Read with `git show origin/wip-v0.0.1-2026.10.15-planning-prep:<path>`.
+
+| Clause | Result | File |
+|---|---|---|
+| 2, planning's check | parts 1 to 5 and 8 nothing found | `src/captures/out/tg-act-parser-corpus-check-bb6b01d-20261216T122054.txt` |
+| 3, planning's comparison of the rules | 11,388 cases and 140 held lines; 616 lines with a match in both; none listed; the nine patterns are the kernel's by text | `src/captures/out/tg-rules-agreement-bb6b01d-20261216T122111.txt` |
+| 3, the reader's agreement | 11,388 cases against the process-substitution reference, none listed; the kept code's two checks pass | `src/captures/out/tg-reader-agreement-bb6b01d-20261216T122210.txt` |
+| 5, the clone's check | sixteen of sixteen | `src/captures/out/tg-builder-clone-check-bb6b01d-20261216T122054.txt` |
+
+Clauses 1 and 4 are this log's: the offer, and the as-built record with its repairs below. The offer's six readings are decided and in force, in the third stage's decision log, `trust-gate/batches/stage-3-details.md`. The reader's 250 ms bound stands; the one overrun was the loaded host's. **What remains of the stop is Rick's word.**
+
 ## The as-built review of the rules, and its repair
 
 The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.16/asbuilt-tg-rules-ef9c4b7.md`, by Chloe, a Reviewer seat that wrote neither this code nor the kernel's. Of 11 rows, 9 are met, 2 deviated, 0 missing. Its comparison for stop clause 4 passes: 41 of 41 rules tests by name, with the allowed differences only.
