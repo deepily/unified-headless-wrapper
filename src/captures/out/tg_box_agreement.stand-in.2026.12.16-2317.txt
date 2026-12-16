@@ -1,0 +1,6 @@
+tg_box_agreement.py  2026-12-16 23:17 UTC
+head  this checkout 2d59664; the build (stand-in) 55eda85 src/uhw_trust_gate/box_line.py
+      the reference: '### 2. One reference for the whole line' at d7518d8, the block it holds
+      comparisons 42 (typed 42); refused by the reference 28 (typed 28)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds
