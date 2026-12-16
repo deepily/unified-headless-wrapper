@@ -2,6 +2,16 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-15 19:25 · Phase 6: W3's `close` leg repaired; W3 green on the real engine (no gate named)
+
+- **The fault was in the test, not the kernel.** The `close` case changed a row in a `Registry` it had never loaded, so `update_row` raised `KeyError`. Chloé's `0eb60e7` loads it first (`tests/test_stored_conversation_testvm.py` lines 203 to 205); test only, +3 −1.
+- **Review:** Tiberius, `.scratch/review-ph6-w3fix-0eb60e7.md`, met. He corrected `review-ph6-wave-w-020254e.md`, which had marked this step met at `020254e`.
+- **Merge** `b6c5334`; under `src/uhw_kernel/` it differs from `0eb60e7` only in this file. **Real engine** (AGY, `fable-5.2-high`, clean archive of `0eb60e7`): `tests/test_stored_conversation_testvm.py` **4 passed**, none skipped (`io/tmp/maria-testvm-w3-0eb60e7.log`).
+- **Rows finished:** W3 (`9ad94cb6`). No names renamed.
+- **Owed to planning:** unchanged from the 19:10 entry. Rick's answer on row 373 is still owed: I asked him twice and both asks timed out; it is now gate row `62606b6a`.
+
+**Gates.** None. Left in phase 6: R5, waiting on planning's `ack_entry` amendment; waves S and T, waiting on planning's reader of the owed set.
+
 ## 2026-12-15 19:10 · Phase 6: waves Q, R, U, V and W built and merged; Q, U, V and W2 green on the real engine; bug ad922205 closed (no gate named)
 
 **One. Merged, each reviewed by a seat that did not write it (Tiberius), and tested on the commit's archive.**
