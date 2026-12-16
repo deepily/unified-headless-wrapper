@@ -1,0 +1,290 @@
+{
+ "plan_ref": "src/rnd/v0.0.1/plans/reviews/stage-7/2026.12.16-plan-stage-7-the-kernels-side-of-the-trust-gates-contract-reviewed.md",
+ "project": "unified-headless-wrapper-builder",
+ "prefix": "UHW",
+ "plan_name": "Kernel: trust gate call site",
+ "correlation_key": "epic:uhw-kernel-tg-callsite",
+ "owner_persona": "maria",
+ "phases": [
+  {
+   "phase": 1,
+   "label": "W-1",
+   "name": "The call site",
+   "steps": [
+    {
+     "key": "w1-rick-ai6-hook-check",
+     "name": "Rick: what the hook's check through the box proves (AI6, D24)",
+     "item_class": "decision",
+     "priority": "P2",
+     "acceptance": "Rick rules among (a) the boxed self-test reaches the kernel's socket, (b) a probe to POST /gate from inside the box, (c) D24 as it is; written into AI6",
+     "owner_role": "operator",
+     "gate_class": "operator"
+    },
+    {
+     "key": "w1-plan-osq10-exit-field",
+     "name": "Planning: which exit-code field D1 and AJ1 keep (sub-question 10)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into D1 and AJ1",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-osq11-d2",
+     "name": "Planning: the contest of D2 and the alert's form (sub-question 11)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning rules option (i) or (ii) and the alert's form; written into D2 and AJ2",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-osq12-reader-stuck",
+     "name": "Planning: who gate.reader_stuck tells, and how often (sub-question 12)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AE3 and AH3, with its test",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-ai3-refusal",
+     "name": "Planning: how a refusal before the spawn is recorded (AI-V1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AI3 and the value table's row AI",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-d6-record",
+     "name": "Planning: what gate.reader_disagreement carries (AH-V1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into D6 and AH3",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-d18-default",
+     "name": "Planning: the default of the acts on GateCall (D18)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into D18 and AE2, with a test that a call with a command and no acts is never allowed",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-ad1-import",
+     "name": "Planning: BoxRefused imported or any error caught (R2, AD1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AD1 and AI3",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-budget-outcome",
+     "name": "Planning: a line's failure when the budget ends before its reading (AE-O1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AE3 and AG5; their waiting tests written",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-unreadable-switch",
+     "name": "Planning: a launch after a settings file that fails to read (AI-O3)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AI5; its waiting test written",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-witness-pool",
+     "name": "Planning: whether a full witness pool counts as late (AH-V2)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into AH3, with its case",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-small-items",
+     "name": "Planning: D19's settlement seconds and wording; the draft's head line",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "D19 measured or reasoned and worded 'when deciding'; the head line's bold marker repaired",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-plan-t09",
+     "name": "Planning: the T09 amendment for kernel.started",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "T09 amended for the reader's value (and the cap's, if the reading stands)",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-tg-contract-note",
+     "name": "Trust gate root: the contract note narrowing 'never imports the trust gate'",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "The contract carries the note of TA's third ruling of 2026-12-16; its side pushed at revision 3",
+     "owner_role": "planning"
+    },
+    {
+     "key": "w1-lupin-row391",
+     "name": "Lupin's implementer: the three settings' lines deployed (row 391)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Row 391 carries all three lines and is deployed on the test VM, and on any host serving port 8000 before a merge there",
+     "owner_role": "lupin implementer"
+    },
+    {
+     "key": "w1-waves-s-t-merged",
+     "name": "Waves S and T of phase 6 merged",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Waves S and T merged on the builder's branch; the stop of phase 6 passed",
+     "owner_role": "builder"
+    },
+    {
+     "key": "ad",
+     "name": "AD: the records and the contract's test",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AD1 and AD2's cases pass, TG-Reader-1 and the kernel's half of TG-Rules-1 among them",
+     "owner_role": "builder",
+     "depends_on": [
+      "w1-waves-s-t-merged",
+      "w1-plan-ad1-import"
+     ]
+    },
+    {
+     "key": "ae",
+     "name": "AE: the reader, and the six calls",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AE1 to AE5's cases pass; every existing gate case's verdict unchanged",
+     "owner_role": "builder",
+     "depends_on": [
+      "ad",
+      "w1-plan-d18-default",
+      "w1-plan-budget-outcome",
+      "w1-plan-osq12-reader-stuck"
+     ]
+    },
+    {
+     "key": "af",
+     "name": "AF: the three settings and the start",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AF1 to AF5's cases pass; the settings count is 57",
+     "owner_role": "builder",
+     "depends_on": [
+      "ad",
+      "w1-plan-t09",
+      "w1-tg-contract-note"
+     ]
+    },
+    {
+     "key": "ag",
+     "name": "AG: the bounds and the rules' call",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AG1 to AG5's cases pass, TG-Rules-6 and TG-Rules-7 among them",
+     "owner_role": "builder",
+     "depends_on": [
+      "ae"
+     ]
+    },
+    {
+     "key": "ah",
+     "name": "AH: the table under each setting, and the witness",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AH1 to AH3's cases pass, TG-Rules-8 among them; AH4 written and listed as waiting",
+     "owner_role": "builder",
+     "depends_on": [
+      "ae",
+      "w1-plan-d6-record",
+      "w1-plan-witness-pool"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": 2,
+   "label": "W-2",
+   "name": "The launch wrap and a boxed stop",
+   "steps": [
+    {
+     "key": "ai",
+     "name": "AI: the launch wrap",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AI1 to AI6's cases pass; the registry at schema 5 with its migration test on a temporary folder",
+     "owner_role": "builder",
+     "depends_on": [
+      "ah",
+      "w1-rick-ai6-hook-check",
+      "w1-plan-ai3-refusal",
+      "w1-plan-unreadable-switch",
+      "w1-tg-contract-note"
+     ]
+    },
+    {
+     "key": "aj",
+     "name": "AJ: a boxed engine's stop",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AJ1, AJ3 and AJ4's cases pass; AJ2's cases written to planning's answer",
+     "owner_role": "builder",
+     "depends_on": [
+      "ai",
+      "w1-plan-osq10-exit-field",
+      "w1-plan-osq11-d2"
+     ]
+    },
+    {
+     "key": "tg-parser-4",
+     "name": "TG-Parser-4 against the trust gate's own package",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "Green once the trust gate's second stage has passed its stop; listed as waiting until then",
+     "owner_role": "builder",
+     "depends_on": [
+      "ah"
+     ]
+    },
+    {
+     "key": "stop-tier",
+     "name": "The stop's runs",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "The whole unit tier green on a clean archive of the offered commit, count recorded; the test VM's tier once with the shipped values",
+     "owner_role": "builder",
+     "depends_on": [
+      "aj",
+      "w1-lupin-row391"
+     ]
+    },
+    {
+     "key": "stop-as-built",
+     "name": "As-built review of the offered commit",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "A Reviewer seat that did not write the code writes the AS-BUILT record against the reviewed plan, AE2's assertion diff and AJ3's line among them",
+     "owner_role": "reviewer",
+     "depends_on": [
+      "stop-tier"
+     ]
+    },
+    {
+     "key": "stop-rick",
+     "name": "Rick's word at the stop",
+     "item_class": "decision",
+     "priority": "P2",
+     "acceptance": "Rick passes the stop on the as-built record",
+     "owner_role": "operator",
+     "depends_on": [
+      "stop-as-built"
+     ],
+     "gate_class": "operator"
+    }
+   ]
+  }
+ ]
+}
