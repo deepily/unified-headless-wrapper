@@ -656,7 +656,7 @@ def build_consult( find_key, store ):
 
     Requires:
         - find_key( call, row ) returns the rule's approval key, a tuple whose first item is the rule's name.
-        - store has `find`, `open` and `consume`.
+        - store has `find`, `open` and `consume`; the held-turn watch also asks it `has_open_ticket( persona_id )`.
 
     Ensures:
         - The function returns ( state, ticket_id, text ). A new ticket is `opened`; a waiting one is `pending`.

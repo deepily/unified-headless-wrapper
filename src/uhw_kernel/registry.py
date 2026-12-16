@@ -18,7 +18,7 @@ from uhw_kernel.admission import MANAGER_ROLES, admit
 from uhw_kernel.config.configuration_reread import build_refusal_detail, build_refusal_message, build_refused_census
 from uhw_kernel.config.configuration_tables import ConfigurationError
 
-SCHEMA_VERSION  = 2
+SCHEMA_VERSION  = 3
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
 SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
@@ -155,10 +155,11 @@ class PersonaRow:
     interrupted_block   : dict | None = None
     due_since           : float | None = None           # epoch seconds of the memento verify's run that first found the persona due
     due_told_at         : float | None = None           # epoch seconds of the run that told its manager (or Rick) it is still due
+    idle_card_due       : bool        = False           # a person's message was written to the engine since the persona last settled (row 221)
 
 
 ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
-SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d" }
+SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1" }
 # the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
 # the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration
 
@@ -224,7 +225,27 @@ def migrate_from_one( document ):
     return document
 
 
-MIGRATIONS = { 1: migrate_from_one }
+def migrate_from_two( document ):
+    """
+    Carry a registry of schema 2 forward to schema 3.
+
+    Schema 3 adds the idle card's debt, `idle_card_due` (row 221).
+
+    Requires:
+        - `document` is a registry document of schema 2, `{ schema_version, rows }`.
+
+    Ensures:
+        - every row's `idle_card_due` is False: no card is owed for a conversation that ended before the upgrade; returns the document.
+
+    Raises:
+        - nothing
+    """
+    for row in document[ "rows" ]:
+        row[ "idle_card_due" ] = False
+    return document
+
+
+MIGRATIONS = { 1: migrate_from_one, 2: migrate_from_two }
 # a step function for each schema number a released file may hold; `find_schema_pin_fault` reads its keys
 
 

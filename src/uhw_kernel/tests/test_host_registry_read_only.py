@@ -1,9 +1,9 @@
 """
 The test support reads the host's registry and never rewrites it.
 
-`Registry.load` migrates an older file and writes it back, so a tree with a newer schema that loads the account's registry
-changes it for every other tree. These tests hold the two places of the test support that reach it: the host guard's
-`read_open_rows`, and the test VM kernel's launch script, whose start reads the kept lines of every row.
+`Registry.load` migrates an older file and writes it back. A tree with a newer schema would then change the account's
+registry for every other tree. These tests hold two places of the test support that reach it. One is the host guard's
+`read_open_rows`. The other is the test VM kernel's launch script, whose start reads the kept lines of every row.
 """
 import json
 import os
@@ -45,7 +45,7 @@ def test_the_test_vm_kernels_start_reads_the_kept_lines_of_the_tests_own_home_ne
     """
     Verify the launch script's redirect reaches the start's kept lines.
 
-    The script's own lines run up to its start of the kernel; in place of the start, the kept lines are read with the host's home.
+    The script's own lines run up to its start of the kernel. In place of the start, the kept lines are read with the host's home.
 
     Ensures:
         - the host's registry file is unchanged, and the test home's is the one loaded

@@ -56,6 +56,10 @@ class FixtureStore:
         self.tickets[ ( persona_id, key ) ] = ticket
         return ticket
 
+    def has_open_ticket( self, persona_id ):
+        """Say whether the persona has a ticket still waiting for its answer."""
+        return any( holder == persona_id and ticket.status == "pending" for ( holder, _ ), ticket in self.tickets.items() )
+
     def consume( self, ticket_id ):
         """Spend a ticket's yes."""
         self.consumed.append( ticket_id )

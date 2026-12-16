@@ -14,6 +14,35 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "HoldBody": {
+    "additionalProperties": false,
+    "description": "`POST /personas/{id}/hold`: the hold verb's arguments (T15, Section 4).",
+    "properties": {
+     "awaiting": {
+      "default": "none",
+      "title": "Awaiting",
+      "type": "string"
+     },
+     "covers": {
+      "default": [],
+      "items": {},
+      "title": "Covers",
+      "type": "array"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "ttl_seconds": {
+      "default": 900,
+      "title": "Ttl Seconds",
+      "type": "number"
+     }
+    },
+    "title": "HoldBody",
+    "type": "object"
+   },
    "InterruptBody": {
     "additionalProperties": false,
     "description": "`POST /personas/{id}/interrupt` (contract Section 9).",
@@ -264,6 +293,11 @@
        }
       ],
       "title": "Host"
+     },
+     "idle_card_due": {
+      "default": false,
+      "title": "Idle Card Due",
+      "type": "boolean"
      },
      "idle_since": {
       "anyOf": [
@@ -1026,6 +1060,90 @@
      }
     },
     "summary": "Patch Persona"
+   }
+  },
+  "/personas/{persona_id}/hold": {
+   "delete": {
+    "description": "Lift a persona's hold.\n\nRequires:\n    - `request.state.caller` passes `require_release_caller`.\n\nEnsures:\n    - The row's `hold` is None, and one `turn_end.release` is written when there was a hold.\n    - Returns None.\n\nRaises:\n    - KernelError `persona_not_found`, `not_your_persona`, `operator_only` or `persona_closed`.",
+    "operationId": "release_persona_hold_personas__persona_id__hold_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "persona_id",
+      "required": true,
+      "schema": {
+       "title": "Persona Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Persona Hold"
+   },
+   "post": {
+    "description": "Declare a persona's own hold.\n\nThe hold covers the owed set as it stands now unless the request names what it covers. When the task store cannot be\nread and nothing is named, the hold covers nothing, so every owed row pokes through.\n\nRequires:\n    - `request.state.caller` is the persona the path names.\n\nEnsures:\n    - The row's `hold` is stored in the one form, `until` stamped from the kernel's clock and capped, and returned.\n    - One `turn_end.hold` is written.\n\nRaises:\n    - KernelError `persona_not_found`, `not_your_persona`, `persona_closed`, or `invalid_value` for a blank reason,\n      a lifetime that is not positive or a `covers` that is not a list of pairs.",
+    "operationId": "declare_persona_hold_personas__persona_id__hold_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "persona_id",
+      "required": true,
+      "schema": {
+       "title": "Persona Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HoldBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Declare Persona Hold"
    }
   },
   "/personas/{persona_id}/interrupt": {
