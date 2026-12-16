@@ -45,7 +45,7 @@ from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
-from uhw_kernel.launch_outcome import STARTED
+from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
@@ -66,6 +66,7 @@ from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
+KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT }   # held launches whose queued messages a re-spin keeps
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
 SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
@@ -2105,7 +2106,7 @@ class PersonaHost:
             - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
-              loop held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
+              loop or a refused or silent launch held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
             - On failure, the session is removed, the row returns to `idle`, and `session.resume_deferred` is written.
 
         Raises:
@@ -2128,7 +2129,7 @@ class PersonaHost:
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_while_held", "error": None } )
                     return
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
-                kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or CRASH_LOOPING in held.launch_blocked ) else []   # a crash loop keeps its messages (row 167, ruling 1)
+                kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
                 await self.stop_session( row, "respin" )
                 self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning", "resume_reason": None } )
@@ -2140,7 +2141,7 @@ class PersonaHost:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
-                    if session.state.value == "idle": await session.write_next_turn()    # the held messages go to the fresh engine as its first turn
+                    if session.state.value == "idle" and not session.launch_blocked: await session.write_next_turn()   # its first turn, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it

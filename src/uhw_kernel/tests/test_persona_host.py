@@ -2789,6 +2789,92 @@ def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the
     run( go() )
 
 
+async def build_refused_persona( kit, client, texts ):
+    """
+    Spawn a persona, have its re-spin refused at the launch, and send it messages.
+
+    Requires:
+        - kit and its client are fresh; texts are the messages' texts, ids `n-1` upwards
+
+    Ensures:
+        - returns the persona id; the launch is held as refused, every message is queued and none written
+
+    Raises:
+        - AssertionError when the launch is not held
+    """
+    persona_id = await kit.spawn( client )
+    await kit.finish()
+    kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
+    await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+    await kit.finish()
+    for number, text in enumerate( texts, 1 ):
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, text, number ) )
+    session = kit.host.sessions[ persona_id ]
+    assert session.launch_blocked == { "refused" } and len( session.collaborators.inbox.queue ) == len( texts )
+    assert not read_persona_records( kit, persona_id, "inbox.written" )
+    return persona_id
+
+
+def test_a_respin_after_a_refused_launch_keeps_the_held_message_and_writes_it( tmp_path ):
+    """
+    Verify the message a refused launch holds survives the re-spin that lifts the hold.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - once the engine launches again, the held message is written to it as its first turn.
+
+    Raises:
+        - AssertionError when the message is dropped.
+    """
+    async def go():
+        """Ensures: a refused launch, one message, one re-spin with the engine repaired."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await build_refused_persona( kit, client, [ "held" ] )
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            assert [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ] == [ "n-1" ]
+            await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            await kit.stop_all()
+    run( go() )
+
+
+def test_a_respin_refused_again_keeps_every_held_message_queued( tmp_path ):
+    """
+    Verify a re-spin whose launch is refused too writes nothing and loses nothing.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - after the refused re-spin both messages are still queued and none is written
+        - the next re-spin, with the engine repaired, writes both
+
+    Raises:
+        - AssertionError when a message is written to a held session or dropped.
+    """
+    async def go():
+        """Ensures: two refused launches, then a repaired one."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await build_refused_persona( kit, client, [ "first", "second" ] )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            assert session.launch_blocked == { "refused" } and len( session.collaborators.inbox.queue ) == 2
+            assert not read_persona_records( kit, persona_id, "inbox.written" )
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
+            assert [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ] == [ "n-1", "n-2" ]
+            await kit.stop_all()
+    run( go() )
+
+
 def test_an_adopted_process_is_running_while_its_process_exists_and_not_after_it_is_reaped():
     """
     Verify AdoptedProcess.is_running answers through is_process_alive.
