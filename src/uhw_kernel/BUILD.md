@@ -5,7 +5,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 ## 2026-12-16 14:20 · Phase 6: the stop offered at 72f24b5; the as-built record set complete; the test VM tier green in both orders (no gate named)
 
 - **Offered for the stop after phase 6:** commit `72f24b5` (the code as merged at `0c3dac8`), against the stage 5 plan's phase 6, Sections Q to W.
-- **The as-built record** is a set, under Rick's ruling of 2026-12-12 (row 344), assembled by Tiberius (step 44): `/tmp/claude-1721846087/s/718780415046/scratchpad/phase6-record-set.md`, headed `AS-BUILT :: stage-5 plan, phase 6 :: 72f24b5`. Verdict: **complete**. Every phase 6 requirement and every code commit up to `0c3dac8` is covered by one of the wave records it names (Q, R, U, V and W in `.scratch/review-ph6-wave-*.md`; R5, row 385, S and T in the scratchpad); the gaps it found it reviewed itself (G1 to G3).
+- **The as-built record** is a set, under Rick's ruling of 2026-12-12 (row 344), assembled by Tiberius (step 44): `.scratch/phase6-records/phase6-record-set.md` (copied from the scratchpad with the records it cites there, so it survives a restart), headed `AS-BUILT :: stage-5 plan, phase 6 :: 72f24b5`. Verdict: **complete**. Every phase 6 requirement and every code commit up to `0c3dac8` is covered by one of the wave records it names (Q, R, U, V and W in `.scratch/review-ph6-wave-*.md`; R5, row 385, S and T in the scratchpad); the gaps it found it reviewed itself (G1 to G3).
 - **The test VM tier at `72f24b5`**, against port 8000 (the stop's "whole tier once, and once reversed, green"):
 
   | Run | Log (`io/tmp/`) | Result |
@@ -21,7 +21,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
   - the turn-end manifest overrides, the per-persona `goal_line` `PATCH`, and `idle_since` with the sweep count, which belong to Phase 2's first stage (status row 398);
   - the record-kind shape, ruled as a rename to `engine.refused_repeat` with `KIND_SHAPE` put back (row `5ef71d4e`, waiting for Rick's approval).
 - **Owed to planning** (the record set's section 4; the other lines are already owed or ruled):
-  1. **S1's reader sits in `owed_set.py`.** Wave S's owed-set reader is a module of its own, as the row 367 reference module is. S1's text places it beside `read_approver_accounts`. Marked deviated, minor, in wave S's record (`review-S-6c25e51.md`, lines 23 and 25). Should it move, or does the plan change?
+  1. ~~**S1's reader sits in `owed_set.py`.**~~ Answered by planning at 14:20: it stays as built, and the plan's S1 yields (detail 223 of `batches/stage-6-details.md`).
 - **Filed for repair**, with the small builds of row `5ef71d4e`: the nested test helper `kinds` (`tests/test_turn_end_connected.py:537`) has no verb in its name.
 - **Reading 7 of wave T** (a re-spin of a held persona is refused) stays as built until Rick rules on it (planning, status row 400).
 
