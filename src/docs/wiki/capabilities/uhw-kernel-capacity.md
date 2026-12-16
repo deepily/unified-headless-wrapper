@@ -9,7 +9,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake@0309cc066e
   - unified-headless-wrapper-builder:uhw_kernel.capacity.count_fitting@a0c97b186f
   - unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity@2ba2460d6c
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.MemoryLines@07d7830e3e
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.MemoryLines@f0bb145048
   - unified-headless-wrapper-builder:uhw_kernel.capacity.get_memory_status@6b4d7a4d11
   - unified-headless-wrapper-builder:uhw_kernel.capacity.HostPressure@833a934512
   - unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader@aed5428801
@@ -31,7 +31,7 @@ The kernel keeps the personas inside the host's memory budget. It refuses a laun
 - `has_room_to_wake` is true for a persona that already has a process or is not hibernated, and otherwise asks how many engines fit. `format_gibibytes` writes a byte count as gibibytes with one decimal.
 ## Watching memory
 - `CgroupReader` reads one persona's scope folder. Its `sample` returns current, anonymous, peak and out-of-memory kill count, or None when the scope has vanished. It reads files through `file_reading.read_text_file`. It tracks the peak itself when the kernel has no `memory.peak`.
-- `MemoryLines` fires a notice line and a re-spin line once per upward crossing and re-arms when usage falls below the notice ratio. Its `evaluate` advises instead of re-spinning when the third re-spin falls inside the window.
+- `MemoryLines` fires a notice line and a re-spin line once per upward crossing and re-arms when usage falls below the notice ratio. Its `find_crossings` returns each line a sample crosses, the notice first when one sample crosses both. It advises instead of re-spinning when the third re-spin falls inside the window.
 - `get_memory_status` gives the roster status: uncapped, unknown, respin, notice or ok.
 - `HostPressure` enters pressure when the memory ratio or the pressure stall reaches its threshold. It clears with hysteresis and picks the shorter idle hibernation timeout under pressure.
 ## Scopes and kills

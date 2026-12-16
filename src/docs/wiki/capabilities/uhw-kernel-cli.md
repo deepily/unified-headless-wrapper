@@ -8,7 +8,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.cli.get_socket_path@5b13b05616
   - unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel@e66c048e6c
   - unified-headless-wrapper-builder:uhw_kernel.cli.print_refusal@41116e2ec6
-  - unified-headless-wrapper-builder:uhw_kernel.cli.format_row@f60b7d554e
+  - unified-headless-wrapper-builder:uhw_kernel.cli.format_row@0c5a0287ad
   - unified-headless-wrapper-builder:uhw_kernel.cli.flatten_status@1ddd63ee39
   - unified-headless-wrapper-builder:uhw_kernel.cli.read_options@6f5c25b9eb
   - unified-headless-wrapper-builder:uhw_kernel.cli.build_spawn_body@b6ad671e7b
@@ -34,7 +34,7 @@ pins:
 - `run_kernel` serves the kernel in this process through `uhw_kernel.__main__.run_service`.
 - `spawn_personas` spawns from a manifest or role with a fresh key; `--wait N` waits for each row. `build_spawn_body` builds the body.
 - `send_message` posts a message to a persona (`--urgent`, `--json`, `--channel`).
-- `list_personas` and `format_row` print one line per persona. `stop_persona` sends the dismissal.
+- `list_personas` and `format_row` print one line per persona, ending with its pressure status. `stop_persona` sends the dismissal.
 - `respin_persona` re-spins a persona (`--now`, `--json`). It waits for the persona's turn to end unless `--now` cuts the turn, and says so when the persona is busy.
 - `watch_persona` tails a persona's log; `--no-follow` prints and exits.
 - `show_status` prints the status page as `name value` lines, using `flatten_status`. On a host that cannot make scopes it prints the one sentence of `caller_word` first.

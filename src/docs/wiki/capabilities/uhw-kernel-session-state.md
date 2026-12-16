@@ -2,9 +2,9 @@
 capability: uhw-kernel-session-state
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session@d2277b0295
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__@d8152596f3
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@38bd3a7aaa
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session@330fb3db2b
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__@5457e908af
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@31b15778ea
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.record@d7ffea7067
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state@230652c307
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_now@752c39070e

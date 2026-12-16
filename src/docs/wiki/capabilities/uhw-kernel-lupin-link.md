@@ -18,11 +18,15 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request_in_thread@d01eaf558d
   - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_error_reply@a778c57d58
   - unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_json_reply@ac32946b5b
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry@a0d46c7637
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_compat.write_broadcast_ack@5bd6577ecb
 ---
 # Reaching Lupin
 
-These modules reach Lupin over HTTP and WebSocket and import nothing from lupin. The WebSocket listener is on [[uhw-kernel-lupin-listener]].
+These modules reach Lupin over HTTP, WebSocket and its commons files, and import nothing from lupin. The WebSocket listener is on [[uhw-kernel-lupin-listener]].
 
+- `build_ack_entry` builds the `broadcast-acks` entry of one broadcast, in the file form of Lupin's commons store.
+- `write_broadcast_ack` appends that entry to `<lupin root>/io/commons/broadcast-acks.md` under an exclusive file lock.
 - `read_lupin_root` reads and checks the lupin checkout path from the environment. `read_launch_words` reads the three required launch words.
 - `get_settings_block` decodes the settings block name from the launch words. `build_launch_refusal_text` words a refused launch for the operator.
 - `LupinConnection` is the server address and the path of the key file. `load_lupin_connection` builds it from the kernel settings.

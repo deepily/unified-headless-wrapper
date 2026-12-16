@@ -4,25 +4,30 @@ pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text@ea97255671
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_answer_data@9ba1e8ecfa
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame@ef919c71d1
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame@ff54e32d95
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record@3f256ea53d
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.tells_operator@5bcebd142a
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_card@56ca6cea94
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered@16b3cd8601
-  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.deliver_frame@d8a213ed66
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.deliver_frame@8caea35465
   - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender@b7674a54d8
   - unified-headless-wrapper-builder:uhw_kernel.events.EngineEvent@03a325ddb3
   - unified-headless-wrapper-builder:uhw_kernel.events.InboundMessage@e33c47e1d8
   - unified-headless-wrapper-builder:uhw_kernel.events.ResponsePyramid@57a5e08cdc
   - unified-headless-wrapper-builder:uhw_kernel.events.SessionState@d5ccc14f3f
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_from_frame@4bdadc2b8a
+  - unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_acknowledger@49aa9fb58e
 ---
 # Inbound frame delivery and shared data types
 
 `uhw_kernel.frame_delivery` turns a socket frame into an inbox message and acknowledges answers to Lupin. `uhw_kernel.events` holds the data types every module shares.
 
-- `deliver_frame` filters, routes and delivers one parsed frame, and never raises. It returns `None` for a rejected frame and the kind word for `action` and `dm_grade` frames, which start no turn.
-- It hands a `message` or `answer` frame to the host and returns its kind. A fault before the frame is a message prints the error's class name only.
+- `deliver_frame` filters, routes and delivers one parsed frame, and never raises. It returns `None` for a rejected frame and the kind word for a `dm_grade` frame, which starts no turn.
+- It hands a `message`, `answer` or broadcast frame to the host and returns its kind.
+- A topic action hands its text to `host.set_topic`; any other action but a broadcast writes nothing. Both return `action`. A fault before the frame is a message prints the error's class name only.
 - `build_message_from_frame` returns the keyword arguments of an `InboundMessage`, or `None`. A frame with direction `ai_to_ai` becomes a `dm`.
+- `build_broadcast_from_frame` turns an `action:broadcast_received` frame into a `broadcast` message, never urgent. It returns `None` when the frame lacks an id or body or names recipients without this persona; an empty or absent recipients list is accepted.
+- `build_broadcast_acknowledger` returns `acknowledge( message )`, which appends one `completed` entry through [[uhw-kernel-lupin-link]].
 - Any other message frame becomes a `voice` message on `web`, urgent for priority `urgent` or a `!` prefix. An answer naming another asker is dropped.
 - `read_answer_data` reads the answer fields from under `data` or from the top level. `read_frame_text` returns a string as it is and anything else as empty text.
 - `record_undelivered` takes a message off the queue and writes one `inbox.undelivered` record. It is not tried again. A typed message also posts one alert card.

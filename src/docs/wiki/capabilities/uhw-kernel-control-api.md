@@ -9,7 +9,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.api.RespinBody@ddf56c70be
   - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@5662f440f6
   - unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor@def5155610
-  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@157b8be674
+  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@4f0a2d3958
   - unified-headless-wrapper-builder:uhw_kernel.api.collect_contract_items@bc5fe73144
   - unified-headless-wrapper-builder:uhw_kernel.api.find_removed_contract_items@c9f63b51be
   - unified-headless-wrapper-builder:uhw_kernel.api.GateBody@0b372365e0
