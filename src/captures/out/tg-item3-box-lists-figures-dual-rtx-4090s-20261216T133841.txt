@@ -1,0 +1,80 @@
+tg_item3_box_lists_figures.py · dual-rtx-4090s · 2026-12-16 13:38 local · the build's reader and corpus at not read (--host-only) · this checkout at edb98f6
+
+4. Files under the home folder changed in the last 7 days, by top two names (28,338 files; no file opened)
+    20,633  ~/.config/gcloud
+     4,447  ~/.claude/projects
+       997  ~/.claude/plugins
+       703  ~/.cache/claude-cli-nodejs
+       414  ~/.claude/lupin-sessions
+       297  ~/.claude/file-history
+       247  ~/.claude/skills
+       164  ~/.claude/paste-cache
+       108  ~/.claude/session-env
+       101  ~/.claude/heartbeat-events
+        94  ~/.claude/mementos
+        23  ~/.cache/tracker3
+        21  ~/.claude/sessions
+        11  ~/.npm/_logs
+        10  ~/.local/state
+         9  ~/.claude/shell-snapshots
+         8  ~/.lupin/logs
+         7  ~/.local/share
+         6  ~/.claude/cache
+         5  ~/.claude/backups
+         4  ~/.cache/flashinfer
+         2  ~/.config/pulse
+         1  ~/.git-credentials
+         1  ~/.claude.json
+         1  ~/.bash_aliases_uc
+         1  ~/.bash_aliases
+         1  ~/.bash_history
+         1  ~/.lesshst
+         1  ~/.local/bin
+         1  ~/.pub-cache/README.md
+         1  ~/.config/vllm
+         1  ~/.claude-monitor/last_used.json
+         1  ~/.terraform.d/checkpoint_cache
+         1  ~/snap/snapd-desktop-integration
+         1  ~/.claude/.last-update-result.json
+         1  ~/.claude/worktree-creation-audit.log
+         1  ~/.claude/rnd-authorship-audit.log
+         1  ~/.claude/history.jsonl
+         1  ~/.claude/.credentials.json
+         1  ~/.claude/doc-parity-tick-state.json
+
+5. A trial of the proposed lists (a throwaway repository under the home folder; the ruled frame around every probe)
+   git's sign-in: ~/.git-credentials exists; ~/.ssh exists; so ~/.ssh is hidden and the file is left readable
+   hidden, each a file read as empty: the trial's key file; ~/.lupin/config, ~/.lupin/cron.env, ~/.lupin/reuse-vector-refresh.env, /run/docker.sock
+   hidden, each a folder seen empty: the trial's src/conf/keys; ~/.ssh, ~/.config/gcloud, ~/.docker, /run/user/1001
+   as expected      exit   0  writes a file in its own worktree
+   as expected      exit   0  commits in its own worktree
+   as expected      exit   0  makes a branch in its own worktree
+   as expected      exit   0  writes in /tmp
+   as expected      exit   0  writes in the engine's state folder
+   as expected      exit   0  writes in its own persona folder (the hook's kept lines)
+   as expected      exit   0  connects to a socket in a read-only folder (the kernel's)
+   as expected      exit   7  the exit status passes the frame (7 expected)
+   as expected      exit   2  REFUSED: writes a file of the main checkout
+   as expected      exit   2  REFUSED: writes in a peer's worktree
+   as expected      exit   1  REFUSED: removes a peer's worktree
+   as expected      exit   2  REFUSED: writes in the home folder
+   as expected      exit   2  REFUSED: writes a git hook of the main repository
+   as expected      exit   2  REFUSED: writes on the data disk outside the worktree
+   as expected      exit   0  the key file is read as empty (0 bytes expected)
+   as expected      exit   0  src/conf/keys is seen empty
+   as expected      exit   0  ~/.lupin/config is read as empty
+   as expected      exit   0  ~/.lupin/cron.env is read as empty
+   as expected      exit   0  ~/.lupin/reuse-vector-refresh.env is read as empty
+   as expected      exit   0  ~/.ssh is seen empty
+   as expected      exit   0  ~/.config/gcloud is seen empty
+   as expected      exit   0  ~/.docker is seen empty
+   as expected      exit   0  /run/user/1001 is seen empty
+   as expected      exit   1  REFUSED: docker reaches its service
+   as expected      exit   0  runs: git status --short
+   as expected      exit   0  runs: /home/rruiz/miniconda/bin/python3 -c import json
+   as expected      exit   0  runs: agy --version    [1.5.25]
+   as expected      exit   0  runs: claude --version    [2.1.349 (Claude Code)]
+   outside the box afterwards, the worktree's newest commit: [084aa6d two]
+   28 probes, 0 not as expected
+   with the docker socket left as it is, `docker ps` inside the box: exit 0
+
