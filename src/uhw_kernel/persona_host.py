@@ -49,7 +49,7 @@ from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
-from uhw_kernel.persona_name import get_name_of
+from uhw_kernel.persona_name import get_icon_and_color, get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
@@ -681,7 +681,8 @@ class PersonaHost:
             release_descriptors=lambda: self.release_descriptors( row.persona_id ),
             free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ),
             acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
-                lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ), zone,
+                lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ),
+                lambda: get_icon_and_color( self.registry.get_row( row.persona_id ).voice_persona, self.read_settings() ), zone,
                 self.clock ) )
         identity_of_session = SessionIdentity( persona_id=row.persona_id, role=row.role, voice_persona=row.voice_persona, read_settings=self.read_settings, manager_id=row.manager_id, engine=row.engine,
                                                model_requested=row.model, workspace=row.workspace, is_new=is_new, on_resume_mismatch=manifest.on_resume_mismatch,
