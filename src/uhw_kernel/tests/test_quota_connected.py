@@ -425,3 +425,30 @@ def test_t1_the_turn_after_an_error_exit_launches_one_engine_and_records_it( tmp
         assert kit.registry.get_row( persona_id ).process_id == session.process.pid
         await kit.stop_all()
     run( go() )
+
+
+def test_t3_a_stopped_message_that_travelled_in_a_crash_block_is_kept( tmp_path ):
+    """
+    Verify a turn answering a crash block keeps that block's message through a quota block.
+
+    Ensures:
+        - the row's `interrupted_block` holds the cut message's text
+
+    Raises:
+        - AssertionError when it does not
+    """
+    async def go():
+        """Ensures: one turn of a crash block that meets the quota."""
+        kit = Kit( tmp_path )
+        connect_quota( kit )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        session = kit.host.sessions[ persona_id ]
+        await wait_until( lambda: session.state == SessionState.idle )
+        session.requeue_crash_block( "[kernel 10:00:00 crashed]\nquota-error please port the gate", "[voice]\nplease port the gate" )
+        await session.write_next_turn()
+        await wait_until( lambda: kit.registry.get_row( persona_id ).state == "quota_blocked" and session.process is None )
+        assert kit.registry.get_row( persona_id ).interrupted_block[ "text" ] == "[voice]\nplease port the gate"
+        await kit.stop_all()
+    run( go() )

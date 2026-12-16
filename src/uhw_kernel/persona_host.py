@@ -1766,7 +1766,7 @@ class PersonaHost:
         crashed_at = row.crashed_at if row.crashed_at is not None else self.clock.time()
         reason     = stored.get( "reason" ) or "unknown"                    # a row written before the reason was stored
         block      = build_crash_block( get_now( self.get_zone(), crashed_at ), reason, stored.get( "text" ) )
-        session.requeue_crash_block( block )
+        session.requeue_crash_block( block, stored.get( "text" ) )
         return True
 
     def get_wake_lock( self, persona_id ):
@@ -2130,6 +2130,7 @@ class PersonaHost:
                 if kept:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
+                    session.carried_texts.update( held.carried_texts )
                     if session.state.value == "idle": await session.write_next_turn()    # the held messages go to the fresh engine as its first turn
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )

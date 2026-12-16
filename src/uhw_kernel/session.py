@@ -292,8 +292,8 @@ class Session:
         self.hold_cause        = None              # `quota` or `login` while the persona is held
         self.saw_error_step    = False             # the turn's own steps held an error
         self.ended_in_error    = False             # the newest turn's result was an error
-        self.restored_id       = None              # the queued line that reopens a held turn, until a turn takes it
-        self.restored_text     = None              # the stopped message's text that line carries
+        self.carried_texts     = {}                # a kernel block's id -> the stopped messages' text it repeats
+        self.restored_text     = None              # the stopped message's text the row holds after a restart
         self.deferred_reason   = None              # why the newest turn was not written: `reserve`, `exhausted` or `login_lapsed`
         self.error_wait_task   = None              # nothing is written to the engine while it runs
         self.held_end_task     = None
@@ -436,12 +436,13 @@ class Session:
         """
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collaborators.clock.time() )
 
-    def requeue_crash_block( self, block ):
+    def requeue_crash_block( self, block, carried=None ):
         """
         Put a crash block at the head of the inbox and remember its identifier.
 
         Requires:
             - block is a finished crash block from `lifecycle.build_crash_block`.
+            - carried is the text of the messages the block repeats, or None
 
         Ensures:
             - one `kernel` message carrying the block is at the head of the queue.
@@ -452,6 +453,7 @@ class Session:
         """
         message             = self.build_kernel_message( block )
         self.crash_block_id = message.notification_id
+        self.carried_texts[ message.notification_id ] = carried
         self.collaborators.inbox.requeue( [ message ] )
 
     def describe_open_call( self ):
@@ -990,9 +992,9 @@ class Session:
             if manager_advice.choose_crash_word( guard_fired=guard_fired, kill_told=oom_killed ) == manager_advice.CRASHED:   # `looping` is the host's, with the flag
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collaborators.clock.time()
-            interrupted = "\n\n".join( build_block( message, now, self.collaborators.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
+            interrupted = self.read_stopped_text()
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
-            self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ) )
+            self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
         if self.hold_cause is not None:
@@ -1237,14 +1239,14 @@ class Session:
 
         Ensures:
             - returns their headers and texts, or None when the turn answered no message of anyone's
-            - a line that reopened an earlier held turn carries that turn's messages on
+            - a crash block or a line that reopened a held turn carries the messages it repeats on
 
         Raises:
             - nothing
         """
         now    = self.collaborators.clock.time()
-        blocks = [ self.restored_text if message.notification_id == self.restored_id else build_block( message, now, self.collaborators.zone )
-                   for message in self.in_flight if message.kind != "kernel" or message.notification_id == self.restored_id ]
+        blocks = [ self.carried_texts.get( message.notification_id ) if message.kind == "kernel" else build_block( message, now, self.collaborators.zone )
+                   for message in self.in_flight ]
         return "\n\n".join( block for block in blocks if block ) or None
 
     async def hold_for_quota( self, reset_seconds ):
@@ -1369,7 +1371,8 @@ class Session:
         self.launch_blocked.discard( self.hold_cause )
         self.hold_cause, self.ending_held = None, False
         message          = self.build_kernel_message( block )
-        self.restored_id = self.crash_block_id = message.notification_id      # delivered, it clears the row's `interrupted_block`
+        self.crash_block_id = message.notification_id                         # delivered, it clears the row's `interrupted_block`
+        self.carried_texts[ message.notification_id ] = self.restored_text
         self.collaborators.inbox.requeue( [ message ] )
         self.state       = SessionState.idle
 
