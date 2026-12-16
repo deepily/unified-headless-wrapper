@@ -15,7 +15,7 @@ from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, 
                                           find_key_file_read, is_environment_print, split_command )
 from uhw_kernel.engine_account_host import ENGINE_SETTINGS_FILES, TOKEN_FOLDER
 from uhw_kernel.engines.jetski_family import BINARIES
-from uhw_kernel.gate_reader import list_text_programs, read_acts
+from uhw_kernel.gate_reader import build_failed_match, list_text_programs, read_acts
 from uhw_kernel.gate import APPROVED, ASK, CONTRACT_RULE, ENFORCE, OPENED, PENDING, REFUSED, Rule
 
 CHIEF_OF_STAFF   = "chief_of_staff"
@@ -44,6 +44,7 @@ TICKET_PENDING_TEXT  = "approval pending · ticket {ticket} · call ask_wait( \"
 TICKET_REFUSED_TEXT  = "refused by {answered_by}: {message}"
 TICKET_USED_TEXT     = "approval {ticket} already used; ask again"
 NO_REASON_GIVEN      = "no reason given"
+UNREAD_LINES         = "the call's command line was never read"
 
 # What `kill` and `liveness` protect, by the role of each container in the table of Lupin's containers.
 CONTAINER_RULES      = { "dev_server": LIVENESS_RULE, "dev_database": LIVENESS_RULE, "test_server": KILL_RULE, "test_database": KILL_RULE }
@@ -743,3 +744,40 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
         Rule( PRINT_RULE, CREDENTIAL_MODES[ PRINT_RULE ], match_credential_print ),
         Rule( CALL_RULE, CREDENTIAL_MODES[ CALL_RULE ], lambda call, row: match_direct_call( call, row, lupin_url, socket_path ) ),
     ]
+
+
+def build_match_rule( match, store ):
+    """
+    Build the rule of the table that stands for one match of the trust gate.
+
+    Requires:
+        - match is a `RuleMatch`; store is the ticket store, or None.
+
+    Ensures:
+        - The rule holds the match's own text and key, bound when it is made.
+        - An ask match with a store is consulted by the match's key.
+
+    Raises:
+        - nothing
+    """
+    consult = None
+    if match.mode == ASK and store is not None: consult = build_consult( lambda call, row, key=match.key: key, store )
+    return Rule( match.rule, match.mode, lambda call, row, text=match.text: text, consult )
+
+
+def build_call_table( rules, call, matches, store=None ):
+    """
+    Build one call's table: the start's rules, then one rule for each trust gate match.
+
+    Requires:
+        - rules is what `build_rules` gave; matches is a list of `RuleMatch`.
+
+    Ensures:
+        - The rules of the start come first, so inside one mode `gate.order_rules` reads them first.
+        - A call that carries a command line and no acts is a fault of the kernel: `gate_rules_failed` joins the table.
+
+    Raises:
+        - nothing
+    """
+    if call.acts is None and find_command_texts( call ): matches = [ build_failed_match( UNREAD_LINES ), *matches ]
+    return [ *rules, *( build_match_rule( match, store ) for match in matches ) ]

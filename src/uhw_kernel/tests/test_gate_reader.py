@@ -1,5 +1,5 @@
 """
-The string reader, the choice of readers and the guard of a deciding reader (TG-Reader-2 to TG-Reader-4).
+The string reader, the choice of readers and a deciding reader's guard: TG-Reader-2 to 4.
 """
 import asyncio
 import threading
@@ -20,13 +20,15 @@ def read_fake( line, folder, home ):
 
 def read_once( read, line="ls", seconds=1.0, pool=None ):
     """Run one guarded read on a pool of its own and give the acts."""
-    async def run(): return await gate_reader.read_guarded( read, line, FOLDER, HOME, pool or gate_reader.GuardPool( 4, "test" ), seconds )
+    async def run():
+        """Run the guarded calls on the loop."""
+        return await gate_reader.read_guarded( read, line, FOLDER, HOME, pool or gate_reader.GuardPool( 4, "test" ), seconds )
     return asyncio.run( run() )
 
 
 @pytest.mark.parametrize( "line", LINES )
 def test_each_string_act_holds_todays_part_words_and_programs( line ):
-    """The acts are `list_judged_parts` part for part; the other three fields are empty and the folder is the one given."""
+    """The acts are `list_judged_parts` part for part; the other three fields are empty."""
     acts = gate_reader.read_strings( line, FOLDER, HOME )
     assert [ act.text for act in acts ] == list_judged_parts( line )
     for act in acts:
@@ -36,7 +38,7 @@ def test_each_string_act_holds_todays_part_words_and_programs( line ):
 
 
 def test_a_built_call_holds_one_list_of_acts_for_each_command_line():
-    """The acts follow `find_command_texts`, with the call's own folder before the workspace; a read holds none."""
+    """The acts follow `find_command_texts`, in the call's own folder; a read holds none."""
     call = gate_rules.build_gate_call( "agy", "run_command", { "CommandLine": "ls; pwd", "Cwd": "/own" }, FOLDER )
     assert [ [ act.folder for act in acts ] for acts in call.acts ] == [ [ "/own", "/own" ] ]
     assert gate_rules.build_gate_call( "agy", "view_file", { "AbsolutePath": "/w/a" }, FOLDER ).acts == ()
@@ -49,7 +51,7 @@ def test_a_good_reader_is_passed_through_as_the_kernels_acts():
 
 
 def test_another_packages_own_act_record_is_accepted():
-    """A dataclass with the contract's seven fields is copied into the kernel's `Act`; the trust gate defines its own."""
+    """The trust gate's own seven-field dataclass is copied into the kernel's `Act`."""
     import dataclasses
     Theirs = dataclasses.make_dataclass( "Act", [ item.name for item in dataclasses.fields( gate_reader.Act ) ] )
     acts = read_once( lambda line, folder, home: [ Theirs( line, (), (), (), (), "", folder ) ] )
@@ -58,7 +60,9 @@ def test_another_packages_own_act_record_is_accepted():
 
 def test_a_reader_that_raises_gives_one_opaque_act_with_the_folder():
     """A raise is one opaque act over the whole line."""
-    def read( line, folder, home ): raise RuntimeError( "boom" )
+    def read( line, folder, home ):
+        """Stand in for a reader that raises."""
+        raise RuntimeError( "boom" )
     acts = read_once( read, "rm -rf ~; ls" )
     assert [ ( act.text, act.programs, act.folder ) for act in acts ] == [ ( "rm -rf ~; ls", (), FOLDER ) ] and "RuntimeError" in acts[ 0 ].opaque
 
@@ -75,6 +79,7 @@ def test_a_reader_that_never_returns_is_late_while_the_loop_goes_on():
     release = threading.Event()
 
     async def run():
+        """Run the guarded calls on the loop."""
         pool = gate_reader.GuardPool( 4, "test" )
         hung = asyncio.ensure_future( gate_reader.read_guarded( lambda *a: release.wait(), "ls", FOLDER, HOME, pool, 0.3 ) )
         other = await gate_reader.read_guarded( read_fake, "pwd", FOLDER, HOME, pool, 1 )
@@ -91,6 +96,7 @@ def test_a_pool_held_by_late_calls_refuses_at_once_and_reports_it():
     release, stuck = threading.Event(), []
 
     async def run():
+        """Run the guarded calls on the loop."""
         pool = gate_reader.GuardPool( 4, "test", report_stuck=lambda: stuck.append( True ) )
         for _ in range( 4 ): await gate_reader.read_guarded( lambda *a: release.wait(), "ls", FOLDER, HOME, pool, 0.05 )
         began = asyncio.get_running_loop().time()
@@ -118,7 +124,7 @@ def test_which_reader_decides_and_which_witnesses():
 
 
 def test_a_blocked_reader_module_fails_the_route_harness_import():
-    """With `uhw_kernel.gate_reader` blocked, `gate_route_support` raises rather than run with no rules."""
+    """With `gate_reader` blocked, `gate_route_support` raises instead of running no rules."""
     import subprocess, sys
     script = "import sys; sys.modules['uhw_kernel.gate_reader'] = None\nimport uhw_kernel.tests.gate_route_support"
     run = subprocess.run( [ sys.executable, "-c", script ], capture_output=True, text=True, cwd=str( gate_rules.__file__ ).rsplit( "/", 2 )[ 0 ] )

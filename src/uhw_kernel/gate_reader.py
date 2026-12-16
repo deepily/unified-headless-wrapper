@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
+from uhw_kernel.gate import ENFORCE, MODE_ORDER
+from uhw_kernel.worktree import run_git
 
 CONTRACT, REVISION = "trust-gate.contract-1", 4
 
@@ -29,6 +31,11 @@ DECIDING_WORKERS              = 4
 WITNESS_WORKERS               = 2
 LATE_READER                   = f"the reader took longer than {BUDGET_SECONDS} seconds"
 NO_ACTS                       = "the reader returned no list of acts"
+FAILED_RULE                   = "gate_rules_failed"
+FAILED_TEXT                   = ( "the gate could not judge this command, because its own rules failed ({reason}); this is a fault of the gate "
+                                  "and not of your command, so do not rephrase it: tell your manager" )
+LATE_RULES                    = "they did not answer in time"
+NO_MATCHES                    = "they returned something that is not a list of matches"
 
 FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, READ_ACTS )
 CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
@@ -376,3 +383,100 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
     except LateCall: return [ build_opaque_act( line, LATE_READER, folder ) ]
     except Exception as error: return [ build_opaque_act( line, f"the reader raised {type( error ).__name__}", folder ) ]
     return acts if acts is not None else [ build_opaque_act( line, NO_ACTS, folder ) ]
+
+
+def read_text_file( path ):
+    """
+    Return a file's text.
+
+    Raises:
+        - OSError when the file cannot be read
+    """
+    with open( path, encoding="utf-8" ) as handle: return handle.read()
+
+
+def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_text_file, git=run_git ):
+    """
+    Build what the trust gate is told of a persona for one call.
+
+    Requires:
+        - row has `persona_id`, `role`, `workspace` and `cgroup_path`; key_file is `kernel lupin key file` as written.
+
+    Ensures:
+        - Building it reads no file and starts no process: the two functions read only when a rule calls them.
+        - `list_own_processes()` gives the process numbers in the row's control group, or None where the row has none.
+        - `find_branch()` gives the branch checked out in the worktree, or None while it is detached.
+
+    Raises:
+        - nothing; the functions raise OSError for a group that cannot be read and RuntimeError for a git that fails
+    """
+    def list_own_processes():
+        """Return the process numbers in the persona's control group now, or None."""
+        if row.cgroup_path is None: return None
+        return [ int( word ) for word in read_text( f"{row.cgroup_path}/cgroup.procs" ).split() ]
+
+    def find_branch():
+        """Return the branch checked out in the worktree, or None while it is detached."""
+        done = git( row.workspace, "symbolic-ref", "--quiet", "--short", "HEAD" )
+        if done.returncode == 0: return done.stdout.strip()
+        if done.returncode == 1: return None
+        raise RuntimeError( f"git could not read the branch of {row.workspace}: {done.stderr.strip()}" )
+
+    return PersonaBounds( row.persona_id, row.role, row.workspace, main_checkout, home, list_own_processes, find_branch, key_file )
+
+
+def build_failed_match( reason ):
+    """
+    Return the one match that stands for rules that failed: the kernel's own rule, in enforce.
+
+    Raises:
+        - nothing
+    """
+    return RuleMatch( FAILED_RULE, ENFORCE, FAILED_TEXT.format( reason=reason ), None )
+
+
+def copy_matches( found ):
+    """
+    Return an answer's matches as the kernel's records, or None for a wrong answer.
+
+    Raises:
+        - nothing
+    """
+    matches = copy_records( found, RuleMatch )
+    return None if matches is None or any( match.mode not in MODE_ORDER for match in matches ) else matches
+
+
+async def call_rules( match_acts, acts, bounds, pool, seconds ):
+    """
+    Call the trust gate's `match_acts` off the event loop under the kernel's guard.
+
+    Requires:
+        - pool is the deciding `GuardPool`; seconds is what is left of the call's budget.
+
+    Ensures:
+        - Gives what the function returns, when that is a list of matches with known modes, within the time.
+        - A function that raises, is late or returns anything else gives one match of `gate_rules_failed`; no rule of the kernel is read in its place.
+
+    Raises:
+        - nothing
+    """
+    try: found = await pool.run( lambda: copy_matches( match_acts( acts, bounds ) ), seconds )
+    except LateCall: return [ build_failed_match( LATE_RULES ) ]
+    except Exception as error: return [ build_failed_match( f"{type( error ).__name__}: {error}" ) ]
+    return found if found is not None else [ build_failed_match( NO_MATCHES ) ]
+
+
+def join_matches( matches_by_line ):
+    """
+    Join the matches of a call's lines in the order of the lines, then in the order returned.
+
+    Ensures:
+        - A rule named for two lines is kept once, its first.
+
+    Raises:
+        - nothing
+    """
+    first = {}
+    for matches in matches_by_line:
+        for match in matches: first.setdefault( match.rule, match )
+    return list( first.values() )

@@ -25,7 +25,8 @@ from uhw_kernel.control_api import ( API_MINIMUM, API_VERSION, KernelError, buil
                                      decide_send_disposition, require_gate_caller, require_operator, validate_patch )
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.gate import build_record, build_reply, build_unreachable_record, decide, is_subagent_call, mint_call_id
-from uhw_kernel.gate_rules import build_gate_call
+from uhw_kernel.gate_reader import ACTS
+from uhw_kernel.gate_rules import build_call_table, build_gate_call
 from uhw_kernel.job_table import DryRunRefused, JobAlreadyRunning, JobUnknown
 from uhw_kernel.manifest import OVERRIDE_KEYS
 from uhw_kernel.persona_name import NameRefused, get_name_of, kernel_accepts
@@ -123,6 +124,7 @@ class KernelServices:
     - Field clock provides a time() method.
     - Field every_safeguard_required is true on a host class that requires every safeguard.
     - Field gate_rules holds the gate's `gate.Rule` objects, in any order; the gate reads them refusing first.
+    - Field gate_reading is the `gate_reading.GateReading` under `observe` or `acts`, and None under `strings`.
     - Async callable read_owed_rows( persona_key ) -> rows or None reads the owed set a hold covers by default; None reads nothing.
     - Field hold_maximum_seconds is `kernel turn end hold max seconds`, the cap on a declared hold.
     - Field settle_gate, when set, is an async callable `settle_gate( row, call, decision, engine_version )` the route awaits before it replies; it carries the rules' side effects.
@@ -158,6 +160,7 @@ class KernelServices:
     settle_gate            : object = None
     read_owed_rows         : object = None
     hold_maximum_seconds   : int | None = None
+    gate_reading           : object = None
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
@@ -872,9 +875,13 @@ def build_application( services ):
         read   = read_tool_payload( body.payload )
         session = services.sessions.get( row.persona_id )
         if session is not None and read[ "model_name" ]: await session.report_model( read[ "model_name" ], "hook_payload" )      # before the call is judged; none for a row with no live session
-        call   = build_gate_call( body.engine, read[ "engine_tool" ], read[ "engine_arguments" ], row.workspace,
-                                  is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ) )
-        decision = decide( services.gate_rules, call, row )
+        reading = services.gate_reading
+        by_acts = reading is not None and reading.decides == ACTS
+        call    = build_gate_call( body.engine, read[ "engine_tool" ], read[ "engine_arguments" ], row.workspace,
+                                   is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ), with_acts=not by_acts )
+        matches = []
+        if by_acts: call, matches = await reading.judge_call( call, row )      # before `decide`, once for the call
+        decision = decide( build_call_table( services.gate_rules, call, matches ), call, row )
         if services.settle_gate is not None:
             await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
         kind, fields, durable = build_record( decision, mint_call_id(), row.role, call.tool, call.engine_tool, call.arguments, caller.identity,
