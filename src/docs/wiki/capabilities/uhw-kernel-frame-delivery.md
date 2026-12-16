@@ -24,9 +24,9 @@ pins:
 
 - `deliver_frame` filters, routes and delivers one parsed frame, and never raises. It returns `None` for a rejected frame and the kind word for a `dm_grade` frame, which starts no turn.
 - It hands a `message`, `answer` or broadcast frame to the host and returns its kind.
-- A topic action hands its text to `host.set_topic`; any other action writes nothing. Both return `action`. A fault before the frame is a message prints the error's class name only.
+- A topic action hands its text to `host.set_topic`; any other action but a broadcast writes nothing. Both return `action`. A fault before the frame is a message prints the error's class name only.
 - `build_message_from_frame` returns the keyword arguments of an `InboundMessage`, or `None`. A frame with direction `ai_to_ai` becomes a `dm`.
-- `build_broadcast_from_frame` turns an `action:broadcast_received` frame into a `broadcast` message, never urgent. It returns `None` when the frame lacks an id or body or does not name the persona.
+- `build_broadcast_from_frame` turns an `action:broadcast_received` frame into a `broadcast` message, never urgent. It returns `None` when the frame lacks an id or body or names recipients without this persona; an empty or absent recipients list is accepted.
 - `build_broadcast_acknowledger` returns `acknowledge( message )`, which appends one `completed` entry through [[uhw-kernel-lupin-link]].
 - Any other message frame becomes a `voice` message on `web`, urgent for priority `urgent` or a `!` prefix. An answer naming another asker is dropped.
 - `read_answer_data` reads the answer fields from under `data` or from the top level. `read_frame_text` returns a string as it is and anything else as empty text.
