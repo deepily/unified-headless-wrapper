@@ -136,7 +136,7 @@ def build_spoken_text( turn ):
 
 
 def hash_text( text ):
-    """Ensures: the SHA-256 of the text's UTF-8 bytes, in lower-case hexadecimal, as `voice.result` carries it."""
+    """Ensures: the text's UTF-8 SHA-256 in lower-case hex, as `voice.result` carries it."""
     return hashlib.sha256( text.encode( "utf-8" ) ).hexdigest()
 
 
