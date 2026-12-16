@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-15 22:20 · Row 337 built: the memory line, the pressure reason, unknown readings (no gate named)
+
+- **Built** by Chloé, `a41417f` on `b19f708`; repairs `93446d1`. **Review:** Tiberius, `.scratch/review-row-337-a41417f.md`, met; four convention repairs (alignment, a test class after `unittest.main()`), re-checked met. **Merge** `89eb869`; under `src/uhw_kernel/` identical to `93446d1`.
+- **Scope:** all of status row 337, not only the backlog batch's rows 60 to 65 and 67. Part by part, each marked built (already at `b19f708`) or added: `.scratch/row-337-report.md`. Added: the manager's memory line with its card; the context line reworded; `level: alert` on every crossing of the re-spin line; both records at once on a jump; `reason` on `pressure` with its three words and sentences; a missing memory reading answered `unknown` or `uncapped`; `persona list` shows the status; Pressure-6 phase 3's reason clause; Capacity-2's two clauses; Contract-9's empty-row clause. Already built: the nested keys; the six overrides through `read_persona_setting`.
+- **Tests:** unit tier on archives of `a41417f` and `93446d1`, **3204 passed** each. **Real engine: not yet proved.** Pressure-6 phase 3 was refused at the spawn: "The third_party_models allowance is low, so the spawn is refused" (`io/tmp/maria-testvm-pressure6-a41417f.log`, line 54). It is rerun when the allowance recovers; until then that clause is not green.
+- **Renamed:** `MemoryLines.evaluate` → `MemoryLines.find_crossings` (now returns a list). Removed `api.UNMEASURED_PRESSURE`; added `api.UNMEASURED_MEMORY`.
+- **Rows finished:** none yet; store row `418d10b2` stays open for the real-engine run.
+- **Correction to the batch:** `backlog-details.md` line 99 says row 66, `read_persona_setting`, is not built; it is (`manifest.py:155`).
+
+**Readings for the stage batch** (each with what else it could have been):
+1. The manager's line prints "8 GiB" by its own formatter; the refusal keeps Capacity-1's "8.0 GiB". Else: one format for both, changing Capacity-1.
+2. "Whole" means an exact number of gibibytes, so 7.96 prints "8.0". Else: whole after rounding to one decimal.
+3. There is no console in this repository, so only `lupin persona list` changed. Else: `persona watch` shows the status too.
+4. The list shows the pressure status only. Else: the memory status too.
+5. Spawn, stop and respin print the same line format, so they show the status too. Else: the list alone.
+6. A row whose `capped` is not yet known answers `unknown`; only `capped: false` answers `uncapped`. Else: not known counts as not capped, as the reference code has it.
+7. A missing memory reading also carries `anon_bytes: null`. Else: leave the field out, as the reference code does.
+8. A stored `pressure` with no `reason` (an older registry) is answered `window_unknown` when unknown, else null. Else: `no_usage`.
+
+**Gates.** None. Left in phase 6: R5 and waves S and T, each waiting on planning.
+
 ## 2026-12-15 19:25 · Phase 6: W3's `close` leg repaired; W3 green on the real engine (no gate named)
 
 - **The fault was in the test, not the kernel.** The `close` case changed a row in a `Registry` it had never loaded, so `update_row` raised `KeyError`. Chloé's `0eb60e7` loads it first (`tests/test_stored_conversation_testvm.py` lines 203 to 205); test only, +3 −1.
