@@ -7,15 +7,15 @@ An ask rule with a ticket store gets a `consult` function. The store has three m
 """
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from uhw_kernel import builtin_tools, lupin_compat
-from uhw_kernel.command_parts import list_judged_parts, list_program_words
 from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
                                           find_key_file_read, is_environment_print, split_command )
 from uhw_kernel.engine_account_host import ENGINE_SETTINGS_FILES, TOKEN_FOLDER
 from uhw_kernel.engines.jetski_family import BINARIES
+from uhw_kernel.gate_reader import list_text_programs, read_acts
 from uhw_kernel.gate import APPROVED, ASK, CONTRACT_RULE, ENFORCE, OPENED, PENDING, REFUSED, Rule
 
 CHIEF_OF_STAFF   = "chief_of_staff"
@@ -65,6 +65,7 @@ class GateCall:
     `from_subagent` is True when an engine subagent made the call; the same persona's rules judge it.
     `shapes` are the common shapes of `builtin_tools.build_gate_shapes`, empty for a call the table refuses.
     `arguments` are the call's neutral keys and `engine_arguments` are the engine's own.
+    `acts` holds one list of acts for each command line of `find_command_texts`, in order; None means the lines were never read.
     """
     engine           : str
     tool             : str
@@ -73,6 +74,7 @@ class GateCall:
     shapes           : tuple
     arguments        : dict = field( default_factory=dict )
     engine_arguments : dict = field( default_factory=dict )
+    acts             : tuple = None
 
 
 @dataclass
@@ -90,7 +92,7 @@ class Ticket:
     consumed    : bool       = False
 
 
-def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False ):
+def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False, with_acts=True ):
     """
     Build the call the rules read from one built-in call.
 
@@ -100,14 +102,18 @@ def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subage
     Ensures:
         - `shapes` come from `builtin_tools.build_gate_shapes`, and are empty when that function refuses the call.
         - `tool` is the neutral name, or `other` for a name in no row.
+        - With `with_acts` each command line is read by `read_acts`; without it `acts` is None, for a reader the caller runs.
 
     Raises:
         - nothing
     """
     verdict, shapes = builtin_tools.build_gate_shapes( engine, engine_tool, arguments, workspace )
     mapped = builtin_tools.map_tool_call( engine_tool, arguments, workspace )
-    return GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
-                     mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
+    call   = GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
+                       mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
+    if not with_acts: return call
+    folder = find_folder_of( call, workspace )
+    return replace( call, acts=tuple( read_acts( line, folder, None ) for line in find_command_texts( call ) ) )
 
 
 def build_unknown_tool_reason( engine_tool, entry=None, tool_list=() ):
@@ -191,6 +197,20 @@ def find_command_texts( call ):
         - nothing
     """
     return [ shape[ "arguments" ][ "command" ] for shape in list_judged_shapes( call ) if shape[ "shape" ] == "shell" and shape[ "arguments" ][ "command" ] ]
+
+
+def list_shape_acts( call ):
+    """
+    Return ( shape, acts ) for each judged shape of the call, in order.
+
+    Ensures:
+        - A `shell` shape with a command line carries that line's acts; every other shape carries none.
+
+    Raises:
+        - nothing
+    """
+    pending = iter( call.acts or () )
+    return [ ( shape, next( pending, [] ) if shape[ "shape" ] == "shell" and shape[ "arguments" ][ "command" ] else [] ) for shape in list_judged_shapes( call ) ]
 
 
 def is_own_task( shape ):
@@ -314,8 +334,8 @@ def match_credential_read( call, row, key_file, home ):
     Raises:
         - nothing
     """
-    for shape in list_judged_shapes( call ):
-        pattern = find_key_file_read( shape, key_file, home )
+    for shape, acts in list_shape_acts( call ):
+        pattern = find_key_file_read( shape, key_file, home, acts )
         if pattern is not None: return f"{CREDENTIAL_READ_REASON} ({pattern})"
     return None
 
@@ -330,7 +350,7 @@ def match_credential_print( call, row ):
     Raises:
         - nothing
     """
-    return CREDENTIAL_PRINT_REASON if any( is_environment_print( shape ) for shape in list_judged_shapes( call ) ) else None
+    return CREDENTIAL_PRINT_REASON if any( is_environment_print( shape, acts ) for shape, acts in list_shape_acts( call ) ) else None
 
 
 def match_direct_call( call, row, lupin_url, socket_path ):
@@ -343,8 +363,8 @@ def match_direct_call( call, row, lupin_url, socket_path ):
     Raises:
         - nothing
     """
-    for shape in list_judged_shapes( call ):
-        word = find_direct_call( shape, lupin_url, socket_path )
+    for shape, acts in list_shape_acts( call ):
+        word = find_direct_call( shape, lupin_url, socket_path, acts )
         if word is not None: return f"{DIRECT_CALL_REASON} ({word})"
     return None
 
@@ -354,13 +374,13 @@ def list_command_parts( call ):
     Return every part of every command line the call runs or sends, each judged alone.
 
     Ensures:
-        - Parts come from `command_parts.list_judged_parts`, the one function every command rule reads.
-        - Text handed to a shell or `eval`, and text in backticks or `$( )`, is divided to any depth; quoted text is not.
+        - A part is the text of one of the call's acts, in order.
+        - The string reader divides text handed to a shell or `eval`, and text in backticks or `$( )`, to any depth; quoted text is not.
 
     Raises:
         - nothing
     """
-    return [ part for text in find_command_texts( call ) for part in list_judged_parts( text ) ]
+    return [ act.text for acts in call.acts or () for act in acts ]
 
 
 def list_part_programs( part ):
@@ -374,7 +394,7 @@ def list_part_programs( part ):
     Raises:
         - nothing
     """
-    return [ program for program, arguments in list_program_words( part ) ]
+    return list_text_programs( part )
 
 
 def find_container_roles( words ):
@@ -544,9 +564,19 @@ def find_work_folder( call, row ):
     Raises:
         - nothing
     """
+    return find_folder_of( call, row.workspace )
+
+
+def find_folder_of( call, workspace ):
+    """
+    Return the call's own folder, or else the workspace given.
+
+    Raises:
+        - nothing
+    """
     for shape in find_shapes( call, ( "shell", ) ):
         if shape[ "arguments" ].get( "cwd" ): return shape[ "arguments" ][ "cwd" ]
-    return row.workspace
+    return workspace
 
 
 def find_history_key( call, row ):
