@@ -33,7 +33,7 @@ from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.frame_delivery import LIVE_CHANNEL, build_broadcast_acknowledger, build_receipt_sender
+from uhw_kernel.frame_delivery import build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
@@ -60,6 +60,7 @@ from uhw_kernel.session_log import SessionLog
 from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, is_self_test_answer, read_unreachable_decision, SELF_TEST_ARGUMENT
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
+from uhw_kernel.turn_end import is_person_message
 from uhw_kernel.turn_end_cycle import TurnEndJudge
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
@@ -95,8 +96,8 @@ def is_hold_lifted_by( hold, message ):
     Raises:
         - nothing
     """
-    if hold is None or hold.get( "by" ) != "operator" or message.kind != "voice": return False
-    return message.channel != LIVE_CHANNEL or ( message.raw or {} ).get( "direction" ) == "human_to_ai"
+    if hold is None or hold.get( "by" ) != "operator": return False
+    return is_person_message( message.kind, message.channel, ( message.raw or {} ).get( "direction" ) )
 
 
 @dataclass( frozen=True )

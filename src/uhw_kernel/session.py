@@ -1370,10 +1370,7 @@ class Session:
         """
         self.launch_blocked.discard( self.hold_cause )
         self.hold_cause, self.ending_held = None, False
-        message          = self.build_kernel_message( block )
-        self.crash_block_id = message.notification_id                         # delivered, it clears the row's `interrupted_block`
-        self.carried_texts[ message.notification_id ] = self.restored_text
-        self.collaborators.inbox.requeue( [ message ] )
+        self.requeue_crash_block( block, self.restored_text )                 # delivered, it clears the row's `interrupted_block`
         self.state       = SessionState.idle
 
     async def write_queued( self ):
