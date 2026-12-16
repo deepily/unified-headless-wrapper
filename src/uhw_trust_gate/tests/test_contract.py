@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 
-from uhw_trust_gate.contract import Act, BoxFacts, BoxRefused, PersonaBounds, RuleMatch, build_general_key, build_opaque_act, list_contract_differences
+from uhw_trust_gate.contract import REVISION, Act, BoxFacts, BoxRefused, PersonaBounds, RuleMatch, build_general_key, build_opaque_act, list_contract_differences
 
 CONTRACT_PATH_PARTS = ( "src", "rnd", "v0.0.1", "trust-gate", "trust-gate.contract-1.json" )
 
@@ -46,7 +46,7 @@ class ContractFileTest( unittest.TestCase ):
 
     def test_contract_2b_each_other_difference_is_found( self ):
         changes = [
-            ( "contract or revision", lambda document: document.update( revision=3 ) ),
+            ( "contract or revision", lambda document: document.update( revision=REVISION + 1 ) ),
             ( "fields of RuleMatch",  lambda document: document[ "records" ][ "RuleMatch" ][ "fields" ].pop() ),
             ( "types of Act",         lambda document: document[ "records" ][ "Act" ][ "fields" ][ 6 ].update( type="str" ) ),
             ( "types of RuleMatch",   lambda document: document[ "records" ][ "RuleMatch" ][ "fields" ][ 3 ].update( type="tuple" ) ),
@@ -62,9 +62,9 @@ class ContractFileTest( unittest.TestCase ):
             self.assertEqual( list_contract_differences( document ), [ expected ], expected )
 
     def test_contract_2c_the_records_build_and_the_refusal_is_an_exception( self ):
-        bounds = PersonaBounds( "p", "builder", "/work/tree", "/main", "/home/persona", lambda: None, lambda: None )
+        bounds = PersonaBounds( "p", "builder", "/work/tree", "/main", "/home/persona", lambda: None, lambda: None, "~/.lupin/notification-api.key" )
         facts  = BoxFacts( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k" )
-        self.assertEqual( ( bounds.list_own_processes(), facts.key_file ), ( None, "/main/src/conf/keys/k" ) )
+        self.assertEqual( ( bounds.list_own_processes(), bounds.key_file, facts.key_file ), ( None, "~/.lupin/notification-api.key", "/main/src/conf/keys/k" ) )
         with self.assertRaises( BoxRefused ): raise BoxRefused( "bubblewrap is not installed" )
 
 

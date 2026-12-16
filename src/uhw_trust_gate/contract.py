@@ -15,7 +15,7 @@ and composes the launch line.
 from dataclasses import dataclass, fields
 
 CONTRACT         = "trust-gate.contract-1"
-REVISION         = 2
+REVISION         = 3
 READER_SETTING   = "kernel gate reader"
 READER_VALUES    = ( "strings", "observe", "acts" )
 READER_MODES     = { "strings": ( "strings", None ), "observe": ( "strings", "acts" ), "acts": ( "acts", "strings" ) }
@@ -47,6 +47,7 @@ class PersonaBounds:
     home               : str
     list_own_processes : object     # () returns process numbers, or None where the host makes no memory scope
     find_branch        : object     # () returns the branch, or None while the worktree is detached
+    key_file           : str        # the value of `kernel lupin key file`, as written in the setting: the key-file rule's tenth pattern (revision 3)
 
 
 @dataclass( frozen=True )
@@ -78,7 +79,7 @@ RECORDS = { "Act": Act, "RuleMatch": RuleMatch, "PersonaBounds": PersonaBounds, 
 FIELD_TYPES = {
     "Act"           : [ "str", "tuple", "tuple", "tuple", "tuple", "str", "str or None" ],
     "RuleMatch"     : [ "str", "str", "str", "tuple or None" ],
-    "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function" ],
+    "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function", "str" ],
     "BoxFacts"      : [ "str", "str", "str", "str", "str" ],
 }
 
