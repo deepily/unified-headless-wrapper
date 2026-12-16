@@ -1202,7 +1202,7 @@ class Session:
 
         Ensures:
             - returns the error's class, or None without a keeper and for a success
-            - `engine.refused_429_repeat` is written at the second bare 429 in a row; a success clears the count
+            - `engine.refused_repeat` is written at the second bare 429 in a row; a success clears the count
             - an exhausted quota and a confirmed lapse of the sign-in hold the persona
 
         Raises:
@@ -1212,7 +1212,7 @@ class Session:
         if keeper is None or event.status == "interrupted": return None
         kind, reset_seconds = ( None, None ) if event.status == "success" else keeper.classify( event.error or "", event.response or "", self.saw_error_step )
         repeat = keeper.note_result( self.identity.persona_id, self.identity.model_requested, kind )
-        if repeat is not None: await self.record( "engine.refused_429_repeat", repeat, durable=True )
+        if repeat is not None: await self.record( "engine.refused_repeat", repeat, durable=True )
         if kind == quota_turn.QUOTA_EXHAUSTED: await self.hold_for_quota( reset_seconds )
         elif kind == quota_turn.LOGIN_LAPSED:  await self.hold_for_login()
         return kind
