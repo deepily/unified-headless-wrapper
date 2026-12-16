@@ -20,6 +20,8 @@ CONVERSATION_NOT_FOUND = 'conversation "{conversation_id}" not found'       # th
 TRANSCRIPT_PARTS       = ( "brain", "{conversation_id}", ".system_generated", "logs", "transcript.jsonl" )   # under the engine's folder
 
 # Where the display text sits in the frame (log spec, Section 4.3 `text_at`), by the kind of event the frame carried.
+ERROR_STEP = "error_message"      # the `step_type` of an error step
+
 TEXT_PATHS = {
     "text"       : [ "step_update", "text_delta" ],
     "tool_start" : [ "step_update", "tool_name" ],
@@ -199,6 +201,8 @@ def parse_frame( frame ):
         step_type = update.get( "step_type" )
         if step_type == "tool":                                        # ACTIVE = before the call, DONE = after
             yield EngineEvent( "tool_start" if update.get( "state" ) == "ACTIVE" else "tool_end", update.get( "tool_name", "" ), raw=update )
+        if step_type == ERROR_STEP and update.get( "text_delta" ):       # an error step with no text says nothing
+            yield EngineEvent( "error", update[ "text_delta" ], raw=update )
         if step_type == "checkpoint":
             yield EngineEvent( "compacted", raw=update )
         if step_type == "agent_response" and update.get( "state" ) == "DONE" and "usage" in update:
@@ -209,7 +213,7 @@ def parse_frame( frame ):
                    else "interrupted" if result.get( "error" ) == "interrupted" else "error" )
         yield EngineEvent( "result", result.get( "response" ) or result.get( "error", "" ),
                            result.get( "conversation_id" ) or None,   # "" on early errors: never overwrite a known id
-                           status, result.get( "structured_output" ) or {} )
+                           status, result.get( "structured_output" ) or {}, result.get( "error" ) or None, result.get( "response" ) or None )
 
 
 def map_tool_call( tool_name, arguments, workspace=None ):

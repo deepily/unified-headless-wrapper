@@ -9,7 +9,7 @@ import pytest
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import ConfigurationError
-from uhw_kernel.registry import ( ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
+from uhw_kernel.registry import ( MIGRATIONS, ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
 
 
 @dataclass
@@ -701,7 +701,7 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     A row as schema 1 stored it gains `due_since` and `due_told_at`.
 
     Ensures:
-        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 3, through both steps
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 4, through every step
         - the row reads both fields as None and the file as found is kept as `registry.json.v1`
 
     Raises:
@@ -711,9 +711,9 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
     registry = Registry( path )
-    assert SCHEMA_VERSION == 3 and registry.load() == 1
+    assert SCHEMA_VERSION == 4 and registry.load() == 1
     assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
-    assert json.loads( path.read_text() )[ "schema_version" ] == 3 and ( tmp_path / "registry.json.v1" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 4 and ( tmp_path / "registry.json.v1" ).exists()
 
 
 def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
@@ -731,4 +731,19 @@ def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
     path.write_text( json.dumps( { "schema_version": 2, "rows": [ row ] } ) )
     registry = Registry( path )
     assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
-    assert json.loads( path.read_text() )[ "schema_version" ] == 3 and ( tmp_path / "registry.json.v2" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 4 and ( tmp_path / "registry.json.v2" ).exists()
+
+
+def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():
+    """
+    Verify the migration from schema 3 adds the held persona's fields.
+
+    Ensures:
+        - a row without them gains each as None, and a value already there is kept
+
+    Raises:
+        - AssertionError when the migration does not add them
+    """
+    bare, held = { "persona_id": "a1b2c3d4" }, { "persona_id": "b1b2c3d4", "blocked_pool": "p" }
+    document = MIGRATIONS[ 3 ]( { "schema_version": 3, "rows": [ bare, held ] } )
+    assert [ ( row[ "blocked_pool" ], row[ "blocked_until" ], row[ "blocked_since" ] ) for row in document[ "rows" ] ] == [ ( None, None, None ), ( "p", None, None ) ]

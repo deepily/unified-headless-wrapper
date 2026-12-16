@@ -407,7 +407,7 @@ def test_status_prints_aligned_lines_or_the_raw_page( kernel ):
     Ensures:
         - `lupin kernel status` exits with code 0, starts with the sentence of a host that cannot make scopes, and aligns all values in one column.
         - Text output includes `kernel.state` ending with `ready` and a `fleet.by_state.idle` line.
-        - `lupin kernel status --json` returns a JSON object with the six expected top-level keys.
+        - `lupin kernel status --json` returns a JSON object with the seven expected top-level keys.
 
     Raises:
         - AssertionError when the command output, column alignment, or JSON keys do not match.
@@ -418,7 +418,7 @@ def test_status_prints_aligned_lines_or_the_raw_page( kernel ):
     assert code == 0 and any( line.startswith( "kernel.state" ) and line.endswith( "ready" ) for line in lines ) and any( line.startswith( "fleet.by_state.idle" ) for line in lines )
     page = [ line for line in lines if line != SENTENCE ]                                                                                        # the harness's host cannot make scopes: the sentence heads the page
     assert lines[ 0 ] == SENTENCE and len( { re.match( r"\S+ +", line ).end() for line in page } ) == 1                                         # one value column
-    assert set( json.loads( lupin( "kernel", "status", "--json" )[ 1 ] ) ) == { "kernel", "start", "host", "fleet", "sockets", "jobs" }
+    assert set( json.loads( lupin( "kernel", "status", "--json" )[ 1 ] ) ) == { "kernel", "start", "host", "fleet", "sockets", "jobs", "engine_account" }
 
 
 def test_watch_tails_the_personas_log_through_the_mapper( kernel, tmp_path, monkeypatch ):

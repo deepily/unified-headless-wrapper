@@ -11,7 +11,7 @@ import sys
 import uuid
 from dataclasses import dataclass
 
-from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, reported_model
+from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, quota_turn, reported_model
 from uhw_kernel.config.configuration_tables import get_context_window
 from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN, build_unknown_pressure,
                                               should_narrate_unknown_window )
@@ -20,6 +20,7 @@ from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
 from uhw_kernel.launch import build_format_rules_version
 from uhw_kernel.persona_name import get_display_name
+from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD
 from uhw_kernel.turn_end import mark_idle_card_due
 from uhw_kernel.lifecycle import build_crash_block, build_kernel_block, decide_stop_outcome, discard_partial_line
 from uhw_kernel.redaction import redact
@@ -156,8 +157,11 @@ class SessionCollaborators:
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     - turn_end_judge: optional turn_end_cycle.TurnEndJudge, asked when a turn ends with an empty queue and at each recheck while idle. None judges nothing.
     - has_open_ticket: optional () -> bool, True while the persona has an open ticket, and the held-turn watch then stays silent. None answers no.
+    - quota_keeper: optional quota_keeper.QuotaKeeper. None classes no error and gates no turn.
     - send_poke: optional async (message) -> bool from the host, delivering a poke as any message is delivered, False when it was dropped.
       None hands it to the session's own `deliver`.
+    - write_queued: optional async () from the host, writing what is queued under the persona's wake lock and recording the
+      engine it launched. None writes through the session's own `write_queued`.
     """
     log                      : object
     clock                    : object
@@ -185,7 +189,9 @@ class SessionCollaborators:
     acknowledge_broadcast    : object = None
     turn_end_judge           : object = None
     has_open_ticket          : object = None
+    quota_keeper             : object = None
     send_poke                : object = None
+    write_queued             : object = None
 
 
 def get_sender_of( message ):
@@ -283,6 +289,15 @@ class Session:
         self.tasks             = []
         self.monitor_task      = None
         self.interrupt_task    = None
+        self.hold_cause        = None              # `quota` or `login` while the persona is held
+        self.saw_error_step    = False             # the turn's own steps held an error
+        self.ended_in_error    = False             # the newest turn's result was an error
+        self.carried_texts     = {}                # a kernel block's id -> the stopped messages' text it repeats
+        self.restored_text     = None              # the stopped message's text the row holds after a restart
+        self.deferred_reason   = None              # why the newest turn was not written: `reserve`, `exhausted` or `login_lapsed`
+        self.error_wait_task   = None              # nothing is written to the engine while it runs
+        self.held_end_task     = None
+        self.ending_held       = False             # the kernel is ending the engine of a held persona
         self.reading           = reported_model.begin_launch()
         self.unmeasured_noted  = False
         self.reset_launch_state()
@@ -421,12 +436,13 @@ class Session:
         """
         return InboundMessage( self.identity.persona_id, f"kernel-{uuid.uuid4().hex[ :8 ]}", "kernel", None, text, False, self.collaborators.clock.time() )
 
-    def requeue_crash_block( self, block ):
+    def requeue_crash_block( self, block, carried=None ):
         """
         Put a crash block at the head of the inbox and remember its identifier.
 
         Requires:
             - block is a finished crash block from `lifecycle.build_crash_block`.
+            - carried is the text of the messages the block repeats, or None
 
         Ensures:
             - one `kernel` message carrying the block is at the head of the queue.
@@ -437,6 +453,7 @@ class Session:
         """
         message             = self.build_kernel_message( block )
         self.crash_block_id = message.notification_id
+        self.carried_texts[ message.notification_id ] = carried
         self.collaborators.inbox.requeue( [ message ] )
 
     def describe_open_call( self ):
@@ -724,6 +741,8 @@ class Session:
             - nothing
         """
         inbox = self.collaborators.inbox
+        if self.is_waiting_after_error(): return False
+        if inbox.queue and not await self.admit_turn(): return False
         rider = self.collaborators.get_rider() if self.collaborators.get_rider is not None else None
         taken = inbox.take_envelope( interrupted_tool, rider )
         if taken is None: return False
@@ -742,6 +761,8 @@ class Session:
             return False                                              # the process's exit follows
         self.in_flight         = messages
         self.interrupt_noticed = interrupted_tool is not None
+        self.saw_error_step    = False
+        self.ended_in_error    = False
         now = self.collaborators.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
@@ -767,6 +788,33 @@ class Session:
             result = self.collaborators.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
         return True
+
+    async def admit_turn( self ):
+        """
+        Ask the reserve and the blocks whether a turn may be written now.
+
+        Ensures:
+            - returns True without a keeper; the message stays queued when False
+            - a deferral writes `session.turn_deferred` once for each reason; under `observe` the turn is written and says `would_defer`
+            - a lapsed sign-in holds the persona
+
+        Raises:
+            - nothing
+        """
+        keeper = self.collaborators.quota_keeper
+        if keeper is None: return True
+        decision, reason = keeper.gate( self.identity.role, self.identity.model_requested )
+        if decision == "would_defer": await self.record( "session.turn_deferred", { "reason": reason, "would_defer": True } )
+        if decision != "defer":
+            self.deferred_reason = None
+            return True
+        if reason != self.deferred_reason:
+            self.deferred_reason = reason
+            await self.record( "session.turn_deferred", { "reason": reason, "would_defer": False } )
+        if reason == "login_lapsed" and self.hold_cause is None:
+            await self.hold( LOGIN_HOLD, { "blocked_pool": None, "blocked_until": None, "blocked_since": self.collaborators.clock.time() } )
+            await self.finish_held_turn()
+        return False
 
     async def acknowledge_broadcasts( self, messages ):
         """
@@ -841,6 +889,7 @@ class Session:
             line = raw.decode( errors="replace" ).rstrip( "\n" )
             self.standard_error.append( line )
             del self.standard_error[ :-STDERR_KEPT_LINES ]
+            if self.state == SessionState.busy: await self.read_engine_error( line )
             now = self.collaborators.clock.monotonic()
             if self.stderr_window_start is None or now - self.stderr_window_start >= 60:
                 await self.flush_stderr_window()
@@ -930,8 +979,8 @@ class Session:
             - nothing
         """
         in_turn = self.state in ( SessionState.busy, SessionState.awaiting_human )
-        crashed = in_turn and not self.last_result_frame
-        await self.record_exit( False )
+        crashed = in_turn and not self.last_result_frame and self.hold_cause is None
+        await self.record_exit( self.ending_held )
         if crashed:
             oom_killed = self.collaborators.is_kill_told is not None and self.collaborators.is_kill_told( self.process )     # told by the time the crash is recorded
             signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
@@ -943,11 +992,15 @@ class Session:
             if manager_advice.choose_crash_word( guard_fired=guard_fired, kill_told=oom_killed ) == manager_advice.CRASHED:   # `looping` is the host's, with the flag
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collaborators.clock.time()
-            interrupted = "\n\n".join( build_block( message, now, self.collaborators.zone ) for message in self.in_flight if message.kind != "kernel" ) or None
+            interrupted = self.read_stopped_text()
             reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
-            self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ) )
+            self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
+        if self.hold_cause is not None:
+            await self.settle_held()
+            return
+        if not crashed and self.ended_in_error: await self.write_row( { "process_id": None } )      # the error's exit leaves no process
         self.in_flight = []
         self.process = None
         self.open_calls.clear()
@@ -1034,6 +1087,9 @@ class Session:
             await self.assess_pressure( event.raw )
         elif event.kind == "compacted":
             await self.handle_compaction( self.last_occupancy, None, True, event.raw.get( "duration_seconds" ) )
+        elif event.kind == "error":
+            self.saw_error_step = True
+            await self.read_engine_error( event.text )
         elif event.kind == "result":
             await self.handle_result( event )
 
@@ -1115,6 +1171,8 @@ class Session:
         broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
         broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
+        self.ended_in_error    = event.status == "error"
+        kind                   = await self.judge_result( event )              # before `in_flight` is cleared: a hold keeps its messages
         self.in_flight         = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
@@ -1123,12 +1181,214 @@ class Session:
             self.unmeasured_noted = True
             await self.record( launch_outcome.PRESSURE_UNMEASURED, { "turn_id": self.turn_id } )
         if not launch_outcome.is_decided( self.launch_outcome ): return           # a result before any opening frame is a refused launch's
-        if event.status in POSTED_RESULTS: await self.voice_out( event.text or "", broadcast_only )
+        if quota_turn.is_result_posted( event.status, kind ): await self.voice_out( event.text or "", broadcast_only )
         if self.state == SessionState.interrupting: return                       # the process is about to exit
+        if self.hold_cause is not None:
+            self.held_end_task = asyncio.create_task( self.finish_held_turn() )  # no engine through the block
+            return
+        if event.status == "error" and self.process is not None and not self.exited:
+            self.error_wait_task = asyncio.create_task( self.wait_after_error( self.process ) )
         await self.set_state( SessionState.idle, "result" )
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
+        if self.is_waiting_after_error(): return                                        # the wait writes or judges when it ends
         if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken
         else: await self.judge_turn_end()
+
+    # ------------------------------------------------------------------ errors, the quota block and the sign-in hold
+
+    async def judge_result( self, event ):
+        """
+        Class a result's error, count a bare 429, and hold the persona when the error says so.
+
+        Ensures:
+            - returns the error's class, or None without a keeper and for a success
+            - `engine.refused_429_repeat` is written at the second bare 429 in a row; a success clears the count
+            - an exhausted quota and a confirmed lapse of the sign-in hold the persona
+
+        Raises:
+            - nothing
+        """
+        keeper = self.collaborators.quota_keeper
+        if keeper is None or event.status == "interrupted": return None
+        kind, reset_seconds = ( None, None ) if event.status == "success" else keeper.classify( event.error or "", event.response or "", self.saw_error_step )
+        repeat = keeper.note_result( self.identity.persona_id, self.identity.model_requested, kind )
+        if repeat is not None: await self.record( "engine.refused_429_repeat", repeat, durable=True )
+        if kind == quota_turn.QUOTA_EXHAUSTED: await self.hold_for_quota( reset_seconds )
+        elif kind == quota_turn.LOGIN_LAPSED:  await self.hold_for_login()
+        return kind
+
+    async def read_engine_error( self, text ):
+        """
+        Act on the text of an error step or of a line of standard error.
+
+        Ensures:
+            - an exhausted quota and a confirmed lapse of the sign-in hold the persona; every other class waits for the result
+
+        Raises:
+            - nothing
+        """
+        keeper = self.collaborators.quota_keeper
+        if keeper is None or self.hold_cause is not None: return
+        kind, reset_seconds = keeper.classify( text )
+        if kind == quota_turn.QUOTA_EXHAUSTED: await self.hold_for_quota( reset_seconds )
+        elif kind == quota_turn.LOGIN_LAPSED:  await self.hold_for_login()
+
+    def read_stopped_text( self ):
+        """
+        Give the text of the messages the turn in flight was answering.
+
+        Ensures:
+            - returns their headers and texts, or None when the turn answered no message of anyone's
+            - a crash block or a line that reopened a held turn carries the messages it repeats on
+
+        Raises:
+            - nothing
+        """
+        now    = self.collaborators.clock.time()
+        blocks = [ self.carried_texts.get( message.notification_id ) if message.kind == "kernel" else build_block( message, now, self.collaborators.zone )
+                   for message in self.in_flight ]
+        return "\n\n".join( block for block in blocks if block ) or None
+
+    async def hold_for_quota( self, reset_seconds ):
+        """
+        Block the persona on an exhausted allowance.
+
+        Ensures:
+            - the keeper records and tells the block; the row keeps the allowance, the reset and the stopped message
+            - an engine still in its turn is interrupted with the cause `quota_exhausted`, and not relaunched
+            - a second error of the same turn does nothing
+
+        Raises:
+            - nothing
+        """
+        if self.hold_cause is not None: return
+        acts   = quota_turn.decide_quota_acts( self.state == SessionState.busy and not self.last_result_frame and not self.exited )
+        fields = self.collaborators.quota_keeper.declare_exhaustion( self.identity.persona_id, reset_seconds )
+        await self.hold( quota_turn.QUOTA_HOLD, fields )
+        if acts.interrupt: await self.interrupt( quota_turn.QUOTA_EXHAUSTED )
+
+    async def hold_for_login( self ):
+        """
+        Hold the persona while the engine's sign-in is lapsed.
+
+        Ensures:
+            - the meter is read once; with a good read nothing is held
+            - else the row keeps when the hold began and the stopped message, and no engine is interrupted
+
+        Raises:
+            - nothing
+        """
+        if self.hold_cause is not None or not await self.collaborators.quota_keeper.confirm_lapse(): return
+        await self.hold( LOGIN_HOLD, { "blocked_pool": None, "blocked_until": None, "blocked_since": self.collaborators.clock.time() } )
+
+    async def hold( self, cause, fields ):
+        """
+        Keep the stopped message and hold the launch for one cause.
+
+        Ensures:
+            - the launch is held for `cause`; the row holds `fields` and `interrupted_block`
+
+        Raises:
+            - nothing
+        """
+        self.hold_cause = cause
+        self.launch_blocked.add( cause )
+        await self.write_row( { **fields, "interrupted_block": { "text": self.read_stopped_text(), "reason": cause } } )
+
+    async def finish_held_turn( self ):
+        """
+        End the engine of a persona whose turn ended held, and settle it in its held state.
+
+        Ensures:
+            - an engine that leaves by itself within 2 seconds is waited for; one still there is ended
+            - the persona ends with no process, in the state of its hold, through `handle_exit`
+
+        Raises:
+            - nothing
+        """
+        process = self.process
+        if process is None or self.exited:
+            await self.settle_held()
+            return
+        try:    await asyncio.wait_for( self.exit_event.wait(), timeout=quota_turn.ERROR_EXIT_WAIT_SECONDS )
+        except asyncio.TimeoutError:
+            self.ending_held = True
+            await self.end_process_group( signal.SIGKILL )
+
+    async def settle_held( self ):
+        """
+        Put a held persona in its held state with no process.
+
+        Ensures:
+            - the session and row are `quota_blocked` or `login_held`, `process_id` None
+
+        Raises:
+            - nothing
+        """
+        self.process = None
+        self.open_calls.clear()
+        self.in_flight = []
+        await self.write_row( { "process_id": None } )
+        await self.set_state( SessionState( BLOCKED_STATES[ self.hold_cause ] ), self.hold_cause )
+
+    def is_waiting_after_error( self ):
+        """Ensures: True while the wait after an error result runs."""
+        return self.error_wait_task is not None and not self.error_wait_task.done()
+
+    async def wait_after_error( self, process ):
+        """
+        Write nothing to the engine for 2 seconds after an error result.
+
+        Ensures:
+            - an engine that left in the wait is not a crash, and a queued message starts it again
+            - one still there is carried on with: the next queued message is written, else the turn's end is judged
+
+        Raises:
+            - nothing
+        """
+        began = self.collaborators.clock.monotonic()
+        while quota_turn.decide_after_error_result( self.collaborators.clock.monotonic() - began, self.exited or process is not self.process ) == quota_turn.WAIT:
+            await asyncio.sleep( 0.05 )
+        self.error_wait_task = None
+        if self.stopping or self.state != SessionState.idle: return
+        if not self.collaborators.inbox.queue: await self.judge_turn_end()
+        elif self.collaborators.write_queued is not None: await self.collaborators.write_queued()
+        else: await self.write_queued()
+
+    def release_hold( self, block ):
+        """
+        Lift the held state and put the line that reopens the turn at the head of the queue.
+
+        Requires:
+            - block is the finished restored line
+
+        Ensures:
+            - the launch is no longer held for the hold's cause; the session is idle; the line is first in the queue
+
+        Raises:
+            - nothing
+        """
+        self.launch_blocked.discard( self.hold_cause )
+        self.hold_cause, self.ending_held = None, False
+        message          = self.build_kernel_message( block )
+        self.crash_block_id = message.notification_id                         # delivered, it clears the row's `interrupted_block`
+        self.carried_texts[ message.notification_id ] = self.restored_text
+        self.collaborators.inbox.requeue( [ message ] )
+        self.state       = SessionState.idle
+
+    async def write_queued( self ):
+        """
+        Write what is queued, launching the engine when none runs.
+
+        Ensures:
+            - with a queued message and no launch held, the engine gets a turn
+
+        Raises:
+            - nothing
+        """
+        if not self.collaborators.inbox.queue or self.launch_blocked or self.state != SessionState.idle: return
+        if self.process is None: await self.start_for_queue()
+        else: await self.write_next_turn()
 
     # ------------------------------------------------------------------ the turn-end policy
 
@@ -1142,6 +1402,7 @@ class Session:
         Raises:
             - nothing
         """
+        if self.is_waiting_after_error(): return False
         return self.state == SessionState.idle and not self.stopping and not self.collaborators.inbox.queue and not self.launch_blocked
 
     async def judge_turn_end( self ):
@@ -1448,6 +1709,7 @@ class Session:
             text  = f"[kernel {self.get_clock_words()}] Your previous turn was interrupted by the operator{where}." + ( f" {reason}" if reason else "" )
             self.collaborators.inbox.requeue( [ self.build_kernel_message( text ) ] )
             self.interrupted_tool = None
+        if cause == quota_turn.QUOTA_EXHAUSTED: self.interrupted_tool = None      # the reopening line speaks for the cut turn
         await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
         self.signal_at = self.collaborators.clock.monotonic()
         self.end_process_group_now( adapter.INTERRUPT_SIGNAL )
@@ -1480,7 +1742,8 @@ class Session:
                 await self.exit_event.wait()
                 exit_at = self.collaborators.clock.monotonic()
             await self.record( "session.interrupt_exit", interrupt_exit.build_interrupt_exit_record( self.signal_at, exit_at, forced, open_call_id ), durable=True )
-            await self.respawn()
+            if self.hold_cause is not None: await self.settle_held()                  # no relaunch into the same refusal
+            else: await self.respawn()
             return
 
     async def respawn( self ):
