@@ -11,6 +11,7 @@ This module imports only the standard library and this package, never Lupin.
 import asyncio
 import configparser
 import grp
+import importlib
 import os
 import socket
 import subprocess
@@ -33,6 +34,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_setti
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
+from uhw_kernel.gate_reader import MATCH_ACTS, READ_ACTS, READER_SETTING, STRINGS
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.kept_lines import collect_records_at_start, delete_files
 from uhw_kernel.kernel_clock import get_zone
@@ -62,6 +64,8 @@ STOP_DRAIN         = "kernel stop drain seconds"
 STOP_GRACE         = "kernel stop grace seconds"
 DOCUMENTS_OFF_KIND = "voice.documents_off"
 GATE_ALLOWS_KIND   = "kernel.gate_unreachable_allows"
+# The module of the trust gate's package that holds each function the reader's setting needs.
+TRUST_GATE_MODULES = { READ_ACTS: "uhw_trust_gate.plain_reader", MATCH_ACTS: "uhw_trust_gate.act_rules" }
 
 
 class StartEnded( Exception ):
@@ -221,6 +225,33 @@ def resolve_documents_at_start( values, root, lines, check_folders=check_documen
     return DocumentsSettings( resolution[ "mode" ], values[ SPILL_SETTING ], record )
 
 
+def load_trust_gate_functions( values, lines ):
+    """
+    Load the trust gate's functions the reader's setting needs.
+
+    Requires:
+        - values is what `read_kernel_settings` returned; lines are the splainer's lines
+
+    Ensures:
+        - with `strings` returns an empty dict and imports nothing of the trust gate
+        - with `observe` or `acts` returns `read_acts` and `match_acts` by name
+
+    Raises:
+        - StartRefused (exit code 78), naming the setting and printing its splainer line, when a module cannot be imported or
+          offers no such function
+    """
+    word = values[ READER_SETTING ]
+    if word == STRINGS: return {}
+    functions = {}
+    for name, module in TRUST_GATE_MODULES.items():
+        try:
+            functions[ name ] = getattr( importlib.import_module( module ), name )
+        except Exception as problem:                             # an import may fail in any way; each one refuses the start
+            why = f"is {word}, and the trust gate's {name} cannot be loaded from {module}: {type( problem ).__name__}: {problem}"
+            raise StartRefused( build_refusal_text( ConfigurationError( READER_SETTING, why ), lines ) ) from None
+    return functions
+
+
 @dataclass
 class StartState:
     """
@@ -247,6 +278,7 @@ class StartState:
     monitor             : object = None
     pending_cards       : list = field( default_factory=list )
     card_poster         : object = None
+    trust_gate          : dict   = field( default_factory=dict )   # the trust gate's functions by name; empty with `strings`
 
     def build_started_fields( self, home ):
         """
@@ -255,14 +287,15 @@ class StartState:
         Later startup steps add `slice_bound`, `previous_run`, `reattached`, `resume_pending`, `crash_looping`, `schema_migrated_from`, `boot_id`, and `start_reason`.
 
         Ensures:
-            - returns a dict with `version`, `host`, `settings_sha256`, `settings_block`, `persona_account_privileged`, and `invariants`
+            - returns a dict with `version`, `host`, `settings_sha256`, `settings_block`, `persona_account_privileged`, `invariants`
+              and `gate_reader`, the reader's value in force for this run
 
         Raises:
             - nothing
         """
         return { "version": KERNEL_VERSION, "host": socket.gethostname(), "settings_sha256": self.settings_sha256,
                  "settings_block": self.settings_block, "persona_account_privileged": self.account_privileged,
-                 "invariants": list( INVARIANTS ) }
+                 "invariants": list( INVARIANTS ), "gate_reader": self.values[ READER_SETTING ] }
 
 
 def read_launch_overrides( environment ):
@@ -389,7 +422,8 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
         - StartRefused (exit code 78) with the sentence to print: the variables' sentence for the root and the launch variable; lupin's for
           a reader that cannot be built; the kernel's sentence and the setting's splainer line for a refused setting;
           the client's for a Lupin that does not answer; the credential check's; the account's; the documents setting's,
-          for `write` on documents folders that are missing or not writable
+          for `write` on documents folders that are missing or not writable; the reader's setting's, for a trust gate that
+          cannot be loaded with `observe` or `acts`
     """
     try:
         root  = read_lupin_root( environment )
@@ -423,6 +457,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     except ConfigurationError as error:
         raise StartRefused( build_refusal_text( error, lines ) ) from None
     documents = resolve_documents_at_start( values, root, lines, check_folders )
+    trust_gate = load_trust_gate_functions( values, lines )
     try:
         kwargs = {} if open_url is None else { "open_url": open_url }
         approver_accounts = read_approver_accounts( connection.url, key, pairs[ LUPIN_KEY_FILE ].strip(), start_timeout, **kwargs )
@@ -442,7 +477,7 @@ def run_start_checks( environment, home, open_url=None, run=subprocess.run, grou
     runtime = map_runtime_settings( values, reader.configuration, context_windows, context_pressure, read_total_memory_bytes( memory_path ),
                                     documents.build_voice_out( root ) )
     return StartState( root, get_settings_block( words ), manager, pairs, values, reader, account_settings, connection, owner_address,
-                       approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, documents, key )
+                       approver_accounts, compute_settings_digest( pairs ), runtime, lines, privileged, documents, key, trust_gate=trust_gate )
 
 
 def bind_slice( budget_bytes, run=subprocess.run ):

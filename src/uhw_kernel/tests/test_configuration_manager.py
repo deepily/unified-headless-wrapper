@@ -22,12 +22,12 @@ from uhw_kernel.config.configuration_splainer import find_unexplained_settings
 from uhw_kernel.config.configuration_tables import ( load_context_pressure, load_context_windows, load_memory,
                                                      load_memory_settings )
 from uhw_kernel.config.kernel_settings import SETTINGS, read_kernel_settings
-from uhw_kernel.tests.start_support import GATE_NAME, SIGN_IN_NAME, find_settings_not_yet_in_lupin
+from uhw_kernel.tests.start_support import BOX_NAME, CAP_NAME, FOLDERS_NAME, GATE_NAME, READER_NAME, SIGN_IN_NAME, find_settings_not_yet_in_lupin
 from uhw_kernel.tests.project_paths import get_source_root, get_package_root
 
 LUPIN_CHECKOUT = "/mnt/lupin-data/lupin"
 ENGINES        = ( "agy", "jetski", "claude" )
-FILLED_VALUES  = { SIGN_IN_NAME: "lupin", GATE_NAME: "deny" }          # what a setting not yet in lupin's file is given; every other one is given 10
+FILLED_VALUES  = { SIGN_IN_NAME: "lupin", GATE_NAME: "deny", READER_NAME: "strings", BOX_NAME: "false", CAP_NAME: "65536", FOLDERS_NAME: "" }          # what a setting not yet in lupin's file is given; every other one is given 10
 
 
 def build_manager( config_path, splainer_path, block ):
@@ -154,7 +154,7 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
         - monkeypatch is a pytest fixture.
 
     Ensures:
-        - All 54 kernel settings parse and every present setting has a splainer entry.
+        - All 58 kernel settings parse and every present setting has a splainer entry.
         - Context windows, memory, memory settings, and context pressure load cleanly.
 
     Raises:
@@ -172,7 +172,7 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
     assert "kernel host class" not in read_pairs( build_manager( config_path, splainer_path, "Lupin: Baseline" ) )   # inheritance: the child states it
     pending = find_settings_not_yet_in_lupin( pairs )                     # rows 222 and 210 settings, until lupin's deploy carries it
     values  = read_kernel_settings( { **pairs, **{ name: FILLED_VALUES.get( name, "10" ) for name in pending } } )
-    assert len( values ) == len( SETTINGS ) == 54
+    assert len( values ) == len( SETTINGS ) == 58
     assert len( load_context_windows( pairs, ENGINES ) ) > 0
     assert set( load_memory( pairs, ENGINES ) ) == set( ENGINES )
     load_memory_settings( pairs )

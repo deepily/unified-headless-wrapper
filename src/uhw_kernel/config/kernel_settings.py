@@ -1,7 +1,7 @@
 """
 Validate the kernel's required, bounded settings read once at startup.
 
-Every setting in `SETTINGS` is required and holds no default in this module. Values live in Lupin's settings file, with `kernel host class` set per host block. Missing, blank, or out-of-bounds values raise `ConfigurationError(key, reason)`. Settings are checked in `SETTINGS` order, reporting the first failure. Cross-setting relations are checked after every single setting passes. Callers pair each error with the setting's splainer line via `configuration_splainer.build_refusal_text`.
+Every setting in `SETTINGS` is required and holds no default in this module. Values live in Lupin's settings file, with `kernel host class` set per host block. Missing, blank, or out-of-bounds values raise `ConfigurationError(key, reason)`; a `folders` setting alone may be blank, for none. Settings are checked in `SETTINGS` order, reporting the first failure. Cross-setting relations are checked after every single setting passes. Callers pair each error with the setting's splainer line via `configuration_splainer.build_refusal_text`.
 
 The `pairs` mapping holds each setting's text from Lupin's ConfigurationManager. Worktree paths expand `~` and must be absolute. Payload kind lists reject duplicates and empty entries. Tables, re-read settings, sign-in, quota, Lupin connection, and grant settings live in other modules.
 """
@@ -12,6 +12,7 @@ from types import MappingProxyType
 
 from uhw_kernel.caller_word import UNREACHABLE_SETTING, find_refused_pair
 from uhw_kernel.config.configuration_tables import ConfigurationError, check_fraction, check_word
+from uhw_kernel.gate_reader import BOX_SETTING, CAP_SETTING, READER_SETTING, READER_VALUES, SHARED_FOLDERS_SETTING
 from uhw_kernel.socket_sign_in import SECTION_FORM, SETTING as SIGN_IN_SECTION
 
 HOST_CLASS            = "kernel host class"
@@ -29,7 +30,7 @@ class Setting:
     """
     One required setting.
 
-    Supported kinds are whole, ratio, switch, word, path, sentence, kinds, and section.
+    Supported kinds are whole, ratio, switch, word, path, sentence, kinds, section, and folders.
     """
     name  : str
     kind  : str
@@ -102,6 +103,11 @@ SETTINGS = (
     describe_whole(  "kernel crash loop minutes", 1 ),
     describe_whole(  "kernel gate retry seconds", 0 ),
     describe_word(   UNREACHABLE_SETTING, "deny", "allow" ),             # added 2026-12-11 (L10, decision 34): fifty-four settings
+    # the trust gate's call site: fifty-eight settings
+    describe_word(   READER_SETTING, *READER_VALUES ),
+    describe_switch( BOX_SETTING ),
+    describe_whole(  CAP_SETTING, 1024 ),
+    Setting(         SHARED_FOLDERS_SETTING, "folders" ),                # revision 4: blank names no folder
     describe_whole(  "kernel memento verify max age hours", 1 ),
     describe_whole(  "kernel archive retention days", 1 ),
     describe_switch( "kernel job memento verify enabled" ),
@@ -147,6 +153,24 @@ def get_present_value( pairs, key ):
     if value == "":
         raise ConfigurationError( key, "blank: the key is required" )
     return value
+
+def parse_folders( setting, value ):
+    """
+    Read a list of folders, separated by commas; a blank value names none.
+
+    Ensures:
+        - returns a tuple of full paths, `~` expanded, in the order written
+
+    Raises:
+        - ConfigurationError naming the setting for an empty item or a folder that is not a full path
+    """
+    if value == "": return ()
+    folders = []
+    for item in ( part.strip() for part in value.split( "," ) ):
+        if item == "":
+            raise ConfigurationError( setting.name, f"an empty folder in the list: {value!r}" )
+        folders.append( parse_path( setting, item ) )
+    return tuple( folders )
 
 def parse_whole( setting, value ):
     """
@@ -267,7 +291,7 @@ def parse_section( setting, value ):
 
 PARSERS = MappingProxyType( {
     "whole": parse_whole, "ratio": parse_ratio, "switch": parse_switch, "word": parse_word,
-    "path": parse_path, "sentence": parse_sentence, "kinds": parse_kinds, "section": parse_section,
+    "path": parse_path, "sentence": parse_sentence, "kinds": parse_kinds, "section": parse_section, "folders": parse_folders,
 } )
 
 def check_relations( values ):
@@ -302,15 +326,16 @@ def read_kernel_settings( pairs ):
 
     Ensures:
         - Returns a read-only mapping from each setting name to its parsed value.
-        - Values are ints, floats, bools, lowercase words, full paths with `~` expanded, sentences, or tuples of kinds.
+        - Values are ints, floats, bools, lowercase words, full paths with `~` expanded, sentences, or tuples of kinds or folders.
 
     Raises:
-        - ConfigurationError for the first setting that is absent, blank, or outside its bound.
+        - ConfigurationError for the first setting that is absent, blank (a `folders` setting apart), or outside its bound.
         - ConfigurationError for the first relation between two settings that does not hold, checked after all settings parse.
     """
     values = {}
     for setting in SETTINGS:
-        values[ setting.name ] = PARSERS[ setting.kind ]( setting, get_present_value( pairs, setting.name ) )
+        blank = setting.kind == "folders" and setting.name in pairs and str( pairs[ setting.name ] ).strip() == ""
+        values[ setting.name ] = PARSERS[ setting.kind ]( setting, "" if blank else get_present_value( pairs, setting.name ) )
     check_relations( values )
     return MappingProxyType( values )
 
