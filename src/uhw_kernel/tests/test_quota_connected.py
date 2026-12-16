@@ -8,6 +8,8 @@ import dataclasses
 import time
 import types
 
+import pytest
+
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engines.jetski_family import parse_frame
 from uhw_kernel.events import SessionState
@@ -352,5 +354,74 @@ def test_t6_an_implementers_turn_under_the_reserve_in_a_session( tmp_path ):
         bucket.remaining_fraction = 0.9
         await kit.host.run_quota_pass()
         await wait_until( lambda: len( read_envelopes( kit, persona_id ) ) == 2 )
+        await kit.stop_all()
+    run( go() )
+
+
+async def start_persona_whose_engine_leaves_after_an_error( tmp_path ):
+    """
+    Spawn a persona on an engine that leaves by itself shortly after an error result.
+
+    Ensures:
+        - returns ( kit, persona_id, session ) with the session idle
+    """
+    kit = Kit( tmp_path, engine_environment={ "SCRIPT_EXIT_AFTER_ERROR": "0.5" } )
+    connect_quota( kit )
+    async with kit.client() as client:
+        persona_id = await kit.spawn( client )
+        await kit.finish()
+    session = kit.host.sessions[ persona_id ]
+    await wait_until( lambda: session.state == SessionState.idle )
+    return kit, persona_id, session
+
+
+def test_t1_an_engine_that_leaves_after_an_error_leaves_no_process_on_the_row( tmp_path ):
+    """
+    Verify the error exit leaves the row idle with no process and is no crash.
+
+    Ensures:
+        - the row's `process_id` is None and no `session.crashed` is written
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: one failed turn and the engine's exit."""
+        kit, persona_id, session = await start_persona_whose_engine_leaves_after_an_error( tmp_path )
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "try bare-429", 1 ) )
+        await wait_until( lambda: session.exited and session.process is None and not session.is_waiting_after_error() )
+        row = kit.registry.get_row( persona_id )
+        assert row.state == "idle" and row.process_id is None
+        assert "session.crashed" not in build_kinds( kit, persona_id )
+        await kit.stop_all()
+    run( go() )
+
+
+@pytest.mark.parametrize( "second_after_the_exit", [ False, True ] )
+def test_t1_the_turn_after_an_error_exit_launches_one_engine_and_records_it( tmp_path, second_after_the_exit ):
+    """
+    Verify a message queued through an error exit launches once, through the host.
+
+    Ensures:
+        - one launch, also with a second delivery at the exit; the row holds the live engine's process id
+
+    Raises:
+        - AssertionError when one differs
+    """
+    async def go():
+        """Ensures: a failed turn, a queued message, the exit."""
+        kit, persona_id, session = await start_persona_whose_engine_leaves_after_an_error( tmp_path )
+        row = kit.registry.get_row( persona_id )
+        await kit.host.deliver( row, build_message( persona_id, "try bare-429", 1 ) )
+        await wait_until( session.is_waiting_after_error )
+        first, launches = session.process, kit.launches
+        await kit.host.deliver( row, build_message( persona_id, "and then this", 2 ) )
+        if second_after_the_exit:
+            await wait_until( lambda: session.exited )
+            await kit.host.deliver( row, build_message( persona_id, "and this too", 3 ) )
+        await wait_until( lambda: session.process not in ( None, first ) and not session.is_waiting_after_error() )
+        await asyncio.sleep( 0.5 )
+        assert kit.launches == launches + 1
+        assert kit.registry.get_row( persona_id ).process_id == session.process.pid
         await kit.stop_all()
     run( go() )

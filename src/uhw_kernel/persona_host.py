@@ -696,6 +696,7 @@ class PersonaHost:
             turn_end_judge=self.get_turn_end_judge( row.persona_id ),
             quota_keeper=self.get_quota_keeper(),
             send_poke=lambda message: self.send_poke( row.persona_id, message ),
+            write_queued=lambda: self.write_queued_of( row.persona_id ),
             has_open_ticket=None if self.ticket_store is None else lambda: self.ticket_store.has_open_ticket( row.persona_id ),
             acknowledge_broadcast=build_broadcast_acknowledger( self.state.root, row.persona_id,
                 lambda: get_name_of( self.registry.get_row( row.persona_id ), self.read_settings() ),
@@ -1213,9 +1214,26 @@ class PersonaHost:
             try:
                 if keeper.is_hold_over( row ): await self.return_held_persona( row.persona_id )
                 session = self.sessions.get( row.persona_id )
-                if session is not None and session.deferred_reason is not None: await session.write_queued()
+                if session is not None and session.deferred_reason is not None: await self.write_queued_of( row.persona_id )
             except Exception as error:
                 print( f"uhw-kernel: persona {row.persona_id} was not returned from its hold: {type( error ).__name__}: {error}", file=sys.stderr )
+
+    async def write_queued_of( self, persona_id ):
+        """
+        Write a persona's queued messages under its wake lock, recording the engine launched.
+
+        Ensures:
+            - the session in place when the lock is taken writes its queue, so one delivery and this one launch one engine
+            - a persona with no session is left alone
+
+        Raises:
+            - nothing
+        """
+        async with self.get_wake_lock( persona_id ):
+            session = self.sessions.get( persona_id )
+            if session is None: return
+            await session.write_queued()
+            await self.record_process( persona_id, session )
 
     async def return_held_persona( self, persona_id ):
         """

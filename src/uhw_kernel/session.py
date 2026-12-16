@@ -160,6 +160,8 @@ class SessionCollaborators:
     - quota_keeper: optional quota_keeper.QuotaKeeper. None classes no error and gates no turn.
     - send_poke: optional async (message) -> bool from the host, delivering a poke as any message is delivered, False when it was dropped.
       None hands it to the session's own `deliver`.
+    - write_queued: optional async () from the host, writing what is queued under the persona's wake lock and recording the
+      engine it launched. None writes through the session's own `write_queued`.
     """
     log                      : object
     clock                    : object
@@ -189,6 +191,7 @@ class SessionCollaborators:
     has_open_ticket          : object = None
     quota_keeper             : object = None
     send_poke                : object = None
+    write_queued             : object = None
 
 
 def get_sender_of( message ):
@@ -288,6 +291,7 @@ class Session:
         self.interrupt_task    = None
         self.hold_cause        = None              # `quota` or `login` while the persona is held
         self.saw_error_step    = False             # the turn's own steps held an error
+        self.ended_in_error    = False             # the newest turn's result was an error
         self.restored_id       = None              # the queued line that reopens a held turn, until a turn takes it
         self.restored_text     = None              # the stopped message's text that line carries
         self.deferred_reason   = None              # why the newest turn was not written: `reserve`, `exhausted` or `login_lapsed`
@@ -756,6 +760,7 @@ class Session:
         self.in_flight         = messages
         self.interrupt_noticed = interrupted_tool is not None
         self.saw_error_step    = False
+        self.ended_in_error    = False
         now = self.collaborators.clock.monotonic()
         self.turn_started_at = self.last_frame_at = now
         self.quiet_advised   = False
@@ -993,6 +998,7 @@ class Session:
         if self.hold_cause is not None:
             await self.settle_held()
             return
+        if not crashed and self.ended_in_error: await self.write_row( { "process_id": None } )      # the error's exit leaves no process
         self.in_flight = []
         self.process = None
         self.open_calls.clear()
@@ -1163,6 +1169,7 @@ class Session:
         broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
         broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
+        self.ended_in_error    = event.status == "error"
         kind                   = await self.judge_result( event )              # before `in_flight` is cleared: a hold keeps its messages
         self.in_flight         = []
         self.open_calls.clear()
@@ -1342,10 +1349,9 @@ class Session:
             await asyncio.sleep( 0.05 )
         self.error_wait_task = None
         if self.stopping or self.state != SessionState.idle: return
-        if self.collaborators.inbox.queue:
-            if self.process is None: await self.start_for_queue()
-            else: await self.write_next_turn()
-        else: await self.judge_turn_end()
+        if not self.collaborators.inbox.queue: await self.judge_turn_end()
+        elif self.collaborators.write_queued is not None: await self.collaborators.write_queued()
+        else: await self.write_queued()
 
     def release_hold( self, block ):
         """
