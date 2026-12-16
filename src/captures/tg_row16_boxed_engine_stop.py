@@ -7,6 +7,12 @@ Zero tokens; no engine is launched; about three minutes. Standard library only.
     python3 src/captures/tg_row16_boxed_engine_stop.py --runs 1   # one run a line instead of three
     python3 src/captures/tg_row16_boxed_engine_stop.py --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
                                                                   # part 6 as well: who would notice a process table of their own
+    B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+    $B/.venv/bin/python src/captures/tg_row16_boxed_engine_stop.py --build $B
+                                                                  # stop clause 3 of the box's stage (trust-gate row 80): only the ruled
+                                                                  # line and the build's, parts 2 to 5, then part 7, which compares them
+                                                                  # act by act and exits 1 on a difference, a failed run or a stray process
+    python3 src/captures/tg_row16_boxed_engine_stop.py --stand-in # the same on tg_box_agreement.py's stand-in made from the reference
 
 The kernel launches an engine in a session of its own (`start_new_session=True`, `src/uhw_kernel/session.py`) and ends it
 in three ways, each addressed to the process GROUP, not to the one process it holds: an interrupt (SIGINT to the group),
@@ -52,6 +58,7 @@ import sys
 import tempfile
 import time
 
+HERE_FOLDER   = os.path.dirname( os.path.abspath( __file__ ) )
 WATCH_SECONDS = 5.0
 READY_SECONDS = 10.0
 SESSION       = random.randint( 100, 899 )
@@ -130,6 +137,38 @@ ACTS       = [ "interrupt: INT to the group", "stop, step 1: stdin closed", "sto
 SCOPE_ACTS = [ "the scope stopped", "the scope killed" ]
 NAIVE_ACTS = [ "interrupt: INT to the group", "stop, step 2: TERM to the group" ]
 
+# `--build` (trust-gate row 80; the plan of the box's stage, row B10, `TG-Box-3` to `TG-Box-6`): the ruled line as the
+# build makes it, with the box's full options, measured beside the ruled line as this script measured it for the stopping
+# spec's Section 10. The two rows of each act are compared cell by cell; `seen at` only as seen or never, being a time
+RULED_LINE = "deaf box, own table, shell first"
+BUILT_LINE = "the build's line"
+BUILT      = []                                                  # the function that makes the build's line for a run's folder
+SEED_DEAFNESS_DROPPED = False                                    # `--seed`: part 7 must list the acts this changes and exit 1
+
+
+def make_built_line( module, root ):
+    """Return a function ( folder, engine ) -> the build's boxed line, the run's folder its worktree, the box's full options."""
+    main, home = os.path.join( root, "main" ), os.path.expanduser( "~" )
+    os.makedirs( os.path.join( main, ".git", "hooks" ) )
+    state = os.path.join( home, ".gemini", "antigravity-cli" )
+    if not os.path.isdir( state ): state = os.path.join( root, "state" ); os.makedirs( state )
+
+    def built( folder, engine ):
+        """The build's line around one run's engine."""
+        facts = module.BoxFacts( worktree=folder, main_checkout=main, engine_state=state, home=home, key_file=os.path.join( home, ".lupin", "notification-api.key" ),
+                                 other_engine_state=(), persona_folder="", shared_folders=() )
+        line = module.build_boxed_line( engine, facts, module.Host() )
+        return line[ 2: ] if SEED_DEAFNESS_DROPPED else line      # the self-check's seed: bubblewrap no longer deaf
+    return built
+
+
+def compare_rows( ruled, built ):
+    """Return the columns in which the build's row differs from the ruled line's; `seen at` compared as seen or never."""
+    if any( cell.startswith( "FAULT" ) for cell in ruled + built ): return [ "a run failed" ]
+    coarse = lambda row: [ cell if index != 3 or len( row ) == 1 else ( "never" if "never" in cell else "seen" ) for index, cell in enumerate( row ) ]
+    heads  = [ "left" ] if len( ruled ) == 1 else [ "code", "heard", "clean", "seen at", "left" ]
+    return [ head for head, one, other in zip( heads, coarse( ruled ), coarse( built ) ) if one != other ]
+
 
 def list_processes():
     found = []
@@ -177,7 +216,8 @@ def run_once( number, line, act, root, scoped=False, naive=False, parent_dies=Fa
     else:     engine = [ sys.executable, os.path.join( root, "stand_in.py" ), token, folder, seconds[ "child" ], seconds[ "tool" ],
                          "none" if parent_dies else "stdin" ]
     shape = LINES[ line ]
-    command = engine if shape is None else shape[ 0 ] + build_box( folder, *shape[ 1 ] ) + shape[ 2 ] + engine
+    if shape == "build": command = BUILT[ 0 ]( folder, engine )
+    else:                command = engine if shape is None else shape[ 0 ] + build_box( folder, *shape[ 1 ] ) + shape[ 2 ] + engine
     unit = f"{token}.scope"
     if scoped: command = [ "systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={token}", "--" ] + command
     result = { "code": None, "heard": "", "clean": False, "eof": False, "exit_at": None, "pipes_at": None, "left": [], "fault": None }
@@ -301,7 +341,12 @@ def main():
     parser.add_argument( "--runs", type=int, default=3 )
     parser.add_argument( "--workers", type=int, default=10 )
     parser.add_argument( "--corpus", default=None )
+    parser.add_argument( "--build", default=None, help="the trust-gate builder's clone: measure its `build_boxed_line` beside the ruled line" )
+    parser.add_argument( "--stand-in", action="store_true", help="as --build, on tg_box_agreement.py's stand-in made from the reference" )
+    parser.add_argument( "--seed", action="store_true", help="drop the build's `env --ignore-signal` words, to check that part 7 lists the difference" )
     arguments = parser.parse_args()
+    building = bool( arguments.build ) or arguments.stand_in
+    global SEED_DEAFNESS_DROPPED; SEED_DEAFNESS_DROPPED = arguments.seed
     for program in ( "bwrap", "env", "systemd-run", "systemctl" ):
         if shutil.which( program ) is None: sys.exit( f"{program} is not installed" )
     root = tempfile.mkdtemp( prefix="tg-row16-" )
@@ -314,14 +359,29 @@ def main():
     print( f"    runs for each line: {arguments.runs}; the launching process starts each stand-in in a session of its own, as the kernel does" )
 
     plan = []                                                    # ( part, line, act, keyword arguments )
-    for line in PART_2_LINES:
+    if building:
+        sys.path.insert( 0, HERE_FOLDER ); sys.dont_write_bytecode = True
+        import tg_box_agreement as agreement
+        _, reference_path, _ = agreement.load_reference()
+        clone = os.path.abspath( arguments.build ) if arguments.build else agreement.make_stand_in( reference_path )
+        module, module_path = agreement.load_build( clone )
+        _, commit = agreement.run_git( clone, "log", "-1", "--format=%h", "--", agreement.PACKAGE )
+        print( f"    the build: {'(stand-in) ' if arguments.stand_in else ''}{commit} {os.path.relpath( module_path, clone )}, beside the ruled line ({RULED_LINE})" )
+        LINES[ BUILT_LINE ] = "build"; BUILT.append( make_built_line( module, root ) )
+        for line in ( RULED_LINE, BUILT_LINE ):
+            for act in ACTS: plan.append( ( 2, line, act, {} ) )
+            for act in ACTS[ :4 ] + SCOPE_ACTS: plan.append( ( 3, line, act, { "scoped": True } ) )
+            for act in NAIVE_ACTS: plan.append( ( 4, line, act, { "naive": True } ) )
+            plan.append( ( 5, line, "the launching process dies", { "parent_dies": True } ) )
+            plan.append( ( 5, line, "the launching process dies", { "parent_dies": True, "scoped": True } ) )
+    for line in ( [] if building else PART_2_LINES ):
         for act in ACTS: plan.append( ( 2, line, act, {} ) )
-    for line in PART_3_LINES:
+    for line in ( [] if building else PART_3_LINES ):
         for act in ACTS[ :4 ] + SCOPE_ACTS: plan.append( ( 3, line, act, { "scoped": True } ) )
-    for line in PART_4_LINES:
+    for line in ( [] if building else PART_4_LINES ):
         for act in NAIVE_ACTS: plan.append( ( 4, line, act, { "naive": True } ) )
-    for line in PART_5_LINES: plan.append( ( 5, line, "the launching process dies", { "parent_dies": True } ) )
-    for line in ( "box, own process table, die-w-p", "deaf box, own table, shell first" ):
+    for line in ( [] if building else PART_5_LINES ): plan.append( ( 5, line, "the launching process dies", { "parent_dies": True } ) )
+    for line in ( [] if building else ( "box, own process table, die-w-p", "deaf box, own table, shell first" ) ):
         plan.append( ( 5, line, "the launching process dies", { "parent_dies": True, "scoped": True } ) )
 
     jobs, number = {}, 0
@@ -348,9 +408,21 @@ def main():
         print( f"    real lines: {total}; lines naming one: {lines} ({100 * lines / total:.1f}%)" )
         print( "    " + ", ".join( f"{word} {count}" for word, count in sorted( counts.items(), key=lambda item: -item[ 1 ] ) ) )
 
+    faults = []
+    if building:
+        cells = { ( part, line, act, bool( keywords.get( "scoped" ) ) ): summarize( done[ index ], part == 5 )
+                  for index, ( part, line, act, keywords ) in enumerate( plan ) }
+        pairs = [ key for key in cells if key[ 1 ] == RULED_LINE ]
+        print( "\n7. The build's line against the ruled line, act by act (`seen at` as seen or never)\n" )
+        for part, _, act, scoped in pairs:
+            differ = compare_rows( cells[ ( part, RULED_LINE, act, scoped ) ], cells[ ( part, BUILT_LINE, act, scoped ) ] )
+            if differ: faults.append( f"part {part}, {act}{', in a scope' if scoped else ''}: {', '.join( differ )}" ); print( "    " + faults[ -1 ] )
+        print( f"    rows compared: {len( pairs )}; alike: {len( pairs ) - len( faults )}" )
+
     shutil.rmtree( root, ignore_errors=True )
     stray = [ number for number, words in list_processes() if any( f"tgrow16-{SESSION}-" in word for word in words ) ]
     print( f"\nprocesses of this run still alive at the end: {len( stray )}" )
+    if building: sys.exit( 1 if faults or stray else 0 )
 
 
 if __name__ == "__main__":
