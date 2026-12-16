@@ -1952,3 +1952,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** `narratives/2026.12.15-row373-a-reply-to-an-absent-human-is-no-longer-called-delivered.md`; amendments to the voice-out, inbox envelope and Phase 1 specs; the framework's Section 21; the note to the builder in the RUNBOOK. No reference module: no kernel code changes.
 
 **Process.** The stakes were small and the narrative said so in its first sentence. The finding that mattered came from reading lupin's branch past the line the builder cited, not from her question. The checkout held two earlier sessions' uncommitted edits, the trust gate's among them, so the opening pull was refused and a fetch stood in for it.
+
+## 2026-12-15 · row 339, the backlog batch → sixty-seven details settled in one sitting
+
+**Asked.** Rick, going to dinner, asked for the narrative the batch lacked, to read with the vetting narrative on his return.
+
+**Read.** The helper's page of 2026-12-13; the details that name kernel code, by script, at `c4c5371`.
+
+**Found.** One detail listed as unbuilt had since been built as set; three the helper had not compared with the code were built as set. A helper's name predated the ruling that a function carries a verb. The podcast door's icon said nothing of a persona with none on file, which Rick had ruled for the acknowledgement that afternoon. Two names were of a function that reads a login file.
+
+**Ruled.** As recommended: sixty-two as set, three with a condition, two taken off the page for a click of their own.
+
+**Written.** `narratives/2026.12.15-row339-the-backlog-batch-in-context.md`; the batch file's last column; amendments to the naming spec and the exit criteria spec; seven rows struck.
+
+**Process.** Rick's word on reading it was "painful": sixty-seven details are sixty-seven even in groups. The page's use was that fifty-six could be read as tables and eleven as paragraphs. The same session checked the vetting narrative line by line; its head had miscounted its own protected decisions.

@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**23 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, afternoon: **the cascaded review of the plan of stage 5 has returned and planning has taken what it left; the three narratives the plan waited on are ruled; nothing of phase 6 is built, and every wave of it waits on Rick's launch-surfaces measurement (row 13).
+**20 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-15, afternoon: **the cascaded review of the plan of stage 5 has returned and planning has taken what it left; the three narratives the plan waited on are ruled; nothing of phase 6 is built, and every wave of it waits on Rick's launch-surfaces measurement (row 13).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
@@ -50,7 +50,7 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 | 5 | the tool gate and its shim | Kernel-6 |
 | 6 | interrupt and resume on the real engine | Kernel-5 and Kernel-8 |
 
-#### Owed to the builder now (11 of 34 left)
+#### Owed to the builder now (8 of 34 left)
 
 - [x] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
 - [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
@@ -72,9 +72,9 @@ A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-st
 - [x] **Row 228** · Rick · confirm the nine details the row 199 amendments set without a click (the refusal's own words; a configured spelling taken as written; the settings in force when a line is written; the schema pin's digest; number 1)
 - [ ] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
 - [ ] **Row 201** · a session, then Rick · three small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction` (the four fixed numbers were ruled 2026-12-07)
-- [ ] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
-- [ ] **Row 203** · Rick · confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)
-- [ ] **Row 208** · Rick · confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)
+- [x] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
+- [x] **Row 203** · Rick · confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)
+- [x] **Row 208** · Rick · confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)
 - [ ] **Row 245** · a session, then Rick · rule or confirm the rest of the builder's entry of 2026-12-04 22:34: seat 2's three readings, the sign-in gate, the banner, the installer's interpreter
 - [x] **Row 197** · a session, then Rick · the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds
 - [x] **Row 199** · a session, then Rick · answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number

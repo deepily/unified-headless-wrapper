@@ -1,5 +1,15 @@
 # Capture runbook
 
+## Kernel: the backlog batch is accepted (row 339, 2026-12-15, night). Nothing for Rick to run; one note to María, sent by planning after the push
+
+Sixty-two details as set, three with a condition, two on a click of their own: `src/rnd/v0.0.1/narratives/2026.12.15-row339-the-backlog-batch-in-context.md`. Sent with the commit's short hash in place of `<COMMIT>`:
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async 'Planning to María: the backlog batch (status row 339) was accepted by Rick on 2026-12-15, pushed at <COMMIT>. Nothing you built is overturned. Built as set and now confirmed: the spoken reply repairs, the memory-kill test and watch, the three clauses of Pressure-6, and read_persona_setting. Confirmed for row 337, not yet built: the cap printed as 8 GiB when whole and with one decimal otherwise; a list of crossings from the memory lines; the memory line sent once per crossing through advise_manager; reason always present on pressure and null when measured; the three reason words and sentences; unknown: <sentence> on the console and the persona list; a row with no memory reading answered with null figures. The rest is lupin side or Phase 3 and asks nothing of you now. Full text: src/rnd/v0.0.1/batches/backlog-details.md, last column. Acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).' \
+    --to-persona maria --sender-id agy.planner@lupin.deepily.ai
+```
+
 ## Trust gate: the script that compares the two readers is written (trust-gate rows 25 and 47, 2026-12-15, thirteenth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **The agreement script** (`TG-Plain-3`, and planning's two checks of the kept code), zero tokens, about a minute, under the trust-gate builder's interpreter. It reads the builder's clone and writes nothing there. `--file` writes what it prints under `src/captures/out/`, the build's commit in the name; that is the run of the stop (trust-gate row 39):
