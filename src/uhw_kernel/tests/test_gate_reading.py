@@ -443,3 +443,39 @@ def test_under_observe_the_witness_reads_the_acts_table( tmp_path, monkeypatch )
     """The kernel's `history` decides; the witness's table has no such rule."""
     reply, found, _ = post_and_finish( *build_witnessed( tmp_path, monkeypatch ), command="git rebase main" )
     assert reply[ "rule" ] == "history" and found[ 0 ][ 1 ][ "witness_rule" ] is None
+
+
+def test_two_hung_witness_calls_leave_the_deciding_call_judged_as_ever():
+    """The witness's pool is its own."""
+    release = threading.Event()
+    reading = build_reading()
+
+    async def run():
+        """Hold both witness workers, then decide one call."""
+        for _ in range( 2 ):
+            with pytest.raises( gate_reader.LateCall ): await reading.witnessing.run_call( release.wait, 0.05 )
+        return await reading.judge_call( build_call( "ls" ), ROW )
+
+    judged, matches = asyncio.run( run() )
+    release.set()
+    assert [ act.opaque for act in judged.acts[ 0 ] ] == [ "" ] and matches == []
+
+
+def test_a_hung_reader_does_not_delay_a_post_on_the_loops_own_pool( monkeypatch ):
+    """A call on the default pool, which the kernel's Lupin posts use, answers at once."""
+    monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 1 )
+    release = threading.Event()
+    reading = build_reading( read_acts=lambda *a: release.wait() )
+
+    async def run():
+        """Time a default-pool call while the reader hangs."""
+        judging = asyncio.ensure_future( reading.judge_call( build_call( "ls" ), ROW ) )
+        await asyncio.sleep( 0.05 )
+        began = asyncio.get_running_loop().time()
+        await asyncio.to_thread( lambda: None )
+        took = asyncio.get_running_loop().time() - began
+        release.set()
+        await judging
+        return took
+
+    assert asyncio.run( run() ) < 0.5

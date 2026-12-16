@@ -129,3 +129,26 @@ def test_a_blocked_reader_module_fails_the_route_harness_import():
     script = "import sys; sys.modules['uhw_kernel.gate_reader'] = None\nimport uhw_kernel.tests.gate_route_support"
     run = subprocess.run( [ sys.executable, "-c", script ], capture_output=True, text=True, cwd=str( gate_rules.__file__ ).rsplit( "/", 2 )[ 0 ] )
     assert run.returncode != 0 and "gate_reader" in run.stderr
+
+
+def list_gate_test_lines():
+    """Return every string the existing gate and credential tests write, as command lines."""
+    import ast, pathlib
+    found = set()
+    for pattern in ( "test_gate_rules*.py", "test_gate_command_*.py", "test_gate_history_compound.py", "test_credential_rules*.py", "test_command_parts.py" ):
+        for path in pathlib.Path( __file__ ).parent.glob( pattern ):
+            found.update( node.value for node in ast.walk( ast.parse( path.read_text() ) ) if isinstance( node, ast.Constant ) and isinstance( node.value, str ) )
+    return sorted( found )
+
+
+def test_over_the_existing_gate_tests_lines_each_act_holds_todays_words_and_programs():
+    """Each act's words and programs are today's; the other three fields are empty."""
+    lines = list_gate_test_lines()
+    assert len( lines ) > 300
+    for line in lines:
+        acts = gate_reader.read_strings( line, FOLDER, HOME )
+        assert [ act.text for act in acts ] == list_judged_parts( line ), line
+        for act in acts:
+            assert act.words == tuple( split_words( act.text ) ), line
+            assert act.programs == tuple( program for program, arguments in list_program_words( act.text ) ), line
+            assert ( act.targets, act.redirects, act.opaque ) == ( (), (), "" ), line

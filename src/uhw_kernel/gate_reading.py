@@ -150,7 +150,7 @@ class GateReading:
         fields = { "setting": self.setting, "call_id": call_id, "args_sha256": args_sha256, "decided_rule": decision.rule, "decided_mode": decision.mode }
         try:
             bounds  = self.build_bounds( row )
-            verdict = await self.witnessing.run( lambda: self.find_witness_verdict( call, row, bounds ), BUDGET_SECONDS )
+            verdict = await self.witnessing.run_call( lambda: self.find_witness_verdict( call, row, bounds ), BUDGET_SECONDS )
         except LateCall: fields[ "failure" ] = LATE_WITNESS
         except WitnessFailed as failure: fields[ "failure" ] = str( failure )
         except Exception as error: fields[ "failure" ] = f"the witness raised {type( error ).__name__}"

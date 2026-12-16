@@ -283,7 +283,7 @@ class GuardPool:
         self.abandoned    = 0
         self.free         = asyncio.Semaphore( workers )
 
-    async def run( self, function, seconds ):
+    async def run_call( self, function, seconds ):
         """
         Run `function()` on a thread of this pool and give what it returns, within `seconds`.
 
@@ -305,20 +305,20 @@ class GuardPool:
         except asyncio.TimeoutError: raise LateCall() from None
         answer, left = loop.create_future(), []          # `left` is non-empty once the caller has gone on without the answer
 
-        def settle( outcome ):
+        def settle_outcome( outcome ):
             """Free the worker and hand the outcome to the caller, if it still waits; runs on the loop."""
             self.free.release()
             if left: self.abandoned -= 1
             elif not answer.done(): answer.set_result( outcome )
 
-        def work():
+        def call_function():
             """Run the function on the pool's thread and post its outcome to the loop."""
             try: outcome = ( True, function() )
             except BaseException as error: outcome = ( False, error )
-            try: loop.call_soon_threadsafe( settle, outcome )
+            try: loop.call_soon_threadsafe( settle_outcome, outcome )
             except RuntimeError: pass                     # the loop is closed: the kernel has stopped
 
-        threading.Thread( target=work, name=self.name, daemon=True ).start()
+        threading.Thread( target=call_function, name=self.name, daemon=True ).start()
         try:
             await asyncio.wait( { answer }, timeout=max( 0.0, ends - loop.time() ) )
         finally:
@@ -379,7 +379,7 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
     Raises:
         - nothing
     """
-    try: acts = await pool.run( lambda: copy_records( read( line, folder, home ), Act ), seconds )
+    try: acts = await pool.run_call( lambda: copy_records( read( line, folder, home ), Act ), seconds )
     except LateCall: return [ build_opaque_act( line, LATE_READER, folder ) ]
     except Exception as error: return [ build_opaque_act( line, f"the reader raised {type( error ).__name__}", folder ) ]
     return acts if acts is not None else [ build_opaque_act( line, NO_ACTS, folder ) ]
@@ -460,7 +460,7 @@ async def call_rules( match_acts, acts, bounds, pool, seconds ):
     Raises:
         - nothing
     """
-    try: found = await pool.run( lambda: copy_matches( match_acts( acts, bounds ) ), seconds )
+    try: found = await pool.run_call( lambda: copy_matches( match_acts( acts, bounds ) ), seconds )
     except LateCall: return [ build_failed_match( LATE_RULES ) ]
     except Exception as error: return [ build_failed_match( f"{type( error ).__name__}: {error}" ) ]
     return found if found is not None else [ build_failed_match( NO_MATCHES ) ]

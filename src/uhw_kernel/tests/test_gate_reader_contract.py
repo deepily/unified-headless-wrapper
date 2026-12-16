@@ -34,7 +34,8 @@ def find_differences( document, **keywords ):
 
 def test_the_kernels_records_and_functions_agree_with_the_file( document ):
     """The records, their types, the functions and their inputs equal the file."""
-    assert find_differences( document ) == [], find_contract_path()
+    print( f"contract file read: {find_contract_path()}" )        # named on a pass as on a failure
+    assert find_differences( document, read_acts=gate_reader.read_acts ) == [], find_contract_path()
 
 
 def test_a_changed_revision_is_found( document ):

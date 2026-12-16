@@ -50,7 +50,7 @@ def build_state():
     """
     runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1, turn_end=None )
     pending = []
-    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400, "kernel idempotency minutes": 10,
+    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel gate reader": "strings", "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
                                                                                   "kernel log retain minutes": 20160, "kernel log persona max megabytes": 128,
                                                                                   "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False,
