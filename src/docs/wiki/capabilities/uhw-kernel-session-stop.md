@@ -11,7 +11,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.respawn@6cc587205c
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group_now@9bcd74ed0c
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group@e4c1dc93ed
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.stop@280d02a51d
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.stop@d047e52311
 ---
 # A session's exit, interrupt and stop
 
@@ -26,4 +26,4 @@ These methods of `uhw_kernel.session.Session` cut a turn, recover from an exit a
 - `Session.respawn` relaunches the same conversation and writes the queued messages.
 - `Session.end_process_group_now` signals the engine's process group.
 - `Session.end_process_group` signals the process group and waits until the process is gone.
-- `Session.stop` drains a busy turn, closes stdin, signals the process and closes the session.
+- `Session.stop` drains a busy turn, closes stdin, signals the process and closes the session. Its `session.stopped` record says `stopped_in_turn`.

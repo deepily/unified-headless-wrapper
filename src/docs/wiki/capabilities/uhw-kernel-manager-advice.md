@@ -4,7 +4,6 @@ pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.manager_advice.check_level@29a9fb070b
   - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_count@1ed6a4b597
-  - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_pressure_advice@6f6647e10b
   - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_compaction_advice@c363e10705
   - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_hibernation_advice@fc647ed3d3
   - unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_unmerged_advice@e5abb8b359
@@ -29,7 +28,8 @@ pins:
 
 `uhw_kernel.manager_advice` words what the kernel tells a persona's manager, and the human, about that persona. Each `build_*_advice` function returns one line.
 
-- Pressure, compaction, hibernation and unmerged work: `build_pressure_advice`, `build_compaction_advice`, `build_hibernation_advice` and `build_unmerged_advice`.
+- Compaction, hibernation and unmerged work: `build_compaction_advice`, `build_hibernation_advice` and `build_unmerged_advice`.
+- Pressure and memory lines are on [[uhw-kernel-manager-advice-limits]].
 - A tool call or turn gone quiet: `build_held_call_advice` and `build_quiet_turn_advice`, both on the shared `build_held_advice`.
 - Launches: `build_refused_launch_advice` and `build_silent_launch_advice`, with `build_refused_launch_cause` and `build_silent_launch_cause` wording the cause.
 - Failures: `build_kill_advice` for a memory kill, `build_crash_advice` for one crash and `build_crash_loop_advice` for a loop. `choose_crash_word` picks the one line a crash sends.

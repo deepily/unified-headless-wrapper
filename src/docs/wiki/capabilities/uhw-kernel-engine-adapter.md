@@ -13,6 +13,10 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.map_tool_call@346d85ccad
   - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_table@c725607efe
   - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@ba7d252df8
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.is_conversation_not_found@ffd89c6785
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_transcript_path@36d9e1d30a
+  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_unknown_pressure@86f030c916
+  - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.describe_pressure@db66a1d806
 ---
 # Jetski-family engine adapter and context windows
 
@@ -26,6 +30,9 @@ pins:
 - One `usage` event comes from each completed agent response. The cumulative `result.usage` is never emitted.
 - `find_text_path` returns the key path to the display text for an event kind, or `None`. `get_call_id` returns a step update's index as text.
 - `map_tool_call` calls the one table in `builtin_tools` to map an engine tool call to a common name and keys. An unknown tool becomes `other`.
+- `is_conversation_not_found` is true when a refused launch says the engine lacks the named conversation.
+- `build_transcript_path` returns where the engine stores a conversation's transcript; the file may not exist.
 - `build_table` builds the context-window lookup from rows of engine, model, window and ceiling. The default table holds eight rows.
 - Lookups go through `config.configuration_tables.get_context_window`, which returns `None` before the first report or for an unknown model. See [[uhw-kernel-config-tables]].
 - `should_narrate_unknown_window` is true when a model is reported but has no row.
+- `build_unknown_pressure` builds the reading of a context that cannot be measured, with one of three reasons. `describe_pressure` writes a reading's status, adding the reason's sentence when it is `unknown`.

@@ -3,9 +3,9 @@ capability: uhw-kernel-session-process
 pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.start@8ca66828fb
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.launch@22a306551e
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.launch@dd33c0f9c2
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.await_launch_outcome@d7047217a6
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch@2051e925f2
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch@f1e866a4c9
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch@d059711cb8
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.start_for_queue@44641ace4d
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt@c0b1187e6d
@@ -17,7 +17,7 @@ These methods of `uhw_kernel.session.Session` start the engine or reattach to it
 - `Session.start` starts the turn watch and launches the engine.
 - `Session.launch` spawns the engine and returns the launch outcome. A broken shim refuses the launch before any process starts.
 - `Session.await_launch_outcome` returns started, refused or silent.
-- `Session.decide_failed_launch` records a failed launch, ends the process and does not count it as a crash. An existing session holds further launches; a new one is closed.
+- `Session.decide_failed_launch` records a failed launch, ends the process and does not count it as a crash. An existing session holds further launches; a new one is closed. A lost stored conversation is a resume mismatch instead.
 - `Session.allow_launch` lifts one cause of a held launch and starts the engine when none is left and a message waits.
 - `Session.start_for_queue` launches for queued messages and writes them as one turn.
 - `Session.adopt` reattaches to an engine that outlived a kernel restart.
