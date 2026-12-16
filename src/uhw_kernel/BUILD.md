@@ -2,6 +2,12 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-15 22:55 · Session end (no gate named)
+
+- **Row 337's real-engine clause is still not proved.** Pressure-6 phase 3, rerun at 22:38 on `93446d1`, was refused at the spawn again on the AGY `third_party_models` allowance (`io/tmp/maria-testvm-pressure6-93446d1.log`, line 54). Store row `418d10b2` stays open for it.
+- **Vetting advice** was sent to planning at 22:25, read from the code at `8074f9f`; planning carried it into the stage 6 plan's draft (`acc24af`). No code changed.
+- **Owed to planning:** unchanged from the 19:10 entry; Rick's answer on row 373 is still owed (gate row `62606b6a`).
+
 ## 2026-12-15 22:20 · Row 337 built: the memory line, the pressure reason, unknown readings (no gate named)
 
 - **Built** by Chloé, `a41417f` on `b19f708`; repairs `93446d1`. **Review:** Tiberius, `.scratch/review-row-337-a41417f.md`, met; four convention repairs (alignment, a test class after `unittest.main()`), re-checked met. **Merge** `89eb869`; under `src/uhw_kernel/` identical to `93446d1`.
