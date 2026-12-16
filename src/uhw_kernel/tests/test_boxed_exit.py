@@ -1,7 +1,7 @@
 """
 A boxed engine's exit records: bubblewrap exits 128 plus the signal's number.
 
-The tool approvals plan of the trust gate's call site, requirement AJ1. No engine is started: each case sets the exit status and whether the launch was boxed on a session, then asks for the records.
+The plan of the trust gate's call site, on the kernel's side, requirement AJ1. No engine is started: each case sets the exit status and whether the launch was boxed on a session, then asks for the records.
 """
 import pytest
 
