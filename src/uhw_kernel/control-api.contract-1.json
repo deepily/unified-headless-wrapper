@@ -1439,7 +1439,7 @@
   },
   "/status": {
    "get": {
-    "description": "Return the current status snapshot for the kernel, host, fleet, sockets, and jobs.\n\nRequires:\n    - request.state.caller is an authorized operator.\n\nEnsures:\n    - Returns a dictionary with kernel, start, host, fleet, sockets, and jobs sections.\n    - The kernel section includes the service state, API version, and minimum API version.\n    - The fleet section includes state counts, running count, size_cap, and skeleton_crew.\n\nRaises:\n    - nothing directly; require_operator rejects callers without operator privileges.",
+    "description": "Return the current status snapshot of the kernel.\n\nRequires:\n    - request.state.caller is an authorized operator.\n\nEnsures:\n    - Returns a dictionary with kernel, start, host, fleet, sockets, jobs and engine_account sections.\n    - The kernel section includes the service state, API version, and minimum API version.\n    - The fleet section includes state counts, running count, size_cap, and skeleton_crew.\n\nRaises:\n    - nothing directly; require_operator rejects callers without operator privileges.",
     "operationId": "read_status_status_get",
     "responses": {
      "200": {
