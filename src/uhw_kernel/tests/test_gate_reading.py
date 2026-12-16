@@ -280,3 +280,166 @@ def test_a_call_the_first_rules_refuse_is_still_matched_once_for_each_line( tmp_
     harness.services.gate_reading = build_reading( lambda a, b: seen.append( a ) or [] )
     reply = asyncio.run( harness.post_gate( build_shell_payload( "ls" ) ) ).json()
     assert reply[ "rule" ] == "contract" and len( seen ) == 1
+
+
+# the table under each setting
+
+def test_the_table_under_each_reader():
+    """Eleven rules under `strings`; under `acts` the three stood-in line rules leave."""
+    strings = [ rule.name for rule in build_rules() ]
+    acts    = [ rule.name for rule in gate_rules.build_rules( HOME, "~/k.key", "http://localhost:8000", "/s.sock", 1, decides="acts" ) ]
+    assert len( strings ) == 11
+    assert acts == [ "contract", "unknown_builtin_tool", "no_subagents", "engine_login", "credential_read", "liveness", "database", "kill", "direct_call" ]
+    assert gate_rules.list_line_rules( "strings" )[ 1 ] is False and gate_rules.list_line_rules( "acts" )[ 1 ] is True
+
+
+def test_under_acts_the_key_file_rule_judges_a_file_read_and_no_command_line():
+    """The file-reading tool is still refused; a command line is the trust gate's."""
+    table = gate_rules.build_rules( HOME, "~/k.key", "http://localhost:8000", "/s.sock", 1, decides="acts" )
+    read  = gate_rules.build_gate_call( "agy", "view_file", { "AbsolutePath": f"{HOME}/.ssh/id" }, FOLDER )
+    assert gate.decide( table, read, ROW ).rule == "credential_read"
+    assert gate.decide( table, build_call( f"cat {HOME}/.ssh/id", with_acts=True ), ROW ).allowed
+
+
+# the witness
+
+def build_witnessed( tmp_path, monkeypatch, setting="observe", match_acts=lambda acts, bounds: [], read_acts=read_fake, cap=65536 ):
+    """Build a harness whose gate runs a witness, and the fake's calls."""
+    monkeypatch.setenv( "HOME", str( tmp_path ) )
+    harness = GateHarness( tmp_path )
+    trust   = SimpleNamespace( read_acts=read_acts, match_acts=match_acts )
+    other   = build_rules() if setting == "acts" else gate_rules.build_rules( HOME, "~/k.key", "http://localhost:8000", "/s.sock", 1, decides="acts" )
+    reading = gate_reading.GateReading( setting, trust, cap, HOME, "~/k.key", lambda row: "/main", harness.write_kernel, harness.cards.append, other, harness.write_persona )
+    harness.services.gate_reading = reading
+    if setting == "acts": harness.services.gate_rules = gate_rules.build_rules( HOME, "~/k.key", "http://localhost:8000", "/s.sock", 1, decides="acts" )
+    return harness, reading
+
+
+def post_and_finish( harness, reading, command="ls" ):
+    """Post a call, wait for its witness, and give ( reply, disagreements, records )."""
+    async def run():
+        """Post and let the witness end."""
+        reply = ( await harness.post_gate( build_shell_payload( command ) ) ).json()
+        await asyncio.gather( *reading.witness_tasks )
+        return reply
+    reply = asyncio.run( run() )
+    return reply, harness.of_kind( "gate.reader_disagreement" ), harness.of_kind()
+
+
+def test_agreement_writes_nothing( tmp_path, monkeypatch ):
+    """The same verdict, no record."""
+    reply, found, _ = post_and_finish( *build_witnessed( tmp_path, monkeypatch ) )
+    assert reply[ "allow" ] and found == []
+
+
+def test_a_difference_of_rule_is_recorded_with_the_call_and_no_text( tmp_path, monkeypatch ):
+    """A note only the act side makes; the record shares `call_id` and holds no command."""
+    harness, reading = build_witnessed( tmp_path, monkeypatch, match_acts=lambda a, b: [ Match( "credential_print", "observe", "n", None ) ] )
+    reply, found, records = post_and_finish( harness, reading, "echo secret-marker" )
+    ( _, data ), = found
+    assert reply[ "allow" ] and ( data[ "decided_rule" ], data[ "witness_rule" ], data[ "decided_mode" ], data[ "witness_mode" ] ) == ( None, "credential_print", "allow", "observe" )
+    assert data[ "call_id" ] == records[ 0 ][ 1 ][ "call_id" ] and data[ "args_sha256" ] == records[ 0 ][ 1 ][ "args_sha256" ]
+    assert "secret-marker" not in repr( data )
+
+
+def test_a_difference_of_mode_is_recorded_and_the_same_verdict_with_other_text_is_not():
+    """Only the rule and its mode are compared."""
+    assert gate_reader.find_witness_difference( ( "a", "enforce" ), ( "a", "ask" ) ) is not None
+    assert gate_reader.find_witness_difference( ( "a", "enforce" ), ( "a", "enforce" ) ) is None
+    assert gate_reader.find_witness_difference( ( None, "allow" ), ( "a", "observe" ) ) is not None
+
+
+@pytest.mark.parametrize( "keywords, word", [ ( { "read_acts": lambda *a: 1 / 0 }, "ZeroDivisionError" ), ( { "read_acts": lambda *a: None }, gate_reader.NO_ACTS ),
+                                              ( { "match_acts": lambda *a: None }, gate_reader.NO_MATCHES ), ( { "cap": 1 }, "longer than 1 bytes" ) ] )
+def test_a_failed_witness_is_recorded_and_changes_nothing( tmp_path, monkeypatch, keywords, word ):
+    """A raise, a wrong return and a line over the cap; the verdict stands."""
+    reply, found, _ = post_and_finish( *build_witnessed( tmp_path, monkeypatch, **keywords ) )
+    assert reply[ "allow" ] and len( found ) == 1 and word in found[ 0 ][ 1 ][ "failure" ] and "witness_rule" not in found[ 0 ][ 1 ]
+
+
+def test_a_late_witness_and_a_full_pool_are_failed_witnesses( tmp_path, monkeypatch ):
+    """Two hung calls hold the pool: a third is late at once; deciding is unaffected."""
+    monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0.05 )
+    release = threading.Event()
+    harness, reading = build_witnessed( tmp_path, monkeypatch, read_acts=lambda *a: release.wait() )
+
+    async def run():
+        """Hang two witnesses, then post two more calls."""
+        for _ in range( 2 ): await harness.post_gate( build_shell_payload( "ls" ) )
+        await asyncio.gather( *reading.witness_tasks )
+        monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 3 )
+        began = asyncio.get_running_loop().time()
+        reply = ( await harness.post_gate( build_shell_payload( "ls" ) ) ).json()
+        await asyncio.gather( *reading.witness_tasks )
+        return reply, asyncio.get_running_loop().time() - began
+
+    reply, took = asyncio.run( run() )
+    release.set()
+    failures = [ data[ "failure" ] for _, data in harness.of_kind( "gate.reader_disagreement" ) ]
+    assert reply[ "allow" ] and took < 1 and failures == [ gate_reading.LATE_WITNESS ] * 3
+
+
+def test_the_witness_does_not_delay_the_answer( tmp_path, monkeypatch ):
+    """The reply is given while the witness still hangs."""
+    release = threading.Event()
+    harness, reading = build_witnessed( tmp_path, monkeypatch, read_acts=lambda *a: release.wait() )
+
+    async def run():
+        """Post, look at the witness, then free it."""
+        reply = ( await harness.post_gate( build_shell_payload( "ls" ) ) ).json()
+        pending = [ task for task in reading.witness_tasks if not task.done() ]
+        release.set()
+        await asyncio.gather( *reading.witness_tasks )
+        return reply, len( pending )
+
+    assert asyncio.run( run() )[ 1 ] == 1
+
+
+def test_under_observe_match_acts_is_not_called_before_the_reply( tmp_path, monkeypatch ):
+    """The witness's work follows the reply."""
+    order = []
+    harness, reading = build_witnessed( tmp_path, monkeypatch, match_acts=lambda a, b: order.append( "match" ) or [] )
+    seen  = harness.services.write_persona_record
+
+    def write( persona_id, kind, data ):
+        """Note when the call's record is written."""
+        order.append( kind )
+        return seen( persona_id, kind, data )
+
+    harness.services.write_persona_record = write
+    post_and_finish( harness, reading )
+    assert order == [ "gate.allow", "match" ]
+
+
+def test_under_observe_a_function_that_raises_refuses_nothing( tmp_path, monkeypatch ):
+    """The verdict is today's and the failure is recorded."""
+    reply, found, _ = post_and_finish( *build_witnessed( tmp_path, monkeypatch, match_acts=lambda a, b: 1 / 0 ) )
+    assert reply[ "allow" ] and len( found ) == 1
+
+
+def test_under_acts_the_witness_is_the_strings_gate_and_calls_no_match_acts( tmp_path, monkeypatch ):
+    """A rewrite the string table refuses is a difference; the fake is called once."""
+    seen = []
+    harness, reading = build_witnessed( tmp_path, monkeypatch, "acts", match_acts=lambda a, b: seen.append( a ) or [] )
+    reply, found, _ = post_and_finish( harness, reading, "git rebase main" )
+    assert reply[ "allow" ] and len( seen ) == 1 and found[ 0 ][ 1 ][ "witness_rule" ] == "history"
+
+
+def test_the_witness_opens_no_ticket_and_settles_nothing( tmp_path, monkeypatch ):
+    """A kill the witness refuses writes no second call record and settles nothing."""
+    settled = []
+    harness, reading = build_witnessed( tmp_path, monkeypatch, "acts" )
+
+    async def settle( *a ):
+        """Count the settlements."""
+        settled.append( a )
+
+    harness.services.settle_gate = settle
+    _, found, records = post_and_finish( harness, reading, "git rebase main" )
+    assert len( found ) == 1 and len( settled ) == 1 and [ kind for kind, _ in records ] == [ "gate.allow", "gate.reader_disagreement" ]
+
+
+def test_under_observe_the_witness_reads_the_acts_table( tmp_path, monkeypatch ):
+    """The kernel's `history` decides; the witness's table has no such rule."""
+    reply, found, _ = post_and_finish( *build_witnessed( tmp_path, monkeypatch ), command="git rebase main" )
+    assert reply[ "rule" ] == "history" and found[ 0 ][ 1 ][ "witness_rule" ] is None

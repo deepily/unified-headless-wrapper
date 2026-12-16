@@ -480,3 +480,13 @@ def join_matches( matches_by_line ):
     for matches in matches_by_line:
         for match in matches: first.setdefault( match.rule, match )
     return list( first.values() )
+
+
+def find_witness_difference( deciding, witness ):
+    """
+    Return ( deciding, witness ) when the two ( rule, mode ) verdicts differ, or None.
+
+    Raises:
+        - nothing
+    """
+    return None if tuple( deciding ) == tuple( witness ) else ( tuple( deciding ), tuple( witness ) )

@@ -15,7 +15,7 @@ import uuid
 from dataclasses import asdict, dataclass, field, make_dataclass
 from typing import Optional
 
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
@@ -845,7 +845,7 @@ def build_application( services ):
         return None
 
     @application.post( "/gate" )
-    async def judge_tool_call( body: GateBody, request: Request ):
+    async def judge_tool_call( body: GateBody, request: Request, background: BackgroundTasks ):
         """
         Judge one tool call a persona's hook asks about, and answer at once.
 
@@ -861,6 +861,7 @@ def build_application( services ):
             - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.
             - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.
             - Awaits `services.settle_gate` after the decision and before the reply, when it is set.
+            - Under `observe` and `acts` the witness is started after the reply is sent; it decides nothing.
 
         Raises:
             - KernelError `not_your_persona` from `require_gate_caller`.
@@ -884,10 +885,12 @@ def build_application( services ):
         decision = decide( build_call_table( services.gate_rules, call, matches ), call, row )
         if services.settle_gate is not None:
             await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
-        kind, fields, durable = build_record( decision, mint_call_id(), row.role, call.tool, call.engine_tool, call.arguments, caller.identity,
+        call_id = mint_call_id()
+        kind, fields, durable = build_record( decision, call_id, row.role, call.tool, call.engine_tool, call.arguments, caller.identity,
                                               step=read[ "step" ], conversation_id=read[ "conversation_id" ], engine_call_id=read[ "engine_call_id" ],
                                               root_conversation_id=read[ "root_conversation_id" ], parent_conversation_id=read[ "parent_conversation_id" ] )
         await write_call_record( services, row.persona_id, kind, fields, durable )
+        if reading is not None: background.add_task( reading.start_witness, call, row, decision, call_id, fields[ "args_sha256" ] )      # after the reply
         return build_reply( decision )
 
     @application.get( "/jobs" )
