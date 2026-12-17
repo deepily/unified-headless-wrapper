@@ -479,3 +479,12 @@ def test_a_hung_reader_does_not_delay_a_post_on_the_loops_own_pool( monkeypatch 
         return took
 
     assert asyncio.run( run() ) < 0.5
+
+
+def test_the_same_allowed_verdict_from_another_rule_is_recorded( tmp_path, monkeypatch ):
+    """One observe rule decides and another witnesses: both allow, and the rules differ."""
+    harness, reading = build_witnessed( tmp_path, monkeypatch, match_acts=lambda a, b: [ Match( "another_note", "observe", "n", None ) ] )
+    reply, found, _ = post_and_finish( harness, reading, "env" )
+    ( _, data ), = found
+    assert reply[ "allow" ] and ( data[ "decided_rule" ], data[ "decided_mode" ] ) == ( "credential_print", "observe" )
+    assert ( data[ "witness_rule" ], data[ "witness_mode" ] ) == ( "another_note", "observe" )
