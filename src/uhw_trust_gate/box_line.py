@@ -1,0 +1,223 @@
+"""
+The box's launch line: `build_boxed_line`, the one function the kernel gets it by.
+
+Copied from planning's reference at commit `625b11d`: the last `box_lists_reference.py` in the spec of the box's
+writable and hidden lists.
+
+Dropped from the copy, and imported under the same names, as the plan of the third stage allows (its row on the module):
+- `BoxFacts` and `BoxRefused`, from `contract.py`; with them goes the `dataclass` import, which then has no use.
+
+The reference's own head follows.
+The box's launch line, whole: reference implementation (the box's writable and hidden lists, ruled 2026-12-16).
+
+`build_boxed_line( engine_line, facts )` of the contract returns the line the kernel launches when `kernel gate box
+enabled = true`: the ruled stopping frame (how a boxed engine is stopped) around the binds ruled here. Inside the box
+the whole file system is read-only; a short list of folders is writable; a list of secrets, by name, is hidden: a
+hidden file cannot be opened and a hidden folder is seen empty (Rick, 2026-12-16, evening); the docker socket and the
+user's service manager, each a way to start a process outside the box, are hidden.
+
+The main repository's `.git` is read-only, and only the four folders git writes its work into are writable inside it:
+whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
+inside one. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
+that is a link refuses the launch (Rick, 2026-12-17, four decisions).
+
+The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
+stopping frame's reference as well (how a boxed engine is stopped, Section 8).
+
+The host is read only for what exists, through `Host`, which a test replaces. Standard library only.
+"""
+import os
+import shutil
+from uhw_trust_gate.contract import BoxFacts, BoxRefused
+
+DEAF_SIGNALS  = "INT,TERM"
+FRAME_OPTIONS = ( "--unshare-pid", "--as-pid-1" )
+FORBIDDEN     = ( "--die-with-parent", "--new-session" )     # the first kills every engine when the kernel restarts; the second takes the engine out of the group the kernel signals
+WAITING_SHELL = 'env --default-signal=' + DEAF_SIGNALS + ' "$@"; exit $?'
+BASE_OPTIONS  = ( "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp" )
+
+KEYS_FOLDER         = "src/conf/keys"                                                 # of the main checkout and of the worktree
+HIDDEN_HOME_FOLDERS = ( ".config/gcloud", ".docker" )                                 # each seen empty
+SSH_FOLDER          = ".ssh"                                                          # hidden where git signs in by a file of its own
+GIT_SIGN_IN_FILE    = ".git-credentials"                                              # never hidden: git's sign-in for the remote (ruling 3)
+ENGINE_SIGN_INS     = ( ".claude/.credentials.json", ".gemini/antigravity-cli/antigravity-oauth-token" )   # hidden unless the persona's own engine's
+LUPIN_FOLDER        = ".lupin"
+LUPIN_SECRET_NAMES  = ( "config", )                                                   # and every name with one of the endings or beginnings below
+LUPIN_SECRET_ENDS   = ( ".env", ".key" )
+LUPIN_SECRET_STARTS = ( "cosa-voice-registration", )
+WAYS_OUT_FILES      = ( "/run/docker.sock", )                                         # the docker service's socket
+WAYS_OUT_FOLDER     = "/run/user/{number}"                                            # the user's service manager and message bus
+GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
+NEVER_WRITABLE      = ( "/", "/home", "/mnt", "/usr", "/etc", "/var", "/run" )
+
+
+class Host:
+    """What exists on this host. A test replaces it."""
+    def is_file( self, path ):       return os.path.isfile( path )
+    def is_folder( self, path ):     return os.path.isdir( path )
+    def is_link( self, path ):       return os.path.islink( path )
+    def exists( self, path ):        return os.path.exists( path )
+    def list_names( self, folder ):  return sorted( os.listdir( folder ) ) if os.path.isdir( folder ) else []
+    def find_program( self, name ):  return shutil.which( name )
+    def get_user_number( self ):     return os.getuid()
+
+
+def is_under( path, folder ):
+    """Return whether path is folder or lies inside it."""
+    return path == folder or path.startswith( folder.rstrip( "/" ) + "/" )
+
+
+def list_writable_folders( facts ):
+    """
+    Return the folders a boxed persona may write, in the order ruled, each once.
+
+    Ensures:
+        - The worktree; the engine's state folders; the persona's own state folder; the host's shared folders. `/tmp`
+          is in the base options and is not listed. What is writable inside the main repository's `.git` is
+          `list_git_work_folders`'s.
+    """
+    folders  = [ facts.worktree, facts.engine_state ] + list( facts.other_engine_state )
+    folders += ( [ facts.persona_folder ] if facts.persona_folder else [] ) + list( facts.shared_folders )
+    return list( dict.fromkeys( os.path.normpath( folder ) for folder in folders ) )
+
+
+def list_git_work_folders( facts, host ):
+    """Return the folders of the main repository's `.git` a boxed persona may write: each of the four that exists."""
+    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+
+
+def find_writable_fault( facts, folders, host ):
+    """Return why the writable list cannot be bound, in words, or None."""
+    home = os.path.normpath( facts.home )
+    for folder in folders:
+        if not os.path.isabs( folder ):                             return f"a writable folder is not absolute: {folder}"
+        if folder in NEVER_WRITABLE or folder == home:              return f"a writable folder is the home folder or a system folder: {folder}"
+        if is_under( home, folder ):                                return f"a writable folder holds the home folder: {folder}"
+    for folder in facts.shared_folders:
+        folder = os.path.normpath( folder )
+        if is_under( os.path.normpath( facts.main_checkout ), folder ) or is_under( folder, os.path.normpath( facts.main_checkout ) ):
+            return f"a shared folder holds the main checkout or lies inside it: {folder}"
+    for folder in folders:
+        if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
+    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
+    return None
+
+
+def expand_home( path, home ):
+    """Return path with a leading `~` read as the home folder: the one place a `~` is read."""
+    if path == "~" or path.startswith( "~/" ): return os.path.join( home, path[ 2: ] )
+    return path
+
+
+def list_hidden_paths( facts, host ):
+    """
+    Return ( files, folders ) to hide: every named secret and way out that exists on this host.
+
+    Ensures:
+        - A hidden file cannot be opened, for reading or for writing; a hidden folder is seen empty.
+        - The persona's own engine's sign-in, which lies inside its state folders, is never hidden; nor is git's file.
+        - `~/.ssh` is hidden only where git's own sign-in file exists: elsewhere git signs in by it (ruling 3).
+        - Nothing that does not exist is returned: bubblewrap cannot make a place for it in a read-only folder.
+        - The key file is named as lupin's setting writes it: a leading `~` is the home folder.
+
+    Raises:
+        - BoxRefused when the key file's path is not absolute once its `~` is read, or when a name to hide is a
+          link: bubblewrap cannot bind over a link, and the text names it.
+    """
+    home, state = os.path.normpath( facts.home ), [ os.path.normpath( facts.engine_state ) ] + [ os.path.normpath( folder ) for folder in facts.other_engine_state ]
+    files  = [ expand_home( facts.key_file, home ) ] if facts.key_file else []
+    if files and not os.path.isabs( files[ 0 ] ): raise BoxRefused( f"the key file's path is not absolute: {facts.key_file}" )
+    files += [ os.path.join( home, name ) for name in ENGINE_SIGN_INS if not any( is_under( os.path.join( home, name ), folder ) for folder in state ) ]
+    lupin  = os.path.join( home, LUPIN_FOLDER )
+    files += [ os.path.join( lupin, name ) for name in host.list_names( lupin )
+               if name in LUPIN_SECRET_NAMES or name.endswith( LUPIN_SECRET_ENDS ) or name.startswith( LUPIN_SECRET_STARTS ) ]
+    files += list( WAYS_OUT_FILES )
+    folders  = [ os.path.join( facts.main_checkout, KEYS_FOLDER ), os.path.join( facts.worktree, KEYS_FOLDER ) ]
+    folders += [ os.path.join( home, name ) for name in HIDDEN_HOME_FOLDERS ]
+    if host.is_file( os.path.join( home, GIT_SIGN_IN_FILE ) ): folders.append( os.path.join( home, SSH_FOLDER ) )
+    folders.append( WAYS_OUT_FOLDER.format( number=host.get_user_number() ) )
+    files, folders = [ os.path.normpath( path ) for path in files ], [ os.path.normpath( path ) for path in folders ]
+    links = [ path for path in dict.fromkeys( files + folders ) if host.is_link( path ) ]
+    if links: raise BoxRefused( "a name to hide is a link, which cannot be hidden: " + ", ".join( links ) )
+    files   = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in files ) if host.is_file( path ) or ( path in WAYS_OUT_FILES and host.exists( path ) ) ]
+    folders = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in folders ) if host.is_folder( path ) ]
+    return files, folders
+
+
+def build_box_options( facts, host ):
+    """
+    Return bubblewrap's options for the box's binds.
+
+    Ensures:
+        - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
+          repository's `.git`, read-only again whatever holds it; its four work folders, writable; each hidden file;
+          each hidden folder.
+
+    Raises:
+        - BoxRefused when a writable folder cannot be bound (`find_writable_fault`) or a name to hide is a link.
+    """
+    folders = list_writable_folders( facts )
+    fault   = find_writable_fault( facts, folders, host )
+    if fault: raise BoxRefused( fault )
+    options = list( BASE_OPTIONS )
+    for folder in folders: options += [ "--bind", folder, folder ]
+    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    options += [ "--ro-bind", git, git ]                                   # after the writable folders: a worktree that is the main checkout does not make it writable
+    for folder in list_git_work_folders( facts, host ): options += [ "--bind", folder, folder ]
+    files, hidden = list_hidden_paths( facts, host )
+    for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
+    for path in hidden: options += [ "--tmpfs", path ]
+    return options
+
+
+def find_forbidden_options( box_options ):
+    """Return the options among the box's that the frame never carries, in the order found."""
+    return [ word for word in box_options if word in FORBIDDEN ]
+
+
+def frame_boxed_line( box_options, engine_line ):
+    """
+    Return the box's launch line around an engine's line: the ruled stopping frame.
+
+    Requires:
+        - box_options are bubblewrap's options for the box's binds, a list of words.
+        - engine_line is the engine's launch line, a list of words, the program first.
+
+    Ensures:
+        - The line is: `env` making bubblewrap deaf, bubblewrap with the frame's two options and the box's own, `--`,
+          the waiting shell, and the engine's words unchanged, each one argument.
+
+    Raises:
+        - BoxRefused when the engine's line is empty, when the box's options hold `--die-with-parent` or
+          `--new-session`, or when they hold `--`, which would end bubblewrap's options before the frame does.
+    """
+    box_options, engine_line = list( box_options ), list( engine_line )
+    if not engine_line: raise BoxRefused( "the engine's line is empty" )
+    forbidden = find_forbidden_options( box_options )
+    if forbidden: raise BoxRefused( "the box's options hold " + " and ".join( forbidden ) + ", which the launch line never carries" )
+    if "--" in box_options: raise BoxRefused( "the box's options hold --, which ends bubblewrap's options" )
+    return [ "env", f"--ignore-signal={DEAF_SIGNALS}", "bwrap" ] + list( FRAME_OPTIONS ) + box_options + [ "--", "sh", "-c", WAITING_SHELL, "sh" ] + engine_line
+
+
+def build_boxed_line( engine_line, facts, host=None ):
+    """
+    Return the boxed launch line around an engine's line, or refuse.
+
+    Requires:
+        - engine_line is the engine's launch line, a list of words, the program first.
+        - facts is a BoxFacts.
+
+    Ensures:
+        - The line is the ruled frame, word for word, around the box's options and the engine's words unchanged.
+        - It never holds `--die-with-parent` or `--new-session`.
+
+    Raises:
+        - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
+          cannot be bound, or when a name to hide is a link.
+    """
+    host, engine_line = host or Host(), list( engine_line )
+    if not engine_line:                     raise BoxRefused( "the engine's line is empty" )
+    if not host.find_program( "bwrap" ):    raise BoxRefused( "bubblewrap is not installed on this host" )
+    return frame_boxed_line( build_box_options( facts, host ), engine_line )
