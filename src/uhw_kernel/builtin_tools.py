@@ -401,6 +401,7 @@ def compare_vetting_reply( granted, reply ):
     Ensures:
         - Returns verdict "refuse" if the reply names no tool or a granted core tool is missing.
         - Returns verdict "admit" otherwise.
+        - `cause` is `no_tool_named` or `core_tool_missing` on a refusal and an empty string on admission, so no caller matches the reason's prose.
         - not_delivered lists expected tools absent from the reply.
         - unexpected lists reported tools neither expected nor the vetting tool-server call.
         - told lists granted tools that the reply also reports, or an empty list on refusal.
@@ -414,9 +415,9 @@ def compare_vetting_reply( granted, reply ):
     unexpected = sorted( reported - expected - { TOOL_SERVER_CALL } )
     core_gone  = sorted( ( CORE & frozenset( granted ) ) - reported )
     if not reported:
-        return { "verdict": "refuse", "reason": "the reply names no tool", "not_delivered": missing, "unexpected": [], "told": [] }
+        return { "verdict": "refuse", "cause": "no_tool_named", "reason": "the reply names no tool", "not_delivered": missing, "unexpected": [], "told": [] }
     if core_gone:
-        return { "verdict": "refuse", "reason": "core tool not delivered: " + ", ".join( core_gone ),
+        return { "verdict": "refuse", "cause": "core_tool_missing", "reason": "core tool not delivered: " + ", ".join( core_gone ),
                  "not_delivered": missing, "unexpected": unexpected, "told": [] }
-    return { "verdict": "admit", "reason": "", "not_delivered": missing, "unexpected": unexpected,
+    return { "verdict": "admit", "cause": "", "reason": "", "not_delivered": missing, "unexpected": unexpected,
              "told": sorted( frozenset( granted ) & reported ) }

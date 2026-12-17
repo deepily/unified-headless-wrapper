@@ -9,6 +9,7 @@ The key of an entry is the first line `--version` prints, so the tool gate and v
 """
 import json
 import os
+import shutil
 
 from uhw_kernel import kernel_clock
 from uhw_kernel.file_reading import read_json_object
@@ -19,6 +20,16 @@ VETTED_ENGINES_PATH = os.path.join( ".lupin", "kernel", "engines", "vetted-engin
 PASSED, REFUSED = "passed", "refused"
 HOOK_SILENT, NO_TOOL_NAMED, CORE_TOOL_MISSING = "hook_silent", "no_tool_named", "core_tool_missing"
 UNKNOWN_TOOLS_SEEN = "unknown_tools_seen"
+
+POLICIES               = ( "trust", "vet" )
+LAUNCH, REFUSE, TRIAL  = "launch", "refuse", "trial"
+UNFINISHED             = "unfinished"
+
+# What ended a trial with no verdict, and the reason word a new persona's failed spawn carries (one of `registry.SPAWN_REASONS`, no ninth word).
+UNFINISHED_SPAWN_REASONS = { "time_limit": "engine_silent", "engine_refused": "engine_refused", "no_shell_call": "engine_refused",
+                             "no_version": "engine_refused", "hook_unreachable": "engine_refused", "two_gate_records": "engine_refused",
+                             "box_refused": "box_refused", "hook_check_failed": "hook_check_failed", "configuration": "configuration",
+                             "record_unreadable": "configuration" }
 
 KEY_FIELDS         = ( "program_path", "program_inode", "program_modified_time" )
 TOOLS_FIELDS       = ( "granted", "reported", "not_delivered", "unexpected" )
@@ -152,3 +163,96 @@ def rewrite_program_key( path, engine, engine_version, program_key ):
         entry.update( program_key )
         return True
     return change_entry( path, engine, engine_version, rewrite )
+
+
+def read_program_key( engine ):
+    """
+    Stat the program file a launch of `engine` runs and build its cache key.
+
+    Ensures:
+        - The file is the one `shutil.which` gives for the engine's name, resolved once with `os.path.realpath`.
+        - Returns the `build_program_key` of its resolved path, inode and modified time, or None when nothing is found or it cannot be examined.
+
+    Raises:
+        - nothing
+    """
+    found = shutil.which( engine )
+    if found is None: return None
+    try:    resolved = os.path.realpath( found ); status = os.stat( resolved )
+    except OSError: return None
+    return build_program_key( resolved, status.st_ino, status.st_mtime )
+
+
+def find_version_by_program_key( data, engine, program_key ):
+    """
+    Find the version whose entry was made from this very program file.
+
+    Ensures:
+        - Returns the version, or None; a hit means `--version` need not run.
+        - An entry with no verdict, one only the tool gate wrote, never matches.
+
+    Raises:
+        - nothing
+    """
+    if program_key is None: return None
+    for version, entry in sorted( data.get( engine, {} ).items() ):
+        if is_judged( entry ) and all( entry.get( name ) == value for name, value in program_key.items() ): return version
+    return None
+
+
+def decide_at_launch( policy, entry ):
+    """
+    Say what a launch does from its version's entry: start, be refused or wait for a trial.
+
+    Requires:
+        - policy is one of the two policy words; entry is the version's entry, or an empty dict for a version never seen.
+
+    Ensures:
+        - Under `trust` returns ( launch, "" ).
+        - A passed entry returns ( launch, "" ), a refused one ( refuse, its cause ), and a version with no verdict ( trial, "" ).
+
+    Raises:
+        - ValueError for a policy that is not one of the two words.
+    """
+    if policy not in POLICIES: raise ValueError( f"kernel engine update policy must be one of {POLICIES}, not {policy!r}" )
+    if policy == "trust": return ( LAUNCH, "" )
+    if entry.get( "verdict" ) == PASSED:  return ( LAUNCH, "" )
+    if entry.get( "verdict" ) == REFUSED: return ( REFUSE, entry.get( "cause", "" ) )
+    return ( TRIAL, "" )
+
+
+def decide_verdict( run_finished, tool_call_seen, hook_asked, comparison ):
+    """
+    Decide the verdict of one trial from its three checks.
+
+    Requires:
+        - run_finished: the trial ended in good order inside its limit.
+        - tool_call_seen: a shell call of the trial's one command is in its frames.
+        - hook_asked: exactly one gate record matches that call's id.
+        - comparison: what `compare_vetting_reply` returned, or None.
+
+    Ensures:
+        - Returns None when the run could not finish or made no tool call, so nothing is stored.
+        - Returns ( refused, cause, detail ) for a silent hook, a reply naming no tool, or a missing core tool.
+        - Returns ( passed, "", "" ) otherwise; the model's name never enters.
+
+    Raises:
+        - nothing
+    """
+    if not run_finished or not tool_call_seen or comparison is None: return None
+    if not hook_asked: return ( REFUSED, HOOK_SILENT, "the tool gate was not asked about the trial's tool call" )
+    if comparison[ "verdict" ] == "refuse": return ( REFUSED, comparison[ "cause" ], comparison[ "reason" ] )
+    return ( PASSED, "", "" )
+
+
+def find_spawn_reason( cause ):
+    """
+    Give the reason word of a new persona whose trial could not finish.
+
+    Ensures:
+        - Returns one of the eight words of `registry.SPAWN_REASONS`.
+
+    Raises:
+        - KeyError for a cause not listed, so a cause with no word is never given one by guess.
+    """
+    return UNFINISHED_SPAWN_REASONS[ cause ]
