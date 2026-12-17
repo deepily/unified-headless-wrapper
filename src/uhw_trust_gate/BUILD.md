@@ -4,6 +4,18 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The box's plan reviewed (the cascade on `d7518d8`)
+
+Planning put the box's plan, the third stage, to a cascaded review. I was its author. Rio managed the review, and the reviewers were John, Pocholo and Clayton. It closed in the evening with all 38 findings closed. The handoff, `.scratch/tg-box-plan-review/revision-handoff.md`, is ready. My nine revision texts are in `handoffs/` beside it. Planning's items are in `owed-to-planning.md`; its fifth item is withdrawn. Nothing of the box is built. I start once planning commits the revised plan and names its commit. On Rick's word, three of planning's items come first:
+
+- item 2: which of the two fixes for `tests/test_relabel.py`, after the 23 new opaque cases;
+- item 7: repair the reference so that a key file written with `~` is hidden;
+- item 8: a ruling on the `.git/config` keys that make git run a program, `core.hooksPath` and `core.fsmonitor`.
+
+The review's store row is closed. Rio was reaped with a verified memento.
+
+**The daily duplicate check of the same day.** Its two rows held 12 findings. I ruled all 12 `DISTINCT`, so both rows are closed. Five pairs are copies of planning's reference, which keep their own text by ruling. Four are one-off corpus tools or scripts. `build_plain_refusal` is already called by `match_opaque`. `match_acts` and `relabel.list_matched_rules` differ in their results and their rules. The last finding raised a question, the thirteenth under "Owed to planning".
+
 ## This side of the contract at revision 4 (the box's writable and hidden lists)
 
 Planning asked for it at `edb98f6`, as for revision 2; nothing else of the box is built, its plan not yet written. `REVISION` is 4. `BoxFacts` gains `other_engine_state`, `persona_folder` and `shared_folders`, each with its default, so a kernel that fills five fields still builds one. `FIELD_TYPES` follows, and the check reads the new setting `kernel gate box shared writable folders` and its empty default. Tests: **257 passed**, the contract's new ones among them.
@@ -369,6 +381,7 @@ What the table shows:
 
 11. **Answered: a copied reference keeps its own text.** Planning decided it under Rick's ruling on what reaches him (the ruling protocol, Sections 5 and 5a). It is line 15 of `trust-gate/batches/stage-3-details.md` once pushed. Code copied from planning's reference keeps the reference's docstrings, names, alignment and broad `except`. The copy's head, which names its source, stands for the contract headings. My own code around a copy follows the conventions in full, and the same holds for the five rules copied in the second stage. Both files stay as copied. The question as asked: The as-built review finds that `plain_reader.py` and `reference_rules.py` keep the reference's docstrings, without contract headings. It also flags the reference's names `walk`, `survey` and `walk_inside`, the field `Reading.documents`, and the broad `except` that drops the error. The unaligned assignments at `plain_reader.py` lines 49 to 50 and 284 to 285 are the reference's too. The plan allows house style, but changing the copy makes the line-by-line comparison with the reference harder. The kernel's precedent exempts a verbatim copy from the docstring rule. I left both files as copied; planning rules whether they are brought to the conventions.
 12. **Answered: the 656 environment-print matches may stand by count,** with the pointer to the filed agreement run (planning; line 16 of the same file). The question as asked: The stop asks for every match by case and rule. The stop entry gives the 656 by count and points to the agreement file's part 2, which names each one.
+13. **Retire the first stage's two grammars?** `prefix_grammar.py` and `path_grammar.py`, with `reader_tables.py`, were the act reader's, written before the plain reader replaced it. No module of the gate imports them now: only their own tests do, plus `act_rules`' tests, which read `reader_tables`. The daily duplicate check flags `prefix_grammar.read_prefixes` against `plain_reader`'s. Removing them changes rows of the first stage's plan, so I leave them until planning says.
 
 ## Readings for the stage batch
 
