@@ -4,9 +4,27 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The as-built review of the box, and the repairs to its tests
+
+The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.17/asbuilt-tg-box-6ff28e6.md`. Chloé wrote it, a Reviewer seat that wrote neither this code nor the kernel's.
+
+Every row is met, none deviated, none missing. The comparison for the stop's fourth clause passes. All 21 reference tests pass by name, none skipped, and the files differ only as allowed. The review recomputed the 139 labels and verdicts, and they agree.
+
+It found gaps in my own tests, outside the rows. They are repaired at `a836755`, which changes no module:
+
+| Finding | Repair |
+|---|---|
+| Two probes passed even when the box could not launch | each first runs `true` inside the box, which must succeed. With a seeded launch fault all three probes now fail |
+| The labelling script's test missed three branches that change the record | ten typed lines more. Seeded faults in the last target, the shared folder and `/dev` are each caught |
+| Two test helpers lacked the contract headings | added |
+
+The record also says the log names no reading for the speed test's skip. It is reading 32, below. Test methods keep no docstring, as elsewhere in this package.
+
+Tests at `a836755`, on the test VM: **318 passed, none skipped.**
+
 ## The offer: the box's launch line (the plan of the third stage)
 
-Built from the revised plan at planning's `625b11d`, on planning's note. **Offered at `6ff28e6`**, the as-built review still to come. Nothing is switched on, and the gap stands. Nothing is pushed.
+Built from the revised plan at planning's `625b11d`, on planning's note. **Offered at `6ff28e6`.** Nothing is switched on, and the gap stands. Nothing is pushed.
 
 | Row | What | Commit |
 |---|---|---|
