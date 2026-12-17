@@ -376,7 +376,7 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     for reason in SPAWN_REASONS:                                                       # each value of the closed set is accepted
         registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
         assert registry.get_row( row.persona_id ).spawn[ "reason" ] == reason
-    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed" )
+    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration" )
     for reason in ( "crashed", "", "  ", None, 7, "Engine_Refused" ):                      # and nothing else
         with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )

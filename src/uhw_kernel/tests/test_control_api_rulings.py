@@ -101,21 +101,21 @@ class SpawnReasons( unittest.TestCase ):
     """
     Test cases for the allowed spawn reasons.
 
-    Checks that seven distinct spawn reasons are defined and that `voice_chain_exhausted` is excluded.
+    Checks that eight distinct spawn reasons are defined and that `voice_chain_exhausted` is excluded.
     """
-    def test_seven_words_and_the_withdrawn_one_is_gone( self ):
+    def test_eight_words_and_the_withdrawn_one_is_gone( self ):
         """
-        Verify `SPAWN_REASONS` has seven unique entries without `voice_chain_exhausted`.
+        Verify `SPAWN_REASONS` has eight unique entries without `voice_chain_exhausted`.
 
         Ensures:
-            - `SPAWN_REASONS` contains seven distinct values.
+            - `SPAWN_REASONS` contains eight distinct values.
             - `"voice_chain_exhausted"` is absent from `SPAWN_REASONS`.
 
         Raises:
             - AssertionError when any assertion fails.
         """
-        self.assertEqual( len( SPAWN_REASONS ), 7 )
-        self.assertEqual( len( set( SPAWN_REASONS ) ), 7 )
+        self.assertEqual( len( SPAWN_REASONS ), 8 )
+        self.assertEqual( len( set( SPAWN_REASONS ) ), 8 )
         self.assertNotIn( "voice_chain_exhausted", SPAWN_REASONS )
 
 

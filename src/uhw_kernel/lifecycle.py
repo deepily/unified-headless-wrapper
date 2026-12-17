@@ -23,7 +23,7 @@ RESPINNING     = "respinning"
 IDLE           = "idle"
 CLOSED         = "closed"
 PASSAGE_STATES = ( PROVISIONING, DISMISSING, RESPINNING )     # the states a living kernel never leaves a row in (decision 28)
-SPAWN_REASON   = "engine_refused"                              # one of the closed set of five; no sixth word (ruling 1)
+SPAWN_REASON   = "engine_refused"                              # one of the closed set of eight (the control API contract spec, amendment of 2026-12-17)
 SPAWN_DETAIL   = "kernel stopped during the spawn"
 DISMISSED      = "dismissed"
 SETTLED_KIND   = "registry.row_settled"                        # one record for each row a start settles, in the kernel's log
@@ -211,7 +211,7 @@ def build_failed_spawn_fields( now, reason, detail=None ):
     Written by the spawn's own fault and by a start that finds the row `provisioning`, so the two are one shape.
 
     Requires:
-        - now is the kernel clock's time in epoch seconds; reason is one of the closed set of five spawn reasons; detail is text or None
+        - now is the kernel clock's time in epoch seconds; reason is one of the closed set of eight spawn reasons; detail is text or None
 
     Ensures:
         - returns the row's fields: `closed`, `closed_at` now, `closed_reason` "spawn failed: <reason>", no process, and `spawn`

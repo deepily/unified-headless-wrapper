@@ -13,7 +13,7 @@ from uhw_kernel.lifecycle import ( PASSAGE_STATES, SETTLED_KIND, SPAWN_DETAIL, S
 from uhw_kernel.session_log import CATALOGUE
 
 STATES        = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning", "dismissing", "hibernated", "closed" )
-SPAWN_REASONS = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
+SPAWN_REASONS = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration" )
 
 
 def refuse_call():
