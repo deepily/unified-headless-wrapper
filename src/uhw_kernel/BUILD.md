@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 18:08 · Stage 7's stop passed; the vetting plan signed, imported and begun (no gate named)
+
+- **Stage 7's stop is passed** at `ed41734`, on Rick's word of 16:22 ("Go ahead and pass stage seven stop"). Planning recorded it at `f31663f`. Where the record is: the record set, `.scratch/stage-7-build/stage7-record-set.md` (Tiberius; final verdict for `ed41734` **met**, nothing `deviated` or `missing`). Store rows `6c6ea4a8` (the stop) and `7c1c3734` (the vetting plan's first gate) are closed on it.
+- **Planning's answers to the four points of 11:35 are read:** 1, 3 and 4 stand as built. Point 2 is changed by the tool approvals spec's amendment of 2026-12-17 (row 407): under `observe`, the witness judges a non-blank line that was read to nothing as `acts` would. That is status row 413 and store row `cb8caebe`, to be built after wave 1. It holds nothing. My four readings are details 280 to 283 of `batches/stage-6-details.md`.
+- **The vetting plan:**
+  - Rick gave his word to import and build at 17:53 (status row 384). The review's handoff is signed (`6105e7f`).
+  - The stub import created 15 rows (3 phases, 12 steps, epic `epic:uhw-kernel-vetting`). They wait for Rick's approval.
+  - Wave 1 (section X, and Z3's `trial` field with registry schema 6) is being built by Krishna, re-spun one for one at 17:59 for context. Rachel is the as-built reviewer. The brief is `io/briefs/2026-12-17-vetting-wave-1.md`.
+  - P15 to P17 are open with planning (status row 414). Nothing that rests on them is built.
+- **The reuse lookup** (`check_exists`) and the duplicate check answer 503: the model server is set to zero instances. Rick ordered a P0 for Mr. Radio at about 17:55, store row `b51cb399`. Mr. Radio confirms the cause, and turning the server back on waits for Rick's yes. The plan's reuse lines are searched by hand meanwhile.
+- **Tests:** none run in this entry. **Renamed:** nothing. **Rows finished:** the builder's part of status row 407.
+
+**Owed to planning:** nothing new.
+
+**Readings for the stage batch:** none.
+
+**Gates.** None.
+
 ## 2026-12-17 13:42 · The database rule also refuses docker exec into a database's container (status row 410; no gate named)
 
 - **Built** by Krishna to Rick's ruling on row 409 (the tool approvals spec, amendment of 2026-12-17): `b42482e`, `e9dd73b`, `0385b74`. **Merged** at `c1dd3c7`. It is a build of its own, after the commit offered for stage 7 (`ed41734`).
