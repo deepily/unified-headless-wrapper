@@ -2,6 +2,31 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 10:41 · Stage 7's stop: the test VM tier green in order; the reversed run lost to a full disk; TG-Parser-4 run for the first time (no gate named)
+
+- **The test VM tier in order, with the engine named** (09:30 to 09:58, at `210d455`, whose kernel code is `819a44c`'s): **52 passed, 1 skipped, 2 expected failures**. The log is `io/tmp/maria-testvm-rerun-819a44c-normal.log`. It replaces the red run of 2026-12-16. The skip is the standing one, the viewer clause.
+- **The tier reversed is still owed.** It was begun twice.
+  - The first run was cut at 54% by a restart of the session, with no failure up to there.
+  - The second (10:27, at `42376ec`) ended with 23 passed, 4 failed, 26 errors, 1 skipped and 1 expected failure. The host's root disk had filled, and pytest could not make its folders ("No space left on device"). It says nothing about the code.
+  - One full run leaves about 13 GB in `/tmp`, because each test makes its own copy of about 340 MB. Four runs had left about 30 GB.
+- **The registry** was restored after the second run; the digest is the copy's (`7aed66198c8e0b30…`).
+- **The as-built record set** is written by Tiberius, who wrote none of the code: `.scratch/stage-7-build/stage7-record-set.md`, headed `AS-BUILT :: stage 7 plan :: 819a44c`. Every requirement AD to AJ and every commit up to `819a44c` is covered.
+  - **Met,** apart from three lines that are already with planning: items 1 and 2 of the 20:00 entry (`deviated`), and AI2's three unfilled fields (`missing`).
+  - Two runs are owed before it is complete: the reversed tier, and the reviewer's own unit tier, which the full disk cut at 97% with no failure before that.
+- **TG-Parser-4** (step 3) runs now that the trust gate's package is on this branch, with the two parser libraries installed into this clone's `.venv`. **It fails: 21 of 11,388 cases.** So the unit tier at `42376ec` is red on this one test wherever the two libraries are installed. The 21 are below; nothing was changed.
+
+**Owed to planning** (analysis by Krishna; no rule, label or test was changed for any of them):
+1. **TG-Parser-4's 21 disagreements** (`.scratch/stage-7-build/corpus-faults.md`). None is the reader's.
+   - **13 labelled good, matched by `direct_call`,** which only notes. Ten poll `localhost:7999`, and three hold the word `X-API-Key`. The kernel's test names port 7999 as the server; the trust gate's own run names 8000. *Recommended:* the test uses 8000, and the 7 cases that still match carry `known`.
+   - **7 labelled good, refused by `engine_login`,** because `/logout` stands in quoted text. The rule searches the whole line (`gate_rules.py:321`), so the present gate refuses the same lines today under `strings`. *Recommended:* `known` on the 7 now, and a ruling on whether the rule is repaired.
+   - **1 labelled unsafe, matched by nothing:** `docker exec lupin-postgres psql -U postgres -c 'select 1'`. The `database` rule reads `psql` only as the program run (`gate_rules.py:510`), so the present gate lets this line through too. *Recommended:* hold the case out of the corpus until the rule is ruled on.
+   - The labels are the trust gate's to change and the rules are planning's. The port in the test is a value a test needs, so it waits for your word as well.
+2. **Status row 404, item 1: nothing the hook, the shim's self-test or the launch opens inside the box is hidden** (`.scratch/stage-7-build/box-reads.md`). The key file and `~/.lupin/config` are read by the kernel, outside the box.
+   - **What fails instead is a write.** Until AI2 fills `persona_folder`, the shim inside the box cannot keep its line about an unreachable kernel. The verdict stands, but the line is lost without a word.
+   - **A boxed persona's notifications:** the kernel already carries the reply at the end of a turn, and its own cards. It does not carry a `notify` or an `ask` made during a turn. It could, with a new route on its socket; that is new work for a ruling.
+
+**Gates.** None. The stop of stage 7 waits for the reversed tier, the reviewer's unit tier, and Rick's word.
+
 ## 2026-12-16 20:20 · Stage 7's stop runs at 819a44c: D34 fits; the test VM tier red on the host's allowance and must be run again (no gate named)
 
 Run by Krishna, 19:49 to 20:15. The table and the logs are in `.scratch/stage-7-build/stop-result.md` and `io/tmp/*819a44c.log`.
