@@ -27,6 +27,8 @@ BUILD_VARIABLE, CONTRACT_VARIABLE                  = "LUPIN_CLIENT_BUILD", "LUPI
 ZONE_VARIABLE                = "LUPIN_APP_TIMEZONE"
 SELF_TEST_ARGUMENT           = "--self-test"
 SELF_TEST_ANSWER             = { "self_test": "ok" }
+PROBE_ARGUMENT               = "--probe"                              # with the self-test, inside the box: reach the kernel's socket
+UNREACHED_ANSWER             = { "self_test": "unreachable" }
 NO_REASON_GIVEN              = "refused by the kernel's tool gate, which gave no reason; ask your manager"
 STATE_FOLDER                 = os.path.join( ".lupin", "kernel", "personas" )
 
@@ -580,13 +582,13 @@ def is_self_test_answer( exit_code, standard_output ):
     except ( ValueError, TypeError ): return False
 
 
-def send_over_socket( socket_path, headers, body, seconds ):       # pragma: no cover - the live boundary; `run` is tested with a stand-in
+def send_over_socket( socket_path, headers, body, seconds, method="POST", path="/gate" ):       # pragma: no cover - the live boundary; `run` is tested with a stand-in
     """
-    Send one `POST /gate` over the kernel's Unix socket.
+    Send one request on the kernel's Unix socket: `POST /gate`, or the probe's `GET /health`.
 
     Requires:
         - socket_path is the kernel's Unix socket as a path
-        - headers is a dict of text; body is a dict that JSON can write
+        - headers is a dict of text; body is a dict that JSON can write, or None for no body
         - seconds is the time the request may take
 
     Ensures:
@@ -629,7 +631,7 @@ def send_over_socket( socket_path, headers, body, seconds ):       # pragma: no 
             self.sock = socket.socket( socket.AF_UNIX, socket.SOCK_STREAM ); self.sock.settimeout( seconds ); self.sock.connect( socket_path )
     try:
         connection = Connection( "localhost", timeout=seconds )
-        connection.request( "POST", "/gate", json.dumps( body ), headers )
+        connection.request( method, path, None if body is None else json.dumps( body ), headers )
         response = connection.getresponse()
         text = response.read()
     except FileNotFoundError:      return MISSING_SOCKET, None
@@ -648,7 +650,7 @@ def main( arguments, environment, standard_input, write ):      # pragma: no cov
         - standard_input has `read()`; write( text ) writes to standard output
 
     Ensures:
-        - With `--self-test`, prints the self-test answer.
+        - With `--self-test`, prints the self-test answer; with `--probe` too, only when the kernel's socket answers `GET /health`.
         - Otherwise prints the verdict of `run`, or the refusal when anything fails.
 
     Raises:
@@ -656,7 +658,11 @@ def main( arguments, environment, standard_input, write ):      # pragma: no cov
     """
     text = None
     try:
-        if SELF_TEST_ARGUMENT in arguments: text = answer_self_test()
+        if SELF_TEST_ARGUMENT in arguments:
+            text = answer_self_test()
+            if PROBE_ARGUMENT in arguments:
+                status, _ = send_over_socket( environment.get( SOCKET_VARIABLE, "" ), {}, None, REQUEST_SECONDS, "GET", "/health" )
+                if status != 200: text = json.dumps( UNREACHED_ANSWER )
         else:
             import signal
             def raise_deadline( *_ ):

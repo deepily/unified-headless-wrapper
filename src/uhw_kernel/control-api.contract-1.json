@@ -190,6 +190,11 @@
       ],
       "title": "Blocked Until"
      },
+     "boxed": {
+      "default": false,
+      "title": "Boxed",
+      "type": "boolean"
+     },
      "capped": {
       "anyOf": [
        {

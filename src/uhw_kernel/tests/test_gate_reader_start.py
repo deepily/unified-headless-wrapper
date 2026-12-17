@@ -110,7 +110,7 @@ def test_a_changed_reader_and_cap_wait_for_a_restart( tmp_path ):
     path = Path( root[ "settings_path" ] )
     text = replace_setting( replace_setting( path.read_text(), READER_NAME, "acts" ), CAP_NAME, "2048" )
     path.write_text( replace_setting( text, BOX_NAME, "true" ) )
-    state.admission_reader.get_current()
+    assert state.admission_reader.get_current().box_enabled is True             # the switch alone is taken at the next launch
     assert state.admission_reader.reads == 1
     assert ( state.values[ READER_NAME ], state.values[ CAP_NAME ], state.trust_gate ) == ( "strings", 65536, None )
 
@@ -130,11 +130,16 @@ rules = gate_rules.build_rules( root[ "home" ], state.connection.key_file, state
 assert state.values[ "kernel gate reader" ] == "strings"
 call  = gate_rules.build_gate_call( "agy", "run_command", { "CommandLine": "echo one && git status" }, "/tmp" )
 gate.decide( rules, call, types.SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/tmp" ) )
+from uhw_kernel import launch
+from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
+launch.jetski_family.refuse_snap_binary = lambda path: None
+work = __import__( "pathlib" ).Path( sys.argv[ 1 ] )
+assert not launch.build_launch( make_manifest(), make_row( work ), make_context( work ) ).boxed
 print( sorted( name for name in sys.modules if name.startswith( "uhw_trust_gate" ) ) )
 """
 
 
-def test_with_strings_no_start_and_no_gate_call_loads_the_trust_gate( tmp_path ):
+def test_with_strings_a_start_a_gate_call_and_a_bare_launch_load_no_trust_gate( tmp_path ):
     """Ensures: in a fresh interpreter no module of the trust gate is loaded."""
     source = str( get_project_root() / "src" )
     done   = subprocess.run( [ sys.executable, "-c", CHILD, str( tmp_path ) ], capture_output=True, text=True, timeout=120,

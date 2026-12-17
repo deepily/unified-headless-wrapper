@@ -10,6 +10,7 @@ arguments so tests can inject fakes.
 """
 
 import asyncio
+import importlib
 import contextlib
 import os
 import select
@@ -26,10 +27,13 @@ import yaml
 from uhw_kernel.admission import CapacityContext, QuotaContext
 from uhw_kernel.capacity import CgroupReader, MemoryLines, build_oom_killed_record, count_fitting, get_memory_status, has_room_to_wake, report_oom_kill
 from uhw_kernel import frame_delivery
+from uhw_kernel.config.configuration_reread import build_refusal_message
+from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
+from uhw_kernel.engine_account_host import TOKEN_FOLDER
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
@@ -41,7 +45,8 @@ from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
-from uhw_kernel.launch import LaunchContext, build_launch, write_launch_files
+from uhw_kernel.gate_reader import BoxFacts
+from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
 from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
@@ -57,7 +62,8 @@ from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
 from uhw_kernel.session import CRASH_LOOPING, LINE_LIMIT, Session, SessionCollaborators, SessionIdentity
 from uhw_kernel.session_log import SessionLog
-from uhw_kernel.shim.jetski_family_hook import UNREACHABLE_SETTING, is_self_test_answer, read_unreachable_decision, SELF_TEST_ARGUMENT
+from uhw_kernel.shim.jetski_family_hook import ( PROBE_ARGUMENT, SELF_TEST_ARGUMENT, SOCKET_VARIABLE, UNREACHABLE_SETTING, UNREACHED_ANSWER, is_self_test_answer,
+                                                  read_unreachable_decision )
 from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.turn_end import is_person_message
@@ -308,18 +314,20 @@ async def read_engine_version( engine, seconds=VERSION_SECONDS ):
     return lines[ 0 ].strip() if process.returncode == 0 and lines else None
 
 
-async def find_shim_refusal( python, shim_file=None, seconds=None ):
+async def find_shim_refusal( python, shim_file=None, seconds=None, box=None, socket_path=None, folder=None ):
     """
     Run the shim's self-test and name why a launch must be refused, if it must.
 
     Requires:
         - python is the interpreter the hook runs under; shim_file is the shim's path, or None for the launch's own `SHIM_FILE`, read when called.
         - seconds is the bound, or None for `SELF_TEST_SECONDS`, read when called.
+        - box is None, or ( words ) -> the boxed words; with it socket_path is the kernel's socket and folder the worktree.
 
     Ensures:
         - Returns None when the file is present, readable and answers `--self-test` as `is_self_test_answer` judges within `seconds`.
         - Otherwise returns the cause as text: absent, unreadable, the exit code, a wrong answer, or timed out.
         - A process that outruns `seconds` is killed with its group.
+        - With `box`, the self-test's line is boxed, run outside the memory scope, and must also reach the kernel's socket.
 
     Raises:
         - nothing
@@ -328,9 +336,14 @@ async def find_shim_refusal( python, shim_file=None, seconds=None ):
     path    = Path( launch_module.SHIM_FILE if shim_file is None else shim_file )
     if not path.is_file(): return f"the shim file is absent: {path}"
     if not os.access( path, os.R_OK ): return f"the shim file is unreadable: {path}"
+    line, keywords = [ python, str( path ), SELF_TEST_ARGUMENT ], {}
+    if box is not None:
+        try: line = list( box( [ *line, PROBE_ARGUMENT ] ) )
+        except Exception as error: return f"the shim's self-test cannot be put in the box: {error}"
+        keywords = { "cwd": folder, "env": { **os.environ, SOCKET_VARIABLE: socket_path } }
     try:
-        process = await asyncio.create_subprocess_exec( python, str( path ), SELF_TEST_ARGUMENT, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
-                                                        stderr=asyncio.subprocess.DEVNULL, start_new_session=True )
+        process = await asyncio.create_subprocess_exec( *line, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.DEVNULL, start_new_session=True, **keywords )
     except OSError as error:
         return f"the shim could not be started with {python}: {error}"
     try:
@@ -342,6 +355,7 @@ async def find_shim_refusal( python, shim_file=None, seconds=None ):
     text = output.decode( "utf-8", "replace" )
     if is_self_test_answer( process.returncode, text ): return None
     if process.returncode != 0: return f"the shim's self-test exited with code {process.returncode}"
+    if box is not None and UNREACHED_ANSWER[ "self_test" ] in text: return "the shim in the box cannot reach the kernel's socket"
     return "the shim's self-test gave a wrong answer"
 
 
@@ -684,9 +698,11 @@ class PersonaHost:
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope,
                                         self.state.values[ GATE_RETRY_SETTING ], read_unreachable_decision( self.state.values[ UNREACHABLE_SETTING ] ),
                                         self.kernel_version, API_VERSION, zone.key )
+        main_checkout = self.find_main_checkout( row.project )
         collaborators = SessionCollaborators(
             log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,
-            build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ), launch_context ),
+            build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ),
+                                                                           replace( launch_context, box=self.build_box( self.registry.get_row( row.persona_id ), main_checkout ) ) ),
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=lambda: self.read_rider( row.persona_id, manifest ),
@@ -694,7 +710,7 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
-            check_shim=lambda: self.refuse_broken_shim( launch_context.python ),
+            check_shim=lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace ),   # the box is handed for a boxed launch alone
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
@@ -777,22 +793,45 @@ class PersonaHost:
         if self.sender_timeout_seconds is None: return None
         return build_receipt_sender( self.state.connection.url, self.state.key, self.sender_timeout_seconds )
 
-    async def refuse_broken_shim( self, python ):
+    async def refuse_broken_shim( self, python, box=None, folder=None ):
         """
         Refuse a launch whose shim file is absent, unreadable or fails its self-test.
 
         Requires:
             - python is the interpreter the hook runs under.
+        - box is None, or the function that boxes a line; folder is then the persona's worktree.
 
         Ensures:
             - Returns None when the shim answers its self-test.
+            - With `box`, the self-test is then run again inside it, and must reach the kernel's socket.
             - The same check runs at every launch, on every class of host.
 
         Raises:
             - RuntimeError naming the cause when the shim is absent, unreadable, exits non-zero, answers wrongly or times out.
         """
         cause = await find_shim_refusal( python )
+        if cause is None and box is not None: cause = await find_shim_refusal( python, box=box, socket_path=self.context.socket_path, folder=folder )
         if cause is not None: raise RuntimeError( f"refusing to start the persona: {cause}" )
+
+    def build_box( self, row, main_checkout ):
+        """
+        Build the function that boxes a line for one launch, or None with the box switched off.
+
+        Requires:
+            - row is the persona's row; main_checkout is the checkout its worktree was cut from, taken when the session was built
+
+        Ensures:
+            - the switch is read now, through the reader that reloads the settings file when it changes
+            - the function loads the trust gate's box module when called, and nothing else of the trust gate
+
+        Raises:
+            - LaunchRefused (`configuration`) when the settings file has changed and cannot be read
+        """
+        try: enabled = self.state.admission_reader.get_current().box_enabled
+        except ConfigurationError as error: raise LaunchRefused( SETTINGS_UNREADABLE, build_refusal_message( error ), error.key ) from None
+        if not enabled: return None
+        facts = BoxFacts( row.workspace, main_checkout, os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file )
+        return lambda line: importlib.import_module( BOX_MODULE ).build_boxed_line( line, facts )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
         """
@@ -2143,7 +2182,7 @@ class PersonaHost:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
-                    if session.state.value == "idle" and not session.launch_blocked: await session.write_next_turn()   # its first turn, unless refused again
+                    if session.state.value == "idle" and session.process is not None and not session.launch_blocked: await session.write_next_turn()   # its first turn, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
@@ -2170,7 +2209,7 @@ class PersonaHost:
             if any( name not in descriptors for name in names ): raise KeyError( "a descriptor name is missing" )
             session = await self.wake_session( row )                                  # before the descriptors are wrapped: a fault here must not close them
             process, buffered = await build_adopted_process( row.process_id, dict( zip( ( "in", "out", "err" ), ( descriptors[ name ] for name in names ) ) ) )
-            await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered )
+            await session.adopt( process, row.state if row.state in ( "idle", "busy" ) else "idle", buffered, row.boxed )
             self.begin_adopted_kill_watch( row, process )
             self.start_socket( row )
             return True
