@@ -150,7 +150,7 @@ def test_with_strings_a_start_a_gate_call_and_a_bare_launch_load_no_trust_gate( 
 
 
 def test_the_shared_folders_are_taken_at_the_next_launch_with_the_switch( tmp_path ):
-    """Ensures: a change of `kernel gate box shared writable folders` is in the configuration the next launch reads; blank is none."""
+    """Ensures: a changed shared folders setting is in force at the next launch; blank is none."""
     with FakeLupin() as lupin:
         root  = build_start_root( tmp_path, lupin.url )
         state = start_with( root )

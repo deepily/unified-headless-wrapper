@@ -1,7 +1,7 @@
 """
-Row 406, rulings 1 to 3: under `acts` a command line is read into at least one act and judged by the trust gate's rules, or it is refused.
+Under `acts` a command line is read and judged, or refused.
 
-The twelve cases of the reference module (the tool approvals spec, amendment of 2026-12-17), run against `GateReading.judge_call`, `read_guarded` and `call_rules`.
+The twelve cases of the reference module of the tool approvals spec's last amendment, run against `GateReading.judge_call`, `read_guarded` and `call_rules`.
 """
 import asyncio
 import importlib
@@ -20,7 +20,7 @@ NO_COMMAND  = "the reader found no command in this line"
 
 
 def match_like_the_trust_gate( acts, bounds ):
-    """Stand in for the trust gate's rules, reduced: an opaque act is refused; `history` asks with its key; nothing else matches."""
+    """Stand in for the trust gate's rules: an opaque act is refused and `history` asks."""
     for act in acts:
         if act.opaque: return [ Match( "opaque", "enforce", f"the gate cannot read this: {act.opaque}", None ) ]
     if any( "history" in act.programs for act in acts ): return [ Match( "history", "ask", "rewrites history", ( "history", "x" ) ) ]
@@ -44,7 +44,7 @@ def is_refused( matches ):
 
 
 def spend_the_budget_after_reading( monkeypatch, acts_of=lambda line, folder: read_fake( line, folder, HOME ) ):
-    """Make the reading return in time and then use up what is left of the budget, so that no time is left for the rules."""
+    """Make the reading return in time and use up the rest of the budget."""
     async def read_slowly( read, line, folder, home, pool, seconds ):
         """Return acts after the budget has ended."""
         await asyncio.sleep( 0.15 )
@@ -68,7 +68,7 @@ def test_1_a_line_read_and_judged_in_time_passes_through_the_rules():
 
 
 def test_2_a_line_the_budget_never_reached_is_refused_as_the_gates_failure( monkeypatch ):
-    """No time at the start: the opaque act of a late reader, and one failed match, enforce, with the reason."""
+    """No time at the start: the late reader's opaque act and one failed match."""
     monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0 )
     acts, matches = judge_line( "ls" )
     assert acts[ 0 ].opaque == gate_reader.LATE_READER
@@ -103,7 +103,7 @@ def test_5_the_rules_are_never_called_without_time( monkeypatch ):
 
 @pytest.mark.parametrize( "line", [ ">> ~/.bashrc", "# only a comment", "x=1", "{ }", "docker rm -f lupin-postgres-test" ] )
 def test_6_an_empty_list_for_a_line_that_is_not_blank_is_one_opaque_act_and_refused( line ):
-    """One opaque act for the whole line, with the folder given, handed to the rules, which refuse it."""
+    """One opaque act for the whole line, with the folder given, which the rules refuse."""
     acts, matches = judge_line( line, read=read_nothing )
     assert ( len( acts ), acts[ 0 ].text, acts[ 0 ].opaque, acts[ 0 ].folder ) == ( 1, line, NO_COMMAND, FOLDER )
     assert matches[ 0 ].rule == "opaque" and is_refused( matches )
@@ -149,7 +149,7 @@ def test_11_an_unknown_mode_is_still_a_wrong_return():
 @pytest.mark.parametrize( "reader", [ read_fake, read_nothing, lambda line, folder, home: release_and_hang( line ) ] )
 @pytest.mark.parametrize( "never_reached", [ True, False ] )
 def test_12_no_line_passes_for_want_of_an_answer( reader, never_reached, monkeypatch ):
-    """Whatever the reader gives, and whether the budget ends before the reading or after it, the line is refused."""
+    """Whatever the reader gives and whenever the budget ends, the line is refused."""
     if never_reached: monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0 )
     else: spend_the_budget_after_reading( monkeypatch, lambda line, folder: reader( line, folder, HOME ) )
     assert is_refused( judge_line( "rm -rf x", read=reader )[ 1 ] )
@@ -161,7 +161,7 @@ def release_and_hang( line ):
 
 
 def test_the_failed_match_of_a_line_not_asked_reaches_decide_as_the_gates_own_refusal( monkeypatch ):
-    """The table built from the judged call refuses under `gate_rules_failed`, in the gate's words."""
+    """The table of the judged call refuses under `gate_rules_failed`."""
     monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0 )
     judged, matches = asyncio.run( build_reading( match_like_the_trust_gate ).judge_call( build_call( "ls" ), ROW ) )
     decision = gate.decide( gate_rules.build_call_table( build_rules(), judged, matches ), judged, ROW )
@@ -170,7 +170,7 @@ def test_the_failed_match_of_a_line_not_asked_reaches_decide_as_the_gates_own_re
 
 @pytest.mark.skipif( bool( test_gate_corpus.MISSING ), reason=f"WAITING (D10): needs the trust gate's {', '.join( test_gate_corpus.MISSING )}, not on this branch" )
 def test_a_bare_redirection_under_acts_is_refused_by_the_rule_opaque():
-    """`>> ~/.bashrc` writes a file; the trust gate's reader reads it to no act, and the kernel hands the trust gate the one opaque act (acceptance)."""
+    """A bare redirection, read to no act, reaches the trust gate as one opaque act."""
     functions = { name: getattr( importlib.import_module( module ), name ) for name, module in test_gate_corpus.TRUST_GATE_MODULES.items() }
     trust = SimpleNamespace( read_acts=functions[ "read_acts" ], match_acts=functions[ "match_acts" ] )
     reading = gate_reading.GateReading( "acts", trust, 65536, HOME, "~/k.key", lambda row: "/main", lambda kind, data: None, lambda card: None )

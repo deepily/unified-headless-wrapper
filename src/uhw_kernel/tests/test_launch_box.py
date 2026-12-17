@@ -105,7 +105,7 @@ ROW = types.SimpleNamespace( persona_id="aaaa0001", workspace="/work/tree", proj
 
 
 def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
-    """Ensures: the eight facts filled (row 406): the engine's other state, the persona's folder and the shared folders as read at this launch."""
+    """Ensures: the eight facts are filled, the shared folders as read at this launch."""
     seen = []
     stand_in = types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( ( line, facts ) ) or [ "boxed", *line ] )
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, stand_in )
@@ -118,7 +118,7 @@ def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
 
 
 def test_the_shared_folders_are_read_at_each_launch_with_the_switch( tmp_path, monkeypatch ):
-    """Ensures: a change of the setting between two launches reaches the second launch's facts and not the first's."""
+    """Ensures: a change of the setting between two launches reaches the second one only."""
     seen = []
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( facts ) or line ) )
     admission = FakeAdmission( True, folders=( "/mnt/reviews", ) )

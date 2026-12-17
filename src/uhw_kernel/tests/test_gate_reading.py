@@ -200,7 +200,7 @@ def test_a_line_over_the_cap_is_one_opaque_act_and_the_reader_is_not_called():
 
 
 def test_a_late_reader_gives_the_opaque_act_and_the_rules_are_not_called( monkeypatch ):
-    """A line past the budget is one opaque act, refused as the gate's own failure (row 406, ruling 1)."""
+    """A line past the budget is one opaque act, refused as the gate's own failure."""
     monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0.1 )
     release, matched = threading.Event(), []
     reading = build_reading( lambda a, b: matched.append( a ) or [], read_acts=lambda *a: release.wait() )

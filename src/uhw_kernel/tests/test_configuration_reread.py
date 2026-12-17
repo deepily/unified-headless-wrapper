@@ -902,13 +902,15 @@ class TheOverageSwitchJoinsTheAdmissionsReadingAndTheTimingsDoNot( Fixture ):
 class TheBoxsSharedFoldersAreReadWithTheAdmissionKeys( Fixture ):
 
     """
-    Test cases for `kernel gate box shared writable folders`, which is read with the box's switch at each launch (row 406).
+    Test cases for the box's shared folders setting.
+
+    The setting is read with the box's switch at each launch.
     """
     KEY = "kernel gate box shared writable folders"
 
     def test_the_folders_are_read_in_the_order_written_and_blank_is_none( self ):
         """
-        Verify the folders reach `box_shared_folders` as a tuple, and a blank value is the empty tuple.
+        Verify the folders reach `box_shared_folders`, blank being none.
 
         Ensures:
             - the base value, blank, gives the empty tuple
@@ -924,7 +926,7 @@ class TheBoxsSharedFoldersAreReadWithTheAdmissionKeys( Fixture ):
 
     def test_a_missing_or_relative_folder_refuses_with_the_key_named( self ):
         """
-        Verify an absent key, and a folder that is not a full path, are refused naming the setting.
+        Verify an absent key and a relative folder are refused, naming it.
 
         Ensures:
             - the reader raises `ConfigurationError` with the shared folders key in both cases
