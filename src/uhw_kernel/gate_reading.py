@@ -10,7 +10,7 @@ import asyncio
 from dataclasses import replace
 
 from uhw_kernel.gate import ALLOW, find_match
-from uhw_kernel.gate_reader import ( BUDGET_SECONDS, DECIDING_WORKERS, LATE_READER, NO_ACTS, NO_MATCHES, NOT_ASKED, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
+from uhw_kernel.gate_reader import ( BUDGET_SECONDS, DECIDING_WORKERS, LATE_READER, NO_ACTS, NO_COMMAND, NO_MATCHES, NOT_ASKED, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
                                      build_failed_match, build_opaque_act, build_persona_bounds, call_rules, choose_readers, copy_matches, copy_records,
                                      find_witness_difference, join_matches, read_guarded, read_strings )
 from uhw_kernel.gate_rules import build_call_table, find_command_texts, find_folder_of
@@ -168,6 +168,8 @@ class GateReading:
         Ensures:
             - Under `acts` the string reader and the strings table, with no `match_acts`; under `observe` the trust gate's
               reader, the `acts` table and the matches.
+            - Under `observe` a line that is not blank and that the reader reads to an empty list is one opaque act for the whole line,
+              with the reason `NO_COMMAND` and the folder given, as `acts` judges it; a blank line keeps its empty list.
 
         Raises:
             - WitnessFailed for a line over the cap, or a wrong return from the trust gate
@@ -182,6 +184,7 @@ class GateReading:
             if self.is_too_long( line ): raise WitnessFailed( LONG_LINE.format( limit=self.cap_bytes ) )
             acts = copy_records( self.trust_gate.read_acts( line, folder, self.home ), Act )
             if acts is None: raise WitnessFailed( NO_ACTS )
+            if acts == [] and line.strip(): acts = [ build_opaque_act( line, NO_COMMAND, folder ) ]
             matches = copy_matches( self.trust_gate.match_acts( acts, bounds ) )
             if matches is None: raise WitnessFailed( NO_MATCHES )
             acts_by_line.append( acts )

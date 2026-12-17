@@ -42,11 +42,11 @@ def store_verdict( path, engine="agy", version="1.5.27", verdict="passed", cause
 
 def mark_changed( **fields ):
     """Return a `change` function that sets fields on the entry and says it altered it."""
-    def change( entry ):
+    def alter_entry( entry ):
         """Set the fields."""
         entry.update( fields )
         return True
-    return change
+    return alter_entry
 
 
 # ---- X1, what vetting.py needs from the parts it reuses ----
@@ -160,10 +160,10 @@ def test_two_interleaved_changes_to_different_entries_both_survive( tmp_path ):
         await asyncio.sleep( 0 )
         vetting.change_entry( path, "agy", version, mark_changed( who=version ) )
 
-    async def both():
+    async def run_both_changes():
         """Run the two changes together."""
         await asyncio.gather( change_after_pause( "1" ), change_after_pause( "2" ) )
-    asyncio.run( both() )
+    asyncio.run( run_both_changes() )
     assert { version: entry[ "who" ] for version, entry in read_file( path )[ "agy" ].items() } == { "1": "1", "2": "2" }
 
 
@@ -187,7 +187,7 @@ def test_the_guard_trips_on_an_open_a_rename_and_a_remove_of_the_watched_file( t
     The guard is pointed at a file in the temporary folder, so the account's own file is never touched.
 
     Ensures:
-        - an open for reading, a rename from the path, a rename to the path and a remove each record a touch
+        - an open for reading, a rename from and to the path, a replace from and to it, and a remove each record a touch
         - the touches are cleared here, so the fixture does not fail this test
     """
     touched = guard_the_accounts_vetted_file
@@ -199,8 +199,10 @@ def test_the_guard_trips_on_an_open_a_rename_and_a_remove_of_the_watched_file( t
     open( watched ).close()
     os.rename( watched, other )
     os.rename( other, watched )
+    os.replace( watched, other )                                                         # the call the production writer makes
+    os.replace( other, watched )
     os.remove( watched )
-    assert [ event for event, _ in touched ] == [ "open", "os.rename", "os.rename", "os.remove" ]
+    assert [ event for event, _ in touched ] == [ "open", "os.rename", "os.rename", "os.rename", "os.rename", "os.remove" ]
     touched.clear()
 
 
