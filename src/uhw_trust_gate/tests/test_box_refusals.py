@@ -36,7 +36,18 @@ def build_facts( **changes ):
 class BoxRefusalTest( unittest.TestCase ):
 
     def assert_refused( self, message, facts, host, engine_line=( "agy", ) ):
-        """Assert that the launch is refused with exactly this message."""
+        """
+        Assert that the launch is refused with exactly this message.
+
+        Requires:
+            - facts is a `BoxFacts`, host a fake host, engine_line a tuple of words
+
+        Ensures:
+            - returns when `build_boxed_line` raises `BoxRefused` whose whole text is the message
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
         with self.assertRaises( BoxRefused ) as raised: build_boxed_line( list( engine_line ), facts, host )
         self.assertEqual( str( raised.exception ), message )
 

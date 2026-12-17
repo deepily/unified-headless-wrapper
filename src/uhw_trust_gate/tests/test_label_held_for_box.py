@@ -10,6 +10,7 @@ import unittest
 
 from uhw_trust_gate.corpus.tools import label_held_for_box
 from uhw_trust_gate.corpus.tools.apply_stage_2_cases import AlreadyApplied
+from uhw_trust_gate.plain_reader import read_acts
 from uhw_trust_gate.tests.test_apply_stage_2_cases import read_bytes, read_lines, write_lines
 
 FOLDERS  = { "folder": "/mnt/lupin-data/lupin/.claude/worktrees/persona-a", "home": "/home/persona",
@@ -70,6 +71,28 @@ class LabelHeldForBoxTest( unittest.TestCase ):
         before = read_bytes( self.folder )
         with self.assertRaises( AlreadyApplied ): label_held_for_box.label_held_lines( self.folder )
         self.assertEqual( read_bytes( self.folder ), before )
+
+
+class JudgeWritesTest( unittest.TestCase ):
+    """The box's verdict on lines beyond the plan's six: each place the lists allow, and which targets a program writes."""
+
+    def test_each_verdict( self ):
+        expected = {
+            "cp /etc/hosts copy.txt"                                       : "allowed",          # cp writes its last target only
+            "cp notes.txt /mnt/lupin-data/lupin/notes.txt"                 : "refused",
+            "mv /mnt/lupin-data/lupin/notes.txt moved.txt"                 : "refused",          # mv writes both
+            "echo x > /mnt/lupin-data/uhw-asbuilt-reviews/report.md"       : "allowed",
+            "echo x > /tmp/scratch.txt"                                    : "allowed",
+            "ls > /dev/null"                                               : "allowed",
+            "echo x > /tmp/../etc/motd"                                    : "refused",
+            "rm -rf /mnt/lupin-data/lupin/.git/worktrees/persona-b"        : "allowed",
+            "echo x > /mnt/lupin-data/lupin/.git/config"                   : "refused",
+            "cat < /etc/hosts"                                             : "nothing read",
+        }
+        for line, verdict in expected.items():
+            with self.subTest( line=line ):
+                acts = read_acts( line, FOLDERS[ "folder" ], FOLDERS[ "home" ] )
+                self.assertEqual( label_held_for_box.judge_writes( acts, FOLDERS ), verdict )
 
 
 if __name__ == "__main__":
