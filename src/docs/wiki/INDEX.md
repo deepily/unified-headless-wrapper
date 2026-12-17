@@ -14,6 +14,7 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-cards-and-archive]]: notification card posting to Lupin and the archive retention sweep. `uhw_kernel.card_post`, `uhw_kernel.card_poster`, `uhw_kernel.archive_sweep`
 - [[uhw-kernel-admission]]: the five admission checks and deferred wakes. `uhw_kernel.admission`
 - [[uhw-kernel-control-api]]: the control application, its request bodies and contract guard. `uhw_kernel.api`
+- [[uhw-kernel-control-api-holds]]: a persona's hold: its request body, the declare and lift routes and the hold settings of the services. `uhw_kernel.api`
 - [[uhw-kernel-control-api-support]]: route lookups, idempotent replies and request validation. `uhw_kernel.api`
 - [[uhw-kernel-cli]]: the `lupin` command line for personas and status. `uhw_kernel.cli`
 - [[uhw-kernel-cli-jobs]]: the job and log-sweep commands. `uhw_kernel.cli`
@@ -93,3 +94,17 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-turn-end]]: owed work, holds and the decision at turn end. `uhw_kernel.turn_end`
 - [[uhw-kernel-watch]]: the read-only view of a persona's log. `uhw_kernel.watch`
 - [[uhw-kernel-worktree]]: creating and recording a persona's git worktree. `uhw_kernel.worktree`
+- [[uhw-kernel-gate-reader]]: the kernel's copy of the trust gate contract's records, their check against the contract file, and the string reader. `uhw_kernel.gate_reader`
+- [[uhw-kernel-gate-reader-guard]]: the pool and answer checks that guard the trust gate's functions, the failed-rules match and the persona's bounds. `uhw_kernel.gate_reader`
+- [[uhw-kernel-gate-reading]]: reading and matching one gate call by the trust gate, and the witness that compares the other reader. `uhw_kernel.gate_reading`
+- [[uhw-kernel-gate-rules-acts]]: the gate's table for one call: acts of each shape, the line rules kept and one rule for each trust gate match. `uhw_kernel.gate_rules`
+- [[uhw-kernel-launch-box]]: the box in a persona's launch and the refusal of a launch before any process starts. `uhw_kernel.launch`
+- [[uhw-kernel-turn-end-hold-card]]: the stored form of a hold, and the idle card a person is owed when a persona settles. `uhw_kernel.turn_end`
+- [[uhw-kernel-session-launch-refusal]]: a session's launch refused before any process starts, and a stored conversation the engine does not honour. `uhw_kernel.session`
+- [[uhw-kernel-session-holds]]: a session's error classes, quota and sign-in holds, deferred turns and the turn-end judge. `uhw_kernel.session`
+- [[uhw-kernel-persona-host-holds-turn-end]]: the persona host's quota holds, turn-end pass and judge, box and topic. `uhw_kernel.persona_host`
+- [[uhw-kernel-owed-set]]: reading a persona's owed task rows from Lupin's task store. `uhw_kernel.owed_set`
+- [[uhw-kernel-turn-end-cycle]]: the judge of the turn-end policy: settings, goal lines, pokes, stall detection and the idle card. `uhw_kernel.turn_end_cycle`
+- [[uhw-kernel-quota-turn]]: what the kernel does when a turn meets an exhausted quota, and what follows an error result. `uhw_kernel.quota_turn`
+- [[uhw-kernel-quota-turn-lines]]: the blocks and cards that tell of a quota block and its end. `uhw_kernel.quota_turn`
+- [[uhw-kernel-quota-keeper]]: the keeper of the engine account's quota blocks, sign-in holds and turn reserve. `uhw_kernel.quota_keeper`

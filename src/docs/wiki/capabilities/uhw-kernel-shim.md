@@ -13,8 +13,8 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request@c1314c0310
   - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer@8f96fea797
   - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run@9115d5e140
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket@a05e2e77f0
-  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main@dc0b3dd9e0
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket@50db36cf9d
+  - unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main@072d0a202a
 ---
 # The hook shim's call to the gate
 
@@ -31,5 +31,5 @@ pins:
 - `build_request` builds the headers and body of `POST /gate`.
 - `read_gate_answer` reads allow and reason, or None.
 - `run` runs the whole body inside one handler.
-- `send_over_socket` sends one request over the socket.
-- `main` prints one line and returns 0.
+- `send_over_socket` sends one request over the socket: `POST /gate` by default, or the probe's `GET /health`.
+- `main` prints one line and returns 0. With `--self-test` it prints the self-test answer. With `--probe` as well, it prints it only when the kernel's socket answers `GET /health` with 200, else `unreachable`.
