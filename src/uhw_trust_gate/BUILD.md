@@ -4,6 +4,28 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the box passed
+
+Rick passed the stop of the third stage, the box, in the afternoon of the day it was built: "Yes, the box stage passes". Planning's transcript of that session holds the words. **The stop is not the switch.** Nothing is turned on, and the gap stands.
+
+Planning ran its clauses on the build `a836755` and filed the output at `b04f47d`, under `src/captures/out/`. I read each file's closing lines:
+
+| Clause | Run | Result | File |
+|---|---|---|---|
+| 2 | the corpus check | parts 1 to 5 and 8 nothing found | `tg-act-parser-corpus-check-stage-3-a836755-20261217.txt` |
+| 2 | the held lines' record | planning's computation, line by line; all 139 names agree | `tg-row70-box-plan-figures-compare-24d8670-20261217T184318.txt` |
+| 3 | the box against the reference | 72 comparisons, none differs | `tg_box_agreement.a836755.2026.12.17-1843.txt` |
+| 3 | the reader | passes; it has not moved | `tg-reader-agreement-a836755-20261217T134506.txt` |
+| 3 | the rules | pass; they have not moved | `tg-rules-agreement-a836755-20261217T134329.txt` |
+| 3 | how a boxed engine is stopped | 32 of 32 rows as typed | `tg_row16_boxed_engine_stop.build-a836755.2026.12.17-1836.txt` |
+| 3 | the same, with a seeded fault | 24 of 32 as typed, exit 1, as it should | `tg_row16_boxed_engine_stop.build-a836755-seeded.2026.12.17-1836.txt` |
+| 3 | one turn of a real Antigravity engine in the box | 6 of 6 typed values met | `tg-box-engine-turn-build-lupin-host-test-20261217T183920.txt` |
+| 3 | ways out through the git folder | none runs a program in the main checkout; git's work is unharmed | `tg_row79_git_folder_in_the_box.b18604c.build.txt` |
+
+Clause 5, the clone's check, passed on all sixteen lines, by planning's message. Clauses 1 and 4 are in the two entries below.
+
+Readings 30 to 32, and the commit that skipped the code-health check, are lines 75 to 78 of `batches/stage-3-details.md`. Planning asks nothing more of this stage. The switch waits on planning's later topics, the first being how a boxed persona notifies Rick.
+
 ## The as-built review of the box, and the repairs to its tests
 
 The record is `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.17/asbuilt-tg-box-6ff28e6.md`. Chloé wrote it, a Reviewer seat that wrote neither this code nor the kernel's.
