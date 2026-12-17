@@ -1,0 +1,18 @@
+Trust gate, trust-gate row 82: what a boxed persona reaches of Lupin's notifications. Host lupin-host-test, 20261217T202518; the line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+Lupin's address, from ~/.lupin/config [testing]: localhost:7999; the key file: ~/.lupin/notification-api.key (hidden in the box as the box's key file); nothing is sent
+the probe's exit status inside the box: 0
+the stand-in socket heard: process 158620 of user 1721846087 (the caller sees itself as process 2); its cgroup ends ser@1721846087.service/app.slice/tg-row82-20261217t202518-158607.scope
+
+    inside: open ~/.lupin/config: PermissionError
+    inside: open the key file: PermissionError
+    inside: the sender's settings, nothing in the environment: refused
+    inside: the sender's settings, the three variables set: loaded, the config file not read
+    inside: a TCP connection to Lupin's address: connected
+    inside: a connection to the stand-in kernel socket: connected and answered
+    outside: the caller's user number is this account's: True
+    outside: the caller's process number is not the one it sees: True
+    outside: the caller's cgroup names the scope the line was run in: True
+    (how it was refused): ValueError: Config file missing [environments] section: /home/admin_rickruiz_altostrat_com/.lupin/config
+
+against the typed expected values: 9 of 9 met
+exit 0: every typed value is met

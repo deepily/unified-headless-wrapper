@@ -38,7 +38,7 @@ What planning still owes before the kernel's first eight gates (Kernel-1 to Kern
 
 <!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
 
-**0 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-17, early afternoon: **the trust gate's corpus test is answered (row 409).
+**0 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-17, afternoon: **the cascaded review's questions on the vetting plan are answered (row 384).
 A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
 
 **The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.

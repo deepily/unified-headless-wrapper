@@ -25,16 +25,18 @@
      "name": "Planning: The order of the persona's wake lock and the engine's lock (P1; sub-question 1; Y4, AA3, AA5)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y4, AA3, AA5, with the test that waited on it. María's recommendation: wake lock, then engine lock; the launcher removes its own hold; the others are lifted by a task of its own; the respawn takes the wake lock",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P1): wake lock then engine lock; the launcher removes its own hold; the others lifted by a task of its own through the ordinary check; the respawn takes the wake lock; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p2-no-version",
      "name": "Planning: A launch under vet when --version gives nothing; the spawn.reason of a new persona whose trial could not finish (P2; sub-question 2; Y1, AB3)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y1, AB3, with the test that waited on it. María's recommendation: a trial that could not finish, nothing stored; the eight reason words stand",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P2): no ninth word; the eight stand, with a table of causes to words in Y1; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "rick-ninth-reason-word",
@@ -46,110 +48,123 @@
      "gate_class": "operator",
      "depends_on": [
       "p2-no-version"
-     ]
+     ],
+     "done_receipt": "P2 answered 2026-12-17: no ninth word, the eight stand (43bc8ea); nothing for Rick to rule"
     },
     {
      "key": "p3-unknown-engine",
      "name": "Planning: What POST /engines/{binary}/vet answers for an engine the host does not know (P3; sub-question 5; AB3)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at AB3, with the test that waited on it. María's recommendation: 404",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P3): 404; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p4-whose-record",
      "name": "Planning: Whose record is the trial's when the two command readers disagree (P4; sub-question 6; Z5)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Z5, with the test that waited on it. María's recommendation: the deciding reader's, with the witness's line beside it",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P4): the deciding reader's record; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p5-memory-room",
      "name": "Planning: Whether a running trial counts for the host's memory room and in kernel.stopping's running engines (P5; sub-question 3; Z (end))",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Z (end), with the test that waited on it. María's recommendation: yes to both, never toward the fleet's caps",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P5): counts for memory room and the stop's running, never the caps; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p6-unfinished-line",
      "name": "Planning: The sentence and level of the deferral line for a persona held as engine_vetting_unfinished (P6; sub-question 4; AA5)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at AA5, with the test that waited on it. María's recommendation: level notice, with the cause and remedy the questions file gives",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: Rick (ruling 4): level info, with the ruled sentence; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p7-damaged-file",
      "name": "Planning: A launch under vet when the vetted-versions file is damaged or cannot be examined (P7; sub-question 7; Y1)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y1, with the test that waited on it. María's recommendation: could not finish: nothing written, held or closed, one high-priority card",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: Rick (ruling 3): one card for each damaged state; new persona closed, existing one held as unfinished; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p8-lock-lengths",
      "name": "Planning: How long each lock is held (P8; no sub-question number; Y4)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y4, with the test that waited on it. María's recommendation: wake lock at most 120 seconds; the interrupt probe runs after the verdict under the engine lock alone",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P8): wake lock for the trial alone; the probe after the verdict under the engine lock; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p9-waiters",
      "name": "Planning: Launches waiting behind a trial that gave no verdict (P9; sub-question 8; Y4)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y4, with the test that waited on it. María's recommendation: they take the same answer; only a later arrival runs a new trial",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: Rick (ruling 2): waiters take the same answer; only a later launch runs a trial; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p10-message-route",
      "name": "Planning: What the message route answers while its delivery waits for a trial (P10; sub-question 9; AA7)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at AA7, with the test that waited on it. María's recommendation: answer at once with waking; deliver in the background",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P10): waking at once, delivered exactly once; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p11-hook-unreachable",
      "name": "Planning: A hook that ran but could not reach the kernel (P11; sub-question 10; Z5, Y2)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Z5, Y2, with the test that waited on it. María's recommendation: could not finish, never a refusal, when a gate.unreachable record or a kept line exists",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: Rick (ruling 1): a run that could not finish; hook_silent only when the hook left no line; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p12-manifest-project",
      "name": "Planning: Where the trial's manifest and project come from (P12; sub-question 11; Z1)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Z1, with the test that waited on it. María's recommendation: the kernel builds the manifest in code; the trial's checkout is its own workspace",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P12): manifest built in code, parsed as a spawn's, no project; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p13-contract-8",
      "name": "Planning: Contract-8's 200 seconds against a 120-second trial (P13; sub-question 12; Y4, the stop table)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at Y4, the stop table, with the test that waited on it. María's recommendation: the limit is a constructor argument; Contract-8 runs on a fake clock; the 200 seconds are dropped",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P13): Contract-8 stands as written; its test sets the limit above 200 seconds on a faked clock; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "p14-held-failed-message",
      "name": "Planning: Whether a delivery to a persona held as engine_vetting_failed runs the check (P14; sub-question 13; AA5)",
      "item_class": "gate",
      "priority": "P2",
-     "acceptance": "Planning's answer written into the plan at AA5, with the test that waited on it. María's recommendation: yes, for both hold words; a changed file gets its trial",
-     "owner_role": "planning"
+     "acceptance": "The answer written into the plan, with the test that waited on it",
+     "owner_role": "planning",
+     "done_receipt": "2026-12-17: planning (P14): the check runs for both hold words; three cases; the vetting spec's amendment of 2026-12-17, 43bc8ea"
     },
     {
      "key": "x",
      "name": "X: the file and its one writer",
      "item_class": "task",
      "priority": "P2",
-     "acceptance": "X1 to X6's cases pass, X6's scripted-engine additions among them; every test kernel has its own file",
+     "acceptance": "X1 to X6's cases pass, X6's scripted-engine additions among them; every test kernel has its own file; the test VM's `test_settlement_timing_testvm.py` run there before the wave is merged (X3); the autouse fixture that fails a test touching the account's real file, with its tripping test (X4)",
      "owner_role": "builder",
      "depends_on": [
       "w1-stage7-stop"
@@ -212,7 +227,7 @@
      "name": "AA: a refusal, a hold, and what frees it",
      "item_class": "task",
      "priority": "P2",
-     "acceptance": "AA1 to AA7's cases pass, Vetting-3 and Vetting-6 among them; AA5 is built only once P6 is answered",
+     "acceptance": "AA1 to AA7's cases pass, Vetting-3 and Vetting-6 among them; the card's builder of AB1 (`build_vetting_refused_advice`) is written here, with AA6, because AA6's test uses it",
      "owner_role": "builder",
      "depends_on": [
       "z",
@@ -287,6 +302,17 @@
       "stop-as-built"
      ],
      "gate_class": "operator"
+    },
+    {
+     "key": "post-switch-smoke",
+     "name": "The smoke after the switch to vet: one persona relaunched",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "After Rick's word and after lupin's implementer writes the `vet` line (the builder writes the entry only once Rick says it is written): one persona relaunched on the test VM under `vet` with the stored entry; it starts; the kernel's log holds no `vetting.*` record for it, so no trial ran; the row's `engine_version` equals the entry's; recorded in BUILD.md (EXECUTOR: AI)",
+     "owner_role": "builder",
+     "depends_on": [
+      "stop-rick"
+     ]
     }
    ]
   }

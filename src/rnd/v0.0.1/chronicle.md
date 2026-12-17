@@ -2050,3 +2050,18 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; an amendment to the tool approvals spec with a reference module of eleven tests; the capture script and its output; details 261 to 267 of the log; a handoff asking the trust gate's root for fourteen `known` labels; the note to the builder; rows 410 to 412.
 
 **Process.** The page was two decisions; seven details were decided without asking. Rick's question was practical and outside the page; it was answered from the code and became a row, without holding the rulings. The builder's thirteen questions on the vetting plan arrived during the opening and were left for their own sitting, said plainly at each report. The error in the record was found only because the earlier ruling's own row was read before it was restated.
+
+## 2026-12-17, afternoon · Row 384, the fourteen questions of the cascaded review of the vetting plan → four rulings; no decision number
+
+**Asked.** The cascaded review of the plan of the vetting stage, submitted that morning, returned with questions it could not answer from the rulings, each with the builder's recommendation. Until they were answered the builder could build one of the plan's five sections.
+
+**Read.** This repo at `b18604c`, lupin's at `7d2077cd13`. The review's handoff and the list in the builder's clone; the vetting spec with its amendment of 2026-12-16; the reviewed plan at each marked place; the kernel's code at the lines the questions cite.
+
+**Found.** Fourteen questions, where the status page said thirteen. Ten follow from what is ruled or are internal. The failed spawn's eight reason words cover every unfinished trial, because the spec of 2026-12-15 already has such a launch fail "under the words that exist". The two-second test of the control API can run as written if the test sets the trial's limit; the review had recommended changing the test. The deferral line has two levels and no `notice`. A boxed trial would today be given the kernel's own root as its checkout.
+
+**Ruled.** Four for four as recommended, in one sentence on reading the page (Rick, 15:11): a hook that ran but could not reach the kernel gives no verdict; a launch waiting behind a trial with no verdict takes the same answer; a damaged record of verdicts is a run that could not finish, with one high-priority card; the line for a persona held on an unfinished trial, at level `info`.
+
+**Written.** The narrative; amendments to the vetting spec, with a reference module of nineteen tests, and to the control API contract spec; details 268 to 279 of the log of stage 6; the RUNBOOK's block with the note to the builder; the status page.
+
+**Process.** `put: 4, logged: 12`. Two of the four were put because the recommendation changed a sentence Rick had ruled, two because he would hear the result. The builder had expected nothing for Rick unless a ninth reason word was needed; planning's own screen found four. The answer nearest the protected list, that a trial is given no repository, was logged and named to Rick on the page. A trust-gate session held uncommitted edits in the same checkout, the RUNBOOK among them, so the kernel's block was committed without the other root's.
+
