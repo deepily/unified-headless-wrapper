@@ -7,9 +7,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.api.InterruptBody@57b3bf42e8
   - unified-headless-wrapper-builder:uhw_kernel.api.JobRunBody@23414f346e
   - unified-headless-wrapper-builder:uhw_kernel.api.RespinBody@ddf56c70be
-  - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@5662f440f6
+  - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@b5eed55ee3
   - unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor@def5155610
-  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@4f0a2d3958
+  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@1c083ebeba
   - unified-headless-wrapper-builder:uhw_kernel.api.collect_contract_items@bc5fe73144
   - unified-headless-wrapper-builder:uhw_kernel.api.find_removed_contract_items@c9f63b51be
   - unified-headless-wrapper-builder:uhw_kernel.api.GateBody@0b372365e0
@@ -22,8 +22,12 @@ pins:
 
 ## Application and bodies
 - `build_application` builds the application with the contract routes and error handlers. It requires a `KernelServices`. It adds `/health` and `/whoami`, and logs each refusal as `api.refused`, or `api.version_refused` for an unsupported API version.
+  - The status route returns the kernel, start, host, fleet, sockets, jobs and `engine_account` sections.
+  - The hold routes are in [[uhw-kernel-control-api-holds]].
+  - The gate route, under `acts`, has the reader judge the call before the rules decide it. Under `observe` and `acts` a witness starts after the reply is sent and decides nothing.
 - `KernelServices` bundles the state, registries and callbacks the routes use, including the job table and background tasks.
   It also holds the gate's rules, the function that settles their effects, and whether every safeguard is required.
+  Its `gate_reading` is the trust gate's reader under `observe` or `acts` and None under `strings`. Its hold fields are in [[uhw-kernel-control-api-holds]]. Its status figures also carry `engine_account`.
 - `control_api.build_actor` builds the `actor` that every record a route writes carries, and the body of `/whoami`.
 - `SpawnBody` is the body of `POST /personas`: a role, a count and template overrides.
 - `MessageBody`, `InterruptBody` and `RespinBody` are the bodies of the persona's messages, interrupt and respin routes. `RespinBody`'s `now` cuts a running turn; false waits for the turn's end.

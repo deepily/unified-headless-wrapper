@@ -9,7 +9,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.refuse_snap_binary@c54cc149d5
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.find_text_path@56db05f799
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.get_call_id@ca4bd006f5
-  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame@e55ea5516f
+  - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame@447fc9db86
   - unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.map_tool_call@346d85ccad
   - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.build_table@c725607efe
   - unified-headless-wrapper-builder:uhw_kernel.context_window_lookup.should_narrate_unknown_window@ba7d252df8
@@ -26,7 +26,7 @@ pins:
 - `build_user_frame` builds the frame that gives the engine one user message.
 - `build_interrupt_frame` returns `None`, because this family has no interrupt frame. The session sends the process group `SIGINT` instead.
 - `is_snap_binary` is true when the binary resolves under `/snap/`. `refuse_snap_binary` raises `RuntimeError` in that case.
-- `parse_frame` turns one output line into zero or more `EngineEvent` objects. It yields `init`, `text`, `tool_start`, `tool_end`, `usage`, `compacted` and `result`.
+- `parse_frame` turns one output line into zero or more `EngineEvent` objects. It yields `init`, `text`, `tool_start`, `tool_end`, `error`, `usage`, `compacted` and `result`. An `error` event comes from an error step that carries text; one with no text yields nothing. A `result` event also carries the frame's `error` and `response` text as given.
 - One `usage` event comes from each completed agent response. The cumulative `result.usage` is never emitted.
 - `find_text_path` returns the key path to the display text for an event kind, or `None`. `get_call_id` returns a step update's index as text.
 - `map_tool_call` calls the one table in `builtin_tools` to map an engine tool call to a common name and keys. An unknown tool becomes `other`.

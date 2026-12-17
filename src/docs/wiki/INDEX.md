@@ -14,6 +14,7 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-cards-and-archive]]: notification card posting to Lupin and the archive retention sweep. `uhw_kernel.card_post`, `uhw_kernel.card_poster`, `uhw_kernel.archive_sweep`
 - [[uhw-kernel-admission]]: the five admission checks and deferred wakes. `uhw_kernel.admission`
 - [[uhw-kernel-control-api]]: the control application, its request bodies and contract guard. `uhw_kernel.api`
+- [[uhw-kernel-control-api-holds]]: a persona's hold: its request body, the declare and lift routes and the hold settings of the services. `uhw_kernel.api`
 - [[uhw-kernel-control-api-support]]: route lookups, idempotent replies and request validation. `uhw_kernel.api`
 - [[uhw-kernel-cli]]: the `lupin` command line for personas and status. `uhw_kernel.cli`
 - [[uhw-kernel-cli-jobs]]: the job and log-sweep commands. `uhw_kernel.cli`
@@ -93,3 +94,6 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-turn-end]]: owed work, holds and the decision at turn end. `uhw_kernel.turn_end`
 - [[uhw-kernel-watch]]: the read-only view of a persona's log. `uhw_kernel.watch`
 - [[uhw-kernel-worktree]]: creating and recording a persona's git worktree. `uhw_kernel.worktree`
+- [[uhw-kernel-gate-reader]]: the kernel's copy of the trust gate contract's records, their check against the contract file, and the string reader. `uhw_kernel.gate_reader`
+- [[uhw-kernel-gate-reader-guard]]: the pool and answer checks that guard the trust gate's functions, the failed-rules match and the persona's bounds. `uhw_kernel.gate_reader`
+- [[uhw-kernel-gate-reading]]: reading and matching one gate call by the trust gate, and the witness that compares the other reader. `uhw_kernel.gate_reading`
