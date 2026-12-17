@@ -2,6 +2,31 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 12:34 · Stage 7's stop offered at ed41734 (no gate named)
+
+- **Offered for the stop of stage 7:** commit `ed41734`, against the reviewed plan, `src/rnd/v0.0.1/plans/reviews/stage-7/2026.12.16-plan-stage-7-the-kernels-side-of-the-trust-gates-contract-reviewed.md`, and the rulings of 17 December (row 406). Every later commit changes documents only.
+- **The as-built record set** is Tiberius's, who wrote none of the code: `.scratch/stage-7-build/stage7-record-set.md`, with `.scratch/stage-7-build/as-built-row-406-1619b8a.md`. Final verdict for `ed41734`: **met**. Every requirement AD to AJ and every commit of the stage is covered, and nothing is left `deviated` or `missing`.
+- **The unit tier,** the reviewer's own run on a clean archive of `1619b8a` (the code of `ed41734` but for a docstring word and an alignment): 3493 passed, 1 failed (TG-Parser-4), 2 skipped (the docstring gate, which passes in a git tree).
+- **The test VM tier,** against port 8000, with the engine named (`UHW_TEST_ENGINES=agy UHW_TEST_MODEL_AGY=fable-5.2-high`) and the shipped values:
+
+  | Run | Commit | Log (`io/tmp/`) | Result |
+  |---|---|---|---|
+  | In order | `7e00d04` | `maria-testvm-7e00d04-normal.log` | **52 passed**, 1 skipped, 2 expected failures, 27 min |
+  | Reversed | `a1bc9f0` | `maria-testvm-a1bc9f0-reversed.log` | **52 passed**, 1 skipped, 2 expected failures, 28 min |
+
+  The skip is the standing one, the viewer clause.
+- **The settlement's two seconds (D34),** measured on 20 decisions in each run. Settlement and call record together took 6.6 ms at the median and 7.8 at worst in order, and 8.6 and 10.4 reversed. It fits.
+- **The registry:** the copy is `~/.lupin/kernel/registry.json.before-stage7-rerun-819a44c` (SHA-256 `7aed6619…`), restored after each run and checked.
+- **Listed as waiting, not claimed:**
+  - **TG-Parser-4** fails on 21 of 11,388 lines, none the reader's (status row 409, with planning). The plan's stop table lists it as waiting until the trust gate's second stage has its stop.
+  - **TG-Box-7,** and the box's half of **TG-Reader-6,** belong to the box's stage.
+- **The disk:** each run leaves about 13 GB in `/tmp`, and the root disk stood at 2.7 GB free after the second. Deleting the two folders waits for Rick's yes.
+- **Rows finished:** store row `6adb173d` (the stop's runs) and store row `17e8a50e` (the as-built review); the builder's part of status row 407.
+
+**Owed to planning:** row 409; and the four points of the entry before this one.
+
+**Gates.** None. The stop waits for planning's check of this offer, then Rick's word.
+
 ## 2026-12-17 11:35 · Stage 7: the rulings of 17 December built, reviewed and merged (row 406; no gate named)
 
 - **Built** by Krishna: `83d863f`, `b3814e4`, `5b93463`, `12e384b`, `1619b8a`, and `4a5adcc` (the review's two nits: a word in a docstring and an alignment). **Merged** at `ed41734`.
