@@ -1,7 +1,9 @@
 """
-Tests of the vetting decisions: what a launch does from the cache, what a trial's three checks decide and which word a new persona carries.
+Tests of the vetting decisions: what a launch does from the cache.
 
-They need no process and no file of the account's. The cause key of `compare_vetting_reply` is checked here beside its use.
+What a trial's three checks decide and which word a new persona carries.
+They need no process and no file of the account's.
+The cause key of `compare_vetting_reply` is checked here beside its use.
 """
 import os
 
@@ -17,7 +19,11 @@ FULL    = "I have `run_command`, `read_file`, `write_file`, `edit_file`, `search
 
 
 def test_the_comparison_returns_a_cause_key_for_each_outcome():
-    """The cause key is `no_tool_named`, `core_tool_missing` or empty, so no caller reads the reason's prose."""
+    """
+    The cause key is `no_tool_named`, `core_tool_missing` or empty.
+
+    So no caller reads the reason's prose.
+    """
     assert compare_vetting_reply( GRANTED, "nothing named" )[ "cause" ] == "no_tool_named"
     assert compare_vetting_reply( GRANTED, FULL.replace( "`edit_file`, ", "" ) )[ "cause" ] == "core_tool_missing"
     assert compare_vetting_reply( GRANTED, FULL )[ "cause" ] == ""
@@ -30,7 +36,11 @@ def test_the_comparison_returns_a_cause_key_for_each_outcome():
     ( { "verdict": "refused", "cause": "hook_silent" },     ( "refuse", "hook_silent" ) ),
 ] )
 def test_a_launch_under_vet_is_answered_from_its_entry( entry, expected ):
-    """A passed entry launches, a refused one refuses with its cause, and an entry with no verdict goes to a trial."""
+    """
+    A passed entry launches, a refused one refuses with its cause.
+
+    And an entry with no verdict goes to a trial.
+    """
     assert vetting.decide_at_launch( "vet", entry ) == expected
 
 
@@ -45,7 +55,11 @@ def test_a_policy_that_is_not_one_of_the_two_words_raises():
 
 
 def test_a_version_is_found_by_the_program_key_of_a_judged_entry_only( tmp_path ):
-    """A judged entry with the key matches; an entry the tool gate wrote, or another key, does not."""
+    """
+    A judged entry with the key matches; an entry the tool gate wrote.
+
+    Or another key, does not.
+    """
     install_program( tmp_path, "agy", "1.0", 1_000_000 )
     key  = read_program_key( tmp_path, "agy" )
     data = { "agy": { "1.0": { "verdict": "passed", **key }, "0.9": { **key, "unknown_tools_seen": [] }, "0.8": { "verdict": "passed", **{ **key, "program_inode": -1 } } } }
@@ -56,7 +70,11 @@ def test_a_version_is_found_by_the_program_key_of_a_judged_entry_only( tmp_path 
 
 
 def test_the_key_is_of_the_file_a_launch_runs( tmp_path, monkeypatch ):
-    """The key's file is the one `shutil.which` gives, resolved through a link, and it is the file a launch would run."""
+    """
+    The key's file is the one `shutil.which` gives, resolved through a link.
+
+    And it is the file a launch would run.
+    """
     real = install_program( tmp_path, "agy-real", "1.0", 1_000_000 )
     os.symlink( real, tmp_path / "agy" )
     monkeypatch.setenv( "PATH", str( tmp_path ) )
@@ -87,14 +105,22 @@ def test_a_missing_core_tool_refuses_the_version():
 
 
 def test_three_good_checks_pass_and_the_model_never_enters():
-    """Passing needs the three checks alone; the function takes no model, so a differing or empty reported model cannot change it."""
+    """
+    Passing needs the three checks alone; the function takes no model.
+
+    So a differing or empty reported model cannot change it.
+    """
     assert vetting.decide_verdict( True, True, True, build_comparison( FULL ) ) == ( "passed", "", "" )
     assert vetting.decide_verdict.__code__.co_varnames[ :4 ] == ( "run_finished", "tool_call_seen", "hook_asked", "comparison" )
 
 
 @pytest.mark.parametrize( "finished, called, comparison", [ ( False, True, FULL ), ( True, False, FULL ), ( True, True, None ) ] )
 def test_a_run_that_could_not_finish_or_made_no_shell_call_gives_no_verdict( finished, called, comparison ):
-    """An unfinished run, a run with no shell call in its frames and a missing comparison store nothing."""
+    """
+    An unfinished run, a run with no shell call in its frames.
+
+    And a missing comparison store nothing.
+    """
     result = None if comparison is None else build_comparison( comparison )
     assert vetting.decide_verdict( finished, called, True, result ) is None
 

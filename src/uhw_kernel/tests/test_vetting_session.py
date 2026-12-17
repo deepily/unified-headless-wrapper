@@ -1,6 +1,7 @@
 """
-Tests of the vetting check at the top of `Session.launch`: where it stands, what it answers to each kind of launch and what it leaves alone.
+Tests of the vetting check at the top of `Session.launch`: where it stands.
 
+What it answers to each kind of launch and what it leaves alone.
 The session is built with the harness of `test_session.py` and a stand-in for `check_vetting`; no trial runs here.
 """
 import asyncio
@@ -25,7 +26,7 @@ def find_spawn( harness ):
 
 def build_vetted( tmp_path, answer, policy="vet", is_new=True, versions=( "9.9", ), **environment ):
     """
-    Build a harness whose session asks a stand-in `check_vetting`, and record the order of what a launch looks at.
+    Build a harness whose session asks a stand-in `check_vetting`.
 
     Ensures:
         - `harness.calls` lists, in order, `read`, `check`, `build` and `shim` as the launch reaches them.
@@ -68,7 +69,12 @@ def build_vetted( tmp_path, answer, policy="vet", is_new=True, versions=( "9.9",
 
 
 def test_under_vet_the_check_stands_before_the_box_and_the_hook( tmp_path ):
-    """The version is read and judged first; the launch is built and the hook checked after, and the version read is the one recorded."""
+    """
+    The version is read and judged first.
+
+    The launch is built and the hook checked after.
+    And the version read is the one recorded.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
@@ -80,7 +86,11 @@ def test_under_vet_the_check_stands_before_the_box_and_the_hook( tmp_path ):
 
 
 def test_under_trust_the_order_stays_as_it_was_and_nothing_is_checked( tmp_path ):
-    """Under `trust` the launch is built and the hook checked, then the version is read; `check_vetting` is never called."""
+    """
+    Under `trust` the launch is built and the hook checked, then the version is read.
+
+    `check_vetting` is never called.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.REFUSE, "hook_silent", "9.9" ), policy="trust", is_new=False )
@@ -92,7 +102,11 @@ def test_under_trust_the_order_stays_as_it_was_and_nothing_is_checked( tmp_path 
 
 
 def test_a_session_given_no_check_runs_none_under_vet( tmp_path ):
-    """The trial's own session is built with `check_vetting=None` and passes through the launch unchecked."""
+    """
+    The trial's own session is built with `check_vetting=None`.
+
+    And passes through the launch unchecked.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.REFUSE, "hook_silent", "9.9" ), is_new=False )
@@ -104,7 +118,11 @@ def test_a_session_given_no_check_runs_none_under_vet( tmp_path ):
 
 
 def test_a_stored_refusal_closes_a_new_persona_and_starts_nothing( tmp_path ):
-    """A new persona on a refused version is closed with `engine_vetting_failed`; the launch is neither built nor probed."""
+    """
+    A new persona on a refused version is closed with `engine_vetting_failed`.
+
+    The launch is neither built nor probed.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.REFUSE, "hook_silent", "9.9" ) )
@@ -117,7 +135,11 @@ def test_a_stored_refusal_closes_a_new_persona_and_starts_nothing( tmp_path ):
 
 
 def test_a_stored_refusal_holds_an_existing_persona_with_its_message_kept( tmp_path ):
-    """An existing persona is held with the cause `engine_vetting_failed`; the deferral is recorded and its manager told once."""
+    """
+    An existing persona is held with the cause `engine_vetting_failed`.
+
+    The deferral is recorded and its manager told once.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.REFUSE, "hook_silent", "9.9" ), is_new=False )
@@ -132,7 +154,11 @@ def test_a_stored_refusal_holds_an_existing_persona_with_its_message_kept( tmp_p
 
 @pytest.mark.parametrize( "cause", sorted( vetting.UNFINISHED_SPAWN_REASONS ) )
 def test_each_cause_that_ends_a_trial_gives_a_new_persona_its_word_on_the_row( tmp_path, cause ):
-    """A new persona whose trial could not finish is closed with the word of its cause, one of the eight, and the row says so."""
+    """
+    A new persona whose trial could not finish is closed with the word of its cause.
+
+    One of the eight, and the row says so.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, cause, "9.9" ) )
@@ -144,7 +170,11 @@ def test_each_cause_that_ends_a_trial_gives_a_new_persona_its_word_on_the_row( t
 
 
 def test_an_unfinished_trial_holds_an_existing_persona_as_unfinished( tmp_path ):
-    """An existing persona is held as `engine_vetting_unfinished`, its message kept, and nothing is stored by the session."""
+    """
+    An existing persona is held as `engine_vetting_unfinished`, its message kept.
+
+    And nothing is stored by the session.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False )
@@ -156,7 +186,12 @@ def test_an_unfinished_trial_holds_an_existing_persona_as_unfinished( tmp_path )
 
 
 def test_a_launch_with_no_version_is_a_trial_that_could_not_finish( tmp_path ):
-    """`--version` giving nothing is an unfinished run: a new persona closes with `engine_refused`, an existing one is held, and no check is asked."""
+    """
+    `--version` giving nothing is an unfinished run.
+
+    A new persona closes with `engine_refused`, an existing one is held.
+    And no check is asked.
+    """
     async def go():
         """Run the test's steps."""
         new = build_vetted( tmp_path / "new", vetting.VettingAnswer( vetting.LAUNCH, "", "" ), versions=() ) if ( tmp_path / "new" ).mkdir() is None else None
@@ -170,7 +205,11 @@ def test_a_launch_with_no_version_is_a_trial_that_could_not_finish( tmp_path ):
 
 
 def test_a_vetting_hold_and_another_hold_lift_alone( tmp_path ):
-    """A vetting hold beside a crash-loop hold: lifting one leaves the other, and the engine starts when none is left."""
+    """
+    A vetting hold beside a crash-loop hold: lifting one leaves the other.
+
+    And the engine starts when none is left.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False )
@@ -184,7 +223,11 @@ def test_a_vetting_hold_and_another_hold_lift_alone( tmp_path ):
 # ---- the four callers of `Session.launch`, and the respawn's lock ----
 
 def test_a_message_launch_runs_the_check_again_and_starts_the_engine_when_it_passes( tmp_path ):
-    """`start_for_queue`: a held persona's message launch asks the check, and the kept message is written when the version has passed."""
+    """
+    `start_for_queue`: a held persona's message launch asks the check.
+
+    And the kept message is written when the version has passed.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False, versions=( "9.9", "9.9" ) )
@@ -198,7 +241,9 @@ def test_a_message_launch_runs_the_check_again_and_starts_the_engine_when_it_pas
 
 
 def test_the_resume_mismatch_continue_launch_runs_the_check_again( tmp_path ):
-    """The recursive launch of a `continue` on a missing conversation asks the check once more, as a launch of its own."""
+    """
+    A `continue` on a missing conversation launches again and asks the check once more.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False, versions=( "9.9", "9.9" ), SCRIPT_UNKNOWN_CONVERSATION="aaaa" )
@@ -211,7 +256,11 @@ def test_the_resume_mismatch_continue_launch_runs_the_check_again( tmp_path ):
 
 
 def test_a_respawn_runs_the_check_and_an_unfinished_one_holds_the_persona_with_its_message_kept( tmp_path ):
-    """`respawn`: after a crash on a changed program file the check runs, a hold follows an unfinished trial, and the queued message stays."""
+    """
+    `respawn`: after a crash on a changed program file the check runs.
+
+    A hold follows an unfinished trial, and the queued message stays.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False )
@@ -224,7 +273,11 @@ def test_a_respawn_runs_the_check_and_an_unfinished_one_holds_the_persona_with_i
 
 
 def test_a_respawn_takes_the_wake_lock_around_the_check( tmp_path ):
-    """The respawn waits while another holds the persona's wake lock, then asks the check and launches."""
+    """
+    The respawn waits while another holds the persona's wake lock.
+
+    Then asks the check and launches.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
@@ -241,7 +294,12 @@ def test_a_respawn_takes_the_wake_lock_around_the_check( tmp_path ):
 
 
 def test_a_dismissal_that_holds_the_lock_ends_a_waiting_respawn_without_a_launch( tmp_path ):
-    """The dismissal holds the wake lock and stops the session without waiting for the respawn; the respawn then finds it closed and launches nothing."""
+    """
+    The dismissal holds the wake lock.
+
+    And stops the session without waiting for the respawn.
+    The respawn then finds it closed and launches nothing.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
@@ -257,7 +315,11 @@ def test_a_dismissal_that_holds_the_lock_ends_a_waiting_respawn_without_a_launch
 
 
 def test_a_dismissal_waiting_for_the_lock_gets_it_when_the_respawn_has_done_its_check( tmp_path ):
-    """The respawn holds the lock for its check and launch, and the dismissal takes it afterwards."""
+    """
+    The respawn holds the lock for its check and launch.
+
+    And the dismissal takes it afterwards.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )

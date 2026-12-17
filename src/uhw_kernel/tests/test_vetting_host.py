@@ -1,8 +1,11 @@
 """
-Tests of the host's vetting: the cache at a launch, the one `--version` of a spawn, the engine's lock and the damaged file.
+Tests of the host's vetting: the cache at a launch.
 
-A whole spawn runs on the harness of `test_persona_host.py` with the policy set to `vet`, a program file installed on `PATH`
-and a stand-in for the trial, which section Z builds. Each kernel has its own file under its own home.
+The one `--version` of a spawn, the engine's lock and the damaged file.
+A whole spawn runs on the harness of `test_persona_host.py` with the policy set to `vet`.
+A program file installed on `PATH` and a stand-in for the trial.
+Which section Z builds.
+Each kernel has its own file under its own home.
 """
 import asyncio
 import json
@@ -25,7 +28,11 @@ def run( coroutine ):
 
 
 class Vetted:
-    """A kit under `vet`, with an `agy` program file on `PATH` and a counted stand-in for the trial."""
+    """
+    A kit under `vet`, with an `agy` program file on `PATH`.
+
+    And a counted stand-in for the trial.
+    """
 
     def __init__( self, tmp_path, monkeypatch, outcome=PASS ):
         """Build the kit, install the program, and point the host's trial at `run_trial`."""
@@ -40,7 +47,11 @@ class Vetted:
         self.path = vetting.find_vetted_engines_path( self.kit.host.home )
 
     async def run_trial( self, engine, version, key ):
-        """Count the trial, wait on `gate` when a test set one, and return the outcome the test set."""
+        """
+        Count the trial, wait on `gate` when a test set one.
+
+        And return the outcome the test set.
+        """
         self.trials.append( ( engine, version ) )
         if self.gate is not None: await self.gate.wait()
         return self.outcome
@@ -56,7 +67,11 @@ class Vetted:
 
 
 def test_vetting_1_an_unchanged_program_file_runs_no_version_and_no_trial( tmp_path, monkeypatch ):
-    """A whole spawn on a judged entry with the file's key reads no `--version` and runs no trial."""
+    """
+    A whole spawn on a judged entry with the file's key reads no `--version`.
+
+    And runs no trial.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -71,7 +86,11 @@ def test_vetting_1_an_unchanged_program_file_runs_no_version_and_no_trial( tmp_p
 
 
 def test_vetting_2_an_unseen_version_runs_one_version_read_and_one_trial_through_a_whole_spawn( tmp_path, monkeypatch ):
-    """The spawn reads `--version` exactly once, runs one trial, stores its verdict with the program's key and starts the engine."""
+    """
+    The spawn reads `--version` exactly once, runs one trial.
+
+    Stores its verdict with the program's key and starts the engine.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -87,7 +106,11 @@ def test_vetting_2_an_unseen_version_runs_one_version_read_and_one_trial_through
 
 
 def test_vetting_3_a_refused_version_is_stored_and_a_second_start_runs_no_second_trial( tmp_path, monkeypatch ):
-    """A refusal closes the new persona with `engine_vetting_failed`; the next spawn is refused from the entry, with no trial and no `--version`."""
+    """
+    A refusal closes the new persona with `engine_vetting_failed`.
+
+    The next spawn is refused from the entry, with no trial and no `--version`.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch, vetting.TrialOutcome( vetting.REFUSED, "hook_silent", "the tool gate was not asked" ) )
@@ -104,7 +127,11 @@ def test_vetting_3_a_refused_version_is_stored_and_a_second_start_runs_no_second
 
 
 def test_a_changed_program_file_reporting_a_judged_version_keeps_its_verdict( tmp_path, monkeypatch ):
-    """The carried clause of the entry's layout: the verdict stays, the key is rewritten, no trial runs, and the next launch reads no `--version`."""
+    """
+    The carried clause of the entry's layout: the verdict stays.
+
+    The key is rewritten, no trial runs, and the next launch reads no `--version`.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -126,7 +153,11 @@ def test_a_changed_program_file_reporting_a_judged_version_keeps_its_verdict( tm
 
 
 def test_a_trial_that_gave_no_verdict_stores_nothing_and_the_next_launch_tries_again( tmp_path, monkeypatch ):
-    """Nothing is stored for an unfinished trial, a new persona is closed with the cause's word, and a later spawn runs a new trial."""
+    """
+    Nothing is stored for an unfinished trial.
+
+    A new persona is closed with the cause's word, and a later spawn runs a new trial.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch, vetting.TrialOutcome( None, "no_shell_call" ) )
@@ -141,7 +172,11 @@ def test_a_trial_that_gave_no_verdict_stores_nothing_and_the_next_launch_tries_a
 
 
 def test_a_hung_trial_gives_no_verdict_at_its_limit_and_stores_nothing( tmp_path, monkeypatch ):
-    """The limit is a parameter a test sets; a trial that never ends is cut at it, answers `time_limit` and stores nothing."""
+    """
+    The limit is a parameter a test sets; a trial that never ends is cut at it.
+
+    Answers `time_limit` and stores nothing.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -169,7 +204,11 @@ def test_two_launches_at_once_on_an_unseen_version_run_one_trial_and_both_read_i
 
 
 def test_waiters_behind_a_trial_with_no_verdict_take_its_answer_and_a_later_launch_runs_a_new_one( tmp_path, monkeypatch ):
-    """N waiters cause one trial and take its unfinished answer; a launch arriving after the trial has ended runs a new trial."""
+    """
+    N waiters cause one trial and take its unfinished answer.
+
+    A launch arriving after the trial has ended runs a new trial.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch, vetting.TrialOutcome( None, "time_limit" ) )
@@ -200,7 +239,11 @@ def test_an_engine_with_a_trial_running_does_not_hold_another_engine_back( tmp_p
 
 
 def test_a_waiter_reads_the_entry_before_it_takes_the_lock( tmp_path, monkeypatch ):
-    """A launch on a version whose verdict is stored needs nothing from the lock, though another trial holds it."""
+    """
+    A launch on a version whose verdict is stored needs nothing from the lock.
+
+    Though another trial holds it.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -212,7 +255,11 @@ def test_a_waiter_reads_the_entry_before_it_takes_the_lock( tmp_path, monkeypatc
 
 
 def test_a_version_needing_a_trial_with_no_trial_built_fails_loudly( tmp_path, monkeypatch ):
-    """A host given no trial raises for an unseen version, and never takes silence for a pass."""
+    """
+    A host given no trial raises for an unseen version.
+
+    And never takes silence for a pass.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -222,7 +269,11 @@ def test_a_version_needing_a_trial_with_no_trial_built_fails_loudly( tmp_path, m
 
 
 def test_a_damaged_file_is_a_run_that_could_not_finish_and_writes_nothing( tmp_path, monkeypatch ):
-    """A file that is not a JSON object answers unfinished (`record_unreadable`), is left as it is, and runs no trial."""
+    """
+    A file that is not a JSON object answers unfinished (`record_unreadable`).
+
+    Is left as it is, and runs no trial.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -235,7 +286,11 @@ def test_a_damaged_file_is_a_run_that_could_not_finish_and_writes_nothing( tmp_p
 
 
 def test_the_damaged_file_gets_one_card_for_each_state_and_the_ruled_sentence( tmp_path, monkeypatch ):
-    """Two launches that meet one damaged state post one card; a new damage (another modified time) posts another; the sentence is the ruled one."""
+    """
+    Two launches that meet one damaged state post one card.
+
+    A new damage (another modified time) posts another; the sentence is the ruled one.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -256,7 +311,11 @@ def test_the_damaged_file_gets_one_card_for_each_state_and_the_ruled_sentence( t
 
 
 def test_a_path_that_cannot_be_examined_is_a_run_that_could_not_finish( tmp_path, monkeypatch ):
-    """A parent of the file that is a plain file makes the path unexaminable; the answer is unfinished and nothing is written."""
+    """
+    A parent of the file that is a plain file makes the path unexaminable.
+
+    The answer is unfinished and nothing is written.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -268,7 +327,11 @@ def test_a_path_that_cannot_be_examined_is_a_run_that_could_not_finish( tmp_path
 
 
 def test_a_damaged_file_is_not_read_under_trust_and_a_repaired_file_answers( tmp_path, monkeypatch ):
-    """Under `trust` a spawn never reads the file; after a repair under `vet` the same check answers from the entry."""
+    """
+    Under `trust` a spawn never reads the file.
+
+    After a repair under `vet` the same check answers from the entry.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
