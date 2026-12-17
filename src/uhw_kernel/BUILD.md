@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 20:20 · Stage 7's stop runs at 819a44c: D34 fits; the test VM tier red on the host's allowance and must be run again (no gate named)
+
+Run by Krishna, 19:49 to 20:15. The table and the logs are in `.scratch/stage-7-build/stop-result.md` and `io/tmp/*819a44c.log`.
+
+| Run | Result |
+|---|---|
+| AF5: lupin's four lines | present in both files on the test VM |
+| Unit tier, clean archive | 3461 passed, 3 skipped (the docstring gate twice, and TG-Parser-4 waiting) |
+| Docstring gate, in the tree | 2 passed |
+| **D34**, 20 decisions | settlement median 3.0 ms, worst 3.8 ms; the call record median 3.0 ms, worst 3.8 ms; both together median 6.1 ms, worst 7.1 ms. **This fits D19's 2 seconds**, so nothing is owed. |
+| **Test VM tier**, port 8000 | **26 failed, 20 passed, 8 skipped, 1 xfailed**, 10 min (`maria-testvm-regression-819a44c.log`) |
+
+- **The 26 failures are the host's.**
+  - 25 are `admission_refused`: "The third_party_models allowance is low, so the spawn is refused." The kernel's admission refused every test that spawns a real engine, as it should when the account's allowance is low.
+  - 1 is `test_voice_6_a_reply_with_nobody_connected`: a client was connected to the test account (`connection_count 1`).
+  - The 20 that passed include the start, settings, splainer, credential, quota, launch, lifecycle 7 and 9, and contract 5 tests.
+- **Still owed for the stop:** the whole test VM tier, once in order and once reversed, and the engine-named rerun. They run once the allowance has recovered, with no client connected to the test account.
+- **The registry:** it was copied before the first start (`registry.json.before-stage7-819a44c`, SHA-256 `7aed66198c8e0b30…`, schema 2). The tier moved the host's file to schema 5, which is kept as `registry.json.schema5-after-stage7-819a44c`. The copy was restored at 20:15, and the digest matches.
+
+**Gates.** None. The stop of stage 7 waits for the rerun, then the as-built review of the offered commit, then Rick's word.
+
 ## 2026-12-16 20:00 · Stage 7, the kernel's side of the trust gate's contract: both waves built, reviewed and merged at 819a44c (no gate named; the stop's runs follow)
 
 - **Begun on Rick's word** (voice, about 18:00), after the phase 6 stop passed at 18:05. Two authors in detached trees:
