@@ -115,6 +115,7 @@ class RuntimeSettings:
     voice_out                  : VoiceOutSettings
     sweep_settings             : SweepSettings      # the log sweep's two settings, read here once (Kernel-7 plan, F3)
     turn_end                   : object = None     # turn_end_cycle.TurnEndSettings
+    engine_update_policy       : str = "trust"      # `kernel engine update policy`, read once at the start: trust or vet
 
     def build_session_settings( self, held_turn_action, pressure_action, respin_ratio_override, compaction_action ):
         """
@@ -134,7 +135,7 @@ class RuntimeSettings:
                                      self.context_pressure.compaction_drop_fraction, pressure_action, respin_ratio_override,
                                      compaction_action )
         return SessionSettings( self.held_turn_seconds, held_turn_action, self.interrupt_exit_seconds, self.launch_opening_seconds,
-                                self.stderr_lines_per_minute, pressure, self.voice_out, self.turn_end )
+                                self.stderr_lines_per_minute, pressure, self.voice_out, self.turn_end, self.engine_update_policy )
 
     def build_crash_guard( self ):
         """Ensures: a CrashGuard on `kernel crash loop count` and `kernel crash loop minutes`."""
@@ -382,7 +383,7 @@ def map_runtime_settings( values, admission, context_windows, context_pressure, 
                             values[ "kernel memento verify max age hours" ], values[ "kernel watch held turn seconds" ],
                             values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ],
                             values[ "kernel log stderr lines per minute" ], context_windows, context_pressure, voice_out,
-                            build_sweep_settings( values ), build_turn_end_settings( values ) )
+                            build_sweep_settings( values ), build_turn_end_settings( values ), values[ "kernel engine update policy" ] )
 
 
 def build_settings_reader( environment, root, words, reset_singleton=False ):

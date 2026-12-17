@@ -589,6 +589,7 @@ def test_the_start_maps_the_53_settings_to_the_modules_that_are_handed_them( tmp
     session = runtime.build_session_settings( "advise", "respin", None, "none" )
     assert ( session.held_turn_seconds, session.interrupt_exit_seconds, session.launch_opening_seconds, session.stderr_lines_per_minute ) == (
         values[ "kernel watch held turn seconds" ], values[ "kernel interrupt exit seconds" ], values[ "kernel launch opening seconds" ], values[ "kernel log stderr lines per minute" ] )
+    assert session.engine_update_policy == values[ "kernel engine update policy" ] == runtime.engine_update_policy       # read once at the start, carried as one field
     assert ( session.held_turn_action, session.pressure.action, session.pressure.respin_ratio_override, session.pressure.compaction_action ) == ( "advise", "respin", None, "none" )
     assert session.pressure.context_windows is runtime.context_windows and session.pressure.notice_ratio == runtime.context_pressure.notice_ratio
     assert session.pressure.class_boundary_tokens == runtime.context_pressure.class_boundary_tokens

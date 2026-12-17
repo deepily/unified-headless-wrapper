@@ -10,6 +10,7 @@ The key of an entry is the first line `--version` prints, so the tool gate and v
 import json
 import os
 import shutil
+from dataclasses import dataclass, field
 
 from uhw_kernel import kernel_clock
 from uhw_kernel.file_reading import read_json_object
@@ -24,6 +25,8 @@ UNKNOWN_TOOLS_SEEN = "unknown_tools_seen"
 POLICIES               = ( "trust", "vet" )
 LAUNCH, REFUSE, TRIAL  = "launch", "refuse", "trial"
 UNFINISHED             = "unfinished"
+ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED = "engine_vetting_failed", "engine_vetting_unfinished"     # a refusal's word, and the hold's cause for an unfinished trial
+NO_VERSION             = "no_version"
 
 # What ended a trial with no verdict, and the reason word a new persona's failed spawn carries (one of `registry.SPAWN_REASONS`, no ninth word).
 UNFINISHED_SPAWN_REASONS = { "time_limit": "engine_silent", "engine_refused": "engine_refused", "no_shell_call": "engine_refused",
@@ -256,3 +259,32 @@ def find_spawn_reason( cause ):
         - KeyError for a cause not listed, so a cause with no word is never given one by guess.
     """
     return UNFINISHED_SPAWN_REASONS[ cause ]
+
+
+@dataclass( frozen=True )
+class VettingAnswer:
+    """
+    What `check_vetting` answers a launch.
+
+    `answer` is `launch`, `refuse` or `unfinished`; `cause` is the stored refusal's cause, or what ended the trial; `version` is the version judged.
+    """
+    answer  : str
+    cause   : str = ""
+    version : str = ""
+
+
+@dataclass( frozen=True )
+class TrialOutcome:
+    """
+    What a trial gives back: a verdict to store, or the cause that ended it with none.
+
+    `verdict` is `passed`, `refused` or None; with None, `cause` is a key of `UNFINISHED_SPAWN_REASONS` and nothing is stored.
+    """
+    verdict            : object
+    cause              : str  = ""
+    detail             : str  = ""
+    run_directory      : str  = ""
+    tools              : dict = field( default_factory=dict )
+    asked_model        : str  = ""
+    reported_model     : str  = ""
+    protocol_interrupt : object = None
