@@ -190,15 +190,15 @@ def test_the_probe_never_prints_an_empty_object_for_a_pre_tool_event( tmp_path )
 
 def test_the_scripted_engine_gains_its_named_directives_and_hold_tool_stays():
     """
-    Verify `DIRECTIVES` holds the four it held and the four added since, and no other.
+    Verify `DIRECTIVES` holds the names it holds today and no other.
 
     Ensures:
         - `hold-tool`, `quiet`, `checkpoint` and `crash` are still there
-        - the new names are exactly `hook-tool`, `busy-text`, `quota-error` and `bare-429`
+        - the other names are exactly `hook-tool`, `unhooked-tool`, `busy-text`, `quota-error` and `bare-429`
 
     Raises:
         - AssertionError when a name is missing or another is added
     """
     text   = ( FAKES / "scripted_engine.py" ).read_text( encoding="utf-8" )
     names  = set( re.findall( r'"([\w-]+)"', re.search( r"^DIRECTIVES\s*=\s*\((.*?)\)", text, re.MULTILINE | re.DOTALL ).group( 1 ) ) )
-    assert names == { "hold-tool", "quiet", "checkpoint", "crash", "hook-tool", "busy-text", "quota-error", "bare-429" }, names
+    assert names == { "hold-tool", "quiet", "checkpoint", "crash", "hook-tool", "unhooked-tool", "busy-text", "quota-error", "bare-429" }, names

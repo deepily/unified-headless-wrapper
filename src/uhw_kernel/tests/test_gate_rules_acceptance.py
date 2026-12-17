@@ -23,6 +23,7 @@ from uhw_kernel import control_api, engine_account_host, lupin_compat
 from uhw_kernel.tests.fakes.hook_support import build_hook_payload
 from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_shell_payload
 from uhw_kernel.tests.test_api import run
+from uhw_kernel.vetting import find_vetted_engines_path
 
 TEST_SERVER = lupin_compat.CONTAINERS[ "test_server" ]
 ROLES   = ( "chief_of_staf", "manager", "steward", "author", "implementer", "reviewer", "tester" )
@@ -179,7 +180,7 @@ def test_n2_the_once_is_kept_in_the_vetted_engines_file_and_a_restart_between_th
     """
     home = tmp_path / "home"
     monkeypatch.setenv( "HOME", str( home ) )
-    path = home / ".lupin" / "kernel" / "engines" / "vetted-engines.json"
+    path = Path( find_vetted_engines_path( str( home ) ) )
     async def go():
         """Post, read the file, start a second harness and post again."""
         first = GateHarness( tmp_path / "one" )

@@ -6,9 +6,12 @@ Covers the vetted-versions file written whole, one record and one notice per eng
 import asyncio
 import json
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
-from uhw_kernel import gate, gate_rules as rules, gate_settlement as settlement
+import pytest
+
+from uhw_kernel import gate, gate_rules as rules, gate_settlement as settlement, vetting
 
 ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
 
@@ -50,18 +53,18 @@ def test_the_first_refusal_writes_one_record_and_one_low_info_notice(tmp_path):
     Ensures:
         - The notice is type `info` at priority `low`; the record has the engine, version, tool, action and persona.
     """
-    path = str( tmp_path / "engines" / "vetted-engines.json" )
+    path = vetting.find_vetted_engines_path( str( tmp_path ) )
     settle, seen = build_harness( path )
     settle_call( settle, "swarm" )
     settle_call( settle, "swarm" )
     assert seen.records == [ ( "gate.unknown_tool", { "engine": "agy", "engine_version": "1.5.27", "tool": "swarm", "action": "", "persona_id": "p1" } ) ]
     assert len( seen.cards ) == 1 and seen.cards[ 0 ][ 0 ][ "type" ] == "info" and seen.cards[ 0 ][ 0 ][ "priority" ] == "low" and seen.cards[ 0 ][ 1 ] == "p1"
-    assert json.load( open( path ) ) == { "agy": { "1.5.27": { "unknown_tools_seen": [ [ "swarm", "" ] ] } } }
+    assert json.load( open( path ) )[ "agy" ][ "1.5.27" ][ "unknown_tools_seen" ] == [ [ "swarm", "" ] ]
 
 
 def test_a_restart_between_two_calls_changes_nothing(tmp_path):
     """Verify a new settle function over the same file posts nothing for a tool already seen."""
-    path = str( tmp_path / "vetted-engines.json" )
+    path = vetting.find_vetted_engines_path( str( tmp_path ) )
     first, seen_first = build_harness( path )
     settle_call( first, "swarm" )
     second, seen_second = build_harness( path )
@@ -71,7 +74,8 @@ def test_a_restart_between_two_calls_changes_nothing(tmp_path):
 
 def test_each_tool_action_and_version_is_its_own_first(tmp_path):
     """Verify a new tool, action or version each writes once more, and other entries are kept."""
-    path = str( tmp_path / "vetted-engines.json" )
+    path = vetting.find_vetted_engines_path( str( tmp_path ) )
+    os.makedirs( os.path.dirname( path ) )
     json.dump( { "agy": { "1.5.27": { "vetting": "kept" } } }, open( path, "w" ) )
     settle, seen = build_harness( path )
     settle_call( settle, "swarm" )
@@ -85,7 +89,7 @@ def test_each_tool_action_and_version_is_its_own_first(tmp_path):
 
 def test_two_calls_on_one_event_loop_post_one_notice(tmp_path):
     """Verify two concurrent settlements of one tool post a single notice."""
-    path = str( tmp_path / "vetted-engines.json" )
+    path = vetting.find_vetted_engines_path( str( tmp_path ) )
     settle, seen = build_harness( path )
     call = build_call( "agy", "swarm", {}, "/w" )
     decision = gate.decide( rules.build_rules( "/h", "~/k.key", "http://localhost:8000", "/s.sock", 1 ), call, ROW )
@@ -99,19 +103,28 @@ def test_two_calls_on_one_event_loop_post_one_notice(tmp_path):
 
 def test_a_damaged_file_is_not_overwritten(tmp_path):
     """Verify a vetted-versions file that is not a JSON object raises and is left as it was."""
-    path = tmp_path / "vetted-engines.json"
+    path = Path( vetting.find_vetted_engines_path( str( tmp_path ) ) )
+    path.parent.mkdir( parents=True )
     path.write_text( "[1, 2" )
-    try: settlement.mark_unknown_tool_seen( str( path ), "agy", "1", "swarm" )
-    except ValueError: pass
-    else: raise AssertionError( "no error" )
+    with pytest.raises( ValueError ): vetting.change_entry( str( path ), "agy", "1", lambda entry: True )
     assert path.read_text() == "[1, 2"
 
 
-def test_a_path_that_cannot_be_examined_reads_as_absent(tmp_path):
-    """Verify a path under a plain file, which cannot be examined, gives an empty dict."""
-    blocker = tmp_path / "engines"
+def test_a_path_that_cannot_be_examined_raises_and_the_settlement_records_and_posts_nothing(tmp_path):
+    """
+    Verify a path that cannot be examined raises and the settlement writes and posts nothing.
+
+    Ensures:
+        - `read_vetted_engines` and `change_entry` raise `OSError`; the settlement of an unknown tool raises with no record and no card.
+    """
+    blocker = tmp_path / ".lupin"
     blocker.write_text( "" )
-    assert settlement.read_vetted_engines( str( blocker / "vetted-engines.json" ) ) == {}
+    path = vetting.find_vetted_engines_path( str( tmp_path ) )
+    with pytest.raises( OSError ): vetting.read_vetted_engines( path )
+    with pytest.raises( OSError ): vetting.change_entry( path, "agy", "1", lambda entry: True )
+    settle, seen = build_harness( path )
+    with pytest.raises( OSError ): settle_call( settle, "swarm" )
+    assert seen.records == [] and seen.cards == [] and blocker.read_text() == ""
 
 
 def test_the_contract_starts_one_waiting_respin_until_a_call_is_judged_current(tmp_path):
