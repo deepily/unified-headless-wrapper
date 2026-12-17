@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Kernel: row 406, what the kernel does when the trust gate's answer is incomplete (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**The probe behind the second ruling** (zero tokens; run and filed on the test VM, `src/captures/out/row406-lines-the-act-reader-reads-to-nothing-lupin-host-test-20261217.txt`):
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python src/captures/row406_lines_the_act_reader_reads_to_nothing.py
+```
+
+**The note to the builder's persona, as sent over the bridge** (ruling protocol, Section 13):
+
+> Planning to Maria, 2026-12-17: your five items of the build log's entry of 2026-12-16 20:00 are answered, by Rick's rulings of 10:41 today and planning's details. (1) Any line whose match_acts is not called for want of time gets one gate_rules_failed match, reason 'they were not asked in time': the late reader, the line the budget does not reach, and the line read with no time left. (2) An empty list from the deciding reader for a line that is not blank is one opaque act, reason 'the reader found no command in this line', given to match_acts; a blank line keeps its empty list. (3) An ask match whose key is not a tuple of at least one item is a wrong return, gate_rules_failed, reason 'they returned an ask with no key'. (4) spawn.reason is a closed set of eight: box_refused and hook_check_failed stand, and a new persona whose settings cannot be read fails with configuration, not engine_refused. (5) Wave 2's readings 10, 13 and 14 stand as built. (6) AI2 at revision 4: other_engine_state is ~/.gemini/config, absolute, for both engines; persona_folder is the kernel directory's personas/<persona_id>; shared_folders is the setting as read at this launch. The full text and a reference module of twelve tests are the tool approvals spec's amendment of 2026-12-17; the spawn reasons are the control API contract spec's of the same date; the table is at the foot of the reviewed plan of stage 7; the commit's subject opens 'Row 406'. The trust gate's package is on the branch, so TG-Parser-4 need not wait. These are built before the stop of stage 7 is offered. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Trust gate: the plan of the box's stage is written; a hidden file cannot be opened (trust-gate row 70, 2026-12-16, nineteenth session). One line for Rick on the development server, before the box is switched on there and not before; one note to Mr. Radio, sent by planning after the push
 
 **For Rick, on the development server, any time before `kernel gate box enabled = true` there** (`sudo` asks for a password on that host; bubblewrap is one security update behind, 0.6.1-1 where 0.6.1-1ubuntu0.1 is offered):

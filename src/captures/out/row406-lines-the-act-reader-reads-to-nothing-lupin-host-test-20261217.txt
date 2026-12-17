@@ -1,0 +1,21 @@
+''                           -> EMPTY
+'   '                        -> EMPTY
+'# only a comment'           -> EMPTY
+'# a\n# b'                   -> EMPTY
+'x=1'                        -> EMPTY
+'x=1 y=2'                    -> EMPTY
+'x=1; y=2'                   -> EMPTY
+'{ }'                        -> EMPTY
+'(( 1 ))'                    -> EMPTY
+'> /tmp/out'                 -> EMPTY
+'>> ~/.bashrc'               -> EMPTY
+';'                          -> programs=() opaque="text the gate's parser cannot read"
+'()'                         -> programs=() opaque="text the gate's parser cannot read"
+'true'                       -> programs=('true',) opaque=''
+'# a\nls'                    -> programs=('ls',) opaque=''
+'x=1 ls'                     -> programs=('ls',) opaque=''
+'x=$(rm -rf /tmp/a)'         -> programs=('rm',) opaque=''
+'x=`id`'                     -> programs=('id',) opaque=''
+'f() { rm x; }'              -> programs=() opaque='a function definition'
+'! true'                     -> programs=('true',) opaque=''
+11 of 20 cases read to an empty list
