@@ -2,6 +2,76 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 20:00 · Stage 7, the kernel's side of the trust gate's contract: both waves built, reviewed and merged at 819a44c (no gate named; the stop's runs follow)
+
+- **Begun on Rick's word** (voice, about 18:00), after the phase 6 stop passed at 18:05. Two authors in detached trees:
+  - Rachel: wave 1, AD, AE, AG and AH.
+  - Krishna: AF, then wave 2, AJ and AI.
+  
+  Tiberius reviewed each section as it landed. Rachel rehearsed the integration in a tree of its own (`cdfa522`, no conflicts), and it was **merged at `819a44c`**. The kernel tree is identical to `cdfa522`. Tiberius replayed the four integration merges and confirmed that no reviewed line changed.
+- **Built to the contract at revision 4,** as planning confirmed at 18:10. `BoxFacts` gains `other_engine_state`, `persona_folder` and `shared_folders`, each empty by default, and the fourth setting is `kernel gate box shared writable folders`. Nothing fills the three fields yet: AI2's filling waits for planning's correction of the plan. The narrowing is built to the reader contract spec's amendment (line 471), not to line 92 of the contract file, and no test reads line 92.
+- **The as-built records** together cover every requirement of AD to AJ and every commit up to `819a44c` (`.scratch/stage-7-build/`):
+
+  | Record | Head | Verdict |
+  |---|---|---|
+  | `as-built-AJ-4a311a9.md` | `4a311a9` | met; the nit fixed at `b0f8ca2` |
+  | `as-built-AD-AE-AG-02303a3.md` | `02303a3` | one finding for planning (below); AD2, AE1 and AE3 deviated, and nothing built `GateReading`; repaired by `23962cf` |
+  | `as-built-wave1-ea819f8.md` | `ea819f8`, then `50579f7` | AH4 and AH3 (b) were missing; repaired at `50579f7`; **met** |
+  | `as-built-AI-6f69cd8.md` | `6f69cd8`, then `e94538a` | one defect (`main_checkout` was a `PosixPath`) and a missing D35 test; repaired at `c395486`; **met**; D34's measurement written at `e94538a` |
+
+  Every line not met is one of the questions below that are with planning.
+- **Tests at `819a44c`:**
+  - The unit tier on a clean archive (`-rs`): **3461 passed, 3 skipped, 0 failed**, 56 deselected, 13 subtests passed. The three skips:
+    - the docstring gate's two tests, which skip only in an archive;
+    - TG-Parser-4, which skips with "WAITING (D10)" until the trust gate's `plain_reader` and `act_rules` are on this branch.
+  - The docstring gate in the main checkout: **2 passed**. Tiberius's own run gives the same counts.
+  - **The test VM tier and D34's timing are not yet run.** They are the stop's runs (step 4, `.scratch/stage-7-build/stop-runs.md`). The registry moves to **schema 5** with this build, so it is copied before the first start.
+- **Lupin's row 391** (store `6ec8120a`) is **deployed:** the test VM runs `1662f43bc` from the 19:00 promotion. All four settings and their splainer lines are there, byte-identical to the repository (Lupin's development seat, 19:32).
+- **Renamed:** no name. The changed signatures are `find_key_file_read`, `is_environment_print` and `find_direct_call` (each takes `acts`), and `find_shim_refusal`, `PersonaHost.refuse_broken_shim`, `Session.adopt` and `send_over_socket` (each gains new optional parameters). AE's helpers were renamed during the review, before any merge: `run_call`, `settle_outcome`, `call_function`. **New names** are listed in both reports, `W1-report.md` and `W2-report.md`. The chief ones are the module `gate_reading.py` with `GateReading`, and `gate_reader.py`'s records and functions. In launch and session they are `Session.boxed`, `check_hook` and `refuse_before_spawn`, `PersonaHost.build_box`, `PersonaRow.boxed` and `registry.migrate_from_four`. The spawn reasons `box_refused` and `hook_check_failed` are new.
+- **Rows finished:** stage 7's steps 15 (Lupin's lines), 16 (waves S and T merged), and 17 to 21 and W-2's steps 1 and 2 (AD to AJ). Also the phase 6 stop and its batch (`b033aadb`, `ced2c6e1`), and the phase 6 stub (`88144ba7`).
+
+**Owed to planning** (all sent through the inbox, 18:12 to 19:20; nothing is built for any of them):
+1. **What refuses an opaque act under `acts` when the rules are never called.** Three cases reach it:
+   - a deciding reader that is late (AE3 (c));
+   - a line the budget does not reach;
+   - a read that succeeds with no time left. That one skips `match_acts` and adds no `gate_rules_failed`, though D31 says `gate_rules_failed` there.
+   
+   The test asserts the opaque act only.
+2. **A deciding reader that returns `[]` for a non-blank line lets it through every rule that reads acts** (the review's finding 1, marked important). `docker rm -f lupin-postgres-test` is refused under `strings` and allowed under `acts`. The reviewer's plain repair is to treat `[]` as a wrong return.
+3. **An `ask` match with no key** is passed on as a match, so it is refused only because no host has a store. The alternative is a wrong return, refused under `gate_rules_failed`.
+4. **Wave 2's readings 10 to 14,** on what a boxed launch refuses: the refused-launch line before a spawn; two new spawn reason words; `configuration` as a deferred wake; "a new persona" meaning its `start` launch alone; and the boxed hook check run after the bare one. Each is listed with its alternative in `W2-report.md`.
+5. **AI2's correction** for filling the three revision 4 fields, and **when the trust gate's package** (`plain_reader`, `act_rules`) is pushed to this branch. TG-Parser-4 (step 3) waits on it. **Line 92 of the contract file** (step 14) is the trust gate root's to bring into line.
+
+**Readings for the stage batch** (each with what else it could have been; the reviewer read each):
+- *Wave 1* (`W1-report.md`):
+  1. A trust gate record is taken as an `Act` or `RuleMatch` when it is a dataclass with the contract's field names in order (else `isinstance`, which refuses every real act).
+  2. `join_matches` is D14's joining (else RS's `order_matches`).
+  3. Program names come from `list_text_programs( text )` (else `act.programs` under `strings` only).
+  4. The bounds' functions raise on a control group they cannot read, or on a git that fails (else an empty list, or None).
+  5. A row with no session asks `find_main_checkout` at the call (else no bounds).
+  6. AG2's unknown-tool case is shown with a call the contract's rule refuses.
+  7. Bounds do not ride on `GateCall`.
+  8. `gate.reader_stuck` is level `alert` (else `notice`).
+  9. A witness queued behind busy workers that are not late waits inside its 3 seconds (else it is refused at once).
+  10. The witness runs for every judged call.
+  11. Only the trust gate's witness has the cap.
+  12. TG-Parser-4 matches a line the reader refuses by `opaque` (else the label as written).
+- *Wave 2* (`W2-report.md`, readings 1 to 9 and 15 to 17):
+  1. A boxed 143 reads "signal 15" (else "exit 143").
+  2. A known signal is a member of `signal.Signals` (else `valid_signals()`).
+  3. AJ2's docstring is written.
+  4. A blank folder list names none, `~` is expanded, and an empty item is refused (else `~` is refused).
+  5. The shared folders' splainer line is the spec's word for word, with no "Required" (else add the word).
+  6. The reader's functions load from `uhw_trust_gate.plain_reader` and `act_rules` (else from the package).
+  7. `state.trust_gate` is None under `strings`, and otherwise an object with the two functions (else the module).
+  8. `engine_state` is `~/.gemini/antigravity-cli` for both engines (else a Jetski folder of its own).
+  9. `main_checkout` is taken when the session is built.
+  10. The probe is `GET /health` (else a new route).
+  11. The boxed check runs in the worktree (else the kernel's own folder).
+  12. `boxed` is written by the session right after the spawn (else in `record_process`, which a respawn does not call).
+
+**Gates.** None yet. The stop of stage 7 (W-2, steps 4 to 6) follows: the test VM tier with the shipped values and D34's timing, then the as-built review of the offered commit, then Rick's word.
+
 ## 2026-12-16 18:25 · A correction to the 17:55 entry: the docstring gate was red at cc2d84d, repaired at e6036ec (no gate named)
 
 - **The 17:55 entry's unit tier was not green.** Its "3301 passed, 2 skipped" came from a clean archive, which has no repository. The 2 skipped are the docstring gate (`tests/test_docstring_gate.py`), so the gate never ran. Run in a git tree at `cc2d84d`, it **failed** on four test summaries over the 90-character limit, all from the small builds: `test_outbound_testvm.py:139` (104), `test_persona_host.py:1357` (101) and `:2822` (93), and `test_session_log.py:922` (94). Krishna found it at 18:11.
