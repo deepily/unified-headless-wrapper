@@ -1,0 +1,294 @@
+{
+ "plan_ref": "src/rnd/v0.0.1/plans/reviews/stage-6/2026.12.15-plan-stage-6-vetting-reviewed.md",
+ "project": "unified-headless-wrapper-builder",
+ "prefix": "UHW",
+ "plan_name": "Kernel: engine vetting",
+ "correlation_key": "epic:uhw-kernel-vetting",
+ "owner_persona": "maria",
+ "phases": [
+  {
+   "phase": 1,
+   "label": "W-1",
+   "name": "The file, the cache and the trial's row field",
+   "steps": [
+    {
+     "key": "w1-stage7-stop",
+     "name": "Stage 7 (the kernel's side of the trust gate's contract): its stop passed",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Stage 7's as-built record exists and Rick has passed its stop; this plan reads that stage's code (Y3, Z1, Z5, AA1)",
+     "owner_role": "operator",
+     "gate_class": "operator"
+    },
+    {
+     "key": "p1-lock-order",
+     "name": "Planning: The order of the persona's wake lock and the engine's lock (P1; sub-question 1; Y4, AA3, AA5)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y4, AA3, AA5, with the test that waited on it. María's recommendation: wake lock, then engine lock; the launcher removes its own hold; the others are lifted by a task of its own; the respawn takes the wake lock",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p2-no-version",
+     "name": "Planning: A launch under vet when --version gives nothing; the spawn.reason of a new persona whose trial could not finish (P2; sub-question 2; Y1, AB3)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y1, AB3, with the test that waited on it. María's recommendation: a trial that could not finish, nothing stored; the eight reason words stand",
+     "owner_role": "planning"
+    },
+    {
+     "key": "rick-ninth-reason-word",
+     "name": "Rick: a ninth spawn reason word, or planning keeps the eight (P2)",
+     "item_class": "decision",
+     "priority": "P2",
+     "acceptance": "Rick rules on a ninth spawn reason word, or planning's answer to P2 keeps the eight and this closes with that answer as its receipt",
+     "owner_role": "operator",
+     "gate_class": "operator",
+     "depends_on": [
+      "p2-no-version"
+     ]
+    },
+    {
+     "key": "p3-unknown-engine",
+     "name": "Planning: What POST /engines/{binary}/vet answers for an engine the host does not know (P3; sub-question 5; AB3)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at AB3, with the test that waited on it. María's recommendation: 404",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p4-whose-record",
+     "name": "Planning: Whose record is the trial's when the two command readers disagree (P4; sub-question 6; Z5)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Z5, with the test that waited on it. María's recommendation: the deciding reader's, with the witness's line beside it",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p5-memory-room",
+     "name": "Planning: Whether a running trial counts for the host's memory room and in kernel.stopping's running engines (P5; sub-question 3; Z (end))",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Z (end), with the test that waited on it. María's recommendation: yes to both, never toward the fleet's caps",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p6-unfinished-line",
+     "name": "Planning: The sentence and level of the deferral line for a persona held as engine_vetting_unfinished (P6; sub-question 4; AA5)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at AA5, with the test that waited on it. María's recommendation: level notice, with the cause and remedy the questions file gives",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p7-damaged-file",
+     "name": "Planning: A launch under vet when the vetted-versions file is damaged or cannot be examined (P7; sub-question 7; Y1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y1, with the test that waited on it. María's recommendation: could not finish: nothing written, held or closed, one high-priority card",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p8-lock-lengths",
+     "name": "Planning: How long each lock is held (P8; no sub-question number; Y4)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y4, with the test that waited on it. María's recommendation: wake lock at most 120 seconds; the interrupt probe runs after the verdict under the engine lock alone",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p9-waiters",
+     "name": "Planning: Launches waiting behind a trial that gave no verdict (P9; sub-question 8; Y4)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y4, with the test that waited on it. María's recommendation: they take the same answer; only a later arrival runs a new trial",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p10-message-route",
+     "name": "Planning: What the message route answers while its delivery waits for a trial (P10; sub-question 9; AA7)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at AA7, with the test that waited on it. María's recommendation: answer at once with waking; deliver in the background",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p11-hook-unreachable",
+     "name": "Planning: A hook that ran but could not reach the kernel (P11; sub-question 10; Z5, Y2)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Z5, Y2, with the test that waited on it. María's recommendation: could not finish, never a refusal, when a gate.unreachable record or a kept line exists",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p12-manifest-project",
+     "name": "Planning: Where the trial's manifest and project come from (P12; sub-question 11; Z1)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Z1, with the test that waited on it. María's recommendation: the kernel builds the manifest in code; the trial's checkout is its own workspace",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p13-contract-8",
+     "name": "Planning: Contract-8's 200 seconds against a 120-second trial (P13; sub-question 12; Y4, the stop table)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at Y4, the stop table, with the test that waited on it. María's recommendation: the limit is a constructor argument; Contract-8 runs on a fake clock; the 200 seconds are dropped",
+     "owner_role": "planning"
+    },
+    {
+     "key": "p14-held-failed-message",
+     "name": "Planning: Whether a delivery to a persona held as engine_vetting_failed runs the check (P14; sub-question 13; AA5)",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "Planning's answer written into the plan at AA5, with the test that waited on it. María's recommendation: yes, for both hold words; a changed file gets its trial",
+     "owner_role": "planning"
+    },
+    {
+     "key": "x",
+     "name": "X: the file and its one writer",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "X1 to X6's cases pass, X6's scripted-engine additions among them; every test kernel has its own file",
+     "owner_role": "builder",
+     "depends_on": [
+      "w1-stage7-stop"
+     ]
+    },
+    {
+     "key": "z3-trial-field",
+     "name": "Z3 (wave 1): the trial row field and registry schema 6",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "The field, schema 6, its migration from 5 and the pin test pass, including a kernel started under trust over a schema-5 file",
+     "owner_role": "builder",
+     "depends_on": [
+      "w1-stage7-stop"
+     ]
+    },
+    {
+     "key": "y",
+     "name": "Y: the cache at a launch, and the verdict",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "Y1 to Y5's cases pass, Vetting-1, Vetting-2 and Vetting-7 among them",
+     "owner_role": "builder",
+     "depends_on": [
+      "x",
+      "z3-trial-field",
+      "p1-lock-order",
+      "p2-no-version",
+      "p7-damaged-file",
+      "p8-lock-lengths",
+      "p9-waiters",
+      "p13-contract-8",
+      "rick-ninth-reason-word"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": 2,
+   "label": "W-2",
+   "name": "The trial, and the hold",
+   "steps": [
+    {
+     "key": "z",
+     "name": "Z: the trial",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "Z1 to Z7's cases pass, Interrupt-4 and the census of Z3's sites among them",
+     "owner_role": "builder",
+     "depends_on": [
+      "y",
+      "p12-manifest-project",
+      "p4-whose-record",
+      "p11-hook-unreachable",
+      "p5-memory-room"
+     ]
+    },
+    {
+     "key": "aa",
+     "name": "AA: a refusal, a hold, and what frees it",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AA1 to AA7's cases pass, Vetting-3 and Vetting-6 among them; AA5 is built only once P6 is answered",
+     "owner_role": "builder",
+     "depends_on": [
+      "z",
+      "p1-lock-order",
+      "p6-unfinished-line",
+      "p10-message-route",
+      "p14-held-failed-message"
+     ]
+    }
+   ]
+  },
+  {
+   "phase": 3,
+   "label": "W-3",
+   "name": "Telling, routes, and the real engine",
+   "steps": [
+    {
+     "key": "ab",
+     "name": "AB: telling, routes and commands",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "AB1 to AB3's cases pass, Vetting-8 and Contract-8 among them",
+     "owner_role": "builder",
+     "depends_on": [
+      "aa",
+      "p2-no-version",
+      "p3-unknown-engine",
+      "rick-ninth-reason-word"
+     ]
+    },
+    {
+     "key": "stop-tier",
+     "name": "The stop's runs on the fakes",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "Vetting-1 to Vetting-8, Contract-8, Interrupt-4 and Tools-2 green; the whole unit tier green on a clean archive of the offered commit, counts recorded in BUILD.md",
+     "owner_role": "builder",
+     "depends_on": [
+      "ab"
+     ]
+    },
+    {
+     "key": "ac-real-engine",
+     "name": "AC1: Vetting-9, one forced trial of the installed AGY",
+     "item_class": "task",
+     "priority": "P2",
+     "acceptance": "The builder runs lupin kernel vet agy (EXECUTOR: AI); the run passes by AC1's sentence; at most two runs; Interrupt-5 and row 55's report read from it; the entry recorded in BUILD.md",
+     "owner_role": "builder",
+     "depends_on": [
+      "stop-tier"
+     ]
+    },
+    {
+     "key": "stop-as-built",
+     "name": "As-built review of the offered commit",
+     "item_class": "gate",
+     "priority": "P2",
+     "acceptance": "A Reviewer seat that did not write the code writes the AS-BUILT record against the reviewed plan",
+     "owner_role": "reviewer",
+     "depends_on": [
+      "ac-real-engine"
+     ]
+    },
+    {
+     "key": "stop-rick",
+     "name": "Rick's word at the stop",
+     "item_class": "decision",
+     "priority": "P2",
+     "acceptance": "Rick passes the stop on the as-built record; then lupin's implementer writes vet for the test VM's block",
+     "owner_role": "operator",
+     "depends_on": [
+      "stop-as-built"
+     ],
+     "gate_class": "operator"
+    }
+   ]
+  }
+ ]
+}
