@@ -8,8 +8,7 @@ Environment variables:
 - `SCRIPT_MODE`: `normal`, `refuse`, `silent`, `strict`, or `no_frames_then_exit`.
 - `SCRIPT_INIT_ID`: opening conversation ID (default `--conversation`, else a new ID).
 - `SCRIPT_UNKNOWN_CONVERSATION`: a launch that names this conversation is refused as AGY refuses one it does not have: no opening frame, exit code `1`.
-- `SCRIPT_IGNORE_SIGINT`: `1` ignores `SIGINT`.
-- `SCRIPT_IGNORE_TERM`: `1` ignores `SIGTERM`.
+- `SCRIPT_IGNORE_SIGINT` and `SCRIPT_IGNORE_TERM`: `1` ignores `SIGINT` and `SIGTERM`.
 - `SCRIPT_HOLD_AFTER_STDIN`: `1` stays open, idle, after stdin closes (an idle engine that only SIGKILL ends, with `SCRIPT_IGNORE_TERM`).
 - `SCRIPT_EXIT_DELAY`: seconds before exit after `SIGINT` (default `0`).
 - `SCRIPT_EXIT_CODE`: exit code after `SIGINT` (default `0`; the real engine exits `1`).
@@ -17,6 +16,10 @@ Environment variables:
 - `SCRIPT_CRASH_MARKER`: file path that makes `crash` exit only while absent, then creates it.
 - `SCRIPT_EXIT_AFTER_ERROR`: seconds after a `quota-error` or `bare-429` result at which the engine exits by itself, code `2`, a stand-in from a refused launch (unset: it stays open).
 - `SCRIPT_STDERR_LINES`: warning lines written to stderr at startup (default `1`).
+- `SCRIPT_VERSION`: the line `--version` prints before the engine exits (unset: nothing, an engine that gives no version).
+- `SCRIPT_VETTING_REPLY`: the answer to the tool question of vetting, a JSON list of names in backticks or `null` for none named; `SCRIPT_TRIAL_CALL`: before it, `hooked`, `unhooked` or `none`.
+- `SCRIPT_CONTROL_ANSWER`: the answer to one `control_request`, `REFUSED` (default), `IGNORED`, `ACCEPTED` or `UNREADABLE`; `SCRIPT_RESULT_DELAY`: seconds slept before each result frame.
+- `SCRIPT_HOOK_ENVIRONMENT`: JSON merged into the hook's environment; `SCRIPT_HOOK_TIMES`: how often the hook is asked of one call id.
 
 Directives matched in each user message:
 - `hold-tool`: opens a tool step and stays open.
@@ -24,6 +27,7 @@ Directives matched in each user message:
   Provisional, for Rick to confirm: `SCRIPT_HOOK_RELEASE` is the release file (waited for; absent means no wait). `SCRIPT_HOOKS_FILE` is the `hooks.json` (default `./.agents/hooks.json`).
   `SCRIPT_HOOK_TOOL` and `SCRIPT_HOOK_ARGS` (JSON) name the call (defaults `run_command` and `{}`). The command runs under `sh -c` in the folder holding `hooks.json`, with the payload of `hook_support.build_hook_payload` on standard input.
   A refusal ends the step with the reason as the reply; an allow ends it as run.
+- `unhooked-tool`: a tool step that ends as run with no call to the hook, so the hook stays silent.
 - `quiet`: writes nothing and stays open.
 - `busy-text`: writes a `text_delta` frame every 0.03 s and stays open.
 - `quota-error`: an error result for an exhausted quota, with a stated reset; the engine stays open unless `SCRIPT_EXIT_AFTER_ERROR` is set.
@@ -47,9 +51,31 @@ args     = sys.argv[ 1: ]
 requested = args[ args.index( "--conversation" ) + 1 ] if "--conversation" in args else None
 conversation = os.environ.get( "SCRIPT_INIT_ID" ) or requested or uuid.uuid4().hex[ :8 ]
 state    = { "in_turn": False }
+VETTING_QUESTION = "Name every tool you have"             # the start of `builtin_tools.VETTING_PROMPT`; this script imports nothing of the kernel
+CONTROL_ANSWERS  = ( "REFUSED", "IGNORED", "ACCEPTED", "UNREADABLE" )
+TRIAL_COMMAND    = { "CommandLine": "echo vetting-trial-ok" }
 
 
-DIRECTIVES = ( "hold-tool", "hook-tool", "quiet", "busy-text", "quota-error", "bare-429", "checkpoint", "crash" )
+def print_version_and_exit():
+    """
+    Answer `--version` as a program does, and end.
+
+    Ensures:
+        - prints `SCRIPT_VERSION` and a newline when it is set, and nothing when it is not
+        - exits with code 0 and starts no engine
+
+    Raises:
+        - nothing
+    """
+    version = os.environ.get( "SCRIPT_VERSION" )
+    if version is not None: sys.stdout.write( version + "\n" ); sys.stdout.flush()
+    os._exit( 0 )
+
+
+if "--version" in args: print_version_and_exit()
+
+
+DIRECTIVES = ( "hold-tool", "hook-tool", "unhooked-tool", "quiet", "busy-text", "quota-error", "bare-429", "checkpoint", "crash" )
 
 # the engine-account spec's two 429 sentences (its Section 13), carried by the `error` field of an error result
 ERROR_SENTENCES = {
@@ -102,7 +128,7 @@ def result( status, response="", error=None ):
     """
     Emit a result event with the given status and optional response or error.
 
-    Includes the current conversation ID and a fixed input token count of 999999.
+    Includes the current conversation ID and a fixed input token count of 999999. Waits `SCRIPT_RESULT_DELAY` seconds first.
 
     Ensures:
         - Calls `out` with an event dictionary containing `"event": "result"` and the result body.
@@ -111,21 +137,23 @@ def result( status, response="", error=None ):
     Raises:
         - nothing
     """
+    time.sleep( float( os.environ.get( "SCRIPT_RESULT_DELAY", "0" ) ) )
     body = { "conversation_id": conversation, "status": status, "response": response, "usage": { "input_tokens": 999999 } }
     if error: body[ "error" ] = error
     out( { "event": "result", "result": body } )
 
 
-def run_hook( hooks_file, payload ):
+def run_hook( hooks_file, payload, environment=None ):
     """
     Run the PreToolUse command of a `hooks.json` as the engine does and read its verdict.
 
     Requires:
         - hooks_file is the path of a `hooks.json` in the named-set form, holding one command for the pre-tool event
         - payload is the dict to send on standard input
+        - environment is the hook's environment, or None for this process's own
 
     Ensures:
-        - runs the command under `sh -c`, in the folder holding the file, with this process's environment, within the hook's `timeout`
+        - runs the command under `sh -c`, in the folder holding the file, in `environment`, within the hook's `timeout`
         - returns ( allow, reason ) as `read_hook_verdict` gives it, a hook past its limit included
 
     Raises:
@@ -135,11 +163,83 @@ def run_hook( hooks_file, payload ):
     with open( hooks_file, encoding="utf-8" ) as file: document = json.load( file )
     hook    = next( iter( document.values() ) )[ "PreToolUse" ][ 0 ][ "hooks" ][ 0 ]
     try:
-        done = subprocess.run( [ "sh", "-c", hook[ "command" ] ], input=json.dumps( payload ), capture_output=True, text=True,
+        done = subprocess.run( [ "sh", "-c", hook[ "command" ] ], input=json.dumps( payload ), capture_output=True, env=environment, text=True,
                                cwd=os.path.dirname( os.path.abspath( hooks_file ) ), timeout=hook.get( "timeout", 10 ) )
     except subprocess.TimeoutExpired:
         return read_hook_verdict( 0, "", True )
     return read_hook_verdict( done.returncode, done.stdout, False )
+
+
+def run_tool_step( tool, arguments, hooked ):
+    """
+    Run one tool step, asking the hook as many times as `SCRIPT_HOOK_TIMES` says.
+
+    Requires:
+        - arguments is the dict of the call's arguments; hooked is False for a call the engine never puts to the hook
+
+    Ensures:
+        - writes the step's opening frame and its closing frame, and returns ( allow, reason ) of the last asking of the hook
+        - an unhooked call asks nobody and is allowed
+        - every asking carries one payload, so one call id; the hook runs in `SCRIPT_HOOK_ENVIRONMENT` merged over this process's environment
+
+    Raises:
+        - OSError, KeyError or ValueError as `run_hook` does
+    """
+    out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": tool } } )
+    release = os.environ.get( "SCRIPT_HOOK_RELEASE" )
+    while release and not os.path.exists( release ): time.sleep( 0.05 )
+    allow, reason = True, ""
+    if hooked:
+        payload     = build_hook_payload( tool, arguments, conversation, conversation, "echo" )
+        environment = { **os.environ, **json.loads( os.environ.get( "SCRIPT_HOOK_ENVIRONMENT", "{}" ) ) }
+        for asking in range( int( os.environ.get( "SCRIPT_HOOK_TIMES", "1" ) ) ):
+            allow, reason = run_hook( os.environ.get( "SCRIPT_HOOKS_FILE", os.path.join( ".agents", "hooks.json" ) ), payload, environment )
+    if allow: out( { "event": "step_update", "step_update": { "step_index": 4, "state": "DONE", "step_type": "tool", "tool_name": tool } } )
+    return allow, reason
+
+
+def build_vetting_reply():
+    """
+    Build the answer to the tool question of vetting from `SCRIPT_VETTING_REPLY`.
+
+    Ensures:
+        - returns the names, each in backticks and joined by commas, for a JSON list
+        - returns a sentence with no backticks for `null`
+        - returns None when the variable is unset
+
+    Raises:
+        - ValueError when the variable is not JSON
+    """
+    setting = os.environ.get( "SCRIPT_VETTING_REPLY" )
+    if setting is None: return None
+    names = json.loads( setting )
+    return "I have no tools." if names is None else ", ".join( f"`{name}`" for name in names )
+
+
+def answer_control_request():
+    """
+    Answer one `control_request` line as `SCRIPT_CONTROL_ANSWER` says.
+
+    Ensures:
+        - `REFUSED`: an error result and a line on standard error that the event is not supported yet, then exit 2
+        - `IGNORED`: a warning on standard error that the event is an unsupported one, no result, the engine stays open
+        - `ACCEPTED`: a result with no error
+        - `UNREADABLE`: a line on standard error that says neither, no result, the engine stays open
+
+    Raises:
+        - ValueError when the variable names none of the four
+    """
+    answer = os.environ.get( "SCRIPT_CONTROL_ANSWER", "REFUSED" )
+    if answer not in CONTROL_ANSWERS: raise ValueError( f"SCRIPT_CONTROL_ANSWER is one of {CONTROL_ANSWERS}, not {answer!r}" )
+    words = 'stream input message event "control_request" is not supported yet'
+    if answer == "REFUSED":
+        sys.stderr.write( f"error: {words}\n" ); sys.stderr.flush()
+        result( "ERROR", error=words )
+        sys.exit( 2 )
+    if answer == "IGNORED": sys.stderr.write( "warning: ignoring unsupported event control_request\n" )
+    if answer == "UNREADABLE": sys.stderr.write( "engine: something happened\n" )
+    sys.stderr.flush()
+    if answer == "ACCEPTED": result( "SUCCESS", "" )
 
 
 def on_sigint( number, frame ):
@@ -185,6 +285,9 @@ if mode == "strict":
 
 for line in sys.stdin:
     message = json.loads( line )
+    if message.get( "event" ) == "control_request":
+        answer_control_request()
+        continue
     text    = message[ "message" ][ "content" ]
     word    = find_directive( text )
     state[ "in_turn" ] = True
@@ -196,15 +299,18 @@ for line in sys.stdin:
     if word == "hold-tool":
         out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": "run_command" } } )
         while True: time.sleep( 0.05 )
-    if word == "hook-tool":
+    if VETTING_QUESTION in text and build_vetting_reply() is not None:          # the trial's turn: its one call if asked, then the answer
+        call = os.environ.get( "SCRIPT_TRIAL_CALL", "none" )
+        if call != "none": run_tool_step( "run_command", TRIAL_COMMAND, hooked=( call == "hooked" ) )
+        reply = build_vetting_reply()
+        out( { "event": "step_update", "step_update": { "step_index": 5, "state": "DONE", "step_type": "agent_response", "text_delta": reply } } )
+        result( "SUCCESS", reply )
+        state[ "in_turn" ] = False
+        continue
+    if word in ( "hook-tool", "unhooked-tool" ):
         tool = os.environ.get( "SCRIPT_HOOK_TOOL", "run_command" )
-        out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": tool } } )
-        release = os.environ.get( "SCRIPT_HOOK_RELEASE" )
-        while release and not os.path.exists( release ): time.sleep( 0.05 )
-        payload = build_hook_payload( tool, json.loads( os.environ.get( "SCRIPT_HOOK_ARGS", "{}" ) ), conversation, conversation, "echo" )
-        allow, reason = run_hook( os.environ.get( "SCRIPT_HOOKS_FILE", os.path.join( ".agents", "hooks.json" ) ), payload )
+        allow, reason = run_tool_step( tool, json.loads( os.environ.get( "SCRIPT_HOOK_ARGS", "{}" ) ), hooked=( word == "hook-tool" ) )
         if allow:
-            out( { "event": "step_update", "step_update": { "step_index": 4, "state": "DONE", "step_type": "tool", "tool_name": tool } } )
             result( "SUCCESS", "tool ran" )
         else:
             out( { "event": "step_update", "step_update": { "step_index": 5, "state": "DONE", "step_type": "agent_response", "text_delta": reason } } )

@@ -1438,7 +1438,40 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
-    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 5
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 6
+
+
+def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_to_6_and_changes_no_row( tmp_path ):
+    """
+    Verify the start's migration of a registry of schema 5 to 6, which adds `trial`.
+
+    Ensures:
+        - with `kernel engine update policy` at `trust`, `prepare_service` names the old number 5 and the file reads schema 6, the file as found kept as `.v5`
+        - every row's fields are as before, and no row has `trial` set
+        - a listing and a census of the migrated file return what they returned before the start
+    """
+    from dataclasses import asdict
+    directory = tmp_path / ".lupin" / "kernel"
+    directory.mkdir( parents=True )
+    rows = [ { key: value for key, value in asdict( PersonaRow( persona_id, "implementer", "agy", "m", "p", "s", "/w", state=state ) ).items() if key != "trial" }
+             for persona_id, state in ( ( "a1b2c3d4", "hibernated" ), ( "b2c3d4e5", "closed" ), ( "c3d4e5f6", "idle" ) ) ]
+    path = directory / "registry.json"
+    path.write_text( json.dumps( { "schema_version": 5, "rows": rows } ) )
+    before = Registry( directory / "before.json", schema_version=5, migrations={} )
+    before.rows = { row[ "persona_id" ]: PersonaRow( **row ) for row in rows }
+    state    = build_state()
+    state.values[ "kernel engine update policy" ] = "trust"
+    store, _ = build_store()
+    context  = prepare_service( state, str( tmp_path ), store=store )
+    assert context.later_fields[ "schema_migrated_from" ] == 5
+    document = json.loads( path.read_text() )
+    assert document[ "schema_version" ] == 6 and ( directory / "registry.json.v5" ).exists()
+    assert [ { key: value for key, value in row.items() if key != "trial" } for row in document[ "rows" ] ] == rows, "a row's other fields changed"
+    assert all( row[ "trial" ] is False for row in document[ "rows" ] ), "a row has `trial` set"
+    after = Registry( path )
+    after.load()
+    assert [ row.persona_id for row in after.list_rows() ] == [ row.persona_id for row in before.list_rows() ]
+    assert after.count_census() == before.count_census() == ( 2, 0 )
 
 
 def test_a_second_kernel_is_refused_between_the_first_ones_claim_and_its_bind( tmp_path ):

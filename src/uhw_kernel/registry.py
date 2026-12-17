@@ -18,7 +18,7 @@ from uhw_kernel.admission import MANAGER_ROLES, admit
 from uhw_kernel.config.configuration_reread import build_refusal_detail, build_refusal_message, build_refused_census
 from uhw_kernel.config.configuration_tables import ConfigurationError
 
-SCHEMA_VERSION  = 5
+SCHEMA_VERSION  = 6
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning",
                     "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
@@ -161,10 +161,11 @@ class PersonaRow:
     blocked_until       : float | None = None           # epoch seconds of that allowance's reset
     blocked_since       : float | None = None           # epoch seconds the quota block or the sign-in hold began
     boxed               : bool        = False           # the newest launch put the engine inside the box
+    trial               : bool        = False           # a vetting trial's row: a trial row is not a persona (vetting plan, Z3)
 
 
 ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
-SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1", 4: "edf62806e051aada", 5: "5b718fa44272da08" }
+SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1", 4: "edf62806e051aada", 5: "5b718fa44272da08", 6: "e8b80de1c9535d71" }
 # the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
 # the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration
 
@@ -290,7 +291,27 @@ def migrate_from_four( document ):
     return document
 
 
-MIGRATIONS = { 1: migrate_from_one, 2: migrate_from_two, 3: migrate_from_three, 4: migrate_from_four }
+def migrate_from_five( document ):
+    """
+    Carry a registry of schema 5 forward to schema 6.
+
+    Schema 6 adds `trial`, whether a row is a vetting trial's row and not a persona.
+
+    Requires:
+        - `document` is a registry document of schema 5, `{ schema_version, rows }`.
+
+    Ensures:
+        - every row's `trial` is False: no row written before the upgrade is a trial's; every other field is as it was; returns the document.
+
+    Raises:
+        - nothing
+    """
+    for row in document[ "rows" ]:
+        row[ "trial" ] = False
+    return document
+
+
+MIGRATIONS = { 1: migrate_from_one, 2: migrate_from_two, 3: migrate_from_three, 4: migrate_from_four, 5: migrate_from_five }
 # a step function for each schema number a released file may hold; `find_schema_pin_fault` reads its keys
 
 
