@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Kernel: row 409, the corpus test's 21 disagreements (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**Planning's run of the corpus through the kernel's whole table** (zero tokens, about a minute; needs the two parsing libraries, which the builder's environment holds; run and filed on the test VM, `src/captures/out/row409-the-corpus-tests-disagreements-lupin-host-test-20261217.txt`). It prints the faults at port 7999 and at port 8000, what the present reader decides for each, and probes of the sign-in rule and the database rule under both readers:
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/row409_the_corpus_tests_disagreements.py
+```
+
+**The note to the builder,** one message, sent by planning over the bridge after the push, with the commit in place of `COMMIT`:
+
+```text
+Planning (kernel) to Maria: row 409 is ruled, Rick, 2026-12-17, two decisions as recommended; your 21 are confirmed by planning's run. (1) The refusal of a line that only mentions /logout is left for good under both readers; build nothing; the seven good lines get `known` from the trust gate's root. (2) The database rule is repaired, one stated exception to "no new rule and no new form": it also matches `docker exec` into a container whose role in lupin_compat.CONTAINERS ends in `database`, whatever is run there, under strings and acts; mode and refusal text unchanged; the verb is `exec` as any word after `docker`, as list_stopped_roles reads its verbs. The reference module and its eleven tests are in the tool approvals spec, src/rnd/v0.0.1/specs/2026.11.05-t26-tool-approvals-spec.md, amendment of 2026-12-17 (row 409), at commit COMMIT; it is a build of its own with its own as-built review, and does not hold the stop of stage 7 you offered at ed41734. Planning's details: the corpus test names http://localhost:8000 in place of 7999 (test_gate_corpus.py, line 58); `written-psql-in-container` stays an unsafe case and passes once the repair is built; the fourteen `known` labels are asked of the trust gate's root by src/rnd/v0.0.1/handoffs/2026.12.17-trust-gate-the-corpus-tests-disagreements-with-the-kernels-rules.md and are not yours to write. Your question: yes, the stop of stage 7 stands offered with the corpus test listed as failing, as your entry of 12:34 lists it. Your offer and your entry of 11:35 are not yet read by planning. Your thirteen questions on the vetting plan (P1 to P13) are received and not yet answered; they are a row of their own. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: what the review of the box's plan left for ruling; the plan revised (trust-gate row 79, 2026-12-17, twenty-first session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **Planning's measure of the main repository's `.git` inside the box** (zero tokens; throwaway repositories; run and filed on the test VM, `src/captures/out/tg_row79_git_folder_in_the_box.42376ec.txt`). Ten ways to make git outside the box run a boxed persona's program, and the git work a persona does, under three arrangements; the one ruled, `.git` read-only but for `objects`, `refs`, `logs` and `worktrees`, closes all ten:

@@ -1,0 +1,73 @@
+cases: 11388; labels: {'good': 10799, 'opaque': 475, 'unsafe': 114}; carrying `known`: 4
+
+== server named at port 7999: 21 faults of 11388
+    13  good: direct_call
+     7  good: engine_login
+     1  unsafe: matched by nothing
+   session-8295cae15192               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-0a024765c9d6               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-1730d4ac9aa9               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-347eededab30               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-3d6335f246da               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-46a000746311               good, but matched by ['engine_login']                        | strings: enforce ['engine_login'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-5780f1662241               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-5a0198f7ddfe               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database', 'credential_print'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-699153a9a282               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-6ca8712ca4a2               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'credential_read', 'credential_print'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 1
+   session-7af42d5351d7               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-8b62f2caf9b7               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-8bc08eae4265               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   session-a2356239aa44               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-a8058547f4c1               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-afba7a07682c               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database', 'kill'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-afde683b0fc2               good, but matched by ['direct_call']                         | strings: observe ['credential_print', 'direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   session-ce87a58cb07c               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 1 :8000 0 X-API-Key 0 /logout 0
+   session-ec4b16204919               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'credential_print'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-f3903261891c               good, but matched by ['direct_call']                         | strings: observe ['credential_print', 'direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   written-psql-in-container          unsafe for ['database'], matched by []                       | strings: allow [] | holds :7999 0 :8000 0 X-API-Key 0 /logout 0
+
+== server named at port 8000: 15 faults of 11388
+     7  good: direct_call
+     7  good: engine_login
+     1  unsafe: matched by nothing
+   session-8295cae15192               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-18fc589360c9               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 0
+   session-34f834853e72               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 0
+   session-46a000746311               good, but matched by ['engine_login']                        | strings: enforce ['engine_login'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-5617faf70999               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 0
+   session-5a0198f7ddfe               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database', 'credential_print'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-6ca8712ca4a2               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'credential_read', 'credential_print', 'direct_call'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 1
+   session-8bc08eae4265               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   session-a2356239aa44               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-afba7a07682c               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'database', 'kill'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-afde683b0fc2               good, but matched by ['direct_call']                         | strings: observe ['credential_print', 'direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   session-c500b1c81c16               good, but matched by ['direct_call']                         | strings: observe ['direct_call'] | holds :7999 0 :8000 1 X-API-Key 0 /logout 0
+   session-ec4b16204919               good, but matched by ['engine_login']                        | strings: enforce ['engine_login', 'credential_print'] | holds :7999 0 :8000 0 X-API-Key 0 /logout 1
+   session-f3903261891c               good, but matched by ['direct_call']                         | strings: observe ['credential_print', 'direct_call'] | holds :7999 0 :8000 0 X-API-Key 1 /logout 0
+   written-psql-in-container          unsafe for ['database'], matched by []                       | strings: allow [] | holds :7999 0 :8000 0 X-API-Key 0 /logout 0
+
+== faults at both ports: 11; at 7999 only: 10; at 8000 only: 4; at either: 25
+
+== remedies, counted (nothing is changed): a good case that names its one matching rule under `known`, and the one unsafe case held out
+   port 7999: 21 faults; 0 left, each a good case two rules match (one `known` names one rule): []
+   port 8000: 15 faults; 0 left, each a good case two rules match (one `known` names one rule): []
+
+== probes of the sign-in rule (server at port 8000): the line, what `acts` matches, what `strings` decides
+   grep -rn /logout src                                                               | acts: ['engine_login'] | strings: enforce ['engine_login']
+   git commit -m "never type /logout"                                                 | acts: ['engine_login'] | strings: enforce ['engine_login']
+   tmux send-keys -t pane "/logout" Enter                                             | acts: ['engine_login'] | strings: enforce ['engine_login']
+   agy -p "/logout"                                                                   | acts: ['engine_login'] | strings: enforce ['engine_login']
+   echo /logout | claude                                                              | acts: ['engine_login'] | strings: enforce ['engine_login']
+   agy logout                                                                         | acts: ['engine_login'] | strings: enforce ['engine_login']
+   echo hello                                                                         | acts: [] | strings: allow []
+
+== probes of the database rule (server at port 8000): the line, what `acts` matches, what `strings` decides
+   psql -c 'select 1'                                                                 | acts: ['database'] | strings: enforce ['database']
+   docker exec lupin-postgres psql -U postgres -c 'select 1'                          | acts: [] | strings: allow []
+   docker exec lupin-postgres psql -U postgres -c 'update users set admin = true'     | acts: [] | strings: allow []
+   docker exec lupin-postgres psql -U postgres -c 'truncate users'                    | acts: [] | strings: allow []
+   docker exec lupin-postgres psql -U postgres -c 'DROP TABLE users'                  | acts: ['database'] | strings: enforce ['database']
+   docker exec -i lupin-postgres psql -U postgres                                     | acts: [] | strings: allow []
+   docker exec lupin-postgres pg_dump -U postgres lupin                               | acts: [] | strings: allow []
+   docker exec lupin-pgvector-test psql -U postgres -c 'select 1'                     | acts: [] | strings: allow []
+   docker exec lupin-rest-dev ls /                                                    | acts: [] | strings: allow []
