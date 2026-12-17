@@ -17,7 +17,8 @@ import pytest
 from uhw_kernel import gate_rules
 from uhw_kernel.api import write_call_record
 from uhw_kernel.gate import build_record, decide, mint_call_id
-from uhw_kernel.gate_settlement import UNKNOWN_TOOL_RECORD, build_settle_gate, find_vetted_engines_path
+from uhw_kernel.gate_settlement import UNKNOWN_TOOL_RECORD, build_settle_gate
+from uhw_kernel.vetting import find_vetted_engines_path
 from uhw_kernel.session_log import LogSettings, SessionLog
 
 pytestmark = pytest.mark.testvm

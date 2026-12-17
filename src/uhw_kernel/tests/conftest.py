@@ -105,3 +105,29 @@ def leave_host_as_found( request ):
     guard = request.getfixturevalue( "host_guard" )
     yield
     return guard
+
+
+@pytest.fixture( autouse=True )
+def guard_the_accounts_vetted_file( request ):
+    """
+    Fail the test that touched the account's vetted-versions file.
+
+    Ensures:
+        - an audit hook in the test's own process records the touch, and the test fails when it ends, naming the event and the path
+        - a test marked `testvm` is skipped by the guard: it runs against the real home
+        - yields the list of touches, so a test of the guard itself can read and clear it
+    """
+    from uhw_kernel.tests import vetted_file_guard as guard
+    if request.node.get_closest_marker( "testvm" ) is not None:
+        yield []
+        return
+    guard.install_audit_hook()
+    guard.state[ "touched" ].clear()
+    guard.state[ "recording" ] = True
+    try:
+        yield guard.state[ "touched" ]
+    finally:
+        guard.state[ "recording" ] = False
+    touched = list( guard.state[ "touched" ] )
+    guard.state[ "touched" ].clear()
+    if touched: pytest.fail( f"this test touched the account's own vetted-versions file: {touched}" )

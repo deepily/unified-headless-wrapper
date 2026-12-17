@@ -27,7 +27,8 @@ from uhw_kernel.control_api import API_MINIMUM, KernelError, PeerProtocol
 from uhw_kernel.gate_reader import CAP_SETTING, READER_SETTING, STRINGS, choose_readers
 from uhw_kernel.gate_reading import GateReading
 from uhw_kernel.gate_rules import build_rules
-from uhw_kernel.gate_settlement import build_settle_gate, find_vetted_engines_path
+from uhw_kernel.gate_settlement import build_settle_gate
+from uhw_kernel.vetting import find_vetted_engines_path
 from uhw_kernel.lupin_connection import load_lupin_connection
 from uhw_kernel.engine_account_host import run_meter_loop
 from uhw_kernel.archive_sweep import build_archive_sweep_action, get_archive_directory
