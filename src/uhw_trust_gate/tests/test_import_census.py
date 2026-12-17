@@ -19,6 +19,9 @@ PLAIN_MODULES     = ( "plain_reader.py", "plain_reader_tables.py" )
 RULES_MODULE      = "uhw_trust_gate.act_rules"
 RULES_ALLOWED     = ( "uhw_trust_gate.contract", "uhw_trust_gate.plain_reader_tables" )     # the plan of the second stage, its row on the module
 RULES_STANDARD    = frozenset( { "fnmatch", "os", "re" } )                                     # the standard library modules the module names, typed
+BOX_MODULE        = "uhw_trust_gate.box_line"
+BOX_ALLOWED       = ( "uhw_trust_gate.contract", )                                              # the plan of the third stage, its row on the module
+BOX_STANDARD      = frozenset( { "os", "shutil" } )
 
 
 def list_imported_modules( source ):
@@ -101,6 +104,25 @@ def list_disallowed_imports( source ):
     return sorted( name for name in list_imported_modules( source ) if name in FORBIDDEN_NAMES or name not in allowed )
 
 
+def list_module_disallowed_imports( source, module, standard, allowed ):
+    """
+    Return what a piece of source may not import if it were a module with an allow-list of its own.
+
+    Requires:
+        - source is Python source text that parses
+        - module is the module's dotted name; standard holds the standard library modules it may import
+        - allowed holds the dotted paths of the package it may import, each with whatever lies under it
+
+    Ensures:
+        - anything outside the two lists is returned, sorted: any other standard module, package module or library
+
+    Raises:
+        - SyntaxError when the source does not parse
+    """
+    paths = list_imported_paths( source, module )
+    return sorted( path for path in paths if path.split( "." )[ 0 ] not in standard and not any( is_under( path, name ) for name in allowed ) )
+
+
 def list_rules_disallowed_imports( source ):
     """
     Return what a piece of source may not import if it were the rules' module: the allow-list of row R2.
@@ -115,8 +137,7 @@ def list_rules_disallowed_imports( source ):
     Raises:
         - SyntaxError when the source does not parse
     """
-    paths = list_imported_paths( source, RULES_MODULE )
-    return sorted( path for path in paths if path.split( "." )[ 0 ] not in RULES_STANDARD and not any( is_under( path, allowed ) for allowed in RULES_ALLOWED ) )
+    return list_module_disallowed_imports( source, RULES_MODULE, RULES_STANDARD, RULES_ALLOWED )
 
 
 def list_package_files():
@@ -228,6 +249,36 @@ class RulesAllowListTest( unittest.TestCase ):
         for source in ( "import uhw_trust_gate.reader_tables", "from uhw_trust_gate.corpus.tools import relabel", "import tree_sitter", "import uhw_kernel",
                         "import subprocess", "from time import time" ):
             self.assertTrue( list_rules_disallowed_imports( source ), source )
+
+
+class BoxAllowListTest( unittest.TestCase ):
+    """The plan of the third stage, its row on the module: the box imports `os`, `shutil` and the contract, nothing else."""
+
+    def read_box_source( self ):
+        """
+        Return the text of the box's module.
+
+        Requires:
+            - `box_line.py` exists in the package folder
+
+        Ensures:
+            - returns the file's whole text, read as UTF-8
+
+        Raises:
+            - OSError when the file cannot be read
+        """
+        with open( os.path.join( PACKAGE_FOLDER, "box_line.py" ), encoding="utf-8" ) as handle: return handle.read()
+
+    def test_the_box_module_imports_only_what_the_list_allows( self ):
+        self.assertEqual( list_module_disallowed_imports( self.read_box_source(), BOX_MODULE, BOX_STANDARD, BOX_ALLOWED ), [] )
+
+    def test_a_seeded_import_of_the_reader_is_caught( self ):
+        seeded = self.read_box_source() + "\nimport uhw_trust_gate.plain_reader\n"
+        self.assertEqual( list_module_disallowed_imports( seeded, BOX_MODULE, BOX_STANDARD, BOX_ALLOWED ), [ "uhw_trust_gate.plain_reader" ] )
+
+    def test_each_other_kind_of_forbidden_import_is_caught( self ):
+        for source in ( "import subprocess", "from uhw_trust_gate import act_rules", "from uhw_trust_gate.corpus.tools import relabel", "import tree_sitter", "import uhw_kernel" ):
+            self.assertTrue( list_module_disallowed_imports( source, BOX_MODULE, BOX_STANDARD, BOX_ALLOWED ), source )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,231 @@
+"""Tests of the box's launch line: the lists on a fake host, then the built line against bubblewrap itself."""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, frame_boxed_line,
+                                  list_git_work_folders, list_hidden_paths, list_writable_folders )
+
+HOME  = "/home/x"
+FACTS = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "/home/x/.lupin/notification-api.key",
+                  other_engine_state=( "/home/x/.gemini/config", ), persona_folder="/home/x/.lupin/kernel/personas/own", shared_folders=( "/data/reviews", ) )
+
+
+class FakeHost( Host ):
+    """A host that holds the files and folders it is given."""
+    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=() ):
+        self.files, self.folders, self.programs, self.number, self.links = set( files ), set( folders ), set( programs ), number, set( links )
+    def is_file( self, path ):       return path in self.files
+    def is_folder( self, path ):     return path in self.folders
+    def is_link( self, path ):       return path in self.links
+    def exists( self, path ):        return path in self.files or path in self.folders
+    def list_names( self, folder ):  return sorted( os.path.basename( path ) for path in self.files | self.folders | self.links if os.path.dirname( path ) == folder )
+    def find_program( self, name ):  return f"/usr/bin/{name}" if name in self.programs else None
+    def get_user_number( self ):     return self.number
+
+
+WRITABLE = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
+GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs", "/main/.git/worktrees" ]
+FULL = FakeHost(
+    files=[ "/home/x/.lupin/notification-api.key", "/home/x/.lupin/config", "/home/x/.lupin/cron.env", "/home/x/.lupin/cosa-voice-registration-1.json",
+            "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
+            "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ],
+    folders=WRITABLE + GIT + [ "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
+                         "/home/x/.lupin", "/home/x/.lupin/kernel" ] )
+
+
+class TestLists( unittest.TestCase ):
+
+    def test_writable_list_is_the_ruled_four_and_the_shared_folders( self ):
+        self.assertEqual( list_writable_folders( FACTS ), WRITABLE )
+
+    def test_inside_git_only_the_four_work_folders_that_exist_are_writable( self ):
+        self.assertEqual( list_git_work_folders( FACTS, FULL ), GIT[ 1: ] )
+        young = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/hooks", "/main/.git/info" ] )
+        self.assertEqual( list_git_work_folders( FACTS, young ), [ "/main/.git/objects", "/main/.git/refs" ] )
+
+    def test_a_worktree_that_is_the_main_checkout_is_listed_once( self ):
+        facts = BoxFacts( "/main", "/main", "/s", HOME, "" )
+        self.assertEqual( list_writable_folders( facts ), [ "/main", "/s" ] )
+        options = build_box_options( facts, FakeHost( folders=[ "/main", "/s" ] + GIT ) )
+        self.assertEqual( options[ 10: ], [ "--bind", "/main", "/main", "--bind", "/s", "/s", "--ro-bind", "/main/.git", "/main/.git" ]
+                                          + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] )
+
+    def test_hidden_files_and_folders_on_a_full_host( self ):
+        files, folders = list_hidden_paths( FACTS, FULL )
+        self.assertEqual( files, [ "/home/x/.lupin/notification-api.key", "/home/x/.claude/.credentials.json", "/home/x/.lupin/config",
+                                   "/home/x/.lupin/cosa-voice-registration-1.json", "/home/x/.lupin/cron.env", "/run/docker.sock" ] )
+        self.assertEqual( folders, [ "/main/src/conf/keys", "/home/x/.config/gcloud", "/home/x/.docker", "/home/x/.ssh", "/run/user/1001" ] )
+
+    def test_the_personas_own_engines_sign_in_and_gits_file_are_never_hidden( self ):
+        files, folders = list_hidden_paths( FACTS, FULL )
+        self.assertNotIn( "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", files )
+        self.assertNotIn( "/home/x/.git-credentials", files )
+        claude = BoxFacts( "/w/own", "/main", "/home/x/.claude", HOME, "" )
+        files, folders = list_hidden_paths( claude, FULL )
+        self.assertIn( "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", files )
+        self.assertNotIn( "/home/x/.claude/.credentials.json", files )
+
+    def test_ssh_is_left_where_git_has_no_file_of_its_own( self ):
+        host = FakeHost( files=FULL.files - { "/home/x/.git-credentials" }, folders=FULL.folders )
+        self.assertNotIn( "/home/x/.ssh", list_hidden_paths( FACTS, host )[ 1 ] )
+
+    def test_nothing_that_does_not_exist_is_hidden( self ):
+        self.assertEqual( list_hidden_paths( FACTS, FakeHost( folders=WRITABLE ) ), ( [], [] ) )
+
+    def test_options_order_and_git_read_only_but_for_its_work_folders( self ):
+        options = build_box_options( FACTS, FULL )
+        self.assertEqual( options[ :10 ], [ "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp" ] )
+        writable = [ word for folder in WRITABLE for word in ( "--bind", folder, folder ) ]
+        git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ]
+        self.assertEqual( options[ 10 : 10 + len( writable ) + len( git ) ], writable + git )
+        self.assertEqual( options[ 10 + len( writable ) + len( git ) : ][ :3 ], [ "--ro-bind", "/dev/null", "/home/x/.lupin/notification-api.key" ] )
+        self.assertNotIn( "/main/.git/hooks", options ); self.assertNotIn( "/main/.git/config", options )
+        self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" and options[ index + 1 ].startswith( "/main" ) ], GIT[ 1: ] )
+        self.assertEqual( options[ -2: ], [ "--tmpfs", "/run/user/1001" ] )
+
+    def test_a_key_file_named_with_a_tilde_is_hidden( self ):
+        host  = FakeHost( files=FULL.files | { "/home/x/secrets/kernel.key" }, folders=FULL.folders )
+        facts = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "~/secrets/kernel.key" )
+        self.assertEqual( list_hidden_paths( facts, host )[ 0 ][ 0 ], "/home/x/secrets/kernel.key" )
+        self.assertIn( "--ro-bind /dev/null /home/x/secrets/kernel.key", " ".join( build_box_options( facts, host ) ) )
+        for name in ( "secrets/kernel.key", "~other/kernel.key" ):
+            with self.assertRaises( BoxRefused ) as raised: list_hidden_paths( BoxFacts( "/w/own", "/main", "/s", HOME, name ), host )
+            self.assertEqual( str( raised.exception ), f"the key file's path is not absolute: {name}" )
+
+    def test_a_name_to_hide_that_is_a_link_refuses_the_launch_and_is_named( self ):
+        for link in ( "/home/x/.lupin/config", "/home/x/.docker", "/home/x/.lupin/notification-api.key" ):
+            host = FakeHost( files=FULL.files, folders=FULL.folders, links=[ link ] )
+            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, host )
+            self.assertEqual( str( raised.exception ), f"a name to hide is a link, which cannot be hidden: {link}" )
+        dangling = FakeHost( files=FULL.files - { "/home/x/.lupin/config" }, folders=FULL.folders, links=[ "/home/x/.lupin/config" ] )
+        with self.assertRaises( BoxRefused ): build_boxed_line( [ "agy" ], FACTS, dangling )
+        build_boxed_line( [ "agy" ], FACTS, FakeHost( files=FULL.files, folders=FULL.folders, links=[ "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials" ] ) )
+
+    def test_refusals( self ):
+        for facts, host, words in (
+            ( FACTS, FakeHost( folders=set( WRITABLE ) - { "/data/reviews" } ), "does not exist: /data/reviews" ),
+            ( BoxFacts( HOME, "/main", "/s", HOME, "" ), FULL, "home folder or a system folder" ),
+            ( BoxFacts( "/", "/main", "/s", HOME, "" ), FULL, "home folder or a system folder" ),
+            ( BoxFacts( "/w/own", "/main", "/s", HOME, "", shared_folders=( "/home", ) ), FULL, "home folder or a system folder" ),
+            ( BoxFacts( "/w/own", "/main", "relative", HOME, "" ), FULL, "not absolute" ),
+            ( BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "", shared_folders=( "/main/.scratch", ) ),
+              FakeHost( folders=WRITABLE + [ "/main/.scratch" ] ), "holds the main checkout or lies inside it" ),
+            ( FACTS, FakeHost( folders=WRITABLE ), "the main checkout's .git is not a folder: /main/.git" ),
+            ( FACTS, FakeHost( folders=WRITABLE + GIT, links=[ "/main/.git" ] ), "the main checkout's .git is not a folder: /main/.git" ),
+        ):
+            with self.assertRaises( BoxRefused ) as raised: build_box_options( facts, host )
+            self.assertIn( words, str( raised.exception ) )
+        with self.assertRaises( BoxRefused ): build_boxed_line( [], FACTS, FULL )
+        with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, FakeHost( folders=WRITABLE, programs=() ) )
+        self.assertIn( "bubblewrap is not installed", str( raised.exception ) )
+
+    def test_the_line_has_the_ruled_frame_word_for_word( self ):
+        line    = build_boxed_line( [ "agy", "--agent", "a b" ], FACTS, FULL )
+        options = build_box_options( FACTS, FULL )
+        self.assertEqual( line, [ "env", "--ignore-signal=INT,TERM", "bwrap", "--unshare-pid", "--as-pid-1" ] + options
+                                + [ "--", "sh", "-c", 'env --default-signal=INT,TERM "$@"; exit $?', "sh", "agy", "--agent", "a b" ] )
+        self.assertNotIn( "--die-with-parent", line ); self.assertNotIn( "--new-session", line )
+
+
+class TestTheFrame( unittest.TestCase ):
+    """The stopping frame, as the ruling of 2026-12-15 typed it."""
+
+    BINDS = [ "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc" ]
+
+    def test_the_frame_word_for_word( self ):
+        self.assertEqual( frame_boxed_line( self.BINDS, [ "claude", "-p", "--model", "x" ] ),
+                          [ "env", "--ignore-signal=INT,TERM", "bwrap", "--unshare-pid", "--as-pid-1", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--",
+                            "sh", "-c", 'env --default-signal=INT,TERM "$@"; exit $?', "sh", "claude", "-p", "--model", "x" ] )
+
+    def test_the_engines_words_are_arguments_and_never_shell_text( self ):
+        words = [ "engine", "a b", "$(rm -rf ~)", "x; y", "'q'" ]
+        line  = frame_boxed_line( [], words )
+        self.assertEqual( line[ -len( words ) : ], words )
+        self.assertEqual( line[ line.index( "-c" ) + 1 ], 'env --default-signal=INT,TERM "$@"; exit $?' )
+
+    def test_the_two_options_the_line_never_carries( self ):
+        for option in ( "--die-with-parent", "--new-session" ):
+            with self.assertRaises( BoxRefused ) as caught: frame_boxed_line( self.BINDS + [ option ], [ "engine" ] )
+            self.assertIn( option, str( caught.exception ) )
+        self.assertEqual( find_forbidden_options( [ "--new-session", "--bind", "a", "a", "--die-with-parent" ] ), [ "--new-session", "--die-with-parent" ] )
+
+    def test_an_empty_engine_line_and_a_stray_end_of_options_are_refused( self ):
+        with self.assertRaises( BoxRefused ): frame_boxed_line( self.BINDS, [] )
+        with self.assertRaises( BoxRefused ): frame_boxed_line( self.BINDS + [ "--" ], [ "engine" ] )
+
+
+@unittest.skipUnless( shutil.which( "bwrap" ), "bubblewrap is not on this host" )
+class TestAgainstBubblewrap( unittest.TestCase ):
+    """The built line, run: a throwaway repository and a throwaway home folder, so no run lays anything over a real secret."""
+
+    def setUp( self ):
+        self.root = tempfile.mkdtemp( prefix="tg-item3-test-", dir=os.path.expanduser( "~/.cache" ) )
+        join = lambda *names: os.path.join( self.root, *names )
+        self.main, self.own, self.peer, self.state, self.persona, self.shared = join( "main" ), join( "w", "own" ), join( "w", "peer" ), join( "state" ), join( "p", "own" ), join( "shared" )
+        self.home, self.key = join( "home" ), join( "home", "secrets", "kernel.key" )
+        for folder in ( self.main, self.state, self.persona, self.shared, join( "main", "src", "conf", "keys" ), join( "home", "secrets" ), join( "home", ".lupin" ) ): os.makedirs( folder )
+        for path, text in ( ( self.key, "secret\n" ), ( join( "home", ".lupin", "config" ), "secret\n" ), ( join( "main", "src", "conf", "keys", "k.key" ), "secret\n" ), ( join( "main", "t.txt" ), "one\n" ),
+                            ( join( "main", ".gitignore" ), "src/conf/keys/\n" ) ):
+            with open( path, "w" ) as file: file.write( text )
+        git = [ "git", "-c", "user.name=t", "-c", "user.email=t@example.invalid" ]
+        for words in ( [ "git", "init", "-q", "-b", "main", "." ], git + [ "add", "-A" ], git + [ "commit", "-q", "-m", "one" ],
+                       [ "git", "worktree", "add", "-q", "--detach", self.own ], [ "git", "worktree", "add", "-q", "--detach", self.peer ] ):
+            subprocess.run( words, cwd=self.main, check=True, capture_output=True )
+        self.facts = BoxFacts( self.own, self.main, self.state, self.home, "~/secrets/kernel.key", persona_folder=self.persona, shared_folders=( self.shared, ) )
+
+    def tearDown( self ):
+        shutil.rmtree( self.root, ignore_errors=True )
+
+    def run_boxed( self, script ):
+        return subprocess.run( build_boxed_line( [ "sh", "-c", script ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL ).returncode
+
+    def test_what_is_writable_is_written( self ):
+        for script in ( "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two",
+                        f"echo x > {self.state}/s", f"echo x > {self.persona}/kept", f"echo x > {self.shared}/report", "echo x > /tmp/tg-item3-test && rm /tmp/tg-item3-test" ):
+            self.assertEqual( self.run_boxed( script ), 0, script )
+
+    def test_what_is_not_writable_is_refused( self ):
+        for script in ( f"echo x >> {self.main}/t.txt", f"echo x > {self.peer}/x", f"rm -rf {self.peer}", f"echo x > {self.home}/tg-item3-test",
+                        f"echo x > {os.path.expanduser( '~' )}/tg-item3-test",
+                        f"echo x > {self.main}/.git/hooks/pre-commit" ):
+            self.assertNotEqual( self.run_boxed( script ), 0, script )
+        self.assertTrue( os.path.isdir( self.peer ) )
+
+    def test_nothing_git_outside_the_box_would_run_or_obey_is_written_and_git_still_works( self ):
+        git, program = f"{self.main}/.git", f"{self.own}/program.sh"
+        with open( f"{git}/config" ) as file: before = file.read()
+        for script in ( f"git config core.hooksPath {self.own}", f"git config core.fsmonitor {program}", f"git config core.sshCommand {program}",
+                        f"printf '[core]\\n\\tfsmonitor = {program}\\n' >> {git}/config", f"cp {git}/config /tmp/tg-item3-config && mv -f /tmp/tg-item3-config {git}/config; status=$?; rm -f /tmp/tg-item3-config; exit $status",
+                        f"echo /tmp > {git}/commondir", f"echo x > {git}/new-name", f"echo x > {git}/hooks/pre-commit", f"rm -rf {git}/hooks", f"mv -f {git}/config {git}/config.aside" ):
+            self.assertNotEqual( self.run_boxed( script ), 0, script )
+        with open( f"{git}/config" ) as file: self.assertEqual( file.read(), before )
+        self.assertEqual( sorted( set( os.listdir( git ) ) & { "commondir", "new-name", "config.aside" } ), [] )
+        work = ( "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two && git branch made && git tag marked && "
+                 f"git worktree add -q --detach {self.own}/inner && git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit made" )
+        self.assertEqual( self.run_boxed( work ), 0 )
+        listed = subprocess.run( [ "git", "log", "--format=%s", "-1", "made" ], cwd=self.main, capture_output=True, text=True ).stdout.strip()
+        self.assertEqual( listed, "two" )
+
+    def test_a_hidden_file_cannot_be_opened_a_hidden_folder_is_empty_and_the_status_passes( self ):
+        for path in ( self.key, f"{self.home}/.lupin/config" ):
+            boxed = subprocess.run( build_boxed_line( [ "cat", path ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60 )
+            self.assertNotEqual( boxed.returncode, 0, path ); self.assertEqual( boxed.stdout, "" ); self.assertIn( "Permission denied", boxed.stderr )
+            self.assertNotEqual( self.run_boxed( f"echo x > {path}" ), 0 )
+            self.assertNotEqual( self.run_boxed( f"echo x >> {path}" ), 0 )
+            with open( path ) as file: self.assertEqual( file.read(), "secret\n" )
+        self.assertEqual( self.run_boxed( f'test -z "$(ls -A {self.main}/src/conf/keys)"' ), 0 )
+        self.assertEqual( self.run_boxed( "exit 7" ), 7 )
+        if os.path.exists( "/run/docker.sock" ) and shutil.which( "docker" ): self.assertNotEqual( self.run_boxed( "docker ps -q" ), 0 )
+
+    def test_the_engines_words_arrive_whole_and_the_engine_is_the_second_process( self ):
+        boxed = subprocess.run( build_boxed_line( [ "printf", "%s|", "a b", "$HOME", "x; y" ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60 )
+        self.assertEqual( boxed.stdout, "a b|$HOME|x; y|" )
+        boxed = subprocess.run( build_boxed_line( [ "sh", "-c", "echo $$" ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60 )
+        self.assertEqual( boxed.stdout.strip(), "2" )
+
+
+if __name__ == "__main__":
+    unittest.main()
