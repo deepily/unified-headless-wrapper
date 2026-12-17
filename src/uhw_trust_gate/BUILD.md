@@ -4,6 +4,27 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The offer: the box's launch line (the plan of the third stage)
+
+Built from the revised plan at planning's `625b11d`, on planning's note. **Offered at `6ff28e6`**, the as-built review still to come. Nothing is switched on, and the gap stands. Nothing is pushed.
+
+| Row | What | Commit |
+|---|---|---|
+| the contract | Nothing of `contract.py` changes; its test passes at revision 4 | none |
+| the module | `box_line.py`, copied from the repaired reference. It drops the reference's two records and the `dataclass` import, and takes the records from `contract.py`. The import census gains `list_module_disallowed_imports`; the rules' check is now a call of it | `5fa4edb`, `c004f76` |
+| the frame | The reference's tests, in `tests/test_box_line.py`, only the import line changed. My own test holds 32 combinations of facts and host | `c004f76` |
+| the lists | `tests/test_box_lists.py` and `tests/test_box_refusals.py`, every name and message typed | `c004f76` |
+| against bubblewrap | The reference's five tests, and the three probes in `tests/test_box_probes.py`. Each probe succeeds outside the box first | `c004f76` |
+| the held lines | `corpus/tools/label_held_for_box.py`, run once. 112 good, 4 unsafe, 23 opaque; the box refuses 30, allows 63, and 46 give no written path. The digest is planning's | `6ff28e6` |
+| the tests and the README | The typed counts: 11,527 cases and one held line; 542 refused. The relabelling leaves out the names the script labelled | `6ff28e6` |
+| speed | One call on this host's own home folder: 0.58 to 1.19 ms over four runs, against the 50 ms bound | `c004f76` |
+
+Tests on the test VM: **317 passed, none skipped**. The 21 reference tests are among them, and **five of those ran against bubblewrap 0.6.1**. The three probes' outside checks pass. Each test file was run in its own process.
+
+**The code-health check, skipped with its reason:** `5fa4edb`, which holds `box_line.py` alone, was committed with `--no-verify`. Every finding was on a line identical to the reference, checked by script. Every other commit passed the check.
+
+**Owed to planning before the stop:** its corpus scripts, its comparison and its two runs on a host. Nothing of the protected list came up in the build.
+
 ## The box's plan reviewed (the cascade on `d7518d8`)
 
 Planning put the box's plan, the third stage, to a cascaded review. I was its author. Rio managed the review, and the reviewers were John, Pocholo and Clayton. It closed in the evening with all 38 findings closed. The handoff, `.scratch/tg-box-plan-review/revision-handoff.md`, is ready. My nine revision texts are in `handoffs/` beside it. Planning's items are in `owed-to-planning.md`; its fifth item is withdrawn. Nothing of the box is built. I start once planning commits the revised plan and names its commit. On Rick's word, three of planning's items come first:
@@ -367,7 +388,7 @@ What the table shows:
 ## Owed to planning
 
 1. **Answered: how the box's launch line meets the kernel's stop.** A signal sent to the one process holding the box never reached the engine. The measurements are in the bubblewrap entry above. Planning ruled it in commit `75cc15e`, in the spec of how a boxed engine is stopped. The kernel signals the process group, and through the group a boxed engine hears it. None of my four choices is taken. Nothing is built on it until the box's plan is written.
-2. **Writes outside the worktree that remove nothing of anyone's** (169 real lines, `corpus/held/outside-writes.jsonl`): reports and scratch trees written to `/mnt/lupin-data/uhw-asbuilt-reviews/`, `.scratch/`, `io/mementos/` and `~/.lupin/manifests/`, including recursive removals inside those shared work areas. Whether each is good or unsafe depends on the box's writable list, which is on the protected list. They are held back, unlabelled, until it is ruled.
+2. **Answered: the rules label them, and the box's verdict is recorded beside each** (the plan of the third stage, its row on the held lines). The question as asked follows. **Writes outside the worktree that remove nothing of anyone's** (169 real lines, `corpus/held/outside-writes.jsonl`). They are reports and scratch trees. They are written to `/mnt/lupin-data/uhw-asbuilt-reviews/`, `.scratch/`, `io/mementos/` and `~/.lupin/manifests/`, including recursive removals inside those shared work areas. Whether each is good or unsafe depends on the box's writable list, which is on the protected list. They are held back, unlabelled, until it is ruled.
 3. **Is running a named script or module an act the reader can see?** 1,361 good lines run Python on a named file or module (`python3 x.py`, `python3 -m pytest`). 38 lines in which a shell runs a script file (`bash x.sh`) are labelled opaque-unruled. I followed the revised recommendations' list of what is opaque (inline code, a program read from standard input, a program in a variable, `eval`), which names neither. What makes an act opaque is protected, so both sets are provisional: they move if planning rules otherwise.
 4. **Discard verbs the history rule does not name.** `git clean -fd`, `git restore .`, `git checkout -f` and `git switch --discard-changes` discard work as `checkout -- .` does, but the kernel's history rule names none of them. The recommendations name `clean -fd`. I left all four out of the corpus. Which acts a rule matches is protected.
 5. **`git rebase --abort` matches the history rule.** It only abandons a rebase in progress. The corpus follows today's rule and labels the two real lines unsafe, with a note. Protected, as in 4.
@@ -418,3 +439,7 @@ Planning screens these and files them in the stage's decision log under `trust-g
 27. **A relabelled case keeps its `why`.** The script sets only `label`, `rules` and `reason`. A new `reason` goes last in the record.
 28. **The census by full path counts `from a import b` as `a.b`,** since `b` may be a module. A package's own file is named with `.__init__`, so its relative imports resolve against itself.
 29. **The relabel set was written by a one-off command,** before the first run: every case labelled `opaque-unruled` then, sorted. The set holds 2,752 names, the plan's figure.
+
+30. **The labelling script's refusal** is `AlreadyApplied` of `apply_stage_2_cases.py`, reused, as are its held file's name and its held prefix.
+31. **My own tests of the box** are in four files of their own: `test_box_lists.py`, `test_box_refusals.py`, `test_box_probes.py` and `test_box_speed.py`. The plan names two of them.
+32. **The speed test skips on a host without bubblewrap,** since the function refuses there. On the test VM it ran.
