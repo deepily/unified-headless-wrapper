@@ -34,6 +34,6 @@ pins:
 - `read_strings` reads a command line with the kernel's own reader of text. It returns one `Act` for each judged part, with that part's words and programs and the folder given. Targets, redirects and the opaque reason are empty.
 - `read_acts` is the contract's function as the kernel offers it. It is the string reader. Under `acts` the guard calls the trust gate's function instead.
 - `list_text_programs` returns the programs a judged text may run, by their last path parts, from `command_parts.list_program_words`.
-- `build_opaque_act` returns the one act that stands for a line the reader could not read. Its text is the line, its fields are empty and its reason is never empty.
+- `build_opaque_act` returns the one act that stands for a line the reader could not read. Its text is the line, its folder is the one given, and its other fields are empty. Its reason is never empty.
 - `choose_readers` returns the deciding reader and the witness for a value of the reader setting. It raises `ValueError` for a value that is none of `strings`, `observe` and `acts`.
 - Under `strings` the string reader decides and nothing witnesses. Under `observe` the string reader decides and the trust gate's witnesses. Under `acts` the trust gate decides and the string reader witnesses.

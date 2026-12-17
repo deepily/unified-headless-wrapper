@@ -14,6 +14,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.find_witness_difference@7ef2fd3d1c
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds@79c77cad36
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file@a2cb17523a
+  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call@95c09f3ce9
 ---
 # The guard around the trust gate's functions
 

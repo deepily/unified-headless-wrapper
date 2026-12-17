@@ -18,5 +18,5 @@ pins:
 - `run_witness` judges the call as the other setting would, on its own pool within its own budget.
 - A difference in the deciding rule or its mode, or a witness that fails, writes one `gate.reader_disagreement` to the persona's log. It carries the call id and the arguments' hash and no text. Agreement writes nothing.
 - The witness opens no ticket, settles nothing, writes no call record and decides nothing.
-- `find_witness_verdict` returns the witness's rule and mode on the witness's thread. Under `acts` it uses the string reader and the strings table; under `observe` it uses the trust gate's reader, the `acts` table and the matches. It raises `WitnessFailed` for a line over the cap or a wrong return from the trust gate.
+- `find_witness_verdict` returns the witness's rule and mode on the witness's thread. Under `acts` it uses the string reader and the strings table; under `observe` it uses the trust gate's reader, the `acts` table and the matches. It raises `WitnessFailed` for a wrong return from the trust gate. Under `observe` it also raises it for a line over the cap, since the cap guards only the trust gate's reader.
 - `WitnessFailed` is raised when the witness cannot judge the call; its message says why.
