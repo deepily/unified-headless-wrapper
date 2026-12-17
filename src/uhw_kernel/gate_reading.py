@@ -10,8 +10,8 @@ import asyncio
 from dataclasses import replace
 
 from uhw_kernel.gate import ALLOW, find_match
-from uhw_kernel.gate_reader import ( BUDGET_SECONDS, DECIDING_WORKERS, LATE_READER, NO_ACTS, NO_MATCHES, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
-                                     build_opaque_act, build_persona_bounds, call_rules, choose_readers, copy_matches, copy_records,
+from uhw_kernel.gate_reader import ( BUDGET_SECONDS, DECIDING_WORKERS, LATE_READER, NO_ACTS, NO_MATCHES, NOT_ASKED, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
+                                     build_failed_match, build_opaque_act, build_persona_bounds, call_rules, choose_readers, copy_matches, copy_records,
                                      find_witness_difference, join_matches, read_guarded, read_strings )
 from uhw_kernel.gate_rules import build_call_table, find_command_texts, find_folder_of
 
@@ -98,6 +98,7 @@ class GateReading:
             - A line over the cap is one opaque act and is not given to the reader; `match_acts` is still called on it.
             - A line the budget does not reach is one opaque act and neither function is called for it.
             - `match_acts` is called only while budget is left.
+            - A line whose rules are not asked for want of time, whatever its acts are, gets one match of `gate_rules_failed`, with `NOT_ASKED`.
 
         Raises:
             - nothing
@@ -114,6 +115,7 @@ class GateReading:
             else: acts = await read_guarded( self.trust_gate.read_acts, line, folder, self.home, self.deciding, ends - loop.time() )
             acts_by_line.append( acts )
             if ends - loop.time() > 0: matches_by_line.append( await call_rules( self.trust_gate.match_acts, acts, bounds, self.deciding, ends - loop.time() ) )
+            else:                      matches_by_line.append( [ build_failed_match( NOT_ASKED ) ] )
         return replace( call, acts=tuple( acts_by_line ) ), join_matches( matches_by_line )
 
     async def start_witness( self, call, row, decision, call_id, args_sha256 ):

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
-from uhw_kernel.gate import ENFORCE, MODE_ORDER
+from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
 from uhw_kernel.worktree import run_git
 
 CONTRACT, REVISION = "trust-gate.contract-1", 4
@@ -31,11 +31,14 @@ DECIDING_WORKERS              = 4
 WITNESS_WORKERS               = 2
 LATE_READER                   = f"the reader took longer than {BUDGET_SECONDS} seconds"
 NO_ACTS                       = "the reader returned no list of acts"
+NO_COMMAND                    = "the reader found no command in this line"
 FAILED_RULE                   = "gate_rules_failed"
 FAILED_TEXT                   = ( "the gate could not judge this command, because its own rules failed ({reason}); this is a fault of the gate "
                                   "and not of your command, so do not rephrase it: tell your manager" )
 LATE_RULES                    = "they did not answer in time"
 NO_MATCHES                    = "they returned something that is not a list of matches"
+NOT_ASKED                     = "they were not asked in time"
+KEYLESS_ASK                   = "they returned an ask with no key"
 
 FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, READ_ACTS )
 CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
@@ -374,6 +377,7 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
 
     Ensures:
         - A reader that raises, is late or returns anything but a list of acts gives one opaque act with the reason and the folder given.
+        - An empty list for a line that is not blank is a failed reader: one opaque act for the whole line, with `NO_COMMAND`. A blank line keeps its empty list.
         - The other reader is never called here.
 
     Raises:
@@ -382,7 +386,8 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
     try: acts = await pool.run_call( lambda: copy_records( read( line, folder, home ), Act ), seconds )
     except LateCall: return [ build_opaque_act( line, LATE_READER, folder ) ]
     except Exception as error: return [ build_opaque_act( line, f"the reader raised {type( error ).__name__}", folder ) ]
-    return acts if acts is not None else [ build_opaque_act( line, NO_ACTS, folder ) ]
+    if acts is None: return [ build_opaque_act( line, NO_ACTS, folder ) ]
+    return [ build_opaque_act( line, NO_COMMAND, folder ) ] if acts == [] and line.strip() else acts
 
 
 def read_text_file( path ):
@@ -435,13 +440,30 @@ def build_failed_match( reason ):
     return RuleMatch( FAILED_RULE, ENFORCE, FAILED_TEXT.format( reason=reason ), None )
 
 
-def copy_matches( found ):
+def is_ask_without_key( item ):
     """
-    Return an answer's matches as the kernel's records, or None for a wrong answer.
+    Say whether a match of the trust gate is an ask with no key.
+
+    A key is a tuple of at least one item.
 
     Raises:
         - nothing
     """
+    mode, key = ( item.mode, item.key ) if hasattr( item, "mode" ) and hasattr( item, "key" ) else ( None, None )      # another package's record: its fields are not ours to assume
+    return mode == ASK and not ( isinstance( key, tuple ) and len( key ) > 0 )
+
+
+def copy_matches( found ):
+    """
+    Return an answer's matches as the kernel's records, or None for a wrong answer.
+
+    Ensures:
+        - An answer with an ask that has no key (a key is a tuple of at least one item) is one match of `gate_rules_failed`, with `KEYLESS_ASK`.
+
+    Raises:
+        - nothing
+    """
+    if isinstance( found, list ) and any( is_ask_without_key( item ) for item in found ): return [ build_failed_match( KEYLESS_ASK ) ]
     matches = copy_records( found, RuleMatch )
     return None if matches is None or any( match.mode not in MODE_ORDER for match in matches ) else matches
 
