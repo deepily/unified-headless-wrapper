@@ -172,6 +172,23 @@ def parse_folders( setting, value ):
         folders.append( parse_path( setting, item ) )
     return tuple( folders )
 
+def read_shared_folders( pairs ):
+    """
+    Return the folders `kernel gate box shared writable folders` names.
+
+    Requires:
+        - pairs maps every key in force to its value
+
+    Ensures:
+        - returns a tuple of full paths, `~` expanded, in the order written; a blank value gives the empty tuple
+
+    Raises:
+        - ConfigurationError naming the setting when it is absent, or holds an empty item or a folder that is not a full path
+    """
+    setting = next( item for item in SETTINGS if item.name == SHARED_FOLDERS_SETTING )
+    blank   = setting.name in pairs and str( pairs[ setting.name ] ).strip() == ""
+    return parse_folders( setting, "" if blank else get_present_value( pairs, setting.name ) )
+
 def parse_whole( setting, value ):
     """
     Requires:

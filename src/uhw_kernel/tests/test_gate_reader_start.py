@@ -111,6 +111,7 @@ def test_a_changed_reader_and_cap_wait_for_a_restart( tmp_path ):
     text = replace_setting( replace_setting( path.read_text(), READER_NAME, "acts" ), CAP_NAME, "2048" )
     path.write_text( replace_setting( text, BOX_NAME, "true" ) )
     assert state.admission_reader.get_current().box_enabled is True             # the switch alone is taken at the next launch
+    assert state.admission_reader.get_current().box_shared_folders == ()         # and the shared folders with it (row 406)
     assert state.admission_reader.reads == 1
     assert ( state.values[ READER_NAME ], state.values[ CAP_NAME ], state.trust_gate ) == ( "strings", 65536, None )
 
@@ -146,3 +147,14 @@ def test_with_strings_a_start_a_gate_call_and_a_bare_launch_load_no_trust_gate( 
                              env={ **os.environ, "PYTHONPATH": source } )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip().splitlines()[ -1 ] == "[]"
+
+
+def test_the_shared_folders_are_taken_at_the_next_launch_with_the_switch( tmp_path ):
+    """Ensures: a changed shared folders setting is in force at the next launch; blank is none."""
+    with FakeLupin() as lupin:
+        root  = build_start_root( tmp_path, lupin.url )
+        state = start_with( root )
+    path = Path( root[ "settings_path" ] )
+    assert state.admission_reader.get_current().box_shared_folders == ()
+    path.write_text( replace_setting( path.read_text(), FOLDERS_NAME, "/mnt/a, /mnt/b" ) )
+    assert state.admission_reader.get_current().box_shared_folders == ( "/mnt/a", "/mnt/b" )

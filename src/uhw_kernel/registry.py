@@ -22,9 +22,9 @@ SCHEMA_VERSION  = 5
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning",
                     "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
-SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed" )
-# the closed set of a failed spawn's reason (control API contract spec, amendment of 2026-12-04, row 199, ruling 3): an exhausted voice chain
-# is `voice_persona_unavailable`
+SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration" )
+# the closed set of eight of a failed spawn's reason (control API contract spec, amendments of 2026-12-04, row 199, ruling 3, and of 2026-12-17, row 406): an exhausted
+# voice chain is `voice_persona_unavailable`; a launch refused before any engine ran is `box_refused`, `hook_check_failed` or `configuration`
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"

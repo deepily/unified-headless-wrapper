@@ -620,8 +620,8 @@ class Session:
         self.process = None
         if self.identity.is_new and reason == "start":
             self.advise( manager_advice.build_refused_launch_advice( name, refusal.sentence ) )
-            unworded = refusal.reason_word == SETTINGS_UNREADABLE            # the closed set of spawn reasons holds no such word
-            spawn    = { "status": "failed", "reason": "engine_refused" if unworded else refusal.reason_word, **( { "detail": refusal.sentence } if unworded else {} ) }
+            worded   = refusal.reason_word == SETTINGS_UNREADABLE            # `configuration`, a word of the closed set of eight; the sentence is its detail
+            spawn    = { "status": "failed", "reason": refusal.reason_word, **( { "detail": refusal.sentence } if worded else {} ) }
             await self.write_row( { "spawn": spawn } )
             await self.set_state( SessionState.closed, f"launch {refusal.reason_word}" )
             return launch_outcome.REFUSED

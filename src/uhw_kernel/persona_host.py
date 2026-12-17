@@ -33,7 +33,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
-from uhw_kernel.engine_account_host import TOKEN_FOLDER
+from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
@@ -836,16 +836,19 @@ class PersonaHost:
             - row is the persona's row; main_checkout is the checkout its worktree was cut from, taken when the session was built
 
         Ensures:
-            - the switch is read now, through the reader that reloads the settings file when it changes
+            - the switch and the shared folders are read now, through the reader that reloads the settings file when it changes
+            - the eight facts are filled: the engine's own state and its other state folder (`~/.gemini/config`, for both engines), the persona's folder
+              (`<kernel directory>/personas/<persona_id>`) and `kernel gate box shared writable folders` as read at this launch
             - the function loads the trust gate's box module when called, and nothing else of the trust gate
 
         Raises:
             - LaunchRefused (`configuration`) when the settings file has changed and cannot be read
         """
-        try: enabled = self.state.admission_reader.get_current().box_enabled
+        try: current = self.state.admission_reader.get_current()
         except ConfigurationError as error: raise LaunchRefused( SETTINGS_UNREADABLE, build_refusal_message( error ), error.key ) from None
-        if not enabled: return None
-        facts = BoxFacts( row.workspace, str( main_checkout ), os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file )
+        if not current.box_enabled: return None
+        facts = BoxFacts( row.workspace, str( main_checkout ), os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file,
+                          ( os.path.join( self.home, CONFIG_FOLDER ), ), self.get_persona_directory( row.persona_id ), current.box_shared_folders )
         return lambda line: importlib.import_module( BOX_MODULE ).build_boxed_line( line, facts )
 
     def build_launch_with_files( self, manifest, row, launch_context ):

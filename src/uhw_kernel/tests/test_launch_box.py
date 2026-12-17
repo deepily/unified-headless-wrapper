@@ -83,14 +83,14 @@ def test_any_error_of_the_box_refuses_the_launch( tmp_path, error ):
 class FakeAdmission:
     """An admission reader that answers the box's switch, or raises."""
 
-    def __init__( self, enabled=False, error=None ):
-        """Ensures: the switch and the error are held."""
-        self.enabled, self.error = enabled, error
+    def __init__( self, enabled=False, error=None, folders=() ):
+        """Ensures: the switch, the error and the shared folders are held."""
+        self.enabled, self.error, self.folders = enabled, error, folders
 
     def get_current( self ):
         """Ensures: the configuration in force, or the held error."""
         if self.error is not None: raise self.error
-        return types.SimpleNamespace( box_enabled=self.enabled )
+        return types.SimpleNamespace( box_enabled=self.enabled, box_shared_folders=self.folders )
 
 
 def make_host( tmp_path, admission ):
@@ -101,18 +101,32 @@ def make_host( tmp_path, admission ):
     return kit.host
 
 
-ROW = types.SimpleNamespace( workspace="/work/tree", project="default" )
+ROW = types.SimpleNamespace( persona_id="aaaa0001", workspace="/work/tree", project="default" )
 
 
 def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
-    """Ensures: the five facts filled; revision 4's three stay empty."""
+    """Ensures: the eight facts are filled, the shared folders as read at this launch."""
     seen = []
     stand_in = types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( ( line, facts ) ) or [ "boxed", *line ] )
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, stand_in )
-    host = make_host( tmp_path, FakeAdmission( True ) )
+    host = make_host( tmp_path, FakeAdmission( True, folders=( "/mnt/reviews", "/mnt/scratch" ) ) )
     assert host.build_box( ROW, "/work/main" )( [ "engine" ] ) == [ "boxed", "engine" ]
     facts = seen[ 0 ][ 1 ]
-    assert facts == BoxFacts( "/work/tree", "/work/main", os.path.join( host.home, ".gemini", "antigravity-cli" ), host.home, "~/.lupin/keys/kernel" )
+    assert facts == BoxFacts( "/work/tree", "/work/main", os.path.join( host.home, ".gemini", "antigravity-cli" ), host.home, "~/.lupin/keys/kernel",
+                              ( os.path.join( host.home, ".gemini", "config" ), ), os.path.join( host.kernel_directory, "personas", "aaaa0001" ), ( "/mnt/reviews", "/mnt/scratch" ) )
+    assert os.path.isabs( facts.other_engine_state[ 0 ] ) and os.path.isabs( facts.persona_folder )
+
+
+def test_the_shared_folders_are_read_at_each_launch_with_the_switch( tmp_path, monkeypatch ):
+    """Ensures: a change of the setting between two launches reaches the second one only."""
+    seen = []
+    monkeypatch.setitem( sys.modules, launch.BOX_MODULE, types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( facts ) or line ) )
+    admission = FakeAdmission( True, folders=( "/mnt/reviews", ) )
+    host = make_host( tmp_path, admission )
+    host.build_box( ROW, "/work/main" )( [ "engine" ] )
+    admission.folders = ()
+    host.build_box( ROW, "/work/main" )( [ "engine" ] )
+    assert [ facts.shared_folders for facts in seen ] == [ ( "/mnt/reviews", ), () ]
 
 
 def test_every_fact_is_text_from_the_hosts_own_checkout_finder( tmp_path, monkeypatch ):
@@ -121,8 +135,9 @@ def test_every_fact_is_text_from_the_hosts_own_checkout_finder( tmp_path, monkey
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( facts ) or line ) )
     host = make_host( tmp_path, FakeAdmission( True ) )
     host.build_box( ROW, host.find_main_checkout( ROW.project ) )( [ "engine" ] )
-    values = [ getattr( seen[ 0 ], name ) for name in ( "worktree", "main_checkout", "engine_state", "home", "key_file" ) ]
-    assert [ type( value ) for value in values ] == [ str ] * 5 and seen[ 0 ].main_checkout == host.state.root
+    values = [ getattr( seen[ 0 ], name ) for name in ( "worktree", "main_checkout", "engine_state", "home", "key_file", "persona_folder" ) ]
+    assert [ type( value ) for value in values ] == [ str ] * 6 and seen[ 0 ].main_checkout == host.state.root
+    assert [ type( getattr( seen[ 0 ], name ) ) for name in ( "other_engine_state", "shared_folders" ) ] == [ tuple ] * 2
 
 
 def test_a_box_module_that_cannot_be_loaded_refuses_the_launch( tmp_path, monkeypatch ):
@@ -298,7 +313,7 @@ def test_settings_that_cannot_be_read_refuse_a_sessions_launch( tmp_path, is_new
         assert [ data[ "error" ] for data in harness.log.of( "session.launch_refused" ) ] == [ "the settings file cannot be used" ]
         assert session.process is None and not session.launch_blocked and len( harness.blocks ) == 1
         if is_new:
-            assert { "spawn": { "status": "failed", "reason": "engine_refused", "detail": "the settings file cannot be used" } } in harness.rows
+            assert { "spawn": { "status": "failed", "reason": "configuration", "detail": "the settings file cannot be used" } } in harness.rows
             assert session.state == SessionState.closed and harness.log.of( "session.resume_deferred" ) == []
         else:
             assert session.state == SessionState.idle

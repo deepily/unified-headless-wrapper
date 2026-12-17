@@ -31,6 +31,7 @@ BASE = {
     "kernel memory respin ratio"          : "0.92",
     "kernel memory respin window hours"   : "6",
     "kernel gate box enabled"             : "false",
+    "kernel gate box shared writable folders" : "",
     **QUOTA,
     OVERAGE                               : "never",
     **TIMINGS,
@@ -897,6 +898,47 @@ class TheOverageSwitchJoinsTheAdmissionsReadingAndTheTimingsDoNot( Fixture ):
         self.assertEqual( settings.timings.meter_seconds, 300 )                 # the running kernel keeps its start value
         with self.assertRaises( ConfigurationError ) as caught: load_account_settings( StandInManager( self.path ).pairs )
         self.assertEqual( caught.exception.key, METER_SECONDS )
+
+class TheBoxsSharedFoldersAreReadWithTheAdmissionKeys( Fixture ):
+
+    """
+    Test cases for the box's shared folders setting.
+
+    The setting is read with the box's switch at each launch.
+    """
+    KEY = "kernel gate box shared writable folders"
+
+    def test_the_folders_are_read_in_the_order_written_and_blank_is_none( self ):
+        """
+        Verify the folders reach `box_shared_folders`, blank being none.
+
+        Ensures:
+            - the base value, blank, gives the empty tuple
+            - a changed value is in force at the next read, `~` expanded, in the order written
+
+        Raises:
+            - AssertionError when a value differs.
+        """
+        reader = self.reader()
+        self.assertEqual( reader.get_current().box_shared_folders, () )
+        self.write( change( BASE, **{ self.KEY: "/mnt/b, /mnt/a" } ) )
+        self.assertEqual( reader.get_current().box_shared_folders, ( "/mnt/b", "/mnt/a" ) )
+
+    def test_a_missing_or_relative_folder_refuses_with_the_key_named( self ):
+        """
+        Verify an absent key and a relative folder are refused, naming it.
+
+        Ensures:
+            - the reader raises `ConfigurationError` with the shared folders key in both cases
+
+        Raises:
+            - AssertionError when the key differs or nothing is raised.
+        """
+        for value in ( None, "relative/folder" ):
+            self.write( change( BASE, **{ self.KEY: value } ) )
+            with self.assertRaises( ConfigurationError ) as caught: self.reader()
+            self.assertEqual( caught.exception.key, self.KEY )
+
 
 if __name__ == "__main__":
     unittest.main()
