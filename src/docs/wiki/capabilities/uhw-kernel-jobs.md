@@ -2,7 +2,7 @@
 capability: uhw-kernel-jobs
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler@665a3be4a0
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler@f6eac62e56
   - unified-headless-wrapper-builder:uhw_kernel.jobs.Job@db0d2fb9fa
   - unified-headless-wrapper-builder:uhw_kernel.jobs.Daily@e52ec0956a
   - unified-headless-wrapper-builder:uhw_kernel.jobs.Every@5c72e80cb1
@@ -19,7 +19,7 @@ pins:
 - `Daily` runs once a day at a wall-clock time in the application's zone, which stays fixed across summer time changes. `Every` runs a fixed number of seconds after the last run.
 - `Scheduler` holds the table, the persisted `last_run`, and the jobs now running. A job never overlaps itself.
 - `Scheduler.tick` runs each due job once, so a missed job runs once however many cadences passed. A job that raises fails and waits for its next cadence.
-- It writes `job.started`, `job.finished` and, for a due job found running, `job.skipped`. `describe_jobs` lists every job with its last and next run.
+- It writes `job.started`, `job.finished` and, for a due job found running, `job.skipped`. `describe_jobs` lists every job with its last and next run. A job switched off has no next run, since it never runs.
 - `run_action` runs one action and returns its detail and `ok`. An action that raises gives `ok` false and the error text.
 
 ## The five jobs and the file

@@ -2,9 +2,9 @@
 capability: uhw-kernel-launch
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.launch.Launch@9521513ed3
-  - unified-headless-wrapper-builder:uhw_kernel.launch.LaunchContext@50da030a35
-  - unified-headless-wrapper-builder:uhw_kernel.launch.build_launch@7c73c5f35c
+  - unified-headless-wrapper-builder:uhw_kernel.launch.Launch@7773065105
+  - unified-headless-wrapper-builder:uhw_kernel.launch.LaunchContext@16fbdd3a01
+  - unified-headless-wrapper-builder:uhw_kernel.launch.build_launch@6c97ea4e41
   - unified-headless-wrapper-builder:uhw_kernel.launch.write_launch_files@a97c70a5f6
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_layers@5b1397fcf1
   - unified-headless-wrapper-builder:uhw_kernel.launch.build_system_prompt@523635bccf
@@ -20,10 +20,11 @@ pins:
 
 `uhw_kernel.launch` turns a filled manifest and a registry row into one persona's launch. It builds the engine command, the environment and the files; it starts nothing.
 
-- `build_launch` returns a `Launch`: `engine_argv`, the scoped `command`, the environment and `files`. It refuses a snap-installed engine binary and an engine or mode the adapter does not launch.
-- `Launch` holds those four fields. `files` maps a full path to its text. `LaunchContext` is what the kernel hands a launch beside the manifest and the row. It also holds the gate's retry seconds, its decision when unreachable, the kernel's version word, the contract number and the application's zone name.
-- It holds the persona folder, the socket, the API address and the hook interpreter. It also holds the engine's memory row and whether a scope can be made.
-- `write_launch_files` writes each file whole to a temporary sibling and renames it over the old copy, so a respawn takes effect.
+- `build_launch` returns a `Launch`: `engine_argv`, the scoped `command`, the environment and `files`. It refuses a snap-installed engine binary and an engine or mode the adapter does not launch. With a box in the context it launches the box's line; see [[uhw-kernel-launch-box]].
+- `Launch` holds those four fields and the box function; `boxed` is true when it has one.
+- `LaunchContext` is what the kernel hands a launch beside the manifest and the row. It holds the gate's retry seconds and decision, the kernel's version word, the contract number and the zone name.
+- It also holds the persona folder, the socket, the API address, the hook interpreter and the engine's memory row. It holds whether a scope can be made, and the box function or None.
+- `write_launch_files` writes each file whole to a temporary sibling and renames it over the old copy.
 
 ## The prompt layers
 - `build_layers` returns the four layer files: the kernel contract, the role's charter, the manifest's instructions and the format rules.

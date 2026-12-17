@@ -17,10 +17,10 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_available@4ad961a843
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.build_adopted_process@683d0a29b3
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.read_engine_version@6dbd9b0270
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal@d56e015fbb
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal@fb9b363089
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.get_loop_if_running@ab0130275b
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.find_scope_path@bdb4859f5f
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.is_hold_lifted_by@1fe3a09564
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.is_hold_lifted_by@f43181b77f
 ---
 # Persona host: adopted engines and kill-watch helpers
 
@@ -32,7 +32,7 @@ pins:
 - `AdoptedProcess` is an engine this kernel did not start, shaped like an asyncio subprocess. `is_running` checks it, `wait` returns its exit code and `close` closes the three pipe ends it took over.
 - `read_available` reads the bytes on a descriptor without blocking. `build_adopted_process` builds an `AdoptedProcess` from adopted pipe descriptors and drains buffered output.
 - `read_engine_version` reads the engine binary's version.
-- `find_shim_refusal` runs the shim's self-test and names why a launch must be refused, if it must.
-- `is_hold_lifted_by` says whether a message lifts a hold. Only a person's own message lifts an operator's hold.
+- `find_shim_refusal` runs the shim's self-test and names why a launch must be refused, if it must. Given a box, the self-test is boxed and must also reach the kernel's socket.
+- `is_hold_lifted_by` says whether a message lifts a hold. Only a person's own message lifts an operator's hold: a `voice` message, and for a socket frame one sent `human_to_ai`.
 - `get_loop_if_running` returns the event loop running in this thread, or None.
 - `find_scope_path` returns the cgroup scope path for a persona process.
