@@ -115,6 +115,16 @@ def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
     assert facts == BoxFacts( "/work/tree", "/work/main", os.path.join( host.home, ".gemini", "antigravity-cli" ), host.home, "~/.lupin/keys/kernel" )
 
 
+def test_every_fact_is_text_from_the_hosts_own_checkout_finder( tmp_path, monkeypatch ):
+    """Ensures: the default finder's path reaches the box as a str."""
+    seen = []
+    monkeypatch.setitem( sys.modules, launch.BOX_MODULE, types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( facts ) or line ) )
+    host = make_host( tmp_path, FakeAdmission( True ) )
+    host.build_box( ROW, host.find_main_checkout( ROW.project ) )( [ "engine" ] )
+    values = [ getattr( seen[ 0 ], name ) for name in ( "worktree", "main_checkout", "engine_state", "home", "key_file" ) ]
+    assert [ type( value ) for value in values ] == [ str ] * 5 and seen[ 0 ].main_checkout == host.state.root
+
+
 def test_a_box_module_that_cannot_be_loaded_refuses_the_launch( tmp_path, monkeypatch ):
     """Ensures: `box_refused` when the module's import fails."""
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, None )
@@ -267,6 +277,32 @@ def test_a_new_persona_refused_at_its_spawn_is_a_failed_spawn( tmp_path ):
         assert await harness.session.start() == "refused"
         assert { "spawn": { "status": "failed", "reason": "hook_check_failed" } } in harness.rows
         assert harness.session.state == SessionState.closed and len( harness.blocks ) == 1
+        await finish( harness )
+    run( go() )
+
+
+def raise_unreadable( conversation_id ):
+    """Ensures: a launch whose settings file cannot be read."""
+    raise LaunchRefused( "configuration", "the settings file cannot be used", "kernel gate box enabled" )
+
+
+@pytest.mark.parametrize( "is_new", [ True, False ] )
+def test_settings_that_cannot_be_read_refuse_a_sessions_launch( tmp_path, is_new ):
+    """Ensures: a new persona's spawn fails; a running one is left free."""
+    async def go():
+        """Ensures: the launch is refused for the configuration."""
+        harness = Harness( tmp_path, is_new=is_new )
+        session = harness.session
+        session.collaborators.build_launch = raise_unreadable
+        assert await session.start() == "refused"
+        assert [ data[ "error" ] for data in harness.log.of( "session.launch_refused" ) ] == [ "the settings file cannot be used" ]
+        assert session.process is None and not session.launch_blocked and len( harness.blocks ) == 1
+        if is_new:
+            assert { "spawn": { "status": "failed", "reason": "engine_refused", "detail": "the settings file cannot be used" } } in harness.rows
+            assert session.state == SessionState.closed and harness.log.of( "session.resume_deferred" ) == []
+        else:
+            assert session.state == SessionState.idle
+            assert harness.log.of( "session.resume_deferred" ) == [ { "reason": "configuration", "key": "kernel gate box enabled" } ]
         await finish( harness )
     run( go() )
 
