@@ -2,6 +2,37 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 11:35 · Stage 7: the rulings of 17 December built, reviewed and merged (row 406; no gate named)
+
+- **Built** by Krishna: `83d863f`, `b3814e4`, `5b93463`, `12e384b`, `1619b8a`, and `4a5adcc` (the review's two nits: a word in a docstring and an alignment). **Merged** at `ed41734`.
+  - A line whose rules were not asked for want of time is refused (`gate_rules_failed`).
+  - An empty answer from the deciding reader, for a line that is not blank, is one opaque act.
+  - An ask with no key makes the whole answer `gate_rules_failed`.
+  - `configuration` is the eighth spawn reason.
+  - The box is handed `other_engine_state`, `persona_folder` and `shared_folders`.
+- **As-built record** by Tiberius, who wrote none of it: `.scratch/stage-7-build/as-built-row-406-1619b8a.md`. Every item and each of the twelve reference cases is **met**. The stage's record set (`.scratch/stage-7-build/stage7-record-set.md`) is brought up to `1619b8a`: the three lines that stood with planning (two `deviated`, one `missing`) are now met. `4a5adcc` came after it; its difference is text and spacing only.
+- **Tests:**
+  - Unit tier, the reviewer's own run on a clean archive of `1619b8a`: **3493 passed, 1 failed, 2 skipped**. The failure is TG-Parser-4, the 21 lines of status row 409. The skips are the docstring gate, which needs a git tree; run in one, it passes.
+  - The author's run had 8 more failures and 20 errors, the same as at `48762f0`. None of them occurs in the reviewer's run, where the test folder's path was short.
+- **Still owed before the stop is offered:** the test VM tier in order and reversed, and D34's timing, all on this merge; and planning's answer on TG-Parser-4 (row 409).
+- **Rows finished:** the builder's part of row 406. The test VM runs of row 407 begin now.
+
+**New names:** `NO_COMMAND`, `NOT_ASKED`, `KEYLESS_ASK`, `is_ask_without_key` (`gate_reader.py`); `read_shared_folders` (`config/kernel_settings.py`); `CONFIG_FOLDER` (`engine_account_host.py`); `AdmissionConfiguration.box_shared_folders`.
+**Renamed:** in `tests/test_control_api_rulings.py`, `test_seven_words_and_the_withdrawn_one_is_gone` is now `test_eight_words_and_the_withdrawn_one_is_gone`; in `session.py`, the local `unworded` is now `worded`, with the opposite meaning.
+
+**Readings for the stage batch** (each with what else it could have been; the reviewer read each):
+1. A spawn failed with `configuration` keeps the refusal's sentence as `detail` (`session.py`, `refuse_before_spawn`; T09's amendment, line 1169). Else: no detail, since the word now says the cause.
+2. An absent `kernel gate box shared writable folders` refuses the launch with `configuration`, as it does the start; a blank value is none (`config/kernel_settings.py`, `read_shared_folders`; the box lists spec, line 72). Else: absent read as none.
+3. `other_engine_state` is `~/.gemini/config` for both engines (`persona_host.py`, `build_box`; the box lists spec, lines 40 to 42). Else: none for Jetski.
+
+**Owed to planning** (how the gate reads an answer, so not for the batch; built as the text most plainly says, and the stop need not wait for them unless you say so):
+1. A key of the wrong type (`"history"`, `["history"]`) counts as an ask with no key (`gate_reader.py`, `is_ask_without_key`; reference test 8). Before, it was an unreadable answer. Both refuse.
+2. The witness's reader keeps its empty list as it is; the ruling names the deciding reader (`gate_reading.py`, `find_witness_verdict`). Else: the same opaque act for the witness.
+3. For an ask with no key the witness now sees the failed match instead of a failed witness (`gate_reading.py`, line 183). Else: a return of its own for the witness.
+4. A call with two lines not asked carries one `gate_rules_failed`, not two (`gate_reader.py`, `join_matches`).
+
+**Gates.** None.
+
 ## 2026-12-17 10:48 · The wiki brought up to date with stage 7 (no gate named)
 
 - **Built** by Pocholo: the ten rollups of the wiki librarian (`ad272d6`), then every other stale page the lint listed and the four modules no page covered (`4275817`), then the repairs (`3342a53`, `512787c`). **Merged** at `3d09bd0` and `f014306`. Only `src/docs/wiki/` changed.
