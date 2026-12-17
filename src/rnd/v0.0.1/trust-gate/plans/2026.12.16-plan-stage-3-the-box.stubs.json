@@ -1,0 +1,178 @@
+{
+    "plan_ref": "src/rnd/v0.0.1/trust-gate/plans/2026.12.16-plan-stage-3-the-box.md",
+    "project": "unified-headless-wrapper-trust-gate",
+    "prefix": "UHW",
+    "plan_name": "Trust gate, stage 3: the box",
+    "correlation_key": "epic:uhw-trust-gate-the-box",
+    "owner_persona": "mr radio",
+    "phases": [
+        {
+            "phase": 1,
+            "name": "Build the function, prove it against bubblewrap, label the held lines, offer",
+            "steps": [
+                {
+                    "key": "planning-reference",
+                    "name": "Planning commits the revised plan and the amendment of 2026-12-17, which holds the repaired reference of the box's line, and names the commit in its note to the builder",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The lists' spec, its amendment of 2026-12-17, Section 6, holds the reference: 231 lines, 21 tests, the last five against bubblewrap, all passing on the test VM; the contract file at revision 4",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "b1",
+                    "name": "The contract at revision 4 is as built: nothing of contract.py changes",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the builder's contract test passes against the contract file at revision 4",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "planning-reference"
+                    ]
+                },
+                {
+                    "key": "b2",
+                    "name": "box_line.py: the repaired reference whole, with the package's BoxFacts and BoxRefused, and its imports",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the import census's allow-list for box_line.py, made by list_module_disallowed_imports, with a seeded forbidden import; box_line.BoxFacts is contract.BoxFacts; a fresh interpreter loads neither tree_sitter nor the plain reader",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b1"
+                    ]
+                },
+                {
+                    "key": "b3",
+                    "name": "The frame: the ruled line word for word, never --die-with-parent or --new-session",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Box-1, TG-Box-2; the reference's TestTheFrame and the frame test of TestLists, brought into tests/test_box_line.py; the builder's test over every combination of the optional fields on two hosts",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b2"
+                    ]
+                },
+                {
+                    "key": "b4",
+                    "name": "The lists: the writable list, .git read-only but for its four work folders, the hidden names, the key file's ~, each refusal",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Box-8, TG-Box-9, TG-Box-10, TG-Box-16; the reference's TestLists, brought in; the builder's typed test of the hidden names and of what is absent; tests/test_box_refusals.py, one case for each refusal with its whole message",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b2"
+                    ]
+                },
+                {
+                    "key": "b5",
+                    "name": "Against bubblewrap itself, on a throwaway repository and a throwaway home folder; the builder's three probes",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Box-11, TG-Box-12, TG-Box-16 under the built line; the reference's TestAgainstBubblewrap, its five tests run and passing on the test VM, each collected once; tests/test_box_probes.py, each probe first succeeding outside the box",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b2"
+                    ]
+                },
+                {
+                    "key": "b6",
+                    "name": "The 139 held lines labelled by corpus/tools/label_held_for_box.py, none by hand; the box's verdict recorded in repair/held-for-the-box.txt",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Box-15; tests/test_label_held_for_box.py on six typed lines; the sha256 of the record's 139 lines, typed in a test of the corpus",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b3",
+                        "b4",
+                        "b5"
+                    ]
+                },
+                {
+                    "key": "b7",
+                    "name": "The tests and the README follow the corpus; relabel.py and tests/test_relabel.py leave out the names in repair/held-for-the-box.txt",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "every test of the package passes at 11,527 cases and one held line; the corpus test that each record line agrees with its case; repair/relabel-set.txt stays at 2,752",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b6"
+                    ]
+                },
+                {
+                    "key": "b8",
+                    "name": "Speed: one call of build_boxed_line on the test VM's own home folder under 50 ms",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "the timing test, its facts typed and the returned line asserted before the time is read; the figure in the log",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b2"
+                    ]
+                },
+                {
+                    "key": "b11",
+                    "name": "The log's entry for the stage",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "read by planning at the stop",
+                    "owner_role": "builder",
+                    "depends_on": [
+                        "b7",
+                        "b8"
+                    ]
+                },
+                {
+                    "key": "b9",
+                    "name": "Planning's scripts follow the corpus: held 1, the seven names of HELD_FOR_THE_BOX, 11,527 cases; the figures script compares the held lines' record line by line",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "The stop's clauses 2 and 3",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "b10",
+                    "name": "Planning's comparison tg_box_agreement.py and its runs on a host: the two --build scripts with typed expected values and a non-zero exit on any difference; tg_row79_git_folder_in_the_box.py",
+                    "item_class": "task",
+                    "priority": "P2",
+                    "acceptance": "TG-Box-3 to TG-Box-6, the part of TG-Box-13 that needs no kernel, TG-Box-17; the stop's clause 3",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "stop-runs",
+                    "name": "Planning's runs of the stop on the builder's commit, each filed",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clauses 2, 3 and 5",
+                    "owner_role": "planning",
+                    "depends_on": [
+                        "b11",
+                        "b9",
+                        "b10"
+                    ]
+                },
+                {
+                    "key": "as-built",
+                    "name": "The AS-BUILT record: box_line.py and tests/test_box_line.py against the two blocks of the amendment of 2026-12-17, Section 6",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clause 4",
+                    "owner_role": "reviewer",
+                    "depends_on": [
+                        "b11"
+                    ]
+                },
+                {
+                    "key": "stop-word",
+                    "name": "Rick's word at the stop",
+                    "item_class": "gate",
+                    "priority": "P2",
+                    "acceptance": "The stop's clause 6",
+                    "owner_role": "operator",
+                    "depends_on": [
+                        "stop-runs",
+                        "as-built"
+                    ]
+                }
+            ]
+        }
+    ]
+}

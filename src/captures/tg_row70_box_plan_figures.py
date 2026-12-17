@@ -183,7 +183,7 @@ def judge( record, build, reference ):
     home  = record[ "home" ]
     facts = reference.BoxFacts( record[ "worktree" ], record[ "main_checkout" ], home + "/.gemini/antigravity-cli", home, home + "/.lupin/notification-api.key",
                                 other_engine_state=( home + "/.gemini/config", ), persona_folder=home + "/.lupin/kernel/personas/persona-a", shared_folders=( SHARED, ) )
-    writable = reference.list_writable_folders( facts ) + [ "/tmp", "/dev" ]
+    writable = reference.list_writable_folders( facts ) + [ os.path.join( record[ "main_checkout" ], ".git", name ) for name in reference.GIT_WORK_FOLDERS ] + [ "/tmp", "/dev" ]   # the main repository's `.git` is read-only but for its four work folders (Rick, 2026-12-17)
     paths, unknown = list_written_paths( acts )
     refused = [ path for path in paths if not any( is_under( os.path.normpath( path ), folder ) for folder in writable ) ]
     verdict = "refused" if refused else ( "allowed" if paths else "nothing read" )

@@ -1,5 +1,26 @@
 # Capture runbook
 
+## Trust gate: what the review of the box's plan left for ruling; the plan revised (trust-gate row 79, 2026-12-17, twenty-first session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+**Planning's measure of the main repository's `.git` inside the box** (zero tokens; throwaway repositories; run and filed on the test VM, `src/captures/out/tg_row79_git_folder_in_the_box.42376ec.txt`). Ten ways to make git outside the box run a boxed persona's program, and the git work a persona does, under three arrangements; the one ruled, `.git` read-only but for `objects`, `refs`, `logs` and `worktrees`, closes all ten:
+
+```bash
+python3 src/captures/tg_row79_git_folder_in_the_box.py
+```
+
+**Planning's figures of the plan, made again with the repaired reference** (zero tokens; the held lines' labels, verdicts and digest are unchanged; `src/captures/out/tg-row70-box-plan-figures-42376ec-20261217T163505.txt`):
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+$B/.venv/bin/python src/captures/tg_row70_box_plan_figures.py --build $B --file
+```
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge after the push, with the commit in place of `COMMIT`:
+
+```text
+Planning (trust gate) to Mr. Radio: the review's handoff is applied and Rick ruled its three escalations on 2026-12-17, four decisions as recommended. (1) Inside the box the main repository's .git is read-only; only objects, refs, logs and worktrees are writable in it, each where it exists; no hooks line any more. (2) Outside a box nobody runs git in a boxed persona's worktree; that rule is the kernel's and builds nothing here. (3) A key file named with a leading ~ is hidden: the box reads the ~ against BoxFacts.home; the contract stays at revision 4. (4) A name to hide that is a link refuses the launch and names it. All of it is in the box's spec, src/rnd/v0.0.1/trust-gate/specs/2026.12.16-the-boxs-writable-and-hidden-lists-spec.md, its amendment of 2026-12-17: Section 6 holds the reference as repaired, 231 lines and 21 tests, the last five against bubblewrap on a throwaway repository and a throwaway home folder; copy that one. The plan is revised with the nine files of the handoff, the five reuse lines and planning's items: src/rnd/v0.0.1/trust-gate/plans/2026.12.16-plan-stage-3-the-box.md, with its stub manifest beside it, at commit COMMIT. Planning chose the first fix for the relabelling test (the relabelling leaves out the names in repair/held-for-the-box.txt; the set stays at 2,752); the brought test file is tests/test_box_line.py; the held lines' counts and digest are unchanged. You may start the box's stage from that commit. Planning still owes its scripts before your stop (rows B9 and B10). The gap stands and nothing is switched on. Acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: row 406, what the kernel does when the trust gate's answer is incomplete (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The probe behind the second ruling** (zero tokens; run and filed on the test VM, `src/captures/out/row406-lines-the-act-reader-reads-to-nothing-lupin-host-test-20261217.txt`):
