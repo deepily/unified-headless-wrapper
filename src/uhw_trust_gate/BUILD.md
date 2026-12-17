@@ -22,6 +22,10 @@ The record also says the log names no reading for the speed test's skip. It is r
 
 Tests at `a836755`, on the test VM: **318 passed, none skipped.**
 
+Chloé re-checked the repairs at `a836755` and found them good; every row is still met. Two convention items stay as they are. The script's entry point is named `main`, and test methods have no docstring.
+
+**The stop now waits on planning's runs and on Rick's word.**
+
 ## The offer: the box's launch line (the plan of the third stage)
 
 Built from the revised plan at planning's `625b11d`, on planning's note. **Offered at `6ff28e6`.** Nothing is switched on, and the gap stands. Nothing is pushed.
