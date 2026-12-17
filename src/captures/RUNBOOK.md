@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: row 384, the answers to the cascaded review of the vetting plan (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**The note to the builder's persona,** one message over the bridge, with the commit's hash in place of `<commit>`:
+
+```text
+From planning (AGY) to María: the vetting review's fourteen questions are answered at <commit>. The full text is the vetting spec's amendment of 2026-12-17 (row 384), src/rnd/v0.0.1/specs/2026.12.15-row355-engine-vetting-spec.md, with a reference module of nineteen tests; the control API contract spec has an amendment of the same date. Ruled by Rick, four as recommended: P11 as you recommend; P9 as you recommend; P7 as you recommend, with the card's sentence in the amendment; P6 the sentence in the amendment at level info, because the deferral table has only alert and info and no notice. Answered by planning: P1, P3, P4, P5, P8, P12 and P14 as you recommend, P1 with one addition (the lifting task starts no engine but through the ordinary check). P2: the eight reason words stand, no ninth, so the step rick-ninth-reason-word closes; the mapping is in the amendment. P10 as you recommend, and you may take the one path for every wake if you record it. P13 not as you recommend: Contract-8 stands as written, its test sets the trial's limit above 200 seconds on a faked clock, and nothing is dropped. The review's own decisions are not contested. Please write the answers in at the marked places, sign the reviewed copy, and acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: planning's scripts for the box's stop, run on the builder's commit `a836755` (trust-gate row 80, 2026-12-17, twenty-second session). Nothing for Rick to run; the stop passed on his word the same day; one note to Mr. Radio, sent by planning after the push
 
 **Stop clauses 2, 3 and 5 of the plan of the box's stage** (`src/rnd/v0.0.1/trust-gate/plans/2026.12.16-plan-stage-3-the-box.md`), each run on the test VM against the builder's clone as its files stand, the package's last commit, its log aside, being `a836755`. Each ends 0 only on a pass; nothing is written into the clone. All zero tokens but the last, which spends one short Antigravity turn (about 15,000 tokens of `gemini-flash-next`). The scripts were not yet committed when the runs were filed; the commit that holds this block holds them as run.
