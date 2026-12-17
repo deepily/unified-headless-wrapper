@@ -514,7 +514,10 @@ def match_liveness( call, row ):
 
 def is_database_command( words, text ):
     """
-    Return whether a command is a database client, a downgrade, a run in its container or SQL.
+    Return whether a command reaches Lupin's database.
+
+    It does when it runs `psql` or `alembic downgrade`, or runs anything in a database's container with `docker exec`.
+    It also does when it carries destructive SQL aimed at the database.
 
     Ensures:
         - `psql` and `alembic` followed by `downgrade` match.
