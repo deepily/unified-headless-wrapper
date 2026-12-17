@@ -23,7 +23,7 @@ These `PersonaHost` methods keep the quota block and sign-in hold, run the turn-
 - `write_queued_of` writes a persona's queued messages under its wake lock and records the engine launched.
 - `get_turn_end_judge` returns a persona's one judge, built on first use. It returns None where the policy is not connected.
 - `find_owed_reader` finds what reads a persona's owed rows. `read_owed_rows_from_lupin` reads them from Lupin's task store off the event loop.
-- `run_turn_end_pass` runs the quota pass and judges every persona with no session, on a fixed interval until stop is set. `get_pass_wait` says how long it waits. `forward_stop` ends the wait at stop.
+- `run_turn_end_pass` runs the quota pass and judges every persona with no session, until stop is set. It waits the recheck seconds between passes, less when a block ends sooner. `get_pass_wait` says how long it waits. `forward_stop` ends the wait at stop.
 - `judge_sessionless_personas` judges each idle row with no session once. `is_wakeable_for_poke` says whether a row may be poked.
 - `send_poke` delivers a poke through `deliver`, or drops it while the wake lock is held or a live session is not idle. It returns whether it delivered.
 - `get_manifest` returns a persona's rendered manifest, kept after the first load, or None.

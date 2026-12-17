@@ -34,7 +34,7 @@ These methods of `uhw_kernel.session.Session` class an engine's error, hold a pe
 - `Session.admit_turn` asks the reserve whether a turn may be written. A deferral writes `session.turn_deferred` once for each reason. A lapsed sign-in holds the persona.
 - `Session.wait_after_error` writes nothing to the engine for two seconds after an error result. `Session.is_waiting_after_error` says whether that wait runs.
 - `Session.write_queued` writes what is queued, launching the engine when none runs.
-- `Session.is_still_idle` says whether the turn-end policy may still act: idle, empty queue, not stopping, launch not held.
+- `Session.is_still_idle` says whether the turn-end policy may still act: idle, empty queue, not stopping, launch not held, no error wait.
 - `Session.judge_turn_end` asks the judge for one verdict and sends any poke. A fault is one line on standard error and the session goes on.
 - `Session.acknowledge_broadcasts` writes each broadcast's acknowledgement after its turn is written. A failed write leaves a durable `inbox.broadcast_ack_failed`.
 - `Session.get_setting_in_force` returns a persona setting as it stands now, or the default when no source is given.
