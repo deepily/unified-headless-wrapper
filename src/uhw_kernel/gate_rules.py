@@ -7,21 +7,24 @@ An ask rule with a ticket store gets a `consult` function. The store has three m
 """
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from uhw_kernel import builtin_tools, lupin_compat
-from uhw_kernel.command_parts import list_judged_parts, list_program_words
 from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
                                           find_key_file_read, is_environment_print, split_command )
 from uhw_kernel.engine_account_host import ENGINE_SETTINGS_FILES, TOKEN_FOLDER
 from uhw_kernel.engines.jetski_family import BINARIES
+from uhw_kernel.gate_reader import ACTS, STRINGS, build_failed_match, list_text_programs, read_acts
 from uhw_kernel.gate import APPROVED, ASK, CONTRACT_RULE, ENFORCE, OPENED, PENDING, REFUSED, Rule
 
 CHIEF_OF_STAFF   = "chief_of_staff"
 AGY              = "agy"
 NO_SUBAGENTS_RULE, ENGINE_LOGIN_RULE, LIVENESS_RULE, DATABASE_RULE = "no_subagents", "engine_login", "liveness", "database"
 HISTORY_RULE, KILL_RULE = "history", "kill"
+# The rules that judge a command line, and the three of them the trust gate's rules stand in for under `acts` (the rules' seam, ruling 4).
+KERNEL_LINE_RULES = ( ENGINE_LOGIN_RULE, READ_RULE, LIVENESS_RULE, DATABASE_RULE, HISTORY_RULE, KILL_RULE, PRINT_RULE, CALL_RULE )
+STOOD_IN_FOR      = ( READ_RULE, HISTORY_RULE, PRINT_RULE )
 SHELL_SHAPES     = ( "shell", "shell_input" )
 LOGIN_WORDS      = frozenset( { "login", "logout", "auth" } )
 LOGOUT_COMMAND   = "/logout"
@@ -44,6 +47,7 @@ TICKET_PENDING_TEXT  = "approval pending · ticket {ticket} · call ask_wait( \"
 TICKET_REFUSED_TEXT  = "refused by {answered_by}: {message}"
 TICKET_USED_TEXT     = "approval {ticket} already used; ask again"
 NO_REASON_GIVEN      = "no reason given"
+UNREAD_LINES         = "the call's command line was never read"
 
 # What `kill` and `liveness` protect, by the role of each container in the table of Lupin's containers.
 CONTAINER_RULES      = { "dev_server": LIVENESS_RULE, "dev_database": LIVENESS_RULE, "test_server": KILL_RULE, "test_database": KILL_RULE }
@@ -65,6 +69,7 @@ class GateCall:
     `from_subagent` is True when an engine subagent made the call; the same persona's rules judge it.
     `shapes` are the common shapes of `builtin_tools.build_gate_shapes`, empty for a call the table refuses.
     `arguments` are the call's neutral keys and `engine_arguments` are the engine's own.
+    `acts` holds one list of acts for each command line of `find_command_texts`, in order; None means the lines were never read.
     """
     engine           : str
     tool             : str
@@ -73,6 +78,7 @@ class GateCall:
     shapes           : tuple
     arguments        : dict = field( default_factory=dict )
     engine_arguments : dict = field( default_factory=dict )
+    acts             : tuple = None
 
 
 @dataclass
@@ -90,7 +96,7 @@ class Ticket:
     consumed    : bool       = False
 
 
-def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False ):
+def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subagent=False, with_acts=True ):
     """
     Build the call the rules read from one built-in call.
 
@@ -100,14 +106,18 @@ def build_gate_call( engine, engine_tool, arguments, workspace=None, from_subage
     Ensures:
         - `shapes` come from `builtin_tools.build_gate_shapes`, and are empty when that function refuses the call.
         - `tool` is the neutral name, or `other` for a name in no row.
+        - With `with_acts` each command line is read by `read_acts`; without it `acts` is None, for a reader the caller runs.
 
     Raises:
         - nothing
     """
     verdict, shapes = builtin_tools.build_gate_shapes( engine, engine_tool, arguments, workspace )
     mapped = builtin_tools.map_tool_call( engine_tool, arguments, workspace )
-    return GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
-                     mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
+    call   = GateCall( engine, mapped[ "tool" ], engine_tool, from_subagent, tuple( shapes ) if verdict == "shapes" else (),
+                       mapped[ "arguments" ] if mapped[ "tool" ] != builtin_tools.OTHER else {}, arguments )
+    if not with_acts: return call
+    folder = find_folder_of( call, workspace )
+    return replace( call, acts=tuple( read_acts( line, folder, None ) for line in find_command_texts( call ) ) )
 
 
 def build_unknown_tool_reason( engine_tool, entry=None, tool_list=() ):
@@ -191,6 +201,20 @@ def find_command_texts( call ):
         - nothing
     """
     return [ shape[ "arguments" ][ "command" ] for shape in list_judged_shapes( call ) if shape[ "shape" ] == "shell" and shape[ "arguments" ][ "command" ] ]
+
+
+def list_shape_acts( call ):
+    """
+    Return ( shape, acts ) for each judged shape of the call, in order.
+
+    Ensures:
+        - A `shell` shape with a command line carries that line's acts; every other shape carries none.
+
+    Raises:
+        - nothing
+    """
+    pending = iter( call.acts or () )
+    return [ ( shape, next( pending, [] ) if shape[ "shape" ] == "shell" and shape[ "arguments" ][ "command" ] else [] ) for shape in list_judged_shapes( call ) ]
 
 
 def is_own_task( shape ):
@@ -304,18 +328,35 @@ def match_engine_login( call, row, home ):
     return None
 
 
-def match_credential_read( call, row, key_file, home ):
+def list_line_rules( decides ):
+    """
+    Return ( the kernel's line rules, whether `match_acts` is called ) for a deciding reader.
+
+    Ensures:
+        - `strings`: all eight, and the trust gate is not called.
+        - `acts`: the five that are not stood in for.
+
+    Raises:
+        - nothing
+    """
+    if decides == STRINGS: return KERNEL_LINE_RULES, False
+    return tuple( name for name in KERNEL_LINE_RULES if name not in STOOD_IN_FOR ), True
+
+
+def match_credential_read( call, row, key_file, home, file_reads_only=False ):
     """
     Return the reason when any shape of the call reads a key file.
 
     Ensures:
         - Returns `CREDENTIAL_READ_REASON` with the pattern matched, or None.
+        - With `file_reads_only`, as under `acts`, only a `read` shape is judged and no command line.
 
     Raises:
         - nothing
     """
-    for shape in list_judged_shapes( call ):
-        pattern = find_key_file_read( shape, key_file, home )
+    for shape, acts in list_shape_acts( call ):
+        if file_reads_only and shape[ "shape" ] != "read": continue
+        pattern = find_key_file_read( shape, key_file, home, acts )
         if pattern is not None: return f"{CREDENTIAL_READ_REASON} ({pattern})"
     return None
 
@@ -330,7 +371,7 @@ def match_credential_print( call, row ):
     Raises:
         - nothing
     """
-    return CREDENTIAL_PRINT_REASON if any( is_environment_print( shape ) for shape in list_judged_shapes( call ) ) else None
+    return CREDENTIAL_PRINT_REASON if any( is_environment_print( shape, acts ) for shape, acts in list_shape_acts( call ) ) else None
 
 
 def match_direct_call( call, row, lupin_url, socket_path ):
@@ -343,8 +384,8 @@ def match_direct_call( call, row, lupin_url, socket_path ):
     Raises:
         - nothing
     """
-    for shape in list_judged_shapes( call ):
-        word = find_direct_call( shape, lupin_url, socket_path )
+    for shape, acts in list_shape_acts( call ):
+        word = find_direct_call( shape, lupin_url, socket_path, acts )
         if word is not None: return f"{DIRECT_CALL_REASON} ({word})"
     return None
 
@@ -354,13 +395,13 @@ def list_command_parts( call ):
     Return every part of every command line the call runs or sends, each judged alone.
 
     Ensures:
-        - Parts come from `command_parts.list_judged_parts`, the one function every command rule reads.
-        - Text handed to a shell or `eval`, and text in backticks or `$( )`, is divided to any depth; quoted text is not.
+        - A part is the text of one of the call's acts, in order.
+        - The string reader divides text handed to a shell or `eval`, and text in backticks or `$( )`, to any depth; quoted text is not.
 
     Raises:
         - nothing
     """
-    return [ part for text in find_command_texts( call ) for part in list_judged_parts( text ) ]
+    return [ act.text for acts in call.acts or () for act in acts ]
 
 
 def list_part_programs( part ):
@@ -374,7 +415,7 @@ def list_part_programs( part ):
     Raises:
         - nothing
     """
-    return [ program for program, arguments in list_program_words( part ) ]
+    return list_text_programs( part )
 
 
 def find_container_roles( words ):
@@ -544,9 +585,19 @@ def find_work_folder( call, row ):
     Raises:
         - nothing
     """
+    return find_folder_of( call, row.workspace )
+
+
+def find_folder_of( call, workspace ):
+    """
+    Return the call's own folder, or else the workspace given.
+
+    Raises:
+        - nothing
+    """
     for shape in find_shapes( call, ( "shell", ) ):
         if shape[ "arguments" ].get( "cwd" ): return shape[ "arguments" ][ "cwd" ]
-    return row.workspace
+    return workspace
 
 
 def find_history_key( call, row ):
@@ -681,7 +732,7 @@ def build_consult( find_key, store ):
     return consult
 
 
-def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None ):
+def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None, decides=STRINGS ):
     """
     Build the gate's rules for this kernel, in the order they are written.
 
@@ -689,23 +740,27 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
         - home is the kernel account's home folder; key_file is `kernel lupin key file`; lupin_url is `kernel lupin url`.
         - socket_path is the kernel's own socket; api_minimum is the control API's lowest contract.
         - store is the ticket store, or None on a host that has none.
+        - decides is the deciding reader, `strings` or `acts`.
 
     Ensures:
         - The contract's refusal and the enforce rules are enforce; `history` and `kill` are ask; the credential rules take `CREDENTIAL_MODES`.
         - `unknown_builtin_tool` is read second, after the contract's refusal.
         - With no store the ask rules have no `consult` and refuse plainly.
+        - Under `strings` the eleven rules. Under `acts` the three that read no command line, the five line rules not stood in
+          for, and `credential_read` for the file-reading tool only; the trust gate's matches join them call by call.
 
     Raises:
         - nothing
     """
     history = Rule( HISTORY_RULE, ASK, match_history, build_consult( find_history_key, store ) if store is not None else None )
     kill    = Rule( KILL_RULE, ASK, match_kill, build_consult( find_kill_key, store ) if store is not None else None )
-    return [
+    line_rules, reads_only = list_line_rules( decides )[ 0 ], decides == ACTS
+    table = [
         Rule( CONTRACT_RULE, ENFORCE, lambda call, row: match_contract( call, row, api_minimum ) ),
         Rule( builtin_tools.UNKNOWN_TOOL_RULE, ENFORCE, match_unknown_tool ),
         Rule( NO_SUBAGENTS_RULE, ENFORCE, match_no_subagents ),
         Rule( ENGINE_LOGIN_RULE, ENFORCE, lambda call, row: match_engine_login( call, row, home ) ),
-        Rule( READ_RULE, CREDENTIAL_MODES[ READ_RULE ], lambda call, row: match_credential_read( call, row, key_file, home ) ),
+        Rule( READ_RULE, CREDENTIAL_MODES[ READ_RULE ], lambda call, row: match_credential_read( call, row, key_file, home, reads_only ) ),
         Rule( LIVENESS_RULE, ENFORCE, match_liveness ),
         Rule( DATABASE_RULE, ENFORCE, match_database ),
         history,
@@ -713,3 +768,41 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
         Rule( PRINT_RULE, CREDENTIAL_MODES[ PRINT_RULE ], match_credential_print ),
         Rule( CALL_RULE, CREDENTIAL_MODES[ CALL_RULE ], lambda call, row: match_direct_call( call, row, lupin_url, socket_path ) ),
     ]
+    return [ rule for rule in table if rule.name not in KERNEL_LINE_RULES or rule.name in line_rules or rule.name == READ_RULE ]
+
+
+def build_match_rule( match, store ):
+    """
+    Build the rule of the table that stands for one match of the trust gate.
+
+    Requires:
+        - match is a `RuleMatch`; store is the ticket store, or None.
+
+    Ensures:
+        - The rule holds the match's own text and key, bound when it is made.
+        - An ask match with a store is consulted by the match's key.
+
+    Raises:
+        - nothing
+    """
+    consult = None
+    if match.mode == ASK and store is not None: consult = build_consult( lambda call, row, key=match.key: key, store )
+    return Rule( match.rule, match.mode, lambda call, row, text=match.text: text, consult )
+
+
+def build_call_table( rules, call, matches, store=None ):
+    """
+    Build one call's table: the start's rules, then one rule for each trust gate match.
+
+    Requires:
+        - rules is what `build_rules` gave; matches is a list of `RuleMatch`.
+
+    Ensures:
+        - The rules of the start come first, so inside one mode `gate.order_rules` reads them first.
+        - A call that carries a command line and no acts is a fault of the kernel: `gate_rules_failed` joins the table.
+
+    Raises:
+        - nothing
+    """
+    if call.acts is None and find_command_texts( call ): matches = [ build_failed_match( UNREAD_LINES ), *matches ]
+    return [ *rules, *( build_match_rule( match, store ) for match in matches ) ]

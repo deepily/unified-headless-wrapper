@@ -30,6 +30,7 @@ BASE = {
     "kernel memory notice ratio"          : "0.80",
     "kernel memory respin ratio"          : "0.92",
     "kernel memory respin window hours"   : "6",
+    "kernel gate box enabled"             : "false",
     **QUOTA,
     OVERAGE                               : "never",
     **TIMINGS,

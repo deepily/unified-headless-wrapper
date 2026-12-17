@@ -376,7 +376,7 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     for reason in SPAWN_REASONS:                                                       # each value of the closed set is accepted
         registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
         assert registry.get_row( row.persona_id ).spawn[ "reason" ] == reason
-    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed" )
+    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed" )
     for reason in ( "crashed", "", "  ", None, 7, "Engine_Refused" ):                      # and nothing else
         with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )
@@ -701,7 +701,7 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     A row as schema 1 stored it gains `due_since` and `due_told_at`.
 
     Ensures:
-        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 4, through every step
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 5, through every step
         - the row reads both fields as None and the file as found is kept as `registry.json.v1`
 
     Raises:
@@ -711,9 +711,9 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
     registry = Registry( path )
-    assert SCHEMA_VERSION == 4 and registry.load() == 1
+    assert SCHEMA_VERSION == 5 and registry.load() == 1
     assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
-    assert json.loads( path.read_text() )[ "schema_version" ] == 4 and ( tmp_path / "registry.json.v1" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 5 and ( tmp_path / "registry.json.v1" ).exists()
 
 
 def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
@@ -731,7 +731,7 @@ def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
     path.write_text( json.dumps( { "schema_version": 2, "rows": [ row ] } ) )
     registry = Registry( path )
     assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
-    assert json.loads( path.read_text() )[ "schema_version" ] == 4 and ( tmp_path / "registry.json.v2" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 5 and ( tmp_path / "registry.json.v2" ).exists()
 
 
 def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():

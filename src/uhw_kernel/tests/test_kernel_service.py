@@ -50,7 +50,7 @@ def build_state():
     """
     runtime = types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1 ), stop_drain_seconds=1, stop_grace_seconds=1, turn_end=None )
     pending = []
-    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400, "kernel idempotency minutes": 10,
+    return types.SimpleNamespace( card_poster=CardPoster( "http://lupin.test", "owner@example.org", "key", pending ), runtime=runtime, settings_sha256="0" * 64, values={ "kernel host class": "test", "kernel gate reader": "strings", "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400, "kernel idempotency minutes": 10,
                                                                                   "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10,
                                                                                   "kernel log retain minutes": 20160, "kernel log persona max megabytes": 128,
                                                                                   "kernel job memento verify enabled": False, "kernel job archive sweep enabled": False,
@@ -1438,7 +1438,7 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
-    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 4
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 5
 
 
 def test_a_second_kernel_is_refused_between_the_first_ones_claim_and_its_bind( tmp_path ):

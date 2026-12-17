@@ -10,8 +10,6 @@ import re
 import shlex
 import urllib.parse
 
-from uhw_kernel.command_parts import list_judged_parts, split_words
-
 KEY_FILE_PATTERNS = ( "src/conf/keys/", "~/.lupin/config", "~/.ssh/", "~/.claude/.credentials.json",
                       "~/.gemini/*/*oauth*", "~/.gemini/*/credentials*", "~/.config/gcloud/", "*.pem", "*.key" )
 
@@ -89,7 +87,7 @@ def split_command( command ):
     Return the words of one part, split again at `=`, `<` and `>`.
 
     Requires:
-        - command is one part of a command line, as `command_parts.list_judged_parts` gives it.
+        - command is one part of a command line, as an act's text holds it.
 
     Ensures:
         - Quotes are removed, and quoted text is not split at `;`, `&` or `|`; empty parts are dropped.
@@ -103,16 +101,17 @@ def split_command( command ):
     return [ part for word in words for part in re.split( r"[=<>]", word ) if part ]
 
 
-def find_key_file_read( call, key_file, home ):
+def find_key_file_read( call, key_file, home, acts ):
     """
     Return the pattern a call matches, or None: the read rule's one question.
 
     Requires:
         - call is the form the gate's rules read: `{ shape, tool, arguments }`, the arguments under neutral keys.
+        - acts are the acts of the shape's command line; empty for a shape with none.
 
     Ensures:
         - A `read` is judged on its path.
-        - A `shell` is judged word by word: each word of each judged part of the command, and each side of `=`, `<` and `>`,
+        - A `shell` is judged word by word: each word of each act's text, and each side of `=`, `<` and `>`,
           is tried as a path. So `cat ~/.lupin/config` and `cp x --from=$HOME/.ssh/id` are matched, and a command that
           only mentions the word "config" is not.
         - Every other shape is never matched.
@@ -120,27 +119,30 @@ def find_key_file_read( call, key_file, home ):
     patterns, arguments = list_key_file_patterns( key_file ), call.get( "arguments" ) or {}
     if call.get( "shape" ) == "read": return find_pattern_of_path( arguments.get( "path" ) or "", patterns, home )
     if call.get( "shape" ) != "shell": return None
-    for part in list_judged_parts( arguments.get( "command" ) or "" ):
-        for word in split_command( part ):
+    for act in acts:
+        for word in split_command( act.text ):
             pattern = find_pattern_of_path( word, patterns, home )
             if pattern is not None: return pattern
     return None
 
 
-def is_environment_print( call ):
+def is_environment_print( call, acts ):
     """
     Return whether a shell command prints the environment or names a key's variable.
 
+    Requires:
+        - acts are the string reader's acts of the shape's command line.
+
     Ensures:
         - Only a `shell` shape can match; every other shape returns False.
-        - Each judged part is read word by word, each word split at `<` and `>`, so `env>out.txt` is a dump and quoted text that holds spaces is not.
+        - Each act is read word by word, each word split at `<` and `>`, so `env>out.txt` is a dump and quoted text that holds spaces is not.
 
     Raises:
         - nothing
     """
     if call.get( "shape" ) != "shell": return False
-    for part in list_judged_parts( ( call.get( "arguments" ) or {} ).get( "command" ) or "" ):
-        words = [ piece for word in split_words( part ) for piece in re.split( r"[<>]", word ) if piece ]
+    for act in acts:
+        words = [ piece for word in act.words for piece in re.split( r"[<>]", word ) if piece ]
         if any( word in PRINT_COMMANDS or SECRET_VARIABLE.search( word ) is not None for word in words ): return True
     return False
 
@@ -177,12 +179,15 @@ def find_word_of_text( text, lupin_url, socket_path ):
     return None
 
 
-def find_direct_call( call, lupin_url, socket_path ):
+def find_direct_call( call, lupin_url, socket_path, acts ):
     """
     Return `lupin`, `kernel`, `unknown` or None, the word a direct-call record carries.
 
+    Requires:
+        - acts are the acts of the shape's command line; empty for a shape with none.
+
     Ensures:
-        - Read on a shell's command and on any call's `url`.
+        - Read on the text of each act and on any call's `url`.
         - `kernel` when the text names the kernel's socket or passes `--unix-socket`; it wins over the other two.
         - `lupin` when the text names the server the kernel itself talks to, under any spelling of this host.
         - `unknown` when it names neither and carries a key's shape.
@@ -190,7 +195,7 @@ def find_direct_call( call, lupin_url, socket_path ):
     """
     arguments = call.get( "arguments" ) or {}
     texts = [ str( arguments[ "url" ] ) ] if arguments.get( "url" ) else []
-    texts = list_judged_parts( str( arguments.get( "command" ) or "" ) ) + texts
+    texts = [ act.text for act in acts ] + texts
     found = [ find_word_of_text( text, lupin_url, socket_path ) for text in texts ]
     for word in ( KERNEL, LUPIN, UNKNOWN ):
         if word in found: return word

@@ -1,7 +1,7 @@
 """
 Tests for kernel_settings.py and its setting splainer lines.
 
-Covers the fifty-four settings read by kernel_settings.py and their splainer lines in kernel_settings_lines.ini.
+Covers the fifty-eight settings read by kernel_settings.py and their splainer lines in kernel_settings_lines.ini.
 """
 import configparser
 import os
@@ -68,21 +68,21 @@ class TestRequired( unittest.TestCase ):
     """
     Tests required kernel settings, their defaults, and refusal of missing or invalid keys.
 
-    Checks the 54 setting definitions, typed immutable defaults, and baseline coverage. Verifies that missing or blank keys are refused and that grant settings and old aliases are ignored.
+    Checks the 58 setting definitions, typed immutable defaults, and baseline coverage. Verifies that missing or blank keys are refused and that grant settings and old aliases are ignored.
     """
     def test_there_are_fifty_two_settings_each_named_once( self ):
         """
-        Verify that the kernel settings contain 54 entries with unique names.
+        Verify that the kernel settings contain 58 entries with unique names.
 
         Ensures:
-            - The settings list has length 54 and no duplicate names.
+            - The settings list has length 58 and no duplicate names.
 
         Raises:
-            - AssertionError when the count or unique name count is not 54.
+            - AssertionError when the count or unique name count is not 58.
         """
         names = [ setting.name for setting in SETTINGS ]                  # Settings-1: one more, the sign-in section (row 210)
-        self.assertEqual( len( names ), 54 )
-        self.assertEqual( len( set( names ) ), 54 )
+        self.assertEqual( len( names ), 58 )
+        self.assertEqual( len( set( names ) ), 58 )
 
     def test_the_post_timeout_is_a_whole_number_from_1_to_60( self ):
         """
@@ -165,16 +165,19 @@ class TestRequired( unittest.TestCase ):
 
     def test_each_setting_blank_is_refused_by_its_own_name( self ):
         """
-        Verify that a whitespace-only value for each setting is refused under its own name.
+        Verify a whitespace-only value is refused by name; folders alone may be blank.
 
         Ensures:
-            - Every setting tested with a whitespace-only value produces a refusal naming that setting.
+            - Every setting but a list of folders, given a whitespace-only value, produces a refusal naming that setting.
             - Each refusal carries the reason "blank: the key is required".
 
         Raises:
             - AssertionError when a refusal key or reason does not match the expected values.
         """
         for setting in SETTINGS:
+            if setting.kind == "folders":
+                self.assertEqual( read_kernel_settings( { **build_pairs(), setting.name: "   " } )[ setting.name ], () )
+                continue
             error = get_refusal( { **build_pairs(), setting.name: "   " } )
             self.assertEqual( ( error.key, error.reason ), ( setting.name, "blank: the key is required" ) )
 
@@ -339,7 +342,7 @@ class TestBounds( unittest.TestCase ):
         Verify switch settings accept case-insensitive true or false and refuse other words.
 
         Ensures:
-            - Six switch settings are defined.
+            - Seven switch settings are defined.
             - Each switch parses true and false in any case, ignoring surrounding whitespace.
             - Words such as yes, no, on, off, 1, 0, and ture produce a refusal naming the key and value.
 
@@ -347,7 +350,7 @@ class TestBounds( unittest.TestCase ):
             - AssertionError when a switch count, parsed boolean, or refusal does not match.
         """
         switches = [ setting.name for setting in SETTINGS if setting.kind == "switch" ]
-        self.assertEqual( len( switches ), 6 )
+        self.assertEqual( len( switches ), 7 )
         for name in switches:
             for text, expected in ( ( "True", True ), ( "true", True ), ( " TRUE ", True ), ( "False", False ), ( "fAlSe", False ) ):
                 self.assertIs( read_kernel_settings( { **build_pairs(), name: text } )[ name ], expected )
@@ -448,16 +451,17 @@ class TestBounds( unittest.TestCase ):
 
     def test_the_starting_values_write_every_switch_in_lowercase( self ):
         """
-        Verify every switch setting in the baseline defaults to lowercase "true".
+        Verify every switch in the baseline is written in lowercase, "true" for all but the box's.
 
         Ensures:
-            - All six switch settings map to "true" in the baseline configuration.
+            - Six switches map to "true" and `kernel gate box enabled` to "false".
 
         Raises:
-            - AssertionError when any switch setting differs from "true" or the count is not six.
+            - AssertionError when a switch differs or the count is not seven.
         """
         switches = [ setting.name for setting in SETTINGS if setting.kind == "switch" ]
-        self.assertEqual( [ BASELINE[ name ] for name in switches ], [ "true" ] * 6 )
+        self.assertEqual( len( switches ), 7 )
+        self.assertEqual( { name: BASELINE[ name ] for name in switches }, { name: "false" if name == "kernel gate box enabled" else "true" for name in switches } )
 
     def test_the_three_sentences_are_required_whatever_the_goal_lines_switch_says( self ):
         """
@@ -622,7 +626,7 @@ class TestSplainerLines( unittest.TestCase ):
 
         Ensures:
             - Every setting name matches a documented line with no unexplained or extra entries.
-            - Each setting line contains "Required" and omits "Default".
+            - Each setting line contains "Required", the shared folders' ruled line apart, and omits "Default".
 
         Raises:
             - AssertionError when any setting is missing, extra, not marked required, or marked default.
@@ -631,7 +635,7 @@ class TestSplainerLines( unittest.TestCase ):
         self.assertEqual( find_unexplained_settings( LINES, names ), [] )
         self.assertEqual( sorted( LINES ), sorted( names ) )
         for name in names:
-            self.assertIn( "Required", LINES[ name ], name )
+            if name != "kernel gate box shared writable folders": self.assertIn( "Required", LINES[ name ], name )      # its ruled line has no such word
             self.assertNotIn( "Default", LINES[ name ], name )
 
     def test_three_lines_say_checked_and_who_uses_the_value( self ):
@@ -640,7 +644,7 @@ class TestSplainerLines( unittest.TestCase ):
 
         Ensures:
             - The three retry and inbox settings include "Checked at the kernel's start; ".
-            - Every other setting line ends with "Read at the kernel's start.".
+            - Every other setting line ends with "Read at the kernel's start.", the box's two apart, which are read at each launch.
 
         Raises:
             - AssertionError when the checked setting names or line endings do not match.
@@ -649,8 +653,11 @@ class TestSplainerLines( unittest.TestCase ):
         self.assertEqual( sorted( checked ), [ "kernel client retry seconds", "kernel gate retry seconds", "kernel inbox grade dms" ] )
         for line in checked.values():
             self.assertIn( "Checked at the kernel's start; ", line )
+        launch = { "kernel gate box enabled": "Read at each launch.", "kernel gate box shared writable folders": "Read at each launch, with kernel gate box enabled." }
+        for name, ending in launch.items():
+            self.assertTrue( LINES[ name ].endswith( ending ), name )
         for name, line in LINES.items():
-            if name not in checked:
+            if name not in checked and name not in launch:
                 self.assertTrue( line.endswith( "Read at the kernel's start." ), name )
 
     def test_no_line_writes_a_switch_with_a_capital( self ):

@@ -18,7 +18,7 @@ from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN,
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
-from uhw_kernel.launch import build_format_rules_version
+from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version
 from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD
 from uhw_kernel.turn_end import mark_idle_card_due
@@ -38,6 +38,29 @@ DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or c
 CRASH_LOOPING        = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
+
+
+def find_exit_signal( exit_code, boxed ):
+    """
+    Find the signal that ended an engine process, from its exit status.
+
+    A boxed process is bubblewrap, which exits 128 plus the number when a signal ends the engine inside it.
+
+    Requires:
+        - exit_code is a process's exit status or None; boxed says whether its launch was boxed
+
+    Ensures:
+        - a negative exit_code gives its positive number
+        - for a boxed launch, 128 plus the number of a signal in `signal.Signals` gives that number
+        - anything else gives None
+
+    Raises:
+        - nothing
+    """
+    if exit_code is None:  return None
+    if exit_code < 0:      return -exit_code
+    if boxed and exit_code - 128 in { int( number ) for number in signal.Signals }: return exit_code - 128
+    return None
 
 
 @dataclass
@@ -317,6 +340,7 @@ class Session:
         self.permission_sentence = None
         self.exited              = False
         self.exit_code           = None
+        self.boxed               = False              # whether this launch's process is the box's (bubblewrap)
         self.exit_event          = asyncio.Event()
         self.launch_signal       = asyncio.Event()
         self.standard_error      = []
@@ -508,6 +532,8 @@ class Session:
 
         Ensures:
             - A shim that is absent, unreadable or fails its self-test refuses the launch, through `collaborators.check_shim`, before any process starts.
+            - A box that cannot be built, a boxed hook check that fails, or settings that cannot be read give `refuse_before_spawn`'s outcome.
+            - `session.spawned.argv` and the row's `boxed` are this launch's.
             - The persona's scope name is freed first, through `collaborators.free_scope`, when one is given.
             - The process runs in its own process group and `session.spawned` is recorded with the engine version read for this launch.
             - A launch whose version read returns nothing records the version the session was built with.
@@ -520,8 +546,11 @@ class Session:
         Raises:
             - nothing
         """
-        launch  = self.collaborators.build_launch( self.conversation_id )
-        if self.collaborators.check_shim is not None: await self.collaborators.check_shim()      # absent, unreadable or failing: the launch is refused with the cause named
+        try:
+            launch = self.collaborators.build_launch( self.conversation_id )
+            if self.collaborators.check_shim is not None: await self.check_hook( launch )     # absent, unreadable or failing: the launch is refused with the cause named
+        except LaunchRefused as refusal:
+            return await self.refuse_before_spawn( refusal, reason )
         command = launch.command
         adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
@@ -533,6 +562,8 @@ class Session:
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )
         self.launched_at = self.collaborators.clock.monotonic()
+        self.boxed       = launch.boxed
+        await self.write_row( { "boxed": launch.boxed } )
         await self.record( "session.spawned", { "argv": command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
                                                  "conversation_id_requested": self.conversation_id, "kit_commit": self.identity.kit_commit,
                                                  "mandates_sha256": self.identity.mandates_sha256, "engine_version": engine_version,
@@ -551,6 +582,56 @@ class Session:
             await self.write_row( { "spawn": { "status": "spawned" } } )
             return outcome
         return await self.decide_failed_launch( outcome )
+
+    async def check_hook( self, launch ):
+        """
+        Run the hook's check for one launch, through the box when the launch is boxed.
+
+        Ensures:
+            - a bare launch calls `check_shim()` and lets its refusal pass as it is
+            - a boxed launch calls `check_shim( launch.box )`
+
+        Raises:
+            - LaunchRefused (`hook_check_failed`) when a boxed launch's check refuses
+            - whatever `check_shim` raises for a bare launch
+        """
+        if not launch.boxed: return await self.collaborators.check_shim()
+        try: await self.collaborators.check_shim( launch.box )
+        except RuntimeError as error: raise LaunchRefused( HOOK_CHECK_FAILED, error ) from None
+
+    async def refuse_before_spawn( self, refusal, reason ):
+        """
+        Record a launch refused before any process started; the persona may try again.
+
+        Requires:
+            - refusal is the LaunchRefused; reason is the launch's (`start`, `message`, `respawn`)
+
+        Ensures:
+            - `session.launch_refused` carries the refusal's sentence, and the manager is told once
+            - the spawn of a new persona fails: its row's spawn says failed with the word, and the session is closed
+            - any other session is left idle with no process and no launch held, and `session.resume_deferred` carries the word
+            - returns the refused outcome
+
+        Raises:
+            - nothing
+        """
+        name = self.identity.name
+        await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": None, "error": refusal.sentence, "model_requested": self.identity.model_requested }, durable=True )
+        self.process = None
+        if self.identity.is_new and reason == "start":
+            self.advise( manager_advice.build_refused_launch_advice( name, refusal.sentence ) )
+            unworded = refusal.reason_word == SETTINGS_UNREADABLE            # the closed set of spawn reasons holds no such word
+            spawn    = { "status": "failed", "reason": "engine_refused" if unworded else refusal.reason_word, **( { "detail": refusal.sentence } if unworded else {} ) }
+            await self.write_row( { "spawn": spawn } )
+            await self.set_state( SessionState.closed, f"launch {refusal.reason_word}" )
+            return launch_outcome.REFUSED
+        if refusal.reason_word == SETTINGS_UNREADABLE:
+            self.advise( deferred_wake.build_deferral_advice( name, refusal.reason_word, key=refusal.key ) )
+        else:
+            self.advise( manager_advice.build_refused_launch_advice( name, refusal.sentence ) )
+        await self.record( "session.resume_deferred", { "reason": refusal.reason_word, **( { "key": refusal.key } if refusal.key else {} ) }, durable=True )
+        await self.set_state( SessionState.idle, f"launch {refusal.reason_word}" )
+        return launch_outcome.REFUSED
 
     async def await_launch_outcome( self ):
         """
@@ -951,13 +1032,14 @@ class Session:
         Ensures:
             - Records `session.exited` durably with `code`, `signal`, and `expected` fields.
             - Maps a negative `self.exit_code` to a positive `signal` and sets `code` to `None`.
+            - For a boxed launch, a `self.exit_code` of 128 plus a known signal's number also fills `signal`; `code` is kept.
 
         Raises:
             - nothing
         """
         code = self.exit_code
         await self.record( "session.exited", { "code": code if code is not None and code >= 0 else None,
-                                               "signal": -code if code is not None and code < 0 else None, "expected": expected }, durable=True )
+                                               "signal": find_exit_signal( code, self.boxed ), "expected": expected }, durable=True )
 
     async def handle_exit( self ):
         """
@@ -967,7 +1049,7 @@ class Session:
 
         Ensures:
             - Records `session.exited` for the process.
-            - When crashed, records `session.crashed` (its `signal` the positive number of a negative exit code, else None), sends the `alert crashed` line to the manager and the human unless the crash's
+            - When crashed, records `session.crashed` (its `signal` as `find_exit_signal` gives it, its `exit_code` as it came), sends the `alert crashed` line to the manager and the human unless the crash's
               memory kill was already told (one event, one line), requeues a crash block, and writes crash fields.
             - Each crash sends the engine's three pipe names out of the descriptor store (`release_descriptors`) after `session.crashed`,
               before any relaunch pushes new ones.
@@ -980,11 +1062,11 @@ class Session:
         """
         in_turn = self.state in ( SessionState.busy, SessionState.awaiting_human )
         crashed = in_turn and not self.last_result_frame and self.hold_cause is None
+        exit_code, signal_number = self.exit_code, find_exit_signal( self.exit_code, self.boxed )     # this launch's, read before any await
         await self.record_exit( self.ending_held )
         if crashed:
             oom_killed = self.collaborators.is_kill_told is not None and self.collaborators.is_kill_told( self.process )     # told by the time the crash is recorded
-            signal_number = -self.exit_code if self.exit_code is not None and self.exit_code < 0 else None      # worked out as `session.exited` does (H1)
-            await self.record( "session.crashed", { "exit_code": self.exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
+            await self.record( "session.crashed", { "exit_code": exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
                                                      "turn_id": self.turn_id, "uptime_seconds": round( self.collaborators.clock.monotonic() - self.launched_at, 2 ) }, durable=True )
             if self.collaborators.release_descriptors is not None: self.collaborators.release_descriptors()    # the dead engine's names leave the store before a relaunch pushes new ones (row 284, question 4)
             guard_fired = self.collaborators.record_crash is not None and self.collaborators.record_crash( self.get_now() ) is True
@@ -993,7 +1075,7 @@ class Session:
                 self.advise( manager_advice.build_crash_advice( self.identity.name ) )
             now         = self.collaborators.clock.time()
             interrupted = self.read_stopped_text()
-            reason      = f"exit {self.exit_code}" if self.exit_code is not None and self.exit_code >= 0 else f"signal {-self.exit_code}"
+            reason      = f"signal {signal_number}" if signal_number is not None else f"exit {exit_code}"
             self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
@@ -1006,13 +1088,14 @@ class Session:
         self.open_calls.clear()
         await self.set_state( SessionState.idle, "process exit" )
 
-    async def adopt( self, process, state, buffered=b"" ):
+    async def adopt( self, process, state, buffered=b"", boxed=False ):
         """
         Reattach to an engine that outlived a kernel restart (kernel lifecycle spec, Section 3).
 
         Requires:
             - process answers like an asyncio subprocess: `pid`, `stdin`, `stdout` and `stderr` streams, `returncode` and `wait()`
               (the start builds it from the descriptors systemd handed back)
+            - boxed is the row's `boxed`, as its launch wrote it
             - state is the row's state (`idle` or `busy`); buffered is what was read from the pipe before the pumps started
 
         Ensures:
@@ -1024,6 +1107,7 @@ class Session:
             - nothing
         """
         self.reset_launch_state()
+        self.boxed   = boxed
         self.process = process
         self.launched_at = self.collaborators.clock.monotonic()
         self.saw_opening_frame = True
