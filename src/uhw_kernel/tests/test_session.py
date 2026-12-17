@@ -369,7 +369,7 @@ def test_state_table_idle_message_starts_a_turn_and_the_result_returns_to_idle( 
         await wait_until( lambda: session.state == SessionState.idle )
         assert len( harness.log.of( "engine.stdin" ) ) == 1 and re.fullmatch( r"\[voice \d\d:\d\d:\d\d\]\nhello", sent( harness, 0 ) )
         assert [ data[ "to" ] for data in harness.log.of( "session.state" ) ] == [ "busy", "idle" ]
-        assert harness.rows[ 0 ] == { "spawn": { "status": "spawned" } }
+        assert harness.rows[ :2 ] == [ { "boxed": False }, { "spawn": { "status": "spawned" } } ]
         await finish( harness )
         assert session.state == SessionState.closed and harness.log.of( "session.stopped" )[ 0 ][ "by" ] == "cli"
     run( go() )
