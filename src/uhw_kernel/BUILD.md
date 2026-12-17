@@ -2,6 +2,17 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 10:48 · The wiki brought up to date with stage 7 (no gate named)
+
+- **Built** by Pocholo: the ten rollups of the wiki librarian (`ad272d6`), then every other stale page the lint listed and the four modules no page covered (`4275817`), then the repairs (`3342a53`, `512787c`). **Merged** at `3d09bd0` and `f014306`. Only `src/docs/wiki/` changed.
+- **Reviewed** as built, both **met**:
+  - Tiberius read the ten rollups (`.scratch/wiki-records/review-wiki-ad272d6.md`). Three sentences were wrong and were repaired.
+  - Krishna read the rest (`.scratch/wiki-records/review-wiki-4275817.md`).
+- **The lint** finds nothing in the whole wiki. Each reviewer ran it.
+- **Rows finished:** the ten wiki rows of 2026-12-17 in the store.
+
+**Gates.** None.
+
 ## 2026-12-17 10:41 · Stage 7's stop: the test VM tier green in order; the reversed run lost to a full disk; TG-Parser-4 run for the first time (no gate named)
 
 - **The test VM tier in order, with the engine named** (09:30 to 09:58, at `210d455`, whose kernel code is `819a44c`'s): **52 passed, 1 skipped, 2 expected failures**. The log is `io/tmp/maria-testvm-rerun-819a44c-normal.log`. It replaces the red run of 2026-12-16. The skip is the standing one, the viewer clause.
