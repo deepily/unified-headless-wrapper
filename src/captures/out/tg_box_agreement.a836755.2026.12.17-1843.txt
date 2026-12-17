@@ -1,0 +1,6 @@
+tg_box_agreement.py  2026-12-17 18:43 UTC
+head  this checkout b18604c; the build a836755 (the package's last commit, its log aside) src/uhw_trust_gate/box_line.py
+      the reference: '### 6. The reference, repaired' at 625b11d, the block it holds
+      comparisons 72 (typed 72); refused by the reference 48 (typed 48)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds

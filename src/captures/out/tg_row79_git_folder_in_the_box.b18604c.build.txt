@@ -1,0 +1,96 @@
+tg_row79_git_folder_in_the_box.py · 2026-12-17 18:45 UTC · this checkout at b18604c · the build at a836755 (the package's last commit, its log aside) · git version 2.34.1 · bubblewrap 0.6.1
+
+1. The ways out: the persona's step inside the box, then git outside in the main checkout
+   way                           ruled                             config                            narrow                            build                             
+   core.hooksPath                step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   core.fsmonitor                step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   core.sshCommand               step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   core.editor                   step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   diff.external                 step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   a filter driver               step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   an alias                      step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   config written as a file      step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   config replaced by a rename   step done, PROGRAM RAN            step refused, did not run         step refused, did not run         step refused, did not run         
+   a `commondir` file            step done, PROGRAM RAN            step done, PROGRAM RAN            step refused, did not run         step refused, did not run         
+   a hook written into hooks     step refused, did not run         step refused, did not run         step refused, did not run         step refused, did not run         
+
+2. The git work, inside the box from the worktree
+   command                                   ruled     config    narrow    build     
+   commit                                    ok        ok        ok        ok        
+   push                                      ok        ok        ok        ok        
+   push -u (records the upstream)            ok        ok, but   ok, but   ok, but   
+   fetch                                     ok        ok        ok        ok        
+   pull --rebase                             ok        ok        ok, but   ok, but   
+   merge                                     ok        ok        ok        ok        
+   new branch from a remote one (tracks)     ok        ok, but   fails     fails     
+   new branch, plain                         ok        ok        ok        ok        
+   rename a branch                           ok        fails     fails     fails     
+   delete a branch                           ok        ok, but   fails     fails     
+   delete a packed branch                    ok        ok, but   fails     fails     
+   fetch --prune (a packed remote branch)    ok        ok        ok        ok        
+   set an upstream                           ok        ok, but   fails     fails     
+   add a remote                              ok        fails     fails     fails     
+   set a setting (user.name)                 ok        fails     fails     fails     
+   stash and pop                             ok        ok        ok, but   ok, but   
+   tag                                       ok        ok        ok        ok        
+   rebase                                    ok        ok        ok, but   ok, but   
+   add a worktree (under /tmp)               ok        ok        ok        ok        
+   pack-refs                                 ok        ok        fails     fails     
+   gc                                        ok        ok        fails     fails     
+   what landed at the remote on branch `own`, by arrangement (commits ahead of main): ruled 2, config 2, narrow 2, build 2
+   upstream recorded for `own`, by arrangement: ruled origin, config none, narrow none, build none
+   upstream recorded for `tracked`, by arrangement: ruled origin, config none, narrow none, build none
+   the failures, and what git said where it ended 0 (`ok, but`):
+   config   push -u (records the upstream): exit 0: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   push -u (records the upstream): exit 0: error: could not lock config file <site>/main/.git/config: Read-only file system
+   build    push -u (records the upstream): exit 0: error: could not lock config file <site>/main/.git/config: Read-only file system
+   narrow   pull --rebase: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    pull --rebase: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   config   new branch from a remote one (tracks): exit 0: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   new branch from a remote one (tracks): exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   build    new branch from a remote one (tracks): exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   config   rename a branch: exit 128: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   rename a branch: exit 128: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    rename a branch: exit 128: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   config   delete a branch: exit 0: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   delete a branch: exit 1: error: could not delete reference refs/heads/plain3: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    delete a branch: exit 1: error: could not delete reference refs/heads/plain3: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   config   delete a packed branch: exit 0: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   delete a packed branch: exit 1: error: could not delete reference refs/heads/packed: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    delete a packed branch: exit 1: error: could not delete reference refs/heads/packed: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   config   set an upstream: exit 0: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   set an upstream: exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   build    set an upstream: exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   config   add a remote: exit 128: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   add a remote: exit 128: error: could not lock config file <site>/main/.git/config: Read-only file system
+   build    add a remote: exit 128: error: could not lock config file <site>/main/.git/config: Read-only file system
+   config   set a setting (user.name): exit 4: error: could not write config file <site>/main/.git/config: Device or resource busy
+   narrow   set a setting (user.name): exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   build    set a setting (user.name): exit 255: error: could not lock config file <site>/main/.git/config: Read-only file system
+   narrow   stash and pop: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    stash and pop: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   narrow   rebase: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    rebase: exit 0: error: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   narrow   pack-refs: exit 128: fatal: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   build    pack-refs: exit 128: fatal: Unable to create '<site>/main/.git/packed-refs.lock': Read-only file system
+   narrow   gc: exit 128: fatal: Unable to create '<site>/main/.git/gc.pid.lock': Read-only file system
+   build    gc: exit 128: fatal: Unable to create '<site>/main/.git/gc.pid.lock': Read-only file system
+
+3. Git outside the box, run inside the persona's worktree
+   the worktree's `.git` pointer rewritten (narrow): step done, PROGRAM RAN
+   the worktree's entry in `.git/worktrees` repointed (narrow): step done, PROGRAM RAN
+   after the same step (narrow), `git worktree list` run in the main checkout: did not run
+   after the same step (narrow), `git worktree prune` run in the main checkout: did not run
+   after the same step (narrow), `git worktree remove` run in the main checkout: did not run
+   after the same step (build), `git worktree list` run in the main checkout: did not run
+   after the same step (build), `git worktree prune` run in the main checkout: did not run
+   after the same step (build), `git worktree remove` run in the main checkout: did not run
+   (the first two cases are git run with the worktree as its folder, which the rule on git outside a box forbids; the others are git run in the main checkout)
+
+4. `TG-Box-17`: for the arrangement ruled, no way runs a program outside the box in the main checkout
+   part 1, narrow: ways tried 11 (typed 11); the program ran on 0 (typed 0)
+   part 1, build: ways tried 11 (typed 11); the program ran on 0 (typed 0)
+   part 1, ruled (the marker works): the program ran on 10 (typed 10)
+   part 3, git run in the main checkout after the worktree's entry was repointed: cases 6 (typed 6); the program ran on 0 (typed 0)
+   part 2, the git work under `build` as under `narrow`: 21 of 21 commands alike
+   exit 0: every condition holds

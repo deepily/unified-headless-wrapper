@@ -33,7 +33,7 @@ Parts:
           lists goes under "Owed to planning", by case and rule; it is reported, never judged
     3.    the kept code: the six files against `1a4fe5f` in the clone, and the full reference's 61 tests, run from the spec
 
-The exit code is 0 only when all of these hold: 11,388 cases were compared; the two readers were loaded from files that
+The exit code is 0 only when all of these hold: 11,527 cases were compared; the two readers were loaded from files that
 differ; the reference is the one the plan's reader row names; the clone has no uncommitted change under the package (and
 its commit is `--commit`'s, when given); every listed difference has a settlement that says `reference` or `label`; and
 part 3's two checks pass. Part 2 never changes it.
@@ -54,7 +54,8 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11388                     # the plan of the second stage, row R7 (11,386 at the plain reader's stop, row P7): the run counts only at this number
+CASES_EXPECTED    = 11527                     # the plan of the box's stage, rows B6 and B9: the 139 lines once held for the box are cases (11,388 at the rules' stop,
+                                              # 11,386 at the plain reader's): the run counts only at this number
 REFERENCE_COMMIT  = "73ab111"                 # the commit that holds the reference the build copies: the amendment "a script that is a process substitution"
                                               # (trust-gate rows 62 and 68; `b8b4dc9` and "a file read hidden inside a substitution" at the plain reader's stop)
 KEPT_COMMIT       = "1a4fe5f"                 # the plan, row P8

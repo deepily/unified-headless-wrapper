@@ -35,7 +35,7 @@ Parts:
     2.    the nine patterns of the key-file rule, read from the text of the kernel's file, of the build's and of the
           reference's, and never imported: the same nine in the same order
 
-The exit code is 0 only when all of these hold: 11,388 cases and 140 held lines were compared; the reference matched a rule
+The exit code is 0 only when all of these hold: 11,527 cases and one held line were compared; the reference matched a rule
 on the typed count of lines, and so did the build; the build's module and the reference were loaded from two different
 files that differ; the reference is the block the seam's spec holds at the commit named below; the clone has no uncommitted
 change under the package (and its commit is `--commit`'s, when given); no line is listed; and part 2 finds the three tables
@@ -63,10 +63,11 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11388                     # the plan, rows R7 and R9: the run counts only at these two numbers
-HELD_EXPECTED     = 140
+CASES_EXPECTED    = 11527                     # the plan of the box's stage, rows B6 and B9 (11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
+HELD_EXPECTED     = 1                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
 MATCHED_EXPECTED  = 616                       # lines on which a rule matches: measured by planning with the rules' reference on the acts of the
-                                              # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules)
+                                              # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules;
+                                              # 2026-12-17: the same 616 lines, all cases now, the one line still held matched by no rule)
 PATTERNS_EXPECTED = 9                         # the key-file rule's patterns, before the bounds' key file
 REFERENCE_COMMIT  = "73ab111"                 # the commit that holds the rules' reference the build copies
 REFERENCE_HEAD    = "## Amendment (2026-12-16: the reference repaired for the review of the plan of the second stage)"

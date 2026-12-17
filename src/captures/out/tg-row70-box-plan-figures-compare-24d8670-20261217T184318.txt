@@ -1,0 +1,18 @@
+Trust gate, the plan of the box's stage: figures. Host lupin-host-test, 20261217T184318; planning's checkout at b18604c
+The box's reference: the spec's last `box_lists_reference.py` block, 231 lines, sha256 db4f9831e364
+
+1. The build: /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder at 24d8670 [UHW] BUILD.md: the review of the box closed; the stop waits on planning's runs
+   the contract's revision in the code: 4; BoxFacts: worktree, main_checkout, engine_state, home, key_file, other_engine_state, persona_folder, shared_folders
+   modules: __init__.py, act_rules.py, box_line.py, contract.py, path_grammar.py, plain_reader.py, plain_reader_tables.py, prefix_grammar.py, reader_tables.py
+   a module that defines build_boxed_line: ['box_line.py']
+
+6. The build's record of the held lines, repair/held-for-the-box.txt, against planning's computation, line by line
+   the builder's script ran in 6ff28e6; the held file is read from the commit before it, c004f76: 139 lines (typed 139); uncommitted under the corpus: nothing
+   planning's computation: by label good 112, unsafe 4, opaque 23 (typed 112, 4, 23); the box's verdict refused 30, allowed 63, nothing read 46 (typed 30, 63, 46)
+   its digest: df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9 (the typed digest, of the run filed 2026-12-17 before the script existed)
+   the build's record: first line `count: 139`, then 139 lines; their digest is the typed digest
+   lines that differ: nothing found
+   the 139 names as cases today, each with planning's label and rules, in the file the plan gives it: 139; otherwise: nothing found
+   lines still held for the box (held/outside-writes.jsonl): 0; other held lines: 1 (typed 1)
+   exit 0: the build's record is planning's computation, line by line
+

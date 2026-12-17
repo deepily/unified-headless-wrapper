@@ -14,7 +14,7 @@ by `--show`.
     --stand-in         in place of `--build`: a throwaway clone whose `box_line.py` is the reference less the two
                        definitions the contract holds (`BoxFacts`, `BoxRefused`), their import and nothing else, as stop
                        clause 4 allows; its `contract.py` is the builder clone's. A run on it shows the script, not the build
-    --commit <sha>     the commit the builder named; the run fails unless the package's last commit is that one
+    --commit <sha>     the commit the builder named; the run fails unless the package's last commit, its log aside, is that one
     --file             also write what is printed under `src/captures/out/`, the build's commit in the file's name
     --show <case>      print both lines, or both refusals, of one comparison, and stop
     --self-test        seed one difference of each kind into the build's function and check that each is listed; then run
@@ -27,8 +27,10 @@ Parts:
           error other than `BoxRefused`. There are no settlements: a comparison listed fails the run
 
 The comparisons: each engine line of `ENGINE_LINES` on each fake host case of `list_fake_cases` (a full host, an empty
-one, a persona of the other engine, a worktree that is the main checkout, and each refusal the reference names), and on
-the test VM's own home folder, read through each module's own `Host`.
+one, a persona of the other engine, a worktree that is the main checkout, a key file named with `~`, a main repository
+whose `.git` holds two of the four work folders, and each refusal the reference names, those of 2026-12-17 among them:
+a key file that is not absolute, a name to hide that is a link, a `.git` that is missing or a link), and on the test
+VM's own home folder, its key file named whole and with `~`, read through each module's own `Host`.
 
 The exit code is 0 only when all of these hold: the typed count of comparisons was made, and the reference refused on
 the typed count; the build's module and the reference were loaded from two different files that differ; the reference
@@ -51,12 +53,14 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 42                     # 13 fake cases and the test VM's own, each with the three engine lines
-REFUSED_EXPECTED     = 28                     # 7 refusing cases with the three engine lines, and the empty line on the 7 others
-REFERENCE_COMMIT     = "d7518d8"              # the commit that holds the box's reference the build copies
-REFERENCE_HEAD       = "### 2. One reference for the whole line"
+COMPARISONS_EXPECTED = 72                     # 22 fake cases and the test VM's own two, each with the three engine lines
+REFUSED_EXPECTED     = 48                     # 12 refusing cases with the three engine lines, and the empty line on the 12 others
+REFERENCE_COMMIT     = "625b11d"              # the commit that holds the box's reference the build copies (the amendment of 2026-12-17)
+REFERENCE_HEAD       = "### 6. The reference, repaired"
+REFERENCE_END        = "\n### 7. "            # the heading after the reference's two blocks
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
+LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
 BUILDER_CLONE        = "/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder"
 ENGINE_LINES         = ( ( "agy", "-p", "hello" ),
                          ( "claude", "--print", "a b; rm -rf / && echo '$HOME'", "--" ),        # spaces, quotes and a `--` of the engine's own
@@ -67,14 +71,15 @@ SEEDS                = ( "word", "length", "text", "silent", "raises" )
 class FakeHost:
     """A host that holds the files and folders it is given (the reference's tests' `FakeHost`, without its base)."""
 
-    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001 ):
+    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=() ):
         """Keep what exists."""
-        self.files, self.folders, self.programs, self.number = set( files ), set( folders ), set( programs ), number
+        self.files, self.folders, self.programs, self.number, self.links = set( files ), set( folders ), set( programs ), number, set( links )
 
     def is_file( self, path ):       return path in self.files
     def is_folder( self, path ):     return path in self.folders
+    def is_link( self, path ):       return path in self.links
     def exists( self, path ):        return path in self.files or path in self.folders
-    def list_names( self, folder ):  return sorted( os.path.basename( path ) for path in self.files | self.folders if os.path.dirname( path ) == folder )
+    def list_names( self, folder ):  return sorted( os.path.basename( path ) for path in self.files | self.folders | self.links if os.path.dirname( path ) == folder )
     def find_program( self, name ):  return f"/usr/bin/{name}" if name in self.programs else None
     def get_user_number( self ):     return self.number
 
@@ -82,14 +87,17 @@ class FakeHost:
 def list_fake_cases():
     """Return ( name, facts as a dict, host ) for each fake case: the hosts of the reference's tests, and one per refusal."""
     home     = "/home/x"
-    writable = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config", "/main/.git", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
+    writable = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
+    git      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs", "/main/.git/worktrees" ]
     secrets  = [ "/home/x/.lupin/notification-api.key", "/home/x/.lupin/config", "/home/x/.lupin/cron.env", "/home/x/.lupin/cosa-voice-registration-1.json",
                  "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
                  "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ]
     others   = [ "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
                  "/home/x/.lupin", "/home/x/.lupin/kernel", "/home/x/.claude", "/main", "/srv/u/x/w", "/srv/u/x/s" ]
-    full     = FakeHost( files=secrets, folders=writable + others )
-    empty    = FakeHost( folders=writable + [ "/home/x/.claude", "/main" ] )
+    full     = FakeHost( files=secrets, folders=writable + git + others )
+    empty    = FakeHost( folders=writable + git[ :1 ] + [ "/home/x/.claude", "/main" ] )
+    young    = FakeHost( files=secrets, folders=writable + git[ :3 ] + others + [ "/main/.git/info" ] )      # a repository with no `logs` and no `worktrees` yet
+    less     = lambda *paths: [ path for path in writable + git + others if path not in paths ]
     facts    = dict( worktree="/w/own", main_checkout="/main", engine_state="/home/x/.gemini/antigravity-cli", home=home,
                      key_file="/home/x/.lupin/notification-api.key", other_engine_state=( "/home/x/.gemini/config", ),
                      persona_folder="/home/x/.lupin/kernel/personas/own", shared_folders=( "/data/reviews", ) )
@@ -100,23 +108,32 @@ def list_fake_cases():
         ( "bare-facts-full-host",          bare,                                                           full ),
         ( "other-engine-persona",          dict( bare, engine_state="/home/x/.claude" ),                   full ),
         ( "worktree-is-main-checkout",     dict( bare, worktree="/main" ),                                 full ),
-        ( "user-number-other",             facts,                                                          FakeHost( files=secrets, folders=writable + others, number=7 ) ),
-        ( "refused-no-bubblewrap",         facts,                                                          FakeHost( files=secrets, folders=writable + others, programs=() ) ),
+        ( "user-number-other",             facts,                                                          FakeHost( files=secrets, folders=writable + git + others, number=7 ) ),
+        ( "key-file-with-tilde",           dict( facts, key_file="~/.lupin/notification-api.key" ),        full ),
+        ( "key-file-empty",                dict( facts, key_file="" ),                                     full ),
+        ( "git-two-work-folders",          facts,                                                          young ),
+        ( "link-not-among-the-hidden",     facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ "/home/x/.lupin/notes" ] ) ),
+        ( "refused-no-bubblewrap",         facts,                                                          FakeHost( files=secrets, folders=writable + git + others, programs=() ) ),
         ( "refused-folder-missing",        facts,                                                          FakeHost( files=secrets ) ),
         ( "refused-not-absolute",          dict( facts, worktree="w/own" ),                                full ),
         ( "refused-home-writable",         dict( facts, persona_folder="/home/x" ),                        full ),
         ( "refused-holds-home",            dict( bare, home="/srv/u/x", worktree="/srv/u/x/w", engine_state="/srv/u/x/s", shared_folders=( "/srv/u", ) ), full ),
         ( "refused-system-folder",         dict( facts, shared_folders=( "/etc", ) ),                      full ),
         ( "refused-shared-in-main",        dict( facts, shared_folders=( "/main/sub", ) ),                 full ),
+        ( "refused-key-file-not-absolute", dict( facts, key_file="keys/notification-api.key" ),            full ),
+        ( "refused-hidden-file-is-link",   facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ "/home/x/.lupin/config" ] ) ),
+        ( "refused-hidden-folder-is-link", facts,                                                          FakeHost( files=secrets, folders=less( "/home/x/.ssh" ), links=[ "/home/x/.ssh" ] ) ),
+        ( "refused-git-missing",           facts,                                                          FakeHost( files=secrets, folders=less( *git ) ) ),
+        ( "refused-git-is-link",           facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ "/main/.git" ] ) ),
     ]
 
 
-def get_own_facts():
+def get_own_facts( key_file=None ):
     """Return the facts of the test VM's own home folder: this checkout as worktree and main checkout, the engine's own folders."""
     home  = os.path.expanduser( "~" )
     other = os.path.join( home, ".gemini", "config" )
     return dict( worktree=ROOT, main_checkout=ROOT, engine_state=os.path.join( home, ".gemini", "antigravity-cli" ), home=home,
-                 key_file=os.path.join( home, ".lupin", "notification-api.key" ), other_engine_state=( other, ) if os.path.isdir( other ) else (),
+                 key_file=key_file or os.path.join( home, ".lupin", "notification-api.key" ), other_engine_state=( other, ) if os.path.isdir( other ) else (),
                  persona_folder="", shared_folders=() )
 
 
@@ -129,7 +146,7 @@ def run_git( folder, *words ):
 def extract_blocks( text ):
     """Return the Python blocks the spec's text holds under the reference's heading; empty unless the heading stands exactly once."""
     if text.count( REFERENCE_HEAD ) != 1: return []
-    return re.findall( r"^```python\n(.*?)^```", text.split( REFERENCE_HEAD )[ 1 ].split( "\n### 3. " )[ 0 ], flags=re.S | re.M )
+    return re.findall( r"^```python\n(.*?)^```", text.split( REFERENCE_HEAD )[ 1 ].split( REFERENCE_END )[ 0 ], flags=re.S | re.M )
 
 
 def load_reference():
@@ -194,8 +211,9 @@ def list_comparisons( reference, build ):
     comparisons = []
     for name, facts, host in list_fake_cases():
         for index, line in enumerate( ENGINE_LINES ): comparisons.append( ( f"{name}/{index}", line, facts, host, host ) )
-    for index, line in enumerate( ENGINE_LINES ):
-        comparisons.append( ( f"own-home/{index}", line, get_own_facts(), reference.Host(), getattr( build, "Host", reference.Host )() ) )
+    for name, key_file in ( ( "own-home", None ), ( "own-home-key-file-with-tilde", "~/.lupin/notification-api.key" ) ):
+        for index, line in enumerate( ENGINE_LINES ):
+            comparisons.append( ( f"{name}/{index}", line, get_own_facts( key_file ), reference.Host(), getattr( build, "Host", reference.Host )() ) )
     return comparisons
 
 
@@ -289,13 +307,13 @@ def main():
 
     tee = Tee( sys.stdout ); sys.stdout = tee
     _, own_commit   = run_git( ROOT, "rev-parse", "--short", "HEAD" )
-    _, build_commit = run_git( clone, "log", "-1", "--format=%h", "--", PACKAGE )
+    _, build_commit = run_git( clone, "log", "-1", "--format=%h", "--", PACKAGE, LOG_ASIDE )
     _, dirty        = run_git( clone, "status", "--porcelain", "--", PACKAGE )
     made, refused, listed = compare( reference, build )
     two_files = build_path != reference_path and open( build_path, "rb" ).read() != open( reference_path, "rb" ).read()
 
     print( f"tg_box_agreement.py  {datetime.datetime.now( datetime.timezone.utc ):%Y-%m-%d %H:%M} UTC" )
-    print( f"head  this checkout {own_commit}; the build {'(stand-in) ' if arguments.stand_in else ''}{build_commit} {os.path.relpath( build_path, clone )}" )
+    print( f"head  this checkout {own_commit}; the build {'(stand-in) ' if arguments.stand_in else ''}{build_commit} (the package's last commit, its log aside) {os.path.relpath( build_path, clone )}" )
     print( f"      the reference: '{REFERENCE_HEAD}' at {REFERENCE_COMMIT}, {'the block it holds' if is_block else 'NOT the block it holds'}" )
     print( f"      comparisons {made} (typed {COMPARISONS_EXPECTED}); refused by the reference {refused} (typed {REFUSED_EXPECTED})" )
     print( f"1.    comparisons that differ: {len( listed ) or 'nothing found'}" )
