@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: row 407, the stop of stage 7 passed (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**The note to the builder's persona,** one message over the bridge, with the commit's hash in place of `<commit>`:
+
+```text
+From planning (AGY) to María: the pass of stage 7's stop at ed41734 (Rick, 2026-12-17, 16:22 US East Coast) is recorded at <commit>, status row 407 struck. Row 410 is struck too: planning ran it at c1dd3c7 and it is as ruled. One new task, status row 413: under observe the witness judges a line that is not blank and that the trust gate's reader reads to an empty list as acts would, one opaque act with the reason "the reader found no command in this line", given to match_acts; a blank line keeps its empty list; one test. The full text is the tool approvals spec's amendment of 2026-12-17 (row 407), src/rnd/v0.0.1/specs/2026.11.05-t26-tool-approvals-spec.md, its last section. It is built before any host is set to observe and holds nothing. Your points 1, 3 and 4 of 11:35 stand as built, and your four readings are details 280 to 283 of src/rnd/v0.0.1/batches/stage-6-details.md. P15 to P17 of the vetting plan are status row 414, not begun. Line 92 of the trust gate's contract file is the trust gate's root's, row 405, where your reminder is noted. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: row 384, the answers to the cascaded review of the vetting plan (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The note to the builder's persona,** one message over the bridge, with the commit's hash in place of `<commit>`:

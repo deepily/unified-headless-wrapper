@@ -2065,3 +2065,16 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 
 **Process.** `put: 4, logged: 12`. Two of the four were put because the recommendation changed a sentence Rick had ruled, two because he would hear the result. The builder had expected nothing for Rick unless a ninth reason word was needed; planning's own screen found four. The answer nearest the protected list, that a trial is given no repository, was logged and named to Rick on the page. A trust-gate session held uncommitted edits in the same checkout, the RUNBOOK among them, so the kernel's block was committed without the other root's.
 
+## 2026-12-17, late afternoon · Row 407, the stop of stage 7 → passed; no decision number
+
+**Asked.** Rick opened the chat with "Kernel: row 407": planning's check of the builder's offer of stage 7 at `ed41734`, then his word on the stop.
+
+**Read.** This repo at `43bc8ea` (`eabe939` at the close), lupin's at `7d2077cd13`. The builder's entries of 11:35, 12:34 and 13:42; the reviewed plan of stage 7, its stop table and its foot; the tool approvals spec's amendment of row 406; `gate_reading.py` and `gate_reader.py` at the commit offered; her reviewer's record set, for its verdicts; her two logs of the test VM's tier.
+
+**Found.** The offer as she states it. Planning's own unit tier on a clean archive of `ed41734`: 3495 passed, 1 failed, the corpus test on its 21 lines. The code run on the test VM is the code offered; the registry's digest is the copy's; the run folders are deleted and the root disk has 27 GB free. The repair of the database rule at `c1dd3c7` is as ruled, the corpus test then failing on fourteen lines. One fault by reading: under `observe` the witness keeps an empty list for a line that is not blank and reports no rule, where `acts` refuses that line, so a host that observes would not record the refusal the switch brings.
+
+**Ruled.** One decision, on one page, as recommended: the stop of stage 7 is passed (Rick, 16:22, "Go ahead and pass stage seven stop."). Planning decided and logged eight details: the builder's four readings, and its answers to her four points on how the gate reads an answer, three as built and the witness's changed.
+
+**Written.** The narrative; an amendment to the tool approvals spec for the witness; details 280 to 287 of the log of stage 6; the status page: rows 407 and 410 struck, rows 413 and 414 raised, rows 368 and 405 brought up to date. One note to the builder over the bridge, acknowledged within the minute.
+
+**Process.** `put: 1, logged: 8`. The meter opened at 53% and closed at 49%. Planning's first archive left out the trust gate's contract file, so 19 tests could not start; the file was added and the 20 tests of that file run, not the tier a second time. The page said what was not checked: the test VM's tier was not run again, and the record set was not read against the code. Rick ruled in a sentence on reading the page, so no question was put. Three messages of the builder's arrived during the chat; her three confirmations on the vetting plan were raised as a row and not begun.
