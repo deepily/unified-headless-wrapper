@@ -30,7 +30,7 @@ pins:
 - `__init__` takes the runtime state, callbacks and optional overrides, among them the turn-end settings, the owed-rows reader and the ticket store. `get_zone` returns the application's zone, cached on first lookup.
 - `get_persona_directory` returns `<kernel directory>/personas/<persona_id>`. `write_persona_record` appends a record to a persona's log, or to the kernel log when there is none.
 - `build_capacity` builds the admission capacity context for a batch's engine. `build_quota` builds the quota context on the monitored engine account.
-- `read_settings` returns lupin's current settings as the kernel holds them. `resolve_requests` returns the row fields for each child of a spawn body, overrides applied and validated. A project other than `default` is refused.
+- `read_settings` returns lupin's current settings as the kernel holds them. `resolve_requests` returns the row fields for each child of a spawn body, from the operator's manifest or the role's file, overrides applied. A project other than `default` is refused.
 - `provision` creates a persona's worktree, manifest and session. `fail_provision` marks a row closed with a failed spawn status and reason.
 - `build_session` builds and registers an unstarted `Session`, with its box, quota keeper, turn-end judge and broadcast acknowledger. A row held on its allowance or sign-in comes back held. `correct_sender` corrects a row's `sender_id` when it differs from `build_sender_id`.
 - `build_post_reply` and `build_receipt_sender` build the session's reply poster and receipt sender. Each returns None when no timeout is set. The poster carries the broadcast result priority.

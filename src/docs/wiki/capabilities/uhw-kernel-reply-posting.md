@@ -17,7 +17,7 @@ pins:
 - `build_spoken_message` joins the spoken lines into the post's message.
 - `build_posted_abstract` returns the abstract with its link line, or an empty text when the reply has none.
 - `count_payload_bytes` returns the UTF-8 length of the message and abstract together.
-- `build_voice_result` builds the seventeen-field `voice.result` record from a finalized pyramid. The new fields are `spoken_sha256`, the SHA-256 of the spoken text, and `broadcast_only`.
+- `build_voice_result` builds the seventeen-field `voice.result` record from a finalized pyramid. The new field is `spoken_sha256`, the SHA-256 of the spoken text.
 - `is_broadcast_only` is true when a turn's envelope holds at least one message and every one is a `broadcast`.
 - `build_voice_posted` builds the eight-field `voice.posted` record from the sender's reply. It adds Lupin's `connection_count`.
 - `build_reply_poster` returns a coroutine function that posts one reply to Lupin. A broadcast-only reply goes at `broadcast_priority` with the ding suppressed.

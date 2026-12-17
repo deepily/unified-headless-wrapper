@@ -9,7 +9,7 @@ pins:
 ---
 # Reading a persona's owed set
 
-`uhw_kernel.owed_set` reads a persona's owed task rows from Lupin's task store with one GET and no retry. It uses the standard library only. The turn-end policy reads the answer; see [[uhw-kernel-turn-end]].
+`uhw_kernel.owed_set` reads a persona's owed task rows from Lupin's task store with one GET and no retry. It imports only the standard library and two kernel modules. The turn-end policy reads the answer; see [[uhw-kernel-turn-end]].
 
 - `build_owed_address` builds the address of the GET. It asks for the persona's owed rows, at most 500, in the short form of a row. It raises `ValueError` for a blank key, since Lupin would answer a blank owner with every persona's rows.
 - `read_owed_rows` reads the rows from the body of a 200 answer. It returns the rows, each with its id, status and title, and whether Lupin holds more than it sent.
