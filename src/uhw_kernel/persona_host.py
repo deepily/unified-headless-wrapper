@@ -830,7 +830,7 @@ class PersonaHost:
         try: enabled = self.state.admission_reader.get_current().box_enabled
         except ConfigurationError as error: raise LaunchRefused( SETTINGS_UNREADABLE, build_refusal_message( error ), error.key ) from None
         if not enabled: return None
-        facts = BoxFacts( row.workspace, main_checkout, os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file )
+        facts = BoxFacts( row.workspace, str( main_checkout ), os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file )
         return lambda line: importlib.import_module( BOX_MODULE ).build_boxed_line( line, facts )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
