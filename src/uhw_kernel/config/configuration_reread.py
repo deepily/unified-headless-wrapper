@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from uhw_kernel.config.configuration_tables import ConfigurationError, check_word, get_required_value, parse_whole_number, load_memory, load_memory_settings
 from uhw_kernel.config.engine_account_settings import parse_overage
+from uhw_kernel.config.kernel_settings import read_shared_folders
 from uhw_kernel.config.quota_settings import load_quota_settings
 from uhw_kernel.gate_reader import BOX_SETTING
 from uhw_kernel.launch_environment import check_heap_keys
@@ -44,7 +45,7 @@ class AdmissionConfiguration:
     Configuration values used to decide a single admission.
 
     Combines the six admission dials, the memory table, and the three memory settings checked with it. Also carries the four quota settings, the overage word
-    and the box's switch, which is taken at each launch.
+    the box's switch and the box's shared folders, which are taken at each launch.
     """
     settings        : AdmissionSettings
     memory          : dict
@@ -52,6 +53,7 @@ class AdmissionConfiguration:
     quota           : object
     overage         : str
     box_enabled     : bool
+    box_shared_folders : tuple
 
 def load_admission_settings( pairs ):
     """
@@ -107,7 +109,7 @@ def load_admission_configuration( pairs, engines, roles ):
     check_heap_keys( memory )
     box = check_word( BOX_SETTING, get_required_value( pairs, BOX_SETTING ).strip(), ( "true", "false" ) ) == "true"
     return AdmissionConfiguration( load_admission_settings( pairs ), memory, load_memory_settings( pairs ),
-                                   load_quota_settings( pairs, roles ), parse_overage( pairs ), box )
+                                   load_quota_settings( pairs, roles ), parse_overage( pairs ), box, read_shared_folders( pairs ) )
 
 def get_file_identity( path ):
     """
