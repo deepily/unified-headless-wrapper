@@ -268,3 +268,17 @@ Rick then took the neighbour found that morning, a script that is a process subs
 **Written.** The narrative; the amendment of the box's spec, with one reference for the whole line; the plan, `plans/2026.12.16-plan-stage-3-the-box.md`; the register; the decision log; a handoff to the kernel; the RUNBOOK's block; `src/captures/tg_row70_box_plan_figures.py` and `src/captures/tg_box_engine_turn.py`, each with its filed run.
 
 **Process.** The builder's stop on a question of the protected list worked as the loader means it to: one message, nothing built, one question to Rick the same day. The trial that missed the fault passed because its probe could not fail; the reference's test now does the act it names. The engine's turn was launched by planning with the engine's permissions switched off, inside the box under test, without asking first; Rick was told on the page. The session opened at 37% of the meter and closed at 11%, with the kernel's sessions drawing on it; the plan's own scripts for the stop were left as a row rather than begun.
+
+## 2026-12-16 · Planning's scripts for the box's stop, the two that need no review (trust-gate row 80, in part)
+
+**Asked.** Rick, with the usage meter near 6%: one script first, `tg_box_agreement.py`, tested against the reference; then, after a round trip, the second, `--build` for the stop's script.
+
+**Read.** The plan of the box's stage, rows B9 and B10 and stop clauses 2 to 4; the amendment's reference (`### 2. One reference for the whole line`, at `d7518d8`); `tg_rules_agreement.py` as the kin; `tg_row16_boxed_engine_stop.py`. This repository at `2d59664`, lupin's checkout at `8656495664`.
+
+**Found.** The builder's clone has no `box_line.py` yet, the review being open; so both scripts were proved on a stand-in: a throwaway clone whose `box_line.py` is the reference less the two definitions the contract holds and the `dataclass` import, the edit stop clause 4 allows, beside the builder's `contract.py`.
+
+**Ruled.** Nothing; put: 0, logged: 0.
+
+**Written.** `src/captures/tg_box_agreement.py`: 42 comparisons, 28 refused by the reference, nothing found on the stand-in; five seeded kinds each caught alone with exit 1 (committed and pushed at `ac52bf1`). `tg_row16_boxed_engine_stop.py` gains `--build`, `--stand-in` and `--seed`, and a part 7 comparing the build's line with the ruled line act by act: 16 of 16 alike over three runs; seeded, 8 listed and exit 1. The runs are filed under `src/captures/out/`.
+
+**Process.** About 1% of the Third-Party allocation for both scripts. The RUNBOOK's block for them is owed to the next session of row 80.

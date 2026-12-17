@@ -2,6 +2,146 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-16 20:20 · Stage 7's stop runs at 819a44c: D34 fits; the test VM tier red on the host's allowance and must be run again (no gate named)
+
+Run by Krishna, 19:49 to 20:15. The table and the logs are in `.scratch/stage-7-build/stop-result.md` and `io/tmp/*819a44c.log`.
+
+| Run | Result |
+|---|---|
+| AF5: lupin's four lines | present in both files on the test VM |
+| Unit tier, clean archive | 3461 passed, 3 skipped (the docstring gate twice, and TG-Parser-4 waiting) |
+| Docstring gate, in the tree | 2 passed |
+| **D34**, 20 decisions | settlement median 3.0 ms, worst 3.8 ms; the call record median 3.0 ms, worst 3.8 ms; both together median 6.1 ms, worst 7.1 ms. **This fits D19's 2 seconds**, so nothing is owed. |
+| **Test VM tier**, port 8000 | **26 failed, 20 passed, 8 skipped, 1 xfailed**, 10 min (`maria-testvm-regression-819a44c.log`) |
+
+- **The 26 failures are the host's.**
+  - 25 are `admission_refused`: "The third_party_models allowance is low, so the spawn is refused." The kernel's admission refused every test that spawns a real engine, as it should when the account's allowance is low.
+  - 1 is `test_voice_6_a_reply_with_nobody_connected`: a client was connected to the test account (`connection_count 1`).
+  - The 20 that passed include the start, settings, splainer, credential, quota, launch, lifecycle 7 and 9, and contract 5 tests.
+- **Still owed for the stop:** the whole test VM tier, once in order and once reversed, and the engine-named rerun. They run once the allowance has recovered, with no client connected to the test account.
+- **The registry:** it was copied before the first start (`registry.json.before-stage7-819a44c`, SHA-256 `7aed66198c8e0b30…`, schema 2). The tier moved the host's file to schema 5, which is kept as `registry.json.schema5-after-stage7-819a44c`. The copy was restored at 20:15, and the digest matches.
+
+**Gates.** None. The stop of stage 7 waits for the rerun, then the as-built review of the offered commit, then Rick's word.
+
+## 2026-12-16 20:00 · Stage 7, the kernel's side of the trust gate's contract: both waves built, reviewed and merged at 819a44c (no gate named; the stop's runs follow)
+
+- **Begun on Rick's word** (voice, about 18:00), after the phase 6 stop passed at 18:05. Two authors in detached trees:
+  - Rachel: wave 1, AD, AE, AG and AH.
+  - Krishna: AF, then wave 2, AJ and AI.
+  
+  Tiberius reviewed each section as it landed. Rachel rehearsed the integration in a tree of its own (`cdfa522`, no conflicts), and it was **merged at `819a44c`**. The kernel tree is identical to `cdfa522`. Tiberius replayed the four integration merges and confirmed that no reviewed line changed.
+- **Built to the contract at revision 4,** as planning confirmed at 18:10. `BoxFacts` gains `other_engine_state`, `persona_folder` and `shared_folders`, each empty by default, and the fourth setting is `kernel gate box shared writable folders`. Nothing fills the three fields yet: AI2's filling waits for planning's correction of the plan. The narrowing is built to the reader contract spec's amendment (line 471), not to line 92 of the contract file, and no test reads line 92.
+- **The as-built records** together cover every requirement of AD to AJ and every commit up to `819a44c` (`.scratch/stage-7-build/`):
+
+  | Record | Head | Verdict |
+  |---|---|---|
+  | `as-built-AJ-4a311a9.md` | `4a311a9` | met; the nit fixed at `b0f8ca2` |
+  | `as-built-AD-AE-AG-02303a3.md` | `02303a3` | one finding for planning (below); AD2, AE1 and AE3 deviated, and nothing built `GateReading`; repaired by `23962cf` |
+  | `as-built-wave1-ea819f8.md` | `ea819f8`, then `50579f7` | AH4 and AH3 (b) were missing; repaired at `50579f7`; **met** |
+  | `as-built-AI-6f69cd8.md` | `6f69cd8`, then `e94538a` | one defect (`main_checkout` was a `PosixPath`) and a missing D35 test; repaired at `c395486`; **met**; D34's measurement written at `e94538a` |
+
+  Every line not met is one of the questions below that are with planning.
+- **Tests at `819a44c`:**
+  - The unit tier on a clean archive (`-rs`): **3461 passed, 3 skipped, 0 failed**, 56 deselected, 13 subtests passed. The three skips:
+    - the docstring gate's two tests, which skip only in an archive;
+    - TG-Parser-4, which skips with "WAITING (D10)" until the trust gate's `plain_reader` and `act_rules` are on this branch.
+  - The docstring gate in the main checkout: **2 passed**. Tiberius's own run gives the same counts.
+  - **The test VM tier and D34's timing are not yet run.** They are the stop's runs (step 4, `.scratch/stage-7-build/stop-runs.md`). The registry moves to **schema 5** with this build, so it is copied before the first start.
+- **Lupin's row 391** (store `6ec8120a`) is **deployed:** the test VM runs `1662f43bc` from the 19:00 promotion. All four settings and their splainer lines are there, byte-identical to the repository (Lupin's development seat, 19:32).
+- **Renamed:** no name. The changed signatures are `find_key_file_read`, `is_environment_print` and `find_direct_call` (each takes `acts`), and `find_shim_refusal`, `PersonaHost.refuse_broken_shim`, `Session.adopt` and `send_over_socket` (each gains new optional parameters). AE's helpers were renamed during the review, before any merge: `run_call`, `settle_outcome`, `call_function`. **New names** are listed in both reports, `W1-report.md` and `W2-report.md`. The chief ones are the module `gate_reading.py` with `GateReading`, and `gate_reader.py`'s records and functions. In launch and session they are `Session.boxed`, `check_hook` and `refuse_before_spawn`, `PersonaHost.build_box`, `PersonaRow.boxed` and `registry.migrate_from_four`. The spawn reasons `box_refused` and `hook_check_failed` are new.
+- **Rows finished:** stage 7's steps 15 (Lupin's lines), 16 (waves S and T merged), and 17 to 21 and W-2's steps 1 and 2 (AD to AJ). Also the phase 6 stop and its batch (`b033aadb`, `ced2c6e1`), and the phase 6 stub (`88144ba7`).
+
+**Owed to planning** (all sent through the inbox, 18:12 to 19:20; nothing is built for any of them):
+1. **What refuses an opaque act under `acts` when the rules are never called.** Three cases reach it:
+   - a deciding reader that is late (AE3 (c));
+   - a line the budget does not reach;
+   - a read that succeeds with no time left. That one skips `match_acts` and adds no `gate_rules_failed`, though D31 says `gate_rules_failed` there.
+   
+   The test asserts the opaque act only.
+2. **A deciding reader that returns `[]` for a non-blank line lets it through every rule that reads acts** (the review's finding 1, marked important). `docker rm -f lupin-postgres-test` is refused under `strings` and allowed under `acts`. The reviewer's plain repair is to treat `[]` as a wrong return.
+3. **An `ask` match with no key** is passed on as a match, so it is refused only because no host has a store. The alternative is a wrong return, refused under `gate_rules_failed`.
+4. **Wave 2's readings 10 to 14,** on what a boxed launch refuses: the refused-launch line before a spawn; two new spawn reason words; `configuration` as a deferred wake; "a new persona" meaning its `start` launch alone; and the boxed hook check run after the bare one. Each is listed with its alternative in `W2-report.md`.
+5. **AI2's correction** for filling the three revision 4 fields, and **when the trust gate's package** (`plain_reader`, `act_rules`) is pushed to this branch. TG-Parser-4 (step 3) waits on it. **Line 92 of the contract file** (step 14) is the trust gate root's to bring into line.
+
+**Readings for the stage batch** (each with what else it could have been; the reviewer read each):
+- *Wave 1* (`W1-report.md`):
+  1. A trust gate record is taken as an `Act` or `RuleMatch` when it is a dataclass with the contract's field names in order (else `isinstance`, which refuses every real act).
+  2. `join_matches` is D14's joining (else RS's `order_matches`).
+  3. Program names come from `list_text_programs( text )` (else `act.programs` under `strings` only).
+  4. The bounds' functions raise on a control group they cannot read, or on a git that fails (else an empty list, or None).
+  5. A row with no session asks `find_main_checkout` at the call (else no bounds).
+  6. AG2's unknown-tool case is shown with a call the contract's rule refuses.
+  7. Bounds do not ride on `GateCall`.
+  8. `gate.reader_stuck` is level `alert` (else `notice`).
+  9. A witness queued behind busy workers that are not late waits inside its 3 seconds (else it is refused at once).
+  10. The witness runs for every judged call.
+  11. Only the trust gate's witness has the cap.
+  12. TG-Parser-4 matches a line the reader refuses by `opaque` (else the label as written).
+- *Wave 2* (`W2-report.md`, readings 1 to 9 and 15 to 17):
+  1. A boxed 143 reads "signal 15" (else "exit 143").
+  2. A known signal is a member of `signal.Signals` (else `valid_signals()`).
+  3. AJ2's docstring is written.
+  4. A blank folder list names none, `~` is expanded, and an empty item is refused (else `~` is refused).
+  5. The shared folders' splainer line is the spec's word for word, with no "Required" (else add the word).
+  6. The reader's functions load from `uhw_trust_gate.plain_reader` and `act_rules` (else from the package).
+  7. `state.trust_gate` is None under `strings`, and otherwise an object with the two functions (else the module).
+  8. `engine_state` is `~/.gemini/antigravity-cli` for both engines (else a Jetski folder of its own).
+  9. `main_checkout` is taken when the session is built.
+  10. The probe is `GET /health` (else a new route).
+  11. The boxed check runs in the worktree (else the kernel's own folder).
+  12. `boxed` is written by the session right after the spawn (else in `record_process`, which a respawn does not call).
+
+**Gates.** None yet. The stop of stage 7 (W-2, steps 4 to 6) follows: the test VM tier with the shipped values and D34's timing, then the as-built review of the offered commit, then Rick's word.
+
+## 2026-12-16 18:25 · A correction to the 17:55 entry: the docstring gate was red at cc2d84d, repaired at e6036ec (no gate named)
+
+- **The 17:55 entry's unit tier was not green.** Its "3301 passed, 2 skipped" came from a clean archive, which has no repository. The 2 skipped are the docstring gate (`tests/test_docstring_gate.py`), so the gate never ran. Run in a git tree at `cc2d84d`, it **failed** on four test summaries over the 90-character limit, all from the small builds: `test_outbound_testvm.py:139` (104), `test_persona_host.py:1357` (101) and `:2822` (93), and `test_session_log.py:922` (94). Krishna found it at 18:11.
+- **Repaired** by Krishna at `af0549b`: the four summaries were shortened, with their meaning unchanged. Tiberius reviewed it as-built: met. **Merged** at `e6036ec`. The docstring gate run in the main checkout at `e6036ec`: **2 passed**.
+- **From now on,** every verification here runs the docstring gate in a git tree at the same commit, as well as the unit tier on a clean archive.
+- **Rows:** bug `db1b501f`, closed with this merge.
+
+**Gates.** None.
+
+## 2026-12-16 17:55 · Phase 6: the small builds of row 5ef71d4e and bug dea4f9c2's repair, reviewed and merged (no gate named)
+
+- **Built** by Pocholo in a detached tree from `d9bd6d5`, head `9bd0094`, ten commits. The commits and the tests each one added or changed are in `.scratch/sb-records/SB-report.md`. **Merged** at `cc2d84d`. The merged kernel tree is identical to `9bd0094`.
+  - `6a04bac`: the record is renamed `engine.refused_repeat`, and `KIND_SHAPE` (`session_log.py`) is back to letters and underscores, as T17 has it.
+  - `7c73f67`: a switched-off job's `next_run` is null, and Contract-7 now says so.
+  - `136ba42`: a spawn naming any project but `default` is refused (detail 224).
+  - `ab874b2`: `voice.result` gains `spoken_sha256`.
+  - `ca8063a`: `voice.posted` gains `connection_count`.
+  - `32407a0`, `9bd0094`: the repair of bug `dea4f9c2`, section (d)1. A re-spin keeps the held messages after a `refused` or a `silent` launch (`KEPT_CAUSES`, `persona_host.py`). Each test failed before the fix.
+  - `7e78eb2`: the helper `kinds` gets a verb.
+  - `e4e4960`: the two duplicates of the check of 16 December are folded in. `release_hold` now requeues through `requeue_crash_block`, and the hold lifts through `turn_end.is_person_message`.
+- **Review** by Tiberius: `.scratch/sb-records/as-built-SB-e4e4960.md`, headed `AS-BUILT :: small builds SB :: e4e4960`.
+  - At `e4e4960` he found no code defect, but marked two lines `deviated`: the report named no project names (2a-i), and it gave test counts for only one commit (P4). One convention line failed (S10: the alignment at `log/mapper.py:210`), and the `silent` launch had no test.
+  - All were repaired at `9bd0094`, and his re-check of the same record is **met**. The `silent` test fails with `SILENT` taken out of `KEPT_CAUSES`. He upheld all six readings.
+- **Tests:** the unit tier on a clean archive of `9bd0094`, with `HOME` at a scratch folder holding a copy of `~/.gitconfig` and the repository's `.venv`: **3301 passed, 2 skipped**, 55 deselected (the test VM tier), 13 subtests passed. The author's own run gave the same counts. **The test VM tests were edited but not run** (`test_outbound_testvm.py`, `test_restart_testvm.py`: Kernel-3, Voice-2 and Voice-6 now check the two new voice fields). Pyflakes finds nothing in them that it did not find at the base. They run with the test VM tier at the next stop.
+- **Renamed** (old → new):
+
+  | Old | New |
+  |---|---|
+  | `engine.refused_429_repeat` | `engine.refused_repeat` |
+  | `kinds` (`tests/test_turn_end_connected.py`) | `read_kind_records` |
+  | `test_contract_7s_clause_does_not_hold_a_switched_off_jobs_next_run_to_the_moment_of_reading` | `test_contract_7s_clause_holds_a_switched_off_jobs_next_run_to_null` |
+  | `test_voice_result_holds_the_sixteen_fields_in_the_spec_order` | `test_voice_result_holds_the_seventeen_fields_in_the_spec_order` |
+  | `test_the_sixteen_fields_are_the_specs_fields_in_order` | `test_the_seventeen_fields_are_the_specs_fields_in_order` |
+  | `test_voice_posted_holds_the_seven_fields_as_lupin_gave_them` | `test_voice_posted_holds_the_eight_fields_as_lupin_gave_them` |
+
+  New names: `KNOWN_PROJECT` and `KEPT_CAUSES` (`persona_host.py`); `hash_text` and `build_refused_persona` (tests).
+- **Item 2(a), the report made first:** today's spawn requests carry no project name, so the kernel fills in `default`. The fixture manifest, this host's manifest template and every test VM spawn name none, and every registry row on this host is `default`.
+- **Rows finished:** store rows `5ef71d4e` (the small builds) and `dea4f9c2` (the bug). The bug's three items for planning (loss on restart, the other lifters, and the send route's "waking") stay under status row 168.
+
+**Readings for the stage batch** (each with what else it could have been; the reviewer upheld all six):
+1. A refused project is `invalid_value`, 422, detail `field: project` (`persona_host.py`, `resolve_requests`). Else: `malformed_request`, or a new code.
+2. Only the spawn refuses a project; a registry row already naming another project is left alone. Else: refuse it at re-spin or restart too.
+3. `spoken_sha256` hashes the posted message: the spoken lines joined by a newline, in UTF-8. Else: the lines hashed without the join.
+4. `connection_count` is null when no readable answer came, or when Lupin's value is not a whole number. Else: 0, or the field left out.
+5. Voice-6 asserts `connection_count == 1` with the client connected, and nothing about the count with nobody connected. Else: at least 1, or 0 with nobody connected.
+6. Contract-7 still asks for a switched-off job's `last_run`, as before. Else: allow it to be null too.
+
+**Gates.** None. The stop after phase 6 (step 45) still waits for planning's check of `72f24b5` (row 401), then Rick's word. These builds land after the commit offered there.
+
 ## 2026-12-16 14:20 · Phase 6: the stop offered at 72f24b5; the as-built record set complete; the test VM tier green in both orders (no gate named)
 
 - **Offered for the stop after phase 6:** commit `72f24b5` (the code as merged at `0c3dac8`), against the stage 5 plan's phase 6, Sections Q to W.

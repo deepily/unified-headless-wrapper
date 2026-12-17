@@ -34,8 +34,17 @@ SIGN_IN_PASSWORD  = "not-a-real-password"                   # the fake home's se
 GATE_NAME         = "kernel gate unreachable decision"
 GATE_LINE         = ( f"{GATE_NAME} = What a persona's tool call does when the kernel cannot be reached after `kernel gate retry seconds`: deny refuses the call, allow lets it run. "
                       "Required. One of deny, allow. Read at the kernel's start." )
-MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ), ( SIGN_IN_NAME, "lupin", SIGN_IN_LINE ), ( GATE_NAME, "deny", GATE_LINE ) )
-NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, SIGN_IN_NAME, GATE_NAME )      # in SETTINGS, and in lupin's two files only once row 222's and row 320's lupin changes are deployed
+READER_NAME       = "kernel gate reader"
+READER_LINE       = ( f"{READER_NAME} = " "Which reader turns a command line into the acts the tool gate's rules judge. strings: the kernel's own reader of text decides, and the trust gate is never loaded. observe: the reader of text decides, and the trust gate's act reader reads each line beside it; a verdict that differs is logged. acts: the act reader decides, and the reader of text is the one beside it. With observe or acts the kernel does not start when it cannot load the trust gate. Required. One of strings, observe, acts. Read at the kernel's start." )
+BOX_NAME          = "kernel gate box enabled"
+BOX_LINE          = ( f"{BOX_NAME} = " "Whether each engine is launched inside the trust gate's box, where only the persona's own worktree and a few named folders can be written. true: an engine whose box cannot be built is not launched, and the refusal says why. false: engines are launched as before. Required. true or false. Read at each launch." )
+CAP_NAME          = "kernel gate command line maximum bytes"
+CAP_LINE          = ( f"{CAP_NAME} = " "The longest command line, in bytes, that the kernel gives to the trust gate's act reader. A longer one is not read: where the act reader decides it is refused as a command the gate cannot read, and the refusal names this number. It bounds how long one command can stop the kernel while it is parsed, about a third of a millisecond for each kilobyte. Used only when kernel gate reader is observe or acts. Required. A whole number of bytes, 1024 or more. Read at the kernel's start." )
+FOLDERS_NAME      = "kernel gate box shared writable folders"
+FOLDERS_LINE      = ( f"{FOLDERS_NAME} = " "The folders, beyond its own worktree, that every engine launched inside the trust gate's box may write on this host: shared work areas such as the folder of review records. Absolute folders separated by commas. Empty: no shared folder. A folder that holds the main checkout, or lies inside it, refuses the launch. Read at each launch, with kernel gate box enabled." )
+MISSING_SETTINGS  = ( ( TIMEOUT_NAME, "10", TIMEOUT_LINE ), ( POST_TIMEOUT_NAME, "10", POST_TIMEOUT_LINE ), ( SIGN_IN_NAME, "lupin", SIGN_IN_LINE ), ( GATE_NAME, "deny", GATE_LINE ),
+                      ( READER_NAME, "strings", READER_LINE ), ( BOX_NAME, "false", BOX_LINE ), ( CAP_NAME, "65536", CAP_LINE ), ( FOLDERS_NAME, "", FOLDERS_LINE ) )
+NOT_YET_IN_LUPIN  = ( POST_TIMEOUT_NAME, SIGN_IN_NAME, GATE_NAME, READER_NAME, BOX_NAME, CAP_NAME, FOLDERS_NAME )      # in SETTINGS, and in lupin's two files only once rows 222's, 320's and 391's lupin changes are deployed
 
 
 def find_settings_not_yet_in_lupin( pairs ):

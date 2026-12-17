@@ -81,6 +81,30 @@ class LaunchContext:
     client_build              : str    # `LUPIN_CLIENT_BUILD`: the kernel's version word
     client_api                : int    # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
     application_timezone      : str    # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
+    box                       : object = None   # ( words ) -> the boxed words, with `kernel gate box enabled = true`; None launches bare
+
+
+BOX_MODULE                      = "uhw_trust_gate.box_line"     # loaded by name, at a boxed launch alone
+BOX_REFUSED, HOOK_CHECK_FAILED  = "box_refused", "hook_check_failed"
+SETTINGS_UNREADABLE             = "configuration"
+
+
+class LaunchRefused( Exception ):
+    """
+    A launch refused before any process starts.
+
+    `reason_word` is one of the words above; `sentence` is the refusal in words; `key` names the settings key, when one is at fault.
+    """
+
+    def __init__( self, reason_word, sentence, key=None ):
+        """
+        Ensures:
+            - `sentence` is one line with no double quote, and never blank.
+        """
+        self.reason_word = reason_word
+        self.sentence    = " ".join( str( sentence ).split() ).replace( '"', "'" ) or "no reason was given"
+        self.key         = key
+        super().__init__( self.sentence )
 
 
 @dataclass
@@ -94,6 +118,12 @@ class Launch:
     command     : list
     environment : dict
     files       : dict = field( default_factory=dict )
+    box         : object = None     # the function that boxes a line, when this launch is boxed
+
+    @property
+    def boxed( self ):
+        """Ensures: True when `command` holds the box's line."""
+        return self.box is not None
 
 
 def build_format_rules_version():
@@ -251,17 +281,23 @@ def build_launch( manifest, row, context ):
     Ensures:
         - `engine_argv` is the Jetski-family launch line for `manifest` with model, role as `--agent`, and engine mode words.
         - `engine_argv` includes `--conversation` only when `row` has a conversation ID.
-        - `command` wraps `engine_argv` in the persona's scope when `context.use_scope` is true, else copies `engine_argv`.
+        - With `context.box`, the line launched is `context.box( engine_argv )`; `engine_argv` stays the engine's own words.
+        - `command` wraps the line launched in the persona's scope when `context.use_scope` is true, else copies it.
         - `files` maps layer files and `system-prompt.md` into the persona's directory.
         - `files` maps the agent definition, `AGENTS.md`, and `.agents/hooks.json` into the workspace.
 
     Raises:
         - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
+        - LaunchRefused (`box_refused`) when `context.box` raises anything.
         - ValueError when the adapter does not launch the requested engine or mode.
     """
     engine_argv = jetski_family.build_launch_line( manifest.engine, manifest.model, manifest.role, row.conversation_id, manifest.mode )
     jetski_family.refuse_snap_binary( engine_argv[ 0 ] )
-    command     = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, engine_argv ) if context.use_scope else list( engine_argv )
+    line        = list( engine_argv )
+    if context.box is not None:
+        try: line = list( context.box( list( engine_argv ) ) )
+        except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None   # whatever it raises
+    command     = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
     layers      = build_layers( manifest )
     prompt      = build_system_prompt( layers )
     workspace   = Path( row.workspace )
@@ -271,7 +307,7 @@ def build_launch( manifest, row, context ):
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
     files[ str( workspace / MANDATES_FILE ) ]                                     = build_mandates( workspace )
     files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python, context.gate_retry_seconds )
-    return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files )
+    return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files, context.box )
 
 
 def write_launch_files( files ):

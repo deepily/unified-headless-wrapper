@@ -186,7 +186,7 @@ def test_t7_the_reopened_card_is_suppressed_for_a_short_block( tmp_path ):
 
 def test_t5_the_second_bare_429_in_a_row_is_recorded_once_and_blocks_nothing( tmp_path ):
     """
-    Verify two bare 429s raise `engine.refused_429_repeat` and hold nothing.
+    Verify two bare 429s raise `engine.refused_repeat` and hold nothing.
 
     Ensures:
         - one record after the second, none after the first; the persona stays unheld
@@ -206,7 +206,7 @@ def test_t5_the_second_bare_429_in_a_row_is_recorded_once_and_blocks_nothing( tm
         for number, expected in ( ( 1, 0 ), ( 2, 1 ) ):
             await session.deliver( build_message( persona_id, "try bare-429", number ) )
             await wait_until( lambda: session.state == SessionState.idle and not session.in_flight and not session.is_waiting_after_error() )
-            assert build_kinds( kit, persona_id ).count( "engine.refused_429_repeat" ) == expected, number
+            assert build_kinds( kit, persona_id ).count( "engine.refused_repeat" ) == expected, number
         assert session.hold_cause is None and kit.registry.get_row( persona_id ).blocked_pool is None
         await kit.stop_all()
     run( go() )

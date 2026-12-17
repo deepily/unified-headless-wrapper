@@ -253,7 +253,7 @@ class JobTable:
         Ensures:
             - returns `Scheduler.describe_jobs( zone )`, the application's zone: one dictionary per job, in the table's order, a job switched off
               included: `name`, `cadence`, `enabled`, `running`, `last_run`, `next_run` (both local times with offset, null
-              before a first run), `last_status` (`running`, `ok`, `failed`, or null before a run since the start) and `detail`
+              before a first run; `next_run` null too for a job switched off), `last_status` (`running`, `ok`, `failed`, or null before a run since the start) and `detail`
 
         Raises:
             - nothing

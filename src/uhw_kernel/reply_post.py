@@ -3,8 +3,8 @@ Build Lupin reply requests and parse Lupin's delivery answers.
 
 Each reply sends `type` as `task`, `job_id` as the persona ID, and `sender_id` as
 `{engine}@{project}.deepily.ai#{persona_id}`. Requests carry no body and omit
-`payload.engine`. From Lupin's answer, `delivered`, `delivery_path`, and
-`notification_id` are extracted verbatim for `voice.posted` without retries or
+`payload.engine`. From Lupin's answer, `delivered`, `delivery_path`,
+`connection_count` and `notification_id` are extracted verbatim for `voice.posted` without retries or
 further tracking. This module uses only the standard library and reuses
 `NOTIFY_PATH`, `KEY_HEADER`, and the owner address format from `card_post`.
 """
@@ -87,20 +87,23 @@ def read_answer( status, reply ):
         - reply is the parsed JSON body, or None when parsing failed.
 
     Ensures:
-        - Returns a dict with keys notification_id, delivered, and delivery_path.
+        - Returns a dict with keys notification_id, delivered, delivery_path, and connection_count.
         - notification_id is a non-empty str or None.
         - delivered is a bool or None.
         - delivery_path is a str or None.
+        - connection_count is an int or None.
         - All values are None unless status is an int in 200..299 and reply is a dict.
         - Any field missing or of the wrong type is None.
 
     Raises:
         - nothing
     """
-    words = { "notification_id": None, "delivered": None, "delivery_path": None }
+    words = { "notification_id": None, "delivered": None, "delivery_path": None, "connection_count": None }
     if not isinstance( status, int ) or isinstance( status, bool ) or not 200 <= status <= 299: return words
     if not isinstance( reply, dict ): return words
     if isinstance( reply.get( "notification_id" ), str ) and reply[ "notification_id" ] != "": words[ "notification_id" ] = reply[ "notification_id" ]
     if isinstance( reply.get( "delivered" ), bool ):    words[ "delivered" ]     = reply[ "delivered" ]
     if isinstance( reply.get( "delivery_path" ), str ): words[ "delivery_path" ] = reply[ "delivery_path" ]
+    count = reply.get( "connection_count" )
+    if isinstance( count, int ) and not isinstance( count, bool ): words[ "connection_count" ] = count
     return words

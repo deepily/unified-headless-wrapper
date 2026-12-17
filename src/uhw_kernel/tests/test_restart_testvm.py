@@ -637,7 +637,7 @@ def judge_status_after_restart( status, oomd_answer, moment, clauses, seen, disa
     Requires:
         - status is the parsed `lupin kernel status --json` document, or None when no kernel answered
         - oomd_answer is `read_oomd_answer()`; moment is the aware time taken just before the document was read
-        - disabled_names is `read_disabled_job_names()`: the jobs whose `next_run` the clause does not hold to `moment`
+        - disabled_names is `read_disabled_job_names()`: the jobs whose `next_run` the clause holds to null
 
     Ensures:
         - one clause, held when `check_status_after_restart` passes; seen[ "contract_7" ] holds the answer and the first part not held
