@@ -53,6 +53,7 @@ UNREAD_LINES         = "the call's command line was never read"
 CONTAINER_RULES      = { "dev_server": LIVENESS_RULE, "dev_database": LIVENESS_RULE, "test_server": KILL_RULE, "test_database": KILL_RULE }
 KILL_COMMANDS        = frozenset( { "kill", "pkill", "killall" } )
 STOPPING_VERBS       = frozenset( { "stop", "kill", "rm", "down", "restart" } )
+ENTERING_VERBS       = frozenset( { "exec" } )
 SERVICE_VERBS        = frozenset( { "stop", "start", "restart", "reload", "kill", "disable", "enable", "mask" } )
 KERNEL_NAMES         = ( KERNEL_UNIT, KERNEL_UNIT.replace( "-", "_" ) )
 DATABASE_CLIENTS     = frozenset( { "psql" } )
@@ -463,6 +464,21 @@ def list_stopped_roles( words ):
     return find_container_roles( words )
 
 
+def list_entered_roles( words ):
+    """
+    Return the roles of the containers a `docker` command runs a program in.
+
+    Ensures:
+        - Returns the roles of the containers named, when the verb is one of `ENTERING_VERBS`; empty otherwise.
+        - The verb is read as `list_stopped_roles` reads its own: any word after `docker`.
+
+    Raises:
+        - nothing
+    """
+    if find_command_verb( words, "docker", ENTERING_VERBS ) is None: return []
+    return find_container_roles( words )
+
+
 def is_kernel_stop( words, programs ):
     """
     Return whether a command kills the kernel or stops its unit.
@@ -498,10 +514,14 @@ def match_liveness( call, row ):
 
 def is_database_command( words, text ):
     """
-    Return whether a command runs `psql`, `alembic downgrade` or destructive SQL.
+    Return whether a command reaches Lupin's database.
+
+    It does when it runs `psql` or `alembic downgrade`, or runs anything in a database's container with `docker exec`.
+    It also does when it carries destructive SQL aimed at the database.
 
     Ensures:
         - `psql` and `alembic` followed by `downgrade` match.
+        - `docker exec` into a container whose role ends in `database` matches, whatever is run there.
         - `DROP` and `DELETE FROM` match only beside `psql`, a database container's name or the word `postgres`.
 
     Raises:
@@ -509,6 +529,7 @@ def is_database_command( words, text ):
     """
     if any( program in DATABASE_CLIENTS for program in list_part_programs( text ) ): return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
+    if any( role.endswith( "database" ) for role in list_entered_roles( words ) ): return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
     return names_database and SQL_DESTRUCTION.search( text ) is not None
 
@@ -518,7 +539,7 @@ def match_database( call, row ):
     Return the rule's reason for a command against Lupin's PostgreSQL.
 
     Ensures:
-        - Matches `psql`, `alembic downgrade`, and `DROP` or `DELETE` run against a database.
+        - Matches `psql`, `alembic downgrade`, any `docker exec` into a database's container, and `DROP` or `DELETE` run against a database.
 
     Raises:
         - nothing

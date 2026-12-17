@@ -55,7 +55,7 @@ def list_matched_rules( case, read_acts, match_acts ):
     matches = gate_reader.copy_matches( match_acts( acts, bounds ) )
     assert matches is not None, f"{case[ 'case' ]}: no list of matches"
     call  = replace( call, acts=( acts, ) )
-    start = gate_rules.build_rules( case[ "home" ], KEY_FILE, "http://localhost:7999", f"{case[ 'home' ]}/.lupin/kernel/kernel.sock", API_MINIMUM, decides="acts" )
+    start = gate_rules.build_rules( case[ "home" ], KEY_FILE, "http://localhost:8000", f"{case[ 'home' ]}/.lupin/kernel/kernel.sock", API_MINIMUM, decides="acts" )
     table = gate_rules.build_call_table( start, call, matches )
     return [ rule.name for rule in table if rule.match( call, row ) is not None ], any( act.opaque for act in acts )
 
