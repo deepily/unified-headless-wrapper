@@ -47,12 +47,12 @@ class AdmissionConfiguration:
     Combines the six admission dials, the memory table, and the three memory settings checked with it. Also carries the four quota settings, the overage word
     the box's switch and the box's shared folders, which are taken at each launch.
     """
-    settings        : AdmissionSettings
-    memory          : dict
-    memory_settings : object
-    quota           : object
-    overage         : str
-    box_enabled     : bool
+    settings           : AdmissionSettings
+    memory             : dict
+    memory_settings    : object
+    quota              : object
+    overage            : str
+    box_enabled        : bool
     box_shared_folders : tuple
 
 def load_admission_settings( pairs ):
