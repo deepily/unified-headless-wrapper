@@ -736,6 +736,7 @@ class PersonaHost:
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
             check_vetting=None if row.trial else lambda version: self.check_vetting( row.engine, version ),
+            wake_lock=lambda: self.get_wake_lock( row.persona_id ),
             check_shim=lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace ),   # the box is handed for a boxed launch alone
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),

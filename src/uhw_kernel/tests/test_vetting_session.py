@@ -41,10 +41,16 @@ def build_vetted( tmp_path, answer, policy="vet", is_new=True, versions=( "9.9",
         harness.calls.append( "read" )
         return await read_version()
 
+    harness.answer = answer
+
     async def check( version ):
         harness.calls.append( "check" )
         harness.checked = version
-        return answer
+        return harness.answer
+
+    def answer_launch():
+        harness.answer = vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" )
+    harness.answer_launch = answer_launch
 
     async def shim( box=None ):
         harness.calls.append( "shim" )
@@ -158,4 +164,86 @@ def test_a_vetting_hold_and_another_hold_lift_alone( tmp_path ):
         harness.session.launch_blocked.add( "crash_looping" )
         assert await harness.session.allow_launch( "engine_vetting_unfinished" ) is True and harness.session.launch_blocked == { "crash_looping" }
         assert await harness.session.allow_launch( "crash_looping" ) is True and not harness.session.launch_blocked
+    run( go() )
+
+
+# ---- the four callers of `Session.launch`, and the respawn's lock ----
+
+def test_a_message_launch_runs_the_check_again_and_starts_the_engine_when_it_passes( tmp_path ):
+    """`start_for_queue`: a held persona's message launch asks the check, and the kept message is written when the version has passed."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False, versions=( "9.9", "9.9" ) )
+        await harness.session.start()
+        await harness.session.deliver( harness.message( "hello" ) )
+        harness.answer_launch()
+        assert await harness.session.allow_launch( "engine_vetting_unfinished" ) is True
+        assert harness.calls.count( "check" ) == 2 and harness.session.process is not None
+        await harness.session.stop()
+    run( go() )
+
+
+def test_the_resume_mismatch_continue_launch_runs_the_check_again( tmp_path ):
+    """The recursive launch of a `continue` on a missing conversation asks the check once more, as a launch of its own."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False, versions=( "9.9", "9.9" ), SCRIPT_UNKNOWN_CONVERSATION="aaaa" )
+        harness.session.conversation_id = "aaaa"
+        harness.session.identity = harness.session.identity.__class__( **{ **harness.session.identity.__dict__, "conversation_id": "aaaa", "on_resume_mismatch": "continue" } )
+        await harness.session.start()
+        assert harness.calls.count( "check" ) == 2
+        await harness.session.stop()
+    run( go() )
+
+
+def test_a_respawn_runs_the_check_and_an_unfinished_one_holds_the_persona_with_its_message_kept( tmp_path ):
+    """`respawn`: after a crash on a changed program file the check runs, a hold follows an unfinished trial, and the queued message stays."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False )
+        harness.session.collaborators.wake_lock = None
+        harness.inbox.queue.append( harness.message( "kept" ) )
+        await harness.session.respawn()
+        assert harness.calls[ :2 ] == [ "read", "check" ] and harness.session.launch_blocked == { "engine_vetting_unfinished" }
+        assert [ message.text for message in harness.inbox.queue ] == [ "kept" ]
+    run( go() )
+
+
+def test_a_respawn_takes_the_wake_lock_around_the_check( tmp_path ):
+    """The respawn waits while another holds the persona's wake lock, then asks the check and launches."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
+        lock = asyncio.Lock()
+        harness.session.collaborators.wake_lock = lambda: lock
+        async with lock:
+            task = asyncio.ensure_future( harness.session.respawn() )
+            await asyncio.sleep( 0.1 )
+            assert harness.calls == [] and not task.done()
+        await task
+        assert harness.calls[ :2 ] == [ "read", "check" ] and harness.session.process is not None
+        await harness.session.stop()
+    run( go() )
+
+
+def test_a_dismissal_that_holds_the_lock_ends_a_waiting_respawn_without_a_launch( tmp_path ):
+    """The dismissal holds the wake lock and stops the session without waiting for the respawn; the respawn then finds it closed and launches nothing."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
+        lock = asyncio.Lock()
+        harness.session.collaborators.wake_lock = lambda: lock
+        async with lock:
+            task = asyncio.ensure_future( harness.session.respawn() )
+            await asyncio.sleep( 0.1 )
+            await asyncio.wait_for( harness.session.stop( by="dismissal" ), timeout=2 )
+        await task
+        assert harness.calls == [] and harness.session.process is None and harness.session.state == SessionState.closed
+    run( go() )
+
+
+def test_a_dismissal_waiting_for_the_lock_gets_it_when_the_respawn_has_done_its_check( tmp_path ):
+    """The other order: the respawn holds the lock for its check and launch, and the dismissal takes it afterwards."""
+    async def go():
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ), is_new=False )
+        lock = asyncio.Lock()
+        harness.session.collaborators.wake_lock = lambda: lock
+        await harness.session.respawn()
+        async with lock: await asyncio.wait_for( harness.session.stop( by="dismissal" ), timeout=5 )
+        assert harness.session.state == SessionState.closed
     run( go() )

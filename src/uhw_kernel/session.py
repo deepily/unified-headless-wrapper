@@ -180,6 +180,7 @@ class SessionCollaborators:
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
     - check_vetting: optional async ( version ) -> vetting.VettingAnswer, awaited at the top of each launch under `vet`, before the box or the hook is looked at. None checks nothing.
+    - wake_lock: optional () -> asyncio.Lock, the host's wake lock for this persona; a respawn under `vet` holds it around its launch. None takes none.
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     - turn_end_judge: optional turn_end_cycle.TurnEndJudge, asked when a turn ends with an empty queue and at each recheck while idle. None judges nothing.
     - has_open_ticket: optional () -> bool, True while the persona has an open ticket, and the held-turn watch then stays silent. None answers no.
@@ -214,6 +215,7 @@ class SessionCollaborators:
     check_shim               : object = None
     acknowledge_broadcast    : object = None
     check_vetting            : object = None
+    wake_lock                : object = None
     turn_end_judge           : object = None
     has_open_ticket          : object = None
     quota_keeper             : object = None
@@ -1927,6 +1929,7 @@ class Session:
 
         Ensures:
             - The engine is launched again with `--conversation <id>` and the resume is checked.
+            - Under `vet` the host's wake lock is held around the launch, and a session closed while the respawn waited for it is not launched.
             - Queued non-kernel messages are written as one turn whose envelope names the cut tool call.
 
         Raises:
@@ -1937,7 +1940,11 @@ class Session:
         await self.record( "session.respawn", { "conversation_id": self.conversation_id, "attempt": self.respawn_attempts }, durable=True )
         self.process = None
         interrupted_tool, self.interrupted_tool = self.interrupted_tool, None                   # read once: a later respawn names no old interrupt
-        outcome = await self.launch( "respawn" )
+        if self.is_vetting() and self.collaborators.wake_lock is not None:
+            async with self.collaborators.wake_lock():                                  # a dismissal takes this lock too, and a message holds it for its launch
+                if self.stopping or self.state == SessionState.closed: return          # a dismissal ended the session while this respawn waited
+                outcome = await self.launch( "respawn" )
+        else: outcome = await self.launch( "respawn" )
         if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
         if any( message.kind != "kernel" for message in self.collaborators.inbox.queue ): await self.write_next_turn( interrupted_tool=interrupted_tool )
 
