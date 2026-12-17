@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 13:42 · The database rule also refuses docker exec into a database's container (status row 410; no gate named)
+
+- **Built** by Krishna to Rick's ruling on row 409 (the tool approvals spec, amendment of 2026-12-17): `b42482e`, `e9dd73b`, `0385b74`. **Merged** at `c1dd3c7`. It is a build of its own, after the commit offered for stage 7 (`ed41734`).
+  - `docker exec` into a container whose role ends in `database` is matched by the `database` rule, whatever is run there, under both readers. The mode and the refusal's text are unchanged.
+  - The corpus test names port 8000.
+- **As-built record** by Arnold, who wrote none of it: `.scratch/row-410/as-built-row-410-e9dd73b.md`. Every requirement and all eleven reference cases are **met**. The one finding, a docstring's first line, is repaired in `0385b74`, which changes that docstring only.
+- **Tests:**
+  - The new file, `tests/test_database_rule_container.py`: 46 passed. On the old rule 20 of them fail.
+  - The author's unit tier on a clean archive of `b42482e`: 3514 passed, 6 failed, 20 errors, 2 skipped. One failure was the list of files that spell docker commands, repaired in `e9dd73b`.
+  - The 20 errors and 4 more failures were socket paths that were too long. The reviewer ran those files at a short path: 137 passed.
+  - The last failure is the corpus test, TG-Parser-4.
+- **TG-Parser-4** now fails on 14 of 11,388 lines: seven for `direct_call` and seven for `engine_login`. They are the fourteen that wait for the trust gate's `known` labels (status row 411). `written-psql-in-container` passes.
+- **Checked beside the spec:** `bash -c 'docker exec lupin-postgres ls'` is not matched by this rule under `acts`. The trust gate's reader marks such a line as opaque, and the `opaque` rule refuses it.
+- **Rows finished:** the builder's part of status row 410.
+
+**New names:** `ENTERING_VERBS`, `list_entered_roles` (`gate_rules.py`). Nothing was renamed.
+
+**Readings for the stage batch:** one. The new test file is added to `ALLOWED_TO_REFUSE_DOCKER` (`tests/test_restart_support.py`, line 277), since it spells docker commands and runs none. Else: the tests worded without the verbs.
+
+**Gates.** None.
+
 ## 2026-12-17 12:34 · Stage 7's stop offered at ed41734 (no gate named)
 
 - **Offered for the stop of stage 7:** commit `ed41734`, against the reviewed plan, `src/rnd/v0.0.1/plans/reviews/stage-7/2026.12.16-plan-stage-7-the-kernels-side-of-the-trust-gates-contract-reviewed.md`, and the rulings of 17 December (row 406). Every later commit changes documents only.

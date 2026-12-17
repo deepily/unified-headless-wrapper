@@ -10,8 +10,9 @@ Zero tokens; no engine is launched; about three minutes. Standard library only.
     B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
     $B/.venv/bin/python src/captures/tg_row16_boxed_engine_stop.py --build $B
                                                                   # stop clause 3 of the box's stage (trust-gate row 80): only the ruled
-                                                                  # line and the build's, parts 2 to 5, then part 7, which compares them
-                                                                  # act by act and exits 1 on a difference, a failed run or a stray process
+                                                                  # line and the build's, parts 2 to 5, then part 7, which compares each
+                                                                  # with the typed expected rows (`EXPECTED_ROWS`) and with the other, act
+                                                                  # by act, and exits 1 on a difference, a failed run or a stray process
     python3 src/captures/tg_row16_boxed_engine_stop.py --stand-in # the same on tg_box_agreement.py's stand-in made from the reference
 
 The kernel launches an engine in a session of its own (`start_new_session=True`, `src/uhw_kernel/session.py`) and ends it
@@ -144,6 +145,42 @@ RULED_LINE = "deaf box, own table, shell first"
 BUILT_LINE = "the build's line"
 BUILT      = []                                                  # the function that makes the build's line for a run's folder
 SEED_DEAFNESS_DROPPED = False                                    # `--seed`: part 7 must list the acts this changes and exit 1
+
+
+# What a pass is, typed (the plan of the box's stage, row B10 and stop clause 3): the ruled line's row for each act, as the
+# stopping spec's Section 10 gives it for the test VM (2026-12-15: heard and finished, the engine's own status, nothing
+# left, the exit counted on time, the engine surviving the launching process; the same inside a memory scope, and
+# stopping or killing the scope leaves nothing), in this script's columns. ( part, act, in a scope ) -> code, heard,
+# clean, `seen at` as seen or never, left; part 5 has the one column, left. The two acts on the one process are no act
+# of the kernel's: the kernel signals the group, and the row says what the fallback that signals the one process leaves.
+EXPECTED_ROWS = {
+    ( 2, "interrupt: INT to the group",     False ) : [ "7",    "SIGINT",       "yes", "seen",  "nothing" ],
+    ( 2, "stop, step 1: stdin closed",      False ) : [ "5",    "end of stdin", "yes", "seen",  "nothing" ],
+    ( 2, "stop, step 2: TERM to the group", False ) : [ "7",    "SIGTERM",      "yes", "seen",  "nothing" ],
+    ( 2, "kill: KILL to the group",         False ) : [ "-9",   "nothing",      "no",  "seen",  "nothing" ],
+    ( 2, "TERM to the one process",         False ) : [ "None", "nothing",      "no",  "never", "engine, child, tool, box" ],
+    ( 2, "KILL to the one process",         False ) : [ "-9",   "nothing",      "no",  "never", "engine, child, tool, box" ],
+    ( 3, "interrupt: INT to the group",     True  ) : [ "7",    "SIGINT",       "yes", "seen",  "nothing" ],
+    ( 3, "stop, step 1: stdin closed",      True  ) : [ "5",    "end of stdin", "yes", "seen",  "nothing" ],
+    ( 3, "stop, step 2: TERM to the group", True  ) : [ "7",    "SIGTERM",      "yes", "seen",  "nothing" ],
+    ( 3, "kill: KILL to the group",         True  ) : [ "-9",   "nothing",      "no",  "seen",  "nothing" ],
+    ( 3, "the scope stopped",               True  ) : [ "7",    "SIGTERM",      "yes", "seen",  "nothing" ],
+    ( 3, "the scope killed",                True  ) : [ "-9",   "nothing",      "no",  "seen",  "nothing" ],
+    ( 4, "interrupt: INT to the group",     False ) : [ "130",  "nothing",      "no",  "seen",  "nothing" ],
+    ( 4, "stop, step 2: TERM to the group", False ) : [ "143",  "nothing",      "no",  "seen",  "nothing" ],
+    ( 5, "the launching process dies",      False ) : [ "engine, child, tool, box" ],
+    ( 5, "the launching process dies",      True  ) : [ "engine, child, tool, box" ],
+}
+
+
+def compare_with_typed( key, row ):
+    """Return the columns in which a measured row differs from the typed expected row of its act; every column when the act has no typed row."""
+    expected = EXPECTED_ROWS.get( key )
+    if expected is None: return [ "no typed row for this act" ]
+    if any( cell.startswith( "FAULT" ) for cell in row ): return [ "a run failed" ]
+    coarse = [ cell if index != 3 or len( row ) == 1 else ( "never" if "never" in cell else "seen" ) for index, cell in enumerate( row ) ]
+    heads  = [ "left" ] if len( expected ) == 1 else [ "code", "heard", "clean", "seen at", "left" ]
+    return [ f"{head} `{found}`, typed `{wanted}`" for head, found, wanted in zip( heads, coarse, expected ) if found != wanted ] + ( [ "the row's length" ] if len( coarse ) != len( expected ) else [] )
 
 
 def make_built_line( module, root ):
@@ -365,7 +402,7 @@ def main():
         _, reference_path, _ = agreement.load_reference()
         clone = os.path.abspath( arguments.build ) if arguments.build else agreement.make_stand_in( reference_path )
         module, module_path = agreement.load_build( clone )
-        _, commit = agreement.run_git( clone, "log", "-1", "--format=%h", "--", agreement.PACKAGE )
+        _, commit = agreement.run_git( clone, "log", "-1", "--format=%h", "--", agreement.PACKAGE, agreement.LOG_ASIDE )
         print( f"    the build: {'(stand-in) ' if arguments.stand_in else ''}{commit} {os.path.relpath( module_path, clone )}, beside the ruled line ({RULED_LINE})" )
         LINES[ BUILT_LINE ] = "build"; BUILT.append( make_built_line( module, root ) )
         for line in ( RULED_LINE, BUILT_LINE ):
@@ -418,11 +455,22 @@ def main():
             differ = compare_rows( cells[ ( part, RULED_LINE, act, scoped ) ], cells[ ( part, BUILT_LINE, act, scoped ) ] )
             if differ: faults.append( f"part {part}, {act}{', in a scope' if scoped else ''}: {', '.join( differ )}" ); print( "    " + faults[ -1 ] )
         print( f"    rows compared: {len( pairs )}; alike: {len( pairs ) - len( faults )}" )
+        print( "\n    Each line against the typed expected rows (the stopping spec, Section 10, the ruled line's row)\n" )
+        typed = []
+        for ( part, line, act, scoped ), row in cells.items():
+            differ = compare_with_typed( ( part, act, scoped ), row )
+            if differ: typed.append( f"part {part}, {line}, {act}{', in a scope' if scoped else ''}: {'; '.join( differ )}" ); print( "    " + typed[ -1 ] )
+        missing = [ key for key in EXPECTED_ROWS for line in ( RULED_LINE, BUILT_LINE ) if ( key[ 0 ], line, key[ 1 ], key[ 2 ] ) not in cells ]
+        if missing: typed.append( f"{len( missing )} typed rows were not measured" ); print( "    " + typed[ -1 ] )
+        print( f"    rows compared: {len( cells )} (typed {2 * len( EXPECTED_ROWS )}); as typed: {len( cells ) - len( [ fault for fault in typed if fault.startswith( 'part' ) ] )}" )
+        faults += typed
 
     shutil.rmtree( root, ignore_errors=True )
     stray = [ number for number, words in list_processes() if any( f"tgrow16-{SESSION}-" in word for word in words ) ]
     print( f"\nprocesses of this run still alive at the end: {len( stray )}" )
-    if building: sys.exit( 1 if faults or stray else 0 )
+    if building:
+        print( "exit " + ( "0: the build's line is the ruled line's, act by act, and both are as typed" if not ( faults or stray ) else "1: a row differs, a run failed, or a process was left" ) )
+        sys.exit( 1 if faults or stray else 0 )
 
 
 if __name__ == "__main__":

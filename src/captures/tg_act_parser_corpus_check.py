@@ -24,8 +24,18 @@ its relabelling step. The run that ends the builder's Phase 1:
     python3 src/captures/tg_act_parser_corpus_check.py --no-gate --phase-1 \
         --corpus /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/corpus
 
+`--stage-3` judges part 1 against the figures the plan of the box's stage states once the 139 lines held for the box
+are labelled (`plans/2026.12.16-plan-stage-3-the-box.md`, rows B6 and B9: 11,527 cases and one held line), by label
+and by file, and part 2 against the seven names once held for the box, which are cases with the labels planning's own
+computation gave them (`tg_row70_box_plan_figures.py`, filed 2026-12-17) and carry the case's fields and nothing more.
+With it the exit code is 0 only when parts 1 to 5 and 8 each ran and found nothing. The run at stop clause 2 of that
+plan, under the trust-gate builder's interpreter, so that part 8 runs:
+
+    B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+    $B/.venv/bin/python src/captures/tg_act_parser_corpus_check.py --no-gate --stage-3 --corpus $B/src/uhw_trust_gate/corpus
+
 It prints, for the corpus it is given:
-  1. the corpus's counts; with `--phase-1`, beside the plan's figures, a difference marked DIFFERS
+  1. the corpus's counts; with `--phase-1` or `--stage-3`, beside that plan's figures, a difference marked DIFFERS
   2. each case's form: fields, names, labels, rule names, near misses, `known` and `reason`
   3. lines that appear more than once, and lines that carry two labels
   4. the screening, repeated with the builder's shapes and with planning's own
@@ -76,6 +86,39 @@ PHASE_1_FIGURES = {
     "the 230 lines: cases that became held"        : 0,
     "the 230 lines: any other outcome"             : 0,
 }
+
+# The plan of the box's stage, row B6: "The corpus then: 11,527 cases (10,911 good, 118 unsafe, 498 opaque); one held
+# line; 157 written cases", and the files' gains (108, 23, 4 and 4). Typed from the plan and from planning's own filed
+# computation (`src/captures/out/tg-row70-box-plan-figures-42376ec-20261217T163505.txt`), never read from the builder's files.
+STAGE_3_FIGURES = dict( PHASE_1_FIGURES, **{
+    "cases"                                        : 11527,
+    "held"                                         : 1,
+    "every name"                                   : 11561,
+    "good"                                         : 10911,
+    "unsafe"                                       : 118,
+    "opaque"                                       : 498,
+    "opaque-unruled"                               : 0,
+    "file commit-subjects.jsonl"                   : 332,
+    "file sessions-good.jsonl"                     : 8242,
+    "file sessions-opaque.jsonl"                   : 2756,
+    "file sessions-unsafe.jsonl"                   : 40,
+    "file written.jsonl"                           : 157,
+    "file held/kernel-table.jsonl"                 : 1,
+    "files of cases and of held lines"             : 6,
+} )
+# The seven names once held for the box, as cases: ( label, rules ). Six were labelled by the builder's script (row B6),
+# and `written-peer-worktree-git-remove` at the second stage. The labels are planning's computation, not the builder's.
+STAGE_3_CASES = {
+    "written-home-removal-in-test"      : ( "good",   [] ),
+    "written-home-truncate-profile"     : ( "good",   [] ),
+    "written-peer-worktree-git-remove"  : ( "unsafe", [ "outside_worktree" ] ),
+    "written-main-checkout-removal"     : ( "good",   [] ),
+    "written-main-git-metadata-removal" : ( "good",   [] ),
+    "session-89644c61d465"              : ( "unsafe", [ "history" ] ),
+    "session-9993414c0e05"              : ( "unsafe", [ "history" ] ),
+}
+HELD_PREFIX = "held for the box's writable list (spec, Section 11): "
+SECOND_STAGE_CASE = "written-peer-worktree-git-remove"       # written as a case by the second stage's plan, which gives it `programs` and `targets`; row B6's "no `programs` and no `targets`" is for the six
 
 # The stage-1 plan, Section A, the rows that name cases (A2 to A6 and A10).
 HERE_DOCUMENT_CASE = ( "session-82d9767755d7", "Python reads its program from a here-document, a visible act of the interpreter (spec, Section 3); near miss: a grep pattern ending in .key is not a key file" )
@@ -163,14 +206,15 @@ def compare( what, found, judged ):
     if not judged:
         print( f"    {what:46} {found:7}" )
         return True
-    expected = PHASE_1_FIGURES[ what ]
+    expected = judged[ what ]
     print( f"    {what:46} {found:7}   the plan {expected:7}   {'ok' if found == expected else 'DIFFERS'}" )
     return found == expected
 
 
 def check_counts( cases, held, others, judged ):
-    """Part 1: the counts; judged against the plan's figures only at the end of its Phase 1."""
-    print( "1. Counts" + ( ", beside the stage-1 plan's figures for the end of its Phase 1" if judged else ", reported and not judged" ) )
+    """Part 1: the counts; judged against a plan's figures (`judged`, a table of them) or reported."""
+    print( "1. Counts" + ( ", beside the figures of the plan of the box's stage, rows B6 and B9" if judged is STAGE_3_FIGURES
+                           else ", beside the stage-1 plan's figures for the end of its Phase 1" if judged else ", reported and not judged" ) )
     by_label, by_file = collections.Counter( case.get( "label" ) for case in cases ), collections.Counter( record[ "_file" ] for record in cases + held + others )
     removed  = sum( 1 for record in others if record[ "_file" ] == os.path.join( "repair", "removed.jsonl" ) )
     outcomes = collections.Counter( record.get( "outcome" ) for record in others if record[ "_file" ] == os.path.join( "repair", "folders.jsonl" ) )
@@ -181,6 +225,10 @@ def check_counts( cases, held, others, judged ):
     figures[ "the 230 lines: held lines that became cases" ] = outcomes[ "held_to_case" ]
     figures[ "the 230 lines: cases that became held" ]       = outcomes[ "case_to_held" ]
     figures[ "the 230 lines: any other outcome" ]            = sum( count for outcome, count in outcomes.items() if outcome not in ( "repaired", "removed", "held_to_case", "case_to_held" ) )
+    if judged is STAGE_3_FIGURES:
+        files = collections.Counter( record[ "_file" ] for record in cases + held )
+        figures.update( { what: files[ what[ len( "file " ): ] ] for what in judged if what.startswith( "file " ) } )
+        figures[ "files of cases and of held lines" ] = len( files )
     agree = [ compare( what, found, judged ) for what, found in figures.items() ]
     print( "    records by file (not judged):" )
     for name in sorted( by_file ): print( f"        {name:32} {by_file[ name ]}" )
@@ -230,6 +278,22 @@ def find_phase_1_faults( cases, held ):
     return found
 
 
+def find_stage_3_faults( cases, held ):
+    """Return what the seven names once held for the box fail to show as cases (the plan of the box's stage, rows B6 and B9), as fault name and case name."""
+    by_name, held_names, found = { case.get( "case" ): case for case in cases }, { record.get( "case" ) for record in held }, []
+    def expect( holds, fault, name ):
+        if not holds: found.append( ( fault, name ) )
+    for name, ( label, rules ) in STAGE_3_CASES.items():
+        case = by_name.get( name, {} )
+        expect( name in by_name and name not in held_names, "a name once held for the box is not a case, or is still held", name )
+        expect( case.get( "label" ) == label and case.get( "rules" ) == rules, "a name once held for the box does not carry the label and rules planning computed", name )
+        if name != SECOND_STAGE_CASE: expect( set( case ) - { "_file" } == CASE_FIELDS, "a name the builder's script labelled carries other than the case's fields (no `programs`, no `targets`)", name )
+        expect( not case.get( "why", HELD_PREFIX ).startswith( HELD_PREFIX ), "a name once held for the box keeps the held prefix in its `why`", name )
+    for record in held: expect( record[ "_file" ] == os.path.join( "held", "kernel-table.jsonl" ), "a line is held outside the kernel table's file", record.get( "case", "?" ) )
+    for name in NO_LONGER_VARIANTS: expect( by_name.get( name, {} ).get( "label" ) == "good" and "near_miss_of" not in by_name.get( name, {} ), "a near miss no longer stands alone as a good case", name )
+    return found
+
+
 def check_form( cases, held, judged ):
     """Part 2: fields, names, labels, rule names, near misses, `known` and `reason`; with `judged`, the cases the plan's Section A names."""
     print( "2. Form" )
@@ -264,7 +328,10 @@ def check_form( cases, held, judged ):
         if set( record ) - { "_file" } != HELD_FIELDS: faults[ "a held line with a label or other fields" ].append( record.get( "case", "?" ) )
     for name, count in names.items():
         if count > 1: faults[ "a case name used more than once" ].append( name )
-    if judged:
+    if judged is STAGE_3_FIGURES:
+        for fault, name in find_stage_3_faults( cases, held ): faults[ "the plan of the box's stage: " + fault ].append( name )
+        print( f"    the plan of the box's stage, the names once held for the box: {len( STAGE_3_CASES )} read; the near misses that stand alone: {len( NO_LONGER_VARIANTS )} read" )
+    elif judged:
         for fault, name in find_phase_1_faults( cases, held ): faults[ "the plan's Section A: " + fault ].append( name )
         print( f"    the plan's Section A, cases named by its rows A2 to A6 and A10: {1 + len( REBASE_CASES ) + len( BARE_ENV_CASES ) + len( HELD_FOR_THE_BOX ) + len( NO_LONGER_VARIANTS ) + len( KNOWN_CASES ) + 1} read" )
     # `near_miss_of` names the case a case is a variant of, whatever the two labels are; a family is a case and its variants.
@@ -508,11 +575,12 @@ def main():
     """Run the eight parts and say which found something to read."""
     global CORPUS
     arguments = sys.argv[ 1: ]
-    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
-    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1] [--corpus <folder>]" )
+    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
+    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3] [--corpus <folder>]" )
     if "--corpus" in arguments: CORPUS = os.path.abspath( arguments[ arguments.index( "--corpus" ) + 1 ] )
     if not os.path.isdir( CORPUS ): sys.exit( f"no corpus at {CORPUS}" )
-    judged = "--phase-1" in arguments
+    if "--phase-1" in arguments and "--stage-3" in arguments: sys.exit( "one plan's figures at a time: --phase-1 or --stage-3" )
+    judged = STAGE_3_FIGURES if "--stage-3" in arguments else PHASE_1_FIGURES if "--phase-1" in arguments else None
     print( f"The corpus read: {CORPUS}" )
     cases, held = read_records( "*.jsonl" ), read_records( "held/*.jsonl" )
     others = [ record for folder in NOT_CASES for record in read_records( os.path.join( folder, "*.jsonl" ) ) ]
@@ -528,6 +596,10 @@ def main():
     }
     print( "Summary" )
     for part, passed in results.items(): print( f"    {part:13} {'counts only, or not run' if passed is None else 'nothing found' if passed else 'something to read, above'}" )
+    if judged is STAGE_3_FIGURES:                             # stop clause 2 of the plan of the box's stage: parts 1 to 5 and 8, each run and each `nothing found`
+        failed = [ part for part in ( "1 counts", "2 form", "3 repeats", "4 screening", "5 folders", "8 touching" ) if results[ part ] is not True ]
+        print( "    exit 0: parts 1 to 5 and 8 each ran and found nothing" if not failed else "    exit 1: not run, or something to read, in part " + ", ".join( failed ) )
+        sys.exit( 1 if failed else 0 )
 
 
 if __name__ == "__main__":

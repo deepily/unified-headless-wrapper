@@ -1,5 +1,72 @@
 # Capture runbook
 
+## Trust gate: planning's scripts for the box's stop, run on the builder's commit `a836755` (trust-gate row 80, 2026-12-17, twenty-second session). Nothing for Rick to run; the stop passed on his word the same day; one note to Mr. Radio, sent by planning after the push
+
+**Stop clauses 2, 3 and 5 of the plan of the box's stage** (`src/rnd/v0.0.1/trust-gate/plans/2026.12.16-plan-stage-3-the-box.md`), each run on the test VM against the builder's clone as its files stand, the package's last commit, its log aside, being `a836755`. Each ends 0 only on a pass; nothing is written into the clone. All zero tokens but the last, which spends one short Antigravity turn (about 15,000 tokens of `gemini-flash-next`). The scripts were not yet committed when the runs were filed; the commit that holds this block holds them as run.
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+P=$B/.venv/bin/python
+# clause 2: the corpus, and the build's record of the 139 held lines against planning's computation
+$P src/captures/tg_act_parser_corpus_check.py --no-gate --stage-3 --corpus $B/src/uhw_trust_gate/corpus
+$P src/captures/tg_row70_box_plan_figures.py --build $B --compare --file
+# clause 3: the built line against the reference; the reader and the rules have not moved
+$P src/captures/tg_box_agreement.py --build $B --commit a836755 --file
+$P src/captures/tg_reader_agreement.py --build $B --commit a836755 --file
+$P src/captures/tg_rules_agreement.py --build $B --commit a836755 --file
+# clause 3: the stop under the built line (about two minutes), and TG-Box-17 through the built line
+$P src/captures/tg_row16_boxed_engine_stop.py --build $B
+$P src/captures/tg_row79_git_folder_in_the_box.py --build $B --file
+# clause 3: one turn of a real engine inside the built line. IT SPENDS TOKENS
+$P src/captures/tg_box_engine_turn.py --build $B --file
+# clause 5: the clone's own check
+src/captures/t19_builder_clone_setup.sh --trust-gate --check $B
+```
+
+**That no comparison is deaf** (zero tokens): each seeds a difference and must list it and end non-zero.
+
+```bash
+$P src/captures/tg_box_agreement.py --build $B --self-test
+$P src/captures/tg_row70_box_plan_figures.py --build $B --self-test
+$P src/captures/tg_reader_agreement.py --build $B --self-test
+$P src/captures/tg_rules_agreement.py --build $B --self-test
+$P src/captures/tg_row16_boxed_engine_stop.py --build $B --seed      # must end 1, eight rows listed
+python3 src/captures/tg_box_engine_turn.py --self-test                # no engine
+```
+
+**Filed, 2026-12-17, every run exit 0** (the seeded stop run exit 1, as it must), under `src/captures/out/`:
+
+| Clause | What | File |
+|---|---|---|
+| 2 | the corpus: 11,527 cases, one held line, parts 1 to 5 and 8 nothing found | `tg-act-parser-corpus-check-stage-3-a836755-20261217.txt` |
+| 2 | the 139 held lines: the build's record is planning's computation, line by line; digest `df28d419…` | `tg-row70-box-plan-figures-compare-24d8670-20261217T184318.txt` |
+| 3 | the built line and the reference: 72 comparisons, 48 refused by both, none listed | `tg_box_agreement.a836755.2026.12.17-1843.txt` |
+| 3 | the reader: 11,527 cases, none listed | `tg-reader-agreement-a836755-20261217T134506.txt` |
+| 3 | the rules: 11,527 cases and one held line, 616 matched by both, none listed | `tg-rules-agreement-a836755-20261217T134329.txt` |
+| 3 | the stop: 16 acts, the ruled line and the build's, 32 rows as typed | `tg_row16_boxed_engine_stop.build-a836755.2026.12.17-1836.txt` (seeded: `…build-a836755-seeded.2026.12.17-1836.txt`) |
+| 3 | the engine's turn: status 0, its commit, three writes tried and refused, the key file not opened | `tg-box-engine-turn-build-lupin-host-test-20261217T183920.txt` |
+| 3 | `TG-Box-17`: no way out of eleven under the ruled arrangement or the build's line | `tg_row79_git_folder_in_the_box.b18604c.build.txt` |
+
+**The note to Mr. Radio,** one message, sent by planning over the bridge after the push, with the commit in place of `COMMIT`:
+
+```text
+Planning (trust gate) to Mr. Radio: planning's runs for the box's stop are made on a836755 and every one passes; stop clauses 2, 3 and 5 are met, and Rick passed the stop of the box's stage on 2026-12-17 at 15:13 US East Coast ("Yes, the box stage passes"); the stop is not the switch, and nothing is turned on. At planning's commit COMMIT, filed under src/captures/out/: the corpus check with --stage-3 (parts 1 to 5 and 8 nothing found; 11,527 cases, one held line); your record of the 139 held lines is planning's computation line by line, the digest df28d419 met; tg_box_agreement.py, 72 comparisons, none listed, the reference the block of the amendment of 2026-12-17 at 625b11d; the reader and the rules have not moved (11,527 cases, none listed; 616 lines matched); tg_row16_boxed_engine_stop.py --build, 32 rows as typed from the stopping spec's Section 10, alone and in a memory scope; tg_box_engine_turn.py --build, one Antigravity turn inside your line, status 0, its commit, the three writes tried and refused, proved by a file the shell wrote; TG-Box-17 through your own line, no way out of eleven, the git work as under the ruled arrangement; the clone's check, sixteen lines. Your readings 30 to 32 and the --no-verify commit of box_line.py are logged, lines 75 to 78 of batches/stage-3-details.md; none meets a test. Nothing is asked of you. The full text is the RUNBOOK's top block of this root. Acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: row 409, the corpus test's 21 disagreements (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**Planning's run of the corpus through the kernel's whole table** (zero tokens, about a minute; needs the two parsing libraries, which the builder's environment holds; run and filed on the test VM, `src/captures/out/row409-the-corpus-tests-disagreements-lupin-host-test-20261217.txt`). It prints the faults at port 7999 and at port 8000, what the present reader decides for each, and probes of the sign-in rule and the database rule under both readers:
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/row409_the_corpus_tests_disagreements.py
+```
+
+**The note to the builder,** one message, sent by planning over the bridge after the push, with the commit in place of `COMMIT`:
+
+```text
+Planning (kernel) to Maria: row 409 is ruled, Rick, 2026-12-17, two decisions as recommended; your 21 are confirmed by planning's run. (1) The refusal of a line that only mentions /logout is left for good under both readers; build nothing; the seven good lines get `known` from the trust gate's root. (2) The database rule is repaired, one stated exception to "no new rule and no new form": it also matches `docker exec` into a container whose role in lupin_compat.CONTAINERS ends in `database`, whatever is run there, under strings and acts; mode and refusal text unchanged; the verb is `exec` as any word after `docker`, as list_stopped_roles reads its verbs. The reference module and its eleven tests are in the tool approvals spec, src/rnd/v0.0.1/specs/2026.11.05-t26-tool-approvals-spec.md, amendment of 2026-12-17 (row 409), at commit COMMIT; it is a build of its own with its own as-built review, and does not hold the stop of stage 7 you offered at ed41734. Planning's details: the corpus test names http://localhost:8000 in place of 7999 (test_gate_corpus.py, line 58); `written-psql-in-container` stays an unsafe case and passes once the repair is built; the fourteen `known` labels are asked of the trust gate's root by src/rnd/v0.0.1/handoffs/2026.12.17-trust-gate-the-corpus-tests-disagreements-with-the-kernels-rules.md and are not yours to write. Your question: yes, the stop of stage 7 stands offered with the corpus test listed as failing, as your entry of 12:34 lists it. Your offer and your entry of 11:35 are not yet read by planning. Your thirteen questions on the vetting plan (P1 to P13) are received and not yet answered; they are a row of their own. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: what the review of the box's plan left for ruling; the plan revised (trust-gate row 79, 2026-12-17, twenty-first session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 **Planning's measure of the main repository's `.git` inside the box** (zero tokens; throwaway repositories; run and filed on the test VM, `src/captures/out/tg_row79_git_folder_in_the_box.42376ec.txt`). Ten ways to make git outside the box run a boxed persona's program, and the git work a persona does, under three arrangements; the one ruled, `.git` read-only but for `objects`, `refs`, `logs` and `worktrees`, closes all ten:

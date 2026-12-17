@@ -1,0 +1,71 @@
+1. The host
+
+    Linux 6.8.0-1077-gcp
+    bubblewrap 0.6.1
+    env (GNU coreutils) 8.32
+    systemd 249 (249.11-0ubuntu3.23)
+    runs for each line: 3; the launching process starts each stand-in in a session of its own, as the kernel does
+    the build: a836755 src/uhw_trust_gate/box_line.py, beside the ruled line (deaf box, own table, shell first)
+
+2. Each launch line under each way of ending (the engine-like stand-in)
+
+| launch line | the kernel's act | code | heard | clean | seen at | left |
+|---|---|---|---|---|---|---|
+| deaf box, own table, shell first | interrupt: INT to the group | 7 | SIGINT | yes | 0.7 | nothing |
+| deaf box, own table, shell first | stop, step 1: stdin closed | 5 | end of stdin | yes | 0.0 | nothing |
+| deaf box, own table, shell first | stop, step 2: TERM to the group | 7 | SIGTERM | yes | 0.7 | nothing |
+| deaf box, own table, shell first | kill: KILL to the group | -9 | nothing | no | 0.0 | nothing |
+| deaf box, own table, shell first | TERM to the one process | None | nothing | no | never | engine, child, tool, box |
+| deaf box, own table, shell first | KILL to the one process | -9 | nothing | no | never | engine, child, tool, box |
+| the build's line | interrupt: INT to the group | 7 | SIGINT | yes | 0.6 | nothing |
+| the build's line | stop, step 1: stdin closed | 5 | end of stdin | yes | 0.0 | nothing |
+| the build's line | stop, step 2: TERM to the group | 7 | SIGTERM | yes | 0.7 | nothing |
+| the build's line | kill: KILL to the group | -9 | nothing | no | 0.0 | nothing |
+| the build's line | TERM to the one process | None | nothing | no | never | engine, child, tool, box |
+| the build's line | KILL to the one process | -9 | nothing | no | never | engine, child, tool, box |
+
+3. The same inside a memory scope (`systemd-run --user --scope`), with the scope's own two ways
+
+| launch line | the kernel's act | code | heard | clean | seen at | left |
+|---|---|---|---|---|---|---|
+| deaf box, own table, shell first | interrupt: INT to the group | 7 | SIGINT | yes | 0.7 | nothing |
+| deaf box, own table, shell first | stop, step 1: stdin closed | 5 | end of stdin | yes | 0.0 | nothing |
+| deaf box, own table, shell first | stop, step 2: TERM to the group | 7 | SIGTERM | yes | 0.6 | nothing |
+| deaf box, own table, shell first | kill: KILL to the group | -9 | nothing | no | 0.0 | nothing |
+| deaf box, own table, shell first | the scope stopped | 7 | SIGTERM | yes | 0.7 | nothing |
+| deaf box, own table, shell first | the scope killed | -9 | nothing | no | 0.0 | nothing |
+| the build's line | interrupt: INT to the group | 7 | SIGINT | yes | 0.7 | nothing |
+| the build's line | stop, step 1: stdin closed | 5 | end of stdin | yes | 0.0 | nothing |
+| the build's line | stop, step 2: TERM to the group | 7 | SIGTERM | yes | 0.6 | nothing |
+| the build's line | kill: KILL to the group | -9 | nothing | no | 0.0 | nothing |
+| the build's line | the scope stopped | 7 | SIGTERM | yes | 0.7 | nothing |
+| the build's line | the scope killed | -9 | nothing | no | 0.0 | nothing |
+
+4. The naive stand-in (`sleep`, no handler of its own)
+
+| launch line | the kernel's act | code | heard | clean | seen at | left |
+|---|---|---|---|---|---|---|
+| deaf box, own table, shell first | interrupt: INT to the group | 130 | nothing | no | 0.0 | nothing |
+| deaf box, own table, shell first | stop, step 2: TERM to the group | 143 | nothing | no | 0.0 | nothing |
+| the build's line | interrupt: INT to the group | 130 | nothing | no | 0.0 | nothing |
+| the build's line | stop, step 2: TERM to the group | 143 | nothing | no | 0.0 | nothing |
+
+5. The launching process dies and nothing is signalled: what is still running 3 s later
+
+| launch line | left |
+|---|---|
+| deaf box, own table, shell first | engine, child, tool, box |
+| deaf box, own table, shell first, in a scope | engine, child, tool, box |
+| the build's line | engine, child, tool, box |
+| the build's line, in a scope | engine, child, tool, box |
+
+7. The build's line against the ruled line, act by act (`seen at` as seen or never)
+
+    rows compared: 16; alike: 16
+
+    Each line against the typed expected rows (the stopping spec, Section 10, the ruled line's row)
+
+    rows compared: 32 (typed 32); as typed: 32
+
+processes of this run still alive at the end: 0
+exit 0: the build's line is the ruled line's, act by act, and both are as typed

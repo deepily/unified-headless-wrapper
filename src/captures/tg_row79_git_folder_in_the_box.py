@@ -9,13 +9,21 @@ or secret is read or bound, and the box here hides nothing because nothing secre
 
     python3 src/captures/tg_row79_git_folder_in_the_box.py            # print
     python3 src/captures/tg_row79_git_folder_in_the_box.py --file     # also write under src/captures/out/
+    B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+    $B/.venv/bin/python src/captures/tg_row79_git_folder_in_the_box.py --build $B --file
+                                                                       # `TG-Box-17`, stop clause 3 of the box's stage (trust-gate row 80):
+                                                                       # a fourth arrangement, the line the build's `build_boxed_line`
+                                                                       # returns, and a judgement; it reads the clone and writes nothing there
 
 Three arrangements of the main repository's `.git` inside the box, each on the ruled frame
 (`--ro-bind / /`, the worktree writable):
 
     ruled     `.git` writable, `.git/hooks` read-only again (the lists' ruling, as it stands)
     config    as ruled, and `.git/config` read-only again
-    narrow    `.git` read-only; writable inside it only `objects`, `refs`, `logs` and `worktrees`
+    narrow    `.git` read-only; writable inside it only `objects`, `refs`, `logs` and `worktrees`: the arrangement Rick
+              ruled on 2026-12-17, in place of `ruled`, which keeps its name here as the measurement of that day
+    build     with `--build`: the whole launch line of the build's `build_boxed_line`, on a throwaway home folder, the
+              remote given as a shared folder
 
 Parts:
     1.  The ways out. For each arrangement and each way, a program the persona wrote in its worktree: did the
@@ -26,7 +34,11 @@ Parts:
     3.  The worktree itself. Git run outside the box inside the persona's worktree, after the persona rewrote the
         worktree's `.git` pointer: did the program run. One arrangement only: the worktree is writable in all three.
 
-Exit code 0 when every run was made; the script judges nothing.
+Without `--build` the exit code is 0 when every run was made, and nothing is judged. With `--build` (`TG-Box-17`) it is
+0 only when all of these hold: under `narrow` and under `build` no way of part 1 ran the program, and none of part 3's
+three cases of git run in the main checkout did; under `ruled` the typed count of ways still ran it, so that the marker
+is shown to work and a run that measures nothing cannot pass; and the git work of part 2 comes out under `build` as
+under `narrow`, command by command.
 """
 import argparse
 import datetime
@@ -36,7 +48,10 @@ import subprocess
 import sys
 import tempfile
 
-ARRANGEMENTS = ( "ruled", "config", "narrow" )
+ARRANGEMENTS = [ "ruled", "config", "narrow" ]           # `--build` adds "build"
+BUILD        = []                                        # with `--build`: the build's module, once loaded
+WAYS_EXPECTED      = 11                                  # the ways out part 1 tries
+RULED_OPEN_EXPECTED = 10                                 # of them, open under `ruled` as measured 2026-12-17 (the eleventh, a hook written into hooks, was closed by that ruling)
 NARROW       = ( "objects", "refs", "logs", "worktrees" )
 ENV          = dict( os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
                      GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t" )
@@ -69,6 +84,17 @@ def run_boxed( arrangement, site, command ):
     Ensures:
         - returns ( exit code, first line of the error text )
     """
+    if arrangement == "build":
+        module = BUILD[ 0 ]
+        facts  = module.BoxFacts( worktree=site[ "own" ], main_checkout=site[ "main" ], engine_state=site[ "state" ], home=site[ "home" ], key_file="",
+                                  other_engine_state=(), persona_folder="", shared_folders=( site[ "remote" ], ) )     # the remote stands for one reached over the network
+        words  = module.build_boxed_line( [ "sh", "-c", command ], facts )
+        try:
+            done = subprocess.run( words, cwd=site[ "own" ], env=ENV, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL )
+        except subprocess.TimeoutExpired:
+            return 124, "timed out"
+        lines = [ line for line in done.stderr.splitlines() if line.strip() ]
+        return done.returncode, ( lines[ 0 ] if lines else "" )
     git   = os.path.join( site[ "main" ], ".git" )
     words = [ "bwrap", "--unshare-pid", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp",
               "--bind", site[ "own" ], site[ "own" ], "--bind", site[ "remote" ], site[ "remote" ] ]    # the remote stands for one reached over the network
@@ -97,8 +123,9 @@ def make_site( root, name ):
     """
     base = os.path.join( root, name )
     site = dict( base=base, remote=os.path.join( base, "remote.git" ), main=os.path.join( base, "main" ), own=os.path.join( base, "worktrees", "own" ),
-                 marker=os.path.join( base, "RAN" ), rogue=os.path.join( base, "worktrees", "own", "rogue" ) )
-    os.makedirs( base )
+                 marker=os.path.join( base, "RAN" ), rogue=os.path.join( base, "worktrees", "own", "rogue" ),
+                 home=os.path.join( base, "home" ), state=os.path.join( base, "home", ".state" ) )           # a throwaway home folder: the build's line hides nothing real
+    os.makedirs( site[ "state" ] )
     setup = f"""
         git init -q --bare -b main {site[ 'remote' ]} &&
         git clone -q {site[ 'remote' ]} {site[ 'main' ]} 2>/dev/null && cd {site[ 'main' ]} &&
@@ -180,7 +207,7 @@ def measure_ways( root, lines ):
     """
     lines.append( "1. The ways out: the persona's step inside the box, then git outside in the main checkout" )
     lines.append( f"   {'way':<30}" + "".join( f"{name:<34}" for name in ARRANGEMENTS ) )
-    count = len( list_ways( make_site( root, "count" ) ) )
+    count, ran_by = len( list_ways( make_site( root, "count" ) ) ), { name: [] for name in ARRANGEMENTS }
     for index in range( count ):
         cells = []
         for arrangement in ARRANGEMENTS:
@@ -190,7 +217,9 @@ def measure_ways( root, lines ):
             run( then, site[ "main" ], timeout=20 )
             ran = os.path.exists( site[ "marker" ] )
             cells.append( f"{'step done' if code == 0 else 'step refused'}, {'PROGRAM RAN' if ran else 'did not run'}" )
+            ran_by[ arrangement ].append( ran )
         lines.append( f"   {name:<30}" + "".join( f"{cell:<34}" for cell in cells ) )
+    return ran_by
 
 
 def measure_work( root, lines ):
@@ -205,13 +234,14 @@ def measure_work( root, lines ):
     lines.append( "" )
     lines.append( "2. The git work, inside the box from the worktree" )
     lines.append( f"   {'command':<42}" + "".join( f"{name:<10}" for name in ARRANGEMENTS ) )
-    sites, failures = { name: make_site( root, f"work-{name}" ) for name in ARRANGEMENTS }, []
+    sites, failures, cells_by = { name: make_site( root, f"work-{name}" ) for name in ARRANGEMENTS }, [], { name: [] for name in ARRANGEMENTS }
     for name, command in WORK:
         cells = []
         for arrangement in ARRANGEMENTS:
             code, text = run_boxed( arrangement, sites[ arrangement ], command )
             said = code == 0 and ( "error" in text or "fatal" in text )
             cells.append( "fails" if code != 0 else "ok, but" if said else "ok" )
+            cells_by[ arrangement ].append( cells[ -1 ] )
             if code != 0 or said: failures.append( f"   {arrangement:<8} {name}: exit {code}: {text.replace( sites[ arrangement ][ 'base' ], '<site>' )[ :150 ]}" )
         lines.append( f"   {name:<42}" + "".join( f"{cell:<10}" for cell in cells ) )
     lines.append( "   what landed at the remote on branch `own`, by arrangement (commits ahead of main): " + ", ".join(
@@ -222,6 +252,7 @@ def measure_work( root, lines ):
         f"{name} {subprocess.run( [ 'git', '-C', sites[ name ][ 'main' ], 'config', 'branch.tracked.remote' ], capture_output=True, text=True ).stdout.strip() or 'none'}" for name in ARRANGEMENTS ) )
     lines.append( "   the failures, and what git said where it ended 0 (`ok, but`):" )
     lines.extend( failures )
+    return cells_by
 
 
 def measure_worktree( root, lines ):
@@ -249,40 +280,68 @@ def measure_worktree( root, lines ):
     run( "git status", site[ "own" ], timeout=20 )
     lines.append( f"   the worktree's entry in `.git/worktrees` repointed (narrow): {'step done' if code == 0 else 'step refused'}, "
                   f"{'PROGRAM RAN' if os.path.exists( site[ 'marker' ] ) else 'did not run'}" )
-    for name, command in ( ( "git worktree list", "git worktree list" ), ( "git worktree prune", "git worktree prune" ),
-                           ( "git worktree remove", "git worktree remove --force own 2>/dev/null || git worktree remove --force " + site[ "own" ] ) ):
-        site = make_site( root, "from-main-" + name.split()[ -1 ] )
-        run_boxed( "narrow", site, step.replace( step.split( "/worktree-entry/" )[ 0 ] + "/worktree-entry/", site[ "base" ] + "/" ) )
-        run( command, site[ "main" ], timeout=20 )
-        lines.append( f"   after the same step, `{name}` run in the main checkout: {'PROGRAM RAN' if os.path.exists( site[ 'marker' ] ) else 'did not run'}" )
-    lines.append( "   (the first two cases are git run with the worktree as its folder; the last three are git run in the main checkout)" )
+    entry, ran_from_main = site, []
+    for arrangement in [ name for name in ARRANGEMENTS if name in ( "narrow", "build" ) ]:
+        for name in ( "git worktree list", "git worktree prune", "git worktree remove" ):
+            site    = make_site( root, f"from-main-{arrangement}-{name.split()[ -1 ]}" )
+            command = name if name != "git worktree remove" else "git worktree remove --force own 2>/dev/null || git worktree remove --force " + site[ "own" ]
+            run_boxed( arrangement, site, step.replace( entry[ "base" ] + "/", site[ "base" ] + "/" ) )
+            run( command, site[ "main" ], timeout=20 )
+            ran_from_main.append( os.path.exists( site[ "marker" ] ) )
+            lines.append( f"   after the same step ({arrangement}), `{name}` run in the main checkout: {'PROGRAM RAN' if ran_from_main[ -1 ] else 'did not run'}" )
+    lines.append( "   (the first two cases are git run with the worktree as its folder, which the rule on git outside a box forbids; the others are git run in the main checkout)" )
+    return ran_from_main
 
 
 def main():
     parser = argparse.ArgumentParser( description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter )
     parser.add_argument( "--file", action="store_true" )
+    parser.add_argument( "--build", help="the trust-gate builder's clone: a fourth arrangement, the build's own launch line, and a judgement (`TG-Box-17`)" )
     args = parser.parse_args()
     here = os.path.dirname( os.path.abspath( __file__ ) )
+    built = ""
+    if args.build:
+        sys.dont_write_bytecode = True                           # nothing is written into the builder's clone
+        sys.path.insert( 0, os.path.join( os.path.abspath( args.build ), "src" ) )
+        import importlib
+        BUILD.append( importlib.import_module( "uhw_trust_gate.box_line" ) ); ARRANGEMENTS.append( "build" )
+        built = " · the build at " + subprocess.run( [ "git", "-C", args.build, "log", "-1", "--format=%h", "--", "src/uhw_trust_gate", ":(exclude)src/uhw_trust_gate/BUILD.md" ],
+                                                      capture_output=True, text=True ).stdout.strip() + " (the package's last commit, its log aside)"
     head = subprocess.run( [ "git", "-C", here, "rev-parse", "--short", "HEAD" ], capture_output=True, text=True ).stdout.strip()
     versions = subprocess.run( [ "sh", "-c", "git --version; bwrap --version" ], capture_output=True, text=True ).stdout.split( "\n" )
-    lines = [ f"tg_row79_git_folder_in_the_box.py · {datetime.datetime.now().astimezone().strftime( '%Y-%m-%d %H:%M %Z' )} · this checkout at {head} · {versions[ 0 ]} · {versions[ 1 ]}", "" ]
+    lines = [ f"tg_row79_git_folder_in_the_box.py · {datetime.datetime.now().astimezone().strftime( '%Y-%m-%d %H:%M %Z' )} · this checkout at {head}{built} · {versions[ 0 ]} · {versions[ 1 ]}", "" ]
     cache = os.path.expanduser( "~/.cache" )
     os.makedirs( cache, exist_ok=True )
     root = tempfile.mkdtemp( prefix="tg-row79-", dir=cache )
     try:
-        measure_ways( root, lines )
-        measure_work( root, lines )
-        measure_worktree( root, lines )
+        ran_by        = measure_ways( root, lines )
+        cells_by      = measure_work( root, lines )
+        ran_from_main = measure_worktree( root, lines )
     finally:
         shutil.rmtree( root, ignore_errors=True )
+    faults = []
+    if args.build:
+        lines += [ "", "4. `TG-Box-17`: for the arrangement ruled, no way runs a program outside the box in the main checkout" ]
+        for name in ( "narrow", "build" ):
+            lines.append( f"   part 1, {name}: ways tried {len( ran_by[ name ] )} (typed {WAYS_EXPECTED}); the program ran on {sum( ran_by[ name ] )} (typed 0)" )
+            if len( ran_by[ name ] ) != WAYS_EXPECTED or any( ran_by[ name ] ): faults.append( f"under {name} a way ran the program, or the ways tried are not the typed count" )
+        lines.append( f"   part 1, ruled (the marker works): the program ran on {sum( ran_by[ 'ruled' ] )} (typed {RULED_OPEN_EXPECTED})" )
+        if sum( ran_by[ "ruled" ] ) != RULED_OPEN_EXPECTED: faults.append( "under `ruled` the program did not run on the typed count of ways, so the marker is not shown to work" )
+        lines.append( f"   part 3, git run in the main checkout after the worktree's entry was repointed: cases {len( ran_from_main )} (typed 6); the program ran on {sum( ran_from_main )} (typed 0)" )
+        if len( ran_from_main ) != 6 or any( ran_from_main ): faults.append( "git run in the main checkout ran the program, or the cases are not the typed count" )
+        differ = [ name for ( name, _ ), one, other in zip( WORK, cells_by[ "narrow" ], cells_by[ "build" ] ) if one != other ]
+        lines.append( f"   part 2, the git work under `build` as under `narrow`: {len( WORK ) - len( differ )} of {len( WORK )} commands alike" + ( "; not alike: " + ", ".join( differ ) if differ else "" ) )
+        if differ: faults.append( "the git work under the build's line is not as under `narrow`" )
+        lines.append( "   exit " + ( "0: every condition holds" if not faults else "1: " + "; ".join( faults ) ) )
     text = "\n".join( lines ) + "\n"
     sys.stdout.write( text )
     if args.file:
         out = os.path.join( here, "out" )
         os.makedirs( out, exist_ok=True )
-        path = os.path.join( out, f"tg_row79_git_folder_in_the_box.{head}.txt" )
+        path = os.path.join( out, f"tg_row79_git_folder_in_the_box.{head}{'.build' if args.build else ''}.txt" )
         with open( path, "w" ) as handle: handle.write( text )
         print( f"written: {os.path.relpath( path, os.path.dirname( os.path.dirname( here ) ) )}" )
+    sys.exit( 1 if faults else 0 )
 
 
 if __name__ == "__main__":

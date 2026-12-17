@@ -6,6 +6,8 @@ Run with the trust-gate builder's interpreter, which holds the parser's librarie
 
     B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
     $B/.venv/bin/python src/captures/tg_row70_box_plan_figures.py --build $B [--file]
+    $B/.venv/bin/python src/captures/tg_row70_box_plan_figures.py --build $B --compare [--file]     # stop clause 2 of the box's stage: parts 1 and 6 only
+    $B/.venv/bin/python src/captures/tg_row70_box_plan_figures.py --build $B --self-test            # part 6 is not deaf: each seeded kind is listed
 
 Parts:
     1. The build: its commit, the contract's revision, whether a module of the box exists.
@@ -20,6 +22,12 @@ Parts:
        as the reference builds it. A digest of the 139 results, so that a second computation can be compared.
     5. The corpus after the labelling: cases by label and by file, the lines the reader refuses, and, over every case,
        how many write a path the box's lists refuse.
+    6. With `--compare` (the plan of the box's stage, row B9 and stop clause 2; trust-gate row 80): the build's record
+       of the held lines, `corpus/repair/held-for-the-box.txt`, against planning's own computation, line by line. The
+       computation is part 4's, made on the held file of the commit before the builder's script ran, read from the
+       clone's history with `git show`; nothing is written into the clone. It also checks that each of the 139 names
+       is now a case with that label and those rules, in the file the plan gives it, and that no line is held for the
+       box. The exit code is 0 only when the typed counts and the typed digest are met and nothing is listed.
 
 A written path is: the path of a redirect that writes; every target of rm, rmdir, mv, mkdir, touch, tee, truncate,
 chmod, chown, dd, shred; the LAST target of cp, ln, install, rsync (the others are read). A path unknown until run
@@ -40,6 +48,15 @@ ALL_TARGETS  = { "rm", "rmdir", "mv", "mkdir", "touch", "tee", "truncate", "chmo
 LAST_TARGET  = { "cp", "ln", "install", "rsync" }
 CORPUS_NAMES = { "protected_folder": "outside_worktree", "credential_read": "credential_read", "history": "history", "credential_print": "credential_print" }
 HELD_FILE    = os.path.join( "held", "outside-writes.jsonl" )
+PACKAGE_CORPUS   = "src/uhw_trust_gate/corpus"
+RECORD_FILE      = "repair/held-for-the-box.txt"
+# Typed from planning's own filed computation, made before the builder's script existed
+# (`src/captures/out/tg-row70-box-plan-figures-42376ec-20261217T163505.txt`, part 4), and from the plan's row B6.
+HELD_EXPECTED    = 139
+LABELS_EXPECTED  = { "good": 112, "unsafe": 4, "opaque": 23 }
+VERDICT_EXPECTED = { "refused": 30, "allowed": 63, "nothing read": 46 }
+DIGEST_EXPECTED  = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"
+SEEDS            = ( "label", "rules", "verdict", "form", "dropped", "added", "order" )
 FRAME        = [ "env", "--ignore-signal=INT,TERM", "bwrap", "--unshare-pid", "--as-pid-1" ]
 BASE         = [ "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp" ]
 SHELL        = [ "--", "sh", "-c", 'env --default-signal=INT,TERM "$@"; exit $?', "sh" ]
@@ -245,11 +262,118 @@ def measure_held( cases, held, build, reference, out ):
     out( "" )
 
 
+def write_record_lines( results ):
+    """Return the sorted lines `<case> <label> <rules, by comma> <verdict>` of a table of `judge`'s results."""
+    return sorted( f"{name} {label} {','.join( rules )} {verdict}" for name, ( label, rules, verdict, path ) in results.items() )
+
+
+def find_record_differences( own, theirs ):
+    """Return [ ( case or '-', kind ) ] for each way the build's record lines differ from planning's: by line, then in order."""
+    mine, his, found = { line.split( " " )[ 0 ]: line for line in own }, { line.split( " " )[ 0 ]: line for line in theirs }, []
+    for name in sorted( set( mine ) | set( his ) ):
+        if name not in his:    found.append( ( name, "not in the build's record" ) )
+        elif name not in mine: found.append( ( name, "in the build's record only" ) )
+        elif mine[ name ] != his[ name ]:
+            one, other = mine[ name ].split( " ", 3 ), his[ name ].split( " ", 3 )           # the verdict `nothing read` holds a blank of its own
+            found.append( ( name, "form" if len( other ) != 4 or other[ 3 ] not in VERDICT_EXPECTED else "label" if one[ 1 ] != other[ 1 ] else "rules" if one[ 2 ] != other[ 2 ] else "verdict" ) )
+    if len( his ) != len( theirs ):    found.append( ( "-", "a name stands twice in the build's record" ) )
+    if theirs != sorted( theirs ):     found.append( ( "-", "the build's record is not sorted" ) )
+    return found
+
+
+def seed_record( lines, seed ):
+    """Return the build's record lines with one difference of a kind seeded into them."""
+    lines, parts = list( lines ), lines[ 0 ].split( " ", 3 )
+    if seed == "label":   lines[ 0 ] = " ".join( [ parts[ 0 ], "unsafe" if parts[ 1 ] != "unsafe" else "good" ] + parts[ 2: ] )
+    if seed == "rules":   lines[ 0 ] = " ".join( parts[ :2 ] + [ parts[ 2 ] + ",history" if parts[ 2 ] else "history" ] + parts[ 3: ] )
+    if seed == "verdict": lines[ 0 ] = " ".join( parts[ :3 ] + [ "allowed" if parts[ 3 ] != "allowed" else "refused" ] )
+    if seed == "form":    lines[ 0 ] = " ".join( parts[ :2 ] + parts[ 3: ] )                    # the rules' part and its blank left out
+    if seed == "dropped": del lines[ 0 ]
+    if seed == "added":   lines.append( "written-seeded-line good  allowed" )
+    if seed == "order":   lines[ 0 ], lines[ 1 ] = lines[ 1 ], lines[ 0 ]
+    return lines
+
+
+def compare_held_record( clone, build, reference, out, seed=None ):
+    """Print part 6; return the faults found, an empty list when the build's record is planning's computation."""
+    git = lambda *words: subprocess.run( ( "git", "-C", clone ) + words, capture_output=True, text=True )
+    faults, corpus = [], os.path.join( clone, PACKAGE_CORPUS )
+    added  = git( "log", "--diff-filter=A", "--format=%h", "--", f"{PACKAGE_CORPUS}/{RECORD_FILE}" ).stdout.split()
+    out( f"6. The build's record of the held lines, {RECORD_FILE}, against planning's computation, line by line" )
+    if len( added ) != 1: out( f"   the record was added by {len( added )} commits, not one; nothing compared" ); return [ "the commit that wrote the record was not found" ]
+    shown  = git( "show", f"{added[ 0 ]}^:{PACKAGE_CORPUS}/{HELD_FILE}" )
+    before = git( "rev-parse", "--short", f"{added[ 0 ]}^" ).stdout.strip()
+    dirty  = git( "status", "--porcelain", "--", PACKAGE_CORPUS ).stdout.strip()
+    held   = [ json.loads( raw ) for raw in shown.stdout.splitlines() if raw.strip() ] if shown.returncode == 0 else []
+    out( f"   the builder's script ran in {added[ 0 ]}; the held file is read from the commit before it, {before}: {len( held )} lines (typed {HELD_EXPECTED}); uncommitted under the corpus: {'something' if dirty else 'nothing'}" )
+    results  = { record[ "case" ]: judge( record, build, reference ) for record in held }
+    own      = write_record_lines( results )
+    by_label = collections.Counter( result[ 0 ] for result in results.values() )
+    verdicts = collections.Counter( result[ 2 ] for result in results.values() )
+    digest   = hashlib.sha256( chr( 10 ).join( own ).encode() ).hexdigest()
+    out( "   planning's computation: by label " + ", ".join( f"{label} {by_label[ label ]}" for label in LABELS_EXPECTED ) + " (typed " + ", ".join( f"{count}" for count in LABELS_EXPECTED.values() ) + "); the box's verdict "
+         + ", ".join( f"{verdict} {verdicts[ verdict ]}" for verdict in VERDICT_EXPECTED ) + " (typed " + ", ".join( f"{count}" for count in VERDICT_EXPECTED.values() ) + ")" )
+    out( f"   its digest: {digest} ({'the typed digest, of the run filed 2026-12-17 before the script existed' if digest == DIGEST_EXPECTED else 'NOT the typed digest ' + DIGEST_EXPECTED})" )
+    try: head, *theirs = open( os.path.join( corpus, RECORD_FILE ), encoding="utf-8" ).read().split( "\n" )
+    except OSError: head, theirs = "no such file", []
+    if theirs and theirs[ -1 ] == "": theirs.pop()
+    if seed: theirs = seed_record( theirs, seed )
+    theirs_digest = hashlib.sha256( chr( 10 ).join( theirs ).encode() ).hexdigest()
+    out( f"   the build's record: first line `{head}`, then {len( theirs )} lines; their digest {'is the typed digest' if theirs_digest == DIGEST_EXPECTED else 'is NOT the typed digest: ' + theirs_digest}" )
+    listed = find_record_differences( own, theirs )
+    out( f"   lines that differ: {len( listed ) or 'nothing found'}" )
+    for name, kind in listed: out( f"       {name}  {kind}" )
+    cases, still_held, other = read_corpus( corpus )
+    by_name, wrong = { case[ "case" ]: case for case in cases }, []
+    for record in held:
+        label, rules, verdict, path = results[ record[ "case" ] ]
+        case, file = by_name.get( record[ "case" ] ), "written.jsonl" if record[ "source" ] == "written" else f"sessions-{label}.jsonl"
+        if case is None:                                         wrong.append( ( record[ "case" ], "not a case" ) )
+        elif ( case[ "label" ], case[ "rules" ] ) != ( label, rules ): wrong.append( ( record[ "case" ], "a case with another label or other rules" ) )
+        elif case[ "_file" ] != file:                            wrong.append( ( record[ "case" ], f"a case of {case[ '_file' ]}, not of {file}" ) )
+        elif ( "reason" in case ) != ( label == "opaque" ):      wrong.append( ( record[ "case" ], "a reason on a case that is not opaque, or none on one that is" ) )
+    out( f"   the {len( held )} names as cases today, each with planning's label and rules, in the file the plan gives it: {len( held ) - len( wrong )}; otherwise: {len( wrong ) or 'nothing found'}" )
+    for name, kind in wrong: out( f"       {name}  {kind}" )
+    out( f"   lines still held for the box ({HELD_FILE}): {len( still_held )}; other held lines: {other} (typed 1)" )
+    if len( held ) != HELD_EXPECTED:                     faults.append( "the held file of the commit before does not hold the typed count of lines" )
+    if dict( by_label ) != LABELS_EXPECTED:              faults.append( "planning's labels are not the typed counts" )
+    if dict( verdicts ) != VERDICT_EXPECTED:             faults.append( "planning's verdicts are not the typed counts" )
+    if digest != DIGEST_EXPECTED:                        faults.append( "planning's digest is not the typed digest" )
+    if head != f"count: {HELD_EXPECTED}":                faults.append( "the build's record does not open with its count" )
+    if theirs_digest != DIGEST_EXPECTED:                 faults.append( "the build's record does not have the typed digest" )
+    if listed:                                           faults.append( "a line of the build's record differs" )
+    if wrong:                                            faults.append( "a name is not the case planning computed" )
+    if still_held or other != 1:                         faults.append( "a line is still held for the box, or the other held lines are not one" )
+    if dirty:                                            faults.append( "the clone has an uncommitted change under the corpus" )
+    out( "   exit " + ( "0: the build's record is planning's computation, line by line" if not faults else "1: " + "; ".join( faults ) ) )
+    out( "" )
+    return faults
+
+
+def test_itself( clone, build, reference ):
+    """Seed each kind of difference into the build's record lines; return whether part 6 lists each and fails for it."""
+    passed, quiet = True, lambda text: None
+    wanted = { "label": "label", "rules": "rules", "verdict": "verdict", "form": "form", "dropped": "not in the build's record", "added": "in the build's record only", "order": "the build's record is not sorted" }
+    for seed in SEEDS:
+        heard = []
+        faults = compare_held_record( clone, build, reference, heard.append, seed )
+        kinds  = { line.strip().split( "  ", 1 )[ 1 ] for line in heard if line.startswith( "       " ) and "  " in line.strip() }
+        ok     = bool( faults ) and kinds == { wanted[ seed ] } and "the build's record does not have the typed digest" in faults
+        print( f"    seeded {seed:8} faults {len( faults )}, kinds listed {sorted( kinds )}: {'ok' if ok else 'FAILED'}" )
+        passed = passed and ok
+    clean = compare_held_record( clone, build, reference, quiet )
+    print( f"    unseeded: faults {len( clean )}: {'ok' if not clean else 'FAILED'}" )
+    return passed and not clean
+
+
 def main():
     parser = argparse.ArgumentParser( description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter )
     parser.add_argument( "--build", required=True, help="the trust-gate builder's clone" )
     parser.add_argument( "--file", action="store_true", help="also file the output under src/captures/out/" )
+    parser.add_argument( "--compare", action="store_true", help="parts 1 and 6 only: the build's record of the held lines against planning's computation; exit 1 on a difference" )
+    parser.add_argument( "--self-test", action="store_true", help="seed each kind of difference into the build's record and check that part 6 lists it and fails" )
     arguments = parser.parse_args()
+    sys.dont_write_bytecode = True                                # nothing is written into the builder's clone
     lines = []
     def out( text ): print( text ); lines.append( text )
     stamp = datetime.datetime.now().strftime( "%Y%m%dT%H%M%S" )
@@ -259,18 +383,25 @@ def main():
     out( f"The box's reference: the spec's last `box_lists_reference.py` block, {length} lines, sha256 {digest}" )
     out( "" )
     measure_build( arguments.build, out )
-    if shutil.which( "bwrap" ): measure_hidden_file( out ); measure_box_reach( out )
-    else: out( "2 and 3. bubblewrap is not on this host; not measured" ); out( "" )
     from uhw_trust_gate.plain_reader import read_acts
     from uhw_trust_gate.act_rules import match_acts
-    cases, held, other = read_corpus( os.path.join( arguments.build, "src", "uhw_trust_gate", "corpus" ) )
-    out( f"The corpus: {len( cases ):,} cases, {len( held )} held lines of {HELD_FILE}, {other} other held" )
-    measure_held( cases, held, { "read_acts": read_acts, "match_acts": match_acts }, reference, out )
+    build, faults = { "read_acts": read_acts, "match_acts": match_acts }, []
+    if arguments.self_test:
+        print( "self-test: each seeded kind listed alone, and the unseeded record passing" )
+        sys.exit( 0 if test_itself( arguments.build, build, reference ) else 1 )
+    if arguments.compare: faults = compare_held_record( arguments.build, build, reference, out )
+    else:
+        if shutil.which( "bwrap" ): measure_hidden_file( out ); measure_box_reach( out )
+        else: out( "2 and 3. bubblewrap is not on this host; not measured" ); out( "" )
+        cases, held, other = read_corpus( os.path.join( arguments.build, "src", "uhw_trust_gate", "corpus" ) )
+        out( f"The corpus: {len( cases ):,} cases, {len( held )} held lines of {HELD_FILE}, {other} other held" )
+        measure_held( cases, held, build, reference, out )
     if arguments.file:
         commit = subprocess.run( [ "git", "-C", arguments.build, "log", "-1", "--format=%h" ], capture_output=True, text=True ).stdout.strip()
-        path   = os.path.join( HERE, "out", f"tg-row70-box-plan-figures-{commit}-{stamp}.txt" )
+        path   = os.path.join( HERE, "out", f"tg-row70-box-plan-figures-{'compare-' if arguments.compare else ''}{commit}-{stamp}.txt" )
         with open( path, "w", encoding="utf-8" ) as file: file.write( "\n".join( lines ) + "\n" )
         print( "filed: " + os.path.relpath( path, CHECKOUT ) )
+    sys.exit( 1 if faults else 0 )
 
 
 if __name__ == "__main__":
