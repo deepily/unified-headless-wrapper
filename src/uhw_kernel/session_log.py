@@ -42,6 +42,7 @@ CATALOGUE = frozenset( {
     "inbox.undelivered",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
     "voice.result", "voice.posted", "voice.documents_off",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable", "gate.unknown_tool",
+    "gate.reader_disagreement", "gate.reader_stuck",
     "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
     "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",
     "mandates.duplicate_global",

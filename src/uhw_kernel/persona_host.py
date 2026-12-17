@@ -359,6 +359,7 @@ def find_scope_path( persona_id, process_id, read=None ):
 
     Requires:
         - `process_id` is the engine PID; under `systemd-run --scope` the engine keeps that PID inside the scope.
+          For a boxed row it is bubblewrap's PID, not the engine's: the engine is a child of it inside the box.
         - `read(path)` returns file text or None; omitting it reads the real file and returns None on OSError.
 
     Ensures:
@@ -424,6 +425,7 @@ class PersonaHost:
         self.sessions            = {}
         self.manifests           = {}
         self.pending             = {}
+        self.main_checkouts      = {}                       # persona id -> the main checkout its session was built with
         self.write_kernel_record = write_kernel_record
         self.post_card           = post_card
         self.clock               = clock
@@ -482,6 +484,19 @@ class PersonaHost:
     def get_persona_directory( self, persona_id ):
         """Ensures: `<kernel directory>/personas/<persona_id>`."""
         return get_persona_directory( self.kernel_directory, persona_id )
+
+    def find_main_checkout_of( self, row ):
+        """
+        Return the main checkout the persona's session was built with.
+
+        Ensures:
+            - A row with no session built gives what `find_main_checkout` answers for its project.
+
+        Raises:
+            - nothing
+        """
+        if row.persona_id in self.main_checkouts: return self.main_checkouts[ row.persona_id ]
+        return str( self.find_main_checkout( row.project ) )
 
     def write_persona_record( self, persona_id, kind, data ):
         """
@@ -664,6 +679,7 @@ class PersonaHost:
         """
         row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
+        self.main_checkouts[ row.persona_id ] = str( self.find_main_checkout( row.project ) )      # read here, never for a tool call (D22)
         version   = await self.read_version( row.engine )                  # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
         if version and version != row.engine_version:
             self.registry.update_row( row.persona_id, { "engine_version": version } )

@@ -4,6 +4,7 @@ The reference tests of what the gate's three credential rules read.
 import unittest
 
 from uhw_kernel import credential_rules as rules
+from uhw_kernel.gate_reader import read_acts
 
 HOME, KEY_FILE = "/home/persona", "~/.lupin/notification-api.key"
 URL, SOCKET = "http://localhost:8000", "/home/persona/.lupin/kernel/kernel.sock"
@@ -15,6 +16,16 @@ def build_read( path ):
 def build_shell( command ):
     """Return a `shell` shape for one command line."""
     return { "shape": "shell", "tool": "run_command", "arguments": { "command": command, "cwd": "/work" } }
+
+
+def list_call_acts( call ):
+    """Return the string reader's acts of a shape's command line."""
+    return read_acts( call[ "arguments" ].get( "command" ) or "", None, None )
+
+
+def is_print( call ):
+    """Return what the print rule says of one shape."""
+    return rules.is_environment_print( call, list_call_acts( call ) )
 
 
 class ThePatterns( unittest.TestCase ):
@@ -36,7 +47,7 @@ class TheReadRule( unittest.TestCase ):
 
     def find( self, call, key_file=KEY_FILE ):
         """Return the pattern the read rule matches for a call."""
-        return rules.find_key_file_read( call, key_file, HOME )
+        return rules.find_key_file_read( call, key_file, HOME, list_call_acts( call ) )
 
     def test_each_of_the_nine_is_matched_by_a_read( self ):
         """Verify each of the nine is matched by a read."""
@@ -91,25 +102,25 @@ class ThePrintRule( unittest.TestCase ):
 
     def test_a_dump_of_the_environment_and_a_named_secret( self ):
         """Verify a dump of the environment and a named secret."""
-        for command in ( "env", "printenv | sort", "echo $LUPIN_API_KEY", "echo ${GH_TOKEN}" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
+        for command in ( "env", "printenv | sort", "echo $LUPIN_API_KEY", "echo ${GH_TOKEN}" ): self.assertTrue( is_print( build_shell( command ) ), command )
 
     def test_a_dump_handed_to_a_shell_or_in_a_substitution_is_found( self ):
         """Verify a dump handed to a shell, to eval or in a substitution is found."""
-        for command in ( 'bash -c "env"', "eval printenv", "x=$(env)", "git status && env" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
+        for command in ( 'bash -c "env"', "eval printenv", "x=$(env)", "git status && env" ): self.assertTrue( is_print( build_shell( command ) ), command )
 
     def test_a_dump_redirected_with_no_spaces_is_found( self ):
         """Verify a dump redirected with no spaces is found."""
-        for command in ( "env>out.txt", "printenv>x", "cat<x;env>y" ): self.assertTrue( rules.is_environment_print( build_shell( command ) ), command )
-        self.assertFalse( rules.is_environment_print( build_shell( "env=prod make>out.txt" ) ) )
+        for command in ( "env>out.txt", "printenv>x", "cat<x;env>y" ): self.assertTrue( is_print( build_shell( command ) ), command )
+        self.assertFalse( is_print( build_shell( "env=prod make>out.txt" ) ) )
 
     def test_a_dump_named_only_inside_quoted_text_is_not_one( self ):
         """Verify a dump named only inside quoted text is not one."""
-        for command in ( 'git commit -m "a; env"', 'git commit -m "set the env"' ): self.assertFalse( rules.is_environment_print( build_shell( command ) ), command )
+        for command in ( 'git commit -m "a; env"', 'git commit -m "set the env"' ): self.assertFalse( is_print( build_shell( command ) ), command )
 
     def test_ordinary_commands_and_other_shapes( self ):
         """Verify ordinary commands and other shapes."""
-        for command in ( "ls -la", "env=prod make", "echo $HOME" ): self.assertFalse( rules.is_environment_print( build_shell( command ) ), command )
-        self.assertFalse( rules.is_environment_print( build_read( "env" ) ) )
+        for command in ( "ls -la", "env=prod make", "echo $HOME" ): self.assertFalse( is_print( build_shell( command ) ), command )
+        self.assertFalse( is_print( build_read( "env" ) ) )
 
 
 class TheDirectCallRule( unittest.TestCase ):
@@ -117,7 +128,7 @@ class TheDirectCallRule( unittest.TestCase ):
 
     def find( self, call, url=URL ):
         """Return the word the direct-call rule gives for a call."""
-        return rules.find_direct_call( call, url, SOCKET )
+        return rules.find_direct_call( call, url, SOCKET, list_call_acts( call ) )
 
     def test_the_kernels_own_server_under_every_spelling_of_this_host( self ):
         """Verify the kernels own server under every spelling of this host."""

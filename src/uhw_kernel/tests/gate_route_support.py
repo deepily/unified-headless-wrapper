@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+from uhw_kernel import gate_rules
 from uhw_kernel.control_api import API_MINIMUM, PeerAddress
 from uhw_kernel.tests.fakes.hook_support import build_hook_payload
 from uhw_kernel.tests.test_api import Harness
@@ -25,15 +26,12 @@ DURABLE_KINDS  = ( "gate.deny", "gate.ask" )
 
 def build_real_rules():
     """
-    Build the real rule list as the start does, or an empty one before the rules exist.
+    Build the real rule list as the start does.
 
     Ensures:
-        - returns `gate_rules.build_rules` over the harness's home, key file, address and socket; `()` on an ImportError, so the route's own tests still run.
+        - returns `gate_rules.build_rules` over the harness's home, key file, address and socket.
+        - A failed import of the gate's modules fails this module's import; no test runs against an empty table.
     """
-    try:
-        from uhw_kernel import gate_rules
-    except ImportError:
-        return ()
     return gate_rules.build_rules( str( Path.home() ), "~/.lupin/notification-api.key", "http://localhost:7999", "/home/persona/.lupin/kernel/kernel.sock", API_MINIMUM )
 
 

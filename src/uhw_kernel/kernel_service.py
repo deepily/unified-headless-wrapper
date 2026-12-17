@@ -24,6 +24,8 @@ from uhw_kernel.api import KernelServices, build_application
 from uhw_kernel.card_post import silence_card
 from uhw_kernel.config.kernel_settings import POST_TIMEOUT, requires_every_safeguard
 from uhw_kernel.control_api import API_MINIMUM, KernelError, PeerProtocol
+from uhw_kernel.gate_reader import CAP_SETTING, READER_SETTING, STRINGS, choose_readers
+from uhw_kernel.gate_reading import GateReading
 from uhw_kernel.gate_rules import build_rules
 from uhw_kernel.gate_settlement import build_settle_gate, find_vetted_engines_path
 from uhw_kernel.lupin_connection import load_lupin_connection
@@ -414,6 +416,10 @@ def kill_engine( process_id ):
     """
     End a living engine a start settles, at once and with no drain (decision 28, detail 2).
 
+    A boxed engine needs nothing more. Its process is bubblewrap, whose exit ends the whole box.
+    The one-process fallback means the box is gone, or `end_scopes_not_taken_back` covers it.
+    See how a boxed engine is stopped, Sections 2 and 5; the second half is inferred, unmeasured.
+
     Requires:
         - process_id names an engine `is_engine_living` judged living: its process exists and its three pipes were handed back
 
@@ -575,14 +581,14 @@ def prepare_service( state, home, store=None, probe=probe_kernel, alive=is_proce
     return ServiceContext( registry, socket_path, log_directory, store, later, plan, format_time( time.time(), zone ), lock_descriptor )
 
 
-def build_services( state, fields, context, write_kernel_record, host, state_name="starting", jobs=None, gate_rules=(), settle_gate=None ):
+def build_services( state, fields, context, write_kernel_record, host, state_name="starting", jobs=None, gate_rules=(), settle_gate=None, gate_reading=None ):
     """
     Build the KernelServices backing the control API.
 
     Ensures:
         - returns a KernelServices whose engine operations delegate to `host` (a `PersonaHost`)
         - `jobs`, the kernel's `JobTable` when given, backs `GET /jobs`, `POST /jobs/{name}/run` and `/status`'s `jobs`
-        - `gate_rules` and `settle_gate` are what `build_gate_wiring` gives; with the defaults the gate allows every call
+        - `gate_rules`, `settle_gate` and `gate_reading` are what `build_gate_wiring` gives; with the defaults the gate allows every call
         - `/status`'s `host.memory` names the five fields beyond `total_bytes` as null until the capacity check is built
         - `/status`'s `engine_account` is the monitor's `build_status`, None where no engine account is monitored
         - `/status`'s `host.oomd` is `fields[ "oomd" ]`, read once at the start; its `sockets` is `host.count_sockets()` at each read
@@ -607,7 +613,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
         every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate,
-        read_owed_rows=host.find_owed_reader(), hold_maximum_seconds=int( state.values[ "kernel turn end hold max seconds" ] ) )
+        read_owed_rows=host.find_owed_reader(), hold_maximum_seconds=int( state.values[ "kernel turn end hold max seconds" ] ), gate_reading=gate_reading )
 
 
 def build_gate_wiring( state, context, home, write_kernel_record, host, post_card ):
@@ -615,19 +621,29 @@ def build_gate_wiring( state, context, home, write_kernel_record, host, post_car
     Build the tool gate's rules and the function that makes their effects.
 
     Requires:
-        - state.pairs holds `kernel lupin url` and `kernel lupin key file`.
+        - state.pairs holds `kernel lupin url` and `kernel lupin key file`; state.values the reader's setting and the cap.
+        - state.trust_gate offers `read_acts` and `match_acts` unless the setting is `strings`.
         - context.socket_path is the kernel's own socket; post_card is `CardPoster.post_card`.
 
     Ensures:
-        - Returns ( rules, settle_gate ) from `gate_rules.build_rules` and `gate_settlement.build_settle_gate`.
+        - Returns ( rules, settle_gate, gate_reading ) from `gate_rules.build_rules` and `gate_settlement.build_settle_gate`.
+        - The rules are the deciding reader's table. `gate_reading` is None under `strings`, else a `GateReading` holding the
+          witness's table.
         - There is no ticket store yet, so an ask rule refuses plainly.
 
     Raises:
         - ConfigurationError when the Lupin address or key file is not valid.
     """
-    connection = load_lupin_connection( state.pairs )
-    rules      = build_rules( home, connection.key_file, connection.url, context.socket_path, API_MINIMUM, None )
-    return rules, build_settle_gate( find_vetted_engines_path( home ), write_kernel_record, post_card, host.begin_respin )
+    connection      = load_lupin_connection( state.pairs )
+    setting         = state.values[ READER_SETTING ]
+    decides, beside = choose_readers( setting )
+    build_table     = lambda reader: build_rules( home, connection.key_file, connection.url, context.socket_path, API_MINIMUM, None, reader )
+    settle_gate     = build_settle_gate( find_vetted_engines_path( home ), write_kernel_record, post_card, host.begin_respin )
+    reading         = None
+    if setting != STRINGS:
+        reading = GateReading( setting, state.trust_gate, state.values[ CAP_SETTING ], home, connection.key_file, host.find_main_checkout_of,
+                               write_kernel_record, post_card, build_table( beside ), host.write_persona_record )
+    return build_table( decides ), settle_gate, reading
 
 
 def build_kernel_job_actions( home, values, host ):
@@ -733,8 +749,8 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     loop       = asyncio.get_running_loop()
     jobs       = build_job_table( get_kernel_directory( home ), context.log_directory, state.values, get_zone( state.pairs ), context.registry, write, loop,
                                  actions=build_kernel_job_actions( home, state.values, host ) )
-    rules, settle_gate = build_gate_wiring( state, context, home, write, host, state.card_poster.post_card )
-    services   = build_services( state, fields, context, write, host, jobs=jobs, gate_rules=rules, settle_gate=settle_gate )
+    rules, settle_gate, reading = build_gate_wiring( state, context, home, write, host, state.card_poster.post_card )
+    services   = build_services( state, fields, context, write, host, jobs=jobs, gate_rules=rules, settle_gate=settle_gate, gate_reading=reading )
     server     = uvicorn.Server( uvicorn.Config( build_application( services ), uds=context.socket_path, http=PeerProtocol, log_level="warning" ) )
     server.capture_signals = contextlib.nullcontext          # the kernel's own two stops, below, are the only signal handlers
     stop       = asyncio.Event()
