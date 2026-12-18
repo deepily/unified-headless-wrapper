@@ -2,6 +2,34 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 19:20 · Vetting wave 1, section Y, merged; P15 to P17 answered; the test VM's disk freed (no gate named)
+
+- **Section Y merged** at `0cf587e`. Krishna built it (`e61f6de` to `661cbc0`). Rachel's as-built record is `.scratch/vetting-y/as-built-661cbc0.md`: Y1 to Y5 and X5's carried clause are **met**. P15 to P17 are absent, as briefed.
+  - Three lines are **deviated**, all low. Each needs a later section, so all three go into Z's brief, and Rachel checks them there.
+    - The three refusals are tested on the verdict function, not through a scripted reply (Y2). Repaired in Z, through the trial.
+    - OW-8's two model cases have no behavioural test (Y2). Repaired in Z, through the trial.
+    - A held persona's next message after a repair is tested only at the check (Y1). Repaired in AA.
+  - One docstring over-promises (`read_vetted_version`, "Raises: nothing"). It is repaired in Z.
+- **Unit tier on a clean archive of the merge `0cf587e`,** run by me in two halves: 3637 passed, 1 failed (TG-Parser-4, the known 14 lines), 2 skipped. The 20 tests of `test_gate_reader_contract.py` first errored for want of the contract file in my archive. With the file added they pass.
+- **Not built yet: P15 to P17.** Planning answered all three at about 19:05 (status row 414; P16 ruled by Rick at 19:03). They are built from planning's commit once its note names it.
+- **Owed to planning:** status row 415 (the two duplicates in the gate's files) is left as it is until answered.
+- **Running:** section Z (Krishna), stacked on Y.
+- **The test VM's disk.** Rick's P1, store row `69dd83e5`.
+  - Pocholo's list: `.scratch/disk-2026-12-17/candidates.md`. Nothing on it was deleted by the list.
+  - On Rick's yes at about 19:06 I deleted two things:
+    - the 191 folders under `~/.lupin/kernel/worktrees/lupin/`, from the kernel's test runs of 2 to 7 December. In each, only the launch files `AGENTS.md` and `.agents/` were untracked, and nothing was changed.
+    - the uv cache.
+  - The root disk went from 26 GB free to 59 GB.
+  - Lupin's `.git` still holds 191 stale worktree records. I write nothing in that tree; `git worktree prune` there clears them.
+  - The test tier's leak is store row `851ae13b`.
+- **Renamed:** nothing. **New names:** see Krishna's report, `.scratch/vetting-y/report.md`.
+
+**Readings for the stage batch** (Krishna's report, items 7 to 10):
+- `trial_limit_seconds` 120 and `probe_limit_seconds` 40 are arguments of `PersonaHost`, with those defaults (Y4). **Else:** settings.
+- `engine_update_policy` defaults to `trust` in `SessionSettings` and `RuntimeSettings`, so every existing construction stays valid. **Else:** no default.
+
+**Gates.** None.
+
 ## 2026-12-17 18:42 · Vetting wave 1, section X and Z3's field, merged; the witness under observe (status row 413) merged (no gate named)
 
 **Merged, each after an as-built record by Rachel, who wrote none of it:**
