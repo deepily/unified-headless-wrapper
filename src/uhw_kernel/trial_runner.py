@@ -155,7 +155,7 @@ class TrialRunner:
 
         Ensures:
             - Returns None when a result frame arrived.
-            - Returns `engine_refused` when the process exited before a result, and `time_limit` when the session waits on a person.
+            - Returns `engine_refused` when the process exited before a result or the session waits on a person.
             - The limit of the whole trial is the host's, which cancels this wait.
 
         Raises:
@@ -164,7 +164,7 @@ class TrialRunner:
         while True:
             if session.last_result_frame: return None
             if session.exited: return "engine_refused"
-            if session.state == SessionState.awaiting_human: return "time_limit"
+            if session.state == SessionState.awaiting_human: return "engine_refused"
             await asyncio.sleep( self.poll_seconds )
 
     def read_evidence( self, row, run_directory, session, finished ):

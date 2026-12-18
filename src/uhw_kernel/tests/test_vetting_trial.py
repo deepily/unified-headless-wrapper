@@ -15,6 +15,7 @@ import pytest
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.builtin_tools import VETTING_PROMPT, list_expected_tools
 from uhw_kernel.control_api import KernelError
+from uhw_kernel.events import SessionState
 from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused
 from uhw_kernel.manifest import ManifestError, build_role_tools
 from uhw_kernel.tests.fakes.program_support import install_program
@@ -450,6 +451,22 @@ def test_a_process_that_exits_before_a_result_closes_the_row_with_no_crash_loop_
         trial    = trialled.find_trial_row()
         assert answer.answer == vetting.UNFINISHED and trial.state == "closed" and trial.crash_looping is False and trialled.kit.cards == []
         assert not Path( trialled.path ).exists()
+    run( go() )
+
+
+def test_a_session_waiting_on_a_person_ends_the_trial_as_engine_refused_with_nothing_stored( tmp_path, monkeypatch ):
+    """The exit gives a new persona the word `engine_refused`, and the row closes."""
+    async def go():
+        """Run the test's steps."""
+        trialled = Trialled( tmp_path, monkeypatch, gate=[] )
+        launch   = asyncio.ensure_future( trialled.kit.host.check_vetting( "agy", VERSION, MODEL ) )
+        while trialled.find_trial_row() is None or trialled.find_trial_row().persona_id not in trialled.kit.host.sessions: await asyncio.sleep( 0.01 )
+        await asyncio.sleep( 0.2 )
+        await trialled.kit.host.sessions[ trialled.find_trial_row().persona_id ].set_state( SessionState.awaiting_human, "a person is asked" )
+        answer = await asyncio.wait_for( launch, timeout=10 )
+        trial  = trialled.find_trial_row()
+        assert answer.answer == vetting.UNFINISHED and answer.cause == "engine_refused" and not Path( trialled.path ).exists()
+        assert trial.state == "closed" and trial.spawn[ "reason" ] == "engine_refused"
     run( go() )
 
 
