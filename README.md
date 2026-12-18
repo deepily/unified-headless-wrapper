@@ -32,237 +32,167 @@ Adapters translate each engine's protocol into one normalized event stream, so n
 
 **Design.** The Lupin kernel is being specified one register item at a time. As of 2026-11-11: decisions D1 to D68 ruled, Phase 0 captures complete, Phase 1 specified (acceptance tests Kernel-1 to Kernel-8), no kernel code written yet. This README does not track progress; [`src/rnd/v0.0.1/00-status.md`](src/rnd/v0.0.1/00-status.md) does. The one exception is the countdown below.
 
-## Where we are: the countdown
+## Where we are: what remains
 
-What planning still owes before the kernel's first eight gates (Kernel-1 to Kernel-8) can be built. Refreshed by script at the close of every session, after the status page is written. Once the build of Kernel-1 to Kernel-5 begins, what remains of the build is tracked here in the same format.
+What stands between today and the end of Phase 1, and after it, by milestone, in the order of work. Refreshed by script at the close of every session, after the status page is written. Planning for the kernel's first eight gates (Kernel-1 to Kernel-8) is done and all eight are built; the countdown that stood here until 2026-12-17 reached 0 of 175 rows.
 
-<!-- countdown:begin (written by src/captures/kernel8_planning_countdown.py --readme; do not edit by hand) -->
+<!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**0 of 175 rows left** before planning is done for Kernel-1 to Kernel-8 (as of 2026-12-17, evening: **the builder's three confirmations on the vetting plan are answered (row 414).
-A row is a row of "Outstanding actions" in [`00-status.md`](src/rnd/v0.0.1/00-status.md), which stays the one list; it is ticked here when that page strikes it.
+**150 rows open, 268 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
 
-**The gate numbers are names, not an order.** The gates are built in this order: 1, 2, 3, 4, 7, 6, 5, 8.
+- **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
-| Build phase | What is built | Gates it closes |
-|---|---|---|
-| 1 to 3 | the types, the session and the inbox, the registry, the launch | Kernel-1 and Kernel-2 |
-| 4 | notifications, outbound and then inbound | Kernel-3, Kernel-4, then Kernel-7 |
-| 5 | the tool gate and its shim | Kernel-6 |
-| 6 | interrupt and resume on the real engine | Kernel-5 and Kernel-8 |
+### Owed now: someone is waiting
 
-#### Owed to the builder now (0 of 34 left)
+Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **2 open.**
 
-- [x] **Row 181** · a session, then Rick · write the draft plan for what remains, Kernel-5 to Kernel-8, as stages for the cascaded review: **the builder is stopped until it is reviewed** (`BUILD.md`, 2026-12-05 20:20)
-- [x] **Row 207** · Rick, then the builder · paste the note that tells the builder what was ruled on the memory kill, Pressure-6 and the tests of the stop: **the go-ahead for phase 3's stop**
-- [x] **Row 204** · Rick, then the builder · paste the note that tells the builder what was ruled on Capacity-6 and Mode-2's last clause: the go-ahead for the rest of phase 3
-- [x] **Row 257** · a session, then Rick · say whether each stage of the cascaded review runs a code-reuse lookup for every module the plan names; the plan for Kernel-5 to Kernel-8 would be the first to carry it
-- [x] **Row 258** · a session, then the builder · send the builder the note that tells it what was ruled on the plan for Kernel-5 to Kernel-8, over the bridge after the push
-- [x] **Row 261** · a session, then the builder · send the builder the note that tells it what was confirmed on rows 242 and 253 and what changes: local time everywhere, the session log included
-- [x] **Row 262** · the builder, then a session · the session log in local time (line times, file names, the day of the roll), the six reads through the clock module, the check widened: built, then read by planning
-- [x] **Row 266** · a session, then the builder · send the builder the note that tells it what was ruled on the three faults of the inbound path (nothing asked of it now; built with the Kernel-7 stage), over the bridge after the push
-- [x] **Row 267** · a session, then the builder · send the builder the note that tells it what was confirmed on the reconnect test's guard and on its catch-up repair, with three small things for its own store, over the bridge after the push
-- [x] **Row 200** · a session, then Rick · confirm or correct the builder's seven choices for the start and the persona host: the workspace path, a missing `app timezone`, the project root, the socket's claim, a broken answer from Lupin, the approver map's sketch, the timeout setting's holder
-- [x] **Row 209** · a session, then Rick · answer the builder's four questions on the memory lines (`BUILD.md`, 2026-12-02 13:00): the manager's line for a memory crossing, the alert level on `watch.memory`, the manifest key, a first sample above both lines
-- [x] **Row 214** · a session, then Rick · answer the builder's two questions left of phase 3's stop (`BUILD.md`, 2026-12-02 13:49): what Pressure-6 compares, where the unknown pressure is made (the watch for an adopted engine was ruled 2026-12-07)
-- [x] **Row 335** · Rick, in a session · confirm or change the values the recording of rows 209 and 214 set without a click: the three reason words of an unknown pressure and their sentences first
-- [x] **Row 337** · the builder · build what was ruled on rows 209 and 214: the manager's line for a memory crossing, the six operator's overrides read, the reason on an unknown pressure, and the rest; holds no step of phase 5
-- [x] **Row 225** · a session, then Rick · answer or confirm the builder's nine items left with the outbound part of phase 4 built (`BUILD.md`, 2026-12-02 20:40): the separator of spoken lines, lupin's splainer line for the documents setting, and seven more (the interrupted result was ruled 2026-12-07)
-- [x] **Row 227** · a session, then Rick · answer or confirm the builder's seven items with Section D's test VM tests written (`BUILD.md`, 2026-12-02 23:40): Voice-2's viewer clause, and six more; item 7 is Rick's alone
-- [x] **Row 229** · Rick, then the builder · paste the note that tells the builder what was ruled on its eight questions of phase 3: four readings stand, five things change, the stored `name` removed among them
-- [x] **Row 228** · Rick · confirm the nine details the row 199 amendments set without a click (the refusal's own words; a configured spelling taken as written; the settings in force when a line is written; the schema pin's digest; number 1)
-- [x] **Row 191** · a session, then Rick · answer the builder's four questions of phase 2 (`BUILD.md`, 2026-12-01): the forgery pattern, the kernel block's head, the settings re-read's identity, the rider's version
-- [x] **Row 201** · a session, then Rick · three small corrections: the plan's `persona_name.py` row, `KEY_FORM` and a final newline, the interrupt cause `pressure_compaction` (the four fixed numbers were ruled 2026-12-07)
-- [x] **Row 196** · Rick · confirm the four details the row 189 amendment set without a click (a dropped escaped line's reason code; the drop before the count; an indented marker; a short key's offending text)
-- [x] **Row 203** · Rick · confirm the six details the row 198 amendments set without a click (at least one kill, not exactly one; 512 MiB, every page written; two sampler passes; the control's sentence; the cap's two bounds; Mode-2 counted on three clauses)
-- [x] **Row 208** · Rick · confirm the eleven details the row 206 amendments set without a click (the watch's start, wait and end; the kill record's two sizes; `session.crashed.oom_killed`; Pressure-6's two clauses; planning's reading of the seven tests with no test on the test VM)
-- [x] **Row 245** · a session, then Rick · rule or confirm the rest of the builder's entry of 2026-12-04 22:34: seat 2's three readings, the sign-in gate, the banner, the installer's interpreter
-- [x] **Row 197** · a session, then Rick · the console's levels for the record kinds its closed table does not hold: the builder asks for the failure kinds an operator needs, and five `engine.` and `kernel.` kinds
-- [x] **Row 199** · a session, then Rick · answer the builder's eight questions of phase 3 on the control API contract and the registry's row: `caller_unidentified`, the row's `name` and `last_turn_at`, three `spawn.reason` words, the body of `POST /personas`, the schema number
-- [x] **Row 206** · a session, then Rick · Pressure-6 on the real engine and the names of the tests of phase 3's stop, and with them the memory kill that empties a persona's scope: four decisions
-- [x] **Row 198** · a session, then Rick · how Capacity-6 is worded for the test VM, where AGY cannot start under the 64 MiB cap (the builder recommends 256 MiB), and Mode-2's last clause, which needs phase 5's shim; **Capacity-6 blocks phase 3's stop**
-- [x] **Row 190** · lupin's implementer, then Rick · add `kernel lupin start request timeout seconds` to lupin's two files, then a deploy; five of phase 3's tests on the test VM fail without it
-- [x] **Row 195** · Rick, then the builder · paste the note that answers the builder's eight questions of phase 1: three readings stand, five things change, the two tool kinds renamed among them; the changes are built and held unmerged until it is pasted
-- [x] **Row 202** · Rick · approve the builder's task row `fffa3d81`, the engine wiring found missing at `7972efb`
-- [x] **Row 188** · a session · write the Phase 1 spec's amendment for the eleven rulings of the first stage's cascaded review; the builder's stop at the end of phase 1 waits on it
-- [x] **Row 189** · a session, then Rick · answer the builder's eight questions of phase 1 (`BUILD.md`, 2026-12-01): the build followed the spec as written in each
-- [x] **Row 194** · Rick, then the builder · paste the note that tells the builder what row 188's findings change in the reviewed plan, before `lupin_client.py` is written
+- [ ] **384** · Rick, then a UHW session · Rick reads the draft plan of the vetting stage; its six open decisions are then put one at a time, the first four each on a click of its own (a trial …
+- [ ] **415** · a UHW session; Rick if it meets a test · Answer the builder's question on two duplicates in the present gate's files (`src/uhw_kernel/BUILD.md`, entry of 2026-12-17 18:42, "Owed to …
 
-#### Build phase 1 to 3: the types, the session and the inbox, the registry, the launch (closes Kernel-1 and Kernel-2)
+### Phase 1 · the vetting stage's stop (build phase 7)
 
-**Before Kernel-1, first to be built (0 of 21 left)**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **2 open.**
 
-- [x] **Row 107** · a session, then Rick · how the four other `type: info` lines to a manager travel, and how loudly (Kernel-1, Pressure-2)
-- [x] **Row 108** · Rick · confirm the details the row 104 amendment set without a click (Kernel-1)
-- [x] **Row 93** · Rick · refresh the test VM's July global mandates from the kit, or say they stand
-- [x] **Row 116** · a session, then Rick · make the plan of the Single persona kernel MVP (Phase 1) ready for PiP's cascaded review: nine phases, every module placed
-- [x] **Row 95** · Rick · how the builder's AH4L session is launched: launch line, folder, voice
-- [x] **Row 92** · Rick, with the builder · prove the builder's loader with one turn (the first turn itself)
-- [x] **Row 125** · Rick · confirm the details the amendments of 2026-11-23 set without a click (Quota-12 and Capacity-8 run with Kernel-1)
-- [x] **Row 133** · Rick · confirm the details the rows 124 and 125 amendment set without a click (Quota-14 runs with Kernel-1)
-- [x] **Row 145** · Rick · confirm the details the row 142 amendment set without a click (Settings-1 to Settings-3 run with Kernel-1)
-- [x] **Row 153** · Rick · confirm the details the row 149 amendment set without a click (when the engine's reported model name is read; Pressure-4 runs with Kernel-1)
-- [x] **Row 154** · Rick · confirm the details the row 150 amendment set without a click (the words of the refused start without `LUPIN_ROOT`; the kernel's launch variable; Settings-5 runs with Kernel-1)
-- [x] **Row 155** · Rick · confirm the details the row 153 amendment set without a click (the record of a changed model; what `session.spawned`'s `model` holds; Pressure-4 runs with Kernel-1)
-- [x] **Row 156** · a session, then Rick · how a launch the engine refuses, and one that never makes a first report, are caught and worded to the manager
-- [x] **Row 157** · Rick · confirm the details the row 154 amendment set without a click (the refusal's two unit lines; an empty launch word; the template's third placeholder; Settings-5 runs with Kernel-1)
-- [x] **Row 158** · Rick · confirm the details the row 155 amendment set without a click (the names around the first report; `session.spawned`'s key `model_requested`; `reported_model` a stable field; Pressure-4 runs with Kernel-1)
-- [x] **Row 160** · Rick · confirm the details the row 157 amendment set without a click (the name `get_settings_block`; a missing word before an empty one; Settings-7 runs with Kernel-2; the installer's fragment)
-- [x] **Row 162** · Rick · confirm the details the row 158 amendment set without a click (the words of `is_report`'s two refusals; the engine checked before the source; Pressure-4 runs with Kernel-1)
-- [x] **Row 163** · Rick · confirm the details the row 156 amendment set without a click (where the engine's sentence is read and how it is cut; the reasons `engine_refused` and `engine_silent`; the setting's bound; Launch-1 runs with Kernel-1)
-- [x] **Row 169** · Rick · confirm the details the row 163 amendment set without a click (the names of the new line builders; the deferred wake's two new parameters; `allow_launch()` writes no record; Launch-1 as restated, with Kernel-1)
-- [x] **Row 165** · a session, then Rick · AGY answers every launch "--mode auto is not available for this account": which mode a persona then runs in, and whether the launch line stands
-- [x] **Row 170** · Rick · confirm the details the row 165 amendments set without a click (the names of `launch_mode.py`; what counts as no permission word; the kernel's sentence; Mode-1 runs with Kernel-1)
+- **The build:** 3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Paused on Rick's word of 2026-12-17, about 19:20: nothing new starts until he says go**.
+- [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
+- [ ] **417** · a UHW session; Rick if it meets a test · Answer the builder's question on which section of the vetting plan owns the `vetting.capability` record and the notice of `build_capability_notice` …
 
-**Before Kernel-2, second to be built (0 of 24 left)**
+### Phase 1 · the convention-kit port's stop (build phase 8)
 
-- [x] **Row 17** · Rick · say whether the destructive-test server on port 8000 is done
-- [x] **Row 21** · Rick · admission thresholds against the usage meter's real shape
-- [x] **Row 22** · Rick · whether both hosts share one Google account
-- [x] **Row 61** · Rick · whether the heap setting is withdrawn
-- [x] **Row 106** · a session, then Rick · wording and loudness for the sign-in and quota causes of a deferred wake
-- [x] **Row 9** · Rick (host run) · the engine-account inventory, both hosts
-- [x] **Row 10** · Rick (host run) · C20, the relaunch tree, on the test VM
-- [x] **Row 16** · Rick (host run) · the credential inventory on the test VM
-- [x] **Row 122** · a session, then Rick · whether the two quota keys (spawn floor, reserve) are required and bounded
-- [x] **Row 124** · a session, then Rick · whether the sign-in and quota family's other ten keys are required and bounded
-- [x] **Row 129** · Rick, then the builder · which account the kernel signs in with on port 8000, and that it exists there
-- [x] **Row 136** · Rick · confirm the details the rows 129, 9 and 16 amendment set without a click (the two `kernel lupin` settings)
-- [x] **Row 138** · a session, then Rick · write the splainer line of every kernel setting ruled before 2026-11-24 that has none (Splainer-2)
-- [x] **Row 142** · a session, then Rick · whether the 55 older settings no ruling covers are required and bounded; their splainer lines are amended with it
-- [x] **Row 146** · lupin's implementer, then Rick (a deploy) · the kernel's settings written into lupin's two files from the generated fragments, deployed to the test VM, and the check there at 0 faults (Settings-4); ruled 2026-11-28
-- [x] **Row 149** · a session, then Rick · the context windows table's model names against the names the engines report (Pressure-6)
-- [x] **Row 150** · Rick · confirm the details the row 146 amendment set without a click (what the settings check takes for required, and what it does not bound)
-- [x] **Row 151** · lupin's implementer, then Rick (a deploy) · rows 149 and 150 in lupin: the settings reader repaired, `kernel lupin root` out, two context windows lines out and four in, one splainer line reworded; deployed; the settings check at 0 faults on the test VM (Settings-4, Settings-6)
-- [x] **Row 161** · a session, then Rick · what `kernel.started`'s `config_sha256` is a digest of, now that the settings are a block of lupin's file
-- [x] **Row 164** · lupin's implementer, then Rick (a deploy) · `kernel launch opening seconds` written into lupin's two files and deployed; the settings check at 0 faults on the test VM
-- [x] **Row 173** · Rick · confirm the details the row 161 amendment set without a click (the names of `settings_digest.py`; what `names` holds; the status field is a comparison, not a latch; Settings-8 runs with Kernel-2)
-- [x] **Row 174** · Rick (one file) · the owner file `~/.lupin/kernel-owner-address` written on the test VM; `kernel lupin owner file` is in lupin's two files, deployed and checked at 0 faults (2026-11-30)
-- [x] **Row 175** · Rick · confirm the details the row 114 amendment set without a click (the names of `card_post.py`; what the owner file may hold; the refusals' words; Card-1 runs with Kernel-3)
-- [x] **Row 177** · a session, then Rick · the owner's user id, which the credential ruling puts in the kernel's configuration: no `kernel …` setting holds it
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **5 open.**
 
-#### Build phase 4: notifications, outbound and then inbound (closes Kernel-3, Kernel-4, then Kernel-7)
+- **The build:** not broken down: no plan is written.
+- [ ] **168** · a UHW session, then Rick · Say what lifts the deferral of a persona whose launch was refused or silent, that is, what calls the session's `allow_launch()`. The manager is told …
+- [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
+- [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
+- [ ] **399** · a UHW session · Answer the trust gate's root: are the three guards the convention parity spec moves "to the common tool shape" (`memento_record_guard`, …
+- [ ] **418** · a UHW session, then Rick if it is a choice · Reconcile what proves build phase 8, the convention-kit port: the Phase 1 spec's list of build phases says Bootstrap-1 to Bootstrap-7 and then …
 
-**Before Kernel-3, third to be built (0 of 11 left)**
+### Phase 1 · the proof workload
 
-- [x] **Row 111** · lupin's implementer, then Rick (a deploy) · Lupin gains the notification type `info`; the ticket was corrected and filed at P0 on 2026-11-30; the kernel sends it with no fallback (Kernel-3)
-- [x] **Row 114** · a session, then Rick · what the card posted to Lupin carries beyond its three fields (Kernel-3)
-- [x] **Row 176** · a session, then Rick · a persona's spoken reply against Lupin's door as it stands: `type`, `payload.engine`, its sender (Kernel-3)
-- [x] **Row 182** · Rick · confirm the details the row 176 amendments set without a click (an empty abstract; the null words of `voice.posted`; the names of `reply_post.py` and `socket_frames.py`; titled actions passed over; Voice-6 runs with Kernel-3)
-- [x] **Row 183** · lupin's implementer, then Rick (a deploy) · lupin's merge `50cb49c7c` on the test VM: the answers of `/api/notify` carry `notification_id` (Voice-6, Kernel-3)
-- [x] **Row 215** · Rick (the host), then a session · find why port 8000 restarts by itself every few minutes on the test VM (two restarts in 480 seconds, 2026-12-02; a reply posted in a gap is lost), and rule how a stop's run treats a restart in the middle
-- [x] **Row 216** · a session, then Rick · rule the reviewed plan's open decisions that stand before the outbound half of phase 4 (twelve, with two console levels and Rick's word on a test restarting port 8000); **the builder builds nothing of phase 4 until then**
-- [x] **Row 219** · Rick · confirm the details the row 216 amendment set without a click (the record `voice.documents_off`; a failed post as a notice; exit 78; one rerun; a test reported as not run)
-- [x] **Row 222** · a session, then Rick · name the setting that bounds the kernel's posts to Lupin (the builder's question of 2026-12-02 19:35): `kernel lupin post timeout seconds`
-- [x] **Row 223** · lupin's implementer, then Rick (a deploy) · `kernel lupin post timeout seconds` in lupin's two files, then a deploy to the test VM
-- [x] **Row 224** · Rick (the host) · make the test account valid on the test VM's port 8000 (its sign-in is answered 401), then run the probe of the human connected once
+Closed by: one AGY persona by voice for one working day on the test VM, no terminal attached. **1 open.**
 
-**Before Kernel-4, fourth to be built (0 of 27 left)**
+- [ ] **352** · a UHW session, then Rick · Say who runs the proof workload of Phase 1, when, and on which host: no phase of the plan names it. The exit of Phase 1 is one AGY persona by voice …
 
-- [x] **Row 210** · a session, then Rick · what the kernel signs in with to hold a persona's socket: Lupin's socket takes a sign-in's token and refuses the kernel's key (measured 2026-12-02); **the inbound half of phase 4 cannot be built without it**
-- [x] **Row 211** · a session, with Rick for two · run the probes the draft plan for phase 4 still owes, as the kernel will stand, and correct the plan from them; two need Rick (the owner's sign-in; a restart of port 8000)
-- [x] **Row 212** · a session, then Rick · spell what phase 4's records lack (four console levels; the record kinds of a socket's life) and write reference modules for the reconnect schedule and the catch-up
-- [x] **Row 217** · a session, then Rick · rule the two decisions the review added to the inbound half of phase 4: which WebSocket client, and the socket's reconnect bounds
-- [x] **Row 220** · a session, then Rick · name how the reconnect's test asks port 8000's test queue whether someone else has a job in flight, and how it tells a deploy under way
-- [x] **Row 233** · lupin's implementer, then Rick (a deploy) · `kernel lupin sign in section` in lupin's two files, then a deploy to the test VM; **the inbound half of phase 4 cannot start on the test VM without it**
-- [x] **Row 234** · Rick · confirm the eight details the row 210 amendment set without a click (the baseline's `lupin`; the three refusal statuses; one gate for the kernel; the card's sentence; the file read at each sign-in)
-- [x] **Row 235** · Rick · confirm the ten details the row 212 amendment set without a click (direct messages asked for once, a full list recorded as cut; the acknowledgement's body; every answer acknowledged; a retry on any failure)
-- [x] **Row 237** · Rick · confirm the six details the row 220 amendment set without a click (three readings, not two; an unreadable stamp holds the test back; the idle check's 30 seconds; the sentences; the names)
-- [x] **Row 238** · a session, then the builder · send the builder the note that tells it what was ruled on the guard of the reconnect's test, over the bridge, once the amendment is pushed
-- [x] **Row 239** · a session, then Rick · rule the builder's three questions from Inbox-7's first runs: the web client's 404 to a kernel persona, a live answer with no job identifier, a spawned persona with no voice name
-- [x] **Row 240** · Rick · look once at a document in Lupin's viewer on port 8000 and say whether it is rendered as a page (Voice-2's clause of phase 4's stop)
-- [x] **Row 242** · Rick · confirm the eight details the row 239 amendment set without a click (the tests' voice name; an empty asker; no check of the accounts at the start; a socket for each row not closed at the serve; the names)
-- [x] **Row 246** · a session, then the builder · send the builder the note that tells it what was ruled on its three questions, over the bridge after the push; two questions to its persona still unanswered
-- [x] **Row 241** · a session, then Rick · say how a direct message reaches a kernel persona: Lupin refuses one sent to a kernel persona's identifier, so the catch-up's list can only be empty
-- [x] **Row 247** · a session, then the builder · send the builder the note that tells it what was ruled on a direct message to a kernel persona, over the bridge after the push
-- [x] **Row 248** · Rick · confirm the four details the row 241 amendment set without a click (the test's name; how an identifier and a name are matched; no ten-minute rule for a roster row)
-- [x] **Row 249** · a session, then Rick · rule how a kernel persona's question gets its voice name in Lupin, which takes one only from a session file; the owed route's test stays an expected failure until then
-- [x] **Row 250** · a session · read the builder's repair of the skipped catch-up (`7e45f43`: it runs once after the wake) and confirm it or put it to Rick
-- [x] **Row 251** · a session, then Rick · say whether a row left `provisioning` by a crash should hold a socket, since every frame for it fails to wake
-- [x] **Row 252** · a session, then the builder · send the builder the note that tells it what was ruled on the voice name of a question and on the kernel's clock, over the bridge after the push
-- [x] **Row 253** · Rick · confirm the nine details the row 249 amendment set without a click (Inbox-9's name; the clock module's names; the repeated and the skipped hour; the seven stray reads; the parked test's new name and reason)
-- [x] **Row 259** · a session, then Rick · a message that arrives on a socket for a persona whose wake fails is dropped with no record: rule its record, and whether it is tried again
-- [x] **Row 260** · a session, then Rick · no capacity check stands before a wake, where the row 239 narrative said it decides: say where it stands
-- [x] **Row 268** · a session, then Rick · rule how `lupin persona watch` learns the hour it shows: the builder's repair is green on the test VM and puts a settings block into the code as a default; the page is written
-- [x] **Row 269** · Rick's word, then the builder · run the test VM's tests on the build as pushed until green: the run of 2026-12-07 gave 2 failed, 29 passed (the watch's read of the settings; a missing import in a test)
-- [x] **Row 271** · the builder, then a session · build the ruling on the watch (each line's own time, no settings) and run the test VM's tests once more; planning reads the log
+### Phase 1 · the relocation into lupin, which closes Phase 1
 
-**Before Kernel-7, fifth to be built (0 of 23 left)**
+Closed by: Kernel-1 to Kernel-8 green again, run from lupin. **9 open.**
 
-- [x] **Row 316** · the builder, then Rick · the builder builds what was ruled on the as-built review of phases 1 to 4, ten items; **the stop after phase 4 waits on it and then on Rick's word**
-- [x] **Row 167** · a session, then Rick · the crash-loop notice, a plain crash, and the `is ready`, `is retired` and `was not dismissed` lines, under the ruled grammar (Kernel-7)
-- [x] **Row 263** · Rick · confirm the nine details the amendment for rows 251, 259 and 260 set without a click (two record kinds and their fields; rows settled before the reattach plan; the card's words; Lifecycle-8 and Inbox-10 with Kernel-7)
-- [x] **Row 264** · a session, then Rick · say what finds an engine started for a new persona whose row the kernel was killed before naming; the start that closes the row does not look for it
-- [x] **Row 273** · Rick · confirm the details the amendment for row 167 set without a click (six new words for a manager's lines, the builders' names, the guard's notice sent even after a memory kill was told)
-- [x] **Row 274** · a session, then the builder · send the builder the note on row 167: the crash-loop notice and the memento line are worded, and the two requirements the Kernel-7 plan held back are released
-- [x] **Row 276** · a session · carry row 167's rulings into the Kernel-7 plan when it is revised after its review
-- [x] **Row 277** · a session, then Rick · read the cascaded review of the Kernel-7 plan and put to Rick what it leaves unruled (the builder's count: fourteen open decisions, seven sub-questions, sixteen details)
-- [x] **Row 278** · Rick · confirm the seven values the row 277 amendments set without a click (the order of the start card's tests, the unit's result file, two constants of the stop's budget, the sweep of an unregistered folder, the dry run's answers)
-- [x] **Row 279** · Rick, then Lupin's implementer · set `kernel job memento verify enabled` to false in Lupin's settings until phase 8 (Rick, 2026-12-07)
-- [x] **Row 281** · a session, then the builder · send the builder the note on rows 277 and 276: the review's open items are ruled and the reviewed plan is corrected
-- [x] **Row 282** · a session, then Rick if it is a choice · answer the builder's four questions from the first wave of the Kernel-7 stage (the shared clone, the worktree root in the settings copy, what else can change lupin's checkout during a test, Voice-5's count after a refused launch)
-- [x] **Row 284** · a session, then Rick if it is a choice · answer the builder's ten questions left from waves 2 and 3 of the Kernel-7 stage; none holds a step (the first, the unit's PATH, was ruled 2026-12-07)
-- [x] **Row 285** · the builder, then a session · the builder builds the seven rulings of its rows gate (the unit's PATH line, the complete level table and its test, two defaults removed, the kill watch at adoption, Voice-4's clause); planning reads its entry
-- [x] **Row 287** · Rick · confirm the seven details the amendment on an engine whose row does not name its process set without a click (the two commands, what counts as found, 5 seconds each, the record's name and fields)
-- [x] **Row 290** · a session, then Rick if it is a choice · answer the builder's seven questions from wave 4 of the Kernel-7 stage (`/status`'s `fleet`, `log.segment` at `info`, how a fake engine reaches the unit for Lifecycle-3's cut run, and four details it set)
-- [x] **Row 288** · the builder, then a session · the builder builds the six rulings on an engine whose row does not name its process (a start ends the scope of every row it does not take back; a launch frees the name first; `session.scope_ended`; Lifecycle-9); planning reads its entry
-- [x] **Row 291** · a session, then Rick if it is a choice · answer the builder's three questions from wave 5 of the Kernel-7 stage (three readings of the scope ruling, whether the stop's card counts a killed persona, two tests that now see the restart block first)
-- [x] **Row 292** · the builder, then a session · the builder builds the rulings on its seven questions of wave 4: **Lifecycle-3's cut run under the real unit**, the sockets' close as the stop's first act, `describe_jobs( zone )`; planning reads its entry
-- [x] **Row 293** · Rick · approve the builder's two task rows held for approval, `24bbb855` (the early end of a start's scope step, which the builder's gate waits on) and `81a19233`
-- [x] **Row 294** · the builder, then a session · the builder builds the three changes ruled on its ten questions of waves 2 and 3: the unit's start-limit lines moved to `[Unit]`, a fault after a message is with its session not recorded as undelivered, the store's names removed at a start and at a crash; planning reads its entry
-- [x] **Row 297** · the builder, then a session · the builder builds the five changes ruled on its last seven questions: the stop's card names the killed, both cards agree with one, the start's card reads `HH:MM:SS`, `stopped_in_turn` is a cut turn, Voice-5's census leaves out a refused launch; planning reads its entry
-- [x] **Row 298** · a session, then Rick if it is a choice · answer the builder's question of 2026-12-08 11:55: what a switched-off job's `next_run` reads (a time in the past as built; Contract-7 skips the check)
+- **The build:** not broken down; worked under lupin's own instructions, after the stop of build phase 8.
+- [ ] **89** · the Phase 1 builder · List what `lupin_compat.py` stands for when Kernel-8 passes, and say which of those behaviours need a lupin change before an import can replace them …
+- [ ] **126** · Rick, with the builder · Prove that the test VM's GitHub credential may write to lupin's repository: the first push of the kernel branch from `/mnt/lupin-data/lupin-kernel` …
+- [ ] **127** · Rick, then lupin's implementer · Give lupin's hooks on the test VM an interpreter of Python 3.12 or newer: under the host's 3.10.12 the push gate refuses lupin's own head …
+- [ ] **128** · lupin's implementer on the development server, then Rick · Write the overlay change in lupin and deploy it: each of the test server's 20 relative mounts in `docker-compose.vm-test-overlay.yml` as …
+- [ ] **130** · a UHW session, then Rick · Write `src/captures/t19_lupin_kernel_clone_setup.sh`, as the builder's clone has one: it makes `/mnt/lupin-data/lupin-kernel` (a full clone from …
+- [ ] **131** · Rick · Confirm or rule the details the amendment of 2026-11-23 set without a click: which branch is "the working branch" (highest version, then latest date, …
+- [ ] **184** · lupin's implementer (the door), then the kernel's builder (t · Send `payload.engine` (`{ name, version, model }`) on the kernel's posts from the day Lupin's door takes it: `/api/notify` has no `payload` parameter …
+- [ ] **385** · the builder, from a note over the bridge · The builder repairs the mark of a turn cut with no drain left: with `kernel stop drain seconds` at 0, a busy engine that is cut reads …
+- [ ] **398** · a UHW session, when Phase 1's exit is written · Three things of the turn-end policy are not built in Phase 1 and belong to Phase 2's first stage: the manifest's overrides, the `goal_line` override …
 
-#### Build phase 5: the tool gate and its shim (closes Kernel-6)
+- **No row open** · The handoff to the AGY implementer (gate G1.5): Convention-1 to Convention-9: an AGY implementer follows the kit on one kernel task
 
-**Before Kernel-6, sixth to be built (0 of 20 left)**
+### Phase 2 · the fleet, the crew layer and the Move clock
 
-- [x] **Row 303** · a session · write the eight probe scripts of the plan for phase 5; the first says what the engine does when its hook fails (**every persona launched today has such a hook**)
-- [x] **Row 304** · the builder, then a session · the builder runs the eight probes; planning corrects the plan from them, and the plan is then submitted
-- [x] **Row 308** · a session, then Rick · read the builder's thirteen points on the draft plan for phase 5 (`BUILD.md`, 2026-12-08 21:25) and correct the plan where they hold
-- [x] **Row 309** · a session, then Rick · set the vendor's hooks document beside the probes' results: it says a failing hook lets the tool run, and names other keys for a refusal than the plan prints
-- [x] **Row 305** · Rick · confirm or change the eighteen details the plan for phase 5 states where the specs are silent, before the plan is submitted
-- [x] **Row 179** · a session, then Rick · the Lupin servers the `direct_call` rule names, and the patterns of the `credential_read` rule: it holds back the three credential rules of phase 5
-- [x] **Row 307** · a session · write three reference modules for phase 5 (the shim, the gate's reply, the unreachable policy) before the stage's first wave
-- [x] **Row 306** · a session, then Rick · give a home to every gate rule the plan for phase 5 does not build (Rick, 2026-12-08)
-- [x] **Row 319** · a session · write into the plan for the tool gate everything ruled on it on 2026-12-09 (the twelve rulings, the eighteen details, refuse when the kernel cannot be reached), then record it: **the plan cannot be submitted before this**
-- [x] **Row 322** · a session, then Rick · say in which stage the voice tool server is started for kernel personas, in Phase 2 (its tool list is read and the seven entries are written, 2026-12-09)
-- [x] **Row 312** · Rick, then a session · read the narrative on saying plainly that a caller's word is taken on a host that cannot make scopes, and rule its six decisions; the design then goes into the plan (Rick, 2026-12-09)
-- [x] **Row 323** · Rick, in a session · read the narrative and confirm or change the eleven values the recording set without a click (the setting's name for an unreachable kernel first); the plan for the tool gate is then submitted
-- [x] **Row 324** · a session · write the reference module of the one table of built-in tools, and add the new setting to the settings module the kernel settings check runs
-- [x] **Row 320** · Rick or the development server · the setting for an unreachable kernel in lupin's two files, the development server alone set to allow, then a deploy
-- [x] **Row 344** · a session, then Rick · Rick's word on the stop after phase 5: planning reads the as-built records beside the plan first; **the builder is stopped**
-- [x] **Row 349** · a session, then Rick · rule whether a quoted mention passes the rules that read every word (a key file, `/logout` or `DROP` named in a commit message): the builder's question; **it stops her change, and so the stop after phase 5**
-- [x] **Row 346** · the builder, then a session, then Rick · the builder builds the one function that gives every rule its parts of a command line (text handed to a shell judged, quoted text not), lists her reviewers' readings, and offers it again: **the stop after phase 5 waits on it**
-- [x] **Row 347** · Rick, in a session · confirm or change the seven details the row 343 amendment set without a click (which shells, the `-c` in a cluster, wrapper words, `eval`, substitutions in double quotes, an unclosed quote); of the tool gate, so one at a time
-- [x] **Row 343** · a session, then Rick · confirm or change how the tool gate's history rule reads a line of several parts: each part judged (the fix of bug 22988a50), and a `;` inside quotes also splits; protected, one at a time
-- [x] **Row 334** · a session, then Rick · answer the builder's twelve items owed to planning from the build of phase 5 (her card of 2026-12-11, 21:16): the plan's contradiction on the start's record, the own-task test, the start-up scope check, and four more; none holds a step
+Closed by: the Move inventory run. **38 open.**
 
-#### Build phase 6: interrupt and resume on the real engine (closes Kernel-5 and Kernel-8)
+- [ ] **1** · Rick · Run the T36 identity inventory on the development server (production key count, cost of one key check, `ptrace_scope`, the account's privilege, the …
+- [ ] **3** · lupin's implementer · Declare `cryptography` in lupin's `pyproject.toml` (it ships today only through another package)
+- [ ] **4** · lupin's implementer · List, for each route on the eight routers, the parameters that carry a sender, creator or actor, so `require_kernel_grant` collects them all
+- [ ] **7** · Rick · Confirm or rule the details D70's spec set without a click: one gate approval backs up to 256 grants for up to 900 seconds; 5 seconds of clock skew; …
+- [ ] **8** · Rick · Run the T35 persona-name inventory on the development server
+- [ ] **12** · Rick · Run the T19 switch-over inventory on both hosts (only a laptop-clone reading is in)
+- [ ] **14** · Rick · Run C18 (tool approval) on all three engines, once per D44 model, after row 13
+- [ ] **18** · Rick · Check Unix-socket forwarding through IAP once, from the work laptop
+- [ ] **19** · Rick · Confirm that no seat has received a DM grade since 08-19: `grep -rl 'grade for DM' ~/.claude/projects/` on the development server
+- [ ] **23** · Rick · Say whether any standing persona runs in a crew role today
+- [ ] **24** · Rick, then lupin · `Arnold` has four configuration keys and no pool entry: delete them or lowercase them
+- [ ] **30** · lupin's implementer · `doc_lint/sweep_lock.py:159` compares a persona name raw
+- [ ] **31** · lupin's implementer · Check whether any screen prints `sender_persona` straight from the row
+- [ ] **33** · the kernel's builder · One build-time check that the tool server hashes a call's arguments exactly as the hook saw them; D59's gate claims and D70's grants both find the …
+- [ ] **36** · the crew layer · A manager's interrupt tool
+- [ ] **37** · a UHW session, after the console exists · Relay a sign-in link to the laptop console
+- [ ] **42** · lupin's implementer · Add the key renames to D69's (canonical persona name) lupin change: the 65 `cc session voice persona …` keys and `cc session worker default voice …
+- [ ] **43** · lupin's implementer · The other lupin changes of D71, each at its clock: the listener helper accepting both names (Move); `/api/commons/broadcast` and the ratchet check …
+- [ ] **44** · a UHW session · Teach `t35_name_seam_inventory.sh` to read the pool and the per-persona keys under either prefix, so it still works after row 42
+- [ ] **67** · lupin's implementer · The lupin changes row 28 ruled, at the Move: `session_file_role( persona_id )` in `cosa/rest/persona_role.py` as the only importer of the old manager …
+- [ ] **68** · Rick · Confirm or rule the details the row 28 amendment set without a click: four Keep rows in the inventory script (the three task-store files and the …
+- [ ] **72** · a UHW session, then Rick if it is a choice · Say how `PUT /fleet/config` writes `lupin-app.ini`: which block it writes when a key is defined in more than one (51 keys are today), and whether it …
+- [ ] **73** · a UHW session, then Rick if it is a choice · Say which stage four acceptance tests run in, where their own spec's word maps to none: Console-4 and Console-5 ("after Kernel-8"; the framework's …
+- [ ] **75** · the AGY implementer, in the test VM's lupin checkout on the  · The lupin changes row 66 ruled. At the Move: the four path functions into `cosa/utils/fleet_base_dir.py`, thirteen files re-pointed; the task store's …
+- [ ] **77** · Rick, one click each · Confirm or rule the details the row 66 amendment set without a click: twenty-eight Keep rows in the inventory script; the roster reader's name …
+- [ ] **78** · a UHW session · Establish two facts three of row 66's rulings rest on and no document shows: that the kernel roster's row carries every field the eight session-file …
+- [ ] **80** · the AGY implementer, in the test VM's lupin checkout on the  · The lupin changes row 76 ruled. At the Move: `lupin_mcp/fleet_cap_ini_io.py` renamed `cosa/utils/configuration_line_editor.py`, …
+- [ ] **81** · Rick · Confirm or rule the details the row 76 amendment set without a click: the module names `cosa/utils/configuration_line_editor.py` and …
+- [ ] **82** · a UHW session, then Rick if it is a choice · Say whether the `request_persona` tool (a mid-life voice swap, the last use of the service login besides the check at start) survives the …
+- [ ] **171** · Rick · Run `python3 src/captures/t11_mode_fallback_probe.py agy` on the development server, as the account the engines run under, and commit its output …
+- [ ] **180** · a UHW session, then Rick if it is a choice · Say what the kernel's roster tells Lupin about the owner, so that Lupin shows a human only their own personas: the stable-id spec's table carries …
+- [ ] **185** · a UHW session, then Rick · Bring `cc-listener` under the engine-neutral naming (D71) wherever it still names a Claude Code thing: Rick's note of 2026-12-01, to act on later. …
+- [ ] **255** · a UHW session, then Rick · Say who gives a kernel persona its voice name at a spawn outside the tests, and in which phase. `POST /personas` takes one and the tests give `test …
+- [ ] **295** · a UHW session, then Rick · Give the stop's wait for a job's run a bound, when a job first becomes a subprocess that can run long (`tree.sweep`, lupin's worktree reaper, after …
+- [ ] **296** · the builder or the implementer, then a UHW session · Remove the strict expected failure from Inbox-4's test VM test (`tests/test_inbox_across_a_kill_testvm.py`, the redelivery after a kernel killed at …
+- [ ] **318** · a UHW session, at the draft of the stage that proves the cat · Settle what the kernel does after a ledger rebuild that finds no receipt of any direct message: it starts from "now", as on a first run, so a message …
+- [ ] **369** · a UHW session, then Rick · Word the `model switched` line with the fallback model's own plan, in the form of a line that opens a persona's own turn
+- [ ] **412** · a UHW session, then Rick · Design how a worker reads Lupin's database for ad hoc or analytical work, once ticketing is set up in Phase 2 (Rick, 2026-12-17, 12:45). The gate …
 
-**Before Kernel-5, seventh to be built (0 of 12 left)**
+### Phase 3 · the Claude adapter
 
-- [x] **Row 25** · Rick · the ticket store lands in Phase 2 but Kernel-5's `ask` rules need it: decide the order
-- [x] **Row 221** · a session, then Rick · name the piece that records that an idle episode began with voice, which TurnEnd-7's card depends on (Kernel-5)
-- [x] **Row 13** · Rick (host run) · C15, whose result goes into `launch.py` (C16 and C15b have no stated gate)
-- [x] **Row 121** · a session, then Rick · the sign-in and quota spec's older kernel lines and its warning card, under the ruled grammar; `pool blocked` worded with "token buffet"
-- [x] **Row 166** · a session, then Rick · the engine ended, exit code 2, after one error result: whether every error result ends it, and what that does to a turn that runs into the limit (Quota-5)
-- [x] **Row 280** · a session, at the draft of phase 6 · say which gives way: Pressure-5, filed at Kernel-5, needs the memento handshake, whose module the order of work builds in phase 8
-- [x] **Row 367** · a session, then Rick · write the reference module of the reader of the owed set and put its credential to Rick: **the turn-end wave waits on it**
-- [x] **Row 370** · a session · write the one-line amendment of the acknowledgement's entry for its icon and colour (holds one requirement of the broadcasts wave)
-- [x] **Row 366** · a session, then Rick · rule whether a broadcast gets a receipt: the broadcasts spec's order ends in one, the reviewed plan gives it none
-- [x] **Row 371** · the builder, then a session · the builder builds what was ruled on rows 166, 121 and 221: the quota turn, the sign-in's hold and line, the idle card; planning reads its entry
-- [x] **Row 365** · the builder · the builder builds the two rulings on the interrupt's log line: the cause `quota_exhausted`, and the mark of a cut turn on the stop's record
-- [x] **Row 373** · a session, then Rick if it is a choice · rule on the builder's bug `ad922205` (Inbox-7 and Voice-6 red): **the stop of phase 6 waits on it**
+Closed by: Kernel-1 to Kernel-8 on Claude. **7 open.**
 
-**Before Kernel-8, eighth to be built (nothing owed)**
+- [ ] **38** · Phase 3 · The Claude adapter's usage meter and error table
+- [ ] **47** · the Claude adapter's builder · Teach `src/captures/c14_mcp_wait.py` the third engine (`claude`) and write Timeout-1 on it: the environment read, the 200-second hang cut at 180, the …
+- [ ] **49** · a UHW session, then Rick · Claude `auto` mode against the gate: the same task set under skipped permissions and under `auto`, the classifier's blocks counted against the gate's …
+- [ ] **90** · a UHW session, then Rick · Name the Claude persona that tests or reviews the Claude adapter in Phase 3: its role, its model (D44, default model per role) and what it is asked, …
+- [ ] **98** · a UHW session, then Rick · Decide Claude's notebook tool (`NotebookEdit`) with the Claude adapter's tool table: which roles have it, if any. The role table's notebook row is …
+- [ ] **103** · the Claude adapter's builder · Report, from the first headless Claude Code run under the kernel on the test VM, whether anything constrains Claude adapter testing there: D32's …
+- [ ] **172** · a UHW session, then Rick · Say whether the Claude adapter checks the permission word of Claude Code's opening frame as the kernel checks AGY's: by the vendor's documented shape …
 
-#### The cascaded review of the plan, a stage at a time (0 of 3 left)
+### Phase 4 and the switch-over
 
-- [x] **Row 178** · a session, then Rick · write the draft plan for Kernel-1 and Kernel-2 from the Phase 1 spec and its amendments, once rows 174, 175 and 177 are closed; each later stage's draft is written from the drafts before it
-- [x] **Row 117** · Rick · run PiP's cascaded review on each stage of the plan, first Kernel-1 and Kernel-2; its handoff writes the plan stub manifest; import it and approve the rows
-- [x] **Row 213** · Rick, then a session · say who corrects a reviewed plan (the builder's loader forbids it `src/rnd/`), and correct the first stage's: its count, its table, the sampler's connection
+Closed by: the shadow on the development server, parity, the week, the soak. **9 open.**
 
-<!-- countdown:end -->
+- [ ] **11** · Rick · Run the T31 dry run (self-test, then a roster snapshot) on both hosts
+- [ ] **40** · Rick · Run the T38 naming inventory on the development server, and grep each host's environment files and compose overrides for engine-named variables the …
+- [ ] **64** · Rick, with T39 · Rule whether the startup invariant's test for a privileged persona account (passwordless `sudo`, or membership of `docker`; D50 as amended, T16 spec …
+- [ ] **134** · Rick · On the development server run the engine-account inventory (`t22_engine_account_inventory.sh`), the meter's shape (`t22_meter_shape.sh`) and the …
+- [ ] **148** · a UHW session, then Rick · Say which block each kernel on the development server runs under (the fleet's kernel beside the production Lupin; a test kernel against that host's …
+- [ ] **205** · Rick (host run), with the builder's test · Run Capacity-6's negative control where it can pass: on the development server, which has 4 GiB of swap, the same allocator under a cap with no swap …
+- [ ] **244** · Rick (host run), or a session on his word · Make the engines' accounts in Lupin wherever else the kernel runs personas, and again on the test VM after any rebuild of the test server's database: …
+- [ ] **313** · a UHW session; then the kernel's builder, if a probe follows · Find out how a hook "required by the organization" is registered on the engine, the one registration the vendor's document says fails closed (a …
+- [ ] **386** · a UHW session, then Rick · Rule how the acknowledgement's time is compared: it is written in local time with its offset, as Rick ruled for every time, and Lupin's …
+
+### The Delete
+
+Closed by: one commit after the soak. **4 open.**
+
+- [ ] **69** · a UHW session, with row 66 · Classify the 19 files that are not Python (shell scripts, unit files, configuration) and name the hooks tree; the survivors script reads Python …
+- [ ] **79** · Rick · Say whether `scripts/sweep_persona_slug_canonicalization.py` has run on every host, or is no longer needed; row 66 deletes it at the Delete
+- [ ] **83** · a UHW session · `lupin_mcp/memento_merge_claim.py` is imported only by `reap_memento.py`, which the list deletes: give it a Delete row or name its caller; and look …
+- [ ] **84** · the Phase 1 Claude session that ports the kit, or a UHW sess · Find the skills and doctrine that name `self_respin` and re-word them to `respin_request`, with the convention kit (D51, convention parity)
+
+### Beside · the trust gate: a host set to `observe`
+
+Closed by: the trust gate's own root, `src/rnd/v0.0.1/trust-gate/00-status.md`; the kernel's rows that stand before it. **1 open.**
+
+- [ ] **413** · the builder; then a UHW session · The builder builds the witness's repair: under `observe`, a line that is not blank and that the trust gate's reader reads to an empty list is, for …
+
+### Beside · the trust gate: a host set to `acts`
+
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **2 open.**
+
+- [ ] **408** · a trust-gate session · A trust-gate session reads the kernel's handoff of 2026-12-17: its act reader gives no act for a bare redirection (`>> ~/.bashrc`); the kernel now …
+- [ ] **411** · a trust-gate session · A trust-gate session reads the kernel's handoff on the corpus test: `known` is asked on fourteen good cases (seven for `direct_call`, seven for …
+
+### Beside · the trust gate: the box switched on
+
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **1 open.**
+
+- [ ] **404** · a UHW session; the builder for (1) · Answer the trust gate's handoff on the plan of the box's stage: (1) whether the kernel's hook, its shim's self-test or its launch opens anything the …
+
+- **66 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 392, 393, 395, 402, 405
+
+- **3 rows** · To be struck once checked (done or overtaken by the record's own account; planning checks each before striking it): 137, 186, 391
+
+<!-- tracker:end -->
 
 ## Start here
 

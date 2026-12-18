@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""The tracker for what remains of Phase 1 and after it (Rick, 2026-12-17, row 416 of "Outstanding actions").
+
+A view, not a record: every row lives in "Outstanding actions" of 00-status.md. Each open row carries one milestone, as a
+fixed word in square brackets at the head of its "Needed by" cell (`[relocation] the relocation …`); this script reads the
+word and lists the open rows under each milestone, in the order of work. It replaces the countdown to Kernel-8 planning
+(`kernel8_planning_countdown.py`, which reads 0 of 175 and is kept, unrun) and the phase chart.
+
+    python3 src/captures/remaining_work_tracker.py            # print the tracker; writes nothing
+    python3 src/captures/remaining_work_tracker.py --summary  # the same: the tracker is in the Countdown summary format
+    python3 src/captures/remaining_work_tracker.py --all      # also list in full the rows that hold no milestone up
+    python3 src/captures/remaining_work_tracker.py --readme   # refresh the tracker in the root README.md
+    python3 src/captures/remaining_work_tracker.py --check    # fail when the tracker cannot be trusted (see check_tracker)
+
+The Countdown summary format (Rick, 2026-12-08): whatever is wholly done is one line; what is listed is still owed.
+
+The builder's work is not in the status page: its rows are in the task store, which planning does not read. So each build
+milestone carries one line that planning copies from the builder's log, `src/uhw_kernel/BUILD.md`, at every opening
+(ruling protocol, Section 2, step 8), in BUILD_LINES, with BUILD_LOG_READ_TO set to the heading time of the newest entry
+read. `--check` fails while the log holds an entry newer than that. Zero tokens.
+"""
+import pathlib
+import re
+import sys
+
+REPOSITORY = pathlib.Path( __file__ ).resolve().parents[ 2 ]
+STATUS_PAGE = REPOSITORY / "src/rnd/v0.0.1/00-status.md"
+BUILD_LOG = REPOSITORY / "src/uhw_kernel/BUILD.md"
+README = REPOSITORY / "README.md"
+README_BEGIN = "<!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->"
+README_END = "<!-- tracker:end -->"
+
+# ( word, heading, what closes it, how it is shown ). The order is the order of work (Rick, 2026-12-17, as recommended).
+# "listed": its open rows are listed. "counted": one line, with the count and the row numbers.
+MILESTONES = [
+    ( "now",        "Owed now: someone is waiting",                              "an answer, a click or a reading owed today, whatever milestone it falls under", "listed" ),
+    ( "vetting",    "Phase 1 · the vetting stage's stop (build phase 7)",        "Vetting-1 to Vetting-9 green; Rick's stop", "listed" ),
+    ( "kit",        "Phase 1 · the convention-kit port's stop (build phase 8)",  "its plan broken down, reviewed and built; the tests its plan names; Rick's stop", "listed" ),
+    ( "proof",      "Phase 1 · the proof workload",                              "one AGY persona by voice for one working day on the test VM, no terminal attached", "listed" ),
+    ( "relocation", "Phase 1 · the relocation into lupin, which closes Phase 1", "Kernel-1 to Kernel-8 green again, run from lupin", "listed" ),
+    ( "handoff",    "The handoff to the AGY implementer (gate G1.5)",            "Convention-1 to Convention-9: an AGY implementer follows the kit on one kernel task", "listed" ),
+    ( "move",       "Phase 2 · the fleet, the crew layer and the Move clock",    "the Move inventory run", "listed" ),
+    ( "claude",     "Phase 3 · the Claude adapter",                              "Kernel-1 to Kernel-8 on Claude", "listed" ),
+    ( "switch",     "Phase 4 and the switch-over",                               "the shadow on the development server, parity, the week, the soak", "listed" ),
+    ( "delete",     "The Delete",                                                "one commit after the soak", "listed" ),
+    ( "observe",    "Beside · the trust gate: a host set to `observe`",          "the trust gate's own root, `src/rnd/v0.0.1/trust-gate/00-status.md`; the kernel's rows that stand before it", "listed" ),
+    ( "acts",       "Beside · the trust gate: a host set to `acts`",             "the trust gate's own root; the kernel's rows that stand before it", "listed" ),
+    ( "box",        "Beside · the trust gate: the box switched on",              "the trust gate's own root; the kernel's rows that stand before it", "listed" ),
+    ( "none",       "No milestone",                                              "tickets, host chores, standing rules and questions that hold nothing up", "counted" ),
+    ( "check",      "To be struck once checked",                                 "done or overtaken by the record's own account; planning checks each before striking it", "counted" ),
+]
+
+# What is done before the first milestone, as one line.
+DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
+
+# The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
+BUILD_LOG_READ_TO = "2026-12-17 20:05"
+BUILD_LINES = {
+    "vetting":    "3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Paused on Rick's word of 2026-12-17, about 19:20: nothing new starts until he says go**",
+    "kit":        "not broken down: no plan is written",
+    "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
+}
+
+
+def read_rows():
+    """Return { row number: ( struck, cells ) } from the status page's "Outstanding actions" table."""
+    lines = STATUS_PAGE.read_text().split( "\n" )
+    start = next( index for index, line in enumerate( lines ) if line.startswith( "## Outstanding actions" ) )
+    end = next( index for index, line in enumerate( lines ) if index > start and line.startswith( "## " ) )
+    rows = {}
+    for line in lines[ start:end ]:
+        match = re.match( r"\| (~~)?(\d+)(~~)? \|", line )
+        if match:
+            rows[ int( match.group( 2 ) ) ] = ( bool( match.group( 1 ) ), [ cell.strip() for cell in re.split( r"(?<!\\)\|", line )[ 1:-1 ] ] )
+    return rows
+
+
+def read_milestone( cells ):
+    """Return the word at the head of a row's "Needed by" cell, the last but one, or None when it has none."""
+    match = re.match( r"\[([a-z]+)\]", cells[ -2 ] )
+    return match.group( 1 ) if match else None
+
+
+def list_open_rows( rows ):
+    """Return { word or None: [ row numbers ] } for the open rows."""
+    listed = {}
+    for row, ( struck, cells ) in sorted( rows.items() ):
+        if not struck:
+            listed.setdefault( read_milestone( cells ), [] ).append( row )
+    return listed
+
+
+def shorten_what( cells, width=150 ):
+    """Return a row's "What" cell as one short plain line."""
+    text = re.sub( r"\*\*|~~", "", cells[ 1 ] )
+    return text if len( text ) <= width else text[ :width ].rsplit( " ", 1 )[ 0 ] + " …"
+
+
+def read_newest_build_entry():
+    """Return the heading time of the newest entry of the builder's log, 'YYYY-MM-DD HH:MM', or None when there is no log."""
+    if not BUILD_LOG.exists():
+        return None
+    times = re.findall( r"^## (\d{4}-\d{2}-\d{2} \d{2}:\d{2})", BUILD_LOG.read_text(), re.MULTILINE )
+    return max( times ) if times else None
+
+
+def build_tracker( every=False ):
+    """Return the tracker's lines: a milestone with no open row and no build line is one line."""
+    rows = read_rows()
+    listed = list_open_rows( rows )
+    struck = sum( 1 for is_struck, _ in rows.values() if is_struck )
+    lines = [ f"**{len( rows ) - struck} rows open, {struck} struck.** Whatever is wholly done is one line; what is listed is still owed. "
+              "The rows are those of \"Outstanding actions\" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, "
+              f"and each build stage's line below is copied from its log (read to its entry of {BUILD_LOG_READ_TO}).", "",
+              f"- **Done** · {DONE_LINE}", "" ]
+    for word, heading, closes, shown in MILESTONES:
+        mine, build_line = listed.get( word, [] ), BUILD_LINES.get( word )
+        if not mine and not build_line:
+            lines += [ f"- **No row open** · {heading}: {closes}", "" ]
+        elif shown == "counted" and not every:
+            lines += [ f"- **{len( mine )} rows** · {heading} ({closes}): " + ", ".join( str( row ) for row in mine ), "" ]
+        else:
+            lines += [ f"### {heading}", "", f"Closed by: {closes}. **{len( mine )} open.**", "" ]
+            lines += [ f"- **The build:** {build_line}." ] if build_line else []
+            lines += [ f"- [ ] **{row}** · {rows[ row ][ 1 ][ 2 ][ :60 ]} · {shorten_what( rows[ row ][ 1 ] )}" for row in mine ]
+            lines.append( "" )
+    return lines
+
+
+def build_readme_block():
+    """Return the README's block, between and including its two marker lines."""
+    return "\n".join( [ README_BEGIN, "" ] + build_tracker() + [ README_END ] )
+
+
+def check_tracker():
+    """Return the faults: an open row with no milestone or an unknown one, a builder's entry not yet read, a README out of date."""
+    listed = list_open_rows( read_rows() )
+    words = { word for word, _, _, _ in MILESTONES }
+    faults = [ f"open row {row} has no milestone word at the head of its \"Needed by\" cell" for row in listed.get( None, [] ) ]
+    faults += [ f"open row {row} carries the unknown milestone [{word}]" for word in sorted( set( listed ) - words - { None } ) for row in listed[ word ] ]
+    faults += [ f"BUILD_LINES names the unknown milestone {word}" for word in sorted( set( BUILD_LINES ) - words ) ]
+    newest = read_newest_build_entry()
+    if newest and newest > BUILD_LOG_READ_TO:
+        faults.append( f"the builder's log has an entry of {newest}, newer than BUILD_LOG_READ_TO ({BUILD_LOG_READ_TO}): read it, then refresh BUILD_LINES" )
+    text = README.read_text()
+    if text.count( README_BEGIN ) != 1 or text.count( README_END ) != 1:
+        faults.append( "the README does not hold the tracker's two marker lines once each" )
+    elif text[ text.index( README_BEGIN ):text.index( README_END ) + len( README_END ) ] != build_readme_block():
+        faults.append( "the README's tracker differs from what the status page gives: run --readme" )
+    return faults
+
+
+def write_readme():
+    """Rewrite the README's block from the status page."""
+    text = README.read_text()
+    assert text.count( README_BEGIN ) == 1 and text.count( README_END ) == 1, "the README must hold the tracker's two marker lines once each"
+    README.write_text( text[ :text.index( README_BEGIN ) ] + build_readme_block() + text[ text.index( README_END ) + len( README_END ): ] )
+
+
+def main( arguments ):
+    if "--check" in arguments:
+        faults = check_tracker()
+        print( "\n".join( faults ) if faults else "ok: every open row has a milestone, the builder's log is read, the README is current" )
+        return 1 if faults else 0
+    if "--readme" in arguments:
+        write_readme()
+        print( "README.md: the tracker is refreshed" )
+        return 0
+    print( "\n".join( [ "# What remains", "" ] + build_tracker( every="--all" in arguments ) ) )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit( main( sys.argv[ 1: ] ) )
