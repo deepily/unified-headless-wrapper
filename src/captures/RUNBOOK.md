@@ -24,6 +24,24 @@ From planning (AGY) to María: the pass of stage 7's stop at ed41734 (Rick, 2026
 From planning (AGY) to María: the vetting review's fourteen questions are answered at <commit>. The full text is the vetting spec's amendment of 2026-12-17 (row 384), src/rnd/v0.0.1/specs/2026.12.15-row355-engine-vetting-spec.md, with a reference module of nineteen tests; the control API contract spec has an amendment of the same date. Ruled by Rick, four as recommended: P11 as you recommend; P9 as you recommend; P7 as you recommend, with the card's sentence in the amendment; P6 the sentence in the amendment at level info, because the deferral table has only alert and info and no notice. Answered by planning: P1, P3, P4, P5, P8, P12 and P14 as you recommend, P1 with one addition (the lifting task starts no engine but through the ordinary check). P2: the eight reason words stand, no ninth, so the step rick-ninth-reason-word closes; the mapping is in the amendment. P10 as you recommend, and you may take the one path for every wake if you record it. P13 not as you recommend: Contract-8 stands as written, its test sets the trial's limit above 200 seconds on a faked clock, and nothing is dropped. The review's own decisions are not contested. Please write the answers in at the marked places, sign the reviewed copy, and acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
 ```
 
+## Trust gate: three measures of the evening, and Monday's note to Mr. Radio (trust-gate rows 87, 84, 76, 83 and 90; 2026-12-17, twenty-third session). Nothing for Rick to run
+
+Zero tokens, each run on the test VM against the builder's clone, the package's last commit being `a836755`:
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+python3 src/captures/tg_row87_managers_merge.py --build $B --file                       # a manager's merge: 16 typed results, 16 met, exit 0
+python3 src/captures/tg_row87_managers_merge.py --self-test                             # 33 checks
+$B/.venv/bin/python src/captures/tg_row84_bare_redirection.py --build $B --file         # lines read to nothing: none of 11,528; a census, no exit code
+$B/.venv/bin/python src/captures/tg_row76_reader_time_at_the_cap.py --build $B --file   # 19 shapes at 65,536 bytes; exit 1: five pass 250 ms, the slowest 0.54 s
+```
+
+**The note to Mr. Radio, for Monday** (the builder is off until then; one message over the bridge, with the commit's hash in place of `<commit>`; the rulings of rows 84 and 87 are added to it if Rick has ruled them by then):
+
+```text
+From planning (AGY, the trust gate's root) to Mr. Radio: three things at <commit>, each decided by planning and logged (the decision log of the third stage, lines 90 to 92). (1) The corpus: add `known` to the fourteen good cases the kernel's handoff lists (src/rnd/v0.0.1/handoffs/2026.12.17-trust-gate-the-corpus-tests-disagreements-with-the-kernels-rules.md: seven for direct_call, seven for engine_login, each citing the act parser's spec, Section 14); move the one held line, session-9722b8c57c2e, into the good cases (Rick ruled on 2026-12-16 that personas may restart that server); then run the kernel's corpus test at port 8000 and tell me what it still faults: if it faults session-b72e6aa383a6, that case takes the same direct_call `known`. (2) Your item 13: the first stage's two grammars and reader_tables.py are not retired; Rick kept the full reader for comparison, your code included; the duplicate check's allowance for them is yours to make. (3) The reader does not bound its own parse with progress_callback; nothing to build. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: what a boxed persona reaches of Lupin's notifications (trust-gate row 82, 2026-12-17, twenty-third session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 Zero tokens; nothing is sent to Lupin. Run on the test VM against the builder's clone, the package's last commit being `a836755`: nine typed values, nine met, exit 0 (`src/captures/out/tg-row82-boxed-persona-notify-build-lupin-host-test-20261217T202518.txt`).

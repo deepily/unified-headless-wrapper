@@ -1,0 +1,24 @@
+Trust gate, trust-gate row 76: the reader's time on lines at the kernel's cap of 65536 bytes. Host lupin-host-test, 20261218T003721; the build's reader at a836755; the bound is 250 ms
+
+        268.5 ms  OVER   65536 bytes  one command with many words: 1 act(s)
+        536.3 ms  OVER   65536 bytes  many commands joined by ;: 16384 act(s)
+         91.1 ms  ok     65536 bytes  many commands joined by &&: 1 act(s), the first opaque: text the gate's parser cannot read
+        362.7 ms  OVER   65536 bytes  a long pipe: 10923 act(s)
+        231.4 ms  ok     65536 bytes  substitutions side by side: 5958 act(s)
+         11.1 ms  ok     65536 bytes  substitutions nested, never closed: 1 act(s), the first opaque: text the gate's parser cannot read
+         90.9 ms  ok     48007 bytes  substitutions nested and closed: 1 act(s), the first opaque: text the gate's parser cannot read
+         15.8 ms  ok     65536 bytes  parentheses nested, never closed: 1 act(s), the first opaque: text the gate's parser cannot read
+         18.3 ms  ok     65536 bytes  arithmetic nested, never closed: 1 act(s), the first opaque: text the gate's parser cannot read
+         12.5 ms  ok     65536 bytes  braces nested, never closed: 1 act(s), the first opaque: text the gate's parser cannot read
+          2.4 ms  ok     65536 bytes  one double quote, never closed: 1 act(s), the first opaque: text the gate's parser cannot read
+         17.0 ms  ok     65536 bytes  backticks, never paired: 1 act(s), the first opaque: text the gate's parser cannot read
+        181.9 ms  ok     65536 bytes  many redirections: 0 act(s)
+        254.9 ms  OVER   65536 bytes  many assignments: 0 act(s)
+          7.0 ms  ok     65536 bytes  a here-document, never ended: 1 act(s), the first opaque: text the gate's parser cannot read
+         17.4 ms  ok     65536 bytes  if without fi, repeated: 1 act(s), the first opaque: text the gate's parser cannot read
+         23.3 ms  ok     65536 bytes  backslashes: 1 act(s)
+          2.9 ms  ok     87381 bytes  bytes that are no shell: 1 act(s)
+        294.4 ms  OVER   65536 bytes  variables side by side, no blank: 1 act(s), the first opaque: a variable that follows other text of its word with no braces
+
+over the bound: 5 of 19
+exit 1: a shape is read slower than the bound

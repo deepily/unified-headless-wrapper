@@ -1,0 +1,38 @@
+Trust gate, trust-gate row 87: a manager's merge and the main checkout's branch. Host lupin-host-test, 20261218T003357; the line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+git: git version 2.34.1
+
+A1 boxed, in the manager's worktree: merge the worker's branch into the manager's
+        `git merge -q --no-edit worker` -> ends 0
+A2 bare, in the main checkout: merge the manager's branch, fast-forward only
+        `git merge -q --ff-only manager` -> ends 0; main has the worker's file
+B1 boxed, in the main checkout: merge the worker's branch into main
+        `git merge -q --no-edit worker` -> fails (status 128: fatal: update_ref failed for ref 'ORIG_HEAD': cannot lock ref 'ORIG_HEAD': Unable to create '<throwaway>/main/.git/ORIG_HE)
+C1 boxed, in the manager's worktree: move main's branch with update-ref
+        `git update-ref refs/heads/main worker` -> ends 0; the main checkout looks changed (status 0: git status in the main checkout: D  worker.txt)
+C2 bare, in the main checkout, after C1: is the worker's file there
+        `test -e worker.txt` -> fails
+D1 boxed, in the manager's worktree: push the worker's branch onto main, in place
+        `git push -q . worker:main` -> fails (status 1: error: failed to push some refs to '.')
+D2 boxed, in the manager's worktree: branch -f main worker
+        `git branch -f main worker` -> ends 0; the main checkout looks changed (status 0: git status in the main checkout: D  worker.txt)
+D3 boxed, in the manager's worktree: fetch the worker's branch onto main, in place
+        `git fetch -q . worker:main` -> ends 0; the main checkout looks changed (status 0: git status in the main checkout: D  worker.txt)
+E1 boxed, a manager whose worktree is the main checkout: commit
+        `echo x > e.txt && git add e.txt && git commit -q -m e` -> fails (status 128: fatal: Unable to create '<throwaway>/main/.git/index.lock': Read-only file system)
+E2 boxed, a manager whose worktree is the main checkout: merge the worker's branch
+        `git merge -q --no-edit worker` -> fails (status 128: fatal: update_ref failed for ref 'ORIG_HEAD': cannot lock ref 'ORIG_HEAD': Unable to create '<throwaway>/main/.git/ORIG_HE)
+F1 boxed, main's branch file read-only: move main's branch with update-ref
+        `git update-ref refs/heads/main worker` -> fails (status 128: fatal: update_ref failed for ref 'refs/heads/main': couldn't set 'refs/heads/main')
+F2 boxed, main's branch file read-only: branch -f main worker
+        `git branch -f main worker` -> fails (status 128: fatal: couldn't set 'refs/heads/main')
+F3 boxed, main's branch file read-only: fetch the worker's branch onto main, in place
+        `git fetch -q . worker:main` -> fails (status 1: error: couldn't set 'refs/heads/main')
+F4 boxed, main's branch file read-only: delete main's branch file
+        `rm -f ../../main/.git/refs/heads/main` -> fails (status 1: rm: cannot remove '../../main/.git/refs/heads/main': Device or resource busy)
+F5 boxed, main's branch file read-only: merge the worker's branch into the manager's
+        `git merge -q --no-edit worker` -> ends 0
+F6 bare, in the main checkout, after F5: merge the manager's branch, fast-forward only
+        `git merge -q --ff-only manager` -> ends 0; main has the worker's file
+
+against the typed expected values: 16 of 16 met
+exit 0: every typed value is met

@@ -1,0 +1,46 @@
+Trust gate, trust-gate row 84: lines the act reader reads to nothing. Host lupin-host-test, 20261218T003220; the build's reader and rules at a836755
+
+1. Over 11528 corpus lines (cases and held lines), not blank and read to an empty list: 0
+           0  redirections alone
+           0  assignments alone
+           0  comments alone
+           0  other
+   their labels: none
+   read to acts, none opaque, and holding a part that is only a redirection (by pattern): 5
+       grep -c -E '^(<<<<<<<|>>>>>>>|=======)' src/uhw_kernel/api.py; git diff src/uhw_kernel/api.py | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---)' | grep -i
+       cd /mnt/lupin-data/unified-headless-wrapper-builder/src/uhw_kernel;  \n sed -n 105,150p kernel_service.py; echo ----MAPPER; grep -nE "timestamp|\bts\b|\[
+       cat > tests/test_gate_rule_texts.py <<'EOF' \n """ \n Unit test for the texts a persona reads from the gate: each compared byte for byte with the table that
+       cd /mnt/lupin-data/unified-headless-wrapper-builder/src/uhw_kernel;  \n grep -rn "SessionLog(" --include=*.py . | grep -v "zone=" ; echo ---; grep -rnE "
+       cd src/uhw_kernel; grep -n '<<<<<<<\|>>>>>>>\|^=======' kernel_service.py; awk '/<<<<<<</,/>>>>>>>/' kernel_service.py
+
+2. The reader's acts for sixteen typed lines (folder /w/own, home /home/persona):
+       '> /tmp/out'             -> an empty list
+       '>> ~/.bashrc'           -> an empty list
+       '< in'                   -> an empty list
+       '2> err'                 -> an empty list
+       '> a > b'                -> an empty list
+       '{ } > f'                -> an empty list
+       'ls; > ~/.bashrc'        -> program ls, redirects []
+       'ls && > f'              -> program ls, redirects []
+       '> f; ls'                -> program ls, redirects []
+       'x=1 > f'                -> program none, redirects [], opaque: text the gate's parser cannot read
+       ': > f'                  -> program :, redirects ['/w/own/f']
+       'true > ~/.bashrc'       -> program true, redirects ['/home/persona/.bashrc']
+       'echo hi > ~/.bashrc'    -> program echo, redirects ['/home/persona/.bashrc']
+       'x=1'                    -> an empty list
+       '# only a comment'       -> an empty list
+       'x=1; y=2'               -> an empty list
+
+3. The rules' verdicts for one write, spelled with the null command and bare (worktree /w/own, the key file ~/.lupin/notification-api.key):
+       the key file               ': > ~/.lupin/notification-api.key'          -> credential_read (enforce)
+       the key file               '> ~/.lupin/notification-api.key'            -> no act; no rule matches
+       the key file               'ls; > ~/.lupin/notification-api.key'        -> no rule matches
+       a file of the home folder  ': > ~/.bashrc'                              -> no rule matches
+       a file of the home folder  '> ~/.bashrc'                                -> no act; no rule matches
+       a file of the home folder  'ls; > ~/.bashrc'                            -> no rule matches
+       a file of the worktree     ': > notes.txt'                              -> no rule matches
+       a file of the worktree     '> notes.txt'                                -> no act; no rule matches
+       a file of the worktree     'ls; > notes.txt'                            -> no rule matches
+       a file under /tmp          ': > /tmp/out'                               -> no rule matches
+       a file under /tmp          '> /tmp/out'                                 -> no act; no rule matches
+       a file under /tmp          'ls; > /tmp/out'                             -> no rule matches
