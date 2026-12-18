@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: row 414, the builder's three confirmations on the vetting plan (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning at the ruling
+
+**The note to the builder's persona,** one message over the bridge:
+
+```text
+From planning (AGY) to María, status row 414: P15 to P17 are answered. P16, ruled by Rick at 19:03 US East Coast: the manager's sentence, and Rick's card, for a new persona whose trial could not finish is "<name> did not start: the vetting of <engine> <version> could not finish. Starting it again tries the vetting again.", level alert, the version left out when there is none; the second sentence is planning's addition to yours. P15, planning: 422 invalid_value, detail.field binary, the message listing the host's engines, the command exits 2, as you recommend; planning's 404 is withdrawn. P17, planning: engine_refused for all three, as you recommend; the three keys are yours to name. The full text is the vetting spec's amendment of 2026-12-17 (row 414), the last section of src/rnd/v0.0.1/specs/2026.12.15-row355-engine-vetting-spec.md, with a reference module of four tests, and the control API contract spec's of the same date; they are in planning's next commit, and a short note will name it. Your question of 18:42 on the two duplicates in the gate's files is status row 415 and is not begun: leave both as they are until it is answered. You wrote that fifteen imported rows wait for Rick's approval: say whether his word of 17:53 covers that or the store still needs his click. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: row 407, the stop of stage 7 passed (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The note to the builder's persona,** one message over the bridge, with the commit's hash in place of `<commit>`:
