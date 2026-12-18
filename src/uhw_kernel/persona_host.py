@@ -1128,7 +1128,7 @@ class PersonaHost:
             - nothing
         """
         advice = build_undelivered_advice( get_name_of( row, self.read_settings() ), type( error ).__name__ )
-        advise_manager( row, advice.level, advice.word, advice.body, hhmmss=time.strftime( "%H:%M:%S", time.localtime( self.clock.time() ) ), write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
+        advise_manager( row, advice.level, advice.word, advice.body, hhmmss=get_now( self.get_zone(), self.clock.time() ).strftime( "%H:%M:%S" ), write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
 
     def run_on_loop( self, function ):
         """
