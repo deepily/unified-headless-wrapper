@@ -13,6 +13,7 @@ import shutil
 from dataclasses import dataclass, field
 
 from uhw_kernel import kernel_clock
+from uhw_kernel.deferred_wake import ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED     # a refusal's word, and the hold's cause for an unfinished trial
 from uhw_kernel.file_reading import read_json_object
 from uhw_kernel.launch import write_launch_files
 
@@ -25,8 +26,8 @@ UNKNOWN_TOOLS_SEEN = "unknown_tools_seen"
 POLICIES               = ( "trust", "vet" )
 LAUNCH, REFUSE, TRIAL  = "launch", "refuse", "trial"
 UNFINISHED             = "unfinished"
-ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED = "engine_vetting_failed", "engine_vetting_unfinished"     # a refusal's word, and the hold's cause for an unfinished trial
 NO_VERSION             = "no_version"
+VETTING_CAUSES         = frozenset( ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED ) )     # the two words a launch held for vetting carries
 
 # What ended a trial with no verdict, and the reason word a new persona's failed spawn carries (one of `registry.SPAWN_REASONS`, no ninth word).
 UNFINISHED_SPAWN_REASONS = { "time_limit": "engine_silent", "engine_refused": "engine_refused", "no_shell_call": "engine_refused",

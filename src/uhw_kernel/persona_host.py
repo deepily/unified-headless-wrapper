@@ -676,7 +676,7 @@ class PersonaHost:
         Ensures:
             - Creates the worktree and fails the child if worktree creation is refused.
             - Fills the manifest, writes it beside the persona's log, and builds the session.
-            - Starts the session, updates the row state, starts the socket, and records the process.
+            - Starts the session, updates the row state, starts the socket, and records the process; under `vet` the start holds the persona's wake lock, so a dismissal waits for a trial.
             - A started engine leaves the row `idle` with its `process_id` and conversation.
             - A refused or silent engine records a failed spawn via the session.
             - Any other exception fails this child alone, ends the socket it started, and records the reason on its row.
@@ -695,7 +695,11 @@ class PersonaHost:
             row = self.registry.get_row( row.persona_id )
             self.manifests[ row.persona_id ] = manifest
             session = await self.build_session( row, manifest, is_new=True )
-            if await session.start() == STARTED:
+            if self.is_vetting():
+                async with self.get_wake_lock( row.persona_id ):                    # the trial runs under the launching persona's wake lock: a dismissal waits for it (AA7)
+                    started = await session.start()
+            else: started = await session.start()
+            if started == STARTED:
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
                 self.start_socket( row )
             await self.record_process( row.persona_id, session )
@@ -2317,6 +2321,7 @@ class PersonaHost:
             - The trial is a task of its own, so a kernel stop cancels it: the launch that asked is then cancelled too, with nothing stored and the lock freed.
             - A passed version whose reported model was missing or differed earns one low-priority card.
             - After a verdict the interrupt probe runs as a task of its own under the same lock, and the trial's row stays open until it ends.
+            - A pass starts the lift of every vetting hold on the engine as a task of its own; a refusal lifts none.
 
         Raises:
             - RuntimeError when no `run_trial` was given
@@ -2351,7 +2356,58 @@ class PersonaHost:
             raise
         if outcome.model_note: self.post_card( build_human_card( INFO, outcome.model_note ), persona_id=None, level=INFO, word="vetting" )
         if pending is not None: self.start_probe( engine, version, pending )
+        if outcome.verdict == vetting.PASSED: self.start_lift( engine )
         return vetting.VettingAnswer( vetting.LAUNCH if outcome.verdict == vetting.PASSED else vetting.REFUSE, outcome.cause, version )
+
+    def start_lift( self, engine ):
+        """
+        Start the lift of the engine's vetting holds as a task of its own.
+
+        Ensures:
+            - The lift is a task, not a call: it takes other personas' wake locks, which the launch that ran the trial must not wait for while it holds the engine's lock.
+            - A kernel stop cancels it with the trials.
+
+        Raises:
+            - nothing
+        """
+        task = asyncio.ensure_future( self.lift_vetting_holds( engine ) )
+        self.trial_tasks.add( task )
+        task.add_done_callback( self.trial_tasks.discard )
+
+    async def lift_vetting_holds( self, engine ):
+        """
+        Lift both vetting words from every live persona of an engine whose version passed.
+
+        Each persona is lifted under its own wake lock, one at a time, as `return_held_persona` lifts one.
+        The session in place when the lock is taken is the one lifted.
+        Its launch runs the ordinary check again, and a stored pass starts no second trial.
+
+        Requires:
+            - a version of `engine` has just passed, by a launch or a forced run
+
+        Ensures:
+            - A persona held for `engine_vetting_failed` or `engine_vetting_unfinished` loses the word, and starts its engine for the message it kept unless another cause holds it.
+            - A persona with no session, a closed or stopping one, or one of another engine is left alone, so a dismissal or a stop that came first lifts nothing.
+            - A refusal stored since the verdict is found by the launch's check, which holds the persona again and starts no engine.
+            - Returns how many personas were lifted.
+
+        Raises:
+            - nothing; one persona's fault is one line on standard error and the pass goes on
+        """
+        lifted = 0
+        for persona_id, found in list( self.sessions.items() ):
+            if found.identity.engine != engine or not found.launch_blocked & vetting.VETTING_CAUSES: continue
+            try:
+                async with self.get_wake_lock( persona_id ):
+                    session = self.sessions.get( persona_id )
+                    if session is None or session.stopping or session.state == SessionState.closed: continue
+                    words = [ word for word in sorted( vetting.VETTING_CAUSES ) if await session.allow_launch( word ) ]
+                    if not words: continue
+                    lifted += 1
+                    await self.record_process( persona_id, session )
+            except Exception as error:
+                print( f"uhw-kernel: persona {persona_id} was not lifted from its vetting hold: {type( error ).__name__}: {error}", file=sys.stderr )
+        return lifted
 
     def start_probe( self, engine, version, pending ):
         """

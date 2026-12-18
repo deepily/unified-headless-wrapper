@@ -146,7 +146,7 @@ def test_a_stored_refusal_holds_an_existing_persona_with_its_message_kept( tmp_p
         await harness.session.start()
         assert harness.calls == [ "read", "check" ] and harness.session.launch_blocked == { "engine_vetting_failed" }
         assert harness.session.state == SessionState.idle and harness.log.of( "session.resume_deferred" )[ 0 ][ "reason" ] == "engine_vetting_failed"
-        assert len( harness.blocks ) == 1 and "9.9" in harness.blocks[ 0 ][ 1 ] and "hook_silent" in harness.blocks[ 0 ][ 1 ]
+        assert len( harness.blocks ) == 1 and "9.9 did not pass vetting. Its message is kept" in harness.blocks[ 0 ][ 1 ]
         assert await harness.session.deliver( harness.message( "hello" ) ) == "deferred"
         assert [ message.text for message in harness.inbox.queue ] == [ "hello" ]
     run( go() )
@@ -230,12 +230,12 @@ def test_a_message_launch_runs_the_check_again_and_starts_the_engine_when_it_pas
     """
     async def go():
         """Run the test's steps."""
-        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False, versions=( "9.9", "9.9" ) )
+        harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.UNFINISHED, "time_limit", "9.9" ), is_new=False, versions=( "9.9", ) * 4 )
         await harness.session.start()
         await harness.session.deliver( harness.message( "hello" ) )
         harness.answer_launch()
         assert await harness.session.allow_launch( "engine_vetting_unfinished" ) is True
-        assert harness.calls.count( "check" ) == 2 and harness.session.process is not None
+        assert harness.calls.count( "check" ) == 3 and harness.session.process is not None
         await harness.session.stop()
     run( go() )
 

@@ -308,7 +308,7 @@ class Session:
         self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
-        self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING); the engine starts only when empty
+        self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
@@ -663,9 +663,32 @@ class Session:
         refused = answer.answer == vetting.REFUSE
         word    = vetting.ENGINE_VETTING_FAILED if refused else vetting.ENGINE_VETTING_UNFINISHED
         await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": None, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
-        advice = deferred_wake.build_vetting_deferral_advice( self.identity.name, refused, self.identity.engine, answer.version, answer.cause )
+        advice = deferred_wake.build_deferral_advice( self.identity.name, word, engine=self.identity.engine, version=answer.version )
         await self.hold_launch( word, word, advice )
         return launch_outcome.REFUSED
+
+    async def try_vetting_again( self ):
+        """
+        Ask the vetting check again at a message to a persona held for vetting, under either word.
+
+        Requires:
+            - the persona holds `engine_vetting_failed` or `engine_vetting_unfinished`, has no process, and the policy is `vet`
+
+        Ensures:
+            - A version that passes (a changed file, or a pass since) removes both vetting words; any other cause still holds the launch.
+            - A stored refusal replaces the unfinished word with `engine_vetting_failed` and the manager is told once; a refusal already held is told again to no one, and no second trial runs.
+            - A trial that could not finish leaves the hold as it is, and tells no one again.
+            - A changed file with no verdict for its version runs one trial through the check.
+
+        Raises:
+            - nothing
+        """
+        _, answer = await self.ask_vetting( self.identity.engine_version )
+        if answer.answer == vetting.LAUNCH:
+            self.launch_blocked -= vetting.VETTING_CAUSES
+        elif answer.answer == vetting.REFUSE and vetting.ENGINE_VETTING_FAILED not in self.launch_blocked:
+            self.launch_blocked.discard( vetting.ENGINE_VETTING_UNFINISHED )
+            await self.hold_for_vetting( answer, f"{self.identity.engine} {answer.version} did not pass vetting: {answer.cause}" )
 
     async def hold_launch( self, cause, reason_word, deferral_advice ):
         """
@@ -832,7 +855,7 @@ class Session:
         Lift one cause of the held launch; start the engine when none is left and a message waits.
 
         Requires:
-            - cause is `launch_outcome.REFUSED`, `launch_outcome.SILENT` or `CRASH_LOOPING`.
+            - cause is one of the seven: `launch_outcome.REFUSED`, `launch_outcome.SILENT`, `CRASH_LOOPING`, `quota`, `login`, `engine_vetting_failed` or `engine_vetting_unfinished`.
 
         Ensures:
             - Removes `cause` from the held causes when it is held.
@@ -884,6 +907,7 @@ class Session:
             - Urgent messages are placed ahead of non-urgent messages and behind earlier urgent ones.
             - When interrupting, respawning, or closed, queues the message without writing a turn.
             - When a launch is blocked, keeps the message at the queue head and returns `DISPOSITION_DEFERRED`.
+            - A message to a persona held under either vetting word first asks the check again (`try_vetting_again`), which may lift the hold and let this delivery go on.
             - Returns `DISPOSITION_WRITTEN`, `DISPOSITION_QUEUED`, `DISPOSITION_DEFERRED`, or `DISPOSITION_DUPLICATE`.
 
         Raises:
@@ -891,6 +915,7 @@ class Session:
         """
         if not self.collaborators.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
         if self.state == SessionState.closed: return DISPOSITION_QUEUED
+        if self.launch_blocked & vetting.VETTING_CAUSES and self.is_vetting() and self.process is None: await self.try_vetting_again()
         if self.launch_blocked: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
             if self.process is None:

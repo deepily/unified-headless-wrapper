@@ -218,6 +218,38 @@ def build_refused_launch_advice( name, engine_sentence ):
     """
     return Advice( ALERT, REFUSED, f"{name} did not start: {build_refused_launch_cause( engine_sentence )}." )
 
+def build_vetting_refused_advice( name ):
+    """
+    Build advice for a new persona whose engine's version did not pass vetting.
+
+    `build_refused_launch_advice` wraps every text as the engine's own refusal, so it cannot give the ruled sentence.
+
+    Ensures:
+        - Returns an alert advice whose body is exactly `<name> did not start: its engine did not pass vetting.`
+
+    Raises:
+        - nothing
+    """
+    return Advice( ALERT, REFUSED, f"{name} did not start: its engine did not pass vetting." )
+
+MESSAGES_LOST_SENTENCE = "Messages held for it are lost by a restart."
+
+def build_vetting_refused_card_body( engine, version, detail ):
+    """
+    Build the body of the card for a refused version, with the held messages' sentence.
+
+    Requires:
+        - engine, version and detail are non-blank strings; detail is the cause's own wording
+
+    Ensures:
+        - Returns `<engine> <version> did not pass vetting: <detail>. Nothing starts on it. A new version is tried by itself; "lupin kernel vet <engine>" tries this one again. Messages held for it are lost by a restart.`
+
+    Raises:
+        - nothing
+    """
+    return ( f"{engine} {version} did not pass vetting: {detail}. Nothing starts on it. "
+             f"A new version is tried by itself; \"lupin kernel vet {engine}\" tries this one again. {MESSAGES_LOST_SENTENCE}" )
+
 def build_silent_launch_advice( name, opening_seconds ):
     """
     Build advice for a new persona whose engine wrote no opening frame.
