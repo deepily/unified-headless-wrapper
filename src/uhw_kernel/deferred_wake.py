@@ -1,5 +1,5 @@
 """
-Build deferred-wake advice and wording for the six ruled deferral causes.
+Build deferred-wake advice and wording for the eight ruled deferral causes.
 
 This module returns an Advice object and sends nothing; advise_manager sends it.
 Human-action causes produce alert advice, while host capacity and engine quota produce info advice.
@@ -15,18 +15,25 @@ ENGINE_LOGIN  = "engine_login"
 ENGINE_QUOTA  = "engine_quota"
 ENGINE_REFUSED = "engine_refused"
 ENGINE_SILENT  = "engine_silent"
+ENGINE_VETTING_FAILED     = "engine_vetting_failed"        # a hold: the engine's version did not pass vetting
+ENGINE_VETTING_UNFINISHED = "engine_vetting_unfinished"    # a hold: the version's trial could not finish
 
 LEVELS   = { CONFIGURATION: ALERT, HOST_CAPACITY: INFO, ENGINE_LOGIN: ALERT, ENGINE_QUOTA: INFO,
-             ENGINE_REFUSED: ALERT, ENGINE_SILENT: ALERT }
+             ENGINE_REFUSED: ALERT, ENGINE_SILENT: ALERT, ENGINE_VETTING_FAILED: ALERT, ENGINE_VETTING_UNFINISHED: INFO }
 CAUSES   = { CONFIGURATION: "the kernel's settings file has a bad key, {key}",
              HOST_CAPACITY: "the host has no room for it",
              ENGINE_LOGIN:  "its engine's sign-in has lapsed",
              ENGINE_QUOTA:  "the {pool_name} token buffet is exhausted until {reset_time}",
              ENGINE_REFUSED: "{launch_cause}",      # `manager_advice.build_refused_launch_cause`: the engine's own sentence
-             ENGINE_SILENT:  "{launch_cause}" }     # `manager_advice.build_silent_launch_cause`: the launch clock's seconds
+             ENGINE_SILENT:  "{launch_cause}",      # `manager_advice.build_silent_launch_cause`: the launch clock's seconds
+             ENGINE_VETTING_FAILED:     "{subject} did not pass vetting",
+             ENGINE_VETTING_UNFINISHED: "the vetting of {subject} could not finish" }
 REMEDIES = { CONFIGURATION: "the file is corrected", HOST_CAPACITY: "room is freed",
              ENGINE_LOGIN:  "the sign-in is restored", ENGINE_QUOTA: "the buffet refills",
-             ENGINE_REFUSED: "it is re-spun", ENGINE_SILENT: "it is re-spun" }
+             ENGINE_REFUSED: "it is re-spun", ENGINE_SILENT: "it is re-spun",
+             ENGINE_VETTING_FAILED: "a version of {engine} passes",
+             ENGINE_VETTING_UNFINISHED: "a version of {engine} passes, which its next message tries again" }
+VETTING_CAUSES = ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED )     # the two causes that name an engine and a version
 
 # The ( priority, type ) of each condition's own line to the human, sent apart from any persona it stops.
 SETTINGS_FILE_NOTICE_LEVEL = ( "urgent", "alert" )      # the line `announce()` returns, once for each refused state of the file
@@ -68,7 +75,7 @@ def is_named( value ):
     """Ensures: whether a string parameter was given and is not blank."""
     return value is not None and value.strip() != ""
 
-def build_manager_sentence( name, reason, key=None, pool_name=None, reset_time=None, now=None, engine_sentence=None, opening_seconds=None ):
+def build_manager_sentence( name, reason, key=None, pool_name=None, reset_time=None, now=None, engine_sentence=None, opening_seconds=None, engine=None, version=None ):
     """
     Build the deferred-wake body for the manager block and human card.
 
@@ -80,9 +87,11 @@ def build_manager_sentence( name, reason, key=None, pool_name=None, reset_time=N
         - `now` is the present time in that same timezone.
         - `engine_sentence` comes from `launch_outcome.read_engine_sentence` for `engine_refused` alone.
         - `opening_seconds` holds `kernel launch opening seconds` for `engine_silent` alone.
+        - `engine` names the engine for the two vetting causes alone; `version` may name its version for them, and is left out of the line when None.
 
     Ensures:
         - Returns two sentences, plus a third quoting the engine for a refused launch.
+        - A vetting cause names the engine and, when given, its version.
 
     Raises:
         - ValueError when `reason` is unknown.
@@ -99,13 +108,17 @@ def build_manager_sentence( name, reason, key=None, pool_name=None, reset_time=N
         raise ValueError( "the engine's sentence is named for a refused launch and for nothing else" )
     if reason != ENGINE_SILENT and opening_seconds is not None:
         raise ValueError( "the launch clock's seconds are named for a silent launch and for nothing else" )
+    if reason in VETTING_CAUSES and not is_named( engine ) or reason not in VETTING_CAUSES and ( engine is not None or version is not None ):
+        raise ValueError( "an engine and its version are named for a held vetting and for nothing else" )
+    subject      = f"{engine} {version}" if is_named( version ) else engine
     time_words   = format_reset_time( reset_time, now ) if reason == ENGINE_QUOTA else None
     launch_cause = ( build_refused_launch_cause( engine_sentence ) if reason == ENGINE_REFUSED else
                      build_silent_launch_cause( opening_seconds ) if reason == ENGINE_SILENT else None )
-    cause = CAUSES[ reason ].format( key=key, pool_name=pool_name, reset_time=time_words, launch_cause=launch_cause )
-    return f"{name}'s wake is deferred: {cause}. Its message is kept, and it wakes when {REMEDIES[ reason ]}."
+    cause  = CAUSES[ reason ].format( key=key, pool_name=pool_name, reset_time=time_words, launch_cause=launch_cause, subject=subject )
+    remedy = REMEDIES[ reason ].format( engine=engine )
+    return f"{name}'s wake is deferred: {cause}. Its message is kept, and it wakes when {remedy}."
 
-def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=None, now=None, engine_sentence=None, opening_seconds=None ):
+def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=None, now=None, engine_sentence=None, opening_seconds=None, engine=None, version=None ):
     """
     Build the deferral `Advice` for one deferred wake.
 
@@ -121,24 +134,6 @@ def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=No
         - Any exception raised by `check_reason` when `reason` is invalid.
     """
     check_reason( reason )
-    body = build_manager_sentence( name, reason, key, pool_name, reset_time, now, engine_sentence, opening_seconds )
+    body = build_manager_sentence( name, reason, key, pool_name, reset_time, now, engine_sentence, opening_seconds, engine, version )
     return Advice( LEVELS[ reason ], DEFERRED, body )
 
-
-def build_vetting_deferral_advice( name, refused, engine, version, cause="" ):
-    """
-    Build the deferral `Advice` for a persona held on its engine's vetting.
-
-    Requires:
-        - refused is True for a version vetting refused and False for a trial that could not finish.
-
-    Ensures:
-        - Returns an `Advice` at the alert level, tagged deferred, in the one form every deferred wake has.
-        - The version is left out when the engine gave none; the cause is named for a refusal.
-
-    Raises:
-        - nothing
-    """
-    subject = f"{engine} {version}" if version else engine
-    what    = f"{subject} did not pass vetting: {cause}" if refused else f"the vetting of {subject} could not finish"
-    return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: {what}. Its message is kept, and it wakes when a version of {engine} passes, which its next message tries again." )

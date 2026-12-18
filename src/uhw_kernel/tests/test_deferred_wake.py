@@ -160,19 +160,19 @@ class TheManagersLineHasOneForm( unittest.TestCase ):
         self.assertNotIn( "pool", line )
         self.assertEqual( line.count( "buffet" ), 2 )
 
-    def test_all_six_causes_of_a_deferred_wake_have_words( self ):
+    def test_all_eight_causes_of_a_deferred_wake_have_words( self ):
         """
-        Verify all six deferred-wake causes exist in every lookup table.
+        Verify all eight deferred-wake causes exist in every lookup table.
 
         Ensures:
-            - The level, cause, and remedy tables each match the six expected cause keys.
+            - The level, cause, and remedy tables each match the eight expected cause keys.
 
         Raises:
             - AssertionError when any table is missing a cause key or has an extra key.
         """
-        six = { "configuration", "host_capacity", "engine_login", "engine_quota", "engine_refused", "engine_silent" }
+        eight = { "configuration", "host_capacity", "engine_login", "engine_quota", "engine_refused", "engine_silent", "engine_vetting_failed", "engine_vetting_unfinished" }
         for table in ( deferred_wake.LEVELS, deferred_wake.CAUSES, deferred_wake.REMEDIES ):
-            self.assertEqual( set( table ), six )
+            self.assertEqual( set( table ), eight )
 
 class TheResetTimeIsWrittenWithItsWeekday( unittest.TestCase ):
 

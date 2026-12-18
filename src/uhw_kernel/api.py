@@ -10,6 +10,7 @@ Caller identity comes from the socket scope. Nothing here imports lupin.
 import asyncio
 import hashlib
 import json
+import sys
 import time
 import uuid
 from dataclasses import asdict, dataclass, field, make_dataclass
@@ -127,6 +128,8 @@ class KernelServices:
     - Field gate_reading is the `gate_reading.GateReading` under `observe` or `acts`, and None under `strings`.
     - Async callable read_owed_rows( persona_key ) -> rows or None reads the owed set a hold covers by default; None reads nothing.
     - Field hold_maximum_seconds is `kernel turn end hold max seconds`, the cap on a declared hold.
+    - Callable advise_undelivered( row, error ) tells the manager of a message that failed after the reply; None tells no one.
+    - Callable is_vetting() -> bool says whether the engine update policy is `vet`; a message to a persona that must wake is then delivered after the reply, since its launch may wait for a trial. None means it is not.
     - Field settle_gate, when set, is an async callable `settle_gate( row, call, decision, engine_version )` the route awaits before it replies; it carries the rules' side effects.
     """
     state                  : str
@@ -161,6 +164,8 @@ class KernelServices:
     read_owed_rows         : object = None
     hold_maximum_seconds   : int | None = None
     gate_reading           : object = None
+    is_vetting             : object = None
+    advise_undelivered     : object = None
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
@@ -278,6 +283,31 @@ def refuse_unknown_job( services, name ):
     """
     names = [ job[ "name" ] for job in services.jobs.describe_jobs() ]
     fail_invalid( "name", name, f"'{name}' is not a job; the jobs are {', '.join( names )}." )
+
+
+async def deliver_after_reply( services, row, message ):
+    """
+    Deliver a message after the route answered `waking`, and tell a failure.
+
+    Requires:
+        - the route answered at once, because the wake may wait for a vetting trial of up to 160 seconds
+
+    Ensures:
+        - The message is delivered once, through `services.deliver`.
+        - A delivery that raises writes one `advice.undelivered` kernel record, channel `message`, naming the persona, the message and the error, one deferral line to the manager, and one line on standard error.
+        - A kernel stop that cancels the delivery is not a failure and writes nothing.
+
+    Raises:
+        - asyncio.CancelledError when the kernel stops
+    """
+    try:
+        await services.deliver( row, message )
+    except asyncio.CancelledError:
+        raise
+    except Exception as error:
+        services.write_kernel_record( "advice.undelivered", { "persona_id": row.persona_id, "channel": "message", "message_id": message.message_id, "error": f"{type( error ).__name__}: {error}" } )
+        if services.advise_undelivered is not None: services.advise_undelivered( row, error )
+        print( f"uhw-kernel: a message to persona {row.persona_id} was not delivered after the reply: {type( error ).__name__}", file=sys.stderr )
 
 
 def start_after_reply( services, coroutine ):
@@ -739,6 +769,10 @@ def build_application( services ):
         message_id = uuid.uuid4().hex
         message = InboundMessage( persona_id, message_id, "voice", CHANNEL_OF_MESSAGE[ body.channel ], body.text, body.urgent and row.state == "busy",
                                   services.clock.time(), raw={ "actor": build_actor( caller ), "disposition": disposition } )
+        if disposition == "waking" and services.is_vetting is not None and services.is_vetting():
+            session = services.sessions.get( persona_id )
+            start_after_reply( services, deliver_after_reply( services, row, message ) )
+            return { "message_id": message_id, "disposition": disposition, "queued_position": 1 if session is None else len( session.collaborators.inbox.queue ) + 1 }
         queued_position = await services.deliver( row, message )
         return { "message_id": message_id, "disposition": disposition, "queued_position": queued_position }
 

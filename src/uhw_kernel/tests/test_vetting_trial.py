@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import yaml
 
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.builtin_tools import VETTING_PROMPT, list_expected_tools
@@ -370,7 +371,7 @@ def test_the_manifest_a_trial_launched_with_is_the_one_written_and_built_in_code
         written  = ( Path( trialled.kit.host.get_persona_directory( trial.persona_id ) ) / "manifest.yaml" ).read_text()
         manifest = trialled.kit.host.manifests[ trial.persona_id ]
         assert manifest.role == "chief_of_staff" and manifest.workspace == trial.workspace and manifest.project is None
-        assert f"workspace: {trial.workspace}" in written and f"persona_id: {trial.persona_id}" in written
+        assert f"workspace: {trial.workspace}" in written and str( yaml.safe_load( written )[ "persona_id" ] ) == trial.persona_id       # an all-digit id is quoted in the file
     run( go() )
 
 

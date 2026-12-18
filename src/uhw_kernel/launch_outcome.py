@@ -8,7 +8,7 @@ unlisted model writes no opening frame, emits an error `result` frame, repeats i
 standard error, and exits with code 1. A listed model writes its opening frame before
 any input. Every launch writes a warning line to standard error first.
 """
-from uhw_kernel.deferred_wake import ENGINE_REFUSED, ENGINE_SILENT     # the reason on `spawn: { status: failed }` and on `session.resume_deferred`
+from uhw_kernel.deferred_wake import ENGINE_REFUSED, ENGINE_SILENT, ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED     # the reason on `spawn: { status: failed }` and on `session.resume_deferred`
 
 STARTED = "started"     # the opening frame has arrived: the persona is ready
 REFUSED = "refused"     # the process ended before it wrote an opening frame
@@ -103,17 +103,19 @@ def get_reason( outcome ):
     The returned reason is carried by the registry row, the record, and the deferred-wake cause.
 
     Requires:
-        - `outcome` is `REFUSED` or `SILENT`.
+        - `outcome` is `REFUSED` or `SILENT`, or one of the two vetting words, which are already reasons.
 
     Ensures:
         - returns `ENGINE_REFUSED` for `REFUSED` and `ENGINE_SILENT` for `SILENT`.
+        - returns `engine_vetting_failed` and `engine_vetting_unfinished` each as itself.
 
     Raises:
-        - ValueError when `outcome` is neither `REFUSED` nor `SILENT`.
+        - ValueError when `outcome` is none of these.
     """
     if outcome == REFUSED: return ENGINE_REFUSED
     if outcome == SILENT:  return ENGINE_SILENT
-    raise ValueError( f"outcome is {REFUSED} or {SILENT}, not {outcome!r}" )
+    if outcome in ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED ): return outcome
+    raise ValueError( f"outcome is {REFUSED}, {SILENT} or a vetting word, not {outcome!r}" )
 
 
 def is_retried( outcome ):
