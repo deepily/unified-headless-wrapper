@@ -2,6 +2,23 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-18 13:00 · Vetting wave 2, section AA, merged (no gate named)
+
+- **Section AA merged** at `a20657c`. Krishna built it, `77ea7af` to `2728dba`, then repaired Rachel's two deviations at `ec284f7`, `d390b09` and `4aa6a5b`. It covers AA1 to AA7 and `build_vetting_refused_advice` (AB1's card builder, written here with AA6), plus the carried H2 and H3.
+- **Rachel's as-built record:** `.scratch/vetting-aa/as-built-2728dba.md`, with the re-check of `4aa6a5b` appended. Every line of AA1 to AA7, H2 and H3 is **met**.
+  - D1 (the reply test on a faked clock) and D2 (a failed post-reply delivery tells the manager) were **deviated**, now repaired.
+  - D3 stays a note for planning (see below).
+- **Unit tier on a clean archive:** mine of `2728dba` and Rachel's of `4aa6a5b` and `d390b09` agree: 3735 passed, 2 skipped, 1 failed (TG-Parser-4, the known corpus test). Krishna's author's report: `.scratch/vetting-aa/report.md`.
+- **Planning's rulings used:** status row 417 (H7): AB owns `vetting.capability`, `vetting.tools` and the notice; Z stands as merged.
+- **For AB:** a forced run that passes must call `start_lift( engine )` (Rachel's reading 6).
+- **Running:** none; AB is next.
+
+**Owed to planning.** D3, in Rachel's record: the tension in how AA7 words H3 (a dismissal during a trial). Read it there.
+
+**Readings for the stage batch:** Krishna's readings 1 to 12, each with what else it could have been, in `.scratch/vetting-aa/report.md`. The two later waves lean on readings 6 (`start_lift`) and 8 (the route answers at once only under `vet` and only for `waking`).
+
+**Renamed:** nothing beyond the report's "New names". **Rows finished:** `46aba99a` (AA), once this is pushed. **Gates.** None.
+
 ## 2026-12-17 20:05 · Vetting wave 2, section Z, merged; the build paused on Rick's word (no gate named)
 
 - **Section Z merged** at `1046404`. Krishna built it, `661cbc0` to `ca3a500`, with H1's repair at `f80566c`. That covers:
