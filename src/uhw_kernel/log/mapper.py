@@ -267,6 +267,8 @@ LEVELS = {
     "gate.grant"                     : INFO,
     "vetting.capability"             : INFO,
     "vetting.tools"                  : INFO,
+    "vetting.verdict"                : NOTICE,
+    "vetting.unfinished"             : NOTICE,
     "turn_end.verdict"               : INFO,
     "turn_end.poke_suppressed"       : INFO,
     "turn_end.release"               : INFO,

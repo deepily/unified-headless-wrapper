@@ -614,7 +614,8 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
         every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate,
-        read_owed_rows=host.find_owed_reader(), hold_maximum_seconds=int( state.values[ "kernel turn end hold max seconds" ] ), gate_reading=gate_reading, is_vetting=host.is_vetting, advise_undelivered=host.advise_undelivered )
+        read_owed_rows=host.find_owed_reader(), hold_maximum_seconds=int( state.values[ "kernel turn end hold max seconds" ] ), gate_reading=gate_reading, is_vetting=host.is_vetting, advise_undelivered=host.advise_undelivered,
+        list_engines=host.describe_engines, force_vetting=host.start_forced_vetting )
 
 
 def build_gate_wiring( state, context, home, write_kernel_record, host, post_card ):

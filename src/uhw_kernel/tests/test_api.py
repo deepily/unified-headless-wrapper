@@ -53,6 +53,7 @@ class FakeReader:
             pass
         self.configuration = Configuration()
         self.configuration.settings = AdmissionSettings( size_cap, 30, batch_cap, skeleton_crew, 0.1, 1 )
+        self.engines = ( "agy", "jetski", "claude" )
     def get_current( self ):
         """
         Return the current configuration.
@@ -461,6 +462,9 @@ def test_contract_3_the_committed_contract_file_against_the_generated_one( tmp_p
     committed = json.loads( CONTRACT_FILE.read_text() )
     assert find_removed_contract_items( committed, generated ) == []
     assert "POST /personas" in collect_contract_items( generated ) and "PersonaRow.reported_model" in collect_contract_items( generated )
+    for route in ( "GET /engines", "POST /engines/{binary}/vet" ):
+        assert route in collect_contract_items( committed ), f"the contract file lacks {route}"
+        assert route in collect_contract_items( generated ), f"the generated schema lacks {route}"
 
 
 def test_contract_3_a_removed_path_field_or_status_fails_unless_the_number_rose( tmp_path ):

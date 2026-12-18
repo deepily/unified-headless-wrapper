@@ -232,6 +232,20 @@ def build_vetting_refused_advice( name ):
     """
     return Advice( ALERT, REFUSED, f"{name} did not start: its engine did not pass vetting." )
 
+def build_vetting_unfinished_advice( name, engine, version=None ):
+    """
+    Build advice for a new persona whose engine's vetting could not finish.
+
+    Ensures:
+        - Returns an alert advice whose body is `<name> did not start: the vetting of <engine> <version> could not finish. Starting it again tries the vetting again.`
+        - The version is left out when the engine gave none.
+
+    Raises:
+        - nothing
+    """
+    subject = f"{engine} {version}" if version else engine
+    return Advice( ALERT, REFUSED, f"{name} did not start: the vetting of {subject} could not finish. Starting it again tries the vetting again." )
+
 MESSAGES_LOST_SENTENCE = "Messages held for it are lost by a restart."
 
 def build_vetting_refused_card_body( engine, version, detail ):
@@ -249,6 +263,23 @@ def build_vetting_refused_card_body( engine, version, detail ):
     """
     return ( f"{engine} {version} did not pass vetting: {detail}. Nothing starts on it. "
              f"A new version is tried by itself; \"lupin kernel vet {engine}\" tries this one again. {MESSAGES_LOST_SENTENCE}" )
+
+def build_vetting_unfinished_card_body( engine, version, cause ):
+    """
+    Build the body of the card for a forced run whose vetting could not finish.
+
+    Requires:
+        - cause is the word that ended the trial (a key of `vetting.UNFINISHED_SPAWN_REASONS`, or `no_version`); version is None when the engine gave none
+
+    Ensures:
+        - Returns `The vetting of <engine> <version> could not finish: <cause>. Nothing is stored. "lupin kernel vet <engine>" tries it again.`
+        - The version is left out when there is none.
+
+    Raises:
+        - nothing
+    """
+    subject = f"{engine} {version}" if version else engine
+    return f"The vetting of {subject} could not finish: {cause}. Nothing is stored. \"lupin kernel vet {engine}\" tries it again."
 
 def build_undelivered_advice( name, error_class ):
     """

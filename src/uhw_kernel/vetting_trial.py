@@ -169,6 +169,27 @@ def build_model_note( engine, version, finding ):
     return f"{engine} {version} passed vetting with a note: the engine reported the model {reported}, and the launch asked for {asked}."
 
 
+def build_tool_notes( engine, version, tools ):
+    """
+    Build the sentences of the cards for a passed version's tool findings.
+
+    Requires:
+        - tools holds the four parts of `vetting.TOOLS_FIELDS`
+
+    Ensures:
+        - A granted tool that did not arrive gives `<engine> <version> passed vetting with a note: granted tools did not arrive: <names>.`
+        - A tool nobody granted gives `<engine> <version> passed vetting with a note: tools nobody granted were reported: <names>.`
+        - Returns the two in that order, and an empty list when `not_delivered` and `unexpected` are both empty.
+
+    Raises:
+        - nothing
+    """
+    notes = []
+    if tools[ "not_delivered" ]: notes.append( f"{engine} {version} passed vetting with a note: granted tools did not arrive: {', '.join( tools[ 'not_delivered' ] )}." )
+    if tools[ "unexpected" ]:    notes.append( f"{engine} {version} passed vetting with a note: tools nobody granted were reported: {', '.join( tools[ 'unexpected' ] )}." )
+    return notes
+
+
 def render_trial_manifest( row, workspace, extra=None ):
     """
     Build the trial's manifest in code and parse it as a spawn's is.

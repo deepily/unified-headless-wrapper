@@ -11,10 +11,12 @@ import json
 import os
 import shutil
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from uhw_kernel import kernel_clock
 from uhw_kernel.deferred_wake import ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED     # a refusal's word, and the hold's cause for an unfinished trial
 from uhw_kernel.file_reading import read_json_object
+from uhw_kernel.interrupt_exit import ACCEPTED, IGNORED, REFUSED as INTERRUPT_REFUSED, UNREADABLE as INTERRUPT_UNREADABLE
 from uhw_kernel.launch import write_launch_files
 
 VETTED_ENGINES_PATH = os.path.join( ".lupin", "kernel", "engines", "vetted-engines.json" )
@@ -22,6 +24,7 @@ VETTED_ENGINES_PATH = os.path.join( ".lupin", "kernel", "engines", "vetted-engin
 PASSED, REFUSED = "passed", "refused"
 HOOK_SILENT, NO_TOOL_NAMED, CORE_TOOL_MISSING = "hook_silent", "no_tool_named", "core_tool_missing"
 UNKNOWN_TOOLS_SEEN = "unknown_tools_seen"
+INTERRUPT_ANSWERS  = frozenset( ( INTERRUPT_REFUSED, IGNORED, ACCEPTED, INTERRUPT_UNREADABLE ) )     # the four words of `classify_protocol_interrupt`
 
 POLICIES               = ( "trust", "vet" )
 LAUNCH, REFUSE, TRIAL  = "launch", "refuse", "trial"
@@ -202,6 +205,30 @@ def find_version_by_program_key( data, engine, program_key ):
     for version, entry in sorted( data.get( engine, {} ).items() ):
         if is_judged( entry ) and all( entry.get( name ) == value for name, value in program_key.items() ): return version
     return None
+
+
+def find_previous_interrupt( data, engine ):
+    """
+    Find the protocol-interrupt answer the engine's latest judged entry holds.
+
+    The latest is the one with the latest `vetted_at`, an earlier entry of the very version included.
+
+    Requires:
+        - data is what `read_vetted_engines` gave; call it before a new verdict or answer is stored
+
+    Ensures:
+        - Returns the answer word of that entry, or None when the engine has no judged entry with a `vetted_at`, or its value is not one of the four words.
+
+    Raises:
+        - nothing
+    """
+    latest, found = None, None
+    for entry in data.get( engine, {} ).values():
+        if not is_judged( entry ): continue
+        try: moment = datetime.fromisoformat( entry[ "vetted_at" ] )
+        except ( KeyError, TypeError, ValueError ): continue
+        if latest is None or moment > latest: latest, found = moment, entry.get( "protocol_interrupt" )
+    return found if found in INTERRUPT_ANSWERS else None
 
 
 def decide_at_launch( policy, entry ):

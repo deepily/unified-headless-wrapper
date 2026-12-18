@@ -85,6 +85,12 @@ class JobRunBody( BaseModel ):
     dry_run : bool = False
 
 
+class VetBody( BaseModel ):
+    """`POST /engines/{binary}/vet`: the forced run's optional model."""
+    model_config = ConfigDict( extra="forbid" )
+    model : Optional[str] = None
+
+
 class GateBody( BaseModel ):
     """`POST /gate`: the persona, the engine and the hook's payload as the engine gave it."""
     model_config = ConfigDict( extra="forbid" )
@@ -129,6 +135,8 @@ class KernelServices:
     - Async callable read_owed_rows( persona_key ) -> rows or None reads the owed set a hold covers by default; None reads nothing.
     - Field hold_maximum_seconds is `kernel turn end hold max seconds`, the cap on a declared hold.
     - Callable advise_undelivered( row, error ) tells the manager of a message that failed after the reply; None tells no one.
+    - Callable list_engines() -> list of dicts describes the vetted-versions file entry by entry; None means no host is connected (the engine routes then refuse).
+    - Callable force_vetting( binary, model ) claims a forced trial of the installed version and starts it as a task; it may raise KernelError. None as `list_engines`.
     - Callable is_vetting() -> bool says whether the engine update policy is `vet`; a message to a persona that must wake is then delivered after the reply, since its launch may wait for a trial. None means it is not.
     - Field settle_gate, when set, is an async callable `settle_gate( row, call, decision, engine_version )` the route awaits before it replies; it carries the rules' side effects.
     """
@@ -166,6 +174,8 @@ class KernelServices:
     gate_reading           : object = None
     is_vetting             : object = None
     advise_undelivered     : object = None
+    list_engines           : object = None
+    force_vetting          : object = None
 
 
 ROW_OF_RECORD = make_dataclass( "PersonaRow", [ ( "name", str | None, field( default=None ) ) ], bases=( PersonaRow, ) )
@@ -272,6 +282,27 @@ def find_job_table( services ):
     """
     if services.jobs is None: raise KernelError( "state_conflict", "This kernel has no job table connected." )
     return services.jobs
+
+
+def find_engine_callable( callable_or_none ):
+    """
+    Return the engine callable a route needs, or refuse when no host is connected.
+
+    Raises:
+        - KernelError `state_conflict` when the kernel has no host for the engine routes
+    """
+    if callable_or_none is None: raise KernelError( "state_conflict", "No engine record is connected." )
+    return callable_or_none
+
+
+def refuse_unknown_engine( services, binary ):
+    """
+    Refuse an engine name the host does not know; the command line makes it a usage refusal.
+
+    Raises:
+        - KernelError `invalid_value` on `binary`, listing the host's engines
+    """
+    fail_invalid( "binary", binary, f"'{binary}' is not an engine of this host; its engines are: {', '.join( sorted( services.reader.engines ) )}." )
 
 
 def refuse_unknown_job( services, name ):
@@ -981,6 +1012,50 @@ def build_application( services ):
             except JobAlreadyRunning:
                 raise KernelError( "state_conflict", f"{name} is already running" )              # the spec's words, which the command prints after `lupin: `
         return next( job for job in table.describe_jobs() if job[ "name" ] == name )
+
+    @application.get( "/engines" )
+    async def list_vetted_engines( request: Request ):
+        """
+        Return the vetted-versions file entry by entry.
+
+        A run in progress shows as `running`, as the vetting spec's Section 14 has it.
+
+        Requires:
+            - the caller is an operator
+
+        Ensures:
+            - returns `{ engines: [ … ] }`, one entry for each version of each engine as `PersonaHost.describe_engines` gives it; an entry with no verdict says `verdict: none`
+
+        Raises:
+            - KernelError `operator_only` for a persona; `state_conflict` when no host is connected or the file cannot be read
+        """
+        require_operator( request.state.caller )
+        return { "engines": find_engine_callable( services.list_engines )() }
+
+    @application.post( "/engines/{binary}/vet", status_code=202 )
+    async def vet_engine( binary: str, request: Request, body: VetBody = VetBody() ):
+        """
+        Force one trial of the installed version of an engine, bypassing the cache.
+
+        The vetting spec's Sections 6 and 14 give the rules.
+
+        Requires:
+            - the caller is an operator
+
+        Ensures:
+            - the run is claimed under the registry lock and answered 202 at once; a run asked for while another of the engine runs waits on its lock (no 409)
+            - the verdict replaces the stored one; the answer is read with `GET /engines`
+
+        Raises:
+            - KernelError `operator_only` for a persona
+            - KernelError `invalid_value` (field `binary`) for an engine the host does not know; (field `model`) when no model is given and the operator's manifest is missing
+        """
+        require_operator( request.state.caller )
+        force_vetting = find_engine_callable( services.force_vetting )
+        if binary not in services.reader.engines: refuse_unknown_engine( services, binary )
+        async with services.registry.lock:
+            force_vetting( binary, body.model )
+        return { "engine": binary, "started": True }
 
     return application
 

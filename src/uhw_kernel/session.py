@@ -645,7 +645,8 @@ class Session:
         sentence = f"{subject} did not pass vetting: {answer.cause}" if refused else f"the vetting of {subject} could not finish: {answer.cause}"
         if self.identity.is_new and reason == "start":
             word = vetting.ENGINE_VETTING_FAILED if refused else vetting.find_spawn_reason( answer.cause )
-            return await self.refuse_before_spawn( LaunchRefused( word, sentence ), reason )
+            advice = None if refused else manager_advice.build_vetting_unfinished_advice( self.identity.name, engine, answer.version )
+            return await self.refuse_before_spawn( LaunchRefused( word, sentence ), reason, advice )
         return await self.hold_for_vetting( answer, sentence )
 
     async def hold_for_vetting( self, answer, sentence ):
@@ -725,15 +726,17 @@ class Session:
         try: await self.collaborators.check_shim( launch.box )
         except RuntimeError as error: raise LaunchRefused( HOOK_CHECK_FAILED, error ) from None
 
-    async def refuse_before_spawn( self, refusal, reason ):
+    async def refuse_before_spawn( self, refusal, reason, advice=None ):
         """
         Record a launch refused before any process started; the persona may try again.
 
         Requires:
             - refusal is the LaunchRefused; reason is the launch's (`start`, `message`, `respawn`)
+            - advice, when given, is the line a new persona's manager is told in place of the engine's wording
 
         Ensures:
             - `session.launch_refused` carries the refusal's sentence, and the manager is told once
+            - a new persona refused with `engine_vetting_failed` is told `build_vetting_refused_advice`; every other word is told the engine's wording
             - the spawn of a new persona fails: its row's spawn says failed with the word, and the session is closed
             - any other session is left idle with no process and no launch held, and `session.resume_deferred` carries the word
             - returns the refused outcome
@@ -745,7 +748,8 @@ class Session:
         await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": None, "error": refusal.sentence, "model_requested": self.identity.model_requested }, durable=True )
         self.process = None
         if self.identity.is_new and reason == "start":
-            self.advise( manager_advice.build_refused_launch_advice( name, refusal.sentence ) )
+            if advice is None: advice = manager_advice.build_vetting_refused_advice( name ) if refusal.reason_word == vetting.ENGINE_VETTING_FAILED else manager_advice.build_refused_launch_advice( name, refusal.sentence )
+            self.advise( advice )
             worded   = refusal.reason_word == SETTINGS_UNREADABLE            # `configuration`, a word of the closed set of eight; the sentence is its detail
             spawn    = { "status": "failed", "reason": refusal.reason_word, **( { "detail": refusal.sentence } if worded else {} ) }
             await self.write_row( { "spawn": spawn } )
