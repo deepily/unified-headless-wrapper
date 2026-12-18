@@ -189,6 +189,7 @@ class SessionCollaborators:
       None hands it to the session's own `deliver`.
     - write_queued: optional async () from the host, writing what is queued under the persona's wake lock and recording the
       engine it launched. None writes through the session's own `write_queued`.
+    - save_frame: optional ( line ) taking each full frame as the engine wrote it, bytes with the newline, before the log cuts it down. None saves none.
     """
     log                      : object
     clock                    : object
@@ -221,6 +222,7 @@ class SessionCollaborators:
     quota_keeper             : object = None
     send_poke                : object = None
     write_queued             : object = None
+    save_frame               : object = None
 
 
 def get_sender_of( message ):
@@ -351,6 +353,7 @@ class Session:
         self.launch_signal       = asyncio.Event()
         self.standard_error      = []
         self.result_error        = None
+        self.result_text         = None
         self.open_calls          = {}
         self.last_frame_at       = None
         self.turn_started_at     = None
@@ -1040,7 +1043,7 @@ class Session:
             if not line: return
             try:    frame = json.loads( line )
             except json.JSONDecodeError: continue
-            if isinstance( frame, dict ): await self.handle_frame( frame, len( line ) )
+            if isinstance( frame, dict ): await self.handle_frame( frame, len( line ), line )
 
     async def pump_standard_error( self, process ):
         """
@@ -1223,17 +1226,21 @@ class Session:
 
     # ------------------------------------------------------------------ one frame
 
-    async def handle_frame( self, frame, byte_count ):
+    async def handle_frame( self, frame, byte_count, line=None ):
         """
+        Handle one frame of the engine's output.
+
         Requires:
-            - frame is a dictionary; byte_count is its length in bytes
+            - frame is a dictionary; byte_count is its length in bytes; line is the bytes it was read from, or None
 
         Ensures:
+            - a session given `save_frame` hands it the whole line first, uncut, as the engine wrote it
             - the frame is logged as `engine.frame`, then each event it carries is acted on.
 
         Raises:
             - nothing
         """
+        if self.collaborators.save_frame is not None: self.collaborators.save_frame( line if line is not None else ( json.dumps( frame ) + "\n" ).encode() )
         self.last_frame_at = self.collaborators.clock.monotonic()
         events = list( adapter.parse_frame( frame ) )
         kind   = events[ 0 ].kind if events else None
@@ -1356,6 +1363,7 @@ class Session:
         self.in_flight         = []
         self.open_calls.clear()
         if event.conversation_id and not self.mismatch_close: self.conversation_id = event.conversation_id
+        self.result_text       = event.text
         if event.status != "success": self.result_error = event.text
         if launch_outcome.is_unmeasured( True, self.usage_arrived, self.reading.model, self.unmeasured_noted ):
             self.unmeasured_noted = True

@@ -279,6 +279,7 @@ class TrialOutcome:
     What a trial gives back: a verdict to store, or the cause that ended it with none.
 
     `verdict` is `passed`, `refused` or None; with None, `cause` is a key of `UNFINISHED_SPAWN_REASONS` and nothing is stored.
+    `model_note` is the sentence of the low-priority card a passed version earns when the model reported was missing or differed, else empty.
     """
     verdict            : object
     cause              : str  = ""
@@ -288,3 +289,4 @@ class TrialOutcome:
     asked_model        : str  = ""
     reported_model     : str  = ""
     protocol_interrupt : object = None
+    model_note         : str  = ""

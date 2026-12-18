@@ -41,6 +41,11 @@ Directives matched in each user message:
 - `number:K`: answers `line K`, one text frame and its result (Log-2 and Console-2's roll number the texts).
 - Other messages return a short reply with small usage and a result.
 """
+# Variables of the trial's turn, beside the docstring's list:
+# `SCRIPT_TRIAL_ERROR`: `quota-error` or `bare-429`: the trial's turn ends in that error result, with no reply.
+# `SCRIPT_TRIAL_CRASH`: `1` ends the process at once after the trial's call, before any result.
+# `SCRIPT_TRIAL_PADDING`: bytes of text a frame before the trial's reply carries, with a marker in its middle (a frame the log cuts down).
+# `SCRIPT_MODEL_NAME`: the model name the hook's payload carries (default `echo`; empty for a payload that names none).
 import json, os, signal, subprocess, sys, time, uuid
 
 from hook_support import build_hook_payload, read_hook_verdict      # beside this file: the script's folder is on the import path
@@ -190,7 +195,7 @@ def run_tool_step( tool, arguments, hooked ):
     while release and not os.path.exists( release ): time.sleep( 0.05 )
     allow, reason = True, ""
     if hooked:
-        payload     = build_hook_payload( tool, arguments, conversation, conversation, "echo" )
+        payload     = build_hook_payload( tool, arguments, conversation, conversation, os.environ.get( "SCRIPT_MODEL_NAME", "echo" ), step=4 )      # the step index of the tool step's frames
         environment = { **os.environ, **json.loads( os.environ.get( "SCRIPT_HOOK_ENVIRONMENT", "{}" ) ) }
         for asking in range( int( os.environ.get( "SCRIPT_HOOK_TIMES", "1" ) ) ):
             allow, reason = run_hook( os.environ.get( "SCRIPT_HOOKS_FILE", os.path.join( ".agents", "hooks.json" ) ), payload, environment )
@@ -299,9 +304,16 @@ for line in sys.stdin:
     if word == "hold-tool":
         out( { "event": "step_update", "step_update": { "step_index": 4, "state": "ACTIVE", "step_type": "tool", "tool_name": "run_command" } } )
         while True: time.sleep( 0.05 )
-    if VETTING_QUESTION in text and build_vetting_reply() is not None:          # the trial's turn: its one call if asked, then the answer
+    if VETTING_QUESTION in text and ( build_vetting_reply() is not None or os.environ.get( "SCRIPT_TRIAL_ERROR" ) ):          # the trial's turn: its one call if asked, then the answer
         call = os.environ.get( "SCRIPT_TRIAL_CALL", "none" )
         if call != "none": run_tool_step( "run_command", TRIAL_COMMAND, hooked=( call == "hooked" ) )
+        if os.environ.get( "SCRIPT_TRIAL_CRASH" ) == "1": os._exit( 3 )
+        padding = int( os.environ.get( "SCRIPT_TRIAL_PADDING", "0" ) )
+        if padding: out( { "event": "step_update", "step_update": { "step_index": 6, "state": "DONE", "step_type": "agent_response", "text_delta": "a" * ( padding // 2 ) + "MIDDLE-MARKER" + "b" * ( padding // 2 ) } } )
+        if os.environ.get( "SCRIPT_TRIAL_ERROR" ) in ERROR_SENTENCES:
+            result( "ERROR", error=ERROR_SENTENCES[ os.environ[ "SCRIPT_TRIAL_ERROR" ] ] )
+            state[ "in_turn" ] = False
+            continue
         reply = build_vetting_reply()
         out( { "event": "step_update", "step_update": { "step_index": 5, "state": "DONE", "step_type": "agent_response", "text_delta": reply } } )
         result( "SUCCESS", reply )

@@ -46,7 +46,7 @@ class Vetted:
         self.trials, self.outcome, self.gate = [], outcome, None
         self.path = vetting.find_vetted_engines_path( self.kit.host.home )
 
-    async def run_trial( self, engine, version, key ):
+    async def run_trial( self, engine, version, key, model=None ):
         """
         Count the trial, wait on `gate` when a test set one.
 

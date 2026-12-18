@@ -128,7 +128,7 @@ def test_lifecycle_9_serving_ends_the_scopes_and_logs_them_before_any_engine_is_
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={}, use_scope=True, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ),
                                     start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] },
                                     count_sockets=lambda: { "connected": 0, "total": 0 } )
     async def scenario():
@@ -180,7 +180,7 @@ def test_lifecycle_9_a_start_whose_first_scope_command_gives_no_status_runs_no_o
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={}, use_scope=True, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ),
                                     start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] },
                                     count_sockets=lambda: { "connected": 0, "total": 0 } )
     ready  = []

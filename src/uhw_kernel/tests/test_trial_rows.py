@@ -6,15 +6,14 @@ The gate's route finds it by its id, and a kernel start closes one it finds.
 One test for each site of the plan's census; the registry's own rule is tested first.
 """
 import asyncio
-import json
 import types
 from dataclasses import replace
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
-from uhw_kernel.kernel_service import apply_start_plan, end_scopes_not_taken_back
+from uhw_kernel.kernel_service import apply_start_plan, count_running_engines, end_scopes_not_taken_back
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
 from uhw_kernel.registry import Registry
-from uhw_kernel.tests.gate_route_support import PERSONA_ID, build_body, build_headers, build_shell_payload
+from uhw_kernel.tests.gate_route_support import build_body, build_headers, build_shell_payload
 from uhw_kernel.tests.test_api import Harness
 from uhw_kernel.tests.test_gate_route import build_harness, post_gate
 from uhw_kernel.tests.test_persona_host import Kit
@@ -248,3 +247,23 @@ def test_the_gate_route_finds_a_trial_row_by_its_id( tmp_path ):
     response = run( post_gate( harness, body, build_headers( trial.persona_id ) ) )
     assert response.status_code == 200 and response.json()[ "allow" ] is True
     assert [ kind for persona_id, kind, fields in harness.persona_records if persona_id == trial.persona_id ] == [ "gate.allow" ]
+
+
+def test_a_running_trial_is_among_the_running_engines_of_the_stop_record( tmp_path ):
+    """`kernel.stopping` counts a trial's engine as running and busy."""
+    registry = Registry( tmp_path / "registry.json" )
+    trial    = open_trial( registry )
+    registry.update_row( trial.persona_id, { "state": "busy", "process_id": 77 } )
+    assert count_running_engines( registry ) == ( 1, 1 )
+    assert registry.count_census() == ( 0, 0 )
+
+
+def test_a_start_that_closes_a_trial_row_removes_neither_folder( tmp_path ):
+    """The session's folder and the run directory are left as they are."""
+    registry = Registry( tmp_path / "registry.json" )
+    run_dir  = tmp_path / "run"; ( run_dir / "workspace" ).mkdir( parents=True )
+    session  = tmp_path / "personas" / "x"; session.mkdir( parents=True )
+    trial    = registry.add_trial_row( "agy", "fable-5.2-high", str( run_dir / "workspace" ) )
+    registry.update_row( trial.persona_id, { "state": "idle" } )
+    apply_start_plan( registry, DescriptorStore( {}, sender=lambda text, descriptors: None ), alive=lambda pid: False, now=1.0 )
+    assert registry.get_row( trial.persona_id ).state == "closed" and ( run_dir / "workspace" ).is_dir() and session.is_dir()
