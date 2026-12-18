@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-18 14:00 · Vetting wave 3, section AB, merged (no gate named)
+
+- **Section AB merged** at `73321b4`. Krishna built it (`1c24405`, `6048f22`), and repaired Rachel's one defect at `5962ccb`. It covers AB1 (the cards), AB2 (the records, with planning's H7 ruling: AB is the first writer of `vetting.capability` and `vetting.tools`, and posts the notice) and AB3 (`GET /engines`, `POST /engines/{binary}/vet`, `lupin kernel engines`, `lupin kernel vet`).
+- **Rachel's as-built record:** `.scratch/vetting-ab/as-built-6048f22.md`. AB1 to AB3 are **met** at `5962ccb`, with the H7 ruling carried.
+  - F1, repaired: `vetting.capability` was written with the keys `binary` and `version`; the amended spec says `engine` and `engine_version`.
+  - Notes N1 to N3, none blocking: a broad `except` at the forced run's boundary (`persona_host.py:2449`); `describe_engines` rests `running` on `trials.waiting` with no test for the gap; unused imports in two test files.
+- **Unit tier on a clean archive:** Rachel's of `5962ccb`: 3783 passed, 2 skipped, 1 failed (TG-Parser-4, the known corpus test). Mine of `6048f22`, the head before the repair: the same counts.
+- **Readings for the stage batch:** Krishna's 13, each with what else it could have been, in `.scratch/vetting-ab/report.md`.
+- **Next:** the stop's runs on the fakes (store row `60658522`), then AC1 (the real-engine trial, row `40d3d5ac`). Neither is begun.
+
+**Owed to planning.** Nothing new from AB. D3 of AA stands.
+
+**Renamed:** nothing beyond the report's "New names". **Rows finished:** `65883889` (AB). **Gates.** None.
+
 ## 2026-12-18 13:00 · Vetting wave 2, section AA, merged (no gate named)
 
 - **Section AA merged** at `a20657c`. Krishna built it, `77ea7af` to `2728dba`, then repaired Rachel's two deviations at `ec284f7`, `d390b09` and `4aa6a5b`. It covers AA1 to AA7 and `build_vetting_refused_advice` (AB1's card builder, written here with AA6), plus the carried H2 and H3.
