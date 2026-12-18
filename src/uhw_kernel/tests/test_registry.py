@@ -9,7 +9,7 @@ import pytest
 
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import ConfigurationError
-from uhw_kernel.registry import ( MIGRATIONS, ROW_FIELDS, SCHEMA_VERSION, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
+from uhw_kernel.registry import ( MIGRATIONS, ROW_FIELDS, SCHEMA_PINS, SCHEMA_VERSION, digest_fields, find_schema_pin_fault, SPAWN_REASONS, AdmissionRefusal, PersonaRow, Registry, RegistryError, classify_refusal )
 
 
 @dataclass
@@ -701,7 +701,7 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     A row as schema 1 stored it gains `due_since` and `due_told_at`.
 
     Ensures:
-        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 5, through every step
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 6, through every step
         - the row reads both fields as None and the file as found is kept as `registry.json.v1`
 
     Raises:
@@ -711,9 +711,9 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
     registry = Registry( path )
-    assert SCHEMA_VERSION == 5 and registry.load() == 1
+    assert SCHEMA_VERSION == 6 and registry.load() == 1
     assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
-    assert json.loads( path.read_text() )[ "schema_version" ] == 5 and ( tmp_path / "registry.json.v1" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 6 and ( tmp_path / "registry.json.v1" ).exists()
 
 
 def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
@@ -731,7 +731,7 @@ def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
     path.write_text( json.dumps( { "schema_version": 2, "rows": [ row ] } ) )
     registry = Registry( path )
     assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
-    assert json.loads( path.read_text() )[ "schema_version" ] == 5 and ( tmp_path / "registry.json.v2" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 6 and ( tmp_path / "registry.json.v2" ).exists()
 
 
 def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():
@@ -747,3 +747,32 @@ def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():
     bare, held = { "persona_id": "a1b2c3d4" }, { "persona_id": "b1b2c3d4", "blocked_pool": "p" }
     document = MIGRATIONS[ 3 ]( { "schema_version": 3, "rows": [ bare, held ] } )
     assert [ ( row[ "blocked_pool" ], row[ "blocked_until" ], row[ "blocked_since" ] ) for row in document[ "rows" ] ] == [ ( None, None, None ), ( "p", None, None ) ]
+
+
+def test_a_schema_5_row_gains_trial_false_and_keeps_every_other_field():
+    """
+    Verify the step from schema 5 to 6, and the field's default.
+
+    Ensures:
+        - `MIGRATIONS[ 5 ]` sets `trial` False on every row and changes nothing else
+        - a row made with no `trial` has it False
+    """
+    bare = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key != "trial" }
+    document = MIGRATIONS[ 5 ]( { "schema_version": 5, "rows": [ dict( bare ), dict( bare, persona_id="b2c3d4e5" ) ] } )
+    assert all( row[ "trial" ] is False for row in document[ "rows" ] )
+    assert [ { key: value for key, value in row.items() if key != "trial" } for row in document[ "rows" ] ] == [ bare, dict( bare, persona_id="b2c3d4e5" ) ]
+    assert PersonaRow( "a1b2c3d4", "implementer", "agy", "m", "p", "s", "/w" ).trial is False
+
+
+def test_the_schema_is_pinned_at_six_and_schema_five_keeps_its_pin():
+    """
+    Verify schema 6's pin and migration, and that schema 5 keeps its pin.
+
+    Ensures:
+        - `find_schema_pin_fault` finds none for schema 6 and a fault for a pin that does not fit the fields
+        - the digest of the stored fields without `trial` is the pin released as schema 5
+    """
+    assert SCHEMA_VERSION == 6 and 5 in MIGRATIONS and "trial" in ROW_FIELDS
+    assert find_schema_pin_fault( 6, ROW_FIELDS, SCHEMA_PINS, set( MIGRATIONS ) ) is None
+    assert find_schema_pin_fault( 6, ROW_FIELDS, { **SCHEMA_PINS, 6: "0" * 16 }, set( MIGRATIONS ) ) is not None
+    assert SCHEMA_PINS[ 5 ] == digest_fields( [ name for name in ROW_FIELDS if name != "trial" ] )

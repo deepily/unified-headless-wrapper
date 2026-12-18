@@ -446,6 +446,29 @@ def test_under_observe_the_witness_reads_the_acts_table( tmp_path, monkeypatch )
     assert reply[ "rule" ] == "history" and found[ 0 ][ 1 ][ "witness_rule" ] is None
 
 
+def refuse_opaque( acts, bounds ):
+    """Stand in for the trust gate's matcher: refuse an opaque act."""
+    return [ Match( "opaque", "enforce", "n", None ) ] if any( act.opaque for act in acts ) else []
+
+
+def test_under_observe_the_witness_judges_a_line_read_to_nothing_as_one_opaque_act( tmp_path, monkeypatch ):
+    """
+    Verify the witness gives a line the reader reads to nothing the verdict `acts` gives it.
+
+    Ensures:
+        - with a reader that returns `[]` for `>> ~/.bashrc` and a matcher that refuses an opaque act, the witness's verdict is that rule in its mode
+        - one `gate.reader_disagreement` is written, carrying the witness's rule and mode
+        - for a blank line nothing is written
+    """
+    harness, reading = build_witnessed( tmp_path, monkeypatch, match_acts=refuse_opaque, read_acts=lambda line, folder, home: [] )
+    _, found, _ = post_and_finish( harness, reading, ">> ~/.bashrc" )
+    assert len( found ) == 1 and ( found[ 0 ][ 1 ][ "witness_rule" ], found[ 0 ][ 1 ][ "witness_mode" ] ) == ( "opaque", "enforce" )
+    harness, reading = build_witnessed( tmp_path / "blank", monkeypatch, match_acts=refuse_opaque, read_acts=lambda line, folder, home: [] )
+    ( tmp_path / "blank" ).mkdir( exist_ok=True )
+    _, found, _ = post_and_finish( harness, reading, "   " )
+    assert found == []
+
+
 def test_two_hung_witness_calls_leave_the_deciding_call_judged_as_ever():
     """The witness's pool is its own."""
     release = threading.Event()

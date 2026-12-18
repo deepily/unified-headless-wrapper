@@ -2,6 +2,59 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 18:42 · Vetting wave 1, section X and Z3's field, merged; the witness under observe (status row 413) merged (no gate named)
+
+**Merged, each after an as-built record by Rachel, who wrote none of it:**
+
+| What | Built | Record | Unit tier on the archive | Merge |
+|---|---|---|---|---|
+| Vetting wave 1: X1 to X6 (`vetting.py`, the file's one writer, the settlement over `change_entry`, the autouse guard, X6's nine scripted-engine additions) and Z3's field (`PersonaRow.trial`, registry schema 6, its migration from 5 and the pin tests) | Krishna, `5b8b893`, `62c628e`, `50a6f92`, `fce9718` | `.scratch/vetting-w1/as-built-fce9718.md`, **met**: 0 missing. X5's last clause (the next launch runs no `--version`) is carried to Y, by her ruling | 3569 passed, 1 failed (TG-Parser-4) | `67c3392` |
+| Status row 413: under `observe`, a non-blank line read to an empty list is one opaque act for the witness. Also wave 1's three review findings (a test for `os.replace`, two names, one spacing) | Krishna, `071b097`, then `1264539` | `.scratch/witness-413/as-built-1264539.md`, **met** | 3570 passed, 1 failed (TG-Parser-4); the new test fails on the base | `9b48738` |
+
+- **Test VM:** `test_settlement_timing_testvm.py`, which X2 changed, run by me on `fce9718`: settlement and record took 5.9 ms at the median and 7.4 ms at worst over 20 decisions. It fits the 2 seconds (D34).
+- **Merged code is identical to each reviewed head** under `src/uhw_kernel/`.
+- **New names:** `vetting.py` (`find_vetted_engines_path`, `read_vetted_engines`, `change_entry`, `build_program_key`, `is_judged`, `record_verdict`, `rewrite_program_key`, and the constants of the entry's fields and verdicts), `registry.migrate_from_five`, `PersonaRow.trial`, `tests/vetted_file_guard.py`, `tests/fakes/program_support.py`, `tests/fakes/gate_log_support.py`.
+- **Moved or removed, old beside new:**
+  - `gate_settlement.find_vetted_engines_path` → `vetting.find_vetted_engines_path`
+  - `gate_settlement.read_vetted_engines` → `vetting.read_vetted_engines`
+  - `gate_settlement.VETTED_ENGINES_PATH` → `vetting.VETTED_ENGINES_PATH`
+  - `gate_settlement.mark_unknown_tool_seen` removed; the settlement calls `vetting.change_entry`
+- **Running:** section Y (Krishna), without P16 and P17, which are open with planning (status row 414).
+- **Rows finished:** store rows `4df38422` (X), `0e51dccc` (Z3's field), `cb8caebe` (status row 413).
+
+**Owed to planning.**
+- The duplicate check of 2026-12-17 (store row `df8eaae9`; Pocholo, by hand while the reuse lookup answers 503; `.scratch/dupcheck-2026-12-17/verdicts.md`) found two duplicates, both in the present gate's files, which the loader bars me from reshaping:
+  - `gate_rules.list_part_programs` (line 408) is an alias of `gate_reader.list_text_programs`.
+  - `credential_rules.split_command` (line 85) begins with `command_parts.split_words`.
+  - Repair them, or leave them until the trust gate replaces the reader?
+
+**Readings for the stage batch** (Krishna's report, `.scratch/vetting-w1/report.md`, readings 1 to 12; each names what else it could have been). The ones that set a value:
+- `change_entry( path, engine, engine_version, change )`, where `change` returns True when it altered the entry (`vetting.py`). **Else:** `change` returns the new entry.
+- A path that cannot be examined raises `OSError`, as `read_json_object` already does (`vetting.py`). **Else:** wrap it in `ValueError`.
+- The X4 guard records the touch and fails the test at teardown (`tests/vetted_file_guard.py`). **Else:** raise inside the audit hook, which can break code the test does not own.
+- X6 (5): the scripted engine's default answer to `control_request` is `REFUSED`, as AGY's (`tests/fakes/scripted_engine.py`). **Else:** `IGNORED`.
+- Z3: `trial` sits after `boxed` in the row (`registry.py`). **Else:** at the row's end.
+
+**Gates.** None.
+
+## 2026-12-17 18:08 · Stage 7's stop passed; the vetting plan signed, imported and begun (no gate named)
+
+- **Stage 7's stop is passed** at `ed41734`, on Rick's word of 16:22 ("Go ahead and pass stage seven stop"). Planning recorded it at `f31663f`. Where the record is: the record set, `.scratch/stage-7-build/stage7-record-set.md` (Tiberius; final verdict for `ed41734` **met**, nothing `deviated` or `missing`). Store rows `6c6ea4a8` (the stop) and `7c1c3734` (the vetting plan's first gate) are closed on it.
+- **Planning's answers to the four points of 11:35 are read:** 1, 3 and 4 stand as built. Point 2 is changed by the tool approvals spec's amendment of 2026-12-17 (row 407): under `observe`, the witness judges a non-blank line that was read to nothing as `acts` would. That is status row 413 and store row `cb8caebe`, to be built after wave 1. It holds nothing. My four readings are details 280 to 283 of `batches/stage-6-details.md`.
+- **The vetting plan:**
+  - Rick gave his word to import and build at 17:53 (status row 384). The review's handoff is signed (`6105e7f`).
+  - The stub import created 15 rows (3 phases, 12 steps, epic `epic:uhw-kernel-vetting`). They wait for Rick's approval.
+  - Wave 1 (section X, and Z3's `trial` field with registry schema 6) is being built by Krishna, re-spun one for one at 17:59 for context. Rachel is the as-built reviewer. The brief is `io/briefs/2026-12-17-vetting-wave-1.md`.
+  - P15 to P17 are open with planning (status row 414). Nothing that rests on them is built.
+- **The reuse lookup** (`check_exists`) and the duplicate check answer 503: the model server is set to zero instances. Rick ordered a P0 for Mr. Radio at about 17:55, store row `b51cb399`. Mr. Radio confirms the cause, and turning the server back on waits for Rick's yes. The plan's reuse lines are searched by hand meanwhile.
+- **Tests:** none run in this entry. **Renamed:** nothing. **Rows finished:** the builder's part of status row 407.
+
+**Owed to planning:** nothing new.
+
+**Readings for the stage batch:** none.
+
+**Gates.** None.
+
 ## 2026-12-17 13:42 · The database rule also refuses docker exec into a database's container (status row 410; no gate named)
 
 - **Built** by Krishna to Rick's ruling on row 409 (the tool approvals spec, amendment of 2026-12-17): `b42482e`, `e9dd73b`, `0385b74`. **Merged** at `c1dd3c7`. It is a build of its own, after the commit offered for stage 7 (`ed41734`).

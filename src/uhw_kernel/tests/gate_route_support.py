@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from uhw_kernel import gate_rules
 from uhw_kernel.control_api import API_MINIMUM, PeerAddress
 from uhw_kernel.tests.fakes.hook_support import build_hook_payload
+from uhw_kernel.vetting import find_vetted_engines_path
 from uhw_kernel.tests.test_api import Harness
 
 PERSONA_ID     = "a1b2c3d4"
@@ -47,7 +48,7 @@ def build_real_settlement( harness ):
         from uhw_kernel import gate_settlement
     except ImportError:
         return None
-    vetted_path = str( Path.home() / ".lupin" / "kernel" / "engines" / "vetted-engines.json" )
+    vetted_path = find_vetted_engines_path( str( Path.home() ) )
     return gate_settlement.build_settle_gate( vetted_path, harness.write_kernel, lambda *arguments, **keywords: harness.services.post_card( *arguments, **keywords ), harness.begin_respin )
 
 
