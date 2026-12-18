@@ -3,7 +3,7 @@ Relabel the corpus's unruled cases with the plain reader and the rule half.
 
 The plain reader's plan, its relabelling row, read with the act reader's plan and its relabelling row. It
 relabels only the names of `repair/relabel-set.txt`, every time it runs, whatever their labels are now. A case
-labelled by hand is never relabelled. Run by the builder after every change to the reader, and once before the stop:
+labelled by hand is never relabelled, nor is one of `repair/held-for-the-box.txt`, which another script labelled. Run by the builder after every change to the reader, and once before the stop:
 
     PYTHONPATH=src .venv/bin/python -m uhw_trust_gate.corpus.tools.relabel --corpus src/uhw_trust_gate/corpus
 
@@ -23,6 +23,7 @@ from uhw_trust_gate.plain_reader import read_acts
 
 RELABEL_SET   = os.path.join( "repair", "relabel-set.txt" )
 REFUSED_NAMES = os.path.join( "repair", "refused-with-a-hand-label.txt" )
+BOX_RECORD    = os.path.join( "repair", "held-for-the-box.txt" )     # written by `label_held_for_box.py`
 RULE_ORDER    = ( "outside_worktree", "history", "credential_print" )
 
 
@@ -137,6 +138,23 @@ def relabel_case( case ):
     return updated
 
 
+def read_box_record_names( corpus_folder ):
+    """
+    Return the names of the cases labelled by script when the box's lists were ruled.
+
+    Requires:
+        - the corpus folder holds `repair/held-for-the-box.txt`, a line `count: <n>`, then one case a line, its name first
+
+    Ensures:
+        - returns the set of names; none of them was labelled by hand
+
+    Raises:
+        - OSError when the file cannot be read
+    """
+    with open( os.path.join( corpus_folder, BOX_RECORD ), encoding="utf-8" ) as handle: lines = handle.read().split( "\n" )
+    return { line.split( " " )[ 0 ] for line in lines[ 1 : ] if line }
+
+
 def write_refused_names( corpus_folder, hand_labelled ):
     """
     Write the hand-labelled cases the reader refuses, only when the file is absent.
@@ -168,7 +186,7 @@ def relabel_corpus( corpus_folder=CORPUS_FOLDER ):
 
     Ensures:
         - only the cases of the relabel set change; each file is rewritten with `write_file`, so a second run is identical
-        - the hand-labelled cases' refusal file is written when absent
+        - the hand-labelled cases' refusal file is written when absent; it names no case of `repair/held-for-the-box.txt`
         - returns the counts of the set's new labels and of the reasons, by name
 
     Raises:
@@ -176,13 +194,15 @@ def relabel_corpus( corpus_folder=CORPUS_FOLDER ):
     """
     owned, seen, hand_labelled = read_relabel_set( corpus_folder ), set(), []
     counts                     = {}
+    labelled_by_script         = read_box_record_names( corpus_folder )
     for path in sorted( glob.glob( os.path.join( corpus_folder, "*.jsonl" ) ) ):
         name    = os.path.basename( path )
         records = read_file( corpus_folder, name )
         updated = []
         for case in records:
             if case[ "case" ] not in owned:
-                hand_labelled.append( case ); updated.append( case ); continue
+                if case[ "case" ] not in labelled_by_script: hand_labelled.append( case )
+                updated.append( case ); continue
             seen.add( case[ "case" ] )
             relabelled    = relabel_case( case )
             key           = relabelled[ "label" ] if relabelled[ "label" ] != "opaque" else f"opaque: {relabelled[ 'reason' ]}"

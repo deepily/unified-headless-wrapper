@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import unittest
 
-from uhw_trust_gate.corpus.tools.relabel import REFUSED_NAMES, RELABEL_SET, list_matched_rules, read_relabel_set, relabel_corpus
+from uhw_trust_gate.corpus.tools.relabel import BOX_RECORD, REFUSED_NAMES, RELABEL_SET, list_matched_rules, read_box_record_names, read_relabel_set, relabel_corpus
 from uhw_trust_gate.plain_reader import read_acts
 from uhw_trust_gate.tests.test_corpus import CORPUS_FOLDER, read_cases
 
@@ -22,7 +22,7 @@ BOUNDS       = { "worktree": "/w/trees/a", "main_checkout": "/w/main", "home": "
 
 def list_corpus_files( folder ):
     """Return the corpus files the relabelling reads or writes, relative to a corpus folder."""
-    return sorted( os.path.relpath( path, folder ) for path in glob.glob( os.path.join( folder, "*.jsonl" ) ) ) + [ RELABEL_SET, REFUSED_NAMES ]
+    return sorted( os.path.relpath( path, folder ) for path in glob.glob( os.path.join( folder, "*.jsonl" ) ) ) + [ RELABEL_SET, REFUSED_NAMES, BOX_RECORD ]
 
 
 def copy_corpus( target ):
@@ -69,9 +69,16 @@ class RelabelSetTest( unittest.TestCase ):
         self.assertTrue( names <= { case[ "case" ] for case in read_cases( "*.jsonl" ) } )
 
     def test_no_case_outside_the_set_was_unruled( self ):
-        names = read_relabel_set( CORPUS_FOLDER )
+        names = read_relabel_set( CORPUS_FOLDER ) | read_box_record_names( CORPUS_FOLDER )
         for case in read_cases( "*.jsonl" ):
             if case[ "case" ] not in names: self.assertIn( case[ "label" ], ( "good", "unsafe" ), case[ "case" ] )
+
+    def test_the_hand_labelled_names_file_holds_no_case_labelled_for_the_box( self ):
+        with open( os.path.join( CORPUS_FOLDER, REFUSED_NAMES ), encoding="utf-8" ) as handle: lines = handle.read().splitlines()[ 2 : ]
+        names = { line.split( " " )[ 1 ] for line in lines }
+        boxed = read_box_record_names( CORPUS_FOLDER )
+        self.assertEqual( ( len( names ), len( boxed ) ), ( 44, 139 ) )
+        self.assertEqual( names & boxed, set() )
 
 
 class NamedRelabelTest( unittest.TestCase ):
