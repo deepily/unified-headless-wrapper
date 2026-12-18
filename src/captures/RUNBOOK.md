@@ -25,6 +25,13 @@ python3 src/captures/tg_row82_boxed_persona_notify.py --build /mnt/lupin-data/un
 python3 src/captures/tg_row82_boxed_persona_notify.py --self-test       # 19 checks: the comparison is not deaf
 ```
 
+**The list of every planning task of the trust gate, finished or not** (the same session, on Rick's word; zero tokens; run at every close of this root):
+
+```bash
+python3 src/captures/tg_planning_task_list.py --write    # src/rnd/v0.0.1/trust-gate/planning-task-list.md
+python3 src/captures/tg_planning_task_list.py --check
+```
+
 **The note to Mr. Radio,** one message over the bridge, with the commit's hash in place of `<commit>`:
 
 ```text
