@@ -304,7 +304,7 @@ def test_interrupt_4_a_first_reading_of_refused_writes_the_record_and_no_notice(
         trialled = Trialled( tmp_path, monkeypatch, environment={ "SCRIPT_CONTROL_ANSWER": "REFUSED" } )
         await trialled.check()
         capability = [ data for kind, data in trialled.kit.records if kind == "vetting.capability" ]
-        assert capability == [ { "binary": "agy", "version": vetting_version(), "capability": "protocol_interrupt", "answer": "refused", "previous": None } ]
+        assert capability == [ { "engine": "agy", "engine_version": vetting_version(), "capability": "protocol_interrupt", "answer": "refused", "previous": None } ]
         assert trialled.kit.cards == [] and trialled.read_entry()[ "verdict" ] == "passed"
     run( go() )
 

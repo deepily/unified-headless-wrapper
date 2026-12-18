@@ -2591,7 +2591,7 @@ class PersonaHost:
         answer = await self.trials.probe( pending, self.probe_limit_seconds )
         if answer is None: return
         vetting.change_entry( self.get_vetted_path(), engine, version, lambda entry: vetting.is_judged( entry ) and not entry.update( protocol_interrupt=answer ) )
-        self.write_kernel_record( "vetting.capability", { "binary": engine, "version": version, "capability": "protocol_interrupt", "answer": answer, "previous": previous } )
+        self.write_kernel_record( "vetting.capability", { "engine": engine, "engine_version": version, "capability": "protocol_interrupt", "answer": answer, "previous": previous } )
         notice = build_capability_notice( engine, version, previous, answer )
         if notice is not None: self.post_card( build_human_card( INFO, notice ), persona_id=None, level=INFO, word="vetting" )
 
