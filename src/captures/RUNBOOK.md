@@ -1,5 +1,19 @@
 # Capture runbook
 
+## Trust gate: the trial of the box under the kernel (trust-gate rows 55, 73 and 96; 2026-12-17, twenty-fourth session). Nothing for Rick to run
+
+Each spends engine tokens on the Gemini allocation, runs on a throwaway clone of lupin and writes nothing in lupin. Run through `bash -ic`, so the test account's variables load, with the kernel builder's interpreter:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_row55_boxed_engine_under_the_kernel.py --reader acts --file'
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_row55_boxed_engine_across_a_kernel_restart.py --reader acts --file'
+python3 src/captures/tg_row55_boxed_engine_under_the_kernel.py --self-test          # zero tokens
+python3 src/captures/tg_row55_boxed_engine_across_a_kernel_restart.py --self-test   # zero tokens
+```
+
+The first starts a kernel as a plain process and tries one boxed persona: a turn through the hook, the gate and the box, a refusal, the interrupt, a kill, the stop. The second installs the kernel's unit for the run, restarts it in a turn with two boxed personas, and removes the unit; it refuses to start while a unit is installed, a kernel answers or the account's registry holds an open row. The runs of 2026-12-17, every typed value met: `src/captures/out/tg-row55-boxed-engine-under-the-kernel-strings-lupin-host-test-20261218T032843.txt`, `src/captures/out/tg-row55-boxed-engine-under-the-kernel-acts-lupin-host-test-20261218T033909.txt`, `src/captures/out/tg-row55-boxed-engine-across-a-kernel-restart-acts-lupin-host-test-20261218T034257.txt` (the stamps are the host's clock, UTC). The plan of the switch: `src/rnd/v0.0.1/trust-gate/plans/2026.12.17-plan-of-the-switch-turning-the-box-on.md`.
+
 ## Kernel: row 414, the builder's three confirmations on the vetting plan (2026-12-17). Nothing for Rick to run; one note to the builder, sent by planning at the ruling
 
 **The note to the builder's persona,** one message over the bridge:

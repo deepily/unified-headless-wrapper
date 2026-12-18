@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 11 | | 11 |
 | Register items | 5 | 8 | 13 |
-| Rows of "Outstanding actions" | 70 | 28 | 98 |
-| Planning sessions in the session log | 22 | | 22 |
+| Rows of "Outstanding actions" | 73 | 27 | 100 |
+| Planning sessions in the session log | 23 | | 23 |
 
 ## 1. The stages
 
@@ -59,18 +59,17 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (28)
+## 4. Open rows, by what they hold up (27)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
+| [ ] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | a trust-gate session, with Rick | first thing, 2026-12-18 |
 | [ ] | 96 | Return to why the box is built and not on, first thing on 2026-12-18 (Rick, 2026-12-17, 21:50: "let's make a note of this and return to this topic first thing in the morning") | Rick, with a trust-gate session | first thing, 2026-12-18 |
 | [ ] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | a trust-gate session (a narrative; read how managers land work today), | before `kernel gate box enabled = true` for any manager |
 | [ ] | 97 | Record the ruling on a manager's merge (row 87) in full: the box's reference with the read-only bind of the working branch's file and its tests (what it does when the main checkout is detached, and when the… | a trust-gate session | before `kernel gate box enabled = true` for any manager |
-| [ ] | 55 | Interrupt, stop, kill and take back across a kernel restart a real engine inside the box (`TG-Box-7`): the ruling on stopping rests on a stand-in | the box's stage; a trust-gate session writes the capture | before `kernel gate box enabled = true` on any host |
 | [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
-| [ ] | 73 | Hear from the kernel session that the plan of its seventh stage carries the contract's revision 4 (three fields of `BoxFacts`, the setting `kernel gate box shared writable folders` and its splainer line), and… | a kernel session | the kernel's plan of its seventh stage; the box's plan |
 | [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
 | [ ] | 31 | THE GAP: a standing row, until the box is switched on (Rick, 2026-12-14) | every trust-gate session; every plan's author | every plan and every report |
 
@@ -106,10 +105,10 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | 75 | Consider whether the trust gate's record of an allowed act names the act: the kernel's present `gate.allow` record carries no command line, and Rick ruled that the present gate is not changed for it | a trust-gate session | none named |
 | [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
 | [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
-| [ ] | 64 | The decision log of the third stage: 89 details (33 before the eighteenth session, which logged lines 34 to 49; the nineteenth, lines 50 to 61) | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 64 | The decision log of the third stage: 95 details, lines 93 to 95 logged by the twenty-fourth session (it read 89 here while the file held 92; corrected 2026-12-17, night) (33 before the eighteenth session,… | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
-## 5. Finished rows (70)
+## 5. Finished rows (73)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -158,6 +157,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 52 | Say whether the builder is ever asked to finish the full reader (lines into acts) as a research tool | 2026-12-16 |
 | [x] | 53 | Say whether Mr. Radio pushes his three local commits (`c6b086d`, `ec3d8fd`, `1a4fe5f`: his log of the corpus check, the container case held out, the two grammars). The ninth session's note asked him to push… | 2026-12-15 |
 | [x] | 54 | Rule whether a `source` (or `.`) of the shell's own input (`source /dev/stdin <<< '…'`) is refused as text handed to a shell; today it is one visible act of `source` | 2026-12-16 |
+| [x] | 55 | Interrupt, stop, kill and take back across a kernel restart a real engine inside the box (`TG-Box-7`): the ruling on stopping rests on a stand-in | 2026-12-17 |
 | [x] | 56 | Hear from the kernel session on three things the stopping ruling leaves with it: an engine killed by a signal inside the box is reported as status 128 plus the signal's number; the fallback that kills the one… | 2026-12-17 |
 | [x] | 57 | Narrate, as planning's own question, a credential read hidden inside a substitution | 2026-12-15 |
 | [x] | 58 | Record in the act parser's spec Rick's ruling at the review that a command that is only a redirection, alone or within a line (`> ~/.bashrc`), gives no act, and name it in the gap | 2026-12-15 |
@@ -170,6 +170,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 69 | Rule whether a shell or `source` whose script is a process substitution is refused (`source <(echo 'rm -rf ~')`, `bash <(echo …)`): today one visible act, the text not read | 2026-12-16 |
 | [x] | 70 | Write the plan of the box's stage and submit it to the cascaded review | 2026-12-16 |
 | [x] | 72 | Run the figures script on the development server and add its file: whether `~/.git-credentials` exists there, which folders its engines write, whether the lists hold | 2026-12-16 |
+| [x] | 73 | Hear from the kernel session that the plan of its seventh stage carries the contract's revision 4 (three fields of `BoxFacts`, the setting `kernel gate box shared writable folders` and its splainer line), and… | 2026-12-17 |
 | [x] | 74 | Bring the trust gate's side of the contract to revision 4 (`BoxFacts`, three fields with defaults); his contract test fails against the file until then | 2026-12-16 |
 | [x] | 76 | Say whether the reader bounds its own parse by tree-sitter's `progress_callback`, so that a line under the kernel's cap of 65,536 bytes cannot run long either; the kernel's reviewer has not tested that the… | 2026-12-17 |
 | [x] | 78 | Say whether any git remote on the development server is reached by `ssh` | 2026-12-16 |
@@ -183,8 +184,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 89 | Send the note to Mr. Radio that planning's runs for the box's stop passed, naming the commit that holds the filed runs | 2026-12-17 |
 | [x] | 92 | Send the note to Mr. Radio that how a boxed persona notifies is ruled and nothing is his to build, naming the commit | 2026-12-17 |
 | [x] | 93 | Correct one sentence of the contract file: its note on the `strings` setting still says the kernel never imports the trust gate, where the reader contract's spec was narrowed on 2026-12-16 | 2026-12-17 |
+| [x] | 99 | Put the plan of the switch to Rick, three decisions, each singly: whether the kernel's test tier is run now with the box on, by lupin's own file on the test VM; what must be closed before the line is set in… | 2026-12-17 |
 
-## 6. The sessions in the session log (22)
+## 6. The sessions in the session log (23)
 
 | | When | What it did |
 |---|---|---|
@@ -210,3 +212,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-17 (twenty-first session of this root) | Trust-gate row 79: what the review of the box's plan left, ruled four for four as recommended (TG-Decision-11 amended); the reference repaired; the plan revised. put: 4, logged: 13. |
 | [x] | 2026-12-17 (twenty-second session of this root) | Trust-gate row 80, done: planning's scripts for the box's stop, run on the builder's commit `a836755`; every run passes; the stop waits on Rick's word. put: 0, logged: 12. |
 | [x] | 2026-12-17 (twenty-third session of this root) | Trust-gate row 82, ruled: a boxed persona reaches Rick through the kernel, as every kernel persona does; no Lupin credential enters a box; nothing is built. put: 1, logged: 3. |
+| [x] | 2026-12-17 (twenty-fourth session of this root, night) | Trust-gate rows 96, 55, 73 and 99: a real engine boxed under the kernel, tried and passed; the plan of the switch written and ruled, three for three as recommended; nothing switched on. put: 3 (on one page, ruled in one… |

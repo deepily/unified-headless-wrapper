@@ -1,0 +1,50 @@
+Trust gate, rows 55 and 96: two boxed engines taken back across a restart of the kernel under its unit
+host lupin-host-test, 20261218T034257 (local), this checkout at 2cda2b4, model gemini-flash-next, `kernel gate reader = acts`
+
+the trial's folder: /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d
+the kernel's copy of lupin: /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d/copy/lupin (`kernel gate box enabled = true`, `kernel gate reader = acts`)
+lupin's own line, read and not written: `kernel gate box enabled = false`
+the kernel answers under its unit: {'MainPID': '1298160', 'Result': 'success', 'NRestarts': '0', 'ExecMainCode': '0', 'ExecMainStatus': '0', 'ActiveState': 'active', 'SubState': 'running'}
+
+the spawn
+    persona fb2c3981: state idle, boxed True, process 1298499, worktree /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d/copy/trees/lupin/fb2c3981
+    persona ba8da0d4: state idle, boxed True, process 1298649, worktree /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d/copy/trees/lupin/ba8da0d4
+
+the restart, in a turn
+    `systemctl --user restart lupin-kernel.service`: exit status 0, 5.7 s
+    `kernel.stopping`: [{"reason": "restart", "running": 2, "busy": 1}]
+    `kernel.started`: reattached 2, resume_pending 0, previous_run {"stopped_at": "2026-12-17T22:43:14.327325-05:00", "reason": "restart"}, gate_reader acts
+    the launched processes before [1298499, 1298649], after [1298499, 1298649]
+    the long turn's `voice.posted` after the restart: {"http_status": 200, "delivered": false, "spoken_chars": 3202, "bytes": 5363}
+
+after the restart: the idle persona runs one shell command through the hook, the new kernel's gate and the box
+    the gate: gate.allow, tool shell, rule None, caller identity witnessed
+    the turn's records: inbox.received, engine.stdin, session.state, inbox.written, engine.frame x3, session.model_reported, pressure.window_unknown, gate.allow, engine.frame x4, voice.result, voice.posted, session.state, turn_end.verdict
+
+the stop
+    the unit before its removal: {'MainPID': '0', 'Result': 'success', 'NRestarts': '0', 'ExecMainCode': '0', 'ExecMainStatus': '0', 'ActiveState': 'inactive', 'SubState': 'dead'}
+    the account's registry: rows not closed []; its copy from before the run: /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d/registry.json.before
+
+Results against the typed expected values
+    ok       the kernel's copy of the setting: 'true'
+    ok       spawn: each row's state and `boxed`, the idle one and the busy one: [['idle', True], ['idle', True]]
+    ok       before the restart: the busy persona in a turn: True
+    ok       the restart command's exit status: 0
+    ok       the old kernel's `kernel.stopping`: reason and busy: ['restart', 1]
+    ok       the new `kernel.started`: reattached, and the previous run's reason: [2, 'restart']
+    ok       the reader in force after the restart, from the new `kernel.started`: 'acts'
+    ok       `session.reattached` written by each persona, how many: [1, 1]
+    ok       `session.resumed` written by each persona, how many: [0, 0]
+    ok       both launched processes are the same processes, and each is bubblewrap: [True, 'bwrap', 'bwrap']
+    ok       each row's `boxed` after the restart: [True, True]
+    ok       the long turn's reply posted after the restart, Lupin's answer 2xx: True
+    ok       after the restart: the shell's own record of each step, tried.txt: ['commit=0', 'main=1', 'home=1']
+    ok       after the restart: the gate allowed the call, and the caller's identity: [True, 'witnessed']
+    ok       after the restart: a file written in the main checkout or the home: 'none'
+    ok       the stop: each row's state: ['closed', 'closed']
+    ok       the stop: processes and persona scopes left: [0, 0]
+    ok       the unit's file after the run: 'removed'
+    ok       lupin's checkout: 'unchanged'
+
+19 of 19 expected values met; exit 0
+the trial's folder is kept: /home/admin_rickruiz_altostrat_com/.cache/tg55r-52e14d

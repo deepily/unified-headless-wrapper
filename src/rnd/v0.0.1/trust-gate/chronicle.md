@@ -338,3 +338,17 @@ Rick then took the neighbour found that morning, a script that is a process subs
 **Written.** `planning-task-list.md` and its script; the narratives of the manager's merge and of the bare redirection, two decisions each; `tg_row87_managers_merge.py`, `tg_row84_bare_redirection.py`, `tg_row76_reader_time_at_the_cap.py`, each with a filed run; a pointer handoff to the kernel's root; the RUNBOOK's top block of this root with Monday's note to the builder; the status page (rows 5, 14, 22, 28, 40, 56, 65, 67, 76, 83 and 93 struck; rows 94 and 95 raised); the register's rows for the act parser, the rules and the box.
 
 **Process.** The denial that the kernel's launch wrap was built came from reading only this root's page for the kernel's state; the opening step reads the kernel's phase from its top table, which was cut short at the read. The typed values of the merge's measure first expected git to refuse `branch -f` and `fetch` onto a branch checked out elsewhere; git 2.34.1 does not, and the values were corrected to what was measured before the run was filed, with the version named. Not run, on purpose: a real engine boxed under the kernel and the canary, each of which needs a kernel started with a switch on, which is Rick's.
+
+## 2026-12-17 (night) · A real engine boxed under the kernel, tried; the plan of the switch (trust-gate rows 96, 55 and 73)
+
+**Asked.** Rick, by the handoff of the evening: run the trial on the test VM, then write the plan of the switch; ground on Gemini. In the session: lupin's settings file on the test VM may be edited in place; a second run with `acts`; then the restart and the plan, while he was away.
+
+**Read.** How the kernel's own test VM tests start a kernel (`src/uhw_kernel/tests/signed_in_client.py`, `lupin_clone.py`, `test_restart_testvm.py`, `lifecycle_support.py`); the launch wrap (`src/uhw_kernel/persona_host.py`, `build_box`); the built line (`src/uhw_trust_gate/box_line.py`). This repository at `a5f01c8`, then `2cda2b4`; lupin at `380e4dc57c`.
+
+**Found.** A kernel is started with the switch on without writing lupin: a local clone, a copy of the settings, the kernel's folder elsewhere. The kernel's hook, self-test and launch need nothing the box hides. A boxed engine under the kernel takes turns, is gated with its caller witnessed, is refused its writes outside the worktree, is heard by the operator, and is interrupted, killed, stopped and taken back across a restart, with `strings` and with `acts`: 27, 28 and 19 typed values, all met. The kernel still runs git in a boxed persona's worktree, which the ruling of 2026-12-17 forbids; that gates the switch.
+
+**Ruled.** The plan's three decisions, 23:37, three for three as recommended, by Rick in one sentence on reading the page: the test tier is run boxed; four things close before the line is set for good; the box first, apart from the reader. His addition: a configuration change ticket on the test VM in the morning, at P1, for him to promote (row 100).
+
+**Written.** Two scripts of this root and three filed runs; the plan of the switch; the status page (rows 55 and 73 struck, 96 restated, 99 raised); the decision log, lines 93 to 95; the RUNBOOK's top block.
+
+**Process.** The first attempt failed on the script's own fault before an engine was launched and its file was removed; it is named in the session log. The act reader's verdicts on the trial's commands were computed at zero tokens before the run with `acts`, so the expected values were typed before the result was seen.
