@@ -242,7 +242,7 @@ def build_dismissed_fields( now, stopped ):
     return { "state": CLOSED, "closed_at": now, "closed_reason": DISMISSED, "process_id": None, "dismiss": { "status": "done", "stop": stopped } }
 
 
-def settle_row_in_passage( state, conversation_id, now, stopped ):
+def settle_row_in_passage( state, conversation_id, now, stopped, trial=False ):
     """
     Decide what a start does with one row in a state of passage (decision 28).
 
@@ -251,6 +251,7 @@ def settle_row_in_passage( state, conversation_id, now, stopped ):
     Requires:
         - state is the row's state as the registry holds it; conversation_id is the row's, or None
         - now is the kernel clock's time in epoch seconds; stopped is `STOPPED_WORD` for a living engine the start killed, or None
+        - trial is True for a vetting trial's row, which a start closes whatever its state is and never resumes
 
     Ensures:
         - returns None for a row in no state of passage: the start's plan takes it as it always has
@@ -264,6 +265,7 @@ def settle_row_in_passage( state, conversation_id, now, stopped ):
     Raises:
         - nothing
     """
+    if trial: return build_failed_spawn_fields( now, SPAWN_REASON, SPAWN_DETAIL ), { "found": state, "left": CLOSED, "engine_stopped": stopped }
     if state not in PASSAGE_STATES: return None
     if state == PROVISIONING: return build_failed_spawn_fields( now, SPAWN_REASON, SPAWN_DETAIL ), { "found": state, "left": CLOSED, "engine_stopped": stopped }
     if state == DISMISSING:   return build_dismissed_fields( now, stopped ), { "found": state, "left": CLOSED, "engine_stopped": stopped }

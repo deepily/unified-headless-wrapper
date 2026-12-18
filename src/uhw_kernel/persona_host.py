@@ -962,7 +962,7 @@ class PersonaHost:
             - nothing
         """
         recipient = self.registry.rows.get( persona_id )
-        if recipient is None or recipient.state == "closed": return
+        if recipient is None or recipient.trial or recipient.state == "closed": return      # a trial row is not a persona: no block is written to it
         if self.sessions.get( persona_id ) is None and not wakes: return
         message = InboundMessage( persona_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
 
@@ -1571,7 +1571,7 @@ class PersonaHost:
         log_seconds    = self.state.values[ "kernel host memory log minutes" ] * 60
         for persona_id in list( self.sessions ):
             row = self.registry.get_row( persona_id )
-            if row is None or row.cgroup_path is None or row.state not in SAMPLED_STATES: continue
+            if row is None or row.trial or row.cgroup_path is None or row.state not in SAMPLED_STATES: continue      # a trial row is not a persona: no memory line
             reader = self.readers.get( persona_id )
             if reader is None or reader.path != row.cgroup_path:
                 reader = self.readers[ persona_id ] = CgroupReader( row.cgroup_path, self.read_cgroup_file )
@@ -1918,7 +1918,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        count = lambda: count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, self.state.admission_reader.get_current().memory )
+        count = lambda: count_fitting( row.engine, self.registry.list_rows( include_trials=True ), self.state.runtime.host_config, self.state.admission_reader.get_current().memory )
         return has_room_to_wake( row.process_id, row.state, count )
 
     # ------------------------------------------------------------------ the sockets (E1, E4)
@@ -1994,7 +1994,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        if self.sender_timeout_seconds is None or not holds_socket( row.state ): return False
+        if self.sender_timeout_seconds is None or row.trial or not holds_socket( row.state ): return False      # a trial row is not a persona: no socket
         return self.get_sockets().start( row.persona_id, row.voice_persona )
 
     def start_open_sockets( self ):

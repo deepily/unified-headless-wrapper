@@ -456,12 +456,12 @@ def settle_rows_in_passage( registry, inherited, now, alive=is_process_alive, ki
         - nothing
     """
     settled = []
-    for row in registry.list_rows():
-        if row.state not in PASSAGE_STATES: continue
+    for row in registry.list_rows( include_trials=True ):
+        if row.state not in PASSAGE_STATES and not ( row.trial and row.state != "closed" ): continue      # a trial row found open is settled as a row in passage
         handed  = all( name in inherited for name in build_descriptor_names( row.persona_id ) )
         living  = is_engine_living( row.process_id, row.process_id is not None and alive( row.process_id ), handed )
         if living: kill( row.process_id )
-        fields, record = settle_row_in_passage( row.state, row.conversation_id, now, STOPPED_WORD if living else None )
+        fields, record = settle_row_in_passage( row.state, row.conversation_id, now, STOPPED_WORD if living else None, row.trial )
         registry.update_row( row.persona_id, fields )
         settled.append( { "persona_id": row.persona_id, **record } )
     return settled
@@ -484,7 +484,7 @@ def end_scopes_not_taken_back( registry, plan, makes_scopes, run ):
     Raises:
         - nothing
     """
-    rows   = registry.list_rows()
+    rows   = registry.list_rows( include_trials=True )
     before = { record[ "persona_id" ]: record[ "found" ] for record in plan[ "settled" ] }
     states = { row.persona_id: before.get( row.persona_id, row.state ) for row in rows }
     return end_scopes_at_start( [ row.persona_id for row in rows ], list( before ), plan[ "resume_pending" ], states, makes_scopes, run )
@@ -785,7 +785,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     stop.set()
     services.state = "stopping"                                 # the API answers as `stopping` until the last engine has ended (G5)
     reason         = reasons[ 0 ]
-    live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
+    live           = [ row for row in context.registry.list_rows( include_trials=True ) if row.process_id is not None ]      # a running trial is among the running engines
     write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
     await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
     for helper in helpers: await helper

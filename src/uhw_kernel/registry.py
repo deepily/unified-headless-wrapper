@@ -22,6 +22,7 @@ SCHEMA_VERSION  = 6
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning",
                     "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
+TRIAL_PROJECT   = "vetting"                  # the name a trial row carries in place of a project: its main checkout is its own workspace
 SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration" )
 # the closed set of eight of a failed spawn's reason (control API contract spec, amendments of 2026-12-04, row 199, ruling 3, and of 2026-12-17, row 406): an exhausted
 # voice chain is `voice_persona_unavailable`; a launch refused before any engine ran is `box_refused`, `hook_check_failed` or `configuration`
@@ -476,7 +477,7 @@ class Registry:
         """Raises: KeyError for an id no row holds."""
         return self.rows[ persona_id ]
 
-    def list_rows( self, manager_id=None, subtree=False ):
+    def list_rows( self, manager_id=None, subtree=False, include_trials=False ):
         """
         Return registry rows, optionally filtered to a manager or its subtree.
 
@@ -484,11 +485,12 @@ class Registry:
             - Returns all rows in insertion order (oldest first) when `manager_id` is None.
             - Returns direct reports of `manager_id` when `subtree` is False.
             - Returns all descendants of `manager_id` breadth-first when `subtree` is True.
+            - A vetting trial's row is left out unless `include_trials` is True: a trial row is not a persona.
 
         Raises:
             - nothing
         """
-        rows = list( self.rows.values() )
+        rows = [ row for row in self.rows.values() if include_trials or not row.trial ]
         if manager_id is None: return rows
         wanted, found = { manager_id }, []
         while True:
@@ -546,7 +548,7 @@ class Registry:
 
     # ------------------------------------------------------------------ admission under the lock
 
-    def count_census( self ):
+    def count_census( self, include_trials=False ):
         """
         Count live rows and managers among them.
 
@@ -554,12 +556,42 @@ class Registry:
 
         Ensures:
             - returns a tuple of (live row count, manager count among live rows)
+            - a vetting trial's row is not counted unless `include_trials` is True
 
         Raises:
             - nothing
         """
-        live = [ row for row in self.rows.values() if row.state != "closed" ]
+        live = [ row for row in self.list_rows( include_trials=include_trials ) if row.state != "closed" ]
         return len( live ), sum( row.role in MANAGER_ROLES for row in live )
+
+    def add_trial_row( self, engine, model, workspace, project=TRIAL_PROJECT ):
+        """
+        Create the `provisioning` row of one vetting trial and flush it.
+
+        A trial row is not a persona, so this does not go through `admit_spawn`.
+
+        Requires:
+            - engine, model and workspace are the trial's own; the trial has no project of a repository, only the name in `project`.
+
+        Ensures:
+            - Returns a row with the chief of staff's role, no manager, `trial` True and a minted persona and sender id.
+            - The census is not counted, no cap is applied and `fleet.admitted` is not written.
+            - Rolls the row back when the flush fails, so the next census never sees a phantom.
+
+        Raises:
+            - OSError or ValueError when the registry cannot be flushed.
+        """
+        persona_id = self.mint_persona_id()
+        now        = self.clock.time()
+        row        = PersonaRow( persona_id=persona_id, role="chief_of_staff", engine=engine, model=model, project=project, workspace=workspace,
+                                 sender_id=build_sender_id( engine, project, persona_id ), created_at=now, updated_at=now, trial=True )
+        self.rows[ persona_id ] = row
+        try:
+            self.flush()
+        except BaseException:
+            del self.rows[ persona_id ]
+            raise
+        return row
 
     async def admit_spawn( self, requests, reader, actor, write_record, build_capacity=None, build_quota=None ):
         """
@@ -598,7 +630,7 @@ class Registry:
                        "batch_cap": config.settings.batch_cap, "skeleton_crew": config.settings.skeleton_crew, "actor": actor }
             capacity = build_capacity( config, requests ) if build_capacity is not None else None
             quota    = build_quota( config, requests ) if build_quota is not None else None
-            refusal  = admit( requested, list( self.rows.values() ), config.settings, capacity, quota )
+            refusal  = admit( requested, self.list_rows(), config.settings, capacity, quota )      # a trial row is not a persona: it takes no place in the caps
             if refusal is not None:
                 message, detail = classify_refusal( refusal, census )
                 write_record( FLEET_REFUSED, { **census, "refusal": detail } )
