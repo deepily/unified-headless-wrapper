@@ -47,8 +47,10 @@ from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, bu
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
 from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
-from uhw_kernel import vetting
-from uhw_kernel.manager_advice import ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice, build_undelivered_advice
+from uhw_kernel import vetting, vetting_trial
+from uhw_kernel.interrupt_exit import build_capability_notice
+from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice, build_undelivered_advice,
+                                         build_vetting_refused_card_body, build_vetting_unfinished_card_body )
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
@@ -2321,12 +2323,13 @@ class PersonaHost:
         decision, cause = vetting.decide_at_launch( "vet", data.get( engine, {} ).get( version, {} ) )
         return vetting.VettingAnswer( decision, cause, version )
 
-    async def run_one_trial( self, engine, version, model=None ):
+    async def run_one_trial( self, engine, version, model=None, forced=False ):
         """
         Run one trial of an unseen version and store its verdict.
 
         Requires:
             - the engine's lock is held; model is the launching row's, or None for a forced run that names none
+            - forced is True for a run an operator asked for: its probe runs inside the lock it holds, and a trial with no verdict earns a card
 
         Ensures:
             - Returns launch for a pass, refuse for a refusal and unfinished when the trial gave no verdict or passed its limit.
@@ -2335,6 +2338,8 @@ class PersonaHost:
             - A passed version whose reported model was missing or differed earns one low-priority card.
             - After a verdict the interrupt probe runs as a task of its own under the same lock, and the trial's row stays open until it ends.
             - A pass starts the lift of every vetting hold on the engine as a task of its own; a refusal lifts none.
+            - A stored verdict writes `vetting.verdict` and `vetting.tools` to the kernel's log once; a trial with no verdict writes `vetting.unfinished`.
+            - A refused version earns one high-priority card, and a passed version one low-priority card for each finding, at the trial and never at a start.
 
         Raises:
             - RuntimeError when no `run_trial` was given
@@ -2359,18 +2364,126 @@ class PersonaHost:
         else: outcome = task.result()
         if outcome.verdict is None:
             self.unfinished_runs[ engine ] = ( self.unfinished_runs.get( engine, ( 0, "" ) )[ 0 ] + 1, outcome.cause )
+            self.tell_unfinished( engine, version, outcome.cause, forced )
             return vetting.VettingAnswer( vetting.UNFINISHED, outcome.cause, version )
-        pending = self.trials.take_probe( engine )
+        pending  = self.trials.take_probe( engine )
+        stored   = self.read_vetted_data( tell=False )
+        previous = None if stored is None else vetting.find_previous_interrupt( stored, engine, self.get_zone() )     # before this verdict replaces the entry
         try:
             vetting.record_verdict( self.get_vetted_path(), engine, version, outcome.verdict, outcome.cause, outcome.detail, self.clock.time(), self.get_zone(),
                                     outcome.run_directory, vetting.read_program_key( engine ) or {}, outcome.tools, outcome.asked_model, outcome.reported_model, outcome.protocol_interrupt )
         except BaseException:
             await self.trials.discard( pending )
             raise
-        if outcome.model_note: self.post_card( build_human_card( INFO, outcome.model_note ), persona_id=None, level=INFO, word="vetting" )
-        if pending is not None: self.start_probe( engine, version, pending )
+        self.tell_verdict( engine, version, outcome )
+        if pending is not None and forced: await self.run_probe( engine, version, pending, previous, held=True )
+        elif pending is not None: self.start_probe( engine, version, pending, previous )
         if outcome.verdict == vetting.PASSED: self.start_lift( engine )
         return vetting.VettingAnswer( vetting.LAUNCH if outcome.verdict == vetting.PASSED else vetting.REFUSE, outcome.cause, version )
+
+    def describe_engines( self ):
+        """
+        List the vetted-versions file entry by entry, for `GET /engines`.
+
+        Ensures:
+            - Returns one dict for each version of each engine, in the order of the file's sorted engines then versions.
+            - Each holds `engine`, `version`, every stored field of the entry, `verdict` (the word `none` for an entry with no verdict) and `running`.
+            - `running` is True while the engine's lock is held or the last trial's probe has not run, so one signal says the whole run is finished.
+
+        Raises:
+            - KernelError `state_conflict` when the file cannot be read
+        """
+        data = self.read_vetted_data( tell=False )
+        if data is None: raise KernelError( "state_conflict", f"The record of vetted engine versions cannot be read: {self.get_vetted_path()}." )
+        entries = []
+        for engine in sorted( data ):
+            lock    = self.engine_locks.get( engine )
+            running = ( lock is not None and lock.locked() ) or engine in self.trials.waiting
+            for version in sorted( data[ engine ] ):
+                entry = data[ engine ][ version ]
+                entries.append( { **entry, "engine": engine, "version": version, "verdict": entry.get( "verdict" ) if vetting.is_judged( entry ) else "none", "running": running } )
+        return entries
+
+    def start_forced_vetting( self, engine, model=None ):
+        """
+        Claim a forced trial of an engine's installed version and start it as a task.
+
+        Requires:
+            - engine is an engine the host knows; the policy may be either word
+
+        Ensures:
+            - Returns at once; the run is a task a kernel stop cancels.
+            - A run asked for while another of the engine runs waits on the engine's lock and then runs.
+            - A model that names none takes the operator's manifest model, checked here, before anything starts.
+
+        Raises:
+            - KernelError `invalid_value` when no model is given and the operator's manifest is missing
+            - RuntimeError when no `run_trial` was given
+        """
+        if self.run_trial is None: raise RuntimeError( "a forced run needs a vetting trial and this host was given none" )
+        model = self.trials.read_model( model )
+        task  = asyncio.ensure_future( self.run_forced_vetting( engine, model ) )
+        self.trial_tasks.add( task )
+        task.add_done_callback( self.trial_tasks.discard )
+
+    async def run_forced_vetting( self, engine, model ):
+        """
+        Run one forced trial of the installed version, bypassing the cache, and store its verdict.
+
+        Ensures:
+            - Holds the engine's lock for the trial and the probe, so a second forced run waits for both.
+            - An engine not installed, or whose `--version` prints nothing, ends as `vetting.unfinished` with its card and stores nothing.
+            - The verdict replaces the stored one, a refusal a pass as well as a pass a refusal, and a running engine is never stopped.
+            - A fault of the run is one line on standard error.
+
+        Raises:
+            - asyncio.CancelledError when a kernel stop cancels the run
+        """
+        try:
+            async with self.engine_locks.setdefault( engine, asyncio.Lock() ):
+                version = await self.read_version( engine )
+                if not version: self.tell_unfinished( engine, None, vetting.NO_VERSION, True )
+                else:           await self.run_one_trial( engine, version, model, forced=True )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            print( f"uhw-kernel: the forced vetting of {engine} failed: {type( error ).__name__}: {error}", file=sys.stderr )
+
+    def tell_unfinished( self, engine, version, cause, forced ):
+        """
+        Write `vetting.unfinished` for a trial with no verdict.
+
+        A forced run is also told to the operator.
+
+        Ensures:
+            - One record of the engine, the version (None when there is none) and the cause.
+            - A forced run earns one high-priority card; a launch's trial is told through its persona's line, not here.
+
+        Raises:
+            - nothing
+        """
+        self.write_kernel_record( "vetting.unfinished", { "engine": engine, "version": version, "cause": cause } )
+        if forced: self.post_card( build_human_card( ALERT, build_vetting_unfinished_card_body( engine, version, cause ) ), persona_id=None, level=ALERT, word="vetting" )
+
+    def tell_verdict( self, engine, version, outcome ):
+        """
+        Write the records of a stored verdict and post its cards.
+
+        Ensures:
+            - One `vetting.verdict` and one `vetting.tools` record, each with the engine and the version.
+            - A refusal posts one high-priority card with the cause's own wording; a pass posts one low-priority card for each finding (the model, the tools that did not arrive, the tools nobody granted).
+
+        Raises:
+            - nothing
+        """
+        self.write_kernel_record( "vetting.verdict", { "engine": engine, "version": version, "verdict": outcome.verdict, "cause": outcome.cause, "run_directory": outcome.run_directory } )
+        self.write_kernel_record( "vetting.tools", { "engine": engine, "engine_version": version, "verdict": outcome.verdict, **{ name: outcome.tools.get( name, [] ) for name in vetting.TOOLS_FIELDS } } )
+        if outcome.verdict == vetting.REFUSED:
+            self.post_card( build_human_card( ALERT, build_vetting_refused_card_body( engine, version, outcome.detail ) ), persona_id=None, level=ALERT, word="vetting" )
+            return
+        notes = [ outcome.model_note ] if outcome.model_note else []
+        for note in notes + vetting_trial.build_tool_notes( engine, version, outcome.tools ):
+            self.post_card( build_human_card( INFO, note ), persona_id=None, level=INFO, word="vetting" )
 
     def start_lift( self, engine ):
         """
@@ -2422,7 +2535,7 @@ class PersonaHost:
                 print( f"uhw-kernel: persona {persona_id} was not lifted from its vetting hold: {type( error ).__name__}: {error}", file=sys.stderr )
         return lifted
 
-    def start_probe( self, engine, version, pending ):
+    def start_probe( self, engine, version, pending, previous=None ):
         """
         Start the interrupt probe of a version that has its verdict, as a task of its own.
 
@@ -2433,28 +2546,54 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        task = asyncio.ensure_future( self.run_probe( engine, version, pending ) )
+        task = asyncio.ensure_future( self.run_probe( engine, version, pending, previous ) )
         self.trial_tasks.add( task )
         task.add_done_callback( self.trial_tasks.discard )
 
-    async def run_probe( self, engine, version, pending ):
+    async def run_probe( self, engine, version, pending, previous=None, held=False ):
         """
         Run the probe under the engine's lock, store its answer, and close the trial's row.
 
+        Requires:
+            - previous is the answer of the engine's latest judged entry, read before the trial's verdict replaced the entry (`vetting.find_previous_interrupt`)
+            - held is True when the caller already holds the engine's lock, as a forced run does
+
         Ensures:
             - The answer is stored on the version's entry as `protocol_interrupt` and never changes the verdict.
-            - A probe past `probe_limit_seconds` stores nothing.
+            - An answer writes one `vetting.capability` record, and a notice card (low priority) when `build_capability_notice` gives one.
+            - A probe past `probe_limit_seconds` stores and writes nothing.
             - The lock is released and the row closed whatever happens, a cancellation included.
 
         Raises:
             - asyncio.CancelledError when a kernel stop cancels the probe
         """
         try:
-            async with self.engine_locks.setdefault( engine, asyncio.Lock() ):
-                answer = await self.trials.probe( pending, self.probe_limit_seconds )
-                if answer is not None: vetting.change_entry( self.get_vetted_path(), engine, version, lambda entry: vetting.is_judged( entry ) and not entry.update( protocol_interrupt=answer ) )
+            if held: await self.probe_and_store( engine, version, pending, previous )
+            else:
+                async with self.engine_locks.setdefault( engine, asyncio.Lock() ):
+                    await self.probe_and_store( engine, version, pending, previous )
         finally:
             await self.trials.close_finished( pending.persona_id )
+
+    async def probe_and_store( self, engine, version, pending, previous ):
+        """
+        Run the probe, store its answer on the entry and tell it.
+
+        Requires:
+            - the engine's lock is held
+
+        Ensures:
+            - Nothing is stored or written when the probe gave no answer.
+
+        Raises:
+            - ValueError or OSError when the file cannot be written
+        """
+        answer = await self.trials.probe( pending, self.probe_limit_seconds )
+        if answer is None: return
+        vetting.change_entry( self.get_vetted_path(), engine, version, lambda entry: vetting.is_judged( entry ) and not entry.update( protocol_interrupt=answer ) )
+        self.write_kernel_record( "vetting.capability", { "engine": engine, "engine_version": version, "capability": "protocol_interrupt", "answer": answer, "previous": previous } )
+        notice = build_capability_notice( engine, version, previous, answer )
+        if notice is not None: self.post_card( build_human_card( INFO, notice ), persona_id=None, level=INFO, word="vetting" )
 
     async def cancel_trials( self ):
         """

@@ -40,6 +40,8 @@ USAGE            = """usage: lupin kernel run
        lupin kernel jobs [--json]
        lupin kernel job run <name> [--json]
        lupin kernel sweep [--apply] [--json]
+       lupin kernel engines [--json]
+       lupin kernel vet <engine> [--model NAME]
        lupin persona spawn <manifest file | role> [--count N] [--override key=value ...] [--wait SECONDS] [--json]
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
@@ -524,6 +526,58 @@ def sweep_logs( arguments, out, err ):
     return EXIT_DONE
 
 
+def format_engine( entry ):
+    """
+    Format one entry of the vetted-versions file as one line for `lupin kernel engines`.
+
+    Requires:
+        - entry is an element of `GET /engines`
+
+    Ensures:
+        - returns the engine, version, verdict, cause, the time vetted and `running` while a run is in progress; a value not yet set prints as `-`
+
+    Raises:
+        - KeyError when a field of the entry is missing
+    """
+    running = "  running" if entry[ "running" ] else ""
+    return f"{entry[ 'engine' ]:<10} {entry[ 'version' ]:<24} {entry[ 'verdict' ]:<8} {entry.get( 'cause' ) or '-':<18} vetted {entry.get( 'vetted_at' ) or '-'}{running}"
+
+
+def list_engines( arguments, out, err ):
+    """Ensures: the vetted-versions file printed one line for each version, or raw with `--json`."""
+    positional, options = read_options( arguments, ( "--json", ), () )
+    if positional: raise UsageError( "engines takes no words" )
+    status, document = call_kernel( "GET", "/engines" )
+    if status != 200: print_refusal( status, document, err ); return EXIT_REFUSED
+    if "--json" in options: print( json.dumps( document ), file=out )
+    else:
+        for entry in document[ "engines" ]: print( format_engine( entry ), file=out )
+    return EXIT_DONE
+
+
+def vet_engine( arguments, out, err ):
+    """
+    Force a trial of an engine's installed version: `lupin kernel vet <engine>`.
+
+    It takes the option `--model NAME`.
+
+    Ensures:
+        - returns at the route's 202, prints `Trial of <engine> started. Read the answer with: lupin kernel engines` and returns 0; the verdict's card tells the rest
+        - any other answer is printed as every refusal is and returns 1
+
+    Raises:
+        - UsageError for an engine the host does not know (the route's 422 on `binary`), or a malformed command line
+        - Unreachable when no kernel answers
+    """
+    positional, options = read_options( arguments, (), ( "--model", ) )
+    if len( positional ) != 1: raise UsageError( "vet takes one engine" )
+    status, document = call_kernel( "POST", f"/engines/{positional[ 0 ]}/vet", body={ "model": options[ "--model" ] } if "--model" in options else None )
+    if status == 422 and document[ "error" ][ "detail" ].get( "field" ) == "binary": raise UsageError( document[ "error" ][ "message" ] )
+    if status != 202: print_refusal( status, document, err ); return EXIT_REFUSED
+    print( f"Trial of {positional[ 0 ]} started. Read the answer with: lupin kernel engines", file=out )
+    return EXIT_DONE
+
+
 def run_kernel():
     """
     Start and serve the kernel in this process.
@@ -538,7 +592,7 @@ def run_kernel():
     return start.run_service()
 
 
-KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job, "sweep": sweep_logs }
+KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job, "sweep": sweep_logs, "engines": list_engines, "vet": vet_engine }
 PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "respin": respin_persona, "watch": watch_persona }
 
 

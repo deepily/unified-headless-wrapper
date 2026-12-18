@@ -649,6 +649,11 @@
       ],
       "title": "Topic"
      },
+     "trial": {
+      "default": false,
+      "title": "Trial",
+      "type": "boolean"
+     },
      "turn_count": {
       "default": 0,
       "title": "Turn Count",
@@ -842,6 +847,25 @@
     ],
     "title": "ValidationError",
     "type": "object"
+   },
+   "VetBody": {
+    "additionalProperties": false,
+    "description": "`POST /engines/{binary}/vet`: the forced run's optional model.",
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     }
+    },
+    "title": "VetBody",
+    "type": "object"
    }
   }
  },
@@ -851,9 +875,74 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/engines": {
+   "get": {
+    "description": "Return the vetted-versions file entry by entry.\n\nA run in progress shows as `running`, as the vetting spec's Section 14 has it.\n\nRequires:\n    - the caller is an operator\n\nEnsures:\n    - returns `{ engines: [ \u2026 ] }`, one entry for each version of each engine as `PersonaHost.describe_engines` gives it; an entry with no verdict says `verdict: none`\n\nRaises:\n    - KernelError `operator_only` for a persona; `state_conflict` when no host is connected or the file cannot be read",
+    "operationId": "list_vetted_engines_engines_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Vetted Engines"
+   }
+  },
+  "/engines/{binary}/vet": {
+   "post": {
+    "description": "Force one trial of the installed version of an engine, bypassing the cache.\n\nThe vetting spec's Sections 6 and 14 give the rules.\n\nRequires:\n    - the caller is an operator\n\nEnsures:\n    - the run is claimed under the registry lock and answered 202 at once; a run asked for while another of the engine runs waits on its lock (no 409)\n    - the verdict replaces the stored one; the answer is read with `GET /engines`\n\nRaises:\n    - KernelError `operator_only` for a persona\n    - KernelError `invalid_value` (field `binary`) for an engine the host does not know; (field `model`) when no model is given and the operator's manifest is missing",
+    "operationId": "vet_engine_engines__binary__vet_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "binary",
+      "required": true,
+      "schema": {
+       "title": "Binary",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VetBody",
+        "default": {}
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Vet Engine"
+   }
+  },
   "/gate": {
    "post": {
-    "description": "Judge one tool call a persona's hook asks about, and answer at once.\n\nThe route is exempt from the contract check, and answers while the kernel is stopping. It never waits on a person. It writes one record of the call; a refusal's record is synced before the reply.\n\nRequires:\n    - `request.state.caller` was set by the shared checks.\n\nEnsures:\n    - The caller is the persona the body names, or the request is refused before any row is read.\n    - The payload's `modelName`, when it names one, is reported to the persona's live session before the call is judged; a row with no live session reports none and is still judged.\n    - Each readable line of `body.unreachable` is written as one `gate.unreachable` before the call is judged; a line that cannot be read is skipped and the call is still answered.\n    - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.\n    - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.\n    - Awaits `services.settle_gate` after the decision and before the reply, when it is set.\n\nRaises:\n    - KernelError `not_your_persona` from `require_gate_caller`.\n    - KernelError `persona_not_found` when no row names the persona.",
+    "description": "Judge one tool call a persona's hook asks about, and answer at once.\n\nThe route is exempt from the contract check, and answers while the kernel is stopping. It never waits on a person. It writes one record of the call; a refusal's record is synced before the reply.\n\nRequires:\n    - `request.state.caller` was set by the shared checks.\n\nEnsures:\n    - The caller is the persona the body names, or the request is refused before any row is read.\n    - The payload's `modelName`, when it names one, is reported to the persona's live session before the call is judged; a row with no live session reports none and is still judged.\n    - Each readable line of `body.unreachable` is written as one `gate.unreachable` before the call is judged; a line that cannot be read is skipped and the call is still answered.\n    - Returns `{ allow, reason, rule, mode }`, and `ticket` when there is one.\n    - Writes `gate.allow`, `gate.would_deny`, `gate.deny` or `gate.ask` to the persona's log, with the engine's identifiers and how the caller is known.\n    - Awaits `services.settle_gate` after the decision and before the reply, when it is set.\n    - Under `observe` and `acts` the witness is started after the reply is sent; it decides nothing.\n\nRaises:\n    - KernelError `not_your_persona` from `require_gate_caller`.\n    - KernelError `persona_not_found` when no row names the persona.",
     "operationId": "judge_tool_call_gate_post",
     "requestBody": {
      "content": {

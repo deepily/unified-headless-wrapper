@@ -64,6 +64,7 @@ class FakeReader:
         """
         memory = memory if memory is not None else types.SimpleNamespace( reserve_bytes=1, cap_bytes=0, heap_mebibytes=None )
         self.configuration = types.SimpleNamespace( settings=AdmissionSettings( 14, 30, 5, False, 0.1, 1 ), memory={ "agy": memory }, quota=None, overage="never", box_enabled=False )
+        self.engines       = ( "agy", "jetski", "claude" )
     def get_current( self ):
         """
         Return the stored configuration object.

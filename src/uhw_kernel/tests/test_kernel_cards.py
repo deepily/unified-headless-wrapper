@@ -154,7 +154,7 @@ def serve_on_fakes( start_reason, rows, reattach, adopted, stop_signal, outcomes
     host   = types.SimpleNamespace( sessions=sessions, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel,
                                     write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
                                     has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop,
-                                    close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
+                                    close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
     context.registry.get_row = lambda persona_id, rows=context.registry.rows: rows.get( persona_id, types.SimpleNamespace( persona_id=persona_id ) )
 
     async def scenario():
