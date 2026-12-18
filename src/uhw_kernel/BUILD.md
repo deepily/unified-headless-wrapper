@@ -2,6 +2,47 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 20:05 · Vetting wave 2, section Z, merged; the build paused on Rick's word (no gate named)
+
+- **Section Z merged** at `1046404`. Krishna built it, `661cbc0` to `ca3a500`, with H1's repair at `f80566c`. That covers:
+  - the trial's short launch, its row and workspace, and the model asked;
+  - the run directory and the interrupt probe's driver;
+  - the classing of error text;
+  - every one of Z3's site skips.
+- **Rachel's as-built record:** `.scratch/vetting-z/as-built-ca3a500.md`, with H1's line appended at `f80566c`.
+  - Z1, Z2 and Z4 to Z7 and every Z3 site are **met**.
+  - Y's carried lines 29 and 30 are met, and so is the docstring repair.
+- **H1, repaired:** a trial that ends waiting on a person now gives `engine_refused`, not `engine_silent`, as P17 rules (`87a5c5b`). A test drives that exit.
+- **Carried by name to AA:**
+  - H2: a held persona starts at its next message after a repair. This is Y's line 20.
+  - H3: a dismissal during a trial does not cancel it until AA7 makes a dismissal wait on the wake lock.
+- **Unit tier on a clean archive of `f80566c`,** run by me in two halves: 3693 passed, 1 failed (TG-Parser-4, the known 14 lines), 2 skipped. The merged code is identical to that head.
+- **Paused.** Rick, by voice at about 19:20, to save his weekly budget: Krishna finishes Z, and nothing new starts until he says go. Waiting on his go:
+  - P15 to P17, answered at `87a5c5b`, except P17's `awaiting_human` word, built in H1;
+  - sections AA and AB;
+  - the stop's runs, the real-engine trial (AC1), the as-built review of the offered commit, and Rick's word at the stop;
+  - store row `851ae13b`, the test tier's leftover worktrees.
+
+  Their store rows are blocked on him.
+
+**Owed to planning.**
+- **H7, Krishna's reading 10.** The value table gives Z the row "Interrupt-4, Interrupt-5; unit: each change", which makes the `vetting.capability` record and `build_capability_notice`'s notice look like Z's. AB2 gives `vetting.tools` and `vetting.capability` "their first writer", and the notice needs the previous version's answer. Z stores the probe's answer and writes neither. Which section owns them?
+
+**Readings for the stage batch** (`.scratch/vetting-z/report.md`, readings 1 to 16; each names what else it could have been). The two later waves lean on:
+- **Reading 2.** The trial's call id is the frame's `step_index`, matched against the gate record's `step` (`vetting_trial.find_gate_asks`). **Else:** match `engine_call_id`, which no frame carries.
+- **Reading 16.** A kernel start closes a trial row in any open state as a failed spawn, `engine_refused`, with detail `kernel stopped during the spawn` (`settle_row_in_passage`). **Else:** close it as dismissed.
+
+Also:
+- **Reading 3.** A trial row's project is the name `vetting` (`registry.TRIAL_PROJECT`). **Else:** an empty name.
+- **Reading 6.** A result with an error gives `engine_refused`, and its class and reset go to `error.json` in the run directory. **Else:** a kernel record.
+- **Reading 7.** A process that exits before a result gives `engine_refused`. **Else:** `engine_silent`.
+
+**Renamed:** nothing. **New names:** Krishna's report, "New names".
+
+**Rows finished:** store rows `558796ac` (Z) and `02ad61f9` (Y).
+
+**Gates.** None.
+
 ## 2026-12-17 19:20 · Vetting wave 1, section Y, merged; P15 to P17 answered; the test VM's disk freed (no gate named)
 
 - **Section Y merged** at `0cf587e`. Krishna built it (`e61f6de` to `661cbc0`). Rachel's as-built record is `.scratch/vetting-y/as-built-661cbc0.md`: Y1 to Y5 and X5's carried clause are **met**. P15 to P17 are absent, as briefed.
