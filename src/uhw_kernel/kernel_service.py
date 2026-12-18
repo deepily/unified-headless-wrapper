@@ -456,12 +456,12 @@ def settle_rows_in_passage( registry, inherited, now, alive=is_process_alive, ki
         - nothing
     """
     settled = []
-    for row in registry.list_rows():
-        if row.state not in PASSAGE_STATES: continue
+    for row in registry.list_rows( include_trials=True ):
+        if row.state not in PASSAGE_STATES and not ( row.trial and row.state != "closed" ): continue      # a trial row found open is settled as a row in passage
         handed  = all( name in inherited for name in build_descriptor_names( row.persona_id ) )
         living  = is_engine_living( row.process_id, row.process_id is not None and alive( row.process_id ), handed )
         if living: kill( row.process_id )
-        fields, record = settle_row_in_passage( row.state, row.conversation_id, now, STOPPED_WORD if living else None )
+        fields, record = settle_row_in_passage( row.state, row.conversation_id, now, STOPPED_WORD if living else None, row.trial )
         registry.update_row( row.persona_id, fields )
         settled.append( { "persona_id": row.persona_id, **record } )
     return settled
@@ -484,7 +484,7 @@ def end_scopes_not_taken_back( registry, plan, makes_scopes, run ):
     Raises:
         - nothing
     """
-    rows   = registry.list_rows()
+    rows   = registry.list_rows( include_trials=True )
     before = { record[ "persona_id" ]: record[ "found" ] for record in plan[ "settled" ] }
     states = { row.persona_id: before.get( row.persona_id, row.state ) for row in rows }
     return end_scopes_at_start( [ row.persona_id for row in rows ], list( before ), plan[ "resume_pending" ], states, makes_scopes, run )
@@ -683,6 +683,24 @@ async def ping_watchdog( store, stop ):
         with contextlib.suppress( asyncio.TimeoutError ): await asyncio.wait_for( stop.wait(), timeout=microseconds / 2_000_000 )
 
 
+def count_running_engines( registry ):
+    """
+    Count the engines the kernel is running, for the stop's record.
+
+    Requires:
+        - registry is loaded
+
+    Ensures:
+        - Returns ( how many rows name a process, how many of those are busy ).
+        - A running vetting trial is counted, since its engine uses memory like any other; the fleet's caps never count it.
+
+    Raises:
+        - nothing
+    """
+    live = [ row for row in registry.list_rows( include_trials=True ) if row.process_id is not None ]
+    return len( live ), len( [ row for row in live if row.state == "busy" ] )
+
+
 async def stop_every_session( host, registry, runtime, began ):
     """
     Stop every live session at once: the plain stop's one sequencer.
@@ -743,8 +761,10 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     write      = lambda kind, data: log.append( kind, data )
     for record in context.plan[ "settled" ]: write( SETTLED_KIND, record )               # carried from the start's preparation to the log, once it is open
     state.card_poster.begin_serving( write, sender_timeout_seconds )
-    host       = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
-                             sender_timeout_seconds=sender_timeout_seconds, turn_end_settings=state.runtime.turn_end ) if host is None else host
+    if host is None:
+        host           = PersonaHost( state, context, home, write, state.card_poster.post_card, kernel_version=fields[ "version" ],
+                                      sender_timeout_seconds=sender_timeout_seconds, turn_end_settings=state.runtime.turn_end )
+        host.run_trial = host.trials.run                              # the kernel's own trial; a host a test hands in keeps its own
     for record in await asyncio.to_thread( end_scopes_not_taken_back, context.registry, context.plan, host.use_scope, run_scope_command ):
         write( SCOPE_ENDED_KIND, record )                   # after the plan, before the API serves: no adopt and no wake can come first
     loop       = asyncio.get_running_loop()
@@ -785,9 +805,10 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     stop.set()
     services.state = "stopping"                                 # the API answers as `stopping` until the last engine has ended (G5)
     reason         = reasons[ 0 ]
-    live           = [ row for row in context.registry.list_rows() if row.process_id is not None ]
-    write( "kernel.stopping", { "reason": reason, "running": len( live ), "busy": len( [ row for row in live if row.state == "busy" ] ) } )
+    running, busy  = count_running_engines( context.registry )
+    write( "kernel.stopping", { "reason": reason, "running": running, "busy": busy } )
     await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
+    await host.cancel_trials()                                  # a running trial or probe stores nothing and frees its engine's lock before the sessions stop
     for helper in helpers: await helper
     await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
     if reason == "stop":

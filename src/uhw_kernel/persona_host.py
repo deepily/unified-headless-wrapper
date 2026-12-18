@@ -48,7 +48,7 @@ from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
 from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
 from uhw_kernel import vetting
-from uhw_kernel.manager_advice import ALERT, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
+from uhw_kernel.manager_advice import ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
@@ -69,6 +69,7 @@ from uhw_kernel.socket_admission import holds_socket
 from uhw_kernel.socket_sign_in import SignInGate
 from uhw_kernel.turn_end import is_person_message
 from uhw_kernel.turn_end_cycle import TurnEndJudge
+from uhw_kernel.trial_runner import TrialRunner
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
@@ -482,6 +483,9 @@ class PersonaHost:
         self.trial_limit_seconds = trial_limit_seconds
         self.probe_limit_seconds = probe_limit_seconds
         self.engine_locks        = {}          # engine name -> the lock one trial of that engine holds
+        self.trials              = TrialRunner( self )
+        self.trial_tasks         = set()       # the tasks of the running trials and probes, which a kernel stop cancels
+        self.trial_frames        = {}          # trial row id -> the run directory's `frames` file its session saves each frame to
         self.unfinished_runs     = {}          # engine name -> ( how many trials ended with no verdict, the cause of the last )
         self.version_memos       = {}          # persona id -> ( program key, version ) read by one spawn's first read, used by its second
         self.damaged_states      = set()       # (error kind, inode, modified time) of each damaged vetted-versions file already told to the operator
@@ -645,6 +649,22 @@ class PersonaHost:
         """
         self.registry.update_row( row.persona_id, build_failed_spawn_fields( self.clock.time(), reason, detail ) )
 
+    async def end_failed_provision( self, row, reason, detail=None, end_socket=False ):
+        """
+        End a spawn that failed: stop its session, end its socket when asked, then fail the row.
+
+        The one failure step of `provision` and of a vetting trial, so the two cannot drift.
+
+        Ensures:
+            - The session is stopped first, then the socket is ended when `end_socket` is True, then the row is failed with `reason` and `detail`.
+
+        Raises:
+            - nothing
+        """
+        await self.stop_session( row, "spawn_failed" )
+        if end_socket: await self.end_socket( row.persona_id )
+        await self.fail_provision( row, reason, detail )
+
     async def provision( self, row, request ):
         """
         Provision a persona by creating its worktree, manifest, and session.
@@ -680,9 +700,7 @@ class PersonaHost:
                 self.start_socket( row )
             await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
-            await self.stop_session( row, "spawn_failed" )
-            await self.end_socket( row.persona_id )                     # a socket started before the fault is ended with its row (row f598ed71)
-            await self.fail_provision( row, "engine_refused", f"{type( error ).__name__}: {error}" )
+            await self.end_failed_provision( row, "engine_refused", f"{type( error ).__name__}: {error}", end_socket=True )      # a socket started before the fault is ended with its row (row f598ed71)
 
     # ------------------------------------------------------------------ sessions
 
@@ -703,8 +721,10 @@ class PersonaHost:
         """
         row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
-        self.main_checkouts[ row.persona_id ] = str( self.find_main_checkout( row.project ) )      # read here, never for a tool call (D22)
-        version   = await ( self.read_launch_engine_version( row.persona_id, row.engine ) if self.is_vetting() else self.read_version( row.engine ) )   # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
+        main_checkout = row.workspace if row.trial else self.find_main_checkout( row.project )      # a trial has no project: its checkout is its own workspace, so its box opens no repository
+        self.main_checkouts[ row.persona_id ] = str( main_checkout )      # read here, never for a tool call (D22)
+        if row.trial: version = row.engine_version                         # the check read it once; a trial reads it again never
+        else:         version = await ( self.read_launch_engine_version( row.persona_id, row.engine ) if self.is_vetting() else self.read_version( row.engine ) )   # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
         if version and version != row.engine_version:
             self.registry.update_row( row.persona_id, { "engine_version": version } )
             row = replace( row, engine_version=version )
@@ -723,11 +743,12 @@ class PersonaHost:
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope,
                                         self.state.values[ GATE_RETRY_SETTING ], read_unreachable_decision( self.state.values[ UNREACHABLE_SETTING ] ),
                                         self.kernel_version, API_VERSION, zone.key )
-        main_checkout = self.find_main_checkout( row.project )
-        collaborators = SessionCollaborators(
-            log=log, clock=self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock ), inbox=inbox, zone=zone,
-            build_launch=lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ),
-                                                                           replace( launch_context, box=self.build_box( self.registry.get_row( row.persona_id ), main_checkout ) ) ),
+        build_launch  = lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ),
+                                                                         replace( launch_context, box=self.build_box( self.registry.get_row( row.persona_id ), main_checkout ) ) )
+        check_shim    = lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace )   # the box is handed for a boxed launch alone
+        clock         = self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock )
+        collaborators = self.build_trial_collaborators( row, log, clock, inbox, zone, build_launch, check_shim ) if row.trial else SessionCollaborators(
+            log=log, clock=clock, inbox=inbox, zone=zone, build_launch=build_launch, check_shim=check_shim,
             write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record,
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=lambda: self.read_rider( row.persona_id, manifest ),
@@ -735,9 +756,8 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
-            check_vetting=None if row.trial else lambda version: self.check_vetting( row.engine, version ),
+            check_vetting=lambda version: self.check_vetting( row.engine, version, row.model ),
             wake_lock=lambda: self.get_wake_lock( row.persona_id ),
-            check_shim=lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace ),   # the box is handed for a boxed launch alone
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
@@ -767,6 +787,45 @@ class PersonaHost:
             session.restored_text = ( row.interrupted_block or {} ).get( "text" )
         self.sessions[ row.persona_id ] = session
         return session
+
+    def build_trial_collaborators( self, row, log, clock, inbox, zone, build_launch, check_shim ):
+        """
+        Build what a vetting trial's session is given.
+
+        The launch's own parts are real, and stand-ins stand where a trial must not act.
+
+        Ensures:
+            - The log, clock, inbox, zone, launch, shim check and scope freeing are real: the box and the hook check apply, and the gate's record is read from the log.
+            - A kernel record and the trial row's writer are real.
+            - A block, a card and an alert go nowhere, since a trial has no manager and posts nothing in its place.
+            - Everything else is None: no quota keeper, no turn-end judge, no re-spin, no crash guard, no reply, no receipt, no version read, no vetting check.
+            - Each full frame is saved to the run directory's `frames` file as it is read.
+
+        Raises:
+            - nothing
+        """
+        return SessionCollaborators(
+            log=log, clock=clock, inbox=inbox, zone=zone, build_launch=build_launch, check_shim=check_shim,
+            write_block=lambda persona_id, block, wakes: None, post_card=lambda card, **context: None, write_record=self.write_kernel_record,
+            write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=lambda text: None,
+            free_scope=lambda: self.free_scope_before_launch_of( row.persona_id ), save_frame=self.build_frame_saver( row.persona_id ) )
+
+    def build_frame_saver( self, persona_id ):
+        """
+        Build the function that saves each frame of a trial's engine.
+
+        The frames go to the run directory's `frames` file.
+
+        Ensures:
+            - Returns a function of one line of bytes that appends it, whole, to the file `trial_frames` names for the persona.
+
+        Raises:
+            - nothing
+        """
+        def save_frame( line ):
+            """Append one frame's line, with its newline, to the file."""
+            with open( self.trial_frames[ persona_id ], "ab" ) as file: file.write( line if line.endswith( b"\n" ) else line + b"\n" )
+        return save_frame
 
     def correct_sender( self, row ):
         """
@@ -962,7 +1021,7 @@ class PersonaHost:
             - nothing
         """
         recipient = self.registry.rows.get( persona_id )
-        if recipient is None or recipient.state == "closed": return
+        if recipient is None or recipient.trial or recipient.state == "closed": return      # a trial row is not a persona: no block is written to it
         if self.sessions.get( persona_id ) is None and not wakes: return
         message = InboundMessage( persona_id, f"kernel-{int( self.clock.time() * 1000 )}", "kernel", None, block, False, self.clock.time() )
 
@@ -1571,7 +1630,7 @@ class PersonaHost:
         log_seconds    = self.state.values[ "kernel host memory log minutes" ] * 60
         for persona_id in list( self.sessions ):
             row = self.registry.get_row( persona_id )
-            if row is None or row.cgroup_path is None or row.state not in SAMPLED_STATES: continue
+            if row is None or row.trial or row.cgroup_path is None or row.state not in SAMPLED_STATES: continue      # a trial row is not a persona: no memory line
             reader = self.readers.get( persona_id )
             if reader is None or reader.path != row.cgroup_path:
                 reader = self.readers[ persona_id ] = CgroupReader( row.cgroup_path, self.read_cgroup_file )
@@ -1918,7 +1977,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        count = lambda: count_fitting( row.engine, self.registry.list_rows(), self.state.runtime.host_config, self.state.admission_reader.get_current().memory )
+        count = lambda: count_fitting( row.engine, self.registry.list_rows( include_trials=True ), self.state.runtime.host_config, self.state.admission_reader.get_current().memory )
         return has_room_to_wake( row.process_id, row.state, count )
 
     # ------------------------------------------------------------------ the sockets (E1, E4)
@@ -1994,7 +2053,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        if self.sender_timeout_seconds is None or not holds_socket( row.state ): return False
+        if self.sender_timeout_seconds is None or row.trial or not holds_socket( row.state ): return False      # a trial row is not a persona: no socket
         return self.get_sockets().start( row.persona_id, row.voice_persona )
 
     def start_open_sockets( self ):
@@ -2161,7 +2220,7 @@ class PersonaHost:
             - A vetted-versions file that cannot be read gives no answer from it; `check_vetting` reports it.
 
         Raises:
-            - nothing
+            - ValueError or OSError when the key of a judged version cannot be rewritten in the file
         """
         key  = vetting.read_program_key( engine )
         memo = self.version_memos.pop( persona_id, None )
@@ -2202,7 +2261,7 @@ class PersonaHost:
                 self.post_card( build_human_card( ALERT, text ), persona_id=None, level=ALERT, word="vetting" )
             return None
 
-    async def check_vetting( self, engine, version ):
+    async def check_vetting( self, engine, version, model=None ):
         """
         Judge one launch of an engine's version, running a trial when the version has no verdict.
 
@@ -2228,7 +2287,7 @@ class PersonaHost:
             if answer.answer != vetting.TRIAL: return answer
             count, cause = self.unfinished_runs.get( engine, ( 0, "" ) )
             if count != arrived: return vetting.VettingAnswer( vetting.UNFINISHED, cause, version )
-            return await self.run_one_trial( engine, version )
+            return await self.run_one_trial( engine, version, model )
 
     def read_answer( self, engine, version ):
         """
@@ -2245,31 +2304,104 @@ class PersonaHost:
         decision, cause = vetting.decide_at_launch( "vet", data.get( engine, {} ).get( version, {} ) )
         return vetting.VettingAnswer( decision, cause, version )
 
-    async def run_one_trial( self, engine, version ):
+    async def run_one_trial( self, engine, version, model=None ):
         """
         Run one trial of an unseen version and store its verdict.
 
         Requires:
-            - the engine's lock is held
+            - the engine's lock is held; model is the launching row's, or None for a forced run that names none
 
         Ensures:
             - Returns launch for a pass, refuse for a refusal and unfinished when the trial gave no verdict or passed its limit.
             - Stores nothing when it gave none, and counts it for the launches that waited.
+            - The trial is a task of its own, so a kernel stop cancels it: the launch that asked is then cancelled too, with nothing stored and the lock freed.
+            - A passed version whose reported model was missing or differed earns one low-priority card.
+            - After a verdict the interrupt probe runs as a task of its own under the same lock, and the trial's row stays open until it ends.
 
         Raises:
             - RuntimeError when no `run_trial` was given
             - ValueError or OSError when the file cannot be written; it is left as it is
+            - asyncio.CancelledError when a kernel stop cancels the trial
         """
         if self.run_trial is None: raise RuntimeError( "a version needs a vetting trial and this host was given none" )
-        key = vetting.read_program_key( engine )
-        try:    outcome = await asyncio.wait_for( self.run_trial( engine, version, key ), timeout=self.trial_limit_seconds )
-        except asyncio.TimeoutError: outcome = vetting.TrialOutcome( None, "time_limit" )
+        key  = vetting.read_program_key( engine )
+        task = asyncio.ensure_future( self.run_trial( engine, version, key, model ) )
+        self.trial_tasks.add( task )
+        task.add_done_callback( self.trial_tasks.discard )
+        try:
+            done, _ = await asyncio.wait( { task }, timeout=self.trial_limit_seconds )
+        except asyncio.CancelledError:
+            task.cancel()
+            raise
+        if not done:
+            task.cancel()
+            await asyncio.gather( task, return_exceptions=True )          # the trial closes its row as it ends
+            outcome = vetting.TrialOutcome( None, "time_limit" )
+        elif task.cancelled(): raise asyncio.CancelledError()
+        else: outcome = task.result()
         if outcome.verdict is None:
             self.unfinished_runs[ engine ] = ( self.unfinished_runs.get( engine, ( 0, "" ) )[ 0 ] + 1, outcome.cause )
             return vetting.VettingAnswer( vetting.UNFINISHED, outcome.cause, version )
-        vetting.record_verdict( self.get_vetted_path(), engine, version, outcome.verdict, outcome.cause, outcome.detail, self.clock.time(), self.get_zone(),
-                                outcome.run_directory, key or {}, outcome.tools, outcome.asked_model, outcome.reported_model, outcome.protocol_interrupt )
+        pending = self.trials.take_probe( engine )
+        try:
+            vetting.record_verdict( self.get_vetted_path(), engine, version, outcome.verdict, outcome.cause, outcome.detail, self.clock.time(), self.get_zone(),
+                                    outcome.run_directory, vetting.read_program_key( engine ) or {}, outcome.tools, outcome.asked_model, outcome.reported_model, outcome.protocol_interrupt )
+        except BaseException:
+            await self.trials.discard( pending )
+            raise
+        if outcome.model_note: self.post_card( build_human_card( INFO, outcome.model_note ), persona_id=None, level=INFO, word="vetting" )
+        if pending is not None: self.start_probe( engine, version, pending )
         return vetting.VettingAnswer( vetting.LAUNCH if outcome.verdict == vetting.PASSED else vetting.REFUSE, outcome.cause, version )
+
+    def start_probe( self, engine, version, pending ):
+        """
+        Start the interrupt probe of a version that has its verdict, as a task of its own.
+
+        Ensures:
+            - The task waits for the engine's lock, which the launch that ran the trial still holds, so the probe runs under the same lock.
+            - A second forced run of the engine waits behind the probe.
+
+        Raises:
+            - nothing
+        """
+        task = asyncio.ensure_future( self.run_probe( engine, version, pending ) )
+        self.trial_tasks.add( task )
+        task.add_done_callback( self.trial_tasks.discard )
+
+    async def run_probe( self, engine, version, pending ):
+        """
+        Run the probe under the engine's lock, store its answer, and close the trial's row.
+
+        Ensures:
+            - The answer is stored on the version's entry as `protocol_interrupt` and never changes the verdict.
+            - A probe past `probe_limit_seconds` stores nothing.
+            - The lock is released and the row closed whatever happens, a cancellation included.
+
+        Raises:
+            - asyncio.CancelledError when a kernel stop cancels the probe
+        """
+        try:
+            async with self.engine_locks.setdefault( engine, asyncio.Lock() ):
+                answer = await self.trials.probe( pending, self.probe_limit_seconds )
+                if answer is not None: vetting.change_entry( self.get_vetted_path(), engine, version, lambda entry: vetting.is_judged( entry ) and not entry.update( protocol_interrupt=answer ) )
+        finally:
+            await self.trials.close_finished( pending.persona_id )
+
+    async def cancel_trials( self ):
+        """
+        Cancel every running trial and probe and wait until each has closed its row.
+
+        Ensures:
+            - Nothing is stored for a trial that was cancelled, and its engine lock is free.
+            - A probe still waiting for its trial's launch to end is discarded and its row closed.
+
+        Raises:
+            - nothing
+        """
+        tasks = list( self.trial_tasks )
+        for task in tasks: task.cancel()
+        if tasks: await asyncio.gather( *tasks, return_exceptions=True )
+        for engine in list( self.trials.waiting ): await self.trials.discard( self.trials.take_probe( engine ) )
 
     def release_waiting_respin( self, persona_id ):
         """

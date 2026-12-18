@@ -106,7 +106,7 @@ def build_log_sweep_actions( loop, registry, personas_directory, kernel_log_dire
     """
     def classify( now ):
         """Ensures: the rows the sweep would delete at `now`, the registry's states read on the loop."""
-        states = run_on_loop( loop, lambda: get_registry_states( registry.list_rows() ) )
+        states = run_on_loop( loop, lambda: get_registry_states( registry.list_rows( include_trials=True ) ) )
         return classify_sweep( personas_directory, kernel_log_directory, states, settings, now )
 
     def apply( now ):

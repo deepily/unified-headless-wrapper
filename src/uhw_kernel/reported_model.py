@@ -85,3 +85,25 @@ def read_report( reading, reported_model ):
     if name == reading.model or name in reading.other_names:
         return reading, None
     return ModelReading( reading.model, reading.other_names | { name } ), ( MODEL_CHANGED, { "from": reading.model, "to": name } )
+
+
+def compare_with_request( asked, reported ):
+    """
+    Compare the model a launch asked for with the model the engine reported.
+
+    Requires:
+        - asked is the name the launch asked for; reported is the name the engine reported, or None or blank when it reported none.
+
+    Ensures:
+        - Both names are normalized by the one normalizer before they are compared; a placeholder name counts as no report.
+        - Returns None when they are the same.
+        - Returns `( asked, None )`, the asked name normalized, when the engine reported no usable name.
+        - Returns `( asked, reported )`, both normalized, when they differ.
+
+    Raises:
+        - nothing
+    """
+    wanted = normalize_model_name( asked )
+    if reported is None or not reported.strip() or is_placeholder_name( reported ): return ( wanted, None )
+    named = normalize_model_name( reported )
+    return None if named == wanted else ( wanted, named )
