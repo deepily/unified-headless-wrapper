@@ -48,7 +48,7 @@ from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
 from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
 from uhw_kernel import vetting
-from uhw_kernel.manager_advice import ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
+from uhw_kernel.manager_advice import ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice, build_undelivered_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
@@ -1116,6 +1116,19 @@ class PersonaHost:
             notified[ persona_id ] = advise_manager( row, advice.level, advice.word, advice.body, hhmmss=now.strftime( "%H:%M:%S" ),
                                                      write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
         return { "ok": plan.due == [], "due": plan.due, "requested": requested, "notified": notified }
+
+    def advise_undelivered( self, row, error ):
+        """
+        Tell a persona's manager and Rick that a message could not be delivered after the reply.
+
+        Ensures:
+            - One deferral line goes through `advise_manager`, as a held launch's does.
+
+        Raises:
+            - nothing
+        """
+        advice = build_undelivered_advice( get_name_of( row, self.read_settings() ), type( error ).__name__ )
+        advise_manager( row, advice.level, advice.word, advice.body, hhmmss=time.strftime( "%H:%M:%S", time.localtime( self.clock.time() ) ), write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
 
     def run_on_loop( self, function ):
         """

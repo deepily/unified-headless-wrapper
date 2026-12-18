@@ -250,6 +250,18 @@ def build_vetting_refused_card_body( engine, version, detail ):
     return ( f"{engine} {version} did not pass vetting: {detail}. Nothing starts on it. "
              f"A new version is tried by itself; \"lupin kernel vet {engine}\" tries this one again. {MESSAGES_LOST_SENTENCE}" )
 
+def build_undelivered_advice( name, error_class ):
+    """
+    Build advice for a persona whose message could not be delivered after the route answered.
+
+    Ensures:
+        - Returns an alert advice, tagged deferred, naming the persona and the error's class.
+
+    Raises:
+        - nothing
+    """
+    return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: a message to it could not be delivered ({error_class}). Send it again." )
+
 def build_silent_launch_advice( name, opening_seconds ):
     """
     Build advice for a new persona whose engine wrote no opening frame.

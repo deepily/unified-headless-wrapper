@@ -13,11 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from uhw_kernel import vetting
+from uhw_kernel import kernel_clock, vetting
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.tests.fakes.program_support import read_program_key, replace_program
 from uhw_kernel.tests.test_persona_host import wait_until
 from uhw_kernel.tests.test_vetting_host import PASS, Vetted
+from uhw_kernel.tests.test_vetting_timing import START, FakeClock
 
 FAILED, UNFINISHED = vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED
 NO_VERDICT         = vetting.TrialOutcome( None, "time_limit" )
@@ -328,6 +329,8 @@ def test_a_message_during_a_trial_is_answered_waking_at_once_and_delivered_once_
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
+        clock  = FakeClock()
+        vetted.kit.host.clock               = clock
         vetted.kit.host.trial_limit_seconds = 300
         async with vetted.kit.client() as client:
             persona_id = await make_stopped( vetted, client )
@@ -337,8 +340,10 @@ def test_a_message_during_a_trial_is_answered_waking_at_once_and_delivered_once_
             assert reply.status_code == 200 and reply.json()[ "disposition" ] == "waking" and reply.json()[ "queued_position" ] == 1
             await wait_until( lambda: len( vetted.trials ) == 2 )
             assert persona_id not in vetted.kit.host.sessions or vetted.kit.host.sessions[ persona_id ].process is None
+            clock.advance( 200 )
             vetted.gate.set()
             await vetted.kit.finish()
+            assert vetted.read_entry()[ "vetted_at" ] == kernel_clock.format_time( START + 200, vetted.kit.host.get_zone() )
             session = vetted.kit.host.sessions[ persona_id ]
             await wait_until( lambda: session.turn_id == 1 and session.state.value == "idle" )
             assert session.turn_id == 1 and not session.collaborators.inbox.queue and vetted.kit.launches == 2       # one turn held it, and it is not queued again
@@ -347,7 +352,7 @@ def test_a_message_during_a_trial_is_answered_waking_at_once_and_delivered_once_
 
 
 def test_a_delivery_that_fails_after_the_reply_is_told_as_undelivered( tmp_path, monkeypatch ):
-    """A delivery that raises after the reply is told by one `advice.undelivered` record."""
+    """A delivery that raises after the reply is told by a record and a deferral line."""
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -363,6 +368,7 @@ def test_a_delivery_that_fails_after_the_reply_is_told_as_undelivered( tmp_path,
             assert reply.status_code == 200 and reply.json()[ "disposition" ] == "waking"
             told = [ data for kind, data in vetted.kit.records if kind == "advice.undelivered" and data.get( "channel" ) == "message" ]
             assert len( told ) == 1 and told[ 0 ][ "persona_id" ] == persona_id and "no room" in told[ 0 ][ "error" ]
+            assert [ card[ "message" ] for card in vetted.kit.cards if "could not be delivered" in card[ "message" ] ] == [ "chief_of_staff's wake is deferred: a message to it could not be delivered (RuntimeError). Send it again." ]
     run( go() )
 
 
