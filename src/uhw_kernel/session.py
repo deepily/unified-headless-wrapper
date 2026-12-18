@@ -11,6 +11,7 @@ import sys
 import uuid
 from dataclasses import dataclass
 
+from uhw_kernel import vetting
 from uhw_kernel import deferred_wake, interrupt_exit, kernel_clock, launch_mode, launch_outcome, manager_advice, notifications, pyramid, quota_turn, reported_model
 from uhw_kernel.config.configuration_tables import get_context_window
 from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN, build_unknown_pressure,
@@ -146,6 +147,7 @@ class SessionSettings:
     pressure                : PressureSettings
     voice_out               : VoiceOutSettings | None = None
     turn_end                : object = None           # turn_end_cycle.TurnEndSettings, or None where the policy is not connected
+    engine_update_policy    : str = "trust"            # `kernel engine update policy`: `vet` judges each launch's program file, `trust` runs no check
 
 
 @dataclass
@@ -177,6 +179,8 @@ class SessionCollaborators:
     - record_crash: optional (now) -> bool handing one crash in a turn to the crash guard; True when it fired. None counts nothing.
     - release_descriptors: optional () sending `FDSTOREREMOVE=1` for the engine's three pipe names at a crash, before any relaunch pushes new ones (row 284, question 4). None removes nothing.
     - check_shim: optional async () raising RuntimeError, with the cause named, when the shim file is absent, unreadable or fails its self-test; awaited at each launch after the launch is built. None checks nothing.
+    - check_vetting: optional async ( version ) -> vetting.VettingAnswer, awaited at the top of each launch under `vet`, before the box or the hook is looked at. None checks nothing.
+    - wake_lock: optional () -> asyncio.Lock, the host's wake lock for this persona; a respawn under `vet` holds it around its launch. None takes none.
     - free_scope: optional async () freeing the persona's scope name immediately before each launch (row 264). None frees nothing.
     - turn_end_judge: optional turn_end_cycle.TurnEndJudge, asked when a turn ends with an empty queue and at each recheck while idle. None judges nothing.
     - has_open_ticket: optional () -> bool, True while the persona has an open ticket, and the held-turn watch then stays silent. None answers no.
@@ -210,6 +214,8 @@ class SessionCollaborators:
     free_scope               : object = None
     check_shim               : object = None
     acknowledge_broadcast    : object = None
+    check_vetting            : object = None
+    wake_lock                : object = None
     turn_end_judge           : object = None
     has_open_ticket          : object = None
     quota_keeper             : object = None
@@ -546,6 +552,10 @@ class Session:
         Raises:
             - nothing
         """
+        engine_version = self.identity.engine_version
+        if self.is_vetting():
+            engine_version, answer = await self.ask_vetting( engine_version )
+            if answer.answer != vetting.LAUNCH: return await self.settle_vetting( answer, reason )
         try:
             launch = self.collaborators.build_launch( self.conversation_id )
             if self.collaborators.check_shim is not None: await self.check_hook( launch )     # absent, unreadable or failing: the launch is refused with the cause named
@@ -556,8 +566,7 @@ class Session:
         self.reset_launch_state()
         environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         if self.collaborators.free_scope is not None: await self.collaborators.free_scope()       # immediately before `systemd-run` (row 264, ruling 4)
-        engine_version = self.identity.engine_version
-        if self.collaborators.read_engine_version is not None: engine_version = await self.collaborators.read_engine_version() or engine_version   # each launch reads again: the binary updates itself
+        if not self.is_vetting() and self.collaborators.read_engine_version is not None: engine_version = await self.collaborators.read_engine_version() or engine_version   # each launch reads again: the binary updates itself
         self.process = await asyncio.create_subprocess_exec( *command, cwd=self.identity.workspace, stdin=asyncio.subprocess.PIPE,
                                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                                                              start_new_session=True, limit=LINE_LIMIT, env=environment )
@@ -582,6 +591,97 @@ class Session:
             await self.write_row( { "spawn": { "status": "spawned" } } )
             return outcome
         return await self.decide_failed_launch( outcome )
+
+    def is_vetting( self ):
+        """
+        Say whether this launch is judged by vetting.
+
+        Ensures:
+            - True when the policy is `vet` and the session was given a `check_vetting`; the trial's own session is given none.
+
+        Raises:
+            - nothing
+        """
+        return self.settings.engine_update_policy == "vet" and self.collaborators.check_vetting is not None
+
+    async def ask_vetting( self, engine_version ):
+        """
+        Read the launch's version and ask `check_vetting`, ahead of the box and the hook.
+
+        Ensures:
+            - Returns ( the version read, a `VettingAnswer` ), the version the session was built with when no reader is given.
+            - A reader that returns nothing is a trial that could not finish for want of a version, and `check_vetting` is not asked.
+
+        Raises:
+            - nothing
+        """
+        reader = self.collaborators.read_engine_version
+        if reader is not None:
+            engine_version = await reader()
+            if not engine_version: return ( self.identity.engine_version, vetting.VettingAnswer( vetting.UNFINISHED, vetting.NO_VERSION ) )
+        return ( engine_version, await self.collaborators.check_vetting( engine_version ) )
+
+    async def settle_vetting( self, answer, reason ):
+        """
+        Close a new persona or hold an existing one on a refusal or an unfinished trial.
+
+        Requires:
+            - answer is a `VettingAnswer` that is not `launch`; reason is the launch's (`start`, `message`, `respawn`)
+
+        Ensures:
+            - A new persona is closed through `refuse_before_spawn`, with `engine_vetting_failed` for a refusal and the word of `vetting.find_spawn_reason` for an unfinished trial.
+            - Any other persona is held through `hold_for_vetting`.
+            - Returns the refused outcome.
+
+        Raises:
+            - nothing
+        """
+        refused  = answer.answer == vetting.REFUSE
+        engine   = self.identity.engine
+        subject  = f"{engine} {answer.version}" if answer.version else engine
+        sentence = f"{subject} did not pass vetting: {answer.cause}" if refused else f"the vetting of {subject} could not finish: {answer.cause}"
+        if self.identity.is_new and reason == "start":
+            word = vetting.ENGINE_VETTING_FAILED if refused else vetting.find_spawn_reason( answer.cause )
+            return await self.refuse_before_spawn( LaunchRefused( word, sentence ), reason )
+        return await self.hold_for_vetting( answer, sentence )
+
+    async def hold_for_vetting( self, answer, sentence ):
+        """
+        Hold an existing persona's launch on its engine's vetting, its message kept.
+
+        Ensures:
+            - The cause `engine_vetting_failed` or `engine_vetting_unfinished` joins `launch_blocked`, beside any other.
+            - `session.launch_refused` and `session.resume_deferred` carry the word, and the manager gets one deferral line.
+            - Returns the refused outcome.
+
+        Raises:
+            - nothing
+        """
+        refused = answer.answer == vetting.REFUSE
+        word    = vetting.ENGINE_VETTING_FAILED if refused else vetting.ENGINE_VETTING_UNFINISHED
+        await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": None, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
+        advice = deferred_wake.build_vetting_deferral_advice( self.identity.name, refused, self.identity.engine, answer.version, answer.cause )
+        await self.hold_launch( word, word, advice )
+        return launch_outcome.REFUSED
+
+    async def hold_launch( self, cause, reason_word, deferral_advice ):
+        """
+        End a launch with no process and hold it: the tail every held launch shares.
+
+        Requires:
+            - cause is the word added to `launch_blocked`; reason_word is what `session.resume_deferred` carries.
+
+        Ensures:
+            - The session has no process, `cause` is held, one deferral line goes to the manager and the state is idle.
+
+        Raises:
+            - nothing
+        """
+        self.process = None
+        self.launch_blocked.add( cause )
+        await self.record( "session.resume_deferred", { "reason": reason_word }, durable=True )
+        self.advise( deferral_advice )
+        await self.set_state( SessionState.idle, f"launch {cause}" )
 
     async def check_hook( self, launch ):
         """
@@ -707,11 +807,7 @@ class Session:
             await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
-        self.process        = None
-        self.launch_blocked.add( outcome )
-        await self.record( "session.resume_deferred", { "reason": reason }, durable=True )
-        self.advise( deferral_advice )
-        await self.set_state( SessionState.idle, f"launch {outcome}" )
+        await self.hold_launch( outcome, reason, deferral_advice )
         return outcome
 
     async def write_row( self, fields ):
@@ -1833,6 +1929,7 @@ class Session:
 
         Ensures:
             - The engine is launched again with `--conversation <id>` and the resume is checked.
+            - Under `vet` the host's wake lock is held around the launch, and a session closed while the respawn waited for it is not launched.
             - Queued non-kernel messages are written as one turn whose envelope names the cut tool call.
 
         Raises:
@@ -1843,7 +1940,11 @@ class Session:
         await self.record( "session.respawn", { "conversation_id": self.conversation_id, "attempt": self.respawn_attempts }, durable=True )
         self.process = None
         interrupted_tool, self.interrupted_tool = self.interrupted_tool, None                   # read once: a later respawn names no old interrupt
-        outcome = await self.launch( "respawn" )
+        if self.is_vetting() and self.collaborators.wake_lock is not None:
+            async with self.collaborators.wake_lock():                                  # a dismissal takes this lock too, and a message holds it for its launch
+                if self.stopping or self.state == SessionState.closed: return          # a dismissal ended the session while this respawn waited
+                outcome = await self.launch( "respawn" )
+        else: outcome = await self.launch( "respawn" )
         if outcome != launch_outcome.STARTED or self.state == SessionState.closed: return
         if any( message.kind != "kernel" for message in self.collaborators.inbox.queue ): await self.write_next_turn( interrupted_tool=interrupted_tool )
 

@@ -47,7 +47,8 @@ from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, bu
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
 from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
-from uhw_kernel.manager_advice import ALERT, advise_manager, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
+from uhw_kernel import vetting
+from uhw_kernel.manager_advice import ALERT, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
@@ -73,7 +74,7 @@ from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
-KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT }   # held launches whose queued messages a re-spin keeps
+KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
 SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
@@ -403,7 +404,7 @@ class PersonaHost:
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
                   *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command, turn_end_settings=None,
-                  read_owed_rows=None, ticket_store=None ):
+                  read_owed_rows=None, ticket_store=None, run_trial=None, trial_limit_seconds=120, probe_limit_seconds=40 ):
         """
         Initialize the persona host with runtime state, callbacks, and optional overrides.
 
@@ -424,6 +425,8 @@ class PersonaHost:
             - turn_end_settings is a TurnEndSettings, or None to leave the turn-end policy unconnected.
             - read_owed_rows( persona_key ) is awaitable; None reads Lupin's task store when sender_timeout_seconds is set, and nothing otherwise.
             - ticket_store is the gate's ticket store, or None on a host that has none.
+            - run_trial( persona_id, engine, version, program_key ) is awaitable and returns a `vetting.TrialOutcome`; None where no trial is built.
+            - trial_limit_seconds is the one limit of a whole trial and probe_limit_seconds the interrupt probe's own; a test sets both.
 
         Ensures:
             - Session, manifest, log, task, wake-lock, and cgroup tracking collections are initialized empty.
@@ -475,6 +478,13 @@ class PersonaHost:
         self.turn_end_settings   = turn_end_settings
         self.owed_reader         = read_owed_rows
         self.ticket_store        = ticket_store
+        self.run_trial           = run_trial
+        self.trial_limit_seconds = trial_limit_seconds
+        self.probe_limit_seconds = probe_limit_seconds
+        self.engine_locks        = {}          # engine name -> the lock one trial of that engine holds
+        self.unfinished_runs     = {}          # engine name -> ( how many trials ended with no verdict, the cause of the last )
+        self.version_memos       = {}          # persona id -> ( program key, version ) read by one spawn's first read, used by its second
+        self.damaged_states      = set()       # (error kind, inode, modified time) of each damaged vetted-versions file already told to the operator
         self.judges              = {}          # persona_id -> TurnEndJudge: the episode outlives the persona's sessions
         self.quota_keeper        = None        # the QuotaKeeper, built on first use once the engine account is monitored
         self.pass_wake           = None        # the event that shortens the pass's wait when a block is declared
@@ -694,7 +704,7 @@ class PersonaHost:
         row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
         self.main_checkouts[ row.persona_id ] = str( self.find_main_checkout( row.project ) )      # read here, never for a tool call (D22)
-        version   = await self.read_version( row.engine )                  # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
+        version   = await ( self.read_launch_engine_version( row.persona_id, row.engine ) if self.is_vetting() else self.read_version( row.engine ) )   # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
         if version and version != row.engine_version:
             self.registry.update_row( row.persona_id, { "engine_version": version } )
             row = replace( row, engine_version=version )
@@ -725,6 +735,8 @@ class PersonaHost:
             request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
+            check_vetting=None if row.trial else lambda version: self.check_vetting( row.engine, version ),
+            wake_lock=lambda: self.get_wake_lock( row.persona_id ),
             check_shim=lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace ),   # the box is handed for a boxed launch alone
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
@@ -2122,9 +2134,142 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        version = await self.read_version( engine )
+        version = await ( self.read_vetted_version( persona_id, engine ) if self.is_vetting() else self.read_version( engine ) )
         if version and version != self.registry.get_row( persona_id ).engine_version: self.registry.update_row( persona_id, { "engine_version": version } )
         return version
+
+    def is_vetting( self ):
+        """
+        Say whether the engine update policy is `vet`.
+
+        Ensures:
+            - True when `kernel engine update policy` is `vet`, as the session settings carry it.
+
+        Raises:
+            - nothing
+        """
+        settings = self.session_settings if self.session_settings is not None else self.state.runtime
+        return settings.engine_update_policy == "vet"
+
+    async def read_vetted_version( self, persona_id, engine ):
+        """
+        Read the engine's version under `vet`: a judged entry with this key, else `--version`.
+
+        Ensures:
+            - A matching judged entry answers with no process, and a spawn runs `--version` once at most: its second read takes the first's answer while the key is unchanged.
+            - A changed program file that reports a version already judged keeps that verdict and has its key rewritten, and no trial follows.
+            - A vetted-versions file that cannot be read gives no answer from it; `check_vetting` reports it.
+
+        Raises:
+            - nothing
+        """
+        key  = vetting.read_program_key( engine )
+        memo = self.version_memos.pop( persona_id, None )
+        if memo is not None and key is not None and memo[ 0 ] == key: version = memo[ 1 ]
+        else:
+            data    = self.read_vetted_data( tell=False )
+            version = None if data is None else vetting.find_version_by_program_key( data, engine, key )
+            if version is None:
+                version = await self.read_version( engine )
+                if version and data is not None and key is not None and vetting.is_judged( data.get( engine, {} ).get( version, {} ) ):
+                    vetting.rewrite_program_key( self.get_vetted_path(), engine, version, key )
+        if version and key is not None: self.version_memos[ persona_id ] = ( key, version )
+        return version
+
+    def get_vetted_path( self ):
+        """Ensures: the path of this kernel's vetted-versions file, under its own home."""
+        return vetting.find_vetted_engines_path( self.home )
+
+    def read_vetted_data( self, tell=True ):
+        """
+        Read the vetted-versions file.
+
+        Ensures:
+            - Returns the file's dict, or None when it is damaged or its path cannot be examined; nothing is written.
+            - With `tell`, one high-priority card names the path for each damaged state, an error kind with the file's inode and modified time, in one run.
+
+        Raises:
+            - nothing
+        """
+        path = self.get_vetted_path()
+        try: return vetting.read_vetted_engines( path )
+        except ( ValueError, OSError ) as error:
+            try:    status = os.stat( path ); state = ( type( error ).__name__, status.st_ino, status.st_mtime )
+            except OSError: state = ( type( error ).__name__, None, None )
+            if tell and state not in self.damaged_states:
+                self.damaged_states.add( state )
+                text = f"The record of vetted engine versions cannot be read: {path}. No engine starts until it is repaired or moved aside; a held persona tries again at its next message."
+                self.post_card( build_human_card( ALERT, text ), persona_id=None, level=ALERT, word="vetting" )
+            return None
+
+    async def check_vetting( self, engine, version ):
+        """
+        Judge one launch of an engine's version, running a trial when the version has no verdict.
+
+        Requires:
+            - the policy is `vet` and `version` is what `--version` printed
+
+        Ensures:
+            - A stored pass answers launch, and a stored refusal refuse with its cause, with no trial.
+            - A vetted-versions file that cannot be read answers unfinished (`record_unreadable`) and writes nothing.
+            - A version with no verdict runs one trial under the engine's lock; a waiter reads the entry before the lock and again under it.
+            - A launch that waited behind a trial that gave no verdict takes its answer; only a launch arriving afterwards runs a new trial.
+            - A trial that ends with no verdict, or past `trial_limit_seconds`, stores nothing and answers unfinished with its cause.
+            - A verdict is stored through `vetting.record_verdict`, which reads the file again.
+
+        Raises:
+            - RuntimeError when a version needs a trial and no `run_trial` was given
+        """
+        answer = self.read_answer( engine, version )
+        if answer.answer != vetting.TRIAL: return answer
+        arrived = self.unfinished_runs.get( engine, ( 0, "" ) )[ 0 ]
+        async with self.engine_locks.setdefault( engine, asyncio.Lock() ):
+            answer = self.read_answer( engine, version )
+            if answer.answer != vetting.TRIAL: return answer
+            count, cause = self.unfinished_runs.get( engine, ( 0, "" ) )
+            if count != arrived: return vetting.VettingAnswer( vetting.UNFINISHED, cause, version )
+            return await self.run_one_trial( engine, version )
+
+    def read_answer( self, engine, version ):
+        """
+        Read the file and answer from the version's entry.
+
+        Ensures:
+            - Returns a `VettingAnswer` of launch, refuse, unfinished (the file cannot be read) or `trial` (the version has no verdict).
+
+        Raises:
+            - nothing
+        """
+        data = self.read_vetted_data()
+        if data is None: return vetting.VettingAnswer( vetting.UNFINISHED, "record_unreadable", version )
+        decision, cause = vetting.decide_at_launch( "vet", data.get( engine, {} ).get( version, {} ) )
+        return vetting.VettingAnswer( decision, cause, version )
+
+    async def run_one_trial( self, engine, version ):
+        """
+        Run one trial of an unseen version and store its verdict.
+
+        Requires:
+            - the engine's lock is held
+
+        Ensures:
+            - Returns launch for a pass, refuse for a refusal and unfinished when the trial gave no verdict or passed its limit.
+            - Stores nothing when it gave none, and counts it for the launches that waited.
+
+        Raises:
+            - RuntimeError when no `run_trial` was given
+            - ValueError or OSError when the file cannot be written; it is left as it is
+        """
+        if self.run_trial is None: raise RuntimeError( "a version needs a vetting trial and this host was given none" )
+        key = vetting.read_program_key( engine )
+        try:    outcome = await asyncio.wait_for( self.run_trial( engine, version, key ), timeout=self.trial_limit_seconds )
+        except asyncio.TimeoutError: outcome = vetting.TrialOutcome( None, "time_limit" )
+        if outcome.verdict is None:
+            self.unfinished_runs[ engine ] = ( self.unfinished_runs.get( engine, ( 0, "" ) )[ 0 ] + 1, outcome.cause )
+            return vetting.VettingAnswer( vetting.UNFINISHED, outcome.cause, version )
+        vetting.record_verdict( self.get_vetted_path(), engine, version, outcome.verdict, outcome.cause, outcome.detail, self.clock.time(), self.get_zone(),
+                                outcome.run_directory, key or {}, outcome.tools, outcome.asked_model, outcome.reported_model, outcome.protocol_interrupt )
+        return vetting.VettingAnswer( vetting.LAUNCH if outcome.verdict == vetting.PASSED else vetting.REFUSE, outcome.cause, version )
 
     def release_waiting_respin( self, persona_id ):
         """

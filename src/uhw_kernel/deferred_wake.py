@@ -123,3 +123,22 @@ def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=No
     check_reason( reason )
     body = build_manager_sentence( name, reason, key, pool_name, reset_time, now, engine_sentence, opening_seconds )
     return Advice( LEVELS[ reason ], DEFERRED, body )
+
+
+def build_vetting_deferral_advice( name, refused, engine, version, cause="" ):
+    """
+    Build the deferral `Advice` for a persona held on its engine's vetting.
+
+    Requires:
+        - refused is True for a version vetting refused and False for a trial that could not finish.
+
+    Ensures:
+        - Returns an `Advice` at the alert level, tagged deferred, in the one form every deferred wake has.
+        - The version is left out when the engine gave none; the cause is named for a refusal.
+
+    Raises:
+        - nothing
+    """
+    subject = f"{engine} {version}" if version else engine
+    what    = f"{subject} did not pass vetting: {cause}" if refused else f"the vetting of {subject} could not finish"
+    return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: {what}. Its message is kept, and it wakes when a version of {engine} passes, which its next message tries again." )
