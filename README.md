@@ -38,22 +38,19 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**143 rows open, 275 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
+**143 rows open, 276 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
-### Owed now: someone is waiting
-
-Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **1 open.**
-
-- [ ] **384** · Rick, then a UHW session · Rick reads the draft plan of the vetting stage; its six open decisions are then put one at a time, the first four each on a click of its own (a trial …
+- **No row open** · Owed now: someone is waiting: an answer, a click or a reading owed today, whatever milestone it falls under
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **1 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **2 open.**
 
 - **The build:** 3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
+- [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 
