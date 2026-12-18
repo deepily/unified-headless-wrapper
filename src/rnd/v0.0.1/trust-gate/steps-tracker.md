@@ -19,7 +19,7 @@
 Planning's reading of who can act, typed in the script; it promises nothing.
 
 - **Planning, now:** A4, A9, B1, B3, B5, D1, D2
-- **Rick and the development server:** A2
+- **Rick and the development server:** A2, B7
 - **Mr. Radio, from Monday 10:00:** A5, B2, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
 - **The kernel's root:** A7
@@ -48,14 +48,14 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
 | [ ] | B5 | The comparison of the two readers and the canary are written | planning | planning, now | nothing | open: trust-gate row 25 |
 | [ ] | B6 | The promotion bar is ruled | planning, then Rick | not before Monday evening | the register places it after the judge (D4, D5) | no row: marked in the script when seen done |
-| [ ] | B7 | The reader is set to `observe` on a host | Rick | not before Monday evening | B1 to B5 | no row: marked in the script when seen done |
+| [ ] | B7 | The reader is set to `observe`: a ticket is filed, held until the libraries are in | Rick, then lupin's writer on the development server | Rick and the development server | B4 | open: trust-gate row 102 |
 | [ ] | B8 | The reader is set to `acts` | Rick | not before Monday evening | B6, B7 | no row: marked in the script when seen done |
 
 ## C. The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page
 
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
-| [ ] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | the kernel's builder, paused on Rick's word | Rick's go for the paused build | open: kernel row 384, kernel row 55 |
+| [ ] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | the kernel's builder, paused on Rick's word | Rick's go for the paused build | open: kernel row 55 |
 | [ ] | C2 | The convention-kit port's stop (build phase 8): no plan written | the kernel's root and its builder | not before Monday evening | C1 | open: kernel row 168, kernel row 329, kernel row 362, kernel row 399, kernel row 418 |
 | [ ] | C3 | The proof workload: one persona by voice for one working day | the kernel's root, Rick | not before Monday evening | C2 | open: kernel row 352 |
 | [ ] | C4 | The relocation itself: both packages run from lupin, the kernel's eight gates green again | the kernel's builder | not before Monday evening | C3 | open: kernel row 89, kernel row 126, kernel row 127, kernel row 128, kernel row 130, kernel row 131, kernel row 184, kernel row 385, kernel row 398 |

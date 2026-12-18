@@ -47,7 +47,7 @@ STEPS = [
         ( "B4", "The parser's two libraries are in the kernel's environment on each host", "Mr. Radio; Rick for the development server", [ 13 ], [], RADIO, "", None ),
         ( "B5", "The comparison of the two readers and the canary are written", "planning", [ 25 ], [], PLANNING, "", None ),
         ( "B6", "The promotion bar is ruled", "planning, then Rick", [], [], LATER, "the register places it after the judge (D4, D5)", None ),
-        ( "B7", "The reader is set to `observe` on a host", "Rick", [], [], LATER, "B1 to B5", None ),
+        ( "B7", "The reader is set to `observe`: a ticket is filed, held until the libraries are in", "Rick, then lupin's writer on the development server", [ 102 ], [], RICK, "B4", None ),
         ( "B8", "The reader is set to `acts`", "Rick", [], [], LATER, "B6, B7", None ),
     ] ),
     ( "C", "The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page", [

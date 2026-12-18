@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 11 | | 11 |
 | Register items | 5 | 8 | 13 |
-| Rows of "Outstanding actions" | 77 | 24 | 101 |
+| Rows of "Outstanding actions" | 77 | 26 | 103 |
 | Planning sessions in the session log | 24 | | 24 |
 
 ## 1. The stages
@@ -59,12 +59,13 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (24)
+## 4. Open rows, by what they hold up (26)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
+| [ ] | 103 | Say which seat on the development server executes the three tickets (the box's line, row 101; the libraries, row 13 | Rick | the three tickets' changes |
 | [ ] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | lupin's writer on the development server and Rick (the promotion), the | the box switched on for real work |
 | [ ] | 97 | Record the ruling on a manager's merge (row 87) in full: the box's reference with the read-only bind of the working branch's file and its tests (what it does when the main checkout is detached, and when the… | a trust-gate session | before `kernel gate box enabled = true` for any manager |
 | [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
@@ -75,6 +76,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
+| [ ] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | Rick (promotes it), lupin's writer on the development server, then a t | the reader set to `acts` |
 | [ ] | 98 | Record the ruling on a bare redirection (row 84) in full: the plain reference changed and its tests (the null command's act; the ninth reason and its rewrite in `REWRITES` and `REASON_ORDER`); the act… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 95 | Send Monday's note to Mr. Radio: the corpus's labels (row 90), the two grammars kept (row 83), no bound of the reader's own (row 76); with the rulings of rows 84 and 87 if Rick has ruled them by then. The… | a trust-gate session | the builder's first session of the week |
