@@ -2,6 +2,13 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-18 15:00 · Vetting stage: the stop's runs on the fakes (step 2 of 6); no gate named
+
+- **Offered commit:** `97779fe` (AB merged at `73321b4`, sections X to AB all in). Plan: `src/rnd/v0.0.1/plans/reviews/stage-6/2026.12.15-plan-stage-6-vetting-reviewed.md`.
+- **Unit tier on a clean `git archive` of `97779fe`, run by me:** 3783 passed, 2 skipped, 1 failed, 56 deselected (the `testvm` marker), 13 subtests passed, in 9 min 28 s. The one failure is TG-Parser-4 (`test_gate_corpus.py::test_tg_parser_4_the_corpus_through_the_whole_table`), the known corpus test, the trust gate's to read (planning's row 411).
+- **The named tests on the fakes** (plan, "The stop, by name"): Vetting-1 to Vetting-8, Contract-8, Interrupt-4 and Tools-2 have their tests in sections X to AB, as the plan's table maps them. I ran them as part of the whole tier and not one by one by name, so "green" here means the whole tier green apart from TG-Parser-4.
+- **Not yet:** step 3 (AC1, the real-engine trial, `lupin kernel vet agy`), the as-built review of the offered commit, and Rick's word at the stop.
+
 ## 2026-12-18 14:00 · Vetting wave 3, section AB, merged (no gate named)
 
 - **Section AB merged** at `73321b4`. Krishna built it (`1c24405`, `6048f22`), and repaired Rachel's one defect at `5962ccb`. It covers AB1 (the cards), AB2 (the records, with planning's H7 ruling: AB is the first writer of `vetting.capability` and `vetting.tools`, and posts the notice) and AB3 (`GET /engines`, `POST /engines/{binary}/vet`, `lupin kernel engines`, `lupin kernel vet`).
