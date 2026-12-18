@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 11 | | 11 |
 | Register items | 5 | 8 | 13 |
-| Rows of "Outstanding actions" | 73 | 27 | 100 |
-| Planning sessions in the session log | 23 | | 23 |
+| Rows of "Outstanding actions" | 77 | 24 | 101 |
+| Planning sessions in the session log | 24 | | 24 |
 
 ## 1. The stages
 
@@ -59,15 +59,13 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (27)
+## 4. Open rows, by what they hold up (24)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | a trust-gate session, with Rick | first thing, 2026-12-18 |
-| [ ] | 96 | Return to why the box is built and not on, first thing on 2026-12-18 (Rick, 2026-12-17, 21:50: "let's make a note of this and return to this topic first thing in the morning") | Rick, with a trust-gate session | first thing, 2026-12-18 |
-| [ ] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | a trust-gate session (a narrative; read how managers land work today), | before `kernel gate box enabled = true` for any manager |
+| [ ] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | lupin's writer on the development server and Rick (the promotion), the | the box switched on for real work |
 | [ ] | 97 | Record the ruling on a manager's merge (row 87) in full: the box's reference with the read-only bind of the working branch's file and its tests (what it does when the main checkout is detached, and when the… | a trust-gate session | before `kernel gate box enabled = true` for any manager |
 | [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
 | [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
@@ -77,7 +75,6 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 84 | Narrate and put what the reader gives for a line that is only a redirection (`> /tmp/out`, `>> ~/.bashrc`): today an empty list, so no rule reads the write | a trust-gate session (a narrative), then Rick | the reader set to `acts`; the kernel's side holds meanwhile |
 | [ ] | 98 | Record the ruling on a bare redirection (row 84) in full: the plain reference changed and its tests (the null command's act; the ninth reason and its rewrite in `REWRITES` and `REASON_ORDER`); the act… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 95 | Send Monday's note to Mr. Radio: the corpus's labels (row 90), the two grammars kept (row 83), no bound of the reader's own (row 76); with the rulings of rows 84 and 87 if Rick has ruled them by then. The… | a trust-gate session | the builder's first session of the week |
@@ -108,7 +105,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | 64 | The decision log of the third stage: 95 details, lines 93 to 95 logged by the twenty-fourth session (it read 89 here while the file held 92; corrected 2026-12-17, night) (33 before the eighteenth session,… | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
-## 5. Finished rows (73)
+## 5. Finished rows (77)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -179,14 +176,18 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 81 | Bring bubblewrap on the development server to its pending security update: one line | 2026-12-16 |
 | [x] | 82 | Narrate and put how a boxed persona notifies Rick | 2026-12-17 |
 | [x] | 83 | Answer the trust-gate builder: retire the first stage's two grammars? `prefix_grammar.py` and `path_grammar.py`, with `reader_tables.py`, were the act reader's; no module of the gate imports them now, only… | 2026-12-17 |
+| [x] | 84 | Narrate and put what the reader gives for a line that is only a redirection (`> /tmp/out`, `>> ~/.bashrc`): today an empty list, so no rule reads the write | 2026-12-18 |
 | [x] | 86 | Send the note to Mr. Radio that the plan is revised and the reference repaired, naming the commit; he starts the box's stage on it | 2026-12-17 |
+| [x] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | 2026-12-18 |
 | [x] | 88 | Rick's word on the stop of the box's stage (the plan, the stop, clause 6) | 2026-12-17 |
 | [x] | 89 | Send the note to Mr. Radio that planning's runs for the box's stop passed, naming the commit that holds the filed runs | 2026-12-17 |
 | [x] | 92 | Send the note to Mr. Radio that how a boxed persona notifies is ruled and nothing is his to build, naming the commit | 2026-12-17 |
 | [x] | 93 | Correct one sentence of the contract file: its note on the `strings` setting still says the kernel never imports the trust gate, where the reader contract's spec was narrowed on 2026-12-16 | 2026-12-17 |
+| [x] | 96 | Return to why the box is built and not on, first thing on 2026-12-18 (Rick, 2026-12-17, 21:50: "let's make a note of this and return to this topic first thing in the morning") | 2026-12-18 |
 | [x] | 99 | Put the plan of the switch to Rick, three decisions, each singly: whether the kernel's test tier is run now with the box on, by lupin's own file on the test VM; what must be closed before the line is set in… | 2026-12-17 |
+| [x] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | 2026-12-18 |
 
-## 6. The sessions in the session log (23)
+## 6. The sessions in the session log (24)
 
 | | When | What it did |
 |---|---|---|
@@ -213,3 +214,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-17 (twenty-second session of this root) | Trust-gate row 80, done: planning's scripts for the box's stop, run on the builder's commit `a836755`; every run passes; the stop waits on Rick's word. put: 0, logged: 12. |
 | [x] | 2026-12-17 (twenty-third session of this root) | Trust-gate row 82, ruled: a boxed persona reaches Rick through the kernel, as every kernel persona does; no Lupin credential enters a box; nothing is built. put: 1, logged: 3. |
 | [x] | 2026-12-17 (twenty-fourth session of this root, night) | Trust-gate rows 96, 55, 73 and 99: a real engine boxed under the kernel, tried and passed; the plan of the switch written and ruled, three for three as recommended; nothing switched on. put: 3 (on one page, ruled in one… |
+| [x] | 2026-12-18 (twenty-fifth session of this root, morning) | Trust-gate row 100: the configuration change ticket, drafted by planning, filed at P1 by the kernel builder's persona on Rick's order and promoted by him to P0; nothing switched on. put: 1 (who files it), logged: 0. |

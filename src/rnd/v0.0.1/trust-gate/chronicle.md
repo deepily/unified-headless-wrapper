@@ -352,3 +352,17 @@ Rick then took the neighbour found that morning, a script that is a process subs
 **Written.** Two scripts of this root and three filed runs; the plan of the switch; the status page (rows 55 and 73 struck, 96 restated, 99 raised); the decision log, lines 93 to 95; the RUNBOOK's top block.
 
 **Process.** The first attempt failed on the script's own fault before an engine was launched and its file was removed; it is named in the session log. The act reader's verdicts on the trial's commands were computed at zero tokens before the run with `acts`, so the expected values were typed before the result was seen.
+
+## 2026-12-18 (morning) · The configuration change ticket, filed and promoted (trust-gate row 100)
+
+**Asked.** Rick, 2026-12-17, 23:37 and 23:41: first thing in the morning a configuration change ticket on the test VM, at P1, put before him to promote to P0, asking the lasting line `kernel gate box enabled = true`.
+
+**Read.** The plan of the switch; lupin's task store: the priority rule, the create door, the ticket copier and its settings; the line in lupin's settings on the test VM.
+
+**Found.** Only the operator's login or a manager seat creates above P5, and a planning session under Antigravity holds no persona and no seat. The manager role is self-declared at that door; planning did not claim it. The two tickets planning asked for before were filed by Rick and by the kernel builder's persona. The copier carries project `lupin` alone and keeps the priority.
+
+**Ruled.** Rick, 10:38: the kernel builder's persona files it.
+
+**Written.** The draft (`.scratch/tg-row100/ticket-draft.md`, not tracked); one note over the bridge. Filed 10:39 as task row `96dde1ba-9c5c-4fc8-b5db-52dc52fc788a`, P1, held; promoted by Rick by 10:40 to P0, queued (her two answers). The status page: row 100 struck, row 101 raised for the check after the promotion. Later, on Rick's word: rows 84, 87 and 96 struck, their work done; the steps from here in four groups, 28 steps, printed into `steps-tracker.md` by `src/captures/tg_steps_tracker.py`, to follow the work until Monday evening.
+
+**Process.** The session stopped at the door's rule and put one question in place of posting under a role it does not hold; the answer took seventeen minutes, the filing one. The store's row was not read by this session. Nothing is switched on.

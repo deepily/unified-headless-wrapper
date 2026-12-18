@@ -1,0 +1,73 @@
+# Trust gate · the steps from here, in four groups
+
+**A view, never a second record.** Printed by `src/captures/tg_steps_tracker.py --write` from the two status pages and the script's own list of steps; never edited by hand. `[x]` is done, `[ ]` is not. Made 2026-12-18 to follow the work until Monday evening, 2026-12-21, and after.
+
+> **THE GAP.** Until the box is switched on, nothing stops a persona from removing or overwriting what lies outside its own worktree; the gate refuses only what it can prove. The box is built and is not switched on.
+
+## The count
+
+| Group | Done | Left | All |
+|---|---|---|---|
+| A. Switch the box on | 1 | 8 | 9 |
+| B. Set the reader to `acts` | 0 | 8 | 8 |
+| C. The relocation into lupin | 0 | 4 | 4 |
+| D. What is left of the trust gate after that | 0 | 7 | 7 |
+| **All four** | **1** | **27** | **28** |
+
+## What can move before Monday evening
+
+Planning's reading of who can act, typed in the script; it promises nothing.
+
+- **Planning, now:** A4, A9, B1, B3, B5, D1, D2
+- **Rick and the development server:** A2
+- **Mr. Radio, from Monday 10:00:** A5, B2, B4
+- **The kernel's builder, paused on Rick's word:** A3, A6, C1
+- **The kernel's root:** A7
+
+## A. Switch the box on, which closes the gap
+
+| | Step | What | Whose | By Monday evening | Waits on | How it is known |
+|---|---|---|---|---|---|---|
+| [x] | A1 | The configuration change ticket is filed at P1 and promoted to P0 | planning, the kernel builder's persona, Rick | done | nothing | struck: trust-gate row 100 |
+| [ ] | A2 | The ticket's change is made on the development server and promoted to the test VM; the line is checked there | lupin's writer on the development server, Rick, then planning | Rick and the development server | the ticket copier's copy of the row; the promotion | open: trust-gate row 101 |
+| [ ] | A3 | The kernel stops running git in a boxed persona's worktree | the kernel's root and its builder | the kernel's builder, paused on Rick's word | the kernel's root has not carried it into its page | open: trust-gate row 85 |
+| [ ] | A4 | The ruling on a manager's merge is recorded: the working branch's file held read-only | planning | planning, now | nothing | open: trust-gate row 97 |
+| [ ] | A5 | The working branch's file held read-only is built, and its stop passes | Mr. Radio | Mr. Radio, from Monday 10:00 | A4 | no row: marked in the script when seen done |
+| [ ] | A6 | The kernel's test tier is run with the box on | the kernel's builder | the kernel's builder, paused on Rick's word | A2, or the same line set in the test VM's own file | no row: marked in the script when seen done |
+| [ ] | A7 | The install script gains its two checks, and bubblewrap is on every host that runs the kernel | the kernel's root | the kernel's root | nothing | open: kernel row 404 |
+| [ ] | A8 | Rick's ruling strikes the gap, for Antigravity personas | Rick | not before Monday evening | A2 to A7 | open: trust-gate row 31 |
+| [ ] | A9 | Claude Code's state folders inside the box; gates a boxed Claude Code persona only, not A8 | planning | planning, now | nothing | open: trust-gate row 77 |
+
+## B. Set the reader to `acts`
+
+| | Step | What | Whose | By Monday evening | Waits on | How it is known |
+|---|---|---|---|---|---|---|
+| [ ] | B1 | The ruling on a bare redirection is recorded | planning | planning, now | nothing | open: trust-gate row 98 |
+| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes | Mr. Radio | Mr. Radio, from Monday 10:00 | B1 | no row: marked in the script when seen done |
+| [ ] | B3 | The seven good cases the kernel's present gate matches are judged | planning | planning, now | nothing | open: trust-gate row 90 |
+| [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
+| [ ] | B5 | The comparison of the two readers and the canary are written | planning | planning, now | nothing | open: trust-gate row 25 |
+| [ ] | B6 | The promotion bar is ruled | planning, then Rick | not before Monday evening | the register places it after the judge (D4, D5) | no row: marked in the script when seen done |
+| [ ] | B7 | The reader is set to `observe` on a host | Rick | not before Monday evening | B1 to B5 | no row: marked in the script when seen done |
+| [ ] | B8 | The reader is set to `acts` | Rick | not before Monday evening | B6, B7 | no row: marked in the script when seen done |
+
+## C. The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page
+
+| | Step | What | Whose | By Monday evening | Waits on | How it is known |
+|---|---|---|---|---|---|---|
+| [ ] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | the kernel's builder, paused on Rick's word | Rick's go for the paused build | open: kernel row 384, kernel row 55 |
+| [ ] | C2 | The convention-kit port's stop (build phase 8): no plan written | the kernel's root and its builder | not before Monday evening | C1 | open: kernel row 168, kernel row 329, kernel row 362, kernel row 399, kernel row 418 |
+| [ ] | C3 | The proof workload: one persona by voice for one working day | the kernel's root, Rick | not before Monday evening | C2 | open: kernel row 352 |
+| [ ] | C4 | The relocation itself: both packages run from lupin, the kernel's eight gates green again | the kernel's builder | not before Monday evening | C3 | open: kernel row 89, kernel row 126, kernel row 127, kernel row 128, kernel row 130, kernel row 131, kernel row 184, kernel row 385, kernel row 398 |
+
+## D. What is left of the trust gate after that; each a narrative, Rick's rulings, a plan and its review
+
+| | Step | What | Whose | By Monday evening | Waits on | How it is known |
+|---|---|---|---|---|---|---|
+| [ ] | D1 | The file rule; the kernel's phase 8 needs it | planning | planning, now | nothing | no row: marked in the script when seen done |
+| [ ] | D2 | Scope from the kernel's records | planning | planning, now | nothing | no row: marked in the script when seen done |
+| [ ] | D3 | The rules that ask, a third stage | planning | not before Monday evening | the kernel's ticket store | open: trust-gate row 94, trust-gate row 27 |
+| [ ] | D4 | The judge, as an ask category of lupin's prediction engine | planning; Rick for the lupin ticket | not before Monday evening | the kernel's ticket store; a lupin ticket | open: trust-gate row 6 |
+| [ ] | D5 | The evaluation corpus's four measures and the promotion bar | planning, then Rick | not before Monday evening | D4 | no row: marked in the script when seen done |
+| [ ] | D6 | Typed verbs for the frequent operations | planning | not before Monday evening | the box on (A8); a count of live refusals | open: trust-gate row 51 |
+| [ ] | D7 | Running exactly the words that were approved | planning | not before Monday evening | the box on (A8); a capture on each engine | no row: marked in the script when seen done |
