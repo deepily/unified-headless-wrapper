@@ -9,6 +9,7 @@ The run is the stand-in trial of `test_vetting_host.py` or the scripted engine o
 import asyncio
 import json
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -20,6 +21,7 @@ from uhw_kernel.tests.test_vetting_host import PASS, VERSION, Vetted
 from uhw_kernel.tests.test_vetting_session import build_vetted
 from uhw_kernel.tests.test_vetting_trial import EXPECTED, Trialled
 
+ZONE  = ZoneInfo( "America/New_York" )
 TOOLS = { "granted": [], "reported": [], "not_delivered": [], "unexpected": [] }
 
 
@@ -42,7 +44,10 @@ def refuse( cause, detail ):
 
 
 def test_a_new_persona_refused_gets_the_ruled_sentence_in_its_managers_block_and_the_card( tmp_path ):
-    """The manager's block and the card to Rick are the one sentence, with no word of the engine's wording."""
+    """The manager's block and the card to Rick are the one ruled sentence.
+
+    No word of the engine's wording is in it.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.REFUSE, "hook_silent", "9.9" ) )
@@ -57,7 +62,10 @@ def test_a_new_persona_refused_gets_the_ruled_sentence_in_its_managers_block_and
 
 @pytest.mark.parametrize( "word", [ "box_refused", "hook_check_failed", "configuration", "engine_silent", "engine_refused" ] )
 def test_every_other_refusal_word_still_takes_the_engines_wording( tmp_path, word ):
-    """A new persona refused with any word but `engine_vetting_failed` is told as `build_refused_launch_advice` tells it."""
+    """A new persona refused with any other word is told in the engine's wording.
+
+    That is the wording of `build_refused_launch_advice`.
+    """
     async def go():
         """Run the test's steps."""
         harness = build_vetted( tmp_path, vetting.VettingAnswer( vetting.LAUNCH, "", "9.9" ) )
@@ -101,7 +109,10 @@ def test_the_two_advice_builders_give_the_ruled_sentences_at_level_alert():
 
 
 def test_two_launches_on_one_stored_refusal_post_exactly_one_high_priority_card( tmp_path, monkeypatch ):
-    """The card is told at the trial, and the second launch is refused from the entry with no card."""
+    """The card is told at the trial.
+
+    The second launch is refused from the entry with no card.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch, refuse( "hook_silent", "the tool gate was not asked about the trial's tool call" ) )
@@ -120,7 +131,7 @@ def test_two_launches_on_one_stored_refusal_post_exactly_one_high_priority_card(
                                              ( "no_tool_named", "the reply names no tool" ),
                                              ( "core_tool_missing", "core tool not delivered: edit_file" ) ] )
 def test_the_card_of_each_cause_holds_that_causes_detail_in_the_ruled_sentence( tmp_path, monkeypatch, cause, detail ):
-    """The sentence of VS Section 9 holds the cause's own wording, and the three cards differ."""
+    """The ruled sentence of the vetting spec holds the cause's own wording."""
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch, refuse( cause, detail ) )
@@ -242,7 +253,10 @@ def test_the_log_holds_the_two_new_kinds_and_the_mapper_gives_them_notice():
 
 
 def test_the_trial_on_the_scripted_engine_writes_tools_2_and_the_verdict_once( tmp_path, monkeypatch ):
-    """Tools-2: `vetting.tools` holds the four parts and the verdict; the entry and the record agree."""
+    """Tools-2: `vetting.tools` holds the four parts and the verdict.
+
+    The entry and the record agree.
+    """
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch )
@@ -266,18 +280,21 @@ def vetting_version():
 
 
 def test_the_previous_answer_is_that_of_the_latest_judged_entry_of_the_binary():
-    """H7: the latest `vetted_at` wins, this version's own earlier entry included; None when nothing fits."""
+    """H7: the latest `vetted_at` wins, this version's own earlier entry included.
+
+    None when nothing fits.
+    """
     entry  = lambda moment, answer, verdict="passed": { "verdict": verdict, "vetted_at": moment, "protocol_interrupt": answer }
     data   = { "agy": { "1": entry( "2026-12-01T10:00:00-05:00", "refused" ), "2": entry( "2026-12-03T10:00:00-05:00", "ignored" ), "3": entry( "2026-12-02T10:00:00-05:00", "accepted" ) },
                "other": { "1": entry( "2026-12-01T10:00:00-05:00", "accepted" ) } }
-    assert vetting.find_previous_interrupt( data, "agy" ) == "ignored"
-    assert vetting.find_previous_interrupt( data, "none" ) is None
+    assert vetting.find_previous_interrupt( data, "agy", ZONE ) == "ignored"
+    assert vetting.find_previous_interrupt( data, "none", ZONE ) is None
     data[ "agy" ][ "2" ][ "protocol_interrupt" ] = "mystery"
-    assert vetting.find_previous_interrupt( data, "agy" ) is None, "a value that is not one of the four words reads as none"
+    assert vetting.find_previous_interrupt( data, "agy", ZONE ) is None, "a value that is not one of the four words reads as none"
     data[ "agy" ][ "2" ] = { "vetted_at": "2026-12-05T10:00:00-05:00" }
-    assert vetting.find_previous_interrupt( data, "agy" ) == "accepted", "an entry with no verdict is skipped"
+    assert vetting.find_previous_interrupt( data, "agy", ZONE ) == "accepted", "an entry with no verdict is skipped"
     data[ "agy" ][ "2" ] = entry( "2026-12-05T10:00:00-05:00", None )
-    assert vetting.find_previous_interrupt( data, "agy" ) is None, "the latest entry with no answer gives none"
+    assert vetting.find_previous_interrupt( data, "agy", ZONE ) is None, "the latest entry with no answer gives none"
 
 
 def test_interrupt_4_a_first_reading_of_refused_writes_the_record_and_no_notice( tmp_path, monkeypatch ):
@@ -293,7 +310,10 @@ def test_interrupt_4_a_first_reading_of_refused_writes_the_record_and_no_notice(
 
 
 def test_interrupt_4_a_first_reading_that_is_not_refused_writes_the_record_and_one_low_notice( tmp_path, monkeypatch ):
-    """A first reading that is not the expected refusal is told, to the operator, at type info and priority low."""
+    """A first reading that is not the expected refusal is told to the operator.
+
+    The card is type info and priority low.
+    """
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch, environment={ "SCRIPT_CONTROL_ANSWER": "ACCEPTED" } )
@@ -305,14 +325,17 @@ def test_interrupt_4_a_first_reading_that_is_not_refused_writes_the_record_and_o
 
 
 def seed_entry( trialled, version, moment, answer ):
-    """Write a judged entry of `agy` for a version, vetted at a moment, holding an interrupt answer."""
+    """Write a judged entry of `agy` for a version, holding an interrupt answer."""
     Path( trialled.path ).parent.mkdir( parents=True, exist_ok=True )
     entry = { "verdict": "passed", "cause": "", "detail": "", "vetted_at": moment, "protocol_interrupt": answer }
     Path( trialled.path ).write_text( json.dumps( { "agy": { version: entry } } ), encoding="utf-8" )
 
 
 def test_interrupt_4_a_changed_answer_against_the_last_vetted_version_is_told_with_both_words( tmp_path, monkeypatch ):
-    """The previous answer is the other version's; the notice names both and goes to the operator at low priority."""
+    """The previous answer is the other version's.
+
+    The notice names both and goes to the operator at low priority.
+    """
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch, environment={ "SCRIPT_CONTROL_ANSWER": "IGNORED" } )

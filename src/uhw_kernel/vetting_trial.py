@@ -174,7 +174,7 @@ def build_tool_notes( engine, version, tools ):
     Build the sentences of the cards for a passed version's tool findings.
 
     Requires:
-        - tools holds the four parts of `vetting.TOOLS_FIELDS`
+        - tools holds the parts of `vetting.TOOLS_FIELDS`; a part it does not hold reads as empty
 
     Ensures:
         - A granted tool that did not arrive gives `<engine> <version> passed vetting with a note: granted tools did not arrive: <names>.`
@@ -184,9 +184,9 @@ def build_tool_notes( engine, version, tools ):
     Raises:
         - nothing
     """
-    notes = []
-    if tools[ "not_delivered" ]: notes.append( f"{engine} {version} passed vetting with a note: granted tools did not arrive: {', '.join( tools[ 'not_delivered' ] )}." )
-    if tools[ "unexpected" ]:    notes.append( f"{engine} {version} passed vetting with a note: tools nobody granted were reported: {', '.join( tools[ 'unexpected' ] )}." )
+    notes, missing, extra = [], tools.get( "not_delivered" ), tools.get( "unexpected" )
+    if missing: notes.append( f"{engine} {version} passed vetting with a note: granted tools did not arrive: {', '.join( missing )}." )
+    if extra:   notes.append( f"{engine} {version} passed vetting with a note: tools nobody granted were reported: {', '.join( extra )}." )
     return notes
 
 

@@ -11,7 +11,6 @@ import json
 import os
 import shutil
 from dataclasses import dataclass, field
-from datetime import datetime
 
 from uhw_kernel import kernel_clock
 from uhw_kernel.deferred_wake import ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED     # a refusal's word, and the hold's cause for an unfinished trial
@@ -207,14 +206,14 @@ def find_version_by_program_key( data, engine, program_key ):
     return None
 
 
-def find_previous_interrupt( data, engine ):
+def find_previous_interrupt( data, engine, zone ):
     """
     Find the protocol-interrupt answer the engine's latest judged entry holds.
 
     The latest is the one with the latest `vetted_at`, an earlier entry of the very version included.
 
     Requires:
-        - data is what `read_vetted_engines` gave; call it before a new verdict or answer is stored
+        - data is what `read_vetted_engines` gave; call it before a new verdict or answer is stored; zone is the application's ZoneInfo
 
     Ensures:
         - Returns the answer word of that entry, or None when the engine has no judged entry with a `vetted_at`, or its value is not one of the four words.
@@ -225,8 +224,8 @@ def find_previous_interrupt( data, engine ):
     latest, found = None, None
     for entry in data.get( engine, {} ).values():
         if not is_judged( entry ): continue
-        try: moment = datetime.fromisoformat( entry[ "vetted_at" ] )
-        except ( KeyError, TypeError, ValueError ): continue
+        try: moment = kernel_clock.read_seconds( entry[ "vetted_at" ], zone )
+        except ( KeyError, ValueError ): continue
         if latest is None or moment > latest: latest, found = moment, entry.get( "protocol_interrupt" )
     return found if found in INTERRUPT_ANSWERS else None
 

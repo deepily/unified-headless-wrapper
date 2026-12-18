@@ -105,7 +105,10 @@ def test_a_persona_is_refused_by_both_routes_as_every_operator_route_refuses_it(
 
 
 def test_an_engine_the_host_does_not_know_answers_422_on_the_field_binary_and_lists_the_engines( tmp_path, monkeypatch ):
-    """P15: 422 `invalid_value`, `detail.field: binary`, the message listing the host's engines; nothing starts."""
+    """P15: an unknown engine answers 422 `invalid_value` on the field `binary`.
+
+    The message lists the host's engines, and nothing starts.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -119,7 +122,10 @@ def test_an_engine_the_host_does_not_know_answers_422_on_the_field_binary_and_li
 
 
 def test_vetting_8_a_forced_run_answers_202_at_once_and_runs_a_trial_of_a_judged_version( tmp_path, monkeypatch ):
-    """The cache is bypassed: a version with a stored pass is tried again, and the entry is rewritten."""
+    """The cache is bypassed: a version with a stored pass is tried again.
+
+    The entry is rewritten.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -197,7 +203,10 @@ def test_a_forced_run_with_no_model_and_no_manifest_answers_422_on_the_field_mod
 
 
 def test_a_second_forced_run_while_a_trial_runs_answers_202_and_waits_on_the_same_lock( tmp_path, monkeypatch ):
-    """No 409: the second run is a second trial, begun when the first has ended, and `running` shows between."""
+    """No 409: the second run is a second trial, begun when the first has ended.
+
+    `running` shows between the two.
+    """
     async def go():
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
@@ -224,7 +233,9 @@ def test_a_forced_run_on_an_engine_that_is_not_installed_ends_as_unfinished_with
         """Run the test's steps."""
         vetted = Vetted( tmp_path, monkeypatch )
         seed_manifest( vetted )
-        async def none( engine ): return None
+        async def none( engine ):
+            """Answer that `--version` printed nothing."""
+            return None
         vetted.kit.host.read_version = none
         async with vetted.kit.client() as client: response = await post_vet( client )
         await finish( vetted )

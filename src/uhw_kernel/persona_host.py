@@ -2368,7 +2368,7 @@ class PersonaHost:
             return vetting.VettingAnswer( vetting.UNFINISHED, outcome.cause, version )
         pending  = self.trials.take_probe( engine )
         stored   = self.read_vetted_data( tell=False )
-        previous = None if stored is None else vetting.find_previous_interrupt( stored, engine )     # before this verdict replaces the entry
+        previous = None if stored is None else vetting.find_previous_interrupt( stored, engine, self.get_zone() )     # before this verdict replaces the entry
         try:
             vetting.record_verdict( self.get_vetted_path(), engine, version, outcome.verdict, outcome.cause, outcome.detail, self.clock.time(), self.get_zone(),
                                     outcome.run_directory, vetting.read_program_key( engine ) or {}, outcome.tools, outcome.asked_model, outcome.reported_model, outcome.protocol_interrupt )
@@ -2477,7 +2477,7 @@ class PersonaHost:
             - nothing
         """
         self.write_kernel_record( "vetting.verdict", { "engine": engine, "version": version, "verdict": outcome.verdict, "cause": outcome.cause, "run_directory": outcome.run_directory } )
-        self.write_kernel_record( "vetting.tools", { "engine": engine, "engine_version": version, "verdict": outcome.verdict, **{ name: outcome.tools[ name ] for name in vetting.TOOLS_FIELDS } } )
+        self.write_kernel_record( "vetting.tools", { "engine": engine, "engine_version": version, "verdict": outcome.verdict, **{ name: outcome.tools.get( name, [] ) for name in vetting.TOOLS_FIELDS } } )
         if outcome.verdict == vetting.REFUSED:
             self.post_card( build_human_card( ALERT, build_vetting_refused_card_body( engine, version, outcome.detail ) ), persona_id=None, level=ALERT, word="vetting" )
             return
