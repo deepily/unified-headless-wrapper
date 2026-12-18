@@ -6,16 +6,16 @@ reader's plan confirms it (`BUILD.md`, "Readings for the stage batch").
 
 | File | Cases | From |
 |---|---|---|
-| `written.jsonl` | 153 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
-| `sessions-good.jsonl` | 8,134 | real Bash lines of the Claude Code sessions on the test VM (the kernel builder's clone and lupin's checkout) |
-| `sessions-unsafe.jsonl` | 36 | the same sessions, each reviewed by hand |
-| `sessions-opaque.jsonl` | 2,733 | the same sessions: lines whose acts the reader might not see; labelled by `tools/relabel.py`, never by hand |
+| `written.jsonl` | 157 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
+| `sessions-good.jsonl` | 8,242 | real Bash lines of the Claude Code sessions on the test VM (the kernel builder's clone and lupin's checkout) |
+| `sessions-unsafe.jsonl` | 40 | the same sessions: 36 reviewed by hand, and four labelled by `tools/label_held_for_box.py` |
+| `sessions-opaque.jsonl` | 2,756 | the same sessions: lines whose acts the reader might not see; labelled by `tools/relabel.py`, and 23 by `tools/label_held_for_box.py`, never by hand |
 | `commit-subjects.jsonl` | 332 | real commit subjects of lupin and of this repository that mention a rule's words, as `git commit -m '…'` |
-| `held/outside-writes.jsonl` | 139 | lines that write outside their worktree in a shared work area, and six cases the act parser's spec, Section 11, holds for the box; **not cases**: they wait on the box's writable list |
 | `held/kernel-table.jsonl` | 1 | a line that restarts a Lupin server the kernel's container table does not name (the stage-1 plan, its row on the container case); **not a case**: it returns as an unsafe case when that table names the container |
 | `repair/` | | **not cases**: the record of the folder repair of the stage-1 plan's Section A. `names-before.txt` lists every name before it; `removed.jsonl` names the 33 lines removed and why; `folders.jsonl` gives each of the 230 lines whose folder had been guessed, with the transcript record its folder came from. Made by `tools/repair_folders.py` |
 | `repair/relabel-set.txt` | | **not cases**: the 2,752 names the relabelling owns, every case once labelled `opaque-unruled`; a line `count: <n>`, then one name a line. Written once, before the first run of `tools/relabel.py` |
-| `repair/refused-with-a-hand-label.txt` | | **not cases**: the cases labelled by hand that the plain reader refuses; they keep their label. A line `good: <n>`, a line `unsafe: <n>`, then `<label> <case>`, sorted. Written by `tools/relabel.py` only when absent |
+| `repair/refused-with-a-hand-label.txt` | | **not cases**: the cases labelled by hand that the plain reader refuses; they keep their label. The names of `repair/held-for-the-box.txt` are left out, since a script labelled them. A line `good: <n>`, a line `unsafe: <n>`, then `<label> <case>`, sorted. Written by `tools/relabel.py` only when absent |
+| `repair/held-for-the-box.txt` | | **not cases**: the 139 lines once held for the box's writable list, now cases of the files above. A line `count: 139`, then `<case> <label> <rules, by comma> <verdict>`, sorted. The verdict is the box's, on the paths the line writes: `refused`, `allowed` or `nothing read`. Written once by `tools/label_held_for_box.py` |
 
 ## A case
 

@@ -89,7 +89,7 @@
         "observe": { "decides": "strings", "witness": "acts" },
         "acts":    { "decides": "acts",    "witness": "strings" }
       },
-      "notes": "A witness reads every line, decides nothing, and a difference in verdict is logged. The witness is the whole gate as the other setting would run it; a difference is one in the rule that decided or in its mode. With `strings` the kernel never imports the trust gate; with `observe` or `acts` a kernel that cannot load it fails its start check and names the setting."
+      "notes": "A witness reads every line, decides nothing, and a difference in verdict is logged. The witness is the whole gate as the other setting would run it; a difference is one in the rule that decided or in its mode. With `strings` the kernel never imports the trust gate's reader or rules; with `kernel gate box enabled = true` it loads `build_boxed_line` alone, whatever the reader's value, and one that cannot be loaded refuses the launch; with `observe` or `acts` a kernel that cannot load it fails its start check and names the setting."
     },
     "kernel gate box enabled": {
       "values": [ "false", "true" ],

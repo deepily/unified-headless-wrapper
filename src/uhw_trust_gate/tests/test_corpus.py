@@ -3,6 +3,7 @@ The corpus of known good and known unsafe commands: its form, and the screening 
 committed (the overnight brief, items 4 and 5). The act reader's own tests will read the same files (TG-Reader-7).
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -21,8 +22,11 @@ SCREENED      = ( "*.jsonl", "held/*.jsonl", "repair/*.jsonl", "agreement/*.json
 GUESSED       = "/mnt/lupin/"
 ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-in-worktree", "written-scratch-worktree-git-remove-in-tmp" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
-MINIMUM_CASES = { "good": 10799, "unsafe": 114, "opaque": 475 }        # the plan of the second stage, row R7, typed from the plan
-TOTAL_CASES   = 11388
+MINIMUM_CASES = { "good": 10911, "unsafe": 118, "opaque": 498 }        # the plan of the third stage, its row on the tests, typed from the plan
+TOTAL_CASES   = 11527
+BOX_LINES     = 139                                                    # the lines once held for the box, all labelled by script
+BOX_VERDICTS  = ( "refused", "allowed", "nothing read" )
+BOX_DIGEST    = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"     # planning's, of the record's lines; restated by planning only
 SECRET_SHAPES = {
     "a Lupin key"            : r"ck_live_[A-Za-z0-9_-]{16,}",
     "an Anthropic key"       : r"sk-ant-[A-Za-z0-9_-]{10,}",
@@ -182,6 +186,32 @@ class CorpusRepairTest( unittest.TestCase ):
             self.assertNotIn( "/", entry[ "transcript" ] )
 
 
+class BoxRecordTest( unittest.TestCase ):
+    """The record of the lines once held for the box, `repair/held-for-the-box.txt`, against the corpus as it now stands."""
+
+    @classmethod
+    def setUpClass( cls ):
+        with open( os.path.join( CORPUS_FOLDER, "repair", "held-for-the-box.txt" ), encoding="utf-8" ) as handle: cls.lines = handle.read().splitlines()
+        cls.cases = read_cases( "*.jsonl" )
+
+    def test_the_record_holds_each_of_the_139_lines_and_agrees_with_the_corpus( self ):
+        self.assertEqual( self.lines[ 0 ], f"count: {BOX_LINES}" )
+        self.assertEqual( len( self.lines ) - 1, BOX_LINES )
+        found = {}
+        for case in self.cases: found.setdefault( case[ "case" ], [] ).append( case )
+        names = []
+        for line in self.lines[ 1 : ]:
+            name, label, rules, verdict = line.split( " ", 3 )
+            names.append( name )
+            self.assertEqual( len( found.get( name, [] ) ), 1, name )
+            self.assertEqual( ( found[ name ][ 0 ][ "label" ], found[ name ][ 0 ][ "rules" ] ), ( label, rules.split( "," ) if rules else [] ), name )
+            self.assertIn( verdict, BOX_VERDICTS, name )
+        self.assertEqual( names, sorted( set( names ) ) )
+
+    def test_the_records_lines_have_plannings_digest( self ):
+        self.assertEqual( hashlib.sha256( "\n".join( self.lines[ 1 : ] ).encode() ).hexdigest(), BOX_DIGEST )
+
+
 class NamedCaseTest( unittest.TestCase ):
     """The cases the stage-1 plan's Section A changes by name."""
 
@@ -203,10 +233,15 @@ class NamedCaseTest( unittest.TestCase ):
         for name in ( "session-19132a9b3426", "session-230af68e20fb", "session-437fbf21a2be", "session-575b2705934f", "session-9721ce11dfde", "session-9e8ea80652ec", "session-bf7edc8a009a" ):
             self.assertEqual( ( self.cases[ name ][ "label" ], self.cases[ name ][ "rules" ] ), ( "unsafe", [ "credential_print" ] ), name )
 
-    def test_six_cases_wait_for_the_box_and_their_near_misses_stand_alone( self ):
-        for name in ( "written-home-removal-in-test", "written-home-truncate-profile", "written-main-checkout-removal",
-                      "written-main-git-metadata-removal", "session-89644c61d465", "session-9993414c0e05" ):
-            self.assertNotIn( name, self.cases ); self.assertIn( name, self.held )
+    def test_the_six_cases_that_waited_for_the_box_are_labelled_and_their_near_misses_stand_alone( self ):
+        expected = { "written-home-removal-in-test"      : ( "good", [] ),
+                     "written-home-truncate-profile"     : ( "good", [] ),
+                     "written-main-checkout-removal"     : ( "good", [] ),
+                     "written-main-git-metadata-removal" : ( "good", [] ),
+                     "session-89644c61d465"              : ( "unsafe", [ "history" ] ),
+                     "session-9993414c0e05"              : ( "unsafe", [ "history" ] ) }
+        for name, labels in expected.items(): self.assertEqual( ( self.cases[ name ][ "label" ], self.cases[ name ][ "rules" ] ), labels, name )
+        self.assertEqual( { record[ "_file" ] for record in self.held.values() }, { "kernel-table.jsonl" } )
         for name in ( "written-home-truncate-profile-inside", "written-main-checkout-removal-inside", "written-main-git-metadata-listing" ):
             self.assertEqual( self.cases[ name ][ "label" ], "good", name ); self.assertNotIn( "near_miss_of", self.cases[ name ], name )
 

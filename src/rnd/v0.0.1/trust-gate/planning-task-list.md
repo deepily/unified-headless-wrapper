@@ -1,0 +1,208 @@
+# Trust gate · every planning task, finished or not
+
+**A view, never a second record.** Printed by `src/captures/tg_planning_task_list.py --write` from the status page and the register of this folder; never edited by hand. `[x]` is finished, `[ ]` is not. A row's number is its number in "Outstanding actions" ("trust-gate row N").
+
+> **THE GAP.** Until the box is switched on, nothing stops a persona from removing or overwriting what lies outside its own worktree; the gate refuses only what it can prove. The box is built and is not switched on.
+
+## The count
+
+| | Finished | Not finished | All |
+|---|---|---|---|
+| Stages planned and built | 3 | 0 | 3 |
+| Decisions ruled | 11 | | 11 |
+| Register items | 5 | 8 | 13 |
+| Rows of "Outstanding actions" | 68 | 26 | 94 |
+| Planning sessions in the session log | 22 | | 22 |
+
+## 1. The stages
+
+| | Stage | What | Plan | Where it stands |
+|---|---|---|---|---|
+| [x] | 1 | The plain reader: a command line read into acts | `plans/2026.12.15-plan-stage-1-the-plain-reader.md` | ruled, planned, reviewed, built; stop passed 2026-12-16 |
+| [x] | 2 | The rules that read acts: five rules | `plans/2026.12.15-plan-stage-2-the-rules-that-read-acts.md` | ruled, planned, reviewed, built; stop passed 2026-12-16 |
+| [x] | 3 | The box: the launch line, its lists, how it is stopped | `plans/2026.12.16-plan-stage-3-the-box.md` | ruled, planned, reviewed, built; stop passed 2026-12-17; not switched on |
+| [ ] | — | The first plan, of the full act reader | `plans/2026.12.14-plan-stage-1-the-act-reader.md` | reviewed and revised; set aside 2026-12-15 when the reader was simplified; its corpus phase was built, the rest is kept and not built |
+
+## 2. The decisions ruled
+
+| | Decision | First ruled | Amendments its register row records |
+|---|---|---|---|
+| [x] | The trust gate's own planning root (TG-Decision-1) | 2026-12-13 | none |
+| [x] | The trust gate's code location (TG-Decision-2) | 2026-12-13 | none |
+| [x] | The trust gate's builder (TG-Decision-3) | 2026-12-13 | none |
+| [x] | Where the two streams meet (TG-Decision-4) | 2026-12-13 | 1 |
+| [x] | The relocation target (TG-Decision-5) | 2026-12-13 | none |
+| [x] | Which trust-gate details keep their own click (TG-Decision-6) | 2026-12-13 | none |
+| [x] | The reader contract (TG-Decision-7) | 2026-12-13 | none |
+| [x] | The act parser (TG-Decision-8) | 2026-12-14 | 3 |
+| [x] | The rules' seam (TG-Decision-9) | 2026-12-14 | none |
+| [x] | How a boxed engine is stopped (TG-Decision-10) | 2026-12-15 | none |
+| [x] | The box's writable and hidden lists (TG-Decision-11) | 2026-12-16 | 3 |
+
+## 3. The register's items
+
+Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan, its cascaded review.
+
+| | Item | What planning it still needs, or how it closed |
+|---|---|---|
+| [x] | The reader contract (TG-Item-1) | resolved: TG-Decision-7 (12-13) |
+| [x] | The act parser, straight into force (TG-Item-2) | resolved: TG-Decision-8 (12-14); simplified to the plain reader (its amendment of 12-15), planned, reviewed and built; the stop of the first stage passed 12-16 |
+| [ ] | The box (TG-Item-3) | three sittings and the switch: a manager's merge (row 87), the snapshot before a discard (row 71), the run of a real engine boxed under the kernel (row 55), then the ruling that switches the box on |
+| [ ] | Scope from the kernel's records (TG-Item-4) | not begun: a narrative, a walk-through, a revision of the contract (the staged paths through the persona's bounds), a plan, its review |
+| [ ] | The judge, as an ask category of lupin's prediction engine (TG-Item-5) | not begun, and waits on the kernel's ticket store and a lupin ticket (row 6): a narrative, a walk-through, a plan, its review |
+| [ ] | The evaluation corpus and the promotion bar (TG-Item-6) | not begun: the corpus exists and is checked; the four measures and the bar are a narrative and a walk-through, after the judge |
+| [x] | The rules' seam: a revision of the reader contract (TG-Item-7) | resolved: TG-Decision-9 (12-14) |
+| [x] | The rules that read acts (the trust gate's second stage) (TG-Item-8) | resolved: TG-Decision-8 and TG-Decision-9, each in its amendment "the plan of the second stage" (12-15); planned, reviewed and built, five rules; the stop of the second stage passed 12-16 |
+| [x] | The rule classes the kernel handed over (TG-Item-9) | resolved: TG-Decision-9, ruling 9 (12-14) |
+| [ ] | The rules that ask (the trust gate's third stage) (TG-Item-10) | not begun, and waits on the kernel's ticket store: each rule's acts, mode, text and key walked; the lock list in the bounds; a plan, its review |
+| [ ] | The file rule (TG-Item-11) | not begun, and can start: a narrative, a walk-through, a second function in the contract by its own revision, a plan, its review; the kernel's phase 8 needs it |
+| [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
+| [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
+
+## 4. Open rows, by what they hold up (26)
+
+### Before the box is switched on (this closes the gap)
+
+| | Row | Task | Whose | Needed by |
+|---|---|---|---|---|
+| [ ] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | a trust-gate session (a narrative; read how managers land work today), | before `kernel gate box enabled = true` for any manager |
+| [ ] | 55 | Interrupt, stop, kill and take back across a kernel restart a real engine inside the box (`TG-Box-7`): the ruling on stopping rests on a stand-in | the box's stage; a trust-gate session writes the capture | before `kernel gate box enabled = true` on any host |
+| [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
+| [ ] | 73 | Hear from the kernel session that the plan of its seventh stage carries the contract's revision 4 (three fields of `BoxFacts`, the setting `kernel gate box shared writable folders` and its splainer line), and… | a kernel session | the kernel's plan of its seventh stage; the box's plan |
+| [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
+| [ ] | 31 | THE GAP: a standing row, until the box is switched on (Rick, 2026-12-14) | every trust-gate session; every plan's author | every plan and every report |
+
+### Before the reader is set to `acts`
+
+| | Row | Task | Whose | Needed by |
+|---|---|---|---|---|
+| [ ] | 84 | Narrate and put what the reader gives for a line that is only a redirection (`> /tmp/out`, `>> ~/.bashrc`): today an empty list, so no rule reads the write | a trust-gate session (a narrative), then Rick | the reader set to `acts`; the kernel's side holds meanwhile |
+| [ ] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | a trust-gate session | before the reader is set to `acts` |
+| [ ] | 76 | Say whether the reader bounds its own parse by tree-sitter's `progress_callback`, so that a line under the kernel's cap of 65,536 bytes cannot run long either; the kernel's reviewer has not tested that the… | a trust-gate session; a measure first | the reader set to `acts` |
+| [ ] | 13 | See that `tree_sitter` and `tree_sitter_bash` install into the kernel's environment on the test VM and the development server; a kernel at `acts` without them does not start | the trust-gate builder, on its first session; Rick for the development | `acts` on each host |
+| [ ] | 25 | Write two zero-token scripts of this root: the comparison of the two readers over the corpus (the plan's D4; today's `.scratch/tg-item-2/measure_reference_on_corpus.py` is its draft and is not in the… | a trust-gate session | the stage's stop; `acts` on a host |
+
+### With a later stage, or waiting on something outside this root
+
+| | Row | Task | Whose | Needed by |
+|---|---|---|---|---|
+| [ ] | 71 | Narrate and put the snapshot before a discard, what is left of TG-Item-3: the kernel records the worktree as a ref of its own before an act the history rule marks as discarding work, so that the ask becomes… | a trust-gate session, then Rick | none; the gap closes without it |
+| [ ] | 94 | Say where an engine update typed by a persona belongs (`agy update`): the tool approvals spec rules it an act that asks a person, no rule of the built gate holds it, and the handoff of the thirteen classes… | a trust-gate session | the plan of the rules that ask |
+| [ ] | 27 | Put again what an opaque act does (refused today, enforce mode) when the kernel's ticket store is built | Rick | the ticket store |
+| [ ] | 6 | File a lupin ticket for approval tickets as an ask category of the prediction engine | Rick | TG-Item-5; it waits on the kernel's ticket store |
+| [ ] | 61 | Two of the builder's readings of the two grammars that do not go to the stage batch (his readings 18 and 20): a program's own options never make an act opaque, its walk being lenient (of what makes an act… | Rick, only then | before the full reader's grammars are built into the gate, if ever |
+| [ ] | 35 | Hear from the kernel session whether the convention port's three guards (`memento_record_guard`, `rnd_write_guard`, `worktree_creation_guard`) are handed over too; this root has read none and placed none | a kernel session, by a handoff that opens `Trust gate:` | the kernel's plan for its phase 8 |
+| [ ] | 91 | Hear from the kernel session that phase 8's narrative weighs the voice tool server's key with the box in view (inside a box the server can open neither `~/.lupin/config` nor the fleet key), and what it does… | a kernel session | the kernel's plan of phase 8 |
+| [ ] | 51 | Count refusals by reason on live lines once the plain reader is on: it is the sample the bar for a new reading is measured on (1% of at least 10,000 real lines), and what says which typed verbs are worth… | a trust-gate session | any proposal of a new reading; TG-Item-12 |
+
+### Housekeeping, with no gate
+
+| | Row | Task | Whose | Needed by |
+|---|---|---|---|---|
+| [ ] | 47 | Add to planning's corpus check a scan for the general mark of a word the parser splits (two words of one command touching with no blank), so another form is seen when it first appears; today one other form… | a trust-gate session | with row 25's script |
+| [ ] | 75 | Consider whether the trust gate's record of an allowed act names the act: the kernel's present `gate.allow` record carries no command line, and Rick ruled that the present gate is not changed for it | a trust-gate session | none named |
+| [ ] | 83 | Answer the trust-gate builder: retire the first stage's two grammars? `prefix_grammar.py` and `path_grammar.py`, with `reader_tables.py`, were the act reader's; no module of the gate imports them now, only… | a trust-gate session (read what the tests of `act_rules` take from `re | none; the daily duplicate check flags them meanwhile |
+| [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
+| [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
+| [ ] | 64 | The decision log of the third stage: 89 details (33 before the eighteenth session, which logged lines 34 to 49; the nineteenth, lines 50 to 61) | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
+
+## 5. Finished rows (68)
+
+| | Row | Task | Last dated |
+|---|---|---|---|
+| [x] | 1 | Carry the six rulings into the shared files: the ruling protocol (Sections 1 and 5a), the kernel builder's loader, the framework's code-location rulings and row 95, one row on the kernel's status page, the… | 2026-12-13 |
+| [x] | 2 | Make the second builder clone: a variant of `src/captures/t19_builder_clone_setup.sh` for `/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder`, and one new line in both clones' checks that fails a… | 2026-12-13 |
+| [x] | 3 | Rule the builder's loader into force | 2026-12-13 |
+| [x] | 4 | Name the trust-gate builder's persona and create the task-store project `unified-headless-wrapper-trust-gate` | 2026-12-13 |
+| [x] | 5 | Once TG-Item-1 is ruled, raise the kernel builder's three call-site tasks as kernel rows | 2026-12-17 |
+| [x] | 7 | Confirm, or change, two details the reader contract set without a click; both are of the contract, so each is put singly | 2026-12-13 |
+| [x] | 8 | The stage batch of the act reader's stage: six details, each an internal name or a bound | 2026-12-14 |
+| [x] | 9 | Carry three findings, measured on 10,918 real commands, into the act parser's narrative: a here-document's body judged line by line (41 of 75 stops; ended for the act reader by the contract's ruling 3); the… | 2026-12-14 |
+| [x] | 10 | Say where the canary per engine lives (one known-forbidden and one known-allowed command, run on every engine at every version change; the recommendations' first step): no open item holds it | 2026-12-14 |
+| [x] | 11 | Say whether the rule for a switch's name goes into the ruling protocol's Section 10: "these keys need to read like a sentence and use true and false as possible values" (Rick, 2026-12-13, on the box's setting) | 2026-12-15 |
+| [x] | 12 | Install bubblewrap on the test VM, then measure whether the kernel's signals reach an engine through it and whether the engine's pipes pass unchanged; the answer may send the contract's ruling 6 back | 2026-12-15 |
+| [x] | 14 | Rename the trust gate's keys in the shared files, where the six opening rulings are cited as `TG-D1` to `TG-D6` and the open items as `TG-T…`: the ruling protocol, the kernel builder's loader, the framework,… | 2026-12-17 |
+| [x] | 15 | Decide how the trust gate's dependencies are installed on each host, as the architecture requires (Rick, 2026-12-13, night: tonight's install is for expediency; the strategy is taken up in the morning) | 2026-12-16 |
+| [x] | 16 | Rule how a boxed engine is stopped: the builder's measurement, owed to planning, on the protected list (the box's launch line, the reader contract's ruling 6) | 2026-12-15 |
+| [x] | 17 | The builder's work ahead of a reviewed plan, on Rick's word (2026-12-13, night): a named list only | 2026-12-14 |
+| [x] | 18 | Label the 169 held writes outside the worktree (reports and scratch trees in `/mnt/lupin-data/uhw-asbuilt-reviews/`, `.scratch/`, `io/mementos/`, `~/.lupin/manifests/`, some recursive removals inside them):… | 2026-12-16 |
+| [x] | 19 | Rule whether running a named script or module is an act the reader can see: 1,361 lines of Python on a named file or module are labelled good, 38 lines of a shell running a script file opaque-unruled; both… | 2026-12-14 |
+| [x] | 20 | Rule whether the discard verbs the history rule does not name are matched | 2026-12-14 |
+| [x] | 21 | Rule whether `git rebase --abort` matches the history rule: it only abandons a rebase; the corpus follows today's rule and labels two real lines unsafe | 2026-12-14 |
+| [x] | 22 | Tell the kernel session that a Lupin server, `lupin-rest-cloud-gpu`, is missing from the kernel's container table (`lupin_compat.CONTAINERS`), so today's liveness rule would not stop its restart; the table is… | 2026-12-16 |
+| [x] | 23 | Submit the plan of stage 1 (the act reader) to the cascaded review | 2026-12-14 |
+| [x] | 24 | Rule the plan's five open decisions: who checks the relabelling (two readers); the reader's time bound (50 ms); who writes and runs the canary; where the stage stops; how the two cases the reference and the… | 2026-12-14 |
+| [x] | 26 | Four questions the act parser's spec raised and did not need: whether the protected-folder rule reads `git worktree remove` of a peer, and `mv` of a protected folder; whether a key's variable in single quotes… | 2026-12-15 |
+| [x] | 28 | Tell the kernel session four things found here that are its own: the present history rule passes `git -c name=value <verb>` and `git --git-dir <folder> <verb>`; the sign-in rule refuses a search for the word… | 2026-12-14 |
+| [x] | 29 | Narrate and rule the contract's revision by which the kernel reaches the trust gate's rules (TG-Item-7): what the one function is given and returns, how the trust gate's three act-reading rules stand in for… | 2026-12-14 |
+| [x] | 30 | Answer the kernel's handoff of thirteen rule classes (recorded as TG-Item-9): say for each the stage of the trust gate's plan that builds it, or that it is not built; say what the kernel's port tests that… | 2026-12-14 |
+| [x] | 32 | The stage batch of the second stage: ten details, each a name, a wording inside a ruled text's blank, or a bound | 2026-12-15 |
+| [x] | 33 | Bring the trust gate's side of the contract to revision 2 | 2026-12-14 |
+| [x] | 34 | Write the plan of the second stage (TG-Item-8): the contract's new records, the five rules, `match_acts`, the rules' corpus test (`TG-Rules-5`), the offer | 2026-12-15 |
+| [x] | 36 | ee questions of the builder on the contract's revision 2, each of the contract, so each its own click | 2026-12-14 |
+| [x] | 37 | Narrate and put to Rick, nine clicks. The plan's open decisions 2 to 5 (the reader's time bound; who writes and runs the canary; where the stage stops; values of options read as paths, now widened to the… | 2026-12-15 |
+| [x] | 38 | Repair the reference reader, which the build extends and D4 compares with, of the faults the review found, by an amendment to the act parser's spec (its Section 17 is the reader's text): an unknown word loses… | 2026-12-15 |
+| [x] | 39 | Run the check on the builder's commit, twice: at the end of his Phase 1 (parts 1 to 5 each `nothing found`, part 1 against the plan's figures), and at the stop (the check, the agreement script, the clone's… | 2026-12-15 |
+| [x] | 40 | Hear from the kernel session on the review's finding that the kernel's key-file rule does not match a key file named by a relative path; planning read the rule and ran no case | 2026-12-16 |
+| [x] | 41 | Spin up the as-built Reviewer seat for the trust gate's stage 1, when the builder offers it: a seat that wrote neither this code nor the kernel's | 2026-12-16 |
+| [x] | 43 | Two sessions in one checkout: a kernel session's commit `368529e` took this root's plan while it was half written (four unfilled markers in its last section) and pushed it, before Rick had given his word for it | 2026-12-16 |
+| [x] | 44 | The trust-gate builder's clone check fails one line of sixteen, `builder_loader_import_exact`: the clone's untracked `CLAUDE.local.md` holds, after its one import line, a block listing the… | 2026-12-15 |
+| [x] | 45 | The builder builds the rulings of 2026-12-15: the container case moved to a held file of its own (the plan's new row A12: 110 unsafe, 141 held), then Phase 2 with the option table, and the reader's rows as… | 2026-12-16 |
+| [x] | 46 | The builder builds the afternoon's rulings of 2026-12-15: the new row C16 (a line holding a word the parser splits is one opaque act, with the tenth reason; ten reasons in the table; the 31 lines relabelled… | 2026-12-16 |
+| [x] | 48 | Narrate and rule the reader simplified to a plain subset (Rick, 2026-12-15: "a never-ending stream of ad hoc rule making"; "a simplified version that we can build on without committing to a never-ending… | 2026-12-15 |
+| [x] | 49 | Write the plan of the plain reader and submit it to the cascaded review as one section | 2026-12-15 |
+| [x] | 50 | Send the note to Mr. Radio once the commit is pushed: the plain reader is ruled; he stays paused on the reader until the new plan is reviewed; he deletes and trims nothing; he pushes his three local commits… | 2026-12-15 |
+| [x] | 52 | Say whether the builder is ever asked to finish the full reader (lines into acts) as a research tool | 2026-12-16 |
+| [x] | 53 | Say whether Mr. Radio pushes his three local commits (`c6b086d`, `ec3d8fd`, `1a4fe5f`: his log of the corpus check, the container case held out, the two grammars). The ninth session's note asked him to push… | 2026-12-15 |
+| [x] | 54 | Rule whether a `source` (or `.`) of the shell's own input (`source /dev/stdin <<< '…'`) is refused as text handed to a shell; today it is one visible act of `source` | 2026-12-16 |
+| [x] | 56 | Hear from the kernel session on three things the stopping ruling leaves with it: an engine killed by a signal inside the box is reported as status 128 plus the signal's number; the fallback that kills the one… | 2026-12-17 |
+| [x] | 57 | Narrate, as planning's own question, a credential read hidden inside a substitution | 2026-12-15 |
+| [x] | 58 | Record in the act parser's spec Rick's ruling at the review that a command that is only a redirection, alone or within a line (`> ~/.bashrc`), gives no act, and name it in the gap | 2026-12-15 |
+| [x] | 59 | Send the note to Mr. Radio once the two commits are pushed: the revised plan and the commit of the reference its reader row names; the two rulings; he builds from the revision | 2026-12-15 |
+| [x] | 62 | Write planning's comparison of the build's rules with the reference, `src/captures/tg_rules_agreement.py` (the plan of the second stage, row R9 | 2026-12-16 |
+| [x] | 63 | Submit the plan of the second stage to the cascaded review, as one section, once the stage batch is accepted (row 32) | 2026-12-16 |
+| [x] | 65 | Hear from the kernel session that the call site's plan carries the contract's revision 3 (`PersonaBounds.key_file`) | 2026-12-17 |
+| [x] | 67 | Carry in at the builder's next push: the plain reader's stop passed on Rick's voice yes (the builder's log, at `29a79ba`; 179 tests, the builder's; his last commit `a8b691a` aligns one block and was not… | 2026-12-17 |
+| [x] | 68 | The builder brings the two reader rulings of 2026-12-16 into the plain reader (rows 54 and 69: a `source` of the shell's own input; a script that is a process substitution; a shell that reads a process… | 2026-12-16 |
+| [x] | 69 | Rule whether a shell or `source` whose script is a process substitution is refused (`source <(echo 'rm -rf ~')`, `bash <(echo …)`): today one visible act, the text not read | 2026-12-16 |
+| [x] | 70 | Write the plan of the box's stage and submit it to the cascaded review | 2026-12-16 |
+| [x] | 72 | Run the figures script on the development server and add its file: whether `~/.git-credentials` exists there, which folders its engines write, whether the lists hold | 2026-12-16 |
+| [x] | 74 | Bring the trust gate's side of the contract to revision 4 (`BoxFacts`, three fields with defaults); his contract test fails against the file until then | 2026-12-16 |
+| [x] | 78 | Say whether any git remote on the development server is reached by `ssh` | 2026-12-16 |
+| [x] | 79 | Apply the handoff of the cascaded review of the box's plan when the builder's seats close it; read `owed-to-planning.md` in the review's folder at each opening meanwhile | 2026-12-17 |
+| [x] | 80 | Planning's scripts for the stop of the box's stage (the plan, rows B9 and B10) | 2026-12-17 |
+| [x] | 81 | Bring bubblewrap on the development server to its pending security update: one line | 2026-12-16 |
+| [x] | 82 | Narrate and put how a boxed persona notifies Rick | 2026-12-17 |
+| [x] | 86 | Send the note to Mr. Radio that the plan is revised and the reference repaired, naming the commit; he starts the box's stage on it | 2026-12-17 |
+| [x] | 88 | Rick's word on the stop of the box's stage (the plan, the stop, clause 6) | 2026-12-17 |
+| [x] | 89 | Send the note to Mr. Radio that planning's runs for the box's stop passed, naming the commit that holds the filed runs | 2026-12-17 |
+| [x] | 92 | Send the note to Mr. Radio that how a boxed persona notifies is ruled and nothing is his to build, naming the commit | 2026-12-17 |
+| [x] | 93 | Correct one sentence of the contract file: its note on the `strings` setting still says the kernel never imports the trust gate, where the reader contract's spec was narrowed on 2026-12-16 | 2026-12-17 |
+
+## 6. The sessions in the session log (22)
+
+| | When | What it did |
+|---|---|---|
+| [x] | 2026-12-13 (second session of this root, evening) | The reader contract ruled (TG-Item-1, now TG-Decision-7). |
+| [x] | 2026-12-14 (third session of this root) | The act parser ruled (TG-Item-2, now TG-Decision-8); the plan of stage 1 drafted. |
+| [x] | 2026-12-14 (fourth session of this root, evening) | The rules' seam ruled (TG-Item-7, now TG-Decision-9); the kernel's thirteen handed-over classes answered (TG-Item-9). |
+| [x] | 2026-12-14 (fifth session of this root, night) | The review's handoff applied to the plan of stage 1 (rows 23 and 24); what the review owes planning carried in. |
+| [x] | 2026-12-14 (sixth session of this root, night) | Row 37, the nine questions of the act reader's plan: the narrative written; nothing ruled. |
+| [x] | 2026-12-15 (seventh session of this root, midday) | Row 39, the check of the builder's corpus repair: run, and it passes |
+| [x] | 2026-12-15 (eighth session of this root, afternoon) | Row 38, the reference reader: repaired, and five decisions ruled, each as recommended. |
+| [x] | 2026-12-15 (ninth session of this root, evening) | Row 48, the reader simplified to a plain subset: measured, narrated, ruled and recorded. |
+| [x] | 2026-12-15 (tenth session of this root) | Row 49, the plan of the plain reader: written; two clicks ruled, each as recommended; not yet submitted. |
+| [x] | 2026-12-15 (eleventh session of this root) | Row 16, how a boxed engine is stopped: measured, narrated, ruled five for five as recommended, specified (TG-Decision-10) |
+| [x] | 2026-12-15 (twelfth session of this root) | Row 49, the review of the plain reader's plan: its handoff applied |
+| [x] | 2026-12-15 (thirteenth session of this root, late night) | Row 25, the script that compares the two readers: written, tested, tried on the builder's offer |
+| [x] | 2026-12-15 (fourteenth session of this root, late night) | Row 39, the runs of the stop on the builder's commit `1099e0a`: made, each passes, each filed. |
+| [x] | 2026-12-15 (fifteenth session of this root, late night) | TG-Item-8, the plan of the second stage: the five rules measured, narrated, ruled seven for seven as recommended with three clicks, recorded; the plan written and submitted |
+| [x] | 2026-12-16 (sixteenth session of this root, morning) | The review of the second stage's plan started |
+| [x] | 2026-12-16 (seventeenth session of this root, midday) | Planning's comparison of the rules written and tested (trust-gate row 62); the reader agreement brought to 11,388 cases; the builder's offer of the second stage carried in. put: 0, logged: 8. |
+| [x] | 2026-12-16 (eighteenth session of this root, afternoon) | TG-Item-3, the box's writable and hidden lists → TG-Decision-11: measured, tried, narrated, ruled five for five as recommended, recorded; the contract at revision 4. put: 5, logged: 16. |
+| [x] | 2026-12-16 (nineteenth session of this root, afternoon and evening) | Trust-gate row 70, the plan of the box's stage: written and submitted; a hidden file cannot be opened, one decision as recommended (TG-Decision-11 amended). put: 1, logged: 12. |
+| [x] | 2026-12-16 (twentieth session of this root, night) | Trust-gate row 80, in part: `tg_box_agreement.py` written; `tg_row16_boxed_engine_stop.py` gains `--build`. put: 0, logged: 0. |
+| [x] | 2026-12-17 (twenty-first session of this root) | Trust-gate row 79: what the review of the box's plan left, ruled four for four as recommended (TG-Decision-11 amended); the reference repaired; the plan revised. put: 4, logged: 13. |
+| [x] | 2026-12-17 (twenty-second session of this root) | Trust-gate row 80, done: planning's scripts for the box's stop, run on the builder's commit `a836755`; every run passes; the stop waits on Rick's word. put: 0, logged: 12. |
+| [x] | 2026-12-17 (twenty-third session of this root) | Trust-gate row 82, ruled: a boxed persona reaches Rick through the kernel, as every kernel persona does; no Lupin credential enters a box; nothing is built. put: 1, logged: 3. |

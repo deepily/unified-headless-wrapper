@@ -2,6 +2,69 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-17 19:20 · Vetting wave 1, section Y, merged; P15 to P17 answered; the test VM's disk freed (no gate named)
+
+- **Section Y merged** at `0cf587e`. Krishna built it (`e61f6de` to `661cbc0`). Rachel's as-built record is `.scratch/vetting-y/as-built-661cbc0.md`: Y1 to Y5 and X5's carried clause are **met**. P15 to P17 are absent, as briefed.
+  - Three lines are **deviated**, all low. Each needs a later section, so all three go into Z's brief, and Rachel checks them there.
+    - The three refusals are tested on the verdict function, not through a scripted reply (Y2). Repaired in Z, through the trial.
+    - OW-8's two model cases have no behavioural test (Y2). Repaired in Z, through the trial.
+    - A held persona's next message after a repair is tested only at the check (Y1). Repaired in AA.
+  - One docstring over-promises (`read_vetted_version`, "Raises: nothing"). It is repaired in Z.
+- **Unit tier on a clean archive of the merge `0cf587e`,** run by me in two halves: 3637 passed, 1 failed (TG-Parser-4, the known 14 lines), 2 skipped. The 20 tests of `test_gate_reader_contract.py` first errored for want of the contract file in my archive. With the file added they pass.
+- **Not built yet: P15 to P17.** Planning answered all three at about 19:05 (status row 414; P16 ruled by Rick at 19:03). They are built from planning's commit once its note names it.
+- **Owed to planning:** status row 415 (the two duplicates in the gate's files) is left as it is until answered.
+- **Running:** section Z (Krishna), stacked on Y.
+- **The test VM's disk.** Rick's P1, store row `69dd83e5`.
+  - Pocholo's list: `.scratch/disk-2026-12-17/candidates.md`. Nothing on it was deleted by the list.
+  - On Rick's yes at about 19:06 I deleted two things:
+    - the 191 folders under `~/.lupin/kernel/worktrees/lupin/`, from the kernel's test runs of 2 to 7 December. In each, only the launch files `AGENTS.md` and `.agents/` were untracked, and nothing was changed.
+    - the uv cache.
+  - The root disk went from 26 GB free to 59 GB.
+  - Lupin's `.git` still holds 191 stale worktree records. I write nothing in that tree; `git worktree prune` there clears them.
+  - The test tier's leak is store row `851ae13b`.
+- **Renamed:** nothing. **New names:** see Krishna's report, `.scratch/vetting-y/report.md`.
+
+**Readings for the stage batch** (Krishna's report, items 7 to 10):
+- `trial_limit_seconds` 120 and `probe_limit_seconds` 40 are arguments of `PersonaHost`, with those defaults (Y4). **Else:** settings.
+- `engine_update_policy` defaults to `trust` in `SessionSettings` and `RuntimeSettings`, so every existing construction stays valid. **Else:** no default.
+
+**Gates.** None.
+
+## 2026-12-17 18:42 · Vetting wave 1, section X and Z3's field, merged; the witness under observe (status row 413) merged (no gate named)
+
+**Merged, each after an as-built record by Rachel, who wrote none of it:**
+
+| What | Built | Record | Unit tier on the archive | Merge |
+|---|---|---|---|---|
+| Vetting wave 1: X1 to X6 (`vetting.py`, the file's one writer, the settlement over `change_entry`, the autouse guard, X6's nine scripted-engine additions) and Z3's field (`PersonaRow.trial`, registry schema 6, its migration from 5 and the pin tests) | Krishna, `5b8b893`, `62c628e`, `50a6f92`, `fce9718` | `.scratch/vetting-w1/as-built-fce9718.md`, **met**: 0 missing. X5's last clause (the next launch runs no `--version`) is carried to Y, by her ruling | 3569 passed, 1 failed (TG-Parser-4) | `67c3392` |
+| Status row 413: under `observe`, a non-blank line read to an empty list is one opaque act for the witness. Also wave 1's three review findings (a test for `os.replace`, two names, one spacing) | Krishna, `071b097`, then `1264539` | `.scratch/witness-413/as-built-1264539.md`, **met** | 3570 passed, 1 failed (TG-Parser-4); the new test fails on the base | `9b48738` |
+
+- **Test VM:** `test_settlement_timing_testvm.py`, which X2 changed, run by me on `fce9718`: settlement and record took 5.9 ms at the median and 7.4 ms at worst over 20 decisions. It fits the 2 seconds (D34).
+- **Merged code is identical to each reviewed head** under `src/uhw_kernel/`.
+- **New names:** `vetting.py` (`find_vetted_engines_path`, `read_vetted_engines`, `change_entry`, `build_program_key`, `is_judged`, `record_verdict`, `rewrite_program_key`, and the constants of the entry's fields and verdicts), `registry.migrate_from_five`, `PersonaRow.trial`, `tests/vetted_file_guard.py`, `tests/fakes/program_support.py`, `tests/fakes/gate_log_support.py`.
+- **Moved or removed, old beside new:**
+  - `gate_settlement.find_vetted_engines_path` → `vetting.find_vetted_engines_path`
+  - `gate_settlement.read_vetted_engines` → `vetting.read_vetted_engines`
+  - `gate_settlement.VETTED_ENGINES_PATH` → `vetting.VETTED_ENGINES_PATH`
+  - `gate_settlement.mark_unknown_tool_seen` removed; the settlement calls `vetting.change_entry`
+- **Running:** section Y (Krishna), without P16 and P17, which are open with planning (status row 414).
+- **Rows finished:** store rows `4df38422` (X), `0e51dccc` (Z3's field), `cb8caebe` (status row 413).
+
+**Owed to planning.**
+- The duplicate check of 2026-12-17 (store row `df8eaae9`; Pocholo, by hand while the reuse lookup answers 503; `.scratch/dupcheck-2026-12-17/verdicts.md`) found two duplicates, both in the present gate's files, which the loader bars me from reshaping:
+  - `gate_rules.list_part_programs` (line 408) is an alias of `gate_reader.list_text_programs`.
+  - `credential_rules.split_command` (line 85) begins with `command_parts.split_words`.
+  - Repair them, or leave them until the trust gate replaces the reader?
+
+**Readings for the stage batch** (Krishna's report, `.scratch/vetting-w1/report.md`, readings 1 to 12; each names what else it could have been). The ones that set a value:
+- `change_entry( path, engine, engine_version, change )`, where `change` returns True when it altered the entry (`vetting.py`). **Else:** `change` returns the new entry.
+- A path that cannot be examined raises `OSError`, as `read_json_object` already does (`vetting.py`). **Else:** wrap it in `ValueError`.
+- The X4 guard records the touch and fails the test at teardown (`tests/vetted_file_guard.py`). **Else:** raise inside the audit hook, which can break code the test does not own.
+- X6 (5): the scripted engine's default answer to `control_request` is `REFUSED`, as AGY's (`tests/fakes/scripted_engine.py`). **Else:** `IGNORED`.
+- Z3: `trial` sits after `boxed` in the row (`registry.py`). **Else:** at the row's end.
+
+**Gates.** None.
+
 ## 2026-12-17 18:08 · Stage 7's stop passed; the vetting plan signed, imported and begun (no gate named)
 
 - **Stage 7's stop is passed** at `ed41734`, on Rick's word of 16:22 ("Go ahead and pass stage seven stop"). Planning recorded it at `f31663f`. Where the record is: the record set, `.scratch/stage-7-build/stage7-record-set.md` (Tiberius; final verdict for `ed41734` **met**, nothing `deviated` or `missing`). Store rows `6c6ea4a8` (the stop) and `7c1c3734` (the vetting plan's first gate) are closed on it.

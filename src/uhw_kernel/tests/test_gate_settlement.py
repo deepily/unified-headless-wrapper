@@ -110,7 +110,7 @@ def test_a_damaged_file_is_not_overwritten(tmp_path):
     assert path.read_text() == "[1, 2"
 
 
-def test_a_path_that_cannot_be_examined_raises_and_the_settlement_records_and_posts_nothing(tmp_path):
+def test_a_path_that_cannot_be_examined_raises_and_the_settlement_records_and_posts_nothing( tmp_path ):
     """
     Verify a path that cannot be examined raises and the settlement writes and posts nothing.
 

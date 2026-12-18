@@ -2078,3 +2078,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The narrative; an amendment to the tool approvals spec for the witness; details 280 to 287 of the log of stage 6; the status page: rows 407 and 410 struck, rows 413 and 414 raised, rows 368 and 405 brought up to date. One note to the builder over the bridge, acknowledged within the minute.
 
 **Process.** `put: 1, logged: 8`. The meter opened at 53% and closed at 49%. Planning's first archive left out the trust gate's contract file, so 19 tests could not start; the file was added and the 20 tests of that file run, not the tier a second time. The page said what was not checked: the test VM's tier was not run again, and the record set was not read against the code. Rick ruled in a sentence on reading the page, so no question was put. Three messages of the builder's arrived during the chat; her three confirmations on the vetting plan were raised as a row and not begun.
+
+## 2026-12-17, evening · Row 414, the builder's three confirmations on the vetting plan → one ruling; no decision number
+
+**Asked.** In the chat of row 407, after its round trip, Rick gave his word on the vetting build (17:53) and asked that the builder's three open confirmations be dispatched (18:05). He also asked which address the inbox listener signs in with.
+
+**Read.** This repo at `f31663f`, lupin's at `7d2077cd13`. The builder's table of the three; the control API contract spec's amendment of 2026-12-08 on an unknown job; the vetting spec's amendment of that afternoon; the two sentences for a new persona that did not start, in `manager_advice.py`; lupin's guide to the bridge and the listener's log.
+
+**Found.** Planning's answer of 404 for an unknown engine, given hours before, missed Rick's ruling of 422 for a name a table does not hold; the builder caught it. Of the eight reason words only one fits the three endings the mapping left out. The sentence is seen by Rick on a card. The listener signs in as `claude.code@lupin.deepily.ai`.
+
+**Ruled.** One decision, as recommended: `<name> did not start: the vetting of <engine> <version> could not finish. Starting it again tries the vetting again.` (Rick, 19:03). Planning decided two and logged them: 422 for the unknown engine; `engine_refused` for the three endings.
+
+**Written.** The narrative; amendments to the vetting spec and the control API contract spec; details 288 and 289; the status page: row 414 struck, row 415 raised, rows 384, 413 and 368 brought up to date; the RUNBOOK's top block.
+
+**Process.** `put: 1, logged: 2`. A second item was taken in one chat on Rick's direction, the first having been committed and pushed. Planning withdrew its own answer the same day it gave it, and says so in both specs. The builder built ahead during the sitting: what she reports merged is carried into the rows and not read. The meter stood at 43%.

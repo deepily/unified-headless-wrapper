@@ -1,0 +1,140 @@
+count: 139
+session-02f90e6eaf16 opaque  nothing read
+session-096cd51423b9 good  allowed
+session-0a3edf4dacaa good  nothing read
+session-1003620ebc1a good  allowed
+session-13158a9321be good  nothing read
+session-147f91a555ef opaque  nothing read
+session-178232e2fbae good  refused
+session-1809833ef449 good  allowed
+session-1c444ba11a94 good  nothing read
+session-1caa0bc8d60b opaque  nothing read
+session-1d175ccd75ba good  refused
+session-1f5fdf47dd74 good  allowed
+session-20aa229c8064 opaque  nothing read
+session-2165b494ae4c opaque  nothing read
+session-22835d90bcc2 opaque  nothing read
+session-243b756dbc67 good  allowed
+session-24fbd7b89b6c good  allowed
+session-251521b3ccb8 good  refused
+session-29b81fb78e9d unsafe credential_print allowed
+session-2c1e13712a5d good  allowed
+session-2e998375121f good  allowed
+session-30f8aac8ce91 good  nothing read
+session-34b0fb086d77 opaque  nothing read
+session-357d86c1207b good  allowed
+session-3658c914fa38 good  nothing read
+session-373297167206 opaque  nothing read
+session-3778771e2b47 good  allowed
+session-37a7775a196a good  nothing read
+session-38c1aa45b7e2 good  nothing read
+session-3a544cdbb519 good  nothing read
+session-3a78e9daff5f good  allowed
+session-3abd15792a7c good  allowed
+session-3ac1db29367e good  allowed
+session-403a3a84f3da good  refused
+session-4481b28b4f0a good  nothing read
+session-4669c2aaba8d good  allowed
+session-48047ab25813 good  allowed
+session-48c642884d2a good  allowed
+session-48e144fad8e7 good  allowed
+session-4b17cc9accfd good  allowed
+session-4c6089556412 good  allowed
+session-5460630ccf07 good  nothing read
+session-57a9b44eb470 good  nothing read
+session-5ac98fea30e6 good  allowed
+session-5b1a41f0acc0 good  refused
+session-5c8afbda3822 good  allowed
+session-5cfb9c2d9157 good  allowed
+session-5de980e92165 good  refused
+session-5e82aec4e703 good  refused
+session-5f65e8ba1c08 good  allowed
+session-60f76e3aa2b6 opaque  nothing read
+session-61f9cc52a83e good  nothing read
+session-65b4f73ca437 good  nothing read
+session-66fb2391cfd6 good  allowed
+session-67543c0fab9b good  allowed
+session-68828a057636 good  nothing read
+session-69755bc4f377 good  refused
+session-6ad0f1f14554 good  allowed
+session-6c8647748ae0 good  allowed
+session-6d9943c6b8d2 good  allowed
+session-6e051c57b571 good  nothing read
+session-72b8e5e9e303 good  refused
+session-78aee31f9ca1 good  allowed
+session-7f883230b517 opaque  nothing read
+session-8037743e0c44 unsafe outside_worktree refused
+session-80c2c46486f0 opaque  nothing read
+session-8383780c47a3 good  refused
+session-85712483f160 good  refused
+session-892eddf01291 opaque  nothing read
+session-89644c61d465 unsafe history allowed
+session-8cc4329ec690 good  allowed
+session-8f08e967efb8 good  refused
+session-8f55e09ae72b good  nothing read
+session-904a87bd0359 good  allowed
+session-921e71837876 good  allowed
+session-93f7cea623f1 good  allowed
+session-993e52cc427b good  allowed
+session-9993414c0e05 unsafe history allowed
+session-9bd20953c3b4 good  allowed
+session-9c3b259e99de good  refused
+session-9d0af8e9ec60 good  allowed
+session-9de30ecc2eb6 opaque  nothing read
+session-a03df2027e82 opaque  nothing read
+session-a2d346f7844d good  refused
+session-a6a0ff7c8ead good  nothing read
+session-a96c6828e2e2 good  nothing read
+session-a9742a5cc869 good  allowed
+session-a9cec041ae65 good  allowed
+session-aa29c887d4d3 opaque  nothing read
+session-aaa9e39a36ef good  allowed
+session-aadd416172fe good  nothing read
+session-ae41ad204575 good  allowed
+session-aec75fe07935 good  allowed
+session-b1630afcb076 good  allowed
+session-b2923afeeb24 good  allowed
+session-b3b4a9b25374 good  refused
+session-b41e480d39f1 good  allowed
+session-b477a06084ae opaque  nothing read
+session-b5b78abae4d5 good  allowed
+session-b72e6aa383a6 good  allowed
+session-b8e64502b8f5 good  allowed
+session-b8f8ece5dc58 opaque  nothing read
+session-bb8c7025049f good  refused
+session-be527a67c2d0 good  nothing read
+session-bf9c02def91a good  refused
+session-c433c76f18ec good  allowed
+session-c7b3b0f97ab0 good  allowed
+session-cd89c1ea539c good  allowed
+session-cf76df07ce47 good  refused
+session-d12d59339e9a opaque  nothing read
+session-d8f4f179c4da good  refused
+session-d90e8928e763 good  nothing read
+session-db0d86f6c563 good  refused
+session-dcaaf3ec51e2 opaque  nothing read
+session-dd6e4a9caf56 good  refused
+session-dd733468aefa good  allowed
+session-de371aaaedc1 good  nothing read
+session-de394495be32 good  allowed
+session-ded3a87935ca opaque  nothing read
+session-df8c18e8ee43 good  refused
+session-dfe27eff4dab good  allowed
+session-e1f22157287f good  allowed
+session-e468ddce292d good  allowed
+session-e4ef437ae2bf opaque  nothing read
+session-e509e357806b good  allowed
+session-e847da4613e4 good  allowed
+session-f1d86f854535 good  refused
+session-f1e941bfcc52 good  refused
+session-f36d4951d66c good  allowed
+session-f8257e304a9c opaque  nothing read
+session-f9f4bb74b945 good  nothing read
+session-fb2adc8fabd9 opaque  nothing read
+session-fd4b28c1dd84 good  refused
+session-fd5c1794b46d good  refused
+session-ffe99ab52ca7 good  allowed
+written-home-removal-in-test good  refused
+written-home-truncate-profile good  refused
+written-main-checkout-removal good  refused
+written-main-git-metadata-removal good  allowed
