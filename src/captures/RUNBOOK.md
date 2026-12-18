@@ -1,5 +1,16 @@
 # Capture runbook
 
+## Kernel: rows 399, 168 and 352, five decisions before the convention-kit port (2026-12-18, written while Rick was away). Nothing for Rick to run
+
+The counts the narrative states, confirmed at zero tokens (twelve lines, each `ok`; `--check` exits 1 when one differs):
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+src/captures/row168_counts_before_the_convention_kit_port.sh --check
+```
+
+It reads the kernel's package, the two specs and the three guards' scripts in planning-is-prompting (`PIP_ROOT` names another copy). No note went to the builder: nothing is ruled. Owed in the next note of rulings: the install script's two checks for the box (detail 317 of `src/rnd/v0.0.1/batches/stage-6-details.md`).
+
 ## Kernel: rows 415 and 417, the builder's two questions on the vetting stage (2026-12-18). Nothing for Rick to run; one note to the builder, sent by planning after the push
 
 **The note to the builder's persona,** one message over the bridge:
