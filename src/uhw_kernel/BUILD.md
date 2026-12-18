@@ -9,6 +9,11 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 - **The named tests on the fakes** (plan, "The stop, by name"): Vetting-1 to Vetting-8, Contract-8, Interrupt-4 and Tools-2 have their tests in sections X to AB, as the plan's table maps them. I ran them as part of the whole tier and not one by one by name, so "green" here means the whole tier green apart from TG-Parser-4.
 - **Not yet:** step 3 (AC1, the real-engine trial, `lupin kernel vet agy`), the as-built review of the offered commit, and Rick's word at the stop.
 
+**Owed to planning.** AC1's precondition does not hold on the test VM today, and I did not improvise around it.
+- The plan (Section AC, AC-S3) wants "the test VM runs the kernel built from the stage's last commit, restarted after the merge". No kernel is running or installed: `systemctl --user` lists no kernel unit (only `lupin-arbiter-app.service`), `~/.config/systemd/user` holds none, and `~/.lupin/kernel/` holds only old registries and logs.
+- Starting one means running `src/uhw_kernel/install-lupin-kernel.sh` (a persistent user service on the test VM) or a plain process with the two stand-ins of Log-3. Either is an act the plan does not name. AC1 then writes the account's real `~/.lupin/kernel/engines/vetted-engines.json`, spends one real model turn, and needs the destructive-test server and a signed-in AGY.
+- **Question:** may the builder install and start the kernel service from `97779fe` for AC1, and stop it after? Or does planning want another route? Until answered, AC1 is not run and the stop is not offered.
+
 ## 2026-12-18 14:00 · Vetting wave 3, section AB, merged (no gate named)
 
 - **Section AB merged** at `73321b4`. Krishna built it (`1c24405`, `6048f22`), and repaired Rachel's one defect at `5962ccb`. It covers AB1 (the cards), AB2 (the records, with planning's H7 ruling: AB is the first writer of `vetting.capability` and `vetting.tools`, and posts the notice) and AB3 (`GET /engines`, `POST /engines/{binary}/vet`, `lupin kernel engines`, `lupin kernel vet`).
