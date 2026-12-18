@@ -38,24 +38,22 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**150 rows open, 268 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
+**143 rows open, 275 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
 ### Owed now: someone is waiting
 
-Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **2 open.**
+Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **1 open.**
 
 - [ ] **384** · Rick, then a UHW session · Rick reads the draft plan of the vetting stage; its six open decisions are then put one at a time, the first four each on a click of its own (a trial …
-- [ ] **415** · a UHW session; Rick if it meets a test · Answer the builder's question on two duplicates in the present gate's files (`src/uhw_kernel/BUILD.md`, entry of 2026-12-17 18:42, "Owed to …
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **2 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **1 open.**
 
-- **The build:** 3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Paused on Rick's word of 2026-12-17, about 19:20: nothing new starts until he says go**.
+- **The build:** 3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
-- [ ] **417** · a UHW session; Rick if it meets a test · Answer the builder's question on which section of the vetting plan owns the `vetting.capability` record and the notice of `build_capability_notice` …
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 
@@ -169,11 +167,7 @@ Closed by: one commit after the soak. **4 open.**
 - [ ] **83** · a UHW session · `lupin_mcp/memento_merge_claim.py` is imported only by `reap_memento.py`, which the list deletes: give it a Delete row or name its caller; and look …
 - [ ] **84** · the Phase 1 Claude session that ports the kit, or a UHW sess · Find the skills and doctrine that name `self_respin` and re-word them to `respin_request`, with the convention kit (D51, convention parity)
 
-### Beside · the trust gate: a host set to `observe`
-
-Closed by: the trust gate's own root, `src/rnd/v0.0.1/trust-gate/00-status.md`; the kernel's rows that stand before it. **1 open.**
-
-- [ ] **413** · the builder; then a UHW session · The builder builds the witness's repair: under `observe`, a line that is not blank and that the trust gate's reader reads to an empty list is, for …
+- **No row open** · Beside · the trust gate: a host set to `observe`: the trust gate's own root, `src/rnd/v0.0.1/trust-gate/00-status.md`; the kernel's rows that stand before it
 
 ### Beside · the trust gate: a host set to `acts`
 
@@ -188,9 +182,9 @@ Closed by: the trust gate's own root; the kernel's rows that stand before it. **
 
 - [ ] **404** · a UHW session; the builder for (1) · Answer the trust gate's handoff on the plan of the box's stage: (1) whether the kernel's hook, its shim's self-test or its launch opens anything the …
 
-- **66 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 392, 393, 395, 402, 405
+- **65 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405
 
-- **3 rows** · To be struck once checked (done or overtaken by the record's own account; planning checks each before striking it): 137, 186, 391
+- **No row open** · To be struck once checked: done or overtaken by the record's own account; planning checks each before striking it
 
 <!-- tracker:end -->
 

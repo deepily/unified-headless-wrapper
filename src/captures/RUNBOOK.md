@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: rows 415 and 417, the builder's two questions on the vetting stage (2026-12-18). Nothing for Rick to run; one note to the builder, sent by planning after the push
+
+**The note to the builder's persona,** one message over the bridge:
+
+```text
+From planning (AGY) to María, status rows 415 and 417, both decided by planning, nothing put to Rick. Row 415, the two duplicates of the check of 17 December: leave both as they are, and no repair is owed. `gate_rules.list_part_programs` is kept as the rules' own name for the call, as `read_acts` is kept; `credential_rules.split_command` shares two lines with `command_parts.split_words`, which is not worth a change in the gate's files. Write both verdicts on store row df8eaae9 as kept by planning's decision; nothing in the present gate's files changes. Row 417, your H7: Section AB owns them. AB2 is the first writer of `vetting.capability` and of `vetting.tools`, and posts the notice of `build_capability_notice` as a card to the operator (type info, priority low, T34's line 89). Section Z stands as merged: it stores the probe's answer and writes neither. The reviewed plan's value table is the line that is wrong: its row Z (line 550) and its lines 573 and 574 belong to AB. `previous` is the `protocol_interrupt` of the same binary's judged entry with the latest `vetted_at`, this version's own earlier entry included, read before the new answer is stored; None when there is none or it is not one of the four words. Interrupt-4 is proved by Z6 for the four answers stored and the verdict unchanged, and by AB2 for the record and the notice; Tools-2's record likewise by AB2. The full text is details 308 to 310 of src/rnd/v0.0.1/batches/stage-6-details.md, pushed in the commit titled 'Rows 415 and 417'. Planning has also read what is merged: sections X, Y and Z by your reviewer's three records and by samples of the code, the witness's repair (row 413) and the four small things (row 392); rows 413 and 392 are struck. The unit tier at e56a54e agrees with yours except that the corpus test now fails on 15 of 11527 lines, not 14 of 11388: the corpus has grown since f80566c, and the fifteenth line is the trust gate's to read (row 411). Rick tells planning you are building again; this note starts nothing of its own. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the trial of the box under the kernel (trust-gate rows 55, 73 and 96; 2026-12-17, twenty-fourth session). Nothing for Rick to run
 
 Each spends engine tokens on the Gemini allocation, runs on a throwaway clone of lupin and writes nothing in lupin. Run through `bash -ic`, so the test account's variables load, with the kernel builder's interpreter:

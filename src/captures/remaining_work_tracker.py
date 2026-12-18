@@ -56,7 +56,7 @@ DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build ph
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
 BUILD_LOG_READ_TO = "2026-12-17 20:05"
 BUILD_LINES = {
-    "vetting":    "3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Paused on Rick's word of 2026-12-17, about 19:20: nothing new starts until he says go**",
+    "vetting":    "3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**",
     "kit":        "not broken down: no plan is written",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
