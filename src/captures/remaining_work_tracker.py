@@ -57,7 +57,7 @@ DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build ph
 BUILD_LOG_READ_TO = "2026-12-17 20:05"
 BUILD_LINES = {
     "vetting":    "3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**",
-    "kit":        "not broken down: no plan is written",
+    "kit":        "not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
 
