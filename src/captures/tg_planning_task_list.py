@@ -27,9 +27,9 @@ STAGES = [   # stage, what it is, its plan, where it stands
     ( "—", "The first plan, of the full act reader", "plans/2026.12.14-plan-stage-1-the-act-reader.md", "reviewed and revised; set aside 2026-12-15 when the reader was simplified; its corpus phase was built, the rest is kept and not built" ),
 ]
 BANDS = [
-    ( "Before the box is switched on (this closes the gap)", [ 103, 101, 100, 96, 99, 87, 97, 55, 85, 73, 77, 31 ] ),
-    ( "Before the reader is set to `acts`",                   [ 102, 84, 98, 90, 95, 76, 13, 25 ] ),
-    ( "With a later stage, or waiting on something outside this root", [ 71, 94, 27, 6, 61, 35, 91, 51 ] ),
+    ( "Before the box is switched on (this closes the gap)", [ 103, 101, 100, 96, 99, 87, 97, 104, 55, 85, 73, 77, 31 ] ),
+    ( "Before the reader is set to `acts`",                   [ 102, 84, 98, 105, 106, 90, 95, 76, 13, 25 ] ),
+    ( "With a later stage, or waiting on something outside this root", [ 71, 107, 94, 27, 6, 61, 35, 91, 51 ] ),
     ( "Housekeeping, with no gate",                           [ 47, 75, 83, 60, 42, 64, 66 ] ),
 ]
 OPENING = "2026-12-13"   # the six opening rulings, whose register rows name no date (the status page: "TG-Decision-1 to TG-Decision-6 ruled 2026-12-13")

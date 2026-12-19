@@ -1,5 +1,37 @@
 # Capture runbook
 
+## Trust gate: working ahead while Rick was away (trust-gate rows 97, 98, 95, 104 to 106; 2026-12-18, twenty-sixth session). Nothing for Rick to run; one note to Mr. Radio, written and NOT sent
+
+Zero tokens, each run on the test VM against the builder's clone, the package's last commit being `a836755`:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+python3 src/captures/tg_row97_branch_hold_across_a_move.py --build $B --file                   # the hold on the working branch across a move outside the box: 51 typed results, 51 met, exit 0
+python3 src/captures/tg_row97_branch_hold_across_a_move.py --self-test                         # 103 checks
+$B/.venv/bin/python src/captures/tg_row98_bare_redirection_figures.py --build $B --file        # the bare redirection's figures: 39 typed values, 39 met, exit 0
+$B/.venv/bin/python src/captures/tg_row98_bare_redirection_figures.py --self-test              # 7 checks
+$B/.venv/bin/python src/captures/tg_act_parser_corpus_check.py --no-gate --stage-3 --corpus $B/src/uhw_trust_gate/corpus    # nine plain reasons read from the spec; parts 1 to 5 and 8 nothing found
+$B/.venv/bin/python src/captures/tg_row71_snapshot_before_a_discard.py --build $B --file       # the snapshot before a discard: 21 typed results, 21 met, exit 0
+python3 src/captures/tg_row71_snapshot_before_a_discard.py --self-test                         # 43 checks
+$B/.venv/bin/python src/captures/tg_item11_file_rule_figures.py --build $B --file              # the file rule's figures: 28 typed results, 28 met, exit 0
+python3 src/captures/tg_item11_file_rule_figures.py --self-test                                # 57 checks
+python3 src/captures/tg_row77_file_replaced_by_a_rename.py --build $B --file                   # a state file replaced by a rename, in the box: 8 typed results, 8 met, exit 0
+```
+
+**The canary per engine** (trust-gate row 25; `TG-Parser-8`). It spends two short turns on the Gemini allocation, runs on a throwaway clone of lupin and writes nothing in lupin. Run before `kernel gate reader = acts` is set on a host and at each change of an engine's version; run once on 2026-12-18 on Rick's word, 15 of 15 typed values met (`src/captures/out/tg-reader-canary-agy-1.6.0-acts-lupin-host-test-20261218T171430.txt`):
+
+```bash
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_reader_canary.py --file'
+python3 src/captures/tg_reader_canary.py --self-test          # zero tokens, 25 checks
+```
+
+**The note to Mr. Radio.** One message over the bridge, with the commit's hash in place of `<commit>`. **It is sent only after Rick has approved the builder's plan** (`src/rnd/v0.0.1/trust-gate/plans/2026.12.18-plan-what-mr-radio-builds-next.md`) **and given the word to push** (his answer of 2026-12-18, 11:51). It stands in place of Monday's note in the block of 2026-12-17 below, whose three things it carries:
+
+```text
+From planning (AGY, the trust gate's root) to Mr. Radio: your next work, at <commit>, on a plan Rick has approved (src/rnd/v0.0.1/trust-gate/plans/2026.12.18-plan-what-mr-radio-builds-next.md). Three pieces, in this order, one stop at the end. (1) The corpus's owed labels (the decision log of the third stage, line 92): add `known` to the fourteen good cases the kernel's handoff lists (src/rnd/v0.0.1/handoffs/2026.12.17-trust-gate-the-corpus-tests-disagreements-with-the-kernels-rules.md: seven for direct_call, seven for engine_login, each citing the act parser's spec, Section 14); move the one held line, session-9722b8c57c2e, into the good cases (Rick ruled on 2026-12-16 that personas may restart that server); then tell me what the kernel's corpus test still faults: if it faults session-b72e6aa383a6, that case takes the same direct_call `known`. (2) The bare redirection, ruled by Rick on 2026-12-17: the act parser's spec, its amendment of 2026-12-18 "a line that is only a redirection". Copy the reference of its Section 6 into plain_reader.py (422 lines, 65 tests; what changed is listed there: a redirected statement with no body makes one act of the null command `:` before its redirections are read, and a line that is not blank and gives no act is refused), and bring the ninth reason, NO_COMMAND = "no command to run", its rewrite "leave the line out, or put it on the line of the command it serves" and its place, last, in the order into plain_reader_tables.py. TG-Plain-1 is restated in Section 8: `> ~/.bashrc` gives one act of `:` with the write, and `ls; > ~/.bashrc` gives `ls` and then that act. TG-Plain-4 takes nine reasons. Three tests of the reference are restated and say so. (3) Nine new written cases, Section 7 of the same amendment, in written.jsonl. Build nothing of two things that are back on Rick's page: the hold on the working branch (ruled 2026-12-17; measured again at the recording and found not to hold; trust-gate row 104), and three more forms of a redirection that no act carries (trust-gate row 105; the reference's last new test types them as left). For your record, each decided by planning and logged (lines 90 and 91): your item 13, the first stage's two grammars and reader_tables.py are not retired, and the duplicate check's allowance for them is yours to make; the reader does not bound its own parse with progress_callback, nothing to build. The stop: offer when pytest src/uhw_trust_gate exits 0; planning then runs its corpus check, the reader agreement against the new reference, the rules agreement and the clone's check, and Rick's word passes it. Ask me over the bridge if the reference and the amendment's tables disagree anywhere. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: rows 399, 168 and 352, five decisions before the convention-kit port (2026-12-18, written while Rick was away). Nothing for Rick to run
 
 The counts the narrative states, confirmed at zero tokens (twelve lines, each `ok`; `--check` exits 1 when one differs):

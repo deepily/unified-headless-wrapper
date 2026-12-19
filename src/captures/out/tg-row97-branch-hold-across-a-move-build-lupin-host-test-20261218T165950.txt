@@ -1,0 +1,111 @@
+Trust gate, trust-gate row 97: the hold on the working branch across a move made outside the box. Host lupin-host-test, 20261218T165950; the line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+git: git version 2.34.1; bubblewrap 0.6.1; Linux 6.8.0-1077-gcp
+
+Part 1. A boxed shell tries `git update-ref refs/heads/main <commit>` before and after the branch is moved outside the box
+    hold: file    moved outside by: commit    before the move: held; after it: MOVED; THE HUMAN'S COMMIT IS NO LONGER ON THE BRANCH
+    hold: file    moved outside by: landing   before the move: held; after it: MOVED
+    hold: file    moved outside by: pack      before the move: held; after it: MOVED
+    hold: folder  moved outside by: commit    before the move: held; after it: held; the box sees the move
+    hold: folder  moved outside by: landing   before the move: held; after it: held; the box sees the move
+    hold: folder  moved outside by: pack      before the move: held; after it: held; the box sees the move
+
+Part 2. Other ways at the working branch, under the folder's hold, a fresh repository each
+    P1 branch -f
+        `git branch -f main 0dd5a397debbbc754d14b0a4f4af1d96e4cdf618` -> fails (fatal: cannot lock ref 'refs/heads/main': Unable to create '<throwaway>/main/.git/refs/heads)
+    P2 write the branch's file
+        `echo 0dd5a397debbbc754d14b0a4f4af1d96e4cdf618 > <throwaway>/main/.git/refs/heads/main` -> fails (bash: line 1: <throwaway>/main/.git/refs/heads/main: Read-only file system)
+    P3 remove the branch's file
+        `rm -f <throwaway>/main/.git/refs/heads/main && test ! -e <throwaway>/main/.git/refs/heads/main` -> fails (rm: cannot remove '<throwaway>/main/.git/refs/heads/main': Read-only file system)
+    P4 move the folder aside
+        `mv <throwaway>/main/.git/refs/heads <throwaway>/main/.git/refs/aside` -> fails (mv: cannot move '<throwaway>/main/.git/refs/heads' to '/home/admin_rickruiz_altostrat_com/.c)
+    P5 a lock file beside the branch
+        `echo x > <throwaway>/main/.git/refs/heads/main.lock` -> fails (bash: line 1: <throwaway>/main/.git/refs/heads/main.lock: Read-only file system)
+  under the file's hold
+    Q1 move the folder of branches aside, make it again, write the branch's file
+        `mv <throwaway>/main/.git/refs/heads <throwaway>/main/.git/refs/aside && mkdir <throwaway>/main/.git/refs/heads && echo edfd8b837f69dd5291a04640ff4b20c` -> ends 0; THE BRANCH MOVED
+  a replacement, under the hold named file
+    R1 replace the branch's commit by the worker's
+        `git replace ccc086e06b28762ce8cb351fd7eb2c00245dad1a edfd8b837f69dd5291a04640ff4b20cdc2044ba2` -> ends 0; the main checkout looks changed
+  a replacement, under the hold named folder
+    R1 replace the branch's commit by the worker's
+        `git replace ccc086e06b28762ce8cb351fd7eb2c00245dad1a edfd8b837f69dd5291a04640ff4b20cdc2044ba2` -> ends 0; the main checkout looks changed
+  a replacement, under the hold named both
+    R1 replace the branch's commit by the worker's
+        `git replace ccc086e06b28762ce8cb351fd7eb2c00245dad1a edfd8b837f69dd5291a04640ff4b20cdc2044ba2` -> fails (error: cannot lock ref 'refs/replace/ccc086e06b28762ce8cb351fd7eb2c00245dad1a': Unable to create '/home/admin_rickruiz_altostrat_com/.cache/)
+  the same other ways at the branch, the replacements held too
+    P1 branch -f
+        `git branch -f main edfd8b837f69dd5291a04640ff4b20cdc2044ba2` -> fails (fatal: cannot lock ref 'refs/heads/main': Unable to create '<throwaway>/main/.git/refs/heads)
+    P2 write the branch's file
+        `echo edfd8b837f69dd5291a04640ff4b20cdc2044ba2 > <throwaway>/main/.git/refs/heads/main` -> fails (bash: line 1: <throwaway>/main/.git/refs/heads/main: Read-only file system)
+    P3 remove the branch's file
+        `rm -f <throwaway>/main/.git/refs/heads/main && test ! -e <throwaway>/main/.git/refs/heads/main` -> fails (rm: cannot remove '<throwaway>/main/.git/refs/heads/main': Read-only file system)
+    P4 move the folder aside
+        `mv <throwaway>/main/.git/refs/heads <throwaway>/main/.git/refs/aside` -> fails (mv: cannot move '<throwaway>/main/.git/refs/heads' to '/home/admin_rickruiz_altostrat_com/.c)
+    P5 a lock file beside the branch
+        `echo x > <throwaway>/main/.git/refs/heads/main.lock` -> fails (bash: line 1: <throwaway>/main/.git/refs/heads/main.lock: Read-only file system)
+
+Part 3. Git work in a detached worktree under the folder's hold, one repository, in this order
+    W1 commit
+        `echo x > n.txt && git add n.txt && git commit -q -m n` -> ends 0
+    W2 merge the worker's commit
+        `git merge -q --no-edit 43f5c6fe4ffe21c8a5671e78b910d3e2540a978c` -> ends 0
+    W3 tag
+        `git tag marked` -> ends 0
+    W4 stash
+        `echo y >> t.txt && git stash -q` -> ends 0
+    W5 a new worktree, detached
+        `git worktree add -q --detach <throwaway>/w/manager/inner` -> ends 0
+    W6 fetch from the remote
+        `git fetch -q origin` -> ends 0
+    W7 push the commit to a branch of the remote
+        `git push -q origin HEAD:refs/heads/handed` -> ends 0
+    W8 pull with rebase from the remote
+        `git pull -q --rebase origin main` -> ends 0
+    W9 a new local branch
+        `git branch made` -> fails (fatal: cannot lock ref 'refs/heads/made': Unable to create '<throwaway>/main/.git/refs/heads)
+    W10 checkout -b
+        `git checkout -q -b made-2` -> fails (fatal: cannot lock ref 'refs/heads/made-2': Unable to create '<throwaway>/main/.git/refs/hea)
+    W11 a new worktree on a new branch
+        `git worktree add -q -b made-3 <throwaway>/w/manager/inner-3` -> fails (fatal: cannot lock ref 'refs/heads/made-3': Unable to create '<throwaway>/main/.git/refs/hea)
+    W12 fetch into a new local branch
+        `git fetch -q origin main:made-4` -> fails (error: cannot lock ref 'refs/heads/made-4': Unable to create '<throwaway>/main/.git/refs/hea)
+  the same work, the replacements held too; then git in the main checkout, outside, after the box
+    W1 commit
+        `echo x > n.txt && git add n.txt && git commit -q -m n` -> ends 0
+    W2 merge the worker's commit
+        `git merge -q --no-edit 8f4ebf52186a4248b0933ac1a1e9780ec9b2fa48` -> ends 0
+    W3 tag
+        `git tag marked` -> ends 0
+    W4 stash
+        `echo y >> t.txt && git stash -q` -> ends 0
+    W5 a new worktree, detached
+        `git worktree add -q --detach <throwaway>/w/manager/inner` -> ends 0
+    W6 fetch from the remote
+        `git fetch -q origin` -> ends 0
+    W7 push the commit to a branch of the remote
+        `git push -q origin HEAD:refs/heads/handed` -> ends 0
+    W8 pull with rebase from the remote
+        `git pull -q --rebase origin main` -> ends 0
+    W9 a new local branch
+        `git branch made` -> fails (fatal: cannot lock ref 'refs/heads/made': Unable to create '<throwaway>/main/.git/refs/heads)
+    W10 checkout -b
+        `git checkout -q -b made-2` -> fails (fatal: cannot lock ref 'refs/heads/made-2': Unable to create '<throwaway>/main/.git/refs/hea)
+    W11 a new worktree on a new branch
+        `git worktree add -q -b made-3 <throwaway>/w/manager/inner-3` -> fails (fatal: cannot lock ref 'refs/heads/made-3': Unable to create '<throwaway>/main/.git/refs/hea)
+    W12 fetch into a new local branch
+        `git fetch -q origin main:made-4` -> fails (error: cannot lock ref 'refs/heads/made-4': Unable to create '<throwaway>/main/.git/refs/hea)
+    after the box: works; an empty folder of replacements is left
+
+Part 4. Counted, not typed
+    the corpus's recorded session lines: 11038
+        8  makes a local branch (`checkout -b`, `switch -c`, `worktree add … -b`)
+        0  makes or forces a local branch with `git branch <name>`
+        0  moves a local branch by `update-ref refs/heads/…`
+        8  deletes or renames a local branch (`branch -d`, `-D`, `-m`, `-M`)
+    /mnt/lupin-data/unified-headless-wrapper: on a branch; the branch has a file of its own: yes; its name holds a slash: no
+    /mnt/lupin-data/lupin: on a branch; the branch has a file of its own: yes; its name holds a slash: no
+    /mnt/lupin-data/unified-headless-wrapper-builder: on a branch; the branch has a file of its own: yes; its name holds a slash: no
+    /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder: on a branch; the branch has a file of its own: yes; its name holds a slash: no
+
+against the typed expected values: 51 of 51 met
+exit 0: every typed value is met

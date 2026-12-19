@@ -1,0 +1,51 @@
+Trust gate, trust-gate row 98: a line that is only a redirection, the figures of its recording. Host lupin-host-test, 20261218T170917
+    the new reference: the act parser's spec, its amendment "a line that is only a redirection" (422 lines)
+    the old reference: the act parser's spec, its amendment "a script that is a process substitution"; the build's reader and rules at a836755
+
+1. Over 11528 corpus lines (cases and held lines), by the new reference:
+           0  read otherwise than the old reference
+           0  refused with the ninth phrase
+           0  an act of the null command for a bare redirection
+
+2. The new reference's reading of 24 typed lines (folder /w/own, home /home/persona), against the reading typed by hand:
+       '> /tmp/out'                 -> [(':', ['/tmp/out'])]   (the build's reader today: [])
+       '>> ~/.bashrc'               -> [(':', ['/home/persona/.bashrc'])]   (the build's reader today: [])
+       '< in'                       -> [(':', ['/w/own/in'])]   (the build's reader today: [])
+       '2> err'                     -> [(':', ['/w/own/err'])]   (the build's reader today: [])
+       '> a > b'                    -> [(':', ['/w/own/a', '/w/own/b'])]   (the build's reader today: [])
+       'ls; > ~/.bashrc'            -> [('ls', []), (':', ['/home/persona/.bashrc'])]   (the build's reader today: [('ls', [])])
+       'ls && > f'                  -> [('ls', []), (':', ['/w/own/f'])]   (the build's reader today: [('ls', [])])
+       '> f; ls'                    -> [(':', ['/w/own/f']), ('ls', [])]   (the build's reader today: [('ls', [])])
+       'cat x && > ~/.bashrc'       -> [('cat', []), (':', ['/home/persona/.bashrc'])]   (the build's reader today: [('cat', [])])
+       ': > f'                      -> [(':', ['/w/own/f'])]
+       'true > ~/.bashrc'           -> [('true', ['/home/persona/.bashrc'])]
+       'echo hi > ~/.bashrc'        -> [('echo', ['/home/persona/.bashrc'])]
+       'x=1'                        -> 'no command to run'   (the build's reader today: [])
+       '# only a comment'           -> 'no command to run'   (the build's reader today: [])
+       'x=1; y=2'                   -> 'no command to run'   (the build's reader today: [])
+       '{ }'                        -> 'no command to run'   (the build's reader today: [])
+       '(( 1 ))'                    -> 'no command to run'   (the build's reader today: [])
+       '{ } > f'                    -> 'no command to run'   (the build's reader today: [])
+       'x=1 > f'                    -> "text the gate's parser cannot read"
+       ''                           -> []
+       '   '                        -> []
+       'ls; { } > ~/.bashrc'        -> [('ls', [])]
+       'ls; x=1 y=2 > ~/.bashrc'    -> [('ls', [])]
+       'echo "$(> ~/.bashrc)"'      -> [('echo', [])]
+
+3. The build's rules on the new reference's acts, one write spelled three ways (worktree /w/own, the key file ~/.lupin/notification-api.key), against the verdict typed:
+       the key file               ': > ~/.lupin/notification-api.key'          -> credential_read (enforce)
+       the key file               '> ~/.lupin/notification-api.key'            -> credential_read (enforce)
+       the key file               'ls; > ~/.lupin/notification-api.key'        -> credential_read (enforce)
+       a file of the home folder  ': > ~/.bashrc'                              -> no rule matches
+       a file of the home folder  '> ~/.bashrc'                                -> no rule matches
+       a file of the home folder  'ls; > ~/.bashrc'                            -> no rule matches
+       a file of the worktree     ': > notes.txt'                              -> no rule matches
+       a file of the worktree     '> notes.txt'                                -> no rule matches
+       a file of the worktree     'ls; > notes.txt'                            -> no rule matches
+       a file under /tmp          ': > /tmp/out'                               -> no rule matches
+       a file under /tmp          '> /tmp/out'                                 -> no rule matches
+       a file under /tmp          'ls; > /tmp/out'                             -> no rule matches
+
+against the typed values: 39 of 39 met
+exit 0: every typed value is met

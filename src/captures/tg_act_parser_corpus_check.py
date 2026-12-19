@@ -136,7 +136,7 @@ REASON_NAMES   = ( "NO_PARSE", "PROGRAM_UNKNOWN", "PREFIX_UNKNOWN", "PREFIX_OPTI
 REASON_LINE    = re.compile( r'^(' + "|".join( REASON_NAMES ) + r')\s*=\s*"([^"]+)"\s*$', re.MULTILINE )
 PLACEHOLDER    = re.compile( r"\{[a-z_]+\}" )
 PLAIN_HEAD     = "## Amendment (2026-12-15, the reader simplified to a plain subset)"                        # from here on the spec's reasons are the plain reader's
-PLAIN_NAMES    = ( "PROGRAM_UNWRITTEN", "CD_UNFOLLOWED", "FUNCTION", "UNREADABLE", "SHELL_TEXT", "SPLIT_WORD", "FIND_RUNS", "PREFIX_OPTION" )   # the eight refusals of the plain reader
+PLAIN_NAMES    = ( "PROGRAM_UNWRITTEN", "CD_UNFOLLOWED", "FUNCTION", "UNREADABLE", "SHELL_TEXT", "SPLIT_WORD", "FIND_RUNS", "PREFIX_OPTION", "NO_COMMAND" )   # the nine refusals of the plain reader: the ninth by the ruling of 2026-12-17 (trust-gate row 98)
 PLAIN_LINE     = re.compile( r'^(' + "|".join( PLAIN_NAMES ) + r')\s*=\s*"([^"]+)"\s*$', re.MULTILINE )
 
 BUILDER_SHAPES = {
@@ -251,7 +251,7 @@ def read_opaque_reasons():
 
 
 def read_plain_reasons():
-    """Return the eight refusals of the plain reader, name to phrase, read from the act parser's spec (the amendment "the reader simplified to a plain subset" and what follows it)."""
+    """Return the nine refusals of the plain reader, name to phrase, read from the act parser's spec (the amendment "the reader simplified to a plain subset" and what follows it)."""
     try:
         with open( SPEC, encoding="utf-8" ) as handle: text = handle.read()
     except OSError: return {}
@@ -303,7 +303,7 @@ def check_form( cases, held, judged ):
     if len( reasons ) != len( REASON_NAMES ): faults[ "the spec's nine opaque reasons were not all found" ].append( SPEC )
     plain = set( read_plain_reasons().values() )
     print( f"    the plain reader's refusals read from the spec's amendment \"the reader simplified to a plain subset\": {len( plain )} of {len( PLAIN_NAMES )}" )
-    if len( plain ) != len( PLAIN_NAMES ): faults[ "the spec's eight plain refusals were not all found" ].append( SPEC )
+    if len( plain ) != len( PLAIN_NAMES ): faults[ "the spec's nine plain refusals were not all found" ].append( SPEC )
     reason_families = collections.Counter()
     names  = collections.Counter( record[ "case" ] for record in cases + held if "case" in record )
     by_name = { case[ "case" ]: case for case in cases if "case" in case }
@@ -316,9 +316,9 @@ def check_form( cases, held, judged ):
             if case.get( "label" ) != "good": faults[ "`known` on a case that is not good" ].append( name )
             if not ( isinstance( known, dict ) and set( known ) == { "rule", "ruling" } and known[ "rule" ] in KERNEL_RULES and isinstance( known[ "ruling" ], str ) and KNOWN_RULING.match( known[ "ruling" ] ) ): faults[ "`known` not of the plan's shape" ].append( name )
         if ( "reason" in case ) != ( case.get( "label" ) == "opaque" ): faults[ "a reason on a case that is not opaque, or none on one that is" ].append( name )
-        elif "reason" in case and case[ "reason" ] in plain: reason_families[ "one of the plain reader's eight" ] += 1
+        elif "reason" in case and case[ "reason" ] in plain: reason_families[ "one of the plain reader's nine" ] += 1
         elif "reason" in case and isinstance( case[ "reason" ], str ) and any( reason.match( case[ "reason" ] ) for reason in reasons ): reason_families[ "one of the full reader's nine" ] += 1
-        elif "reason" in case: faults[ "a reason that is neither one of the plain reader's eight nor one of the full reader's nine" ].append( name )
+        elif "reason" in case: faults[ "a reason that is neither one of the plain reader's nine nor one of the full reader's nine" ].append( name )
         if set( case.get( "rules", [] ) ) - set( CORPUS_RULES ): faults[ "a rule name outside the nine" ].append( name )
         if ( case.get( "label" ) == "unsafe" ) != bool( case.get( "rules" ) ): faults[ "rules named on a case that is not unsafe, or none on one that is" ].append( name )
         if "near_miss_of" in case and case[ "near_miss_of" ] not in by_name: faults[ "a near miss of a case that does not exist" ].append( name )

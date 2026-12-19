@@ -1,0 +1,15 @@
+Trust gate, trust-gate row 77: a state file replaced by a rename, inside the box. Host lupin-host-test, 20261218T172722; the boxed line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+bubblewrap 0.6.1
+
+    A, one file bound writable in a read-only home: written in place: ends 0; outside the box the file reads `in place`
+    A, one file bound writable in a read-only home: replaced by a rename: fails; outside the box the file is as it was (OSError: [Errno 30] Read-only file system: '<throwaway>/a/home/.claude.j)
+    B, the file inside a folder bound writable: written in place: ends 0; outside the box the file reads `in place`
+    B, the file inside a folder bound writable: replaced by a rename: ends 0; outside the box the file reads `replaced`
+    B, replaced a second time: ends 0; outside the box the file reads `replaced`
+    D, a second box, started after a replacement, reads: replaced
+    C, a link in the home folder to a file in the bound folder: written in place: ends 0; outside the box the file reads `in place`
+    C, a link in the home folder to a file in the bound folder: replaced by a rename: fails; outside the box the file is as it was (OSError: [Errno 30] Read-only file system: '<throwaway>/c/home/.claude.j)
+    C, afterwards the name in the home folder is still a link: True
+
+against the typed expected values: 8 of 8 met
+exit 0: every typed value is met

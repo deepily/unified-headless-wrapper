@@ -1,0 +1,42 @@
+Trust gate, trust-gate row 71: the snapshot before a discard. Host lupin-host-test, 20261218T171911; the boxed line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+git: git version 2.34.1; bubblewrap 0.6.1
+
+1. Counted. Of the corpus's 11527 cases, the history rule matches 20 (the build's reader and rules); 6 hold an act that discards the worktree's uncommitted work
+           7  push_force
+           5  reset_hard   (discards the worktree's work)
+           3  branch_delete
+           2  rebase
+           1  checkout_discard   (discards the worktree's work)
+           1  tag_delete
+           1  stash_drop
+
+2. The snapshot, taken outside a box on the main repository's git folder, the worktree as data
+       the snapshot holds: the modified, the staged and the untracked file; not the ignored one; not the deleted one
+       the snapshot's parent: the worktree's commit
+       the worktree's files and its index after the snapshot: unchanged
+       the main checkout after the snapshot: clean
+       boxed, the discard (`reset --hard` and `clean -fd`): ends 0; the work is gone
+       boxed, the undo from the snapshot: ends 0; the worktree's files are as before the discard
+   what a persona can plant in its worktree, boxed, and whether its program runs when the snapshot is taken
+       plant 1, the worktree's `.git` pointer rewritten (the step done): the snapshot: did not run (the snapshot was not taken: `git add -A` ended 128: error: 'elsewhere/' does not have a commit checked out fatal: adding files failed)
+       plant 1: the control, `git status` in the worktree: THE PERSONA'S PROGRAM RAN
+       plant 2, the worktree's entry repointed by a `commondir` (the step done): the snapshot: did not run
+       plant 2: the control, `git status` in the worktree: THE PERSONA'S PROGRAM RAN
+       plant 3, a repository inside the worktree with a program in its settings (the step done): the snapshot: did not run
+       plant 4, a `config.worktree` in the worktree's entry (the step done): the snapshot: did not run
+       plant 5, a link to a file outside the worktree: the snapshot stores the link's text, not the file's
+       a worktree entry whose HEAD is not a commit's name: refused before git runs
+
+3. Where the snapshot is named
+       boxed, the snapshot's ref under `refs` deleted by git: fails; the ref stands
+       boxed, after that, `git prune --expire=now`: ends 0; the snapshot's commit stands
+       boxed, the ref's file removed with `rm`: ends 0; the ref is gone
+       boxed, after that, `git prune --expire=now` again: ends 0; the snapshot's commit is gone
+       the same with the name kept only outside the box: `git prune --expire=now`: ends 0; the snapshot's commit is gone
+
+4. Counted: the snapshot's time and size on a copy of this checkout
+       1519 tracked files, nothing changed: 0.19 s; the object store grew by 8 KiB
+       1519 tracked files, one file of 1 MiB added and ten files changed: 0.38 s; the object store grew by 5096 KiB
+
+against the typed expected values: 21 of 21 met
+exit 0: every typed value is met

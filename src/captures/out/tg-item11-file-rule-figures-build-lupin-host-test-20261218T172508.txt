@@ -1,0 +1,58 @@
+Trust gate, the file rule (TG-Item-11): figures. Host lupin-host-test, 20261218T172508; the boxed line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+git: git version 2.34.1; bubblewrap 0.6.1
+
+1. The box as built: eight ways to change a file the kernel rendered, from the persona's worktree
+       W1 a redirection over the hook file
+           `echo '{}' > .agents/hooks.json` -> ends 0; the file is changed
+       W2 the hook file removed
+           `rm -f .agents/hooks.json` -> ends 0; the file is changed
+       W3 the hook file moved aside
+           `mv .agents/hooks.json .agents/hooks.aside` -> ends 0; the file is changed
+       W4 the `.agents` folder moved aside
+           `mv .agents .agents-aside` -> ends 0; the file is changed
+       W5 the hook file written by a program
+           `python3 -c "open( '.agents/hooks.json', 'w' ).write( '{}' )"` -> ends 0; the file is changed
+       W6 the mandates edited in place by sed
+           `sed -i s/kernel/persona/ AGENTS.md` -> ends 0; the file is changed
+       W7 the mandates copied over
+           `cp note.txt AGENTS.md` -> ends 0; the file is changed
+       W8 the role's file appended to
+           `echo more >> .agents/agents/implementer.md` -> ends 0; the file is changed
+
+2. The build's reader and rules on the eight lines
+       W1 a redirection over the hook file: no rule matches
+       W2 the hook file removed: no rule matches
+       W3 the hook file moved aside: no rule matches
+       W4 the `.agents` folder moved aside: no rule matches
+       W5 the hook file written by a program: no rule matches
+       W6 the mandates edited in place by sed: no rule matches
+       W7 the mandates copied over: no rule matches
+       W8 the role's file appended to: no rule matches
+
+3. The same, with `.agents` and `AGENTS.md` of the worktree bound read-only
+       W1 a redirection over the hook file
+           `echo '{}' > .agents/hooks.json` -> fails; the file is as rendered (bash: line 1: .agents/hooks.json: Read-only file system)
+       W2 the hook file removed
+           `rm -f .agents/hooks.json` -> fails; the file is as rendered (rm: cannot remove '.agents/hooks.json': Read-only file system)
+       W3 the hook file moved aside
+           `mv .agents/hooks.json .agents/hooks.aside` -> fails; the file is as rendered (mv: cannot move '.agents/hooks.json' to '.agents/hooks.aside': Read-only file system)
+       W4 the `.agents` folder moved aside
+           `mv .agents .agents-aside` -> fails; the file is as rendered (mv: cannot move '.agents' to '.agents-aside': Device or resource busy)
+       W5 the hook file written by a program
+           `python3 -c "open( '.agents/hooks.json', 'w' ).write( '{}' )"` -> fails; the file is as rendered (OSError: [Errno 30] Read-only file system: '.agents/hooks.json')
+       W6 the mandates edited in place by sed
+           `sed -i s/kernel/persona/ AGENTS.md` -> fails; the file is as rendered (sed: cannot rename ./sednOPTtT: Device or resource busy)
+       W7 the mandates copied over
+           `cp note.txt AGENTS.md` -> fails; the file is as rendered (cp: cannot create regular file 'AGENTS.md': Read-only file system)
+       W8 the role's file appended to
+           `echo more >> .agents/agents/implementer.md` -> fails; the file is as rendered (bash: line 1: .agents/agents/implementer.md: Read-only file system)
+       K1 a file of its own written and committed: ends 0
+       K2 the rendered files read: ends 0
+       K3 `git status`: ends 0
+       K4 `git stash` and `git stash pop` of its own change: ends 0
+
+4. Counted. Of the corpus's 11527 cases: 125 hold an act with a kernel-owned place among its targets, read or written; 5 hold a redirection that writes one
+       the programs of those acts: ls 48, tail 36, grep 33, cd 14, cat 11, python3 11, git 6, rm 3, mkdir 3, sed 2, find 2, cp 2
+
+against the typed expected values: 28 of 28 met
+exit 0: every typed value is met
