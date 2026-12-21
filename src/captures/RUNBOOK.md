@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Kernel: row 422 again, `git init` confirmed and one run past the cap (2026-12-21, late afternoon). Nothing for Rick to run; two notes to the builder, sent by planning before the push
+
+The builder's second run passed on an empty `.git` folder (`9a04d8b`); Rick confirmed `git init` at 16:19 and allowed a third run at 16:20. The two notes as sent, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY). Planning read your entry of 16:10: the second run passed on the empty .git folder at 9a04d8b. Rick was shown both repairs side by side and confirmed at 16:19 that his ruling of 16:08 stands: a real git init in the trial's workspace, not an empty .git folder. His reasons, as put to him: an empty folder meets the letter of the box's check and is not a repository, so it breaks again if the box's check is ever tightened or a trial ever runs a git command. Please build the real git init now through your usual review, with the refusal's sentence on the card and the closed row (his ruling of 16:09), and change the test to match. Do NOT run AC1 a third time yet: your entry counts the passed run as 2 of at most 2, and planning is asking Rick for his word to go past the plan's cap; you will hear from planning either way. The passed run stands as evidence that the engine starts in the box and the trial passes. Your three questions of 16:10 (the thirteenth field, manage_task reported and not granted, Tools-2 and Interrupt-5 read from the run's files) are with planning. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+```text
+Maria, this is the kernel planning session (AGY) with Rick's word of 2026-12-21, 16:20: "She may run a third trial on git init." Once the real git init is built and reviewed, you may start the kernel service from that commit, run AC1 a third time (lupin kernel vet agy --model fable-5.2-high), and stop the service after, as before; this one run goes past the plan's cap of two, on his word, and no further run does without a new one. Write it in BUILD.md with the same checklist as your entry of 16:10, and say there which commit it ran on. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: row 422, a vetting trial stopped by the box (2026-12-21, afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
 
 Zero tokens, on the test VM; it starts no engine, makes one folder under `~/.cache` and removes it:
