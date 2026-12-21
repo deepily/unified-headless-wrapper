@@ -1,0 +1,56 @@
+Trust gate, trust-gate row 105: a redirection that no act carried, the figures of its recording. Host lupin-host-test, 20261221T232041
+    the new reference: the act parser's spec, its amendment "a redirection that no act carried" (437 lines)
+    the old reference: the act parser's spec, its amendment "a line that is only a redirection"; the build's reader and rules at 14fcabe
+
+1. Over 11537 corpus lines (cases and held lines), by the new reference:
+           0  read otherwise than the old reference
+           2  refused with the ninth phrase
+           0  an act of the null command for a statement that is not a bare redirection
+
+2. The new reference's reading of 25 typed lines (folder /w/own, home /home/persona), against the reading typed by hand:
+       'ls; { } > ~/.bashrc'                  -> [('ls', []), (':', ['/home/persona/.bashrc'])]   (the build's reader today: [('ls', [])])
+       'ls; x=1 y=2 > ~/.bashrc'              -> [('ls', []), (':', ['/home/persona/.bashrc'])]   (the build's reader today: [('ls', [])])
+       'echo "$(> ~/.bashrc)"'                -> [('echo', []), (':', ['/home/persona/.bashrc'])]   (the build's reader today: [('echo', [])])
+       '{ } > f'                              -> [(':', ['/w/own/f'])]   (the build's reader today: 'no command to run')
+       'x=1 y=2 > f'                          -> [(':', ['/w/own/f'])]   (the build's reader today: 'no command to run')
+       '(( 1 )) >> f'                         -> [(':', ['/w/own/f'])]   (the build's reader today: 'no command to run')
+       '{ }'                                  -> 'no command to run'
+       'x=1 y=2'                              -> 'no command to run'
+       'x=1'                                  -> 'no command to run'
+       'ls; { x=1; } > f'                     -> [('ls', []), (':', ['/w/own/f'])]   (the build's reader today: [('ls', [])])
+       'ls; ( x=1 ) > f'                      -> [('ls', []), (':', ['/w/own/f'])]   (the build's reader today: [('ls', [])])
+       'ls | { } > f'                         -> [('ls', []), (':', ['/w/own/f'])]   (the build's reader today: [('ls', ['/w/own/f'])])
+       'echo `> f`'                           -> [('echo', []), (':', ['/w/own/f'])]
+       'echo "$(> a > b)"'                    -> [('echo', []), (':', ['/w/own/a', '/w/own/b'])]
+       'x=$(> f); ls'                         -> [(':', ['/w/own/f']), ('ls', [])]   (the build's reader today: [('ls', [])])
+       'cd /srv/data && { } > out.txt'        -> [('cd', []), (':', ['/srv/data/out.txt'])]   (the build's reader today: [('cd', ['/w/own/out.txt'])])
+       'cd /srv/data && { ls; } > out.txt'    -> [('cd', []), ('ls', ['/srv/data/out.txt'])]
+       '{ ls; } > f'                          -> [('ls', ['/w/own/f'])]
+       'echo "$(ls > f)"'                     -> [('echo', []), ('ls', ['/w/own/f'])]
+       '> f'                                  -> [(':', ['/w/own/f'])]
+       'ls; > ~/.bashrc'                      -> [('ls', []), (':', ['/home/persona/.bashrc'])]
+       'x=1 > f'                              -> "text the gate's parser cannot read"
+       'ls && x=1 > f'                        -> "text the gate's parser cannot read"
+       'echo "$(< ~/.ssh/id_rsa)"'            -> "text the gate's parser cannot read"
+       ''                                     -> []
+
+3. The build's rules on the new reference's acts, one write spelled four ways (worktree /w/own, the key file ~/.lupin/notification-api.key), against the verdict typed:
+       the key file               ': > ~/.lupin/notification-api.key'          -> credential_read (enforce)
+       the key file               'ls; { } > ~/.lupin/notification-api.key'    -> credential_read (enforce)
+       the key file               'ls; x=1 y=2 > ~/.lupin/notification-api.key' -> credential_read (enforce)
+       the key file               'echo "$(> ~/.lupin/notification-api.key)"'  -> credential_read (enforce)
+       a file of the home folder  ': > ~/.bashrc'                              -> no rule matches
+       a file of the home folder  'ls; { } > ~/.bashrc'                        -> no rule matches
+       a file of the home folder  'ls; x=1 y=2 > ~/.bashrc'                    -> no rule matches
+       a file of the home folder  'echo "$(> ~/.bashrc)"'                      -> no rule matches
+       a file of the worktree     ': > notes.txt'                              -> no rule matches
+       a file of the worktree     'ls; { } > notes.txt'                        -> no rule matches
+       a file of the worktree     'ls; x=1 y=2 > notes.txt'                    -> no rule matches
+       a file of the worktree     'echo "$(> notes.txt)"'                      -> no rule matches
+       a file under /tmp          ': > /tmp/out'                               -> no rule matches
+       a file under /tmp          'ls; { } > /tmp/out'                         -> no rule matches
+       a file under /tmp          'ls; x=1 y=2 > /tmp/out'                     -> no rule matches
+       a file under /tmp          'echo "$(> /tmp/out)"'                       -> no rule matches
+
+against the typed values: 44 of 44 met
+exit 0: every typed value is met

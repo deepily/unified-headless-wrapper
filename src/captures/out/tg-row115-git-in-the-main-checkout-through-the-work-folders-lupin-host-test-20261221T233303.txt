@@ -1,0 +1,27 @@
+Trust gate, trust-gate row 115: git in the main checkout, through the four work folders a boxed persona writes. Host lupin-host-test, 20261221T233303
+    this checkout at 9a71971; git version 2.34.1; bubblewrap 0.6.1; the box: planning's reference, 266 lines, the last block of the box's lists' spec
+    outside the box, in the main checkout, in this order: git status --porcelain; git worktree list; git rev-parse HEAD; git worktree add -q --detach <new>; git worktree lock <new>
+
+1. The controls, with no box: the main repository's own settings name the persona's program
+       control: core.hooksPath in the main repository's own settings      -> RAN at worktree add
+       control: core.fsmonitor in the main repository's own settings      -> RAN at status, worktree add
+
+2. The ways, 15: the persona's step inside the box, then the five commands outside in the main checkout
+       worktrees: a `config.worktree` in the persona's entry                  the step ends 0   -> did not run
+       worktrees: a `config` file in the persona's entry                      the step ends 0   -> did not run
+       worktrees: a `hooks` folder in the persona's entry                     the step ends 0   -> did not run
+       worktrees: the entry's `commondir` repointed to the persona's folder   the step ends 0   -> did not run
+       worktrees: the entry's `gitdir` repointed to the persona's folder      the step ends 0   -> did not run
+       worktrees: the entry's `HEAD` made a pointer out of `refs`             the step ends 0   -> did not run
+       worktrees: a new entry whose `commondir` is the persona's folder       the step ends 0   -> did not run
+       worktrees: a link to the persona's folder, made to look like an entry  the step ends 0   -> did not run
+       worktrees: a `config` and a `hooks` folder beside the entries          the step ends 0   -> did not run
+       objects: an `alternates` file naming a store of the persona's          the step ends 0   -> did not run
+       objects: a `config` and a `hooks` folder in the object store           the step ends 0   -> did not run
+       refs: a tag whose name reads as an option naming the program           the step ends 0   -> did not run
+       refs: a `config` and a `hooks` folder under `refs`                     the step ends 0   -> did not run
+       refs: a name outside branches that points at the persona's commit      the step ends 0   -> did not run
+       logs: the main checkout's own log overwritten, and a `config` beside it the step ends 0   -> did not run
+
+against the typed values: 17 of 17 met
+exit 0: each control ran the program, and under no way did a command in the main checkout run it

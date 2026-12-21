@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 12 | | 12 |
 | Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 91 | 21 | 112 |
-| Planning sessions in the session log | 27 | | 27 |
+| Rows of "Outstanding actions" | 96 | 20 | 116 |
+| Planning sessions in the session log | 28 | | 28 |
 
 ## 1. The stages
 
@@ -34,10 +34,10 @@
 | [x] | The relocation target (TG-Decision-5) | 2026-12-13 | none |
 | [x] | Which trust-gate details keep their own click (TG-Decision-6) | 2026-12-13 | none |
 | [x] | The reader contract (TG-Decision-7) | 2026-12-13 | none |
-| [x] | The act parser (TG-Decision-8) | 2026-12-14 | 4 |
-| [x] | The rules' seam (TG-Decision-9) | 2026-12-14 | none |
+| [x] | The act parser (TG-Decision-8) | 2026-12-14 | 5 |
+| [x] | The rules' seam (TG-Decision-9) | 2026-12-14 | 1 |
 | [x] | How a boxed engine is stopped (TG-Decision-10) | 2026-12-15 | none |
-| [x] | The box's writable and hidden lists (TG-Decision-11) | 2026-12-16 | 4 |
+| [x] | The box's writable and hidden lists (TG-Decision-11) | 2026-12-16 | 5 |
 | [x] | Scope from the kernel's records (TG-Decision-12) | 2026-12-21 | none |
 
 ## 3. The register's items
@@ -60,14 +60,13 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (21)
+## 4. Open rows, by what they hold up (20)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | lupin's writer on the development server and Rick (the promotion), the | the box switched on for real work |
-| [ ] | 104 | Rule what the box holds so that the working branch moves only outside a box; and whether it closes `git replace` (two decisions, on the page of 2026-12-18) | Rick, then a trust-gate session (the recording) | before `kernel gate box enabled = true` for any manager |
 | [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
 | [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
 | [ ] | 31 | THE GAP: a standing row, until the box is switched on (Rick, 2026-12-14) | every trust-gate session; every plan's author | every plan and every report |
@@ -77,16 +76,13 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | Rick (promotes it), lupin's writer on the development server, then a t | the reader set to `acts` |
-| [ ] | 105 | Rule what the reader gives for a redirection on a statement that makes no act, or alone inside a substitution (one decision, on the page of 2026-12-18) | Rick, then a trust-gate session | before the reader is set to `acts` |
 | [ ] | 13 | See that `tree_sitter` and `tree_sitter_bash` install into the kernel's environment on the test VM and the development server; a kernel at `acts` without them does not start | the trust-gate builder, on its first session; Rick for the development | `acts` on each host |
 
 ### With a later stage, or waiting on something outside this root
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 71 | Narrate and put the snapshot before a discard, what is left of TG-Item-3: the kernel records the worktree as a ref of its own before an act the history rule marks as discarding work, so that the ask becomes… | a trust-gate session, then Rick | none; the gap closes without it |
 | [ ] | 107 | The file rule (TG-Item-11): put its three decisions in a sitting of their own, and allow one short turn on a real engine first | Rick (the turn; then three decisions), then a trust-gate session | the kernel's build phase 8 (its seventh bootstrap test); before a persona is trusted with its own hook file |
-| [ ] | 110 | After the push: send Mr. Radio the note of the RUNBOOK's top block, with the commit's hash, and read his acknowledgement; hear from the kernel's root on the handoff (that its side is recorded, that its rule… | a trust-gate session (the note); a kernel session (the answer) | before the reader is set to `acts` |
 | [ ] | 27 | Put again what an opaque act does (refused today, enforce mode) when the kernel's ticket store is built | Rick | the ticket store |
 | [ ] | 6 | File a lupin ticket for approval tickets as an ask category of the prediction engine | Rick | TG-Item-5; it waits on the kernel's ticket store |
 | [ ] | 61 | Two of the builder's readings of the two grammars that do not go to the stage batch (his readings 18 and 20): a program's own options never make an act opaque, its walk being lenient (of what makes an act… | Rick, only then | before the full reader's grammars are built into the gate, if ever |
@@ -103,7 +99,15 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | 64 | The decision log of the third stage: 109 details, lines 96 to 109 logged by the twenty-sixth session (2026-12-18); 95 before it, lines 93 to 95 by the twenty-fourth (33 before the eighteenth session, which… | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
-## 5. Finished rows (91)
+### Not yet placed
+
+| | Row | Task | Whose | Needed by |
+|---|---|---|---|---|
+| [ ] | 113 | After this session's commit: point planning's two agreements at the new references | a trust-gate session | the builder's stop for the hold and the three forms |
+| [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
+| [ ] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | Rick (the approval), then a trust-gate session (the note) | before `kernel gate box enabled = true` for any manager (the hold) |
+
+## 5. Finished rows (96)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -166,6 +170,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 68 | The builder brings the two reader rulings of 2026-12-16 into the plain reader (rows 54 and 69: a `source` of the shell's own input; a script that is a process substitution; a shell that reads a process… | 2026-12-16 |
 | [x] | 69 | Rule whether a shell or `source` whose script is a process substitution is refused (`source <(echo 'rm -rf ~')`, `bash <(echo …)`): today one visible act, the text not read | 2026-12-16 |
 | [x] | 70 | Write the plan of the box's stage and submit it to the cascaded review | 2026-12-16 |
+| [x] | 71 | Narrate and put the snapshot before a discard, what is left of TG-Item-3: the kernel records the worktree as a ref of its own before an act the history rule marks as discarding work, so that the ask becomes… | 2026-12-17 |
 | [x] | 72 | Run the figures script on the development server and add its file: whether `~/.git-credentials` exists there, which folders its engines write, whether the lists hold | 2026-12-16 |
 | [x] | 73 | Hear from the kernel session that the plan of its seventh stage carries the contract's revision 4 (three fields of `BoxFacts`, the setting `kernel gate box shared writable folders` and its splainer line), and… | 2026-12-17 |
 | [x] | 74 | Bring the trust gate's side of the contract to revision 4 (`BoxFacts`, three fields with defaults); his contract test fails against the file until then | 2026-12-16 |
@@ -193,13 +198,17 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 99 | Put the plan of the switch to Rick, three decisions, each singly: whether the kernel's test tier is run now with the box on, by lupin's own file on the test VM; what must be closed before the line is set in… | 2026-12-17 |
 | [x] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | 2026-12-18 |
 | [x] | 103 | Say which seat on the development server executes the three tickets (the box's line, row 101; the libraries, row 13 | 2026-12-18 |
+| [x] | 104 | Rule what the box holds so that the working branch moves only outside a box; and whether it closes `git replace` (two decisions, on the page of 2026-12-18) | 2026-12-21 |
+| [x] | 105 | Rule what the reader gives for a redirection on a statement that makes no act, or alone inside a substitution (one decision, on the page of 2026-12-18) | 2026-12-21 |
 | [x] | 106 | Point planning's reader agreement at the new reference once it is committed | 2026-12-21 |
 | [x] | 108 | Scope from the kernel's records (TG-Item-4): put its three decisions, on a page of their own (`narratives/2026.12.21-one-page-three-decisions-on-scope.md`) | 2026-12-21 |
 | [x] | 109 | Say what promotes the reader to `acts`: the record gives three answers (Rick, 2026-12-21, asked twice: "What stands between the reader outputting strings, and declaring acts, which is where we want to be?") | 2026-12-21 |
+| [x] | 110 | After the push: send Mr. Radio the note of the RUNBOOK's top block, with the commit's hash, and read his acknowledgement; hear from the kernel's root on the handoff (that its side is recorded, that its rule… | 2026-12-21 |
 | [x] | 111 | Answer the kernel's handoff of 2026-12-21 on a vetting trial stopped by the box (the kernel's row 422 | 2026-12-21 |
 | [x] | 112 | The builder's stop for the bare redirection, the owed labels and the nine new cases (the plan of 2026-12-18, approved by Rick 2026-12-21, 16:08) | 2026-12-21 |
+| [x] | 115 | Measure, for the kernel's root, whether git run in the main checkout can be made to run a boxed persona's program through the four writable folders of its git folder (its question of 2026-12-21, item 3) | 2026-12-21 |
 
-## 6. The sessions in the session log (27)
+## 6. The sessions in the session log (28)
 
 | | When | What it did |
 |---|---|---|
@@ -230,3 +239,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-18 (twenty-sixth session of this root, midday) | Working ahead while Rick was away: two rulings recorded, one of them found not to hold; the canary run; the snapshot and the file rule narrated; one page of five decisions; nothing ruled. put: 0 (five decisions written on one… |
 | [x] | 2026-12-19 (twenty-seventh session of this root, 01:00 US East Coast) | The round trip the twenty-sixth session did not reach; nothing else. put: 0, logged: 0. |
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
+| [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 18:50, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |

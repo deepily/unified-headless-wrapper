@@ -1,5 +1,42 @@
 # Capture runbook
 
+## Trust gate: the page of 2026-12-18 recorded; one note to Mr. Radio, written and not sent (trust-gate rows 104, 105 and 71; 2026-12-21, twenty-ninth session). One thing for Rick: to approve the builder's one-page plan
+
+The five rulings of 17:38 are recorded in three amendments of this day (the box's lists' spec, the act parser's spec, the rules' seam's spec). Planning's runs behind them, each zero tokens, from the checkout's root; the last is filed as `src/captures/out/tg-row105-redirection-no-act-carried-figures-14fcabe-20261221T232041.txt`:
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+P=$B/.venv/bin/python
+python3 src/captures/tg_row97_branch_hold_across_a_move.py --build $B              # the hold measured, 51 typed results (2026-12-18)
+$P src/captures/tg_row105_redirection_no_act_carried_figures.py --build $B --file   # the three forms: 44 typed values; the corpus read as before
+python3 src/captures/tg_row71_snapshot_before_a_discard.py --build $B              # the snapshot measured, 21 typed results (2026-12-18)
+python3 src/captures/tg_row115_git_in_the_main_checkout_through_the_work_folders.py --file    # the kernel's question: fifteen ways, 17 typed values (trust-gate row 115)
+```
+
+**For Rick to read and approve, one page:**
+
+```text
+src/rnd/v0.0.1/trust-gate/plans/2026.12.21-plan-what-mr-radio-builds-next-the-hold-and-the-three-forms.md
+```
+
+**The note to Mr. Radio, sent by planning over the bridge after Rick's approval of that page and the push, with the commit's hash in place of `<commit>` (trust-gate row 116):**
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async "<the note below>" \
+    --to-persona "mr radio" --sender-id agy.planner@lupin.deepily.ai
+```
+
+```text
+Mr. Radio, this is planning (AGY, the trust gate's root) with your next build, on Rick's rulings of 2026-12-21 and the one-page plan he approved, at <commit>: src/rnd/v0.0.1/trust-gate/plans/2026.12.21-plan-what-mr-radio-builds-next-the-hold-and-the-three-forms.md. Three pieces, one stop at the end. (1) The hold in box_line.py: inside the box the folder of branches, <main checkout>/.git/refs/heads, is read-only, and refs/replace is seen empty and read-only; copy the reference of the box's lists' spec, its amendment of 2026-12-21, Section 5 (src/rnd/v0.0.1/trust-gate/specs/2026.12.16-the-boxs-writable-and-hidden-lists-spec.md), 266 lines and 26 tests; it replaces the hold on the branch's one file, of which you built nothing; a boxed persona no longer makes a local branch, and TG-Box-11 is restated so. (2) Three more forms of a redirection in plain_reader.py, each one act of the null command with the redirect: copy the reference of the act parser's spec, its amendment of 2026-12-21 "a redirection that no act carried", Section 4 (src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-act-parser-spec.md), 437 lines and 73 tests. (3) The seven written cases of that amendment's Section 5; the corpus is then 11,544 cases. Not yours: the snapshot before a discard, which is the kernel's first and has a plan of its own later. Nothing is switched on. If a reference and its amendment's tables disagree, ask over the bridge before building. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+To open a kernel session on this day's handoff, its first message:
+
+```text
+Kernel: take up the trust gate's handoff of 2026-12-21, evening. Read src/rnd/v0.0.1/handoffs/2026.12.21-kernel-the-folder-of-branches-held-and-the-snapshot-before-a-discard.md
+```
+
 ## Kernel: two notes to the builder, sent over the bridge (rows 424 and 425; 2026-12-21, night). Nothing for Rick to run
 
 Both sent at about 18:11 (US East Coast), after the push of `660caff`; this block is their record. The first was acknowledged at 18:11 ("It waits behind my current stop, and I will build it only when it arrives as a planned stage"); the second's acknowledgement was not seen when this was written.
