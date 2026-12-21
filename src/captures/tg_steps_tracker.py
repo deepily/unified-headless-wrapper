@@ -54,7 +54,7 @@ STEPS = [
     ( "C", "The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page", [
         ( "C1", "The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17", "the kernel's builder, Rick", [], [ 384, 55 ], KERNEL, "Rick's go for the paused build", None ),
         ( "C2", "The convention-kit port's stop (build phase 8): no plan written", "the kernel's root and its builder", [], [ 168, 329, 362, 399, 418 ], LATER, "C1", None ),
-        ( "C3", "The proof workload: one persona by voice for one working day", "the kernel's root, Rick", [], [ 352 ], LATER, "C2", None ),
+        ( "C3", "The proof workload: one persona by voice for one working day (its decisions were ruled 2026-12-21, kernel row 352; the day itself is not run)", "the kernel's root, Rick", [], [], LATER, "C2", None ),
         ( "C4", "The relocation itself: both packages run from lupin, the kernel's eight gates green again", "the kernel's builder", [], [ 89, 126, 127, 128, 130, 131, 184, 385, 398 ], LATER, "C3", None ),
     ] ),
     ( "D", "What is left of the trust gate after that; each a narrative, Rick's rulings, a plan and its review", [

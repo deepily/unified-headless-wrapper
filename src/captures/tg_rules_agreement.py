@@ -72,7 +72,7 @@ MATCHED_EXPECTED  = 620                       # 2026-12-21, typed before the run
                                               # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules;
                                               # 2026-12-17: the same 616 lines, all cases now, the one line still held matched by no rule)
 PATTERNS_EXPECTED = 9                         # the key-file rule's patterns, before the bounds' key file
-REFERENCE_COMMIT  = "73ab111"                 # the commit that holds the rules' reference the build copies
+REFERENCE_COMMIT  = "7337b96"                 # the commit that holds the rules' reference the build copies (`73ab111` until 2026-12-21, the reference of 2026-12-16)
 REFERENCE_HEAD    = "## Amendment (2026-12-21: the rules' reference takes the ninth refusal's rewrite)"     # 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
 SPEC              = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.14-the-rules-seam-spec.md" )
 KERNEL_FILE       = os.path.join( ROOT, "src", "uhw_kernel", "credential_rules.py" )
