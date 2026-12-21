@@ -18,11 +18,11 @@
 
 Planning's reading of who can act, typed in the script; it promises nothing.
 
-- **Planning, now:** A9, B3, D2
+- **Planning, now:** A9, B3
 - **Rick and the development server:** A2, A4, B2a, B6, B7, D1
 - **Mr. Radio, from Monday 10:00:** A5, B2, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
-- **The kernel's root:** A7
+- **The kernel's root:** A7, D2
 
 ## A. Switch the box on, which closes the gap
 
@@ -66,7 +66,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [ ] | D1 | The file rule; the kernel's phase 8 needs it: narrated 2026-12-18, three decisions and one short turn on a real engine wait on Rick (row 107); then a plan | planning, then Rick | Rick and the development server | Rick's allowance of the turn, then a sitting | open: trust-gate row 107 |
-| [ ] | D2 | Scope from the kernel's records: ruled 2026-12-21, three for three; the recording is owed (row 108), then one small change for the builder; no stage of its own | planning, then Rick | planning, now | the recording; Rick's one click on the contract's new field | open: trust-gate row 108 |
+| [ ] | D2 | Scope from the kernel's records: ruled and recorded 2026-12-21, four for four (row 108); one condition for the kernel's builder, told by handoff (row 110); no stage of its own | planning; the kernel's root and its builder | the kernel's root | the kernel's root takes up the handoff | open: trust-gate row 110 |
 | [ ] | D3 | The rules that ask, a third stage | planning | not before Monday evening | the kernel's ticket store | open: trust-gate row 27 |
 | [ ] | D4 | The judge, as an ask category of lupin's prediction engine | planning; Rick for the lupin ticket | not before Monday evening | the kernel's ticket store; a lupin ticket | open: trust-gate row 6 |
 | [ ] | D5 | The evaluation corpus's four measures and the promotion bar | planning, then Rick | not before Monday evening | D4 | no row: marked in the script when seen done |

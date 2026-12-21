@@ -59,7 +59,7 @@ STEPS = [
     ] ),
     ( "D", "What is left of the trust gate after that; each a narrative, Rick's rulings, a plan and its review", [
         ( "D1", "The file rule; the kernel's phase 8 needs it: narrated 2026-12-18, three decisions and one short turn on a real engine wait on Rick (row 107); then a plan", "planning, then Rick", [ 107 ], [], RICK, "Rick's allowance of the turn, then a sitting", None ),
-        ( "D2", "Scope from the kernel's records: ruled 2026-12-21, three for three; the recording is owed (row 108), then one small change for the builder; no stage of its own", "planning, then Rick", [ 108 ], [], PLANNING, "the recording; Rick's one click on the contract's new field", None ),
+        ( "D2", "Scope from the kernel's records: ruled and recorded 2026-12-21, four for four (row 108); one condition for the kernel's builder, told by handoff (row 110); no stage of its own", "planning; the kernel's root and its builder", [ 108, 110 ], [], KROOT, "the kernel's root takes up the handoff", None ),
         ( "D3", "The rules that ask, a third stage", "planning", [ 94, 27 ], [], LATER, "the kernel's ticket store", None ),
         ( "D4", "The judge, as an ask category of lupin's prediction engine", "planning; Rick for the lupin ticket", [ 6 ], [], LATER, "the kernel's ticket store; a lupin ticket", None ),
         ( "D5", "The evaluation corpus's four measures and the promotion bar", "planning, then Rick", [], [], LATER, "D4", None ),

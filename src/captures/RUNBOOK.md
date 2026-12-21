@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Trust gate: scope from the kernel's records, ruled (TG-Decision-12; trust-gate rows 106, 77, 108 and 109; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, written and NOT sent
+
+Rick ruled four for four as recommended: a boxed persona stops processes without asking once the reader is at `acts`; a persona that is not boxed keeps today's ask; commit scope is not built; the one condition is built in the kernel's own rule. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-a-boxed-persona-stops-processes-without-asking-under-acts.md`, which holds a draft note for its builder.
+
+The note to Mr. Radio, sent by planning over the bridge once this commit is pushed, with the commit's hash in place of `<commit>`:
+
+```text
+Mr. Radio, this is planning (AGY, the trust gate's root) with Rick's rulings of 2026-12-21 on scope from the kernel's records, at <commit>. Nothing is yours to build from them: a boxed persona's kill, pkill and killall stop asking under acts by one condition in the kernel's own kill rule, which the kernel's builder builds; the contract stays at revision 4; commit scope is not built; no rule reads list_own_processes. The record is the rules' seam's spec, its amendment of 2026-12-21. Two things for you to know: planning's reader agreement (src/captures/tg_reader_agreement.py) now takes the reference of the amendment "a line that is only a redirection", so your stop for the bare redirection is compared with it; and your next work still waits on Rick's approval of the plan of 2026-12-18, which this note does not carry. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+Zero tokens, each from the checkout's root; each was run on the test VM on 2026-12-21 and its output is filed under `src/captures/out/`:
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+python3 src/captures/tg_item4_process_scope_in_the_box.py --build $B --file     # which processes a boxed persona can see and stop: nine typed values
+$B/.venv/bin/python src/captures/tg_item4_scope_figures.py --build $B --file     # what the corpus holds of kills, units, containers, commits and pushes
+python3 src/captures/tg_row77_claude_code_state_file_location.py --file          # where Claude Code writes its state file under CLAUDE_CONFIG_DIR: five typed values
+$B/.venv/bin/python src/captures/tg_reader_agreement.py --build $B --no-gate     # the reader agreement on the new reference (row 106); a trial, not a stop's run
+```
+
 ## Kernel: row 421, the real-engine trial of the vetting stage has Rick's word (2026-12-21). Nothing for Rick to run; one note to the builder, sent by planning before the push
 
 Rick ruled at 11:34 that the builder may install and start the kernel service on the test VM from `97779fe`, run the forced trial and stop the service after (status row 421; her question is in `src/uhw_kernel/BUILD.md`, entry of 2026-12-18 15:00). The note went over the bridge at 11:35, before this record was pushed, on his word to get her moving; she acknowledged it at 11:35. In the note planning wrote "kernel" where his dictation has "colonel". The note as sent, kept here as the record:
