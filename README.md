@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**149 rows open, 277 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 16:10).
+**148 rows open, 278 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 16:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,15 +46,14 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **5 open.**
 
-- **The build:** 5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) passed on its second run (2026-12-21, 16:10; her figures), on an empty `.git` folder in the trial's workspace (`9a04d8b`), not the `git init` Rick ruled. He confirmed `git init` and allowed one third run (row 422); the builder builds it and runs the trial again**. Left after it: her three questions (row 426), the as-built review and Rick's word at the stop.
+- **The build:** 5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) passed on its second run (2026-12-21, 16:10; her figures), on an empty `.git` folder in the trial's workspace (`9a04d8b`), not the `git init` Rick ruled. He confirmed `git init` and allowed one third run (row 422); the builder builds it and runs the trial again**. Left after it: the as-built review and Rick's word at the stop (her three questions of 16:10 are answered, row 426).
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 - [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
 - [ ] **422** · the kernel's builder; planning reads it with row 419 · The builder builds Rick's two rulings on the trial the box stopped, then runs the real-engine trial again: (1) the kernel runs `git init` in a …
 - [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
-- [ ] **426** · a UHW session; Rick if (2) meets a test · Answer the builder's three questions from the trial that passed (her entry of 2026-12-21 16:10, "Owed to planning"): (1) the stored entry of a vetted …
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 

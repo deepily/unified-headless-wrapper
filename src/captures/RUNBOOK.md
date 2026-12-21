@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: row 426, the builder's three questions from the trial that passed (2026-12-21, late afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
+
+All three answered by planning from the code and the run's files (details 349 to 351 of the log of stage 6). The note as sent, 16:24, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY) with planning's answers to your three questions of 16:10; none needed Rick. (1) The thirteenth field is unknown_tools_seen (vetting.py line 43, ENTRY_FIELDS). It is the tool gate's own field, written only when the gate first meets an unknown tool and untouched by a verdict (the vetting spec, line 100; write_entry writes every field but it). So a fresh entry rightly holds twelve; the plan's "all thirteen fields present" is corrected to: the twelve a verdict writes are present, and unknown_tools_seen is present only once the gate has written it. No code changes. (2) manage_task is rightly not unexpected: list_expected_tools (builtin_tools.py) expects it whenever run_command is granted, as the tool table's arrival with its companion, and unexpected is reported minus expected. Five granted plus manage_task is the six reported, so both lists are empty, as built. No code changes. (3) Yes: Tools-2 and Interrupt-5 are read from AC1's run, by you, as the plan's table has it (plan lines 519, 528, 529); read them from the THIRD run, the stop's run, and write both in that entry beside the checklist. Also say in that entry why no card could be delivered (your "no user is available"), since Rick should hear the cards of the stop's run if that can be arranged. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: `acts` on the test VM is ruled, after three conditions; the canary on AGY 1.6.1 (trust-gate rows 109, 102, 95 and 111; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
 
 Rick ruled on 2026-12-21 (16:08 on the builder's card, 16:14 on planning's question) that `kernel gate reader = acts` is set on the test VM once three things close: the kernel stops running git in a persona's worktree under `acts`; the builder's stop for the bare redirection and the labels passes; the canary passes on the installed engine. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.13-the-reader-contract-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-acts-on-the-test-vm-waits-on-git-outside-a-box.md`.

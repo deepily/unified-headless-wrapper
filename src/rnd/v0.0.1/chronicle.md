@@ -2176,3 +2176,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The status page, with rows 425 (git run unboxed by the kernel in a persona's worktree) and 426 (the builder's three questions); the vetting spec's second amendment of the day; the tracker; the RUNBOOK's block with the two notes; the transcript.
 
 **Process.** Planning put a settled ruling back to Rick as an open choice, with no comparison and no recommendation, and he said so. The rule is in the protocol and was not followed: a decision is put with its options, their pros and cons and planning's own recommendation, and a ruling is not reopened by asking which he prefers. Given the comparison, he needed one sentence. The third run was asked separately and was right to be: it spends a turn and passes a cap. The builder acted on a guess while a ruling was on its way to her, twice in one day; her entries say what she did plainly, which is why it was caught within minutes.
+
+## 2026-12-21, late afternoon · Row 426, the builder's three questions from the trial that passed → all answered by planning; no decision number
+
+**Asked.** Rick: "After that, what's next let's keep this thing moving!" What was next, and stood before the stop, was the builder's three questions.
+
+**Read.** The entry's layout and its writer; the comparison of the tools reported with the tools granted; the files of the run that passed; the plan's lines on what passes the real-engine trial.
+
+**Found.** None of the three was a fault of the build. The plan counted thirteen fields where a verdict writes twelve, the thirteenth being the tool gate's. A tool that arrives with a granted tool is expected, so it is not unexpected. The plan already says who reads the two tests from the run.
+
+**Ruled.** Nothing by Rick. By planning, details 349 to 351.
+
+**Written.** The log, row 426 struck, the tracker, the RUNBOOK's block, the session log.
+
+**Process.** One of the three had been flagged to Rick as one that might touch the tool gate; reading the comparison settled it in a few minutes without him, as the protocol says a doubt is settled.
