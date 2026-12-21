@@ -1,6 +1,6 @@
 """
-TG-Plain-1: the plain reference's 58 tests, copied from the act parser's spec (the amendment headed "a script that is a
-process substitution", Section 3, commit 73ab111). It holds the tests of the amendments "a source of the shell's own
+TG-Plain-1: the plain reference's 65 tests, copied from the act parser's spec (the amendment headed "a line that is only
+a redirection", Section 6, commit dc051dc). It holds the tests of the amendments "a source of the shell's own
 input" (55) and "a file read hidden inside a substitution" (52) before it. One expected value differs, as the plan allows: a refused line has no words,
 `()`, since the contract builds it.
 
@@ -31,8 +31,9 @@ class TestTheSubset( unittest.TestCase ):
     def test_plain_commands_are_one_act_each( self ):
         self.assertEqual( list_programs( "git status && make -j4 ; ls -la | wc -l || true" ), [ "git", "make", "ls", "wc", "true" ] )
 
-    def test_nothing_gives_no_act( self ):
-        for line in ( "", "   ", "# only a comment", "A=1", "A=1 B=2" ):
+    def test_a_blank_line_gives_no_act( self ):
+        """Restated 2026-12-18: a comment alone and assignments alone gave no act until the ruling of 2026-12-17; they are refused now (the class before the last)."""
+        for line in ( "", "   ", "\n", " \n\t\n" ):
             self.assertEqual( read( line ), [], line )
 
     def test_what_is_quoted_is_a_word( self ):
@@ -197,7 +198,7 @@ class TestTheEightRefusals( unittest.TestCase ):
 
     def test_every_refusal_has_its_sentence( self ):
         self.assertEqual( set( reader.REWRITES ), set( reader.REASON_ORDER ) )
-        self.assertEqual( len( reader.REASON_ORDER ), 8 )
+        self.assertEqual( len( reader.REASON_ORDER ), 9 )                    # restated 2026-12-18: eight until the ruling of 2026-12-17 gave the ninth
         self.assertEqual( reader.build_plain_refusal( read( "bash -c ls" )[ 0 ] ),
                           "the gate reads only plain command lines, and this one holds commands handed to a shell as text; write the commands themselves on the line, "
                           "without bash -c, eval or a here-document around them, or ask your manager" )
@@ -328,11 +329,12 @@ class TestAReadHiddenInsideASubstitution( unittest.TestCase ):
         acts = read( 'echo "$(cat < ~/.ssh/id_rsa)"' )
         self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in acts ], [ ( "echo", () ), ( "cat", ( ( "read", "/home/persona/.ssh/id_rsa" ), ) ) ] )
 
-    def test_a_redirect_with_no_command_elsewhere_gives_no_act_as_ruled( self ):
-        self.assertEqual( read( "> ~/.bashrc" ), [] )
-        self.assertEqual( read( "< notes.txt" ), [] )
+    def test_a_redirect_with_no_command_elsewhere_is_the_null_command_as_ruled_two_days_later( self ):
+        """Restated 2026-12-18: these gave no act by the ruling of 2026-12-15, which the ruling of 2026-12-17 reverses. A write inside a substitution is as it was."""
+        self.assertEqual( [ ( act.programs, act.redirects ) for act in read( "> ~/.bashrc" ) ], [ ( ( ":", ), ( ( "write", "/home/persona/.bashrc" ), ) ) ] )
+        self.assertEqual( [ ( act.programs, act.redirects ) for act in read( "< notes.txt" ) ], [ ( ( ":", ), ( ( "read", "/work/tree/notes.txt" ), ) ) ] )
         acts = read( "ls; > ~/.bashrc" )
-        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in acts ], [ ( "ls", () ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in acts ], [ ( "ls", () ), ( ":", ( ( "write", "/home/persona/.bashrc" ), ) ) ] )
         acts = read( 'echo "$(> ~/.bashrc)"' )
         self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.opaque ) for act in acts ], [ ( "echo", (), "" ) ] )
 
@@ -381,6 +383,75 @@ class TestAScriptThatIsAProcessSubstitution( unittest.TestCase ):
                                 ( "bash build.sh < <(echo data)", [ ( "bash", ), ( "echo", ) ] ), ( "wc -l < <(ls)", [ ( "wc", ), ( "ls", ) ] ) ):
             acts = read( line )
             self.assertEqual( [ ( act.opaque, act.programs ) for act in acts ], [ ( "", found ) for found in programs ], line )
+
+
+class TestALineThatIsOnlyARedirection( unittest.TestCase ):
+    """
+    Trust-gate row 84, ruled 2026-12-17, two decisions: a command that is only redirections, alone or within a line, is one act
+    of the null command `:` with them; a line that runs no command is refused with the ninth phrase. Typed by hand from the
+    narrative's words and tables; none is taken from the reader.
+    """
+
+    def assert_null_command( self, act, text, redirects ):
+        self.assertEqual( ( act.text, act.words, act.programs, act.targets, act.redirects, act.opaque, act.folder ), ( text, ( ":", ), ( ":", ), (), redirects, "", FOLDER ) )
+
+    def test_alone_it_is_one_act_of_the_null_command_with_its_redirects( self ):
+        for line, redirects in (
+            ( "> /tmp/out",    ( ( "write", "/tmp/out" ), ) ),
+            ( ">> ~/.bashrc",  ( ( "append", "/home/persona/.bashrc" ), ) ),
+            ( "< in",          ( ( "read", "/work/tree/in" ), ) ),
+            ( "2> err",        ( ( "write", "/work/tree/err" ), ) ),
+            ( "> a > b",       ( ( "write", "/work/tree/a" ), ( "write", "/work/tree/b" ) ) ),
+            ( "> notes.txt &", ( ( "write", "/work/tree/notes.txt" ), ) ),
+        ):
+            acts = read( line )
+            self.assertEqual( len( acts ), 1, line )
+            self.assert_null_command( acts[ 0 ], line[ :-2 ] if line.endswith( " &" ) else line, redirects )
+
+    def test_it_reads_as_the_same_write_spelled_with_the_null_command( self ):
+        for file in ( "~/.lupin/notification-api.key", "~/.bashrc", "notes.txt", "/tmp/out" ):
+            bare, spelled = read( f"> {file}" ), read( f": > {file}" )
+            self.assertEqual( [ ( act.programs, act.redirects, act.opaque ) for act in bare ], [ ( act.programs, act.redirects, act.opaque ) for act in spelled ], file )
+
+    def test_within_a_line_it_is_an_act_in_its_place( self ):
+        write = ( ( "write", "/home/persona/.bashrc" ), )
+        for line, expected in (
+            ( "ls; > ~/.bashrc",                 [ ( "ls", () ), ( ":", write ) ] ),
+            ( "ls && > ~/.bashrc",               [ ( "ls", () ), ( ":", write ) ] ),
+            ( "cat x && > ~/.bashrc",            [ ( "cat", () ), ( ":", write ) ] ),
+            ( "> ~/.bashrc; ls",                 [ ( ":", write ), ( "ls", () ) ] ),
+            ( "ls | > ~/.bashrc",                [ ( "ls", () ), ( ":", write ) ] ),
+            ( "(> ~/.bashrc)",                   [ ( ":", write ) ] ),
+            ( "{ > ~/.bashrc; }",                [ ( ":", write ) ] ),
+            ( "if true; then > ~/.bashrc; fi",   [ ( "true", () ), ( ":", write ) ] ),
+        ):
+            self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( line ) ], expected, line )
+
+    def test_a_cd_before_it_is_followed( self ):
+        acts = read( "cd /srv/data && > out.txt" )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.folder ) for act in acts ], [ ( "cd", (), FOLDER ), ( ":", ( ( "write", "/srv/data/out.txt" ), ), "/srv/data" ) ] )
+
+    def test_a_line_that_runs_no_command_is_refused_with_the_ninth_phrase( self ):
+        for line in ( "# only a comment", "x=1", "A=1 B=2", "x=1; y=2", "\n# a comment\n", "{ }" ):
+            acts = read( line )
+            self.assertEqual( [ ( act.text, act.words, act.programs, act.opaque, act.folder ) for act in acts ], [ ( line, (), (), "no command to run", FOLDER ) ], line )
+        self.assertEqual( reader.build_plain_refusal( read( "x=1" )[ 0 ] ),
+                          "the gate reads only plain command lines, and this one holds no command to run; leave the line out, or put it on the line of the command it serves, or ask your manager" )
+
+    def test_the_ninth_phrase_is_the_last_a_line_is_refused_for_and_an_assignment_before_a_command_is_read( self ):
+        self.assertEqual( reader.REASON_ORDER[ -1 ], "no command to run" )
+        self.assertEqual( read( "x=1; bash -c ls" )[ 0 ].opaque, "commands handed to a shell as text" )
+        self.assertEqual( list_programs( "x=1; ls" ), [ "ls" ] )
+        self.assertEqual( list_programs( "# a comment\nls" ), [ "ls" ] )
+
+    def test_what_is_named_and_left_as_it_was( self ):
+        """A redirection on a statement that makes no act, and a write inside a substitution, stay unread: named in the amendment, not chased."""
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; { } > ~/.bashrc" ) ], [ ( "ls", () ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; x=1 y=2 > ~/.bashrc" ) ], [ ( "ls", () ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( 'echo "$(> ~/.bashrc)"' ) ], [ ( "echo", () ) ] )
+        self.assertEqual( read( "{ } > ~/.bashrc" )[ 0 ].opaque, "no command to run" )
+        self.assertEqual( read( "x=1 > f" )[ 0 ].opaque, "text the gate's parser cannot read" )
+        self.assertEqual( read( 'echo "$(< ~/.ssh/id_rsa)"' )[ 0 ].opaque, "text the gate's parser cannot read" )
 
 
 class TestItNeverRaises( unittest.TestCase ):

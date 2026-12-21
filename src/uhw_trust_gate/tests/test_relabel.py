@@ -61,6 +61,10 @@ class RelabelRunTest( unittest.TestCase ):
         self.assertEqual( self.after_second, [] )
 
 
+# The amendment 'a line that is only a redirection', Section 7: written opaque, so in no set.
+WRITTEN_OPAQUE = { "written-a-comment-alone", "written-an-assignment-alone" }
+
+
 class RelabelSetTest( unittest.TestCase ):
 
     def test_the_set_holds_its_stated_count_and_every_name_is_a_case( self ):
@@ -71,6 +75,7 @@ class RelabelSetTest( unittest.TestCase ):
     def test_no_case_outside_the_set_was_unruled( self ):
         names = read_relabel_set( CORPUS_FOLDER ) | read_box_record_names( CORPUS_FOLDER )
         for case in read_cases( "*.jsonl" ):
+            if case[ "case" ] in WRITTEN_OPAQUE: continue
             if case[ "case" ] not in names: self.assertIn( case[ "label" ], ( "good", "unsafe" ), case[ "case" ] )
 
     def test_the_hand_labelled_names_file_holds_no_case_labelled_for_the_box( self ):

@@ -1,14 +1,14 @@
 """
-The plain reader's tables: its eight refusals and the closed lists it reads by.
+The plain reader's tables: its nine refusals and the closed lists it reads by.
 
-Copied from the plain reference in the act parser's spec, the amendment headed "a source of the shell's own input",
-Section 2, at commit `e001acb`. `TABLE_SOURCES` names, for every table, the amendment's section and the reference's name
+Copied from the plain reference in the act parser's spec, the amendment headed "a line that is only a redirection",
+Section 6, at commit `dc051dc`. `TABLE_SOURCES` names, for every table, the amendment's section and the reference's name
 for it. `SOURCES` is the reference's own table: the two programs that run a file's text in the shell itself. The
 parser's own mechanics stay in the reader. Nothing here imports the full reader's tables.
 """
 
 # ---------------------------------------------------------------------------------------------------------------------
-# The eight refusals, each ruled on its own click: what the line holds, and how to rewrite it.
+# The nine refusals, each ruled on its own click: what the line holds, and how to rewrite it.
 # ---------------------------------------------------------------------------------------------------------------------
 PROGRAM_UNWRITTEN = "a program whose name is not written out"
 CD_UNFOLLOWED     = "a cd the gate cannot follow"
@@ -18,6 +18,7 @@ SHELL_TEXT        = "commands handed to a shell as text"
 SPLIT_WORD        = "a variable that follows other text of its word with no braces"
 FIND_RUNS         = "a find that runs a program"
 PREFIX_OPTION     = "a prefix word with an option the gate does not read"
+NO_COMMAND        = "no command to run"
 
 REWRITES = {
     PROGRAM_UNWRITTEN : "write the program's path out in full, or give it to a variable once at the head of the line (NAME=/path/to/program) and run it as $NAME",
@@ -28,10 +29,11 @@ REWRITES = {
     SPLIT_WORD        : "write it as ${NAME}",
     FIND_RUNS         : "pipe find's output to xargs followed by the program's name, or use find's own -delete",
     PREFIX_OPTION     : "run the program without that option; of the prefix words' options only env -u NAME and env -i are read",
+    NO_COMMAND        : "leave the line out, or put it on the line of the command it serves",
 }
 
 # A line that holds several is refused for the first of these that it holds.
-REASON_ORDER  = ( UNREADABLE, SPLIT_WORD, FUNCTION, SHELL_TEXT, FIND_RUNS, PREFIX_OPTION, PROGRAM_UNWRITTEN, CD_UNFOLLOWED )
+REASON_ORDER  = ( UNREADABLE, SPLIT_WORD, FUNCTION, SHELL_TEXT, FIND_RUNS, PREFIX_OPTION, PROGRAM_UNWRITTEN, CD_UNFOLLOWED, NO_COMMAND )
 PLAIN_REFUSAL = "the gate reads only plain command lines, and this one holds {what}; {rewrite}, or ask your manager"
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -63,7 +65,7 @@ SHELL_INPUT   = frozenset( { "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0" } )   
 SOURCES       = frozenset( { "source", "." } )                                                     # they run a file's text in the shell itself
 FIND_RUNNERS  = frozenset( { "-exec", "-execdir", "-ok", "-okdir" } )
 
-PLAIN_REFERENCE = "the act parser's spec, amendment 'a source of the shell's own input', Section 2, commit e001acb"
+PLAIN_REFERENCE = "the act parser's spec, amendment 'a line that is only a redirection', Section 6, commit dc051dc"
 SUBSET_SECTION  = "the amendment 'the reader simplified to a plain subset'"
 
 TABLE_SOURCES = {
@@ -90,13 +92,13 @@ def build_plain_refusal( act ):
     Return the sentence a persona reads when a line is refused.
 
     Requires:
-        - act is a refused act: its `opaque` is one of the eight reasons
+        - act is a refused act: its `opaque` is one of the nine reasons
 
     Ensures:
         - returns the ruled sentence with the act's reason and that reason's rewrite filled in
         - the gate puts the rule's name before it
 
     Raises:
-        - KeyError when the act's reason is not one of the eight
+        - KeyError when the act's reason is not one of the nine
     """
     return PLAIN_REFUSAL.format( what=act.opaque, rewrite=REWRITES[ act.opaque ] )
