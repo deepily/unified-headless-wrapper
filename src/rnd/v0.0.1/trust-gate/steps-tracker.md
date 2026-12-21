@@ -9,17 +9,17 @@
 | Group | Done | Left | All |
 |---|---|---|---|
 | A. Switch the box on | 1 | 8 | 9 |
-| B. Set the reader to `acts` | 2 | 7 | 9 |
+| B. Set the reader to `acts` | 3 | 6 | 9 |
 | C. The relocation into lupin | 0 | 4 | 4 |
 | D. What is left of the trust gate after that | 0 | 7 | 7 |
-| **All four** | **3** | **26** | **29** |
+| **All four** | **4** | **25** | **29** |
 
 ## What can move before Monday evening
 
 Planning's reading of who can act, typed in the script; it promises nothing.
 
-- **Planning, now:** A9, B3
-- **Rick and the development server:** A2, A4, B2a, B6, B7, D1
+- **Planning, now:** A9, B3, B7
+- **Rick and the development server:** A2, A4, B2a, D1
 - **Mr. Radio, from Monday 10:00:** A5, B2, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
 - **The kernel's root:** A7, D2
@@ -48,9 +48,9 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | [ ] | B3 | The seven good cases the kernel's present gate matches are judged | planning | planning, now | nothing | open: trust-gate row 90 |
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
 | [x] | B5 | The comparison of the two readers and the canary are written; the canary run once on the test VM | planning | done | nothing | struck: trust-gate row 25 |
-| [ ] | B6 | What promotes the reader to `acts` is ruled: the record gives three answers (row 109) | planning, then Rick | Rick and the development server | one page from planning, then Rick's one decision | open: trust-gate row 109 |
-| [ ] | B7 | The reader is set to `observe`: a ticket is filed, held until the libraries are in | Rick, then lupin's writer on the development server | Rick and the development server | B4 | open: trust-gate row 102 |
-| [ ] | B8 | The reader is set to `acts` | Rick | not before Monday evening | B6, B7 | no row: marked in the script when seen done |
+| [x] | B6 | When the reader goes to `acts` is ruled: on the test VM, after the kernel's git fix, the builder's stop and the canary (row 109) | planning, Rick | done | nothing | struck: trust-gate row 109 |
+| [ ] | B7 | The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1 | planning, Mr. Radio | planning, now | the push; Rick's word for the canary's run | open: trust-gate row 102, trust-gate row 111 |
+| [ ] | B8 | The reader is set to `acts` on the test VM | Rick | not before Monday evening | B2, B7, and the kernel's git in a persona's worktree (A3) | no row: marked in the script when seen done |
 
 ## C. The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page
 
