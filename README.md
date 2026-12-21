@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**149 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 18:20).
+**150 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 18:20).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -169,12 +169,13 @@ Closed by: one commit after the soak. **4 open.**
 
 ### Beside · the trust gate: a host set to `acts`
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **4 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **5 open.**
 
 - [ ] **408** · a trust-gate session · A trust-gate session reads the kernel's handoff of 2026-12-17: its act reader gives no act for a bare redirection (`>> ~/.bashrc`); the kernel now …
 - [ ] **411** · a trust-gate session · A trust-gate session reads the kernel's handoff on the corpus test: `known` is asked on fourteen good cases (seven for `direct_call`, seven for …
 - [ ] **424** · a UHW session, then the kernel's builder · Take up the trust gate's handoff on a boxed persona's `kill`, and record the kernel's side. Rick ruled in the trust gate's root (2026-12-21, 15:19 to …
 - [ ] **425** · a UHW session, then the kernel's builder; Rick for what meet · Close the kernel's side of "nobody runs git outside a box in a boxed persona's worktree", on which `acts` on the test VM waits. Rick ruled in the …
+- [ ] **433** · a UHW session, then the kernel's builder; Rick for what meet · Plan the snapshot before a discard, and hand it to the builder. Rick ruled in the trust gate's root (2026-12-21, 17:38) that six git acts that …
 
 ### Beside · the trust gate: the box switched on
 
