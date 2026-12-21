@@ -18,11 +18,11 @@
 
 Planning's reading of who can act, typed in the script; it promises nothing.
 
-- **Planning, now:** A9, B3, D2
-- **Rick and the development server:** A2, A4, B2a, B7, D1
+- **Planning, now:** A9, B3
+- **Rick and the development server:** A2, A4, B2a, B6, B7, D1
 - **Mr. Radio, from Monday 10:00:** A5, B2, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
-- **The kernel's root:** A7
+- **The kernel's root:** A7, D2
 
 ## A. Switch the box on, which closes the gap
 
@@ -43,12 +43,12 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [x] | B1 | The ruling on a bare redirection is recorded | planning | done | nothing | struck: trust-gate row 98 |
-| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script is pointed at the new reference (row 106) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | B1; this session's commit | open: trust-gate row 106 |
+| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | Rick's approval of the builder's plan; the note (row 95) | no row: marked in the script when seen done |
 | [ ] | B2a | Three more forms of a redirection that no act carries are ruled (row 105) | Rick, then planning | Rick and the development server | Rick's one decision on the page of 2026-12-18 | open: trust-gate row 105 |
 | [ ] | B3 | The seven good cases the kernel's present gate matches are judged | planning | planning, now | nothing | open: trust-gate row 90 |
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
 | [x] | B5 | The comparison of the two readers and the canary are written; the canary run once on the test VM | planning | done | nothing | struck: trust-gate row 25 |
-| [ ] | B6 | The promotion bar is ruled | planning, then Rick | not before Monday evening | the register places it after the judge (D4, D5) | no row: marked in the script when seen done |
+| [ ] | B6 | What promotes the reader to `acts` is ruled: the record gives three answers (row 109) | planning, then Rick | Rick and the development server | one page from planning, then Rick's one decision | open: trust-gate row 109 |
 | [ ] | B7 | The reader is set to `observe`: a ticket is filed, held until the libraries are in | Rick, then lupin's writer on the development server | Rick and the development server | B4 | open: trust-gate row 102 |
 | [ ] | B8 | The reader is set to `acts` | Rick | not before Monday evening | B6, B7 | no row: marked in the script when seen done |
 
@@ -66,7 +66,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [ ] | D1 | The file rule; the kernel's phase 8 needs it: narrated 2026-12-18, three decisions and one short turn on a real engine wait on Rick (row 107); then a plan | planning, then Rick | Rick and the development server | Rick's allowance of the turn, then a sitting | open: trust-gate row 107 |
-| [ ] | D2 | Scope from the kernel's records | planning | planning, now | nothing | no row: marked in the script when seen done |
+| [ ] | D2 | Scope from the kernel's records: ruled and recorded 2026-12-21, four for four (row 108); one condition for the kernel's builder, told by handoff (row 110); no stage of its own | planning; the kernel's root and its builder | the kernel's root | the kernel's root takes up the handoff | open: trust-gate row 110 |
 | [ ] | D3 | The rules that ask, a third stage | planning | not before Monday evening | the kernel's ticket store | open: trust-gate row 27 |
 | [ ] | D4 | The judge, as an ask category of lupin's prediction engine | planning; Rick for the lupin ticket | not before Monday evening | the kernel's ticket store; a lupin ticket | open: trust-gate row 6 |
 | [ ] | D5 | The evaluation corpus's four measures and the promotion bar | planning, then Rick | not before Monday evening | D4 | no row: marked in the script when seen done |

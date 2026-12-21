@@ -4,6 +4,14 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## Rick's answer on the reader: `acts` on the test VM
+
+For planning's item on what promotes the reader. I asked Rick on a yes/no card: "Set the reader to acts on the test VM?" The card returned **yes**.
+
+- The question named his two orders that disagree: the earlier one for `acts`, the later one for `observe`.
+- The card's details said planning still lists two items to close first: the good cases to label and the redirection ruling. His answer did not mention them.
+- **Owed to planning:** record the ruling and say what becomes of the ticket that sets the reader to observe. I changed nothing in lupin.
+
 ## The stop of the box passed
 
 Rick passed the stop of the third stage, the box, in the afternoon of the day it was built: "Yes, the box stage passes". Planning's transcript of that session holds the words. **The stop is not the switch.** Nothing is turned on, and the gap stands.

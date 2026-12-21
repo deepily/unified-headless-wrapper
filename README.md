@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**143 rows open, 277 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-17 20:05).
+**144 rows open, 277 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-18 15:00).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,17 +46,18 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **2 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
 
-- **The build:** 3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**.
+- **The build:** 5 of 6 sections merged (X to AB; offered commit `97779fe`), and the stop's runs on the fakes are in: 3783 passed, 1 failed, the trust gate's corpus test (her figures). **Left: the real engine's trial (AC), for which the builder installs and starts the kernel service on the test VM on Rick's word of 2026-12-21, 11:34 (row 421); then the as-built review and Rick's word at the stop**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
+- [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 
 Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **5 open.**
 
-- **The build:** not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it.
+- **The build:** not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it; the builder's advice is in (2026-12-18, 14:00) and not yet read into it.
 - [ ] **168** · a UHW session, then Rick · Say what lifts the deferral of a persona whose launch was refused or silent, that is, what calls the session's `allow_launch()`. The manager is told …
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …

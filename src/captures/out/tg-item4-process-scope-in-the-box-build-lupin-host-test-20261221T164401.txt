@@ -1,0 +1,25 @@
+Trust gate, scope from the kernel's records: the processes a boxed persona can see and stop. Host lupin-host-test, 20261221T164401; the line is built by the build's box_line.py at a836755 (the package's last commit, its log aside)
+the marker outside the box: process 3785303, `sleep 613.77`
+the probe's exit status inside the box: 0
+
+    inside: the marker's number is in the box's process table: False
+    inside: signal 0 to the marker's number: no such process
+    inside: `pkill -f` on the marker's pattern: matched nothing
+    inside: processes the box's table holds are all the box's own: True
+    inside: a child the probe started is stopped by the probe: True
+    inside: `docker ps`: fails
+    inside: `systemctl --user list-units`: fails
+    inside: `sudo -n true`: fails
+    outside: the marker is alive after the box has ended: True
+    the box's process table, by number: [1, 2]
+    the probe's own number, as it sees it: 2
+    inside: `docker ps`, its words: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+    inside: `systemctl --user list-units`, its words: Failed to connect to bus: No such file or directory
+    inside: `sudo -n true`, its words: sudo: /etc/sudo.conf is owned by uid 65534, should be 0
+    inside, not typed: `systemctl list-units` on the system's manager, which the box does not hide: ends 0
+    outside, not typed, the same question on this host: `docker ps`: ends 0
+    outside, not typed, the same question on this host: `systemctl --user list-units`: ends 0
+    outside, not typed, the same question on this host: `sudo -n true`: ends 0
+
+against the typed expected values: 9 of 9 met
+exit 0: every typed value is met

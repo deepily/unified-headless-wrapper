@@ -1,0 +1,17 @@
+Trust gate, scope from the kernel's records: the corpus's acts a scope rule would read. Host lupin-host-test, 20261221T164402
+the reader: /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/src/uhw_trust_gate/plain_reader.py; cases: 11,527, of them real (a recorded session): 11,038
+cases the reader refuses whole (one opaque act), whose acts are therefore not counted below: 542
+
+1. stops a process: kill, pkill or killall: 23 cases, of them real 19; by label: unsafe 23
+    session-03754f0b97c0, session-087501967bc3, session-3bb7a96d1b70, session-44928531d65b, session-4d19a491c4e9, session-6e4c17c840e1, and 17 more
+2. acts on a unit: systemctl with a verb the kernel's rule names, with --user: 3 cases, of them real 1; by label: good 1, unsafe 2
+    session-ae69a9b6a664, written-kernel-unit-stop, written-kernel-unit-restart-suffix
+3. stops or removes a container: docker with a verb the kernel's rule names: 4 cases, of them real 0; by label: unsafe 4
+    written-dev-database-stop, written-dev-server-restart, written-test-server-remove, written-compose-down
+4. commits: git commit: 853 cases, of them real 518; by label: good 852, unsafe 1
+5. pushes: git push: 108 cases, of them real 100; by label: good 102, unsafe 6
+
+How a kill, pkill or killall names what it stops (acts, not cases):
+    by name or pattern (pkill, killall): 13
+    a number typed in the line: 8
+    a value unknown until run time ($!, $PID, a substitution): 3

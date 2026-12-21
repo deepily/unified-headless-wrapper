@@ -54,10 +54,10 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-17 20:05"
+BUILD_LOG_READ_TO = "2026-12-18 15:00"
 BUILD_LINES = {
-    "vetting":    "3 of 6 sections merged (X, Y and Z); AA, AB and the real engine's AC are left, then the stop's runs. **Under way again on Rick's word of 2026-12-18, 10:47; her log has no entry since the pause of 2026-12-17, 20:05**",
-    "kit":        "not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it",
+    "vetting":    "5 of 6 sections merged (X to AB; offered commit `97779fe`), and the stop's runs on the fakes are in: 3783 passed, 1 failed, the trust gate's corpus test (her figures). **Left: the real engine's trial (AC), for which the builder installs and starts the kernel service on the test VM on Rick's word of 2026-12-21, 11:34 (row 421); then the as-built review and Rick's word at the stop**",
+    "kit":        "not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it; the builder's advice is in (2026-12-18, 14:00) and not yet read into it",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
 
