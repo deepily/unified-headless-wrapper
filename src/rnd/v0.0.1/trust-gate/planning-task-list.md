@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 12 | | 12 |
 | Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 88 | 24 | 112 |
+| Rows of "Outstanding actions" | 91 | 21 | 112 |
 | Planning sessions in the session log | 27 | | 27 |
 
 ## 1. The stages
@@ -60,7 +60,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (24)
+## 4. Open rows, by what they hold up (21)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -77,10 +77,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | Rick (promotes it), lupin's writer on the development server, then a t | the reader set to `acts` |
-| [ ] | 111 | Answer the kernel's handoff of 2026-12-21 on a vetting trial stopped by the box (the kernel's row 422 | a trust-gate session; Rick's word for the canary's run, which spends t | before the reader is set to `acts` (the canary); the kernel's vetting stage (the box on one folder) |
-| [ ] | 112 | The builder's stop for the bare redirection, the owed labels and the nine new cases (the plan of 2026-12-18, approved by Rick 2026-12-21, 16:08) | a trust-gate session; then Rick | the reader set to `acts` on the test VM (row 109, its second condition) |
 | [ ] | 105 | Rule what the reader gives for a redirection on a statement that makes no act, or alone inside a substitution (one decision, on the page of 2026-12-18) | Rick, then a trust-gate session | before the reader is set to `acts` |
-| [ ] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 13 | See that `tree_sitter` and `tree_sitter_bash` install into the kernel's environment on the test VM and the development server; a kernel at `acts` without them does not start | the trust-gate builder, on its first session; Rick for the development | `acts` on each host |
 
 ### With a later stage, or waiting on something outside this root
@@ -106,7 +103,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | 64 | The decision log of the third stage: 109 details, lines 96 to 109 logged by the twenty-sixth session (2026-12-18); 95 before it, lines 93 to 95 by the twenty-fourth (33 before the eighteenth session, which… | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
-## 5. Finished rows (88)
+## 5. Finished rows (91)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -185,6 +182,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | 2026-12-18 |
 | [x] | 88 | Rick's word on the stop of the box's stage (the plan, the stop, clause 6) | 2026-12-17 |
 | [x] | 89 | Send the note to Mr. Radio that planning's runs for the box's stop passed, naming the commit that holds the filed runs | 2026-12-17 |
+| [x] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | 2026-12-21 |
 | [x] | 92 | Send the note to Mr. Radio that how a boxed persona notifies is ruled and nothing is his to build, naming the commit | 2026-12-17 |
 | [x] | 93 | Correct one sentence of the contract file: its note on the `strings` setting still says the kernel never imports the trust gate, where the reader contract's spec was narrowed on 2026-12-16 | 2026-12-17 |
 | [x] | 94 | Say where an engine update typed by a persona belongs (`agy update`): the tool approvals spec rules it an act that asks a person, no rule of the built gate holds it, and the handoff of the thirteen classes… | 2026-12-18 |
@@ -198,6 +196,8 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 106 | Point planning's reader agreement at the new reference once it is committed | 2026-12-21 |
 | [x] | 108 | Scope from the kernel's records (TG-Item-4): put its three decisions, on a page of their own (`narratives/2026.12.21-one-page-three-decisions-on-scope.md`) | 2026-12-21 |
 | [x] | 109 | Say what promotes the reader to `acts`: the record gives three answers (Rick, 2026-12-21, asked twice: "What stands between the reader outputting strings, and declaring acts, which is where we want to be?") | 2026-12-21 |
+| [x] | 111 | Answer the kernel's handoff of 2026-12-21 on a vetting trial stopped by the box (the kernel's row 422 | 2026-12-21 |
+| [x] | 112 | The builder's stop for the bare redirection, the owed labels and the nine new cases (the plan of 2026-12-18, approved by Rick 2026-12-21, 16:08) | 2026-12-21 |
 
 ## 6. The sessions in the session log (27)
 

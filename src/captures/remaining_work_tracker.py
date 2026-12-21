@@ -35,10 +35,10 @@ README_END = "<!-- tracker:end -->"
 MILESTONES = [
     ( "now",        "Owed now: someone is waiting",                              "an answer, a click or a reading owed today, whatever milestone it falls under", "listed" ),
     ( "vetting",    "Phase 1 · the vetting stage's stop (build phase 7)",        "Vetting-1 to Vetting-9 green; Rick's stop", "listed" ),
-    ( "kit",        "Phase 1 · the convention-kit port's stop (build phase 8)",  "its plan broken down, reviewed and built; the tests its plan names; Rick's stop", "listed" ),
+    ( "pip",        "Phase 1 · the PiP port's stop (build phase 8)",             "its plan broken down, reviewed and built; the tests its plan names; Rick's stop", "listed" ),
     ( "proof",      "Phase 1 · the proof workload",                              "one AGY persona by voice for one working day on the test VM, no terminal attached", "listed" ),
     ( "relocation", "Phase 1 · the relocation into lupin, which closes Phase 1", "Kernel-1 to Kernel-8 green again, run from lupin", "listed" ),
-    ( "handoff",    "The handoff to the AGY implementer (gate G1.5)",            "Convention-1 to Convention-9: an AGY implementer follows the kit on one kernel task", "listed" ),
+    ( "handoff",    "The handoff to the AGY implementer (gate G1.5)",            "Convention-1 to Convention-9: an AGY implementer follows PiP on one kernel task", "listed" ),
     ( "move",       "Phase 2 · the fleet, the crew layer and the Move clock",    "the Move inventory run", "listed" ),
     ( "claude",     "Phase 3 · the Claude adapter",                              "Kernel-1 to Kernel-8 on Claude", "listed" ),
     ( "switch",     "Phase 4 and the switch-over",                               "the shadow on the development server, parity, the week, the soak", "listed" ),
@@ -54,10 +54,10 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-21 16:10"
+BUILD_LOG_READ_TO = "2026-12-21 16:55"
 BUILD_LINES = {
-    "vetting":    "5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) passed on its second run (2026-12-21, 16:10; her figures), on an empty `.git` folder in the trial's workspace (`9a04d8b`), not the `git init` Rick ruled. He confirmed `git init` and allowed one third run (row 422); the builder builds it and runs the trial again**. Left after it: the as-built review and Rick's word at the stop (her three questions of 16:10 are answered, row 426)",
-    "kit":        "not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), not submitted; **Rick's five decisions before it are ruled (2026-12-21, five for five as recommended)**; the plan is now to be written out from them and from the builder's advice (row 420)",
+    "vetting":    "all six sections built; **the real engine's trial (AC) passed on its third run, on the real `git init` Rick ruled (2026-12-21, 16:55; offered commit `809ca99`; her figures: as-built review 9 met, 0 deviated; 3790 tests pass, 1 known failure, the trust gate's). The stop is offered for Rick's word** (row 422). Left: planning's own reading (row 419), her three items owed to planning (row 430), Rick's word at the stop",
+    "pip":        "not broken down: **its plan is written out (2026-12-21, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), Sections AK to AP, unread by Rick and not submitted**; Rick's five decisions before it and the one on who writes planning-is-prompting's side are ruled; the section on the voice tool server waits on its narrative (row 429)",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
 
