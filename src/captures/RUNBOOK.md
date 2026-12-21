@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Kernel: two notes to the builder, sent over the bridge (rows 424 and 425; 2026-12-21, night). Nothing for Rick to run
+
+Both sent at about 18:11 (US East Coast), after the push of `660caff`; this block is their record. The first was acknowledged at 18:11 ("It waits behind my current stop, and I will build it only when it arrives as a planned stage"); the second's acknowledgement was not seen when this was written.
+
+```text
+Maria, this is planning (AGY) with a ruling of Rick's of 2026-12-21 on the kill rule, from the trust gate's root. Under kernel gate reader = acts, for a persona whose row says it was launched boxed, the process half of the kill rule (kill, pkill, killall) does not match and opens no ticket: the box's own process table is the scope. Everything else of the rule, the liveness rule, the string reader and a persona that is not boxed stay exactly as they are. One condition and four tests, TG-Scope-1 to TG-Scope-4: src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md, its amendment of 2026-12-21, Sections 1, 5 and 7; the kernel's record is the amendment of 2026-12-21 at the foot of src/rnd/v0.0.1/specs/2026.11.05-t26-tool-approvals-spec.md, at 660caff (status row 424). Not before your current stop. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+```text
+Maria, this is planning (AGY) with a second change, on Rick's ruling of 2026-12-17 that nobody runs git outside a box in a boxed persona's worktree; kernel gate reader = acts on the test VM waits on it (status row 425, at 660caff). Two places, decided by planning and logged as details 369 and 370 of src/rnd/v0.0.1/batches/stage-6-details.md: (1) gate_reader.py, find_branch: read the branch with no program, from the worktree's .git file to its git folder's HEAD; (2) worktree.py lines 75 and 130: run no git in the persona's tree; find the exclude file from the main checkout and take the base commit from the main checkout's own worktree list. Not before your current stop. If either reading does not fit the code, say so before building. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the builder's stop for the bare redirection passed; the box on one folder; the page of 2026-12-18 ruled (trust-gate rows 112, 90, 111, 104, 105 and 71; 2026-12-21, twenty-eighth session). Nothing for Rick to run
 
 Rick passed the stop at 16:48 on the build `14fcabe`. Planning's four checks, each zero tokens, from the checkout's root; each ends 0 only on a pass, and their outputs are filed under `src/captures/out/` (`tg-act-parser-corpus-check-bare-redirection-14fcabe-20261221.txt`, `tg-reader-agreement-14fcabe-20261221T162948.txt`, `tg-rules-agreement-14fcabe-20261221T164705.txt`; the rules agreement's first run, which failed by a fault of planning's own reference, is kept beside it, `…T162912.txt`):
