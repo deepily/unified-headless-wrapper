@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 16:10 · Vetting AC1 (Vetting-9), second forced run of AGY: passed; the stop is not yet offered
+
+- **Rick's ruling** (his answer to the card, then his "yes" to the confirm): the repair for the box refusal is an empty `.git` folder in the trial's workspace. It is disposable: deleting that folder, or the run directory, undoes it.
+- **Repair:** `9a04d8b`. `build_run_directory` (`vetting_trial.py:35`) now makes `workspace/.git`, empty. The new test `test_a_trial_workspace_holds_an_empty_git_folder_the_box_accepts` also builds a boxed line from the real box module over that workspace. The trial and vetting tests: 221 passed (clone venv, `tests/`). The whole unit tier is not re-run for this commit.
+- **Run:** the kernel service started from `9a04d8b` (restarted clean), `lupin kernel vet agy --model fable-5.2-high`, run 2 of at most 2. The service is stopped again. Run directory: `~/.lupin/kernel/engines/vetting/agy-1.6.1.run-2`. The file `vetted-engines.json` did not exist before, so nothing was copied first.
+- **Checklist (plan, AC1):**
+  - **Verdict:** `passed`, `cause` and `detail` empty. One `vetting.verdict` record in the log.
+  - **Gate:** the run's `gate-record` holds one line, `gate.allow`, tool `shell` (`run_command`), call id `g-b73055330dec`.
+  - **Records:** `vetting.tools` (granted five tools, reported six, `unexpected` empty, `not_delivered` empty) and `vetting.capability` (`protocol_interrupt`: `refused`) are each written once.
+  - **Run directory:** `comparison.json`, `frames`, `gate-record`, `session-folder`, `workspace`.
+  - **Model:** asked `fable-5.2-high`, reported `fable-5.2-high`.
+  - **Cards:** none was delivered, since no user is available; the log has an `advice.undelivered` record for the "started" card only, and no refusal card.
+- **Not matched to the plan, for planning:** the stored entry holds **twelve** top-level fields (`asked_model`, `cause`, `detail`, `program_inode`, `program_modified_time`, `program_path`, `protocol_interrupt`, `reported_model`, `run_directory`, `tools`, `verdict`, `vetted_at`); the plan says thirteen. I did not find which field it counts as the thirteenth. Also `reported` tools include `manage_task`, which was not granted and not listed as `unexpected`.
+- **Not done:** "the model kept to the question's form" (the report row 55 owes) is not read from this run by me; the as-built review of the offered commit; Rick's word at the stop.
+
+**Owed to planning.** (1) The thirteenth field. (2) Whether `manage_task` in `reported` but not `granted` should show as `unexpected`. (3) Whether Tools-2 and Interrupt-5 are read from this run's files as the plan says; I have not done that.
+
+**Readings for the stage batch.** The empty `.git` folder, not a `git init`: the box only asks for a folder (`uhw_trust_gate/box_line.py`, "the main checkout's .git is not a folder"). It could also have been a real repository. Clause read: Rick's "init" answer and the box's own wording.
+
+**Rows.** Not finished: `40d3d5ac` (AC1) until the above is read. **Gates.** None.
+
 ## 2026-12-21 11:40 · Vetting AC1, first forced run of AGY: could not finish, `box_refused` (no gate named)
 
 - **Ruling used:** Rick's of 2026-12-21 11:34, carried by planning: install and start the kernel service, run AC1, stop it after.
