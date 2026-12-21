@@ -17,7 +17,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.note_unknown@83eb6c385e
   - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_unknown_tool_record@a1313aee85
   - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_names_in_reply@2d61fc8679
-  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply@c97efc2d22
+  - unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply@4521f258cc
 ---
 # Kernel built-in tool lists and the gate's shapes
 
@@ -37,4 +37,4 @@ This capability knows which built-in tools an engine offers. It checks a persona
 
 ## Vetting a launch
 - `find_names_in_reply` returns the tool names a reply puts in backticks.
-- `compare_vetting_reply` compares them with the granted list. The verdict is refuse when the reply names no tool or a granted core tool is missing, and admit otherwise. It lists the tools not delivered and the unexpected ones.
+- `compare_vetting_reply` compares them with the granted list. The verdict is refuse when the reply names no tool or a granted core tool is missing, and admit otherwise. It names the cause (`no_tool_named` or `core_tool_missing`, empty on admission), so no caller matches the reason's prose. It lists the tools not delivered, the unexpected ones and the granted tools the reply also reports.

@@ -19,6 +19,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.read_kernel_settings@796f116d72
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.requires_every_safeguard@32ac069217
   - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_folders@000d14bb50
+  - unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.read_shared_folders@7de77518e1
 ---
 # Kernel settings
 
@@ -32,5 +33,6 @@ pins:
 - `describe_whole`, `describe_switch` and `describe_word` give the plain description of what each expects.
 - `check_relations` verifies the four relations between settings. The fourth refuses `kernel gate unreachable decision = allow` on a host class that requires every safeguard, and names both settings. `read_kernel_settings` parses all settings from pairs into a read-only mapping.
 - A missing or blank setting refuses the start. A blank `folders` setting is the exception: it reads as no folders. An absent one still refuses.
+- `read_shared_folders` returns the folders `kernel gate box shared writable folders` names, as a tuple of full paths with `~` expanded, in the order written. A blank value gives the empty tuple. An absent setting, an empty item or a folder that is not a full path raises `ConfigurationError` naming the setting.
 - `requires_every_safeguard` says whether a host class requires every safeguard.
 

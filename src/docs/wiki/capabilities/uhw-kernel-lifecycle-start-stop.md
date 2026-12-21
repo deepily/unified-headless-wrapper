@@ -14,7 +14,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living@9f679ef4b1
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields@c37163d385
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields@ebb69a5231
-  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage@73454f9cc0
+  - unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage@dbf4cee958
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.discard_partial_line@ea65d325c2
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_budget_seconds@e6200b2b32
   - unified-headless-wrapper-builder:uhw_kernel.lifecycle.check_stop_budget@9ce0601868
@@ -31,7 +31,7 @@ pins:
 - `plan_reattach` decides, for each non-closed row, `reattach` or `resume_pending`. A row reattaches when it names a live process and all three descriptors came back.
 - `is_engine_living` is the one test of a living engine. The reattach plan and the settling of rows in passage both use it.
 - `find_names_to_release` names each inherited descriptor that no reattached row uses.
-- `settle_row_in_passage` decides what a start does with a row left in a state of passage.
+- `settle_row_in_passage` decides what a start does with a row left in a state of passage. `provisioning` closes as a failed spawn, `dismissing` as dismissed, and `respinning` goes idle with no process. A vetting trial's row, given as `trial`, is closed whatever its state and never resumed.
 - `build_failed_spawn_fields` and `build_dismissed_fields` return the fields that close a row.
 - `discard_partial_line` drops a pipe's text through the first newline after a reattach.
 - `get_stop_budget_seconds` returns the seconds a plain stop may take. `check_stop_budget` refuses settings that let a stop outlast `TimeoutStopSec`.

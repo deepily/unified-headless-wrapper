@@ -6,8 +6,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool@ea9cef71f3
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.copy_record@fd3eca7daa
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.copy_records@6cb8a3f01a
-  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded@22dacf4594
-  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.copy_matches@db5014047d
+  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded@6915e0c5ab
+  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.copy_matches@2a952901d1
+  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.is_ask_without_key@7cdfa5a459
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.call_rules@85d3858e7e
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_failed_match@aa3657a16e
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.join_matches@9cabe582ce
@@ -26,11 +27,11 @@ The trust gate's two functions run in the kernel's process. So `uhw_kernel.gate_
 
 ## The answers
 - `copy_record` returns the kernel's copy of another package's record, or None. The item must be a dataclass with the record's field names in order, each field holding a value of the kernel's type.
-- `copy_records` returns the copies of a list of records, or None when the answer is not a list or any item is not the record.
-- `read_guarded` calls a deciding reader through the pool and gives its acts. A reader that raises, is late or returns anything but a list of acts gives one opaque act with the reason and the folder given.
-- `copy_matches` returns an answer's matches as the kernel's `RuleMatch` records. It returns None when the answer is not a list of them or a mode is unknown.
-- `call_rules` calls `match_acts` through the pool and gives its matches. A function that raises, is late or answers wrongly gives one match of the rule `gate_rules_failed`, in enforce. Its text says the fault is the gate's, not the command's. No rule of the kernel is read in its place.
-- `build_failed_match` builds that one match from a reason.
+- `copy_records` returns the copies of a list of records, or None. None means the answer is not a list, or an item is not the record.
+- `read_guarded` calls a deciding reader through the pool and gives its acts. A reader that raises, is late or returns anything but a list of acts gives one opaque act with the reason and the folder given. An empty list for a line that is not blank is a failed reader too: one opaque act for the whole line, with `NO_COMMAND`. A blank line keeps its empty list.
+- `copy_matches` returns an answer's matches as the kernel's `RuleMatch` records. It returns None when the answer is not a list of them or a mode is unknown. An answer holding an ask with no key is one match of `gate_rules_failed`, with `KEYLESS_ASK`.
+- `is_ask_without_key` says whether a match of the trust gate is an ask with no key. A key is a tuple of at least one item. It assumes nothing of another package's record beyond `mode` and `key`.
+- `call_rules` calls `match_acts` through the pool and gives its matches. A function that raises, is late or answers wrongly gives one match of the rule `gate_rules_failed`, in enforce. Its text says the fault is the gate's, not the command's. No rule of the kernel is read in its place. `build_failed_match` builds that one match from a reason.
 - `join_matches` joins the matches of a call's lines in the order of the lines, keeping a rule named for two lines once, its first.
 - `find_witness_difference` returns the deciding and witness verdicts, each a rule and a mode, when they differ, otherwise None.
 

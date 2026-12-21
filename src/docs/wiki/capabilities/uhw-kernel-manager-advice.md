@@ -29,7 +29,7 @@ pins:
 `uhw_kernel.manager_advice` words what the kernel tells a persona's manager, and the human, about that persona. Each `build_*_advice` function returns one line.
 
 - Compaction, hibernation and unmerged work: `build_compaction_advice`, `build_hibernation_advice` and `build_unmerged_advice`.
-- Pressure and memory lines are on [[uhw-kernel-manager-advice-limits]].
+- Pressure and memory lines are on [[uhw-kernel-manager-advice-limits]]. Vetting and undelivered lines are on [[uhw-kernel-manager-advice-vetting]].
 - A tool call or turn gone quiet: `build_held_call_advice` and `build_quiet_turn_advice`, both on the shared `build_held_advice`.
 - Launches: `build_refused_launch_advice` and `build_silent_launch_advice`, with `build_refused_launch_cause` and `build_silent_launch_cause` wording the cause.
 - Failures: `build_kill_advice` for a memory kill, `build_crash_advice` for one crash and `build_crash_loop_advice` for a loop. `choose_crash_word` picks the one line a crash sends.
