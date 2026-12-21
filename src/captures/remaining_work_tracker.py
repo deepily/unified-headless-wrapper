@@ -54,9 +54,9 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-21 11:40"
+BUILD_LOG_READ_TO = "2026-12-21 16:10"
 BUILD_LINES = {
-    "vetting":    "5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) was run on 2026-12-21, 11:37 and could not finish: the box refused the trial's workspace, no model turn spent. Rick ruled the repair the same day (row 422): `git init` in the workspace, the box unchanged; the builder acknowledged at 16:09 and builds it, then runs the trial again**. Left after it: the as-built review and Rick's word at the stop",
+    "vetting":    "5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) passed on its second run (2026-12-21, 16:10; her figures), on an empty `.git` folder in the trial's workspace (`9a04d8b`), not the `git init` Rick ruled. He confirmed `git init` and allowed one third run (row 422); the builder builds it and runs the trial again**. Left after it: her three questions (row 426), the as-built review and Rick's word at the stop",
     "kit":        "not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it; the builder's advice is in (2026-12-18, 14:00) and not yet read into it",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }

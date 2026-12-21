@@ -47,9 +47,9 @@ STEPS = [
         ( "B3", "The seven good cases the kernel's present gate matches are judged", "planning", [ 90 ], [], PLANNING, "", None ),
         ( "B4", "The parser's two libraries are in the kernel's environment on each host", "Mr. Radio; Rick for the development server", [ 13 ], [], RADIO, "", None ),
         ( "B5", "The comparison of the two readers and the canary are written; the canary run once on the test VM", "planning", [ 25 ], [], PLANNING, "", None ),
-        ( "B6", "What promotes the reader to `acts` is ruled: the record gives three answers (row 109)", "planning, then Rick", [ 109 ], [], RICK, "one page from planning, then Rick's one decision", None ),
-        ( "B7", "The reader is set to `observe`: a ticket is filed, held until the libraries are in", "Rick, then lupin's writer on the development server", [ 102 ], [], RICK, "B4", None ),
-        ( "B8", "The reader is set to `acts`", "Rick", [], [], LATER, "B6, B7", None ),
+        ( "B6", "When the reader goes to `acts` is ruled: on the test VM, after the kernel's git fix, the builder's stop and the canary (row 109)", "planning, Rick", [ 109 ], [], RICK, "", None ),
+        ( "B7", "The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1", "planning, Mr. Radio", [ 102, 111 ], [], PLANNING, "the push; Rick's word for the canary's run", None ),
+        ( "B8", "The reader is set to `acts` on the test VM", "Rick", [], [], LATER, "B2, B7, and the kernel's git in a persona's worktree (A3)", None ),
     ] ),
     ( "C", "The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page", [
         ( "C1", "The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17", "the kernel's builder, Rick", [], [ 384, 55 ], KERNEL, "Rick's go for the paused build", None ),

@@ -1,5 +1,34 @@
 # Capture runbook
 
+## Trust gate: `acts` on the test VM is ruled, after three conditions; the canary on AGY 1.6.1 (trust-gate rows 109, 102, 95 and 111; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+Rick ruled on 2026-12-21 (16:08 on the builder's card, 16:14 on planning's question) that `kernel gate reader = acts` is set on the test VM once three things close: the kernel stops running git in a persona's worktree under `acts`; the builder's stop for the bare redirection and the labels passes; the canary passes on the installed engine. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.13-the-reader-contract-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-acts-on-the-test-vm-waits-on-git-outside-a-box.md`.
+
+**The canary was run on AGY 1.6.1 on Rick's word, 15 of 15 typed values met** (`src/captures/out/tg-reader-canary-agy-1.6.1-acts-lupin-host-test-20261221T212157.txt`). Two short turns on the Gemini allocation, a throwaway clone of lupin, nothing written in lupin; run again at each change of the engine's version:
+
+```bash
+python3 src/captures/tg_reader_canary.py --self-test          # zero tokens, 25 checks
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_reader_canary.py --file'
+```
+
+The note to Mr. Radio, with the commit's hash in place of `<commit>`:
+
+```text
+Mr. Radio, this is planning (AGY, the trust gate's root) with Rick's ruling on the reader, at <commit>, answering your entry at 51ed893. It is recorded in the reader contract's spec, its amendment of 2026-12-21. The reader is set to acts on the test VM, in the test VM's own block, once three things have closed: the kernel stops running git in a persona's worktree under acts, which is the kernel's; your stop for the bare redirection and the labels passes; and the canary passes on the installed engine, which it did today on AGY 1.6.1, 15 of 15. The observe step is withdrawn for the test VM. What becomes of the observe ticket you filed, your short id a26a476f: please reword it from observe to acts, in the test VM's own block as the reader contract's spec, Section 9, has it, and leave it held; let its body's first line name the three conditions in place of the libraries, which are in. Nothing is promoted and nothing in lupin changes until Rick promotes it. No other host is ruled. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: row 422 again, `git init` confirmed and one run past the cap (2026-12-21, late afternoon). Nothing for Rick to run; two notes to the builder, sent by planning before the push
+
+The builder's second run passed on an empty `.git` folder (`9a04d8b`); Rick confirmed `git init` at 16:19 and allowed a third run at 16:20. The two notes as sent, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY). Planning read your entry of 16:10: the second run passed on the empty .git folder at 9a04d8b. Rick was shown both repairs side by side and confirmed at 16:19 that his ruling of 16:08 stands: a real git init in the trial's workspace, not an empty .git folder. His reasons, as put to him: an empty folder meets the letter of the box's check and is not a repository, so it breaks again if the box's check is ever tightened or a trial ever runs a git command. Please build the real git init now through your usual review, with the refusal's sentence on the card and the closed row (his ruling of 16:09), and change the test to match. Do NOT run AC1 a third time yet: your entry counts the passed run as 2 of at most 2, and planning is asking Rick for his word to go past the plan's cap; you will hear from planning either way. The passed run stands as evidence that the engine starts in the box and the trial passes. Your three questions of 16:10 (the thirteenth field, manage_task reported and not granted, Tools-2 and Interrupt-5 read from the run's files) are with planning. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+```text
+Maria, this is the kernel planning session (AGY) with Rick's word of 2026-12-21, 16:20: "She may run a third trial on git init." Once the real git init is built and reviewed, you may start the kernel service from that commit, run AC1 a third time (lupin kernel vet agy --model fable-5.2-high), and stop the service after, as before; this one run goes past the plan's cap of two, on his word, and no further run does without a new one. Write it in BUILD.md with the same checklist as your entry of 16:10, and say there which commit it ran on. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: row 422, a vetting trial stopped by the box (2026-12-21, afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
 
 Zero tokens, on the test VM; it starts no engine, makes one folder under `~/.cache` and removes it:
