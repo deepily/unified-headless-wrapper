@@ -10,6 +10,7 @@ The three checks of the verdict read the frames and the trial row's log through 
 import json
 import os
 import re
+import shutil
 import subprocess
 
 import yaml
@@ -46,6 +47,7 @@ def build_run_directory( engines_directory, engine, version ):
         - Characters of the version a folder name cannot hold become underscores.
         - The folder's `workspace` folder is made too and `git init` is run in it, so that the box, which takes the workspace for the main checkout and refuses one with no `.git` folder, accepts a trial's launch.
         - The command is run with an argument list, no shell and no global identity; nothing is committed.
+        - A run directory whose workspace cannot be made or initialised is removed again before the error is raised.
 
     Raises:
         - OSError when a folder cannot be made or `git` cannot be run
@@ -57,9 +59,13 @@ def build_run_directory( engines_directory, engine, version ):
         try: os.makedirs( path )
         except FileExistsError: continue
         workspace = os.path.join( path, WORKSPACE_FOLDER )
-        os.makedirs( workspace )
-        done = subprocess.run( [ "git", "init", "--quiet" ], cwd=workspace, capture_output=True, text=True, check=False )
-        if done.returncode != 0: raise RuntimeError( f"git init in the trial's workspace exited {done.returncode}: {done.stderr.strip() or done.stdout.strip()}" )
+        try:
+            os.makedirs( workspace )
+            done = subprocess.run( [ "git", "init", "--quiet" ], cwd=workspace, capture_output=True, text=True, check=False )
+            if done.returncode != 0: raise RuntimeError( f"git init in the trial's workspace exited {done.returncode}: {done.stderr.strip() or done.stdout.strip()}" )
+        except BaseException:                                            # a run directory that cannot be finished is not left half made
+            shutil.rmtree( path, ignore_errors=True )
+            raise
         return path
     raise OSError( f"no free run directory beside {base}" )
 

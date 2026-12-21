@@ -2457,7 +2457,7 @@ class PersonaHost:
 
         Ensures:
             - One record of the engine, the version (None when there is none) and the cause.
-        - The card carries the sentence that ended the trial, `detail`, after the cause's word when there is one.
+            - The card carries the sentence that ended the trial, `detail`, after the cause's word when there is one.
             - A forced run earns one high-priority card; a launch's trial is told through its persona's line, not here.
 
         Raises:

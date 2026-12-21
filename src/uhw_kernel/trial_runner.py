@@ -221,7 +221,7 @@ class TrialRunner:
 
         Ensures:
             - The session is stopped, then the row is failed with the spawn reason word of `cause`; `crash_looping` stays unset.
-        - When there is a detail, the row's `closed_reason` reads `spawn failed: <reason> (<detail>)`; the detail is also the spawn's `detail`.
+            - When there is a detail, the row's `closed_reason` reads `spawn failed: <reason> (<detail>)`; the detail is also the spawn's `detail`.
 
         Raises:
             - nothing

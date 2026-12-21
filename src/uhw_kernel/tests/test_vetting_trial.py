@@ -385,6 +385,7 @@ def test_a_failed_git_init_is_a_trial_that_could_not_finish_with_its_cause( tmp_
         assert "could not finish: configuration (the trial's run directory could not be made: " in message
         assert ( "fatal: no room" if failure == "exit" else "git" ) in message
         assert not Path( trialled.path ).exists()
+        assert list( ( Path( trialled.path ).parent / "vetting" ).glob( "*" ) ) == []          # no half-made run directory is left
     run( go() )
 
 
