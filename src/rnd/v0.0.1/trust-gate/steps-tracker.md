@@ -19,8 +19,8 @@
 Planning's reading of who can act, typed in the script; it promises nothing.
 
 - **Planning, now:** A9, B3, B7
-- **Rick and the development server:** A2, A4, B2a, D1
-- **Mr. Radio, from Monday 10:00:** A5, B2, B4
+- **Rick and the development server:** A2, A4, B2, B2a, D1
+- **Mr. Radio, from Monday 10:00:** A5, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
 - **The kernel's root:** A7, D2
 
@@ -43,7 +43,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [x] | B1 | The ruling on a bare redirection is recorded | planning | done | nothing | struck: trust-gate row 98 |
-| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | Rick's approval of the builder's plan; the note (row 95) | no row: marked in the script when seen done |
+| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | Rick and the development server | the filed run of the rules agreement after the commit; Rick's word on the stop | open: trust-gate row 112 |
 | [ ] | B2a | Three more forms of a redirection that no act carries are ruled (row 105) | Rick, then planning | Rick and the development server | Rick's one decision on the page of 2026-12-18 | open: trust-gate row 105 |
 | [ ] | B3 | The seven good cases the kernel's present gate matches are judged | planning | planning, now | nothing | open: trust-gate row 90 |
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |

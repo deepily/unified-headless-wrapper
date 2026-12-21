@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 12 | | 12 |
 | Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 88 | 23 | 111 |
+| Rows of "Outstanding actions" | 88 | 24 | 112 |
 | Planning sessions in the session log | 27 | | 27 |
 
 ## 1. The stages
@@ -60,7 +60,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (23)
+## 4. Open rows, by what they hold up (24)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -78,6 +78,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | Rick (promotes it), lupin's writer on the development server, then a t | the reader set to `acts` |
 | [ ] | 111 | Answer the kernel's handoff of 2026-12-21 on a vetting trial stopped by the box (the kernel's row 422 | a trust-gate session; Rick's word for the canary's run, which spends t | before the reader is set to `acts` (the canary); the kernel's vetting stage (the box on one folder) |
+| [ ] | 112 | The builder's stop for the bare redirection, the owed labels and the nine new cases (the plan of 2026-12-18, approved by Rick 2026-12-21, 16:08) | a trust-gate session; then Rick | the reader set to `acts` on the test VM (row 109, its second condition) |
 | [ ] | 105 | Rule what the reader gives for a redirection on a statement that makes no act, or alone inside a substitution (one decision, on the page of 2026-12-18) | Rick, then a trust-gate session | before the reader is set to `acts` |
 | [ ] | 90 | Seven more good cases are matched by the kernel's present gate and not named so (`tg_reader_agreement.py`, part 2, reported and never judged: 675 where the rules' stop had 668; the 112 held lines that became… | a trust-gate session | before the reader is set to `acts` |
 | [ ] | 13 | See that `tree_sitter` and `tree_sitter_bash` install into the kernel's environment on the test VM and the development server; a kernel at `acts` without them does not start | the trust-gate builder, on its first session; Rick for the development | `acts` on each host |

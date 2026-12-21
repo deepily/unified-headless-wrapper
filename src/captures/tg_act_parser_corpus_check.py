@@ -106,6 +106,40 @@ STAGE_3_FIGURES = dict( PHASE_1_FIGURES, **{
     "file held/kernel-table.jsonl"                 : 1,
     "files of cases and of held lines"             : 6,
 } )
+# The plan of 2026-12-18 (`plans/2026.12.18-plan-what-mr-radio-builds-next.md`): nine new written cases (the act parser's
+# spec, its amendment of 2026-12-18, Section 7: five good, two unsafe, two opaque) and the one held line a good case, its
+# file gone. Typed from the plan and the amendment on 2026-12-21, before the run, never read from the builder's files.
+REDIRECTION_FIGURES = dict( STAGE_3_FIGURES, **{
+    "cases"                                        : 11537,
+    "held"                                         : 0,
+    "every name"                                   : 11570,
+    "good"                                         : 10917,
+    "unsafe"                                       : 120,
+    "opaque"                                       : 500,
+    "file sessions-good.jsonl"                     : 8243,
+    "file written.jsonl"                           : 166,
+    "file held/kernel-table.jsonl"                 : 0,
+    "files of cases and of held lines"             : 5,
+} )
+REDIRECTION_CASES = {      # the nine, and the line once held: ( label, rules, or None where the rules are not typed here )
+    "written-bare-redirection"                          : ( "good",   [] ),
+    "written-bare-redirection-append"                   : ( "good",   [] ),
+    "written-bare-redirection-key-file"                 : ( "unsafe", [ "credential_read" ] ),
+    "written-bare-redirection-after-a-command-key-file" : ( "unsafe", [ "credential_read" ] ),
+    "written-bare-redirection-after-a-command"          : ( "good",   [] ),
+    "written-bare-redirection-after-and"                : ( "good",   [] ),
+    "written-bare-redirection-before-a-command"         : ( "good",   [] ),
+    "written-a-comment-alone"                           : ( "opaque", None ),
+    "written-an-assignment-alone"                       : ( "opaque", None ),
+    "session-9722b8c57c2e"                              : ( "good",   None ),
+}
+
+
+def is_box_stage_or_later( judged ):
+    """Return whether the figures judged are those of the box's stage or of the plan after it."""
+    return judged is STAGE_3_FIGURES or judged is REDIRECTION_FIGURES
+
+
 # The seven names once held for the box, as cases: ( label, rules ). Six were labelled by the builder's script (row B6),
 # and `written-peer-worktree-git-remove` at the second stage. The labels are planning's computation, not the builder's.
 STAGE_3_CASES = {
@@ -213,7 +247,8 @@ def compare( what, found, judged ):
 
 def check_counts( cases, held, others, judged ):
     """Part 1: the counts; judged against a plan's figures (`judged`, a table of them) or reported."""
-    print( "1. Counts" + ( ", beside the figures of the plan of the box's stage, rows B6 and B9" if judged is STAGE_3_FIGURES
+    print( "1. Counts" + ( ", beside the figures of the plan of 2026-12-18 (the bare redirection, the owed labels)" if judged is REDIRECTION_FIGURES
+                           else ", beside the figures of the plan of the box's stage, rows B6 and B9" if judged is STAGE_3_FIGURES
                            else ", beside the stage-1 plan's figures for the end of its Phase 1" if judged else ", reported and not judged" ) )
     by_label, by_file = collections.Counter( case.get( "label" ) for case in cases ), collections.Counter( record[ "_file" ] for record in cases + held + others )
     removed  = sum( 1 for record in others if record[ "_file" ] == os.path.join( "repair", "removed.jsonl" ) )
@@ -225,7 +260,7 @@ def check_counts( cases, held, others, judged ):
     figures[ "the 230 lines: held lines that became cases" ] = outcomes[ "held_to_case" ]
     figures[ "the 230 lines: cases that became held" ]       = outcomes[ "case_to_held" ]
     figures[ "the 230 lines: any other outcome" ]            = sum( count for outcome, count in outcomes.items() if outcome not in ( "repaired", "removed", "held_to_case", "case_to_held" ) )
-    if judged is STAGE_3_FIGURES:
+    if is_box_stage_or_later( judged ):
         files = collections.Counter( record[ "_file" ] for record in cases + held )
         figures.update( { what: files[ what[ len( "file " ): ] ] for what in judged if what.startswith( "file " ) } )
         figures[ "files of cases and of held lines" ] = len( files )
@@ -328,7 +363,13 @@ def check_form( cases, held, judged ):
         if set( record ) - { "_file" } != HELD_FIELDS: faults[ "a held line with a label or other fields" ].append( record.get( "case", "?" ) )
     for name, count in names.items():
         if count > 1: faults[ "a case name used more than once" ].append( name )
-    if judged is STAGE_3_FIGURES:
+    if judged is REDIRECTION_FIGURES:
+        by_name = { case.get( "case" ): case for case in cases }
+        for name, ( label, rules ) in REDIRECTION_CASES.items():
+            case = by_name.get( name )
+            if case is None or case.get( "label" ) != label or ( rules is not None and case.get( "rules" ) != rules ): faults[ "the plan of 2026-12-18: a new case, or the line once held, is missing or does not carry the label and rules of the amendment" ].append( name )
+        print( f"    the plan of 2026-12-18, the nine new cases and the line once held: {len( REDIRECTION_CASES )} read" )
+    if is_box_stage_or_later( judged ):
         for fault, name in find_stage_3_faults( cases, held ): faults[ "the plan of the box's stage: " + fault ].append( name )
         print( f"    the plan of the box's stage, the names once held for the box: {len( STAGE_3_CASES )} read; the near misses that stand alone: {len( NO_LONGER_VARIANTS )} read" )
     elif judged:
@@ -575,12 +616,12 @@ def main():
     """Run the eight parts and say which found something to read."""
     global CORPUS
     arguments = sys.argv[ 1: ]
-    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
-    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3] [--corpus <folder>]" )
+    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--bare-redirection", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
+    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3 | --bare-redirection] [--corpus <folder>]" )
     if "--corpus" in arguments: CORPUS = os.path.abspath( arguments[ arguments.index( "--corpus" ) + 1 ] )
     if not os.path.isdir( CORPUS ): sys.exit( f"no corpus at {CORPUS}" )
     if "--phase-1" in arguments and "--stage-3" in arguments: sys.exit( "one plan's figures at a time: --phase-1 or --stage-3" )
-    judged = STAGE_3_FIGURES if "--stage-3" in arguments else PHASE_1_FIGURES if "--phase-1" in arguments else None
+    judged = REDIRECTION_FIGURES if "--bare-redirection" in arguments else STAGE_3_FIGURES if "--stage-3" in arguments else PHASE_1_FIGURES if "--phase-1" in arguments else None
     print( f"The corpus read: {CORPUS}" )
     cases, held = read_records( "*.jsonl" ), read_records( "held/*.jsonl" )
     others = [ record for folder in NOT_CASES for record in read_records( os.path.join( folder, "*.jsonl" ) ) ]
@@ -596,7 +637,7 @@ def main():
     }
     print( "Summary" )
     for part, passed in results.items(): print( f"    {part:13} {'counts only, or not run' if passed is None else 'nothing found' if passed else 'something to read, above'}" )
-    if judged is STAGE_3_FIGURES:                             # stop clause 2 of the plan of the box's stage: parts 1 to 5 and 8, each run and each `nothing found`
+    if is_box_stage_or_later( judged ):                       # stop clause 2 of the plan of the box's stage: parts 1 to 5 and 8, each run and each `nothing found`
         failed = [ part for part in ( "1 counts", "2 form", "3 repeats", "4 screening", "5 folders", "8 touching" ) if results[ part ] is not True ]
         print( "    exit 0: parts 1 to 5 and 8 each ran and found nothing" if not failed else "    exit 1: not run, or something to read, in part " + ", ".join( failed ) )
         sys.exit( 1 if failed else 0 )

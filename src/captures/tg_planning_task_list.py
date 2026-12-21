@@ -28,7 +28,7 @@ STAGES = [   # stage, what it is, its plan, where it stands
 ]
 BANDS = [
     ( "Before the box is switched on (this closes the gap)", [ 103, 101, 100, 96, 99, 87, 97, 104, 55, 85, 73, 77, 31 ] ),
-    ( "Before the reader is set to `acts`",                   [ 102, 109, 111, 84, 98, 105, 106, 90, 95, 76, 13, 25 ] ),
+    ( "Before the reader is set to `acts`",                   [ 102, 109, 111, 112, 84, 98, 105, 106, 90, 95, 76, 13, 25 ] ),
     ( "With a later stage, or waiting on something outside this root", [ 71, 107, 108, 110, 94, 27, 6, 61, 35, 91, 51 ] ),
     ( "Housekeeping, with no gate",                           [ 47, 75, 83, 60, 42, 64, 66 ] ),
 ]

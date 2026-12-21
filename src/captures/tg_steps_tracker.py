@@ -42,7 +42,7 @@ STEPS = [
     ] ),
     ( "B", "Set the reader to `acts`", [
         ( "B1", "The ruling on a bare redirection is recorded", "planning", [ 98 ], [], PLANNING, "", None ),
-        ( "B2", "The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21)", "Mr. Radio, planning", [], [], RADIO, "Rick's approval of the builder's plan; the note (row 95)", None ),
+        ( "B2", "The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21)", "Mr. Radio, planning", [ 112 ], [], RICK, "the filed run of the rules agreement after the commit; Rick's word on the stop", None ),
         ( "B2a", "Three more forms of a redirection that no act carries are ruled (row 105)", "Rick, then planning", [ 105 ], [], RICK, "Rick's one decision on the page of 2026-12-18", None ),
         ( "B3", "The seven good cases the kernel's present gate matches are judged", "planning", [ 90 ], [], PLANNING, "", None ),
         ( "B4", "The parser's two libraries are in the kernel's environment on each host", "Mr. Radio; Rick for the development server", [ 13 ], [], RADIO, "", None ),
