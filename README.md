@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**148 rows open, 278 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 16:10).
+**145 rows open, 281 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 16:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -57,20 +57,14 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **5 open.**
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **5 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **3 open.**
 
-- **The build:** not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), unread by Rick and not submitted; five decisions of his stand before it; the builder's advice is in (2026-12-18, 14:00) and not yet read into it.
-- [ ] **168** · a UHW session, then Rick · Say what lifts the deferral of a persona whose launch was refused or silent, that is, what calls the session's `allow_launch()`. The manager is told …
+- **The build:** not broken down: a first outline of its plan is written (2026-12-18, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), not submitted; **Rick's five decisions before it are ruled (2026-12-21, five for five as recommended)**; the plan is now to be written out from them and from the builder's advice (row 420).
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
-- [ ] **399** · a UHW session · Answer the trust gate's root: are the three guards the convention parity spec moves "to the common tool shape" (`memento_record_guard`, …
 - [ ] **420** · a UHW session; the builder for her advice; Rick for what mee · Write out the plan of build phase 8 (stage 8, the convention-kit port) from its outline, and submit it to the cascaded review. The outline stands on …
 
-### Phase 1 · the proof workload
-
-Closed by: one AGY persona by voice for one working day on the test VM, no terminal attached. **1 open.**
-
-- [ ] **352** · a UHW session, then Rick · Say who runs the proof workload of Phase 1, when, and on which host: no phase of the plan names it. The exit of Phase 1 is one AGY persona by voice …
+- **No row open** · Phase 1 · the proof workload: one AGY persona by voice for one working day on the test VM, no terminal attached
 
 ### Phase 1 · the relocation into lupin, which closes Phase 1
 

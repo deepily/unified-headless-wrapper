@@ -2190,3 +2190,17 @@ Then the Jetski run arrived, which the narrative's first decision had proposed n
 **Written.** The log, row 426 struck, the tracker, the RUNBOOK's block, the session log.
 
 **Process.** One of the three had been flagged to Rick as one that might touch the tool gate; reading the comparison settled it in a few minutes without him, as the protocol says a doubt is settled.
+
+## 2026-12-21, evening · Rows 399, 168 and 352, five decisions before the convention-kit port → five for five as recommended; no decision number
+
+**Asked.** With the vetting stage waiting on the builder, planning named the five decisions of 2026-12-18 as the best use of Rick's time. He answered: "I accept your recommendations as proposed", and then, asked what that covered: "I accept the recommendations as proposed in the narration", with the narrative's path.
+
+**Read.** The narrative of 2026-12-18, its page, its options and its table; nothing new was researched.
+
+**Found.** Nothing new. What the narrative marked as not established is still not established.
+
+**Ruled.** The two guards that refuse a write go to the trust gate, the worktree guard's registering stays with the kernel, the pre-commit arm stays a git hook. A held persona wakes by the re-spin, or by the kernel's own retry at its next message once the engine's version or its settings have changed. The operator's re-spin takes an optional model. A restart forgets the hold and queues the held message again. Rick runs the day of proof, by voice, a real working day.
+
+**Written.** The narrative's rulings; four amendments; a handoff to the trust gate's root; the status page with three rows struck; the tracker.
+
+**Process.** Rick accepted five decisions in one sentence, three days after the page was written, and the protocol asks for each singly. Planning took four on his word, which named the document, and put the fifth by itself because it is on the protected list: thirty-seven seconds. His first sentence did not say what it accepted, and planning asked before recording anything, which cost one exchange and was right. The page had been written by a session working ahead while he was away; it was ruled without a word changed.

@@ -1,5 +1,9 @@
 # Capture runbook
 
+## Kernel: rows 399, 168 and 352, the five decisions before the convention-kit port are ruled (2026-12-21, evening). Nothing for Rick to run; no note to the builder
+
+Five for five as recommended; the record is the narrative's table and four amendments. The counts under the narrative are those of 2026-12-18 and were not run again (`src/captures/row168_counts_before_the_convention_kit_port.sh`, the block of that day, below). The day of proof is Rick's own, by voice, after the stop of build phase 8.
+
 ## Kernel: row 426, the builder's three questions from the trial that passed (2026-12-21, late afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
 
 All three answered by planning from the code and the run's files (details 349 to 351 of the log of stage 6). The note as sent, 16:24, kept here as the record:
