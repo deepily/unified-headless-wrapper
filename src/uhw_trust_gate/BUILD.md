@@ -4,6 +4,13 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the bare redirection passed
+
+Planning's message says Rick passed it in planning's session: "Yes, it passes." It was passed on the build `14fcabe`.
+
+- **Checks:** planning's commits `7337b96` and `e85653d` file the four checks. The fault they first found was in planning's reference of the rules, not in the build.
+- **State:** nothing is switched on. Nothing more is mine to build until Rick rules the hold on the working branch.
+
 ## The bare redirection and the owed labels, built and offered
 
 Built from planning's order for its one-page plan, which planning's message says Rick approved.
