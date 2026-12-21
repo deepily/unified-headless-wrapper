@@ -42,12 +42,12 @@ STEPS = [
     ] ),
     ( "B", "Set the reader to `acts`", [
         ( "B1", "The ruling on a bare redirection is recorded", "planning", [ 98 ], [], PLANNING, "", None ),
-        ( "B2", "The bare redirection is built into the plain reader, and its stop passes; planning's agreement script is pointed at the new reference (row 106)", "Mr. Radio, planning", [ 106 ], [], RADIO, "B1; this session's commit", None ),
+        ( "B2", "The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21)", "Mr. Radio, planning", [], [], RADIO, "Rick's approval of the builder's plan; the note (row 95)", None ),
         ( "B2a", "Three more forms of a redirection that no act carries are ruled (row 105)", "Rick, then planning", [ 105 ], [], RICK, "Rick's one decision on the page of 2026-12-18", None ),
         ( "B3", "The seven good cases the kernel's present gate matches are judged", "planning", [ 90 ], [], PLANNING, "", None ),
         ( "B4", "The parser's two libraries are in the kernel's environment on each host", "Mr. Radio; Rick for the development server", [ 13 ], [], RADIO, "", None ),
         ( "B5", "The comparison of the two readers and the canary are written; the canary run once on the test VM", "planning", [ 25 ], [], PLANNING, "", None ),
-        ( "B6", "The promotion bar is ruled", "planning, then Rick", [], [], LATER, "the register places it after the judge (D4, D5)", None ),
+        ( "B6", "What promotes the reader to `acts` is ruled: the record gives three answers (row 109)", "planning, then Rick", [ 109 ], [], RICK, "one page from planning, then Rick's one decision", None ),
         ( "B7", "The reader is set to `observe`: a ticket is filed, held until the libraries are in", "Rick, then lupin's writer on the development server", [ 102 ], [], RICK, "B4", None ),
         ( "B8", "The reader is set to `acts`", "Rick", [], [], LATER, "B6, B7", None ),
     ] ),
@@ -59,7 +59,7 @@ STEPS = [
     ] ),
     ( "D", "What is left of the trust gate after that; each a narrative, Rick's rulings, a plan and its review", [
         ( "D1", "The file rule; the kernel's phase 8 needs it: narrated 2026-12-18, three decisions and one short turn on a real engine wait on Rick (row 107); then a plan", "planning, then Rick", [ 107 ], [], RICK, "Rick's allowance of the turn, then a sitting", None ),
-        ( "D2", "Scope from the kernel's records", "planning", [], [], PLANNING, "", None ),
+        ( "D2", "Scope from the kernel's records: ruled 2026-12-21, three for three; the recording is owed (row 108), then one small change for the builder; no stage of its own", "planning, then Rick", [ 108 ], [], PLANNING, "the recording; Rick's one click on the contract's new field", None ),
         ( "D3", "The rules that ask, a third stage", "planning", [ 94, 27 ], [], LATER, "the kernel's ticket store", None ),
         ( "D4", "The judge, as an ask category of lupin's prediction engine", "planning; Rick for the lupin ticket", [ 6 ], [], LATER, "the kernel's ticket store; a lupin ticket", None ),
         ( "D5", "The evaluation corpus's four measures and the promotion bar", "planning, then Rick", [], [], LATER, "D4", None ),

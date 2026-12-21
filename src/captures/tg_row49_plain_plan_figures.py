@@ -7,8 +7,8 @@ Run under the trust-gate builder's interpreter (it needs the parser's two librar
     B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
     $B/.venv/bin/python src/captures/tg_row49_plain_plan_figures.py $B/src/uhw_trust_gate/corpus
 
-It takes the plain reference out of the act parser's spec (the newest it holds: its amendment "a script that is a process
-substitution", else "a source of the shell's own input", else "a file read hidden inside a substitution", else "the plain reference repaired for the review of its plan", else "the reader simplified to a plain subset";
+It takes the plain reference out of the act parser's spec (the newest it holds: its amendment "a line that is only a
+redirection", else "a script that is a process substitution" (`--as-process` takes it), else "a source of the shell's own input", else "a file read hidden inside a substitution", else "the plain reference repaired for the review of its plan", else "the reader simplified to a plain subset";
 `--as-hidden` takes the third, `--as-repaired` the second and `--as-first-ruled` the first) and
 the rule half out of the repaired full reference, as the census of row 48 does, and prints:
 
@@ -40,6 +40,7 @@ REPAIRED_HEAD = "## Amendment (2026-12-15, the plain reference repaired for the 
 HIDDEN_HEAD   = "## Amendment (2026-12-15, a file read hidden inside a substitution)"                     # and this one's in place of that; `--as-repaired` takes the one before
 SOURCE_HEAD   = "## Amendment (2026-12-16, a source of the shell's own input)"                              # each of these two in place of the one before it;
 PROCESS_HEAD  = "## Amendment (2026-12-16, a script that is a process substitution)"                       # `--as-hidden` takes the one before both (trust-gate row 62)
+REDIRECT_HEAD = "## Amendment (2026-12-18, a line that is only a redirection)"                              # and this one's in place of that; `--as-process` takes the one before (trust-gate row 106)
 RULE_NAMES = ( ( "outside_worktree", "protected folder" ), ( "history", "history" ), ( "credential_print", "environment print" ) )
 
 
@@ -52,6 +53,7 @@ def load_readers():
     if head == HIDDEN_HEAD and "--as-hidden" not in sys.argv:
         for newer in ( SOURCE_HEAD, PROCESS_HEAD ):
             if newer in text: head = newer
+    if head == PROCESS_HEAD and REDIRECT_HEAD in text and "--as-process" not in sys.argv: head = REDIRECT_HEAD
     if text.count( head ) != 1: sys.exit( "the spec does not hold the amendment exactly once" )
     print( f"the plain reference is taken from: {head[ 3 : ]}" )
     blocks = re.findall( r"^```python\n(.*?)^```", text.split( head )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M )

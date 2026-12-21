@@ -28,14 +28,14 @@ STAGES = [   # stage, what it is, its plan, where it stands
 ]
 BANDS = [
     ( "Before the box is switched on (this closes the gap)", [ 103, 101, 100, 96, 99, 87, 97, 104, 55, 85, 73, 77, 31 ] ),
-    ( "Before the reader is set to `acts`",                   [ 102, 84, 98, 105, 106, 90, 95, 76, 13, 25 ] ),
-    ( "With a later stage, or waiting on something outside this root", [ 71, 107, 94, 27, 6, 61, 35, 91, 51 ] ),
+    ( "Before the reader is set to `acts`",                   [ 102, 109, 84, 98, 105, 106, 90, 95, 76, 13, 25 ] ),
+    ( "With a later stage, or waiting on something outside this root", [ 71, 107, 108, 94, 27, 6, 61, 35, 91, 51 ] ),
     ( "Housekeeping, with no gate",                           [ 47, 75, 83, 60, 42, 64, 66 ] ),
 ]
 OPENING = "2026-12-13"   # the six opening rulings, whose register rows name no date (the status page: "TG-Decision-1 to TG-Decision-6 ruled 2026-12-13")
 ITEM_NEEDS = {   # what planning each open register item still needs, in words; typed here
     "TG-Item-3":  "three sittings and the switch: a manager's merge (row 87), the snapshot before a discard (row 71), the run of a real engine boxed under the kernel (row 55), then the ruling that switches the box on",
-    "TG-Item-4":  "not begun: a narrative, a walk-through, a revision of the contract (the staged paths through the persona's bounds), a plan, its review",
+    "TG-Item-4":  "ruled 2026-12-21, three for three as recommended; the recording is owed (row 108): the reference, the seam's amendment, one field in the contract on its own click, a handoff to the kernel's root, one small change for the builder; no stage of its own",
     "TG-Item-5":  "not begun, and waits on the kernel's ticket store and a lupin ticket (row 6): a narrative, a walk-through, a plan, its review",
     "TG-Item-6":  "not begun: the corpus exists and is checked; the four measures and the bar are a narrative and a walk-through, after the judge",
     "TG-Item-10": "not begun, and waits on the kernel's ticket store: each rule's acts, mode, text and key walked; the lock list in the bounds; a plan, its review",

@@ -56,8 +56,9 @@ ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
 CASES_EXPECTED    = 11527                     # the plan of the box's stage, rows B6 and B9: the 139 lines once held for the box are cases (11,388 at the rules' stop,
                                               # 11,386 at the plain reader's): the run counts only at this number
-REFERENCE_COMMIT  = "73ab111"                 # the commit that holds the reference the build copies: the amendment "a script that is a process substitution"
-                                              # (trust-gate rows 62 and 68; `b8b4dc9` and "a file read hidden inside a substitution" at the plain reader's stop)
+REFERENCE_COMMIT  = "dc051dc"                 # the commit that holds the reference the build copies: the amendment "a line that is only a redirection"
+                                              # (trust-gate rows 98 and 106; `73ab111` and "a script that is a process substitution" at the rules' stop and the box's,
+                                              # trust-gate rows 62 and 68; `b8b4dc9` and "a file read hidden inside a substitution" at the plain reader's stop)
 KEPT_COMMIT       = "1a4fe5f"                 # the plan, row P8
 KEPT_FILES        = ( "reader_tables.py", "prefix_grammar.py", "path_grammar.py",
                       "tests/test_reader_tables.py", "tests/test_prefix_grammar.py", "tests/test_path_grammar.py" )
@@ -346,7 +347,7 @@ def main():
     import tg_reference_repair_census as census
     import tg_row49_plain_plan_figures as figures
     reference, full = figures.load_readers()
-    heading   = figures.PROCESS_HEAD
+    heading   = figures.REDIRECT_HEAD
     text_now  = open( census.SPEC, encoding="utf-8" ).read()
     code, text_then = run_git( ROOT, "show", f"{REFERENCE_COMMIT}:{os.path.relpath( census.SPEC, ROOT )}" )
     blocks    = [ re.findall( r"^```python\n(.*?)^```", text.split( heading )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M ) if text.count( heading ) == 1 else [] for text in ( text_now, text_then + "\n" ) ]

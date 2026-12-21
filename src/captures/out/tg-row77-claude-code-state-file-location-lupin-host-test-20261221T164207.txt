@@ -1,0 +1,18 @@
+Trust gate, trust-gate row 77: where Claude Code writes its state file under `CLAUDE_CONFIG_DIR`. Host lupin-host-test, 20261221T164207; 2.1.353 (Claude Code)
+a throwaway home folder, and the setting naming the folder `state` inside it; no session, no model call, nothing signed in
+    claude --version: ends 0
+    claude mcp list: ends 0
+    claude plugin list: ends 0
+written under the throwaway home folder:
+    state/.claude.json
+    state/backups/.claude.json.backup.1797871327708
+
+    every command ends 0: True
+    `.claude.json` is written inside the folder the setting names: True
+    a `.claude.json` is written in the home folder, beside the folder: False
+    anything at all is written in the home folder outside that folder: False
+    the account's own `~/.claude.json` is as it was: True
+
+against the typed expected values: 5 of 5 met
+not shown by this run: where a signed-in Claude Code keeps its sign-in under the setting; what a session writes; any other version
+exit 0: every typed value is met
