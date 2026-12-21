@@ -61,8 +61,8 @@ class RelabelRunTest( unittest.TestCase ):
         self.assertEqual( self.after_second, [] )
 
 
-# The amendment 'a line that is only a redirection', Section 7: written opaque, so in no set.
-WRITTEN_OPAQUE = { "written-a-comment-alone", "written-an-assignment-alone" }
+# The written opaque cases of the two amendments on a redirection with no command: in no set.
+WRITTEN_OPAQUE = { "written-a-comment-alone", "written-an-assignment-alone", "written-one-assignment-with-a-redirection" }
 
 
 class RefusedNamesTest( unittest.TestCase ):

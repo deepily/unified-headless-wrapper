@@ -1,7 +1,7 @@
 """
 The box's launch line: `build_boxed_line`, the one function the kernel gets it by.
 
-Copied from planning's reference at commit `625b11d`: the last `box_lists_reference.py` in the spec of the box's
+Copied from planning's reference at commit `4372801`: the last `box_lists_reference.py` in the spec of the box's
 writable and hidden lists.
 
 Dropped from the copy, and imported under the same names, as the plan of the third stage allows (its row on the module):
@@ -20,6 +20,13 @@ The main repository's `.git` is read-only, and only the four folders git writes 
 whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
 inside one. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
 that is a link refuses the launch (Rick, 2026-12-17, four decisions).
+
+Of those four folders, the folder of branches, `refs/heads`, is read-only again. No boxed persona moves a local
+branch, the one checked out in the main checkout among them. None makes one.
+The folder is held, not a branch's file. Git renames a new file over a branch's old one, which lets a bind on the file
+go. The folder above a held file can also be moved aside.
+The folder of replacements, `refs/replace`, is seen empty and read-only. No boxed persona makes git read one commit as
+another. Rick ruled both.
 
 The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
 stopping frame's reference as well (how a boxed engine is stopped, Section 8).
@@ -48,6 +55,8 @@ LUPIN_SECRET_STARTS = ( "cosa-voice-registration", )
 WAYS_OUT_FILES      = ( "/run/docker.sock", )                                         # the docker service's socket
 WAYS_OUT_FOLDER     = "/run/user/{number}"                                            # the user's service manager and message bus
 GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
+BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
+REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
 NEVER_WRITABLE      = ( "/", "/home", "/mnt", "/usr", "/etc", "/var", "/run" )
 
 
@@ -85,6 +94,28 @@ def list_git_work_folders( facts, host ):
     """Return the folders of the main repository's `.git` a boxed persona may write: each of the four that exists."""
     git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
     return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+
+
+def find_git_holds( facts, host ):
+    """
+    Return the folders of branches and of replacements to hold, or ( None, None ).
+
+    Ensures:
+        - Where `.git/refs` is no folder it is not writable in the box, and there is nothing to hold: ( None, None ).
+        - The folder of replacements is returned whether or not it exists: bubblewrap makes it, empty.
+
+    Raises:
+        - BoxRefused when the folder of branches is not a folder or is a link, or when the folder of replacements is a
+          link or a file: neither can then be held, and the text names it.
+    """
+    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    if not host.is_folder( os.path.join( git, "refs" ) ): return None, None
+    branches, replacements = os.path.join( git, BRANCHES_FOLDER ), os.path.join( git, REPLACEMENTS_FOLDER )
+    if host.is_link( branches ) or not host.is_folder( branches ):
+        raise BoxRefused( f"the main checkout's folder of branches is not a folder: {branches}" )
+    if host.is_link( replacements ) or ( host.exists( replacements ) and not host.is_folder( replacements ) ):
+        raise BoxRefused( f"the main checkout's folder of replacements is not a folder: {replacements}" )
+    return branches, replacements
 
 
 def find_writable_fault( facts, folders, host ):
@@ -152,11 +183,13 @@ def build_box_options( facts, host ):
 
     Ensures:
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
-          repository's `.git`, read-only again whatever holds it; its four work folders, writable; each hidden file;
-          each hidden folder.
+          repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
+          branches, read-only again; the folder of replacements, empty and read-only; each hidden file; each hidden
+          folder.
 
     Raises:
-        - BoxRefused when a writable folder cannot be bound (`find_writable_fault`) or a name to hide is a link.
+        - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
+          of replacements cannot be held (`find_git_holds`), or when a name to hide is a link.
     """
     folders = list_writable_folders( facts )
     fault   = find_writable_fault( facts, folders, host )
@@ -166,6 +199,8 @@ def build_box_options( facts, host ):
     git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
     options += [ "--ro-bind", git, git ]                                   # after the writable folders: a worktree that is the main checkout does not make it writable
     for folder in list_git_work_folders( facts, host ): options += [ "--bind", folder, folder ]
+    branches, replacements = find_git_holds( facts, host )
+    if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
     files, hidden = list_hidden_paths( facts, host )
     for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
     for path in hidden: options += [ "--tmpfs", path ]
@@ -215,7 +250,8 @@ def build_boxed_line( engine_line, facts, host=None ):
 
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
-          cannot be bound, or when a name to hide is a link.
+          cannot be bound, when the folder of branches or of replacements cannot be held, or when a name to hide is a
+          link.
     """
     host, engine_line = host or Host(), list( engine_line )
     if not engine_line:                     raise BoxRefused( "the engine's line is empty" )

@@ -4,6 +4,15 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The hold on the folder of branches and three more redirection forms, built and offered
+
+Built from planning's order for its plan at `4372801`, which planning's message says Rick approved.
+
+- **The box:** the folder of branches is read-only inside it, and the folder of replacements is seen empty and read-only.
+- **The reader:** the three forms that no act carried are each one act of `:`.
+- **Corpus:** seven new written cases; 11,544 cases in all.
+- **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
+
 ## The stop of the bare redirection passed
 
 Planning's message says Rick passed it in planning's session: "Yes, it passes." It was passed on the build `14fcabe`.
@@ -518,3 +527,4 @@ Planning screens these and files them in the stage's decision log under `trust-g
 34. **The relabel test names the two written opaque cases** as belonging to no relabel set. It could instead have exempted every written case.
 35. **Two good written cases carry `near_miss_of`,** which the amendment's table of nine does not list. Each pairs with its key-file case. Separate near-miss cases could have been written instead.
 36. **`known` was written by hand on cases the relabelling owns.** The script keeps it. The other choice was to teach the script to write it.
+37. **The three good cases of the new seven each carry `near_miss_of`,** one for each key-file case. The amendment's table lists no such field. Three more good cases could have been written, but the amendment counts the corpus.

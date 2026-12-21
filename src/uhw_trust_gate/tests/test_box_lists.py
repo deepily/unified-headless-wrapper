@@ -96,7 +96,7 @@ class AbsentTest( unittest.TestCase ):
     def test_a_work_folder_of_git_that_is_absent_is_not_bound_and_git_is_read_only_all_the_same( self ):
         for absent in WORK_FOLDERS:
             present = [ folder for folder in WORK_FOLDERS if folder != absent ]
-            options = build_box_options( FACTS, FakeHost( folders=[ "/w/own", ANTIGRAVITY, "/srv/main/.git" ] + present ) )
+            options = build_box_options( FACTS, FakeHost( folders=[ "/w/own", ANTIGRAVITY, "/srv/main/.git", "/srv/main/.git/refs/heads" ] + present ) )
             bound   = list_bound( options, "--bind" )
             self.assertNotIn( ( absent, absent ), bound, absent )
             for folder in present: self.assertIn( ( folder, folder ), bound, folder )
