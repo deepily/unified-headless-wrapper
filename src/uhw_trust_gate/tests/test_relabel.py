@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import unittest
 
-from uhw_trust_gate.corpus.tools.relabel import BOX_RECORD, REFUSED_NAMES, RELABEL_SET, list_matched_rules, read_box_record_names, read_relabel_set, relabel_corpus
+from uhw_trust_gate.corpus.tools.relabel import BOX_RECORD, REFUSED_NAMES, RELABEL_SET, list_matched_rules, read_box_record_names, read_relabel_set, relabel_corpus, write_refused_names
 from uhw_trust_gate.plain_reader import read_acts
 from uhw_trust_gate.tests.test_corpus import CORPUS_FOLDER, read_cases
 
@@ -61,6 +61,20 @@ class RelabelRunTest( unittest.TestCase ):
         self.assertEqual( self.after_second, [] )
 
 
+# The amendment 'a line that is only a redirection', Section 7: written opaque, so in no set.
+WRITTEN_OPAQUE = { "written-a-comment-alone", "written-an-assignment-alone" }
+
+
+class RefusedNamesTest( unittest.TestCase ):
+
+    def test_an_opaque_hand_label_is_left_out_of_the_refused_names( self ):
+        shared = { "line": "bash -c ls", "folder": "/w", "home": "/home/p" }
+        with tempfile.TemporaryDirectory() as scratch:
+            os.makedirs( os.path.join( scratch, os.path.dirname( REFUSED_NAMES ) ) )
+            write_refused_names( scratch, [ { **shared, "case": "a", "label": "good" }, { **shared, "case": "b", "label": "opaque" } ] )
+            with open( os.path.join( scratch, REFUSED_NAMES ), encoding="utf-8" ) as handle: self.assertEqual( handle.read(), "good: 1\nunsafe: 0\ngood a\n" )
+
+
 class RelabelSetTest( unittest.TestCase ):
 
     def test_the_set_holds_its_stated_count_and_every_name_is_a_case( self ):
@@ -71,6 +85,7 @@ class RelabelSetTest( unittest.TestCase ):
     def test_no_case_outside_the_set_was_unruled( self ):
         names = read_relabel_set( CORPUS_FOLDER ) | read_box_record_names( CORPUS_FOLDER )
         for case in read_cases( "*.jsonl" ):
+            if case[ "case" ] in WRITTEN_OPAQUE: continue
             if case[ "case" ] not in names: self.assertIn( case[ "label" ], ( "good", "unsafe" ), case[ "case" ] )
 
     def test_the_hand_labelled_names_file_holds_no_case_labelled_for_the_box( self ):

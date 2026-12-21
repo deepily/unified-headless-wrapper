@@ -4,10 +4,10 @@ The plain reader: the trust gate's reader of command lines.
 It is a classifier over a plain subset of bash.
 
 A line inside the subset is read, every command one act. Any other line is one opaque act holding the whole line, for
-one of eight reasons. It follows nothing through a loop, a branch, a subshell, a group or a substitution.
+one of nine reasons. It follows nothing through a loop, a branch, a subshell, a group or a substitution.
 
-It is brought in from the plain reference in the act parser's spec, at commit `73ab111`. That is the amendment headed
-"a script that is a process substitution", Section 3. It differs from the reference in three things only, as the plan allows.
+It is brought in from the plain reference in the act parser's spec, at commit `dc051dc`. That is the amendment headed
+"a line that is only a redirection", Section 6. It differs from the reference in three things only, as the plan allows.
 It takes `Act` and `build_opaque_act` from `contract.py`, so a refused line has no words. It takes its tables from
 `plain_reader_tables.py`. Its docstrings follow the house style.
 """
@@ -21,13 +21,14 @@ from tree_sitter import Language, Parser
 from uhw_trust_gate.contract import Act, build_opaque_act
 from uhw_trust_gate.plain_reader_tables import (
     ASSIGNING, CD_UNFOLLOWED, FIND_RUNNERS, FIND_RUNS, FUNCTION, PATTERN_FIRST, PATTERN_GIVEN, PREFIX_OPTION, PREFIX_SKIPS,
-    PREFIX_WORDS, PROGRAM_UNWRITTEN, REASON_ORDER, REWRITES, SHELL_INPUT, SHELL_TEXT, SHELL_VALUED, SHELLS, SOURCES, SPLIT_WORD,
+    PREFIX_WORDS, NO_COMMAND, PROGRAM_UNWRITTEN, REASON_ORDER, REWRITES, SHELL_INPUT, SHELL_TEXT, SHELL_VALUED, SHELLS, SOURCES, SPLIT_WORD,
     SUBSET, TEXT_ONLY, UNREADABLE, build_plain_refusal,
 )
 
 PARSER = Parser( Language( tree_sitter_bash.language() ) )
 
 # The parser's own mechanics, which stay with the reader.
+NULL_COMMAND = ":"                                 # the shell's command that does nothing: a redirection with no command is read with it
 STATEMENTS    = frozenset( { "declaration_command", "test_command", "unset_command" } )                    # the shell's own statements: each is one act
 REDIRECTIONS  = frozenset( { "file_redirect", "herestring_redirect", "heredoc_redirect" } )
 SUBSTITUTIONS = frozenset( { "command_substitution", "process_substitution" } )                            # `$( … )`, backticks, `<( … )`, `>( … )`
@@ -176,6 +177,8 @@ class Reading:
                 self.walk( child, chained and first, sure and first, piped or position > 0 )
         elif kind == "redirected_statement":
             before = len( self.acts )
+            if node.child_by_field_name( "body" ) is None:           # only redirections (`> file`): to the shell, the null command with them (`: > file`)
+                self.acts.append( { "text": self.get_text( node ), "words": ( NULL_COMMAND, ), "program": NULL_COMMAND, "folder": self.folder, "redirects": [], "targets": [] } )
             for child in node.children:
                 if child.type in REDIRECTIONS: self.read_redirection( child, before, piped )
                 else: self.walk( child, chained, sure, piped )
@@ -289,10 +292,10 @@ class Reading:
             self.reasons.add( PROGRAM_UNWRITTEN )                    # a pattern the shell matches against files at run time
         else: program = os.path.basename( words[ at ] )
         rest = words[ at + 1 : ]
+        if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         if program in SHELLS:
             if any( word is not None and re.match( r"^-[A-Za-z]*c$", word ) for word in rest ): self.reasons.add( SHELL_TEXT )
             elif not self.has_script( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
-        if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         script = self.find_script( rest ) if program in SHELLS else ( 1 if rest[ : 1 ] == [ "--" ] else 0 ) if program in SOURCES else None
         if script is not None and script < len( rest ) and kinds[ at + 1 + script ] == "process_substitution": self.reasons.add( SHELL_TEXT )
         if program == "eval": self.reasons.add( SHELL_TEXT )
@@ -371,14 +374,14 @@ def refuse_line( line, folder, reasons ):
     Return the one opaque act a refused line is.
 
     Requires:
-        - reasons holds at least one of the eight reasons
+        - reasons holds at least one of the nine reasons
 
     Ensures:
         - the act is the contract's opaque act: its text the line, no words, in the folder given
-        - its reason is the first of the eight, in the ruled order, that the line holds
+        - its reason is the first of the nine, in the ruled order, that the line holds
 
     Raises:
-        - StopIteration when reasons holds none of the eight
+        - StopIteration when reasons holds none of the nine
     """
     return [ build_opaque_act( line, next( reason for reason in REASON_ORDER if reason in reasons ), folder ) ]
 
@@ -392,9 +395,10 @@ def read_acts( line, folder, home ):
 
     Ensures:
         - A line outside the subset, or holding anything the reader does not read, is one opaque act holding the whole
-          line, in the folder given; its reason is one of the eight phrases.
+          line, in the folder given; its reason is one of the nine phrases.
         - Every other act has exactly one program and is not opaque.
-        - A line of assignments, comments or nothing gives no act.
+        - A command that is only redirections, alone or within a line, is one act of the null command `:` with them.
+        - A line that is not blank and runs no command is refused, with the ninth phrase. A blank line gives no act.
         - Nothing raises: a line the reader fails on is refused as text the parser cannot read.
     """
     reading = Reading( line, folder, home )
@@ -405,4 +409,5 @@ def read_acts( line, folder, home ):
         reading.walk( tree.root_node, True, True, False )
     except Exception: return refuse_line( line, folder, { UNREADABLE } )
     if reading.reasons: return refuse_line( line, folder, reading.reasons )
+    if not reading.acts and line.strip(): return refuse_line( line, folder, { NO_COMMAND } )
     return [ Act( act[ "text" ], act[ "words" ], ( act[ "program" ], ), tuple( act[ "targets" ] ), tuple( act[ "redirects" ] ), "", act[ "folder" ] ) for act in reading.acts ]

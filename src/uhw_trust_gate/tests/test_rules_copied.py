@@ -30,16 +30,16 @@ def build_act( text, targets=(), redirects=(), folder=WORKTREE, opaque="" ):
 
 
 class TestTheRefusalOfAnUnreadableLine( unittest.TestCase ):
-    def test_each_of_the_eight_reasons_gives_the_sentence_with_its_rewrite( self ):
+    def test_each_of_the_nine_reasons_gives_the_sentence_with_its_rewrite( self ):
         for reason, rewrite in REWRITES.items():
             text, key = match_opaque( build_act( "x", opaque=reason ), BOUNDS )
             self.assertEqual( text, f"the gate reads only plain command lines, and this one holds {reason}; {rewrite}, or ask your manager" )
             self.assertIsNone( key )
 
-    def test_there_are_eight( self ):
-        self.assertEqual( len( REWRITES ), 8 )
+    def test_there_are_nine( self ):
+        self.assertEqual( len( REWRITES ), 9 )
 
-    def test_a_reason_outside_the_eight_does_not_raise( self ):
+    def test_a_reason_outside_the_nine_does_not_raise( self ):
         text, _ = match_opaque( build_act( "x", opaque="the reader failed" ), BOUNDS )
         self.assertEqual( text, PLAIN_REFUSAL.format( what="the reader failed", rewrite=REWRITES[ UNREADABLE ] ) )
 

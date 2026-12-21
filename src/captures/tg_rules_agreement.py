@@ -35,7 +35,7 @@ Parts:
     2.    the nine patterns of the key-file rule, read from the text of the kernel's file, of the build's and of the
           reference's, and never imported: the same nine in the same order
 
-The exit code is 0 only when all of these hold: 11,527 cases and one held line were compared; the reference matched a rule
+The exit code is 0 only when all of these hold: 11,537 cases and no held line were compared; the reference matched a rule
 on the typed count of lines, and so did the build; the build's module and the reference were loaded from two different
 files that differ; the reference is the block the seam's spec holds at the commit named below; the clone has no uncommitted
 change under the package (and its commit is `--commit`'s, when given); no line is listed; and part 2 finds the three tables
@@ -63,14 +63,17 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11527                     # the plan of the box's stage, rows B6 and B9 (11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
-HELD_EXPECTED     = 1                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
-MATCHED_EXPECTED  = 616                       # lines on which a rule matches: measured by planning with the rules' reference on the acts of the
+CASES_EXPECTED    = 11537                     # the plan of 2026-12-18: nine new written cases and the held line a good case (11,527 and 1 at the box's stop,
+                                              # its plan's rows B6 and B9; 11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
+HELD_EXPECTED     = 0                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
+MATCHED_EXPECTED  = 620                       # 2026-12-21, typed before the run from the act parser's spec, its amendment of 2026-12-18, Section 7: the 616 lines and
+                                              # four of the nine new cases (two on the key file by `credential_read`, two that run no command by `opaque`).
+                                              # Lines on which a rule matches: measured by planning with the rules' reference on the acts of the
                                               # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules;
                                               # 2026-12-17: the same 616 lines, all cases now, the one line still held matched by no rule)
 PATTERNS_EXPECTED = 9                         # the key-file rule's patterns, before the bounds' key file
-REFERENCE_COMMIT  = "73ab111"                 # the commit that holds the rules' reference the build copies
-REFERENCE_HEAD    = "## Amendment (2026-12-16: the reference repaired for the review of the plan of the second stage)"
+REFERENCE_COMMIT  = "7337b96"                 # the commit that holds the rules' reference the build copies (`73ab111` until 2026-12-21, the reference of 2026-12-16)
+REFERENCE_HEAD    = "## Amendment (2026-12-21: the rules' reference takes the ninth refusal's rewrite)"     # 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
 SPEC              = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.14-the-rules-seam-spec.md" )
 KERNEL_FILE       = os.path.join( ROOT, "src", "uhw_kernel", "credential_rules.py" )
 PACKAGE           = os.path.join( "src", "uhw_trust_gate" )
@@ -243,7 +246,7 @@ def test_itself( arguments, reader, build, contract, reference ):
     for at, value, what in ( ( 0, CASES_EXPECTED - 1, "one case short" ), ( 1, HELD_EXPECTED - 1, "one held line short" ), ( 2, 0, "a reference that matches nothing" ),
                              ( 3, MATCHED_EXPECTED + 1, "a build that matches one line more" ), ( 5, ( "/a", "2" ), "one file loaded twice" ), ( 5, ( "/b", "1" ), "two files that do not differ" ) ):
         expect( what, len( find_run_faults( *( good[ :at ] + ( value, ) + good[ at + 1: ] ) ) ) == 1 )
-    expect( "nothing compared at all", len( find_run_faults( 0, 0, 0, 0, ( "/a", "1" ), ( "/b", "2" ) ) ) == 4 )
+    expect( "nothing compared at all", len( find_run_faults( 0, 0, 0, 0, ( "/a", "1" ), ( "/b", "2" ) ) ) == 3 + ( HELD_EXPECTED != 0 ) )     # no held line is itself the typed count from 2026-12-21
 
     print( "Self-test, 3: the nine patterns, by text" )
     kernel = read_patterns( arguments.kernel_file )

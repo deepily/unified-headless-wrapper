@@ -6,10 +6,10 @@ repaired for the review of the plan of the second stage", Section 3.
 
 Dropped from the copy, and imported under the same names, as the plan of the second stage allows (its row on the module):
 - `Act`, `PersonaBounds` and `RuleMatch`, from `contract.py`;
-- the eight reasons, `REWRITES` and `PLAIN_REFUSAL`, from `plain_reader_tables.py`.
+- the nine reasons, `REWRITES` and `PLAIN_REFUSAL`, from `plain_reader_tables.py`.
 
 One departure from the reference's text (the plan's row on the refusal rule): `match_opaque` calls `build_plain_refusal`
-for the eight reasons. It formats the same sentence itself only for a reason outside them. The package so keeps one
+for the nine reasons. It formats the same sentence itself only for a reason outside them. The package so keeps one
 builder of the sentence.
 
 The reference's own head follows.
@@ -19,7 +19,7 @@ Standard library only; it reads acts and never a command line. The protected-fol
 are the rule half of the repaired full reference (the act parser's spec, its amendment "the reference reader repaired",
 Section 7), changed in three places by the rulings of 2026-12-15 (night): the protected-folder rule also reads
 `git worktree remove`; the history rule gives the folder its key names; the key-file rule and the refusal of an unreadable
-line are new here. The eight reasons, their rewrites and the sentence are the plain reader's.
+line are new here. The nine reasons, their rewrites and the sentence are the plain reader's.
 """
 import fnmatch
 import os
@@ -59,7 +59,7 @@ def match_opaque( act, bounds ):
 
     Ensures:
         - the text is the plain reader's sentence, with the act's reason and that reason's rewrite
-        - a reason that is none of the eight (an act the contract built because the reader itself failed) is given as written,
+        - a reason that is none of the nine (an act the contract built because the reader itself failed) is given as written,
           with the rewrite of text the parser cannot read; the rule never raises
     """
     if not act.opaque: return None

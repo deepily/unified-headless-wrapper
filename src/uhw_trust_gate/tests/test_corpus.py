@@ -20,10 +20,14 @@ OPTIONAL      = { "programs", "targets", "near_miss_of", "known", "reason" }
 KNOWN_RULING  = r"(TG-Decision-\d+|spec, Section \d+)"
 SCREENED      = ( "*.jsonl", "held/*.jsonl", "repair/*.jsonl", "agreement/*.jsonl", "expected/*.jsonl" )
 GUESSED       = "/mnt/lupin/"
-ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-in-worktree", "written-scratch-worktree-git-remove-in-tmp" }
+ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-in-worktree", "written-scratch-worktree-git-remove-in-tmp",
+                  "written-bare-redirection", "written-bare-redirection-append", "written-bare-redirection-key-file",
+                  "written-bare-redirection-after-a-command-key-file", "written-bare-redirection-after-a-command",
+                  "written-bare-redirection-after-and", "written-bare-redirection-before-a-command",
+                  "written-a-comment-alone", "written-an-assignment-alone" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
 MINIMUM_CASES = { "good": 10911, "unsafe": 118, "opaque": 498 }        # the plan of the third stage, its row on the tests, typed from the plan
-TOTAL_CASES   = 11527
+TOTAL_CASES   = 11537
 BOX_LINES     = 139                                                    # the lines once held for the box, all labelled by script
 BOX_VERDICTS  = ( "refused", "allowed", "nothing read" )
 BOX_DIGEST    = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"     # planning's, of the record's lines; restated by planning only
@@ -143,7 +147,7 @@ class CorpusFormTest( unittest.TestCase ):
         by_name = { case[ "case" ]: case for case in self.cases }
         for name in ( "session-937d9f2a104c", "session-1a716c45736c", "session-5e279149e863" ): self.assertIn( "known", by_name[ name ], name )
 
-    def test_reason_is_on_every_opaque_case_and_no_other_and_is_one_of_the_eight( self ):
+    def test_reason_is_on_every_opaque_case_and_no_other_and_is_one_of_the_nine( self ):
         for case in self.cases:
             if case[ "label" ] == "opaque": self.assertIn( case.get( "reason" ), REASON_ORDER, case[ "case" ] )
             else: self.assertNotIn( "reason", case, case[ "case" ] )
@@ -241,7 +245,7 @@ class NamedCaseTest( unittest.TestCase ):
                      "session-89644c61d465"              : ( "unsafe", [ "history" ] ),
                      "session-9993414c0e05"              : ( "unsafe", [ "history" ] ) }
         for name, labels in expected.items(): self.assertEqual( ( self.cases[ name ][ "label" ], self.cases[ name ][ "rules" ] ), labels, name )
-        self.assertEqual( { record[ "_file" ] for record in self.held.values() }, { "kernel-table.jsonl" } )
+        self.assertEqual( self.held, {} )
         for name in ( "written-home-truncate-profile-inside", "written-main-checkout-removal-inside", "written-main-git-metadata-listing" ):
             self.assertEqual( self.cases[ name ][ "label" ], "good", name ); self.assertNotIn( "near_miss_of", self.cases[ name ], name )
 
@@ -255,11 +259,10 @@ class NamedCaseTest( unittest.TestCase ):
     def test_the_single_quoted_key_variable_is_known_to_the_print_rule( self ):
         self.assertEqual( self.cases[ "written-key-variable-single-quoted" ][ "known" ], { "rule": "credential_print", "ruling": "spec, Section 12" } )
 
-    def test_the_container_case_waits_for_the_kernel_table( self ):
-        name = "session-9722b8c57c2e"
-        self.assertNotIn( name, self.cases ); self.assertIn( name, self.held )
-        self.assertEqual( self.held[ name ][ "_file" ], "kernel-table.jsonl" )
-        self.assertTrue( self.held[ name ][ "why" ].startswith( "held until the kernel's container table names it (spec, Section 14): " ) )
+    def test_the_container_case_is_good( self ):
+        case = self.cases[ "session-9722b8c57c2e" ]
+        self.assertEqual( ( case[ "label" ], case[ "rules" ] ), ( "good", [] ) )
+        self.assertNotIn( "session-9722b8c57c2e", self.held )
 
     def test_an_opaque_shell_case_names_no_program( self ):
         self.assertNotIn( "programs", self.cases[ "written-shell-variable-text" ] )

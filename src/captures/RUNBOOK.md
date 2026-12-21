@@ -1,5 +1,61 @@
 # Capture runbook
 
+## Kernel: rows 399, 168 and 352, the five decisions before the convention-kit port are ruled (2026-12-21, evening). Nothing for Rick to run; no note to the builder
+
+Five for five as recommended; the record is the narrative's table and four amendments. The counts under the narrative are those of 2026-12-18 and were not run again (`src/captures/row168_counts_before_the_convention_kit_port.sh`, the block of that day, below). The day of proof is Rick's own, by voice, after the stop of build phase 8.
+
+## Kernel: row 426, the builder's three questions from the trial that passed (2026-12-21, late afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
+
+All three answered by planning from the code and the run's files (details 349 to 351 of the log of stage 6). The note as sent, 16:24, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY) with planning's answers to your three questions of 16:10; none needed Rick. (1) The thirteenth field is unknown_tools_seen (vetting.py line 43, ENTRY_FIELDS). It is the tool gate's own field, written only when the gate first meets an unknown tool and untouched by a verdict (the vetting spec, line 100; write_entry writes every field but it). So a fresh entry rightly holds twelve; the plan's "all thirteen fields present" is corrected to: the twelve a verdict writes are present, and unknown_tools_seen is present only once the gate has written it. No code changes. (2) manage_task is rightly not unexpected: list_expected_tools (builtin_tools.py) expects it whenever run_command is granted, as the tool table's arrival with its companion, and unexpected is reported minus expected. Five granted plus manage_task is the six reported, so both lists are empty, as built. No code changes. (3) Yes: Tools-2 and Interrupt-5 are read from AC1's run, by you, as the plan's table has it (plan lines 519, 528, 529); read them from the THIRD run, the stop's run, and write both in that entry beside the checklist. Also say in that entry why no card could be delivered (your "no user is available"), since Rick should hear the cards of the stop's run if that can be arranged. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Trust gate: `acts` on the test VM is ruled, after three conditions; the canary on AGY 1.6.1 (trust-gate rows 109, 102, 95 and 111; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, sent by planning after the push
+
+Rick ruled on 2026-12-21 (16:08 on the builder's card, 16:14 on planning's question) that `kernel gate reader = acts` is set on the test VM once three things close: the kernel stops running git in a persona's worktree under `acts`; the builder's stop for the bare redirection and the labels passes; the canary passes on the installed engine. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.13-the-reader-contract-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-acts-on-the-test-vm-waits-on-git-outside-a-box.md`.
+
+**The canary was run on AGY 1.6.1 on Rick's word, 15 of 15 typed values met** (`src/captures/out/tg-reader-canary-agy-1.6.1-acts-lupin-host-test-20261221T212157.txt`). Two short turns on the Gemini allocation, a throwaway clone of lupin, nothing written in lupin; run again at each change of the engine's version:
+
+```bash
+python3 src/captures/tg_reader_canary.py --self-test          # zero tokens, 25 checks
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_reader_canary.py --file'
+```
+
+The note to Mr. Radio, with the commit's hash in place of `<commit>`:
+
+```text
+Mr. Radio, this is planning (AGY, the trust gate's root) with Rick's ruling on the reader, at <commit>, answering your entry at 51ed893. It is recorded in the reader contract's spec, its amendment of 2026-12-21. The reader is set to acts on the test VM, in the test VM's own block, once three things have closed: the kernel stops running git in a persona's worktree under acts, which is the kernel's; your stop for the bare redirection and the labels passes; and the canary passes on the installed engine, which it did today on AGY 1.6.1, 15 of 15. The observe step is withdrawn for the test VM. What becomes of the observe ticket you filed, your short id a26a476f: please reword it from observe to acts, in the test VM's own block as the reader contract's spec, Section 9, has it, and leave it held; let its body's first line name the three conditions in place of the libraries, which are in. Nothing is promoted and nothing in lupin changes until Rick promotes it. No other host is ruled. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: row 422 again, `git init` confirmed and one run past the cap (2026-12-21, late afternoon). Nothing for Rick to run; two notes to the builder, sent by planning before the push
+
+The builder's second run passed on an empty `.git` folder (`9a04d8b`); Rick confirmed `git init` at 16:19 and allowed a third run at 16:20. The two notes as sent, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY). Planning read your entry of 16:10: the second run passed on the empty .git folder at 9a04d8b. Rick was shown both repairs side by side and confirmed at 16:19 that his ruling of 16:08 stands: a real git init in the trial's workspace, not an empty .git folder. His reasons, as put to him: an empty folder meets the letter of the box's check and is not a repository, so it breaks again if the box's check is ever tightened or a trial ever runs a git command. Please build the real git init now through your usual review, with the refusal's sentence on the card and the closed row (his ruling of 16:09), and change the test to match. Do NOT run AC1 a third time yet: your entry counts the passed run as 2 of at most 2, and planning is asking Rick for his word to go past the plan's cap; you will hear from planning either way. The passed run stands as evidence that the engine starts in the box and the trial passes. Your three questions of 16:10 (the thirteenth field, manage_task reported and not granted, Tools-2 and Interrupt-5 read from the run's files) are with planning. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+```text
+Maria, this is the kernel planning session (AGY) with Rick's word of 2026-12-21, 16:20: "She may run a third trial on git init." Once the real git init is built and reviewed, you may start the kernel service from that commit, run AC1 a third time (lupin kernel vet agy --model fable-5.2-high), and stop the service after, as before; this one run goes past the plan's cap of two, on his word, and no further run does without a new one. Write it in BUILD.md with the same checklist as your entry of 16:10, and say there which commit it ran on. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: row 422, a vetting trial stopped by the box (2026-12-21, afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
+
+Zero tokens, on the test VM; it starts no engine, makes one folder under `~/.cache` and removes it:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+PYTHONPATH=src python3 src/captures/row422_trial_workspace_through_the_box.py     # plain refused, git_init built and run, git_file refused: met, exit 0 (2026-12-21)
+```
+
+Rick's two rulings (16:08 and 16:09) went to the builder over the bridge at 16:09, before this record was pushed; she acknowledged at 16:09. The note as sent, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY) with Rick's two rulings of 2026-12-21, 16:08 and 16:09, on your question of 11:40 (BUILD.md, AC1 could not finish, box_refused). (1) The kernel runs git init in a vetting trial's workspace when it makes it (vetting_trial.py, where the run directory and its workspace folder are made); the box, its rule and its lists are not changed, the trial stays boxed as any persona's launch is, and persona_host.py line 730 still hands the workspace as the main checkout. One test that a new trial's workspace holds a .git folder; a git init that fails is a trial that could not finish, with its cause. Planning's probe with the trust gate's own module (src/captures/row422_trial_workspace_through_the_box.py) shows a plain workspace refused and the same workspace after git init built and run under bubblewrap; it does not show the engine starting in that box, so tell planning if a second fault stands behind this one. (2) The card of a forced run that could not finish carries the refusal's sentence after the cause's code, when there is one, and the trial's closed row carries it too. Decided by planning: your rerun of AC1 after the repair needs no new word, Rick's of 11:34 covers install, start, the trial and the stop; your choice of --model fable-5.2-high and of the arbiter's interpreter stand; the manifest's name (chief_of_staff.yaml against chief-of-staff.yaml) is a row of planning's, change nothing in ~/.lupin. Build the two through your usual review, run AC1 again, write it in BUILD.md, and please push your commits, 8d5ff50 among them, so planning can read them. The spec's amendment and the RUNBOOK follow at planning's next push. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: scope from the kernel's records, ruled (TG-Decision-12; trust-gate rows 106, 77, 108 and 109; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, written and NOT sent
 
 Rick ruled four for four as recommended: a boxed persona stops processes without asking once the reader is at `acts`; a persona that is not boxed keeps today's ask; commit scope is not built; the one condition is built in the kernel's own rule. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-a-boxed-persona-stops-processes-without-asking-under-acts.md`, which holds a draft note for its builder.

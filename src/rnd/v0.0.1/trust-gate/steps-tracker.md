@@ -9,18 +9,18 @@
 | Group | Done | Left | All |
 |---|---|---|---|
 | A. Switch the box on | 1 | 8 | 9 |
-| B. Set the reader to `acts` | 2 | 7 | 9 |
+| B. Set the reader to `acts` | 3 | 6 | 9 |
 | C. The relocation into lupin | 0 | 4 | 4 |
 | D. What is left of the trust gate after that | 0 | 7 | 7 |
-| **All four** | **3** | **26** | **29** |
+| **All four** | **4** | **25** | **29** |
 
 ## What can move before Monday evening
 
 Planning's reading of who can act, typed in the script; it promises nothing.
 
-- **Planning, now:** A9, B3
-- **Rick and the development server:** A2, A4, B2a, B6, B7, D1
-- **Mr. Radio, from Monday 10:00:** A5, B2, B4
+- **Planning, now:** A9, B3, B7
+- **Rick and the development server:** A2, A4, B2, B2a, D1
+- **Mr. Radio, from Monday 10:00:** A5, B4
 - **The kernel's builder, paused on Rick's word:** A3, A6, C1
 - **The kernel's root:** A7, D2
 
@@ -43,22 +43,22 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [x] | B1 | The ruling on a bare redirection is recorded | planning | done | nothing | struck: trust-gate row 98 |
-| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | Rick's approval of the builder's plan; the note (row 95) | no row: marked in the script when seen done |
+| [ ] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | Rick and the development server | the filed run of the rules agreement after the commit; Rick's word on the stop | open: trust-gate row 112 |
 | [ ] | B2a | Three more forms of a redirection that no act carries are ruled (row 105) | Rick, then planning | Rick and the development server | Rick's one decision on the page of 2026-12-18 | open: trust-gate row 105 |
 | [ ] | B3 | The seven good cases the kernel's present gate matches are judged | planning | planning, now | nothing | open: trust-gate row 90 |
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
 | [x] | B5 | The comparison of the two readers and the canary are written; the canary run once on the test VM | planning | done | nothing | struck: trust-gate row 25 |
-| [ ] | B6 | What promotes the reader to `acts` is ruled: the record gives three answers (row 109) | planning, then Rick | Rick and the development server | one page from planning, then Rick's one decision | open: trust-gate row 109 |
-| [ ] | B7 | The reader is set to `observe`: a ticket is filed, held until the libraries are in | Rick, then lupin's writer on the development server | Rick and the development server | B4 | open: trust-gate row 102 |
-| [ ] | B8 | The reader is set to `acts` | Rick | not before Monday evening | B6, B7 | no row: marked in the script when seen done |
+| [x] | B6 | When the reader goes to `acts` is ruled: on the test VM, after the kernel's git fix, the builder's stop and the canary (row 109) | planning, Rick | done | nothing | struck: trust-gate row 109 |
+| [ ] | B7 | The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1 | planning, Mr. Radio | planning, now | the push; Rick's word for the canary's run | open: trust-gate row 102, trust-gate row 111 |
+| [ ] | B8 | The reader is set to `acts` on the test VM | Rick | not before Monday evening | B2, B7, and the kernel's git in a persona's worktree (A3) | no row: marked in the script when seen done |
 
 ## C. The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page
 
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
 | [ ] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | the kernel's builder, paused on Rick's word | Rick's go for the paused build | open: kernel row 55 |
-| [ ] | C2 | The convention-kit port's stop (build phase 8): no plan written | the kernel's root and its builder | not before Monday evening | C1 | open: kernel row 168, kernel row 329, kernel row 362, kernel row 399 |
-| [ ] | C3 | The proof workload: one persona by voice for one working day | the kernel's root, Rick | not before Monday evening | C2 | open: kernel row 352 |
+| [ ] | C2 | The convention-kit port's stop (build phase 8): no plan written | the kernel's root and its builder | not before Monday evening | C1 | open: kernel row 329, kernel row 362 |
+| [ ] | C3 | The proof workload: one persona by voice for one working day (its decisions were ruled 2026-12-21, kernel row 352; the day itself is not run) | the kernel's root, Rick | not before Monday evening | C2 | no row: marked in the script when seen done |
 | [ ] | C4 | The relocation itself: both packages run from lupin, the kernel's eight gates green again | the kernel's builder | not before Monday evening | C3 | open: kernel row 89, kernel row 126, kernel row 127, kernel row 128, kernel row 130, kernel row 131, kernel row 184, kernel row 385, kernel row 398 |
 
 ## D. What is left of the trust gate after that; each a narrative, Rick's rulings, a plan and its review

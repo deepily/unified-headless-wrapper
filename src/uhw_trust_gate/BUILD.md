@@ -4,6 +4,24 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the bare redirection passed
+
+Planning's message says Rick passed it in planning's session: "Yes, it passes." It was passed on the build `14fcabe`.
+
+- **Checks:** planning's commits `7337b96` and `e85653d` file the four checks. The fault they first found was in planning's reference of the rules, not in the build.
+- **State:** nothing is switched on. Nothing more is mine to build until Rick rules the hold on the working branch.
+
+## The bare redirection and the owed labels, built and offered
+
+Built from planning's order for its one-page plan, which planning's message says Rick approved.
+
+- **Labels:** fifteen good cases gained `known`: the fourteen listed, and `session-b72e6aa383a6`. The kernel's corpus test faulted only that one; with its label the test passes.
+- **The held line** is now a good case, and the held file is gone.
+- **The reader:** a command that is only redirections is one act of `:`. A line that runs no command is refused with the ninth reason.
+- **Corpus:** nine new written cases; 11,537 cases in all.
+- **Tests:** the package gives 325 passed. The kernel's corpus test ran on a scratch copy of the tree with these files.
+- **Not yet:** planning's four checks, the as-built review, and Rick's word at the stop.
+
 ## Rick's answer on the reader: `acts` on the test VM
 
 For planning's item on what promotes the reader. I asked Rick on a yes/no card: "Set the reader to acts on the test VM?" The card returned **yes**.
@@ -495,3 +513,8 @@ Planning screens these and files them in the stage's decision log under `trust-g
 30. **The labelling script's refusal** is `AlreadyApplied` of `apply_stage_2_cases.py`, reused, as are its held file's name and its held prefix.
 31. **My own tests of the box** are in four files of their own: `test_box_lists.py`, `test_box_refusals.py`, `test_box_probes.py` and `test_box_speed.py`. The plan names two of them.
 32. **The speed test skips on a host without bubblewrap,** since the function refuses there. On the test VM it ran.
+
+33. **The refused-names file leaves out opaque hand labels.** The two new refused cases are written `opaque`, so no label of theirs could differ. It could instead have listed them, with a third count.
+34. **The relabel test names the two written opaque cases** as belonging to no relabel set. It could instead have exempted every written case.
+35. **Two good written cases carry `near_miss_of`,** which the amendment's table of nine does not list. Each pairs with its key-file case. Separate near-miss cases could have been written instead.
+36. **`known` was written by hand on cases the relabelling owns.** The script keeps it. The other choice was to teach the script to write it.

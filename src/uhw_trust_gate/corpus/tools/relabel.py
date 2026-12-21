@@ -171,7 +171,7 @@ def write_refused_names( corpus_folder, hand_labelled ):
     """
     path = os.path.join( corpus_folder, REFUSED_NAMES )
     if os.path.exists( path ): return False
-    refused = sorted( ( case[ "label" ], case[ "case" ] ) for case in hand_labelled if find_refusal( read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] ) ) is not None )
+    refused = sorted( ( case[ "label" ], case[ "case" ] ) for case in hand_labelled if case[ "label" ] != "opaque" and find_refusal( read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] ) ) is not None )
     counts  = [ f"{label}: {sum( 1 for found, _ in refused if found == label )}" for label in ( "good", "unsafe" ) ]
     with open( path, "w", encoding="utf-8" ) as handle: handle.write( "\n".join( counts + [ f"{label} {name}" for label, name in refused ] ) + "\n" )
     return True

@@ -17,7 +17,7 @@ from uhw_trust_gate.tests.test_corpus import CORPUS_FOLDER, read_cases
 FOLDER = "/w"
 HOME   = "/home/p"
 
-# The amendment's Section 4, typed by hand: the eight sentences a persona reads, whole.
+# The amendment's Section 4, typed by hand: the nine sentences a persona reads, whole.
 SENTENCES = {
     "a program whose name is not written out"                       : "the gate reads only plain command lines, and this one holds a program whose name is not written out; write the program's path out in full, or give it to a variable once at the head of the line (NAME=/path/to/program) and run it as $NAME, or ask your manager",
     "a cd the gate cannot follow"                                   : "the gate reads only plain command lines, and this one holds a cd the gate cannot follow; put the cd at the head of the line as `cd <folder> &&`, outside any parentheses, loop or pipe, or ask your manager",
@@ -27,6 +27,7 @@ SENTENCES = {
     "a variable that follows other text of its word with no braces" : "the gate reads only plain command lines, and this one holds a variable that follows other text of its word with no braces; write it as ${NAME}, or ask your manager",
     "a find that runs a program"                                    : "the gate reads only plain command lines, and this one holds a find that runs a program; pipe find's output to xargs followed by the program's name, or use find's own -delete, or ask your manager",
     "a prefix word with an option the gate does not read"           : "the gate reads only plain command lines, and this one holds a prefix word with an option the gate does not read; run the program without that option; of the prefix words' options only env -u NAME and env -i are read, or ask your manager",
+    "no command to run"                                             : "the gate reads only plain command lines, and this one holds no command to run; leave the line out, or put it on the line of the command it serves, or ask your manager",
 }
 
 TABLE_NAMES = { "REWRITES", "REASON_ORDER", "PLAIN_REFUSAL", "SUBSET", "PREFIX_WORDS", "PREFIX_SKIPS", "ASSIGNING", "TEXT_ONLY", "PATTERN_FIRST",
@@ -36,8 +37,8 @@ REFUSED_HAND_LABELS = { "good": 34, "unsafe": 10 }                              
 REFUSED_NAMES_FILE  = os.path.join( "repair", "refused-with-a-hand-label.txt" )
 PEM_TARGETS         = [ "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/100", "/mnt/lupin-data/lupin/.claude/worktrees/persona-a/server.pem" ]
 
-CASE_LINES = 11527                                                                     # the plan of the third stage, its row on the tests
-HELD_LINES = 1
+CASE_LINES = 11537                                                                     # the plan of the third stage, its row on the tests
+HELD_LINES = 0
 TIME_BOUND = 0.25
 
 
@@ -52,17 +53,17 @@ def list_programs( line ):
 
 
 class RefusalSentenceTest( unittest.TestCase ):
-    """TG-Plain-4, first half: the eight sentences, typed from the amendment, and every table's source."""
+    """TG-Plain-4, first half: the nine sentences, typed from the amendment, and every table's source."""
 
     def test_each_sentence_is_the_ruled_text( self ):
         for reason, sentence in SENTENCES.items():
             act = Act( "x", (), (), opaque=reason )
             self.assertEqual( build_plain_refusal( act ), sentence, reason )
 
-    def test_there_are_exactly_eight_reasons( self ):
+    def test_there_are_exactly_nine_reasons( self ):
         self.assertEqual( set( tables.REWRITES ), set( SENTENCES ) )
         self.assertEqual( set( tables.REASON_ORDER ), set( SENTENCES ) )
-        self.assertEqual( len( tables.REASON_ORDER ), 8 )
+        self.assertEqual( len( tables.REASON_ORDER ), 9 )
 
     def test_every_table_names_its_source( self ):
         self.assertEqual( set( tables.TABLE_SOURCES ), TABLE_NAMES )
@@ -126,14 +127,14 @@ class LastClassTimeTest( unittest.TestCase ):
 
 
 class RedirectRulingTest( unittest.TestCase ):
-    """Rick's ruling at the review: a command that is only a redirect gives no act, alone or within a line."""
+    """Rick's ruling of 2026-12-17: a command that is only a redirect is the null command with it, alone or within a line."""
 
-    def test_a_redirect_alone_gives_no_act( self ):
-        self.assertEqual( read( "> ~/.bashrc" ), [] )
+    def test_a_redirect_alone_gives_one_act_of_the_null_command( self ):
+        self.assertEqual( [ ( act.programs, act.redirects ) for act in read( "> ~/.bashrc" ) ], [ ( ( ":", ), ( ( "write", "/home/p/.bashrc" ), ) ) ] )
 
-    def test_a_redirect_within_a_line_gives_no_act( self ):
+    def test_a_redirect_within_a_line_gives_its_act_after_the_command( self ):
         acts = read( "ls; > ~/.bashrc" )
-        self.assertEqual( [ ( act.programs, act.redirects ) for act in acts ], [ ( ( "ls", ), () ) ] )
+        self.assertEqual( [ ( act.programs, act.redirects ) for act in acts ], [ ( ( "ls", ), () ), ( ( ":", ), ( ( "write", "/home/p/.bashrc" ), ) ) ] )
 
 
 class CorpusRunTest( unittest.TestCase ):
@@ -168,8 +169,8 @@ class CorpusRunTest( unittest.TestCase ):
                 elif act.folder is not None:
                     self.assertTrue( act.folder.startswith( "/" ) and act.folder == os.path.normpath( act.folder ), record[ "case" ] )
 
-    def test_no_act_is_refused_for_a_reason_outside_the_eight( self ):
-        """TG-Plain-4, second half: over every case and held line, an act's opaque is empty or one of the eight."""
+    def test_no_act_is_refused_for_a_reason_outside_the_nine( self ):
+        """TG-Plain-4, second half: over every case and held line, an act's opaque is empty or one of the nine."""
         for record, acts, _ in self.found:
             for act in acts: self.assertTrue( act.opaque == "" or act.opaque in tables.REASON_ORDER, ( record[ "case" ], act.opaque ) )
 
