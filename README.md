@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**144 rows open, 277 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-18 15:00).
+**147 rows open, 277 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 11:40).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,12 +46,14 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **5 open.**
 
-- **The build:** 5 of 6 sections merged (X to AB; offered commit `97779fe`), and the stop's runs on the fakes are in: 3783 passed, 1 failed, the trust gate's corpus test (her figures). **Left: the real engine's trial (AC), for which the builder installs and starts the kernel service on the test VM on Rick's word of 2026-12-21, 11:34 (row 421); then the as-built review and Rick's word at the stop**.
+- **The build:** 5 of 6 sections merged (X to AB; offered commit `97779fe`), the stop's runs on the fakes in (her figures). **The real engine's trial (AC) was run on 2026-12-21, 11:37 and could not finish: the box refused the trial's workspace, no model turn spent. Rick ruled the repair the same day (row 422): `git init` in the workspace, the box unchanged; the builder acknowledged at 16:09 and builds it, then runs the trial again**. Left after it: the as-built review and Rick's word at the stop.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 - [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
+- [ ] **422** · the kernel's builder; planning reads it with row 419 · The builder builds Rick's two rulings on the trial the box stopped, then runs the real-engine trial again: (1) the kernel runs `git init` in a …
+- [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
 
 ### Phase 1 · the convention-kit port's stop (build phase 8)
 
@@ -169,10 +171,11 @@ Closed by: one commit after the soak. **4 open.**
 
 ### Beside · the trust gate: a host set to `acts`
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **2 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **3 open.**
 
 - [ ] **408** · a trust-gate session · A trust-gate session reads the kernel's handoff of 2026-12-17: its act reader gives no act for a bare redirection (`>> ~/.bashrc`); the kernel now …
 - [ ] **411** · a trust-gate session · A trust-gate session reads the kernel's handoff on the corpus test: `known` is asked on fourteen good cases (seven for `direct_call`, seven for …
+- [ ] **424** · a UHW session, then the kernel's builder · Take up the trust gate's handoff on a boxed persona's `kill`, and record the kernel's side. Rick ruled in the trust gate's root (2026-12-21, 15:19 to …
 
 ### Beside · the trust gate: the box switched on
 
