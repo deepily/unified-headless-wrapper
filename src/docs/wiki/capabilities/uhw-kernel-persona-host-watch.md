@@ -15,7 +15,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_kills_at_engine_end@89e65d57a8
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_kill_told@8b4cfe21b0
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memory_sampler@21ae6c20a0
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.sample_memory@4108c098d4
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.sample_memory@9ff891614d
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.evaluate_memory_lines@d4aae05896
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.park_descriptors@adb3cf01ee
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_descriptors@00798d7862
@@ -33,7 +33,7 @@ These `PersonaHost` methods watch a running persona. The decisions behind them a
 - `begin_kill_watch` and `begin_adopted_kill_watch` start the watch of a new launch and of an engine taken back at the kernel's start. `run_kill_watch` is the watch's thread.
 - `tell_kill` reports a cgroup OOM kill for a launch. `is_kill_told` says whether one was told.
 - `read_kills_at_engine_end` is the session's collaborator, called the instant its engine process has ended.
-- `run_memory_sampler` samples memory for every running row on a fixed interval until stop is set. `sample_memory` does one pass.
+- `run_memory_sampler` samples memory for every running row on a fixed interval until stop is set. `sample_memory` does one pass and skips a vetting trial's row, which is not a persona.
 - `evaluate_memory_lines` checks a persona's memory thresholds and writes a record of each crossing. The re-spin line also tells the manager.
 - `park_descriptors` pushes a process's three pipe descriptors to the store. `release_descriptors` sends `FDSTOREREMOVE=1` for each of the persona's three names.
 - `get_crash_guard` returns the kernel's one crash guard, built on first use. `record_crash` hands it one crash in a turn and writes what it decides.

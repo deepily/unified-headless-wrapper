@@ -12,7 +12,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.decide_launch_outcome@237f9a51e6
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_decided@ccebdd6bd4
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence@55b1aea83d
-  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.get_reason@cac5ec763c
+  - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.get_reason@8290411622
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_retried@5b747bbc7b
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_counted_as_crash@6a91d29f45
   - unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_quiet_turn@ceb4075d18
@@ -28,7 +28,7 @@ These modules decide parts of a persona's launch. The launch line and files are 
 - `check_heap_keys` rejects a heap key on an engine outside `HEAP_ENGINES`, as it would an unknown key.
 - `build_launch_environment` returns the relaunch switch and the heap limit for a heap engine whose heap is set. For any other engine it returns nothing.
 - `decide_launch_outcome` decides an undecided launch from the opening frame, the exit and the seconds since launch. The outcome is refused or silent.
-- `is_decided` says whether an outcome is final. `get_reason` maps an outcome to the engine reason the row, record and deferred wake carry.
+- `is_decided` says whether an outcome is final. `get_reason` maps an outcome to the engine reason the row, record and deferred wake carry. `REFUSED` and `SILENT` map to their engine reasons. The two vetting words, `engine_vetting_failed` and `engine_vetting_unfinished`, map each to itself.
 - `is_retried` and `is_counted_as_crash` are False for both outcomes. A launch is retried only after `allow_launch`, and neither moves the crash guard.
 - `read_engine_sentence` extracts a one-line reason from an engine's result error or its standard error lines.
 - `is_quiet_turn` says whether a busy turn has gone quiet long enough to advise. `is_unmeasured` says whether a turn ended with usage but no reported model.

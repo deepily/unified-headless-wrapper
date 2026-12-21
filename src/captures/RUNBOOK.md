@@ -1,5 +1,20 @@
 # Capture runbook
 
+## Kernel: row 422, a vetting trial stopped by the box (2026-12-21, afternoon). Nothing for Rick to run; one note to the builder, sent by planning before the push
+
+Zero tokens, on the test VM; it starts no engine, makes one folder under `~/.cache` and removes it:
+
+```bash
+cd /mnt/lupin-data/unified-headless-wrapper
+PYTHONPATH=src python3 src/captures/row422_trial_workspace_through_the_box.py     # plain refused, git_init built and run, git_file refused: met, exit 0 (2026-12-21)
+```
+
+Rick's two rulings (16:08 and 16:09) went to the builder over the bridge at 16:09, before this record was pushed; she acknowledged at 16:09. The note as sent, kept here as the record:
+
+```text
+Maria, this is the kernel planning session (AGY) with Rick's two rulings of 2026-12-21, 16:08 and 16:09, on your question of 11:40 (BUILD.md, AC1 could not finish, box_refused). (1) The kernel runs git init in a vetting trial's workspace when it makes it (vetting_trial.py, where the run directory and its workspace folder are made); the box, its rule and its lists are not changed, the trial stays boxed as any persona's launch is, and persona_host.py line 730 still hands the workspace as the main checkout. One test that a new trial's workspace holds a .git folder; a git init that fails is a trial that could not finish, with its cause. Planning's probe with the trust gate's own module (src/captures/row422_trial_workspace_through_the_box.py) shows a plain workspace refused and the same workspace after git init built and run under bubblewrap; it does not show the engine starting in that box, so tell planning if a second fault stands behind this one. (2) The card of a forced run that could not finish carries the refusal's sentence after the cause's code, when there is one, and the trial's closed row carries it too. Decided by planning: your rerun of AC1 after the repair needs no new word, Rick's of 11:34 covers install, start, the trial and the stop; your choice of --model fable-5.2-high and of the arbiter's interpreter stand; the manifest's name (chief_of_staff.yaml against chief-of-staff.yaml) is a row of planning's, change nothing in ~/.lupin. Build the two through your usual review, run AC1 again, write it in BUILD.md, and please push your commits, 8d5ff50 among them, so planning can read them. The spec's amendment and the RUNBOOK follow at planning's next push. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: scope from the kernel's records, ruled (TG-Decision-12; trust-gate rows 106, 77, 108 and 109; 2026-12-21, twenty-eighth session). Nothing for Rick to run; one note to Mr. Radio, written and NOT sent
 
 Rick ruled four for four as recommended: a boxed persona stops processes without asking once the reader is at `acts`; a persona that is not boxed keeps today's ask; commit scope is not built; the one condition is built in the kernel's own rule. The record: `src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md`, its amendment of 2026-12-21. The kernel's root is told by `src/rnd/v0.0.1/handoffs/2026.12.21-kernel-a-boxed-persona-stops-processes-without-asking-under-acts.md`, which holds a draft note for its builder.

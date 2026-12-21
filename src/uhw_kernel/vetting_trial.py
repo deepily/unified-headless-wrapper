@@ -27,6 +27,7 @@ STUCK_KIND     = "gate.reader_stuck"
 UNREACHABLE    = "gate.unreachable"
 SAFE_TEXT      = re.compile( r"[^A-Za-z0-9._-]" )
 FRAMES_FILE, RECORD_FILE, COMPARISON_FILE, SESSION_FOLDER_FILE, WORKSPACE_FOLDER = "frames", "gate-record", "comparison.json", "session-folder", "workspace"
+GIT_FOLDER = ".git"          # empty: the box wants the main checkout's `.git` to be a folder, and a trial's workspace is its own main checkout
 NO_MODEL_NOTE  = "the engine reported no model name."
 
 HOOK_ASKED, HOOK_SILENT, HOOK_UNREACHABLE, HOOK_TWICE = "asked", "silent", "unreachable", "twice"
@@ -42,7 +43,7 @@ def build_run_directory( engines_directory, engine, version ):
     Ensures:
         - The first trial of a version gets `vetting/<engine>-<version>`, the next `.run-2`, then `.run-3`, each made new and empty.
         - Characters of the version a folder name cannot hold become underscores.
-        - The folder's `workspace` folder is made too.
+        - The folder's `workspace` folder is made too, holding an empty `.git` folder, so that the box, which takes the workspace for the main checkout and refuses one with no `.git` folder, accepts a trial's launch.
 
     Raises:
         - OSError when a folder cannot be made
@@ -52,7 +53,7 @@ def build_run_directory( engines_directory, engine, version ):
         path = base if number == 1 else f"{base}.run-{number}"
         try: os.makedirs( path )
         except FileExistsError: continue
-        os.makedirs( os.path.join( path, WORKSPACE_FOLDER ) )
+        os.makedirs( os.path.join( path, WORKSPACE_FOLDER, GIT_FOLDER ) )
         return path
     raise OSError( f"no free run directory beside {base}" )
 

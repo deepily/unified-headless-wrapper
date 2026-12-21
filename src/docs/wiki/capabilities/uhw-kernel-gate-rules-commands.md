@@ -9,8 +9,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles@4c302bfbbb
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb@0c33cbfbf1
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles@fddcb19648
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles@927cdd685e
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop@87ed9bb472
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command@b0b631885a
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command@35e9f44fd1
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_git_arguments@2445bcefef
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_history_act@3a88cc8e81
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_work_folder@e575dc1643
@@ -30,10 +31,10 @@ These functions of `uhw_kernel.gate_rules` read a call or a command for the matc
 - `find_command_verb` returns the first listed verb after a program.
 - `list_stopped_roles` returns the roles of the containers a `docker` command names with a stopping verb.
 - `is_kernel_stop` reads a command for a stop of the kernel.
-- `is_database_command` reads a command for a database act.
+- `list_entered_roles` returns the roles of the containers a `docker exec` command runs a program in, empty for any other verb.
+- `is_database_command` reads a command for a database act. Four things match. They are `psql` and `alembic downgrade`. They are also any program run with `docker exec` in a container whose role ends in `database`. The last is destructive SQL (`DROP`, `DELETE FROM`) beside `psql`, a database container's name or the word `postgres`.
 - `find_git_arguments` returns the words after `git` and its `-C` and `-c` options.
 - `find_history_act` returns the act and target of a git history rewrite, or None.
 - `find_work_folder` returns the call's folder, else the persona's workspace, through `find_folder_of`.
-- `find_history_key` returns the `history` rule's approval key, or None.
-- `find_kill_key` returns the `kill` rule's approval key, or None.
+- `find_history_key` returns the `history` rule's approval key, or None. `find_kill_key` returns the `kill` rule's approval key, or None.
 - `find_container_names` returns the non-option words after `rm`.

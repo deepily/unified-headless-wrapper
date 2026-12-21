@@ -9,9 +9,9 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.claim_socket@68d6c7f476
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.take_socket_lock@b73f8017b8
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.release_socket_lock@0afd3faa76
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage@d929267190
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage@b681256e18
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine@c6f4facb7c
-  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back@15369ef872
+  - unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back@8c5b241ceb
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan@4240c7de52
   - unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service@cd9e7aecbd
 ---
@@ -28,6 +28,6 @@ pins:
 
 ## Rows a killed kernel left
 - `apply_start_plan` reads the descriptor store, settles the rows in passage, then applies the reattach plan to the rows as settled.
-- `settle_rows_in_passage` settles each row left `provisioning`, `dismissing` or `respinning`. It returns one `registry.row_settled` payload per row.
+- `settle_rows_in_passage` settles each row left `provisioning`, `dismissing` or `respinning`, and each vetting trial's row found open. It kills a living engine a row names first; a process number alone is never killed. It returns one `registry.row_settled` payload per row.
 - `kill_engine` sends SIGKILL to the engine's process group, or to the process alone.
-- `end_scopes_not_taken_back` ends the memory scope of each settled row and each row marked `resume_pending`. It returns one `session.scope_ended` payload per scope ended.
+- `end_scopes_not_taken_back` ends the memory scope of each settled row, trial rows included, and each row marked `resume_pending`. It returns one `session.scope_ended` payload per scope ended.

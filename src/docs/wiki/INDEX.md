@@ -17,7 +17,7 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-control-api-holds]]: a persona's hold: its request body, the declare and lift routes and the hold settings of the services. `uhw_kernel.api`
 - [[uhw-kernel-control-api-support]]: route lookups, idempotent replies and request validation. `uhw_kernel.api`
 - [[uhw-kernel-cli]]: the `lupin` command line for personas and status. `uhw_kernel.cli`
-- [[uhw-kernel-cli-jobs]]: the job and log-sweep commands. `uhw_kernel.cli`
+- [[uhw-kernel-cli-jobs]]: the job, log-sweep and engine commands. `uhw_kernel.cli`
 - [[uhw-kernel-startup]]: the kernel's start, refusal checks and host preparation. `uhw_kernel.__main__`
 - [[uhw-kernel-startup-settings]]: runtime and document settings built at start. `uhw_kernel.__main__`
 - [[uhw-kernel-frame-delivery]]: delivery of inbound socket frames to a persona's inbox, undelivered-message records, answer receipts and the shared data types. `uhw_kernel.frame_delivery`, `uhw_kernel.events`
@@ -52,6 +52,7 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-launch-checks]]: the launch mode word, heap settings, the permission check and the decision on how a launch ended. `uhw_kernel.launch_mode`, `uhw_kernel.launch_environment`, `uhw_kernel.launch_outcome`
 - [[uhw-kernel-manager-advice]]: the lines the kernel sends a manager and the human about a persona, and the one-time delivery of them. `uhw_kernel.manager_advice`
 - [[uhw-kernel-manager-advice-limits]]: the lines sent when a persona crosses its context or memory limit. `uhw_kernel.manager_advice`
+- [[uhw-kernel-manager-advice-vetting]]: the lines for a refused or unfinished vetting and for an undelivered message. `uhw_kernel.manager_advice`
 - [[uhw-kernel-manifest]]: parsing, checking, filling and writing a persona's manifest, and its tool lists. `uhw_kernel.manifest`
 - [[uhw-kernel-manifest-settings]]: checking and reading a manifest's pressure, watch and memory settings. `uhw_kernel.manifest`
 - [[uhw-kernel-lifecycle-start-stop]]: parking engine pipes in systemd's descriptor store, the reattach plan, settling rows at start, and the plain stop. `uhw_kernel.lifecycle`
@@ -108,3 +109,6 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-quota-turn]]: what the kernel does when a turn meets an exhausted quota, and what follows an error result. `uhw_kernel.quota_turn`
 - [[uhw-kernel-quota-turn-lines]]: the blocks and cards that tell of a quota block and its end. `uhw_kernel.quota_turn`
 - [[uhw-kernel-quota-keeper]]: the keeper of the engine account's quota blocks, sign-in holds and turn reserve. `uhw_kernel.quota_keeper`
+- [[uhw-kernel-vetting]]: the vetted-versions file, its one writer and the verdict rules for an engine version. `uhw_kernel.vetting`
+- [[uhw-kernel-vetting-trial]]: reading the evidence of a vetting trial and wording its notes. `uhw_kernel.vetting_trial`
+- [[uhw-kernel-trial-runner]]: running one vetting trial and its protocol probe. `uhw_kernel.trial_runner`
