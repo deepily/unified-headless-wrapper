@@ -310,3 +310,12 @@ def test_the_vet_command_takes_exactly_one_engine( kernel ):
     """No engine and two engines are usage errors."""
     assert lupin( "kernel", "vet" )[ 0 ] == 2 and lupin( "kernel", "vet", "agy", "claude" )[ 0 ] == 2
     assert lupin( "kernel", "engines", "agy" )[ 0 ] == 2
+
+
+def test_the_unfinished_card_body_carries_the_refusals_sentence_after_the_cause():
+    """The refusal's sentence follows the cause in brackets; with none, nothing is added."""
+    from uhw_kernel.manager_advice import build_vetting_unfinished_card_body
+    assert build_vetting_unfinished_card_body( "agy", "1.2", "box_refused" ) == "The vetting of agy 1.2 could not finish: box_refused. Nothing is stored. \"lupin kernel vet agy\" tries it again."
+    assert build_vetting_unfinished_card_body( "agy", "1.2", "box_refused", "" ) == build_vetting_unfinished_card_body( "agy", "1.2", "box_refused" )
+    assert build_vetting_unfinished_card_body( "agy", None, "box_refused", "the box cannot be built: x" ) == \
+        "The vetting of agy could not finish: box_refused (the box cannot be built: x). Nothing is stored. \"lupin kernel vet agy\" tries it again."

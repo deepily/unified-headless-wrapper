@@ -339,18 +339,75 @@ def test_three_trials_of_one_version_make_three_run_directories( tmp_path ):
     assert all( ( Path( path ) / "workspace" ).is_dir() for path in ( first, second, third ) )
 
 
-def test_a_trial_workspace_holds_an_empty_git_folder_the_box_accepts( tmp_path ):
-    """The box takes the workspace for the main checkout and refuses one with no `.git` folder (the first real AGY trial, `box_refused`)."""
+def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( tmp_path ):
+    """
+    A `git init` gives the workspace a `.git` folder that the box accepts.
+
+    The box takes the workspace for the main checkout; the first real AGY trial was refused for none.
+    """
+    import subprocess
     from uhw_kernel.persona_host import BoxFacts
     from uhw_trust_gate.box_line import build_boxed_line
     path      = vetting_trial.build_run_directory( str( tmp_path ), "agy", "1.6.1" )
     workspace = Path( path ) / "workspace"
-    assert ( workspace / ".git" ).is_dir() and list( ( workspace / ".git" ).iterdir() ) == []
+    assert ( workspace / ".git" ).is_dir()
+    found = subprocess.run( [ "git", "rev-parse", "--git-dir" ], cwd=workspace, capture_output=True, text=True, check=False )
+    assert found.returncode == 0 and found.stdout.strip() == ".git"
     home      = tmp_path / "home"
     folders   = [ home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", home / "persona" ]
     for folder in folders: folder.mkdir( parents=True )
     facts     = BoxFacts( str( workspace ), str( workspace ), str( folders[ 0 ] ), str( home ), str( home / "key" ), ( str( folders[ 1 ] ), ), str( folders[ 2 ] ), () )
     assert build_boxed_line( [ "agy", "--version" ], facts )[ 0 ] == "env"
+
+
+@pytest.mark.parametrize( "failure", [ "exit", "missing_program" ] )
+def test_a_failed_git_init_is_a_trial_that_could_not_finish_with_its_cause( tmp_path, monkeypatch, failure ):
+    """
+    A failed `git init` is a trial that could not finish.
+
+    It gives the cause `configuration`, its sentence and a card, and starts no engine.
+    """
+    import subprocess
+    def fail( command, **options ):
+        """Stand in for `subprocess.run`: a nonzero exit, or no program."""
+        assert command == [ "git", "init", "--quiet" ] and options[ "cwd" ].endswith( "workspace" ) and not options.get( "shell" )
+        if failure == "missing_program": raise FileNotFoundError( "git" )
+        return subprocess.CompletedProcess( command, 128, "", "fatal: no room" )
+    async def go():
+        """Run the test's steps."""
+        trialled = Trialled( tmp_path, monkeypatch )
+        monkeypatch.setattr( vetting_trial.subprocess, "run", fail )
+        answer = await trialled.kit.host.run_one_trial( "agy", VERSION, MODEL, forced=True )
+        assert answer.answer == vetting.UNFINISHED and answer.cause == "configuration" and trialled.kit.launches == 0
+        assert vetting.find_spawn_reason( answer.cause ) in vetting.UNFINISHED_SPAWN_REASONS.values()
+        assert len( trialled.kit.cards ) == 1
+        message = trialled.kit.cards[ 0 ][ "message" ]
+        assert "could not finish: configuration (the trial's run directory could not be made: " in message
+        assert ( "fatal: no room" if failure == "exit" else "git" ) in message
+        assert not Path( trialled.path ).exists()
+    run( go() )
+
+
+def test_a_forced_trial_refused_before_its_process_carries_the_refusals_sentence_on_card_and_row( tmp_path, monkeypatch ):
+    """
+    The refusal's sentence follows the cause on the card.
+
+    The trial's closed row holds it in `closed_reason` and `spawn.detail`.
+    """
+    async def go():
+        """Run the test's steps."""
+        trialled = Trialled( tmp_path, monkeypatch )
+        def refuse( manifest, row, context ):
+            """Refuse the launch as the box does."""
+            raise LaunchRefused( BOX_REFUSED, "the box cannot be built: no .git here" )
+        trialled.kit.host.build_persona_launch = refuse
+        answer = await trialled.kit.host.run_one_trial( "agy", VERSION, MODEL, forced=True )
+        assert ( answer.answer, answer.cause, trialled.kit.cards ) [:2] == ( vetting.UNFINISHED, "box_refused" ), trialled.kit.cards
+        assert [ card[ "message" ] for card in trialled.kit.cards ] == [ f"The vetting of agy {VERSION} could not finish: box_refused (the box cannot be built: no .git here). Nothing is stored. \"lupin kernel vet agy\" tries it again." ]
+        row = trialled.find_trial_row()
+        assert row.closed_reason == "spawn failed: box_refused (the box cannot be built: no .git here)"
+        assert row.spawn[ "reason" ] == "box_refused" and row.spawn[ "detail" ] == "the box cannot be built: no .git here"
+    run( go() )
 
 
 def test_the_session_folder_is_named_in_the_run_directory_and_the_run_survives_a_sweep( tmp_path, monkeypatch ):

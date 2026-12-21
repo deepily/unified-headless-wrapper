@@ -10,6 +10,7 @@ The three checks of the verdict read the frames and the trial row's log through 
 import json
 import os
 import re
+import subprocess
 
 import yaml
 
@@ -27,7 +28,7 @@ STUCK_KIND     = "gate.reader_stuck"
 UNREACHABLE    = "gate.unreachable"
 SAFE_TEXT      = re.compile( r"[^A-Za-z0-9._-]" )
 FRAMES_FILE, RECORD_FILE, COMPARISON_FILE, SESSION_FOLDER_FILE, WORKSPACE_FOLDER = "frames", "gate-record", "comparison.json", "session-folder", "workspace"
-GIT_FOLDER = ".git"          # empty: the box wants the main checkout's `.git` to be a folder, and a trial's workspace is its own main checkout
+GIT_FOLDER = ".git"          # made by `git init`: the box wants the main checkout's `.git` to be a folder, and a trial's workspace is its own main checkout
 NO_MODEL_NOTE  = "the engine reported no model name."
 
 HOOK_ASKED, HOOK_SILENT, HOOK_UNREACHABLE, HOOK_TWICE = "asked", "silent", "unreachable", "twice"
@@ -43,17 +44,22 @@ def build_run_directory( engines_directory, engine, version ):
     Ensures:
         - The first trial of a version gets `vetting/<engine>-<version>`, the next `.run-2`, then `.run-3`, each made new and empty.
         - Characters of the version a folder name cannot hold become underscores.
-        - The folder's `workspace` folder is made too, holding an empty `.git` folder, so that the box, which takes the workspace for the main checkout and refuses one with no `.git` folder, accepts a trial's launch.
+        - The folder's `workspace` folder is made too and `git init` is run in it, so that the box, which takes the workspace for the main checkout and refuses one with no `.git` folder, accepts a trial's launch.
+        - The command is run with an argument list, no shell and no global identity; nothing is committed.
 
     Raises:
-        - OSError when a folder cannot be made
+        - OSError when a folder cannot be made or `git` cannot be run
+        - RuntimeError when `git init` exits with a nonzero status, its error output in the message
     """
     base = os.path.join( engines_directory, "vetting", SAFE_TEXT.sub( "_", f"{engine}-{version}" ) )
     for number in range( 1, 10000 ):
         path = base if number == 1 else f"{base}.run-{number}"
         try: os.makedirs( path )
         except FileExistsError: continue
-        os.makedirs( os.path.join( path, WORKSPACE_FOLDER, GIT_FOLDER ) )
+        workspace = os.path.join( path, WORKSPACE_FOLDER )
+        os.makedirs( workspace )
+        done = subprocess.run( [ "git", "init", "--quiet" ], cwd=workspace, capture_output=True, text=True, check=False )
+        if done.returncode != 0: raise RuntimeError( f"git init in the trial's workspace exited {done.returncode}: {done.stderr.strip() or done.stdout.strip()}" )
         return path
     raise OSError( f"no free run directory beside {base}" )
 
@@ -213,6 +219,11 @@ def render_trial_manifest( row, workspace, extra=None ):
     return parse_manifest( yaml.safe_dump( fields ), rendered=True )
 
 
-def build_unfinished( cause, run_directory="" ):
-    """Ensures: the outcome of a trial that gave no verdict, with the cause that ended it."""
-    return vetting.TrialOutcome( None, cause, run_directory=run_directory )
+def build_unfinished( cause, run_directory="", detail="" ):
+    """
+    Build the outcome of a trial that gave no verdict.
+
+    Ensures:
+        - It holds the cause that ended the trial and, when there is one, its sentence.
+    """
+    return vetting.TrialOutcome( None, cause, detail, run_directory )

@@ -264,22 +264,23 @@ def build_vetting_refused_card_body( engine, version, detail ):
     return ( f"{engine} {version} did not pass vetting: {detail}. Nothing starts on it. "
              f"A new version is tried by itself; \"lupin kernel vet {engine}\" tries this one again. {MESSAGES_LOST_SENTENCE}" )
 
-def build_vetting_unfinished_card_body( engine, version, cause ):
+def build_vetting_unfinished_card_body( engine, version, cause, detail="" ):
     """
     Build the body of the card for a forced run whose vetting could not finish.
 
     Requires:
-        - cause is the word that ended the trial (a key of `vetting.UNFINISHED_SPAWN_REASONS`, or `no_version`); version is None when the engine gave none
+        - cause is the word that ended the trial (a key of `vetting.UNFINISHED_SPAWN_REASONS`, or `no_version`); version is None when the engine gave none; detail is the sentence that ended the trial, or empty
 
     Ensures:
-        - Returns `The vetting of <engine> <version> could not finish: <cause>. Nothing is stored. "lupin kernel vet <engine>" tries it again.`
-        - The version is left out when there is none.
+        - Returns `The vetting of <engine> <version> could not finish: <cause> (<detail>). Nothing is stored. "lupin kernel vet <engine>" tries it again.`
+        - The version is left out when there is none, and the parenthesis when there is no detail.
 
     Raises:
         - nothing
     """
     subject = f"{engine} {version}" if version else engine
-    return f"The vetting of {subject} could not finish: {cause}. Nothing is stored. \"lupin kernel vet {engine}\" tries it again."
+    sentence = f" ({detail})" if detail else ""
+    return f"The vetting of {subject} could not finish: {cause}{sentence}. Nothing is stored. \"lupin kernel vet {engine}\" tries it again."
 
 def build_undelivered_advice( name, error_class ):
     """

@@ -2364,7 +2364,7 @@ class PersonaHost:
         else: outcome = task.result()
         if outcome.verdict is None:
             self.unfinished_runs[ engine ] = ( self.unfinished_runs.get( engine, ( 0, "" ) )[ 0 ] + 1, outcome.cause )
-            self.tell_unfinished( engine, version, outcome.cause, forced )
+            self.tell_unfinished( engine, version, outcome.cause, forced, outcome.detail )
             return vetting.VettingAnswer( vetting.UNFINISHED, outcome.cause, version )
         pending  = self.trials.take_probe( engine )
         stored   = self.read_vetted_data( tell=False )
@@ -2449,7 +2449,7 @@ class PersonaHost:
         except Exception as error:
             print( f"uhw-kernel: the forced vetting of {engine} failed: {type( error ).__name__}: {error}", file=sys.stderr )
 
-    def tell_unfinished( self, engine, version, cause, forced ):
+    def tell_unfinished( self, engine, version, cause, forced, detail="" ):
         """
         Write `vetting.unfinished` for a trial with no verdict.
 
@@ -2457,13 +2457,14 @@ class PersonaHost:
 
         Ensures:
             - One record of the engine, the version (None when there is none) and the cause.
+        - The card carries the sentence that ended the trial, `detail`, after the cause's word when there is one.
             - A forced run earns one high-priority card; a launch's trial is told through its persona's line, not here.
 
         Raises:
             - nothing
         """
         self.write_kernel_record( "vetting.unfinished", { "engine": engine, "version": version, "cause": cause } )
-        if forced: self.post_card( build_human_card( ALERT, build_vetting_unfinished_card_body( engine, version, cause ) ), persona_id=None, level=ALERT, word="vetting" )
+        if forced: self.post_card( build_human_card( ALERT, build_vetting_unfinished_card_body( engine, version, cause, detail ) ), persona_id=None, level=ALERT, word="vetting" )
 
     def tell_verdict( self, engine, version, outcome ):
         """

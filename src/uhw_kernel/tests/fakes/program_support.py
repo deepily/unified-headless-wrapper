@@ -14,6 +14,7 @@ from pathlib import Path
 from uhw_kernel.vetting import build_program_key
 
 ENGINE = Path( __file__ ).resolve().parent / "scripted_engine.py"
+GIT    = shutil.which( "git" )          # found at import, before a test narrows its PATH to the programs folder
 
 
 def install_program( folder, name, version, modified_time ):
@@ -25,11 +26,13 @@ def install_program( folder, name, version, modified_time ):
 
     Ensures:
         - the file is a new file (a new inode), executable, with its modified time set to `modified_time`
+        - the folder also holds a link to the real `git`, since a vetting trial's `git init` finds it on the path a test narrows
         - returns its path as text
 
     Raises:
         - OSError when the file cannot be written
     """
+    if GIT is not None and not ( Path( folder ) / "git" ).exists(): os.symlink( GIT, Path( folder ) / "git" )
     path    = Path( folder ) / name
     pending = Path( folder ) / ( name + ".new" )
     pending.write_text( f"#!/bin/sh\nSCRIPT_VERSION={shlex.quote( version )} exec {shlex.quote( sys.executable )} {shlex.quote( str( ENGINE ) )} \"$@\"\n", encoding="utf-8" )

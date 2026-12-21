@@ -89,6 +89,7 @@ class TrialRunner:
         Ensures:
             - Returns a `vetting.TrialOutcome`: a verdict with its evidence, or None and the cause that ended the run.
             - The run directory holds the frames, the gate's record of the one call, the comparison and the workspace.
+            - A run whose run directory cannot be made (a failed `git init` in its workspace) gives the unfinished outcome `configuration`, with the cause as its detail, and has no row to close.
             - A run with no verdict closes its row as a failed spawn; one with a verdict leaves the row open for the probe and waits for it in `waiting`.
             - A cancelled run closes its row and raises again.
 
@@ -98,7 +99,8 @@ class TrialRunner:
         """
         model         = self.read_model( model )
         host          = self.host
-        run_directory = vetting_trial.build_run_directory( os.path.dirname( host.get_vetted_path() ), engine, version )
+        try: run_directory = vetting_trial.build_run_directory( os.path.dirname( host.get_vetted_path() ), engine, version )
+        except ( OSError, RuntimeError ) as error: return vetting_trial.build_unfinished( "configuration", detail=f"the trial's run directory could not be made: {error}" )      # no row was made, so none is closed; the word is the closed set's `configuration`
         workspace     = os.path.join( run_directory, vetting_trial.WORKSPACE_FOLDER )
         row           = host.registry.add_trial_row( engine, model, workspace )
         row           = host.registry.update_row( row.persona_id, { "engine_version": version } )
@@ -125,7 +127,7 @@ class TrialRunner:
 
         Ensures:
             - Returns the outcome of `read_evidence` once the turn has ended, or the unfinished outcome of what ended the run.
-            - A launch that failed gives the cause of the reason word its row records.
+            - A launch that failed gives the cause of the reason word its row records, and the sentence of the refusal as its detail.
             - The engine is stopped before the log is read, so every record the gate wrote is on disk.
 
         Raises:
@@ -139,7 +141,7 @@ class TrialRunner:
         session = await host.build_session( row, manifest, is_new=True )
         if await session.start() != STARTED:
             reason = host.registry.get_row( row.persona_id ).spawn.get( "reason", "engine_refused" )
-            return vetting_trial.build_unfinished( START_CAUSES.get( reason, "engine_refused" ), run_directory )
+            return vetting_trial.build_unfinished( START_CAUSES.get( reason, "engine_refused" ), run_directory, session.refusal_sentence or "" )
         await host.record_process( row.persona_id, session )
         await session.deliver( session.build_kernel_message( vetting_trial.TRIAL_MESSAGE ) )
         cause = await self.wait_for_result( session )
@@ -219,11 +221,14 @@ class TrialRunner:
 
         Ensures:
             - The session is stopped, then the row is failed with the spawn reason word of `cause`; `crash_looping` stays unset.
+        - When there is a detail, the row's `closed_reason` reads `spawn failed: <reason> (<detail>)`; the detail is also the spawn's `detail`.
 
         Raises:
             - nothing
         """
-        await self.host.end_failed_provision( self.host.registry.get_row( row.persona_id ), vetting.find_spawn_reason( cause ), detail )
+        reason = vetting.find_spawn_reason( cause )
+        await self.host.end_failed_provision( self.host.registry.get_row( row.persona_id ), reason, detail )
+        if detail: self.host.registry.update_row( row.persona_id, { "closed_reason": f"spawn failed: {reason} ({detail})" } )
 
     async def close_finished( self, persona_id ):
         """

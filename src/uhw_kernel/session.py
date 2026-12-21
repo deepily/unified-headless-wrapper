@@ -346,6 +346,7 @@ class Session:
         self.saw_opening_frame   = False
         self.launch_outcome      = launch_outcome.WAITING
         self.permission_sentence = None
+        self.refusal_sentence    = None          # the sentence of the last refused launch, for a vetting trial's card and row
         self.exited              = False
         self.exit_code           = None
         self.boxed               = False              # whether this launch's process is the box's (bubblewrap)
@@ -745,6 +746,7 @@ class Session:
             - nothing
         """
         name = self.identity.name
+        self.refusal_sentence = refusal.sentence
         await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": None, "error": refusal.sentence, "model_requested": self.identity.model_requested }, durable=True )
         self.process = None
         if self.identity.is_new and reason == "start":
@@ -811,6 +813,7 @@ class Session:
         if outcome == launch_outcome.REFUSED:
             exit_code = None if self.permission_sentence is not None else self.exit_code
             sentence  = self.permission_sentence if self.permission_sentence is not None else launch_outcome.read_engine_sentence( self.result_error, self.standard_error )
+            self.refusal_sentence = sentence
             await self.end_process_group( signal.SIGKILL )
             await self.record( launch_outcome.LAUNCH_REFUSED, { "exit_code": exit_code, "error": sentence, "model_requested": self.identity.model_requested }, durable=True )
             requested = self.conversation_id
