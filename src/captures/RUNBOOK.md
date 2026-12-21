@@ -1,5 +1,25 @@
 # Capture runbook
 
+## Trust gate: the builder's stop for the bare redirection passed; the box on one folder; the page of 2026-12-18 ruled (trust-gate rows 112, 90, 111, 104, 105 and 71; 2026-12-21, twenty-eighth session). Nothing for Rick to run
+
+Rick passed the stop at 16:48 on the build `14fcabe`. Planning's four checks, each zero tokens, from the checkout's root; each ends 0 only on a pass, and their outputs are filed under `src/captures/out/` (`tg-act-parser-corpus-check-bare-redirection-14fcabe-20261221.txt`, `tg-reader-agreement-14fcabe-20261221T162948.txt`, `tg-rules-agreement-14fcabe-20261221T164705.txt`; the rules agreement's first run, which failed by a fault of planning's own reference, is kept beside it, `…T162912.txt`):
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+P=$B/.venv/bin/python
+$P src/captures/tg_act_parser_corpus_check.py --no-gate --bare-redirection --corpus $B/src/uhw_trust_gate/corpus    # 11,537 cases, no held line; parts 1 to 5 and 8 nothing found
+$P src/captures/tg_reader_agreement.py --build $B --commit 14fcabe --file     # against the reference of "a line that is only a redirection" (dc051dc)
+$P src/captures/tg_rules_agreement.py --build $B --commit 14fcabe --file      # against the rules' reference with the ninth rewrite (7337b96); 620 lines matched
+src/captures/t19_builder_clone_setup.sh --trust-gate --check $B                # sixteen lines
+python3 src/captures/tg_row111_box_where_the_worktree_is_the_main_checkout.py --build $B --file    # the box on one folder: ten typed values (trust-gate row 111)
+```
+
+To open a kernel session on the trust gate's three handoffs of this day, its first message:
+
+```text
+Kernel: take up the trust gate's handoffs of 2026-12-21. Read src/rnd/v0.0.1/handoffs/2026.12.21-kernel-acts-on-the-test-vm-waits-on-git-outside-a-box.md, src/rnd/v0.0.1/handoffs/2026.12.21-kernel-a-boxed-persona-stops-processes-without-asking-under-acts.md and src/rnd/v0.0.1/handoffs/2026.12.21-kernel-the-box-where-the-worktree-is-the-main-checkout-and-the-canary.md
+```
+
 ## Kernel: rows 399, 168 and 352, the five decisions before the convention-kit port are ruled (2026-12-21, evening). Nothing for Rick to run; no note to the builder
 
 Five for five as recommended; the record is the narrative's table and four amendments. The counts under the narrative are those of 2026-12-18 and were not run again (`src/captures/row168_counts_before_the_convention_kit_port.sh`, the block of that day, below). The day of proof is Rick's own, by voice, after the stop of build phase 8.

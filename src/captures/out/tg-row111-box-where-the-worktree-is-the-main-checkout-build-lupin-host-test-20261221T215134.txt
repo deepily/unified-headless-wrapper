@@ -1,0 +1,16 @@
+Trust gate, trust-gate row 111: the box where the worktree is the main checkout. Host lupin-host-test, 20261221T215134; the line is built by the build's box_line.py at 14fcabe (the package's last commit, its log aside)
+the workspace: one folder, a repository with one commit, given to the box as the worktree and as the main checkout
+
+    a file is written in the workspace: ends 0
+    `git status` reads the workspace: ends 0   [?? made-in-the-box.txt]
+    `git add` stages the new file: fails   [fatal: Unable to create '/home/admin_rickruiz_altostrat_com/.cache/tg-row111-ie20z815/workspace/.git/index.lock': Read-only file system]
+    `git commit` of a tracked file changed in the box: fails   [fatal: Unable to create '/home/admin_rickruiz_altostrat_com/.cache/tg-row111-ie20z815/workspace/.git/index.lock': Read-only file system]
+    a hook is written in the workspace's `.git`: fails   [sh: 1: cannot create .git/hooks/pre-commit: Read-only file system]
+    a setting is written in the workspace's `.git`: fails   [error: could not lock config file .git/config: Read-only file system]
+    an object is written into the workspace's `.git`: ends 0   [f719efd430d52bcfc8566a43b2eb655688d38871]
+    outside, after the box: the file made in the box exists: True
+    outside, after the box: commits on the branch: 1
+    outside, after the box: a hook named pre-commit exists: False
+
+against the typed expected values: 10 of 10 met
+exit 0: every typed value is met

@@ -33,7 +33,7 @@ STEPS = [
         ( "A1", "The configuration change ticket is filed at P1 and promoted to P0", "planning, the kernel builder's persona, Rick", [ 100 ], [], PLANNING, "", None ),
         ( "A2", "The ticket's change is made on the development server and promoted to the test VM; the line is checked there", "lupin's writer on the development server, Rick, then planning", [ 101 ], [], RICK, "the ticket copier's copy of the row; the promotion", None ),
         ( "A3", "The kernel stops running git in a boxed persona's worktree", "the kernel's root and its builder", [ 85 ], [], KERNEL, "the kernel's root has not carried it into its page", None ),
-        ( "A4", "The ruling on a manager's merge is recorded: the kernel lands; the hold on the working branch is ruled again (the file's hold was measured not to hold) and recorded", "planning, Rick", [ 97, 104 ], [], RICK, "Rick's two decisions on the page of 2026-12-18 (row 104)", None ),
+        ( "A4", "The ruling on a manager's merge is recorded: the kernel lands; the hold on the working branch is ruled again (the file's hold was measured not to hold) and recorded", "planning, Rick", [ 97, 104 ], [], PLANNING, "ruled 2026-12-21; the recording, which is planning's (row 104)", None ),
         ( "A5", "The hold on the working branch is built, and its stop passes", "Mr. Radio", [], [], RADIO, "A4", None ),
         ( "A6", "The kernel's test tier is run with the box on", "the kernel's builder", [], [], KERNEL, "A2, or the same line set in the test VM's own file", None ),
         ( "A7", "The install script gains its two checks, and bubblewrap is on every host that runs the kernel", "the kernel's root", [], [ 404 ], KROOT, "", None ),
@@ -43,7 +43,7 @@ STEPS = [
     ( "B", "Set the reader to `acts`", [
         ( "B1", "The ruling on a bare redirection is recorded", "planning", [ 98 ], [], PLANNING, "", None ),
         ( "B2", "The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21)", "Mr. Radio, planning", [ 112 ], [], RICK, "the filed run of the rules agreement after the commit; Rick's word on the stop", None ),
-        ( "B2a", "Three more forms of a redirection that no act carries are ruled (row 105)", "Rick, then planning", [ 105 ], [], RICK, "Rick's one decision on the page of 2026-12-18", None ),
+        ( "B2a", "Three more forms of a redirection that no act carries are ruled (row 105)", "Rick, then planning", [ 105 ], [], PLANNING, "ruled 2026-12-21; the recording, then the builder (row 105)", None ),
         ( "B3", "The seven good cases the kernel's present gate matches are judged", "planning", [ 90 ], [], PLANNING, "", None ),
         ( "B4", "The parser's two libraries are in the kernel's environment on each host", "Mr. Radio; Rick for the development server", [ 13 ], [], RADIO, "", None ),
         ( "B5", "The comparison of the two readers and the canary are written; the canary run once on the test VM", "planning", [ 25 ], [], PLANNING, "", None ),
