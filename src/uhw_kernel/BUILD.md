@@ -2,6 +2,27 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 11:40 · Vetting AC1, first forced run of AGY: could not finish, `box_refused` (no gate named)
+
+- **Ruling used:** Rick's of 2026-12-21 11:34, carried by planning: install and start the kernel service, run AC1, stop it after.
+- **What I ran** (code at `97779fe`; the clone's head `dc051dc` adds docs only):
+  - `install-lupin-kernel.sh "Lupin: Testing"` with `~/.venvs/lupin-arbiter/bin/python`. It is the only interpreter on the VM that imports `fastapi` and `websockets`. The system python and lupin's `.venv` lack them.
+  - `systemctl --user start lupin-kernel` (not enabled). It came up clean at 11:36.
+  - `lupin kernel vet agy` was refused: no model named, and the manifest the kernel looks for, `~/.lupin/manifests/chief_of_staff.yaml`, does not exist. The file on disk is `chief-of-staff.yaml`, hyphens (see the reading below).
+  - `lupin kernel vet agy --model fable-5.2-high` (the model that manifest names) was accepted and answered 202.
+- **Result: the trial did not finish, and no model turn was spent.** The log has `vetting.unfinished`, cause `box_refused`. The persona log (`~/.lupin/kernel/personas/a4373398/log/2026.12.21-113724.jsonl`) holds the sentence: *the box cannot be built: the main checkout's .git is not a folder: `<run directory>/workspace/.git`.* `vetted-engines.json` was not written. The service is stopped.
+- **Cause:** a vetting trial's workspace is a plain folder, not a git checkout, so the box (`uhw_trust_gate/box_line.py`) takes it as the main checkout and refuses it. The trial and the box were each built and tested on their own, with the box off in the unit tier.
+- **Not repaired here.** The box module is the trust gate builder's, and the facts the kernel hands it for a trial (`PersonaHost.build_box`, `persona_host.py:908`) are a value the spec does not give.
+- **Second run:** none. A repeat meets the same refusal, and the plan lets a second run follow only a first that could not finish for a cause a repeat could change.
+
+**Owed to planning.** AC1 cannot pass while the box is on and the trial has no git checkout. Which should it be: the box off for a trial, a main checkout given to the trial's workspace (a `git init` in it), or the box's rule relaxed for a workspace with no `.git`? Also: the refusal's sentence reaches only the persona's own log, not the card or the registry row (`closed_reason` says `spawn failed: box_refused`); say if the card should carry it.
+
+**Readings for the stage batch.**
+- `--model fable-5.2-high`, taken from `chief-of-staff.yaml:8`. It could also have been another model from `agy models`. Clause read: "optional model" (AB3). The kernel's own lookup of `chief_of_staff.yaml` found nothing, so it has no default today.
+- The role name `chief_of_staff` and the manifest file `chief-of-staff.yaml` disagree in spelling; I changed nothing in `~/.lupin`.
+
+**Rows.** Not finished: `40d3d5ac` (AC1). **Gates.** None.
+
 ## 2026-12-18 15:00 · Vetting stage: the stop's runs on the fakes (step 2 of 6); no gate named
 
 - **Offered commit:** `97779fe` (AB merged at `73321b4`, sections X to AB all in). Plan: `src/rnd/v0.0.1/plans/reviews/stage-6/2026.12.15-plan-stage-6-vetting-reviewed.md`.
