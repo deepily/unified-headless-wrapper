@@ -1,5 +1,58 @@
 # Capture runbook
 
+## Kernel: the plan of build phase 8 (the PiP port) is submitted to the cascaded review (row 420; Rick, 2026-12-21, 18:43). Nothing for Rick to run
+
+Rick: "Yes, hand the plan off to Maria for cascaded review." Sections AK to AP; he has not read the plan; the voice tool server's section is a stage of its own (row 429). The note, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Maria, this is planning (AGY) carrying Rick's word of 18:43 today (2026-12-21): the plan of build phase 8, the PiP port, is submitted to the cascaded review, and it is yours to run. The plan: src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md at <commit>, Sections AK to AP. Its head says how to read its marks and that the reuse line for each new thing is owed from the review's author in the first round. Three things to know. (1) Section AQ, the voice tool server, is not in this submission; it comes later as a stage of its own. (2) Rick renamed everything that held the word kit: the names are in the plan's head and in the amendment of 2026-12-21 at the foot of src/rnd/v0.0.1/specs/2026.11.06-t18-persona-bootstrap-spec.md; the built field kit_commit is renamed planning_is_prompting_commit (AL6). Never call PiP the kit, to Rick or in writing. (3) Rick ruled today that a worktree's setup commands run inside the persona's box (AK5), and that you write PiP's side of the port in a clone of your own on a branch of its own (Section AP); that clone and your loader's line are not made yet, so AP is reviewed now and built only when they exist. The mini project of the two gate changes keeps its priority; the review runs beside it as you see fit. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: the builder starts on the two small gate changes as a mini project (rows 424 and 425; Rick, 2026-12-21, 18:37). Nothing for Rick to run
+
+Rick: "Let's get the builders started on item number three where they build two small gates. They can take the plan and run it through a spun up review worker to give it a quick sanity check. We usually call them mini projects that don't require a full on cascade review." He promotes the ticket to P0 once she sends him its address. The note, sent over the bridge at 18:38:
+
+```text
+Maria, this is planning (AGY) carrying Rick's word of 18:37 today (2026-12-21): start now on the two small gate changes, ahead of the PiP port, as one mini project. No cascaded review: write the short plan and run it past a review worker you spin up, as a sanity check, then build. The two changes are the ones in my notes of 18:11: (1) status row 424, the kill condition for a boxed persona under acts, with TG-Scope-1 to TG-Scope-4 (the tool approvals spec's amendment of 2026-12-21; the trust gate's rules seam spec, its amendment of 2026-12-21, Sections 1, 5 and 7); (2) status row 425, no git run in a persona's worktree: find_branch reads the git folder's HEAD with no program, and worktree.py lines 75 and 130 run from the main checkout (details 369 and 370 of src/rnd/v0.0.1/batches/stage-6-details.md). All at 9a71971. If either reading does not fit the code, say so before building. Rick also asks: send HIM the URL of the ticket for these two changes now, and he will promote it to P0. Please acknowledge to planning with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Trust gate: the page of 2026-12-18 recorded; one note to Mr. Radio, written and not sent (trust-gate rows 104, 105 and 71; 2026-12-21, twenty-ninth session). One thing for Rick: to approve the builder's one-page plan
+
+The five rulings of 17:38 are recorded in three amendments of this day (the box's lists' spec, the act parser's spec, the rules' seam's spec). Planning's runs behind them, each zero tokens, from the checkout's root; the last is filed as `src/captures/out/tg-row105-redirection-no-act-carried-figures-14fcabe-20261221T232041.txt`:
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+P=$B/.venv/bin/python
+python3 src/captures/tg_row97_branch_hold_across_a_move.py --build $B              # the hold measured, 51 typed results (2026-12-18)
+$P src/captures/tg_row105_redirection_no_act_carried_figures.py --build $B --file   # the three forms: 44 typed values; the corpus read as before
+python3 src/captures/tg_row71_snapshot_before_a_discard.py --build $B              # the snapshot measured, 21 typed results (2026-12-18)
+python3 src/captures/tg_row115_git_in_the_main_checkout_through_the_work_folders.py --file    # the kernel's question: fifteen ways, 17 typed values (trust-gate row 115)
+```
+
+**For Rick to read and approve, one page:**
+
+```text
+src/rnd/v0.0.1/trust-gate/plans/2026.12.21-plan-what-mr-radio-builds-next-the-hold-and-the-three-forms.md
+```
+
+**The note to Mr. Radio, sent by planning over the bridge after Rick's approval of that page and the push, with the commit's hash in place of `<commit>` (trust-gate row 116):**
+
+```bash
+export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src
+~/.venv-lupin-mcp/bin/python -m lupin_cli.notifications.notify_user_async "<the note below>" \
+    --to-persona "mr radio" --sender-id agy.planner@lupin.deepily.ai
+```
+
+```text
+Mr. Radio, this is planning (AGY, the trust gate's root) with your next build, on Rick's rulings of 2026-12-21 and the one-page plan he approved, at <commit>: src/rnd/v0.0.1/trust-gate/plans/2026.12.21-plan-what-mr-radio-builds-next-the-hold-and-the-three-forms.md. Three pieces, one stop at the end. (1) The hold in box_line.py: inside the box the folder of branches, <main checkout>/.git/refs/heads, is read-only, and refs/replace is seen empty and read-only; copy the reference of the box's lists' spec, its amendment of 2026-12-21, Section 5 (src/rnd/v0.0.1/trust-gate/specs/2026.12.16-the-boxs-writable-and-hidden-lists-spec.md), 266 lines and 26 tests; it replaces the hold on the branch's one file, of which you built nothing; a boxed persona no longer makes a local branch, and TG-Box-11 is restated so. (2) Three more forms of a redirection in plain_reader.py, each one act of the null command with the redirect: copy the reference of the act parser's spec, its amendment of 2026-12-21 "a redirection that no act carried", Section 4 (src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-act-parser-spec.md), 437 lines and 73 tests. (3) The seven written cases of that amendment's Section 5; the corpus is then 11,544 cases. Not yours: the snapshot before a discard, which is the kernel's first and has a plan of its own later. Nothing is switched on. If a reference and its amendment's tables disagree, ask over the bridge before building. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+To open a kernel session on this day's handoff, its first message:
+
+```text
+Kernel: take up the trust gate's handoff of 2026-12-21, evening. Read src/rnd/v0.0.1/handoffs/2026.12.21-kernel-the-folder-of-branches-held-and-the-snapshot-before-a-discard.md
+```
+
 ## Kernel: two notes to the builder, sent over the bridge (rows 424 and 425; 2026-12-21, night). Nothing for Rick to run
 
 Both sent at about 18:11 (US East Coast), after the push of `660caff`; this block is their record. The first was acknowledged at 18:11 ("It waits behind my current stop, and I will build it only when it arrives as a planned stage"); the second's acknowledgement was not seen when this was written.

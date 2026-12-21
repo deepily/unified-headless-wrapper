@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**151 rows open, 281 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 16:55).
+**149 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 18:20).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -48,7 +48,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
 
-- **The build:** all six sections built; **the real engine's trial (AC) passed on its third run, on the real `git init` Rick ruled (2026-12-21, 16:55; offered commit `809ca99`; her figures: as-built review 9 met, 0 deviated; 3790 tests pass, 1 known failure, the trust gate's). The stop is offered for Rick's word** (row 422). Left: planning's own reading (row 419), her three items owed to planning (row 430), Rick's word at the stop.
+- **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **Ahead of the PiP port, on Rick's word of 18:37: a mini project of two small gate changes (rows 424 and 425), no cascaded review**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 - [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
@@ -58,7 +58,7 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **8 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **6 open.**
 
 - **The build:** not broken down: **its plan is written out (2026-12-21, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), Sections AK to AP, unread by Rick and not submitted**; Rick's five decisions before it and the one on who writes planning-is-prompting's side are ruled; the section on the voice tool server waits on its narrative (row 429).
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
@@ -67,8 +67,6 @@ Closed by: its plan broken down, reviewed and built; the tests its plan names; R
 - [ ] **427** · lupin's implementer on the development server, on Rick's wor · Commit `.lupin/project.yaml` to lupin and deploy it to the test VM. Four lines: `prefix: "[LUPIN]"`, `history_file: history.md`, `todo_file: …
 - [ ] **428** · a UHW session for the script and the loader; Rick for the re · Make the builder's clone of planning-is-prompting on the test VM, and give the loader its line. A planning script that makes and checks the clone and …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
-- [ ] **431** · a UHW session, then Rick for the names; the builder for `kit · Rename what holds the word "kit" and is not yet built, and bring Rick the short list of names first. Rick, 2026-12-21: PiP is never called "kit". The …
-- [ ] **432** · a UHW session, then Rick · Rule where a worktree's setup commands come from and where they run. The persona bootstrap spec, as amended 2026-11-09, has the kernel run the …
 
 - **No row open** · Phase 1 · the proof workload: one AGY persona by voice for one working day on the test VM, no terminal attached
 
