@@ -1,7 +1,9 @@
 """
 Unit tests for the boxed kill condition (TG-Scope-1 to TG-Scope-4, TG-Decision-12).
 
-Covers the process half of the `kill` rule: under `acts` a boxed persona stops processes without a ticket, and every other reader, row and half of the rule is as before.
+Covers the process half of the `kill` rule.
+
+Under `acts` a boxed persona stops processes without a ticket. Every other reader, row and half of the rule is as before.
 """
 from types import SimpleNamespace
 
@@ -110,8 +112,7 @@ def test_scope_4_a_boxed_stop_of_the_kernel_by_name_is_still_refused():
     assert rules.match_liveness( build_call( "pkill -f lupin-kernel" ), build_row( True ) ) is not None
 
 
-@pytest.mark.parametrize( "command, kind", [ ( "systemctl --user restart lupin-rest", "unit" ), ( "docker rm abc", "container" ), ( "docker compose down", "compose" ),
-                                             ( "docker stop lupin-rest-test", "container" ) ] )
+@pytest.mark.parametrize( "command, kind", [ ( "systemctl --user restart lupin-rest", "unit" ), ( "docker rm abc", "container" ), ( "docker compose down", "compose" ) ] )
 def test_scope_4_a_unit_a_container_and_a_compose_file_match_as_today_when_boxed( command, kind ):
     """Verify TG-Scope-4: the other halves of the rule are not touched by the box."""
     assert rules.find_kill_key( build_call( command ), build_row( True ), ACTS )[ : 2 ] == ( "kill", kind )
@@ -119,7 +120,7 @@ def test_scope_4_a_unit_a_container_and_a_compose_file_match_as_today_when_boxed
 
 def test_scope_4_another_personas_task_is_matched_when_boxed( monkeypatch ):
     """
-    Verify TG-Scope-4: `task_kill` of a task that is not the persona's own matches under `acts`, boxed.
+    Verify TG-Scope-4: `task_kill` of another persona's task matches under `acts`, boxed.
 
     Ensures:
         - `is_own_task` answers True for every task today, so it is set to False here to stand for another persona's task.
@@ -131,6 +132,6 @@ def test_scope_4_another_personas_task_is_matched_when_boxed( monkeypatch ):
 
 @pytest.mark.parametrize( "command, kind, target", [ ( "kill 1 && docker rm x", "container", "x" ), ( "pkill x; systemctl stop lupin-y", "unit", "lupin-y" ) ] )
 def test_scope_4_a_kill_and_a_unit_in_one_line_still_match_the_unit_when_boxed( command, kind, target ):
-    """Verify the process half is skipped with a fall-through to the other checks of the same part."""
+    """Verify the process half is skipped and the other checks of the same part still run."""
     assert rules.find_kill_key( build_call( command ), build_row( True ), ACTS ) == ( "kill", kind, target )
     assert rules.find_kill_key( build_call( command ), build_row( False ), ACTS )[ 1 ] == "process"

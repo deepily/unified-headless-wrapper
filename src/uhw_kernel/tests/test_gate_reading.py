@@ -72,14 +72,14 @@ def build_checkout( folder, head ):
 
 
 def build_linked_tree( folder, head, pointer ):
-    """Make a linked tree: a `.git` file reading `pointer`, and the git folder it names, whose `HEAD` reads `head`."""
+    """Make a linked tree: a `.git` file reading `pointer`, and the folder it names, with `head`."""
     folder.mkdir( parents=True )
     ( folder / ".git" ).write_text( pointer )
     return str( folder )
 
 
 def test_building_the_bounds_reads_nothing_and_each_function_reads_when_called( monkeypatch ):
-    """No process and no file at the build; the processes and the branch are read on the call, with no program started."""
+    """Nothing is read at the build; processes and branch are read on the call, with no program."""
     def refuse( *a, **k ):
         """Fail if anything is read."""
         raise AssertionError( "read at build" )
@@ -114,7 +114,7 @@ def test_the_branch_of_a_linked_tree_follows_the_git_file_absolute_or_relative( 
 
 
 def test_a_detached_head_gives_none_and_a_ref_outside_heads_gives_its_text( tmp_path ):
-    """TG-Git-3: a bare commit is None; `ref: refs/remotes/o/x` returns `refs/remotes/o/x` (a recorded reading)."""
+    """TG-Git-3: a bare commit is None; `ref: refs/remotes/o/x` gives `refs/remotes/o/x`."""
     detached = SimpleNamespace( **{ **vars( ROW ), "workspace": build_checkout( tmp_path / "d", "0123456789abcdef0123456789abcdef01234567\n" ) } )
     other    = SimpleNamespace( **{ **vars( ROW ), "workspace": build_checkout( tmp_path / "o", "ref: refs/remotes/o/x\n" ) } )
     assert gate_reader.build_persona_bounds( detached, HOME, "k", "/main" ).find_branch() is None
@@ -122,7 +122,7 @@ def test_a_detached_head_gives_none_and_a_ref_outside_heads_gives_its_text( tmp_
 
 
 def test_a_missing_or_malformed_git_or_head_raises_runtime_error( tmp_path ):
-    """TG-Git-4: no `.git`; a `.git` file naming no folder; a git folder with no HEAD; a HEAD that is neither form."""
+    """TG-Git-4: no `.git`, a `.git` naming no folder, no HEAD, or a HEAD of neither form raises."""
     ( tmp_path / "bare" ).mkdir()
     ( tmp_path / "nohead" / ".git" ).mkdir( parents=True )
     bad_pointer = build_linked_tree( tmp_path / "pointer", "", "nonsense\n" )

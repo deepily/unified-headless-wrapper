@@ -449,7 +449,7 @@ def test_a_setup_step_with_a_nonzero_negative_or_missing_exit_code_is_an_alert()
 
 
 def record_directories( monkeypatch ):
-    """Wrap `worktree.run_git` and `subprocess.run` to record each directory a program is started in; returns the list."""
+    """Wrap `worktree.run_git` and `subprocess.run` to record each directory a program starts in."""
     seen, real_git, real_run = [], worktree.run_git, subprocess.run
     def recording_git( directory, *arguments ):
         """Record, then run git."""
@@ -482,7 +482,7 @@ def test_no_git_is_started_in_a_persona_tree_for_a_created_or_a_reused_tree( mai
 
 
 def test_a_setup_step_that_moves_head_is_reflected_in_the_base_commit( main, tmp_path ):
-    """TG-Git-6: the base commit is read after the setup steps, from the main checkout's list of worktrees."""
+    """TG-Git-6: the base commit is read after the setup steps, from the main checkout's list."""
     before = git( main, "rev-parse", "HEAD" ).strip()
     step   = "git -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m moved"
     result = create_worktree( main, tmp_path / "trees", PERSONA, setup=( step, ) )
@@ -491,13 +491,13 @@ def test_a_setup_step_that_moves_head_is_reflected_in_the_base_commit( main, tmp
 
 
 def test_the_base_commit_of_a_tree_the_list_does_not_name_is_the_empty_string( main, tmp_path ):
-    """TG-Git-7: `find_base_commit` of an unlisted path is empty; of the main checkout it is main's HEAD."""
+    """TG-Git-7: `find_base_commit` of an unlisted path is empty; of the main checkout, its HEAD."""
     assert worktree.find_base_commit( main, tmp_path / "nowhere" ) == ""
     assert worktree.find_base_commit( main, main.resolve() ) == git( main, "rev-parse", "HEAD" ).strip()
 
 
 def test_append_exclude_patterns_takes_the_main_checkout_and_writes_the_shared_file_once( main ):
-    """TG-Git-8: the first call appends the three lines to the common folder's `info/exclude`; a second appends nothing."""
+    """TG-Git-8: the first call appends three lines to `info/exclude`; a second appends none."""
     first  = worktree.append_exclude_patterns( main )
     exclude = main / ".git" / "info" / "exclude"
     assert first == list( worktree.EXCLUDED_PATTERNS ) and worktree.append_exclude_patterns( main ) == []

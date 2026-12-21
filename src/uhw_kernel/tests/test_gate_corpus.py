@@ -47,7 +47,7 @@ def list_matched_rules( case, read_acts, match_acts ):
     Raises:
         - AssertionError when a function returns a wrong value
     """
-    row  = SimpleNamespace( persona_id="corpus", role="implementer", engine="agy", client_api=API_MINIMUM, workspace=case[ "worktree" ], cgroup_path=None )
+    row  = SimpleNamespace( persona_id="corpus", role="implementer", engine="agy", client_api=API_MINIMUM, workspace=case[ "worktree" ], cgroup_path=None, boxed=False )
     call = gate_rules.build_gate_call( "agy", "run_command", { "CommandLine": case[ "line" ], "Cwd": case[ "folder" ] }, case[ "worktree" ], with_acts=False )
     acts = gate_reader.copy_records( read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] ), gate_reader.Act )
     assert acts is not None, f"{case[ 'case' ]}: no list of acts"
