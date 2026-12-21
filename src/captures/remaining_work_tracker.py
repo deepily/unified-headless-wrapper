@@ -54,9 +54,9 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-21 16:55"
+BUILD_LOG_READ_TO = "2026-12-21 18:20"
 BUILD_LINES = {
-    "vetting":    "all six sections built; **the real engine's trial (AC) passed on its third run, on the real `git init` Rick ruled (2026-12-21, 16:55; offered commit `809ca99`; her figures: as-built review 9 met, 0 deviated; 3790 tests pass, 1 known failure, the trust gate's). The stop is offered for Rick's word** (row 422). Left: planning's own reading (row 419), her three items owed to planning (row 430), Rick's word at the stop",
+    "vetting":    "all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **Ahead of the PiP port, on Rick's word of 18:37: a mini project of two small gate changes (rows 424 and 425), no cascaded review**",
     "pip":        "not broken down: **its plan is written out (2026-12-21, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), Sections AK to AP, unread by Rick and not submitted**; Rick's five decisions before it and the one on who writes planning-is-prompting's side are ruled; the section on the voice tool server waits on its narrative (row 429)",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }

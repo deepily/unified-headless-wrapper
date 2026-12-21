@@ -1,5 +1,21 @@
 # Capture runbook
 
+## Kernel: the plan of build phase 8 (the PiP port) is submitted to the cascaded review (row 420; Rick, 2026-12-21, 18:43). Nothing for Rick to run
+
+Rick: "Yes, hand the plan off to Maria for cascaded review." Sections AK to AP; he has not read the plan; the voice tool server's section is a stage of its own (row 429). The note, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Maria, this is planning (AGY) carrying Rick's word of 18:43 today (2026-12-21): the plan of build phase 8, the PiP port, is submitted to the cascaded review, and it is yours to run. The plan: src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md at <commit>, Sections AK to AP. Its head says how to read its marks and that the reuse line for each new thing is owed from the review's author in the first round. Three things to know. (1) Section AQ, the voice tool server, is not in this submission; it comes later as a stage of its own. (2) Rick renamed everything that held the word kit: the names are in the plan's head and in the amendment of 2026-12-21 at the foot of src/rnd/v0.0.1/specs/2026.11.06-t18-persona-bootstrap-spec.md; the built field kit_commit is renamed planning_is_prompting_commit (AL6). Never call PiP the kit, to Rick or in writing. (3) Rick ruled today that a worktree's setup commands run inside the persona's box (AK5), and that you write PiP's side of the port in a clone of your own on a branch of its own (Section AP); that clone and your loader's line are not made yet, so AP is reviewed now and built only when they exist. The mini project of the two gate changes keeps its priority; the review runs beside it as you see fit. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
+## Kernel: the builder starts on the two small gate changes as a mini project (rows 424 and 425; Rick, 2026-12-21, 18:37). Nothing for Rick to run
+
+Rick: "Let's get the builders started on item number three where they build two small gates. They can take the plan and run it through a spun up review worker to give it a quick sanity check. We usually call them mini projects that don't require a full on cascade review." He promotes the ticket to P0 once she sends him its address. The note, sent over the bridge at 18:38:
+
+```text
+Maria, this is planning (AGY) carrying Rick's word of 18:37 today (2026-12-21): start now on the two small gate changes, ahead of the PiP port, as one mini project. No cascaded review: write the short plan and run it past a review worker you spin up, as a sanity check, then build. The two changes are the ones in my notes of 18:11: (1) status row 424, the kill condition for a boxed persona under acts, with TG-Scope-1 to TG-Scope-4 (the tool approvals spec's amendment of 2026-12-21; the trust gate's rules seam spec, its amendment of 2026-12-21, Sections 1, 5 and 7); (2) status row 425, no git run in a persona's worktree: find_branch reads the git folder's HEAD with no program, and worktree.py lines 75 and 130 run from the main checkout (details 369 and 370 of src/rnd/v0.0.1/batches/stage-6-details.md). All at 9a71971. If either reading does not fit the code, say so before building. Rick also asks: send HIM the URL of the ticket for these two changes now, and he will promote it to P0. Please acknowledge to planning with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the page of 2026-12-18 recorded; one note to Mr. Radio, written and not sent (trust-gate rows 104, 105 and 71; 2026-12-21, twenty-ninth session). One thing for Rick: to approve the builder's one-page plan
 
 The five rulings of 17:38 are recorded in three amendments of this day (the box's lists' spec, the act parser's spec, the rules' seam's spec). Planning's runs behind them, each zero tokens, from the checkout's root; the last is filed as `src/captures/out/tg-row105-redirection-no-act-carried-figures-14fcabe-20261221T232041.txt`:
