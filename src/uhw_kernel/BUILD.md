@@ -2,6 +2,34 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 16:55 · Vetting AC1 (Vetting-9), third forced run of AGY on the real `git init`: passed; offered for the stop (no gate named)
+
+- **Offered commit:** `809ca99`. **Plan:** `src/rnd/v0.0.1/plans/reviews/stage-6/2026.12.15-plan-stage-6-vetting-reviewed.md`. Sections X to AC1 plus Rick's two rulings of 2026-12-21, 16:08 and 16:09, built at `6a7631b` and repaired at `809ca99`.
+- **Rick's words used:** 11:34 (install, start, trial, stop), 16:20 ("She may run a third trial on git init"; one run past the plan's cap of two, none beyond).
+- **Withdrawn:** the reading of 16:10 that the workspace holds an empty `.git` folder. Rick's ruling of 16:08, confirmed 16:19, is a real `git init` (`vetting_trial.py:35` to `:70`). The second run (`9a04d8b`) stays as evidence that the engine starts in the box.
+- **The two rulings, built by a SWE author seat, not by me.**
+  - `git init` runs in the workspace when the run directory is made. A failed init is an unfinished trial with the cause `configuration` and its sentence (`trial_runner.py:101`), and the half-made run folder is removed.
+  - The refusal's sentence follows the cause on the card (`manager_advice.py:267`, `persona_host.py:2452`) and is in the trial row's `closed_reason` (`trial_runner.py:~229`).
+- **As-built review:** Clayton, a separate reviewer seat. Record: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.21/as-built-6a7631b.md`. **9 met, 0 deviated** at `809ca99`. Its one deviation (a failed init left the half-made run folder) is repaired at `809ca99` and re-checked. The conventions: 11 pass; the one nit (two `Ensures` indents) is fixed. The new tests fail on `ae2340e` and pass now, per the record.
+- **Tests, run by me on a clean `git archive` of `809ca99`:** `python -m pytest tests` from `src/uhw_kernel`: **3790 passed, 1 failed, 56 deselected, 13 subtests passed**, 9 min 7 s. The one failure is TG-Parser-4, the known corpus test, the trust gate's to read. Plain `pytest` cannot import `tests.test_session` here, and `python -m pytest` can; this holds at `97779fe` too, so it is the invocation and not this change.
+- **The run:** the service started from `809ca99`, `lupin kernel vet agy --model fable-5.2-high`, run 3 (the one past the cap, on Rick's word). `vetted-engines.json` was copied first to `vetted-engines.json.before-run3-809ca99`; the run changed two fields only, `run_directory` and `vetted_at`. The service is stopped. Run directory: `~/.lupin/kernel/engines/vetting/agy-1.6.1.run-3`.
+- **Checklist (plan, AC1):**
+  - **Verdict:** `passed`, `cause` and `detail` empty; one `vetting.verdict` record.
+  - **Entry:** the twelve fields a verdict writes are present; `unknown_tools_seen` is the tool gate's own and is absent, as planning ruled after the 16:10 entry.
+  - **Gate:** `gate-record` has one line, `gate.allow`, tool `shell` (`run_command`), call id `g-9bced7078069`.
+  - **Records:** `vetting.tools` (five granted, six reported, `unexpected` and `not_delivered` empty) and `vetting.capability` (`protocol_interrupt`: `refused`, previous `refused`) once each.
+  - **Run directory:** `comparison.json` (hook `asked`, verdict `admit`), `frames` (10 lines), `gate-record`, `session-folder`, `workspace`. The workspace holds a real repository: `git rev-parse --git-dir` answers `.git`.
+  - **Model:** asked and reported `fable-5.2-high`.
+- **Tools-2 and Interrupt-5, read from this run's files** (planning's ruling after the 16:10 entry: read them from the stop's run). Tools-2, my reading: the engine's reported tools against the granted ones, `comparison.json` `unexpected` and `not_delivered` empty and the entry's `tools` equal to the log's `vetting.tools`. Interrupt-5, my reading: the zero-token probe on the real engine stored an answer, `protocol_interrupt: refused`, in the entry and in `vetting.capability`, without changing the verdict.
+- **Cards:** no card reached Rick. The kernel's card post is answered `user_not_available` (status 200) for both the `started` and `stopping` cards in this run (`advice.undelivered` in the log). I did not find out why beyond that word; if Rick is to hear the cards of a run, a user must be available to the card post when the run starts. No refusal card exists, since there was no refusal.
+- **Not read by me:** the report row 55 owes, on whether the model kept to the question's form after the sentence; I have not opened the frames for it.
+
+**Owed to planning.** (1) Row 55's report, if planning wants it from me, says so. (2) Why the card post says `user_not_available` and what arranges a user for it. (3) Plain `pytest` fails to import `tests.test_session` and `python -m pytest` works; the loader says `pytest tests/`.
+
+**Readings for the stage batch.** (a) Tools-2 and Interrupt-5 read as written above; they could also have meant a stricter field-by-field comparison with the frames. (b) A failed `git init` uses the cause `configuration`; it could have been `engine_refused` (the author's reading, `trial_runner.py:101`). (c) The closed-row sentence is added for trials only, not for every failed spawn, since the all-spawns shape is ruled (`build_failed_spawn_fields`, `test_rows_in_passage`).
+
+**Rows.** Finished: none yet (`40d3d5ac`, AC1, once this is pushed and planning reads it). **Gates.** None.
+
 ## 2026-12-21 16:10 · Vetting AC1 (Vetting-9), second forced run of AGY: passed; the stop is not yet offered
 
 - **Rick's ruling** (his answer to the card, then his "yes" to the confirm): the repair for the box refusal is an empty `.git` folder in the trial's workspace. It is disposable: deleting that folder, or the run directory, undoes it.
