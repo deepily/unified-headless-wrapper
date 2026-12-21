@@ -2,6 +2,15 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 18:20 · Vetting stop passed on Rick's word (no gate named)
+
+- **Rick's word:** by voice to me, about 18:12 Eastern (23:12 UTC): "Of course I approved the vetting stop." Planning's inbox had not told me; the entry below (16:55) stands as the offer, and this entry is the answer to it.
+- **Before that:** none. My card of about 17:55 asking him to pass the stop timed out and returned "no" as a default; I did not count it, and I put the gate row to a later chase.
+- **Rows closed at 18:13:** `40d3d5ac` (AC1, commit `28aec47`), `a26c0f7b` (the as-built review, manager's attestation, record `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.21/as-built-6a7631b.md`), `686db93c` (his word, manager's attestation quoting his voice; the store would not take an operator attestation without his login).
+- **Next, step 6** (row `502a2df2`): the smoke after the switch to `vet`. It waits on lupin's implementer writing the `vet` line for the test VM's block, and on Rick saying it is written. Blocked on him, chase 22 Dec 09:00 Eastern.
+
+**Owed to planning.** Nothing new. **Gates.** None.
+
 ## 2026-12-21 16:55 · Vetting AC1 (Vetting-9), third forced run of AGY on the real `git init`: passed; offered for the stop (no gate named)
 
 - **Offered commit:** `809ca99`. **Plan:** `src/rnd/v0.0.1/plans/reviews/stage-6/2026.12.15-plan-stage-6-vetting-reviewed.md`. Sections X to AC1 plus Rick's two rulings of 2026-12-21, 16:08 and 16:09, built at `6a7631b` and repaired at `809ca99`.
