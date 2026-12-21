@@ -7,13 +7,13 @@ Its source is the reader contract's spec, Section 10, and the rules' seam's spec
 import asyncio
 import dataclasses
 import inspect
+import os
 import threading
 from dataclasses import dataclass
 from typing import Callable, Optional
 
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
-from uhw_kernel.worktree import run_git
 
 CONTRACT, REVISION = "trust-gate.contract-1", 4
 
@@ -25,6 +25,7 @@ STRINGS, OBSERVING, ACTS      = "strings", "observe", "acts"
 READER_VALUES                 = ( STRINGS, OBSERVING, ACTS )
 READER_MODES                  = { STRINGS: ( STRINGS, None ), OBSERVING: ( STRINGS, ACTS ), ACTS: ( ACTS, STRINGS ) }
 
+HEADS_PREFIX                  = "refs/heads/"
 READ_ACTS, MATCH_ACTS         = "read_acts", "match_acts"
 BUDGET_SECONDS                = 3           # one budget for a call: the reader and the rules together, over every line (D19)
 DECIDING_WORKERS              = 4
@@ -400,7 +401,7 @@ def read_text_file( path ):
     with open( path, encoding="utf-8" ) as handle: return handle.read()
 
 
-def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_text_file, git=run_git ):
+def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_text_file ):
     """
     Build what the trust gate is told of a persona for one call.
 
@@ -410,10 +411,11 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
     Ensures:
         - Building it reads no file and starts no process: the two functions read only when a rule calls them.
         - `list_own_processes()` gives the process numbers in the row's control group, or None where the row has none.
-        - `find_branch()` gives the branch checked out in the worktree, or None while it is detached.
+        - `find_branch()` gives the branch checked out in the worktree, or None while it is detached; it reads the worktree's `.git` and the git folder's `HEAD` through `read_text` and starts no program, git included.
+          A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `.
 
     Raises:
-        - nothing; the functions raise OSError for a group that cannot be read and RuntimeError for a git that fails
+        - nothing; the functions raise OSError for a group that cannot be read and RuntimeError for a `.git` or a `HEAD` that is missing or malformed
     """
     def list_own_processes():
         """Return the process numbers in the persona's control group now, or None."""
@@ -421,11 +423,22 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         return [ int( word ) for word in read_text( f"{row.cgroup_path}/cgroup.procs" ).split() ]
 
     def find_branch():
-        """Return the branch checked out in the worktree, or None while it is detached."""
-        done = git( row.workspace, "symbolic-ref", "--quiet", "--short", "HEAD" )
-        if done.returncode == 0: return done.stdout.strip()
-        if done.returncode == 1: return None
-        raise RuntimeError( f"git could not read the branch of {row.workspace}: {done.stderr.strip()}" )
+        """Return the worktree's branch, or None while detached; no program is started."""
+        marker = f"{row.workspace}/.git"
+        try:
+            if os.path.isdir( marker ): git_folder = marker
+            else:
+                pointer = read_text( marker ).strip()
+                if not pointer.startswith( "gitdir:" ): raise RuntimeError( f"the .git of {row.workspace} names no git folder: {pointer!r}" )
+                git_folder = os.path.join( row.workspace, pointer[ len( "gitdir:" ): ].strip() )     # a relative path is read against the workspace
+            head = read_text( f"{git_folder}/HEAD" ).strip()
+        except OSError as problem:
+            raise RuntimeError( f"the branch of {row.workspace} could not be read: {problem}" ) from problem
+        if head.startswith( "ref:" ):
+            reference = head[ len( "ref:" ): ].strip()
+            return reference[ len( HEADS_PREFIX ): ] if reference.startswith( HEADS_PREFIX ) else reference
+        if head and all( character in "0123456789abcdef" for character in head ): return None
+        raise RuntimeError( f"the HEAD of {row.workspace} is neither a ref nor a commit: {head!r}" )
 
     return PersonaBounds( row.persona_id, row.role, row.workspace, main_checkout, home, list_own_processes, find_branch, key_file )
 

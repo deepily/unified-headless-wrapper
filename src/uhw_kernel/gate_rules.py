@@ -8,6 +8,7 @@ An ask rule with a ticket store gets a `consult` function. The store has three m
 import os
 import re
 from dataclasses import dataclass, field, replace
+from functools import partial
 
 from uhw_kernel import builtin_tools, lupin_compat
 from uhw_kernel.capacity import KERNEL_UNIT
@@ -639,22 +640,46 @@ def find_history_key( call, row ):
     return None
 
 
-def find_kill_key( call, row ):
+def is_process_stop_scoped( row, decides ):
     """
-    Return ( `kill`, kind, target ) for the first kill the call makes, or None.
+    Return whether the box is the scope of a process stop (TG-Decision-12).
+
+    The process half of the `kill` rule then does not match.
+
+    Requires:
+        - decides is the deciding reader, `strings`, `observe` or `acts`.
+        - row has `boxed` whenever decides is `acts`; it is not read under any other reader.
 
     Ensures:
-        - Covers `kill` and `pkill`, `task_kill` of a task that is not the persona's own, `systemctl` on a lupin unit, `docker rm`, `compose down`, and stopping a container of a role whose rule is `kill`.
-        - A `task_kill` of the persona's own task never matches.
+        - True only under `acts` for a persona launched inside the box; the reader is read first, the row's own `boxed` second.
 
     Raises:
         - nothing
     """
+    return decides == ACTS and row.boxed
+
+
+def find_kill_key( call, row, decides=STRINGS ):
+    """
+    Return ( `kill`, kind, target ) for the first kill the call makes, or None.
+
+    Requires:
+        - decides is the deciding reader; `build_rules` binds it so the ticket key and the match read the same one.
+
+    Ensures:
+        - Covers `kill` and `pkill`, `task_kill` of a task that is not the persona's own, `systemctl` on a lupin unit, `docker rm`, `compose down`, and stopping a container of a role whose rule is `kill`.
+        - A `task_kill` of the persona's own task never matches.
+        - Under `acts`, for a boxed persona, `kill`, `pkill` and `killall` do not match, and the other checks of the same command part still run.
+
+    Raises:
+        - nothing
+    """
+    process_scoped = is_process_stop_scoped( row, decides )
     for shape in find_shapes( call, ( "task_kill", ) ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
     for part in list_command_parts( call ):
         words = split_command( part )
-        killer = next( ( program for program in list_part_programs( part ) if program in KILL_COMMANDS ), None )
+        killer = None if process_scoped else next( ( program for program in list_part_programs( part ) if program in KILL_COMMANDS ), None )
         if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )
@@ -694,9 +719,12 @@ def match_history( call, row ):
     return None if key is None else f"history rewrite: {key[ 2 ]} {key[ 3 ]}".rstrip()
 
 
-def match_kill( call, row ):
+def match_kill( call, row, decides=STRINGS ):
     """
     Return the act as the ask rule's reason, or None.
+
+    Requires:
+        - decides is the deciding reader, the same one `find_kill_key` is bound to.
 
     Ensures:
         - Matches every pattern `find_kill_key` names.
@@ -704,7 +732,7 @@ def match_kill( call, row ):
     Raises:
         - nothing
     """
-    key = find_kill_key( call, row )
+    key = find_kill_key( call, row, decides )
     return None if key is None else f"stop or kill: {key[ 1 ]} {key[ 2 ]}".rstrip()
 
 
@@ -774,7 +802,7 @@ def build_rules( home, key_file, lupin_url, socket_path, api_minimum, store=None
         - nothing
     """
     history = Rule( HISTORY_RULE, ASK, match_history, build_consult( find_history_key, store ) if store is not None else None )
-    kill    = Rule( KILL_RULE, ASK, match_kill, build_consult( find_kill_key, store ) if store is not None else None )
+    kill    = Rule( KILL_RULE, ASK, partial( match_kill, decides=decides ), build_consult( partial( find_kill_key, decides=decides ), store ) if store is not None else None )
     line_rules, reads_only = list_line_rules( decides )[ 0 ], decides == ACTS
     table = [
         Rule( CONTRACT_RULE, ENFORCE, lambda call, row: match_contract( call, row, api_minimum ) ),

@@ -446,3 +446,59 @@ def test_a_setup_step_with_a_nonzero_negative_or_missing_exit_code_is_an_alert()
     assert find_record_level( { "status": "created", "setup": [ { "exit_code": 1 } ] } ) == "alert"
     assert find_record_level( { "status": "created", "setup": [ { "exit_code": -9 } ] } ) == "alert"
     assert find_record_level( { "status": "created", "setup": [ { "command": "make" } ] } ) == "alert"
+
+
+def record_directories( monkeypatch ):
+    """Wrap `worktree.run_git` and `subprocess.run` to record each directory a program is started in; returns the list."""
+    seen, real_git, real_run = [], worktree.run_git, subprocess.run
+    def recording_git( directory, *arguments ):
+        """Record, then run git."""
+        seen.append( Path( directory ) )
+        return real_git( directory, *arguments )
+    def recording_run( command, *args, **kwargs ):
+        """Record the working directory a setup step runs in, then run it."""
+        if kwargs.get( "cwd" ) is not None: seen.append( Path( kwargs[ "cwd" ] ) )
+        return real_run( command, *args, **kwargs )
+    monkeypatch.setattr( worktree, "run_git", recording_git )
+    monkeypatch.setattr( worktree.subprocess, "run", recording_run )
+    return seen
+
+
+def test_no_git_is_started_in_a_persona_tree_for_a_created_or_a_reused_tree( main, tmp_path, monkeypatch ):
+    """
+    TG-Git-5: git runs in the main checkout only, on creation and on reuse.
+
+    Ensures:
+        - Every directory `run_git` is given is the main checkout; the status and base commit are as before.
+    """
+    seen    = record_directories( monkeypatch )
+    created = create_worktree( main, tmp_path / "trees", PERSONA )
+    reused  = create_worktree( main, tmp_path / "trees", PERSONA )
+    tree    = Path( created[ "path" ] )
+    assert ( created[ "status" ], reused[ "status" ] ) == ( "created", "reused" )
+    assert seen and all( directory == main for directory in seen ), seen
+    assert tree not in seen
+    assert created[ "base_commit" ] == reused[ "base_commit" ] == git( main, "rev-parse", "HEAD" ).strip()
+
+
+def test_a_setup_step_that_moves_head_is_reflected_in_the_base_commit( main, tmp_path ):
+    """TG-Git-6: the base commit is read after the setup steps, from the main checkout's list of worktrees."""
+    before = git( main, "rev-parse", "HEAD" ).strip()
+    step   = "git -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m moved"
+    result = create_worktree( main, tmp_path / "trees", PERSONA, setup=( step, ) )
+    moved  = git( result[ "path" ], "rev-parse", "HEAD" ).strip()
+    assert moved != before and result[ "base_commit" ] == moved
+
+
+def test_the_base_commit_of_a_tree_the_list_does_not_name_is_the_empty_string( main, tmp_path ):
+    """TG-Git-7: `find_base_commit` of an unlisted path is empty; of the main checkout it is main's HEAD."""
+    assert worktree.find_base_commit( main, tmp_path / "nowhere" ) == ""
+    assert worktree.find_base_commit( main, main.resolve() ) == git( main, "rev-parse", "HEAD" ).strip()
+
+
+def test_append_exclude_patterns_takes_the_main_checkout_and_writes_the_shared_file_once( main ):
+    """TG-Git-8: the first call appends the three lines to the common folder's `info/exclude`; a second appends nothing."""
+    first  = worktree.append_exclude_patterns( main )
+    exclude = main / ".git" / "info" / "exclude"
+    assert first == list( worktree.EXCLUDED_PATTERNS ) and worktree.append_exclude_patterns( main ) == []
+    assert all( exclude.read_text().splitlines().count( pattern ) == 1 for pattern in worktree.EXCLUDED_PATTERNS )

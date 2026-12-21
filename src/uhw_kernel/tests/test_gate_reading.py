@@ -13,7 +13,7 @@ from uhw_kernel import gate, gate_reader, gate_reading, gate_rules
 from uhw_kernel.tests.gate_route_support import GateHarness, build_shell_payload
 
 HOME, FOLDER = "/home/persona", "/w"
-ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace=FOLDER, project="x", cgroup_path=None )
+ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace=FOLDER, project="x", cgroup_path=None, boxed=False )
 Match = gate_reader.RuleMatch
 
 
@@ -64,26 +64,78 @@ def test_the_bounds_hold_the_rows_values_and_the_key_file_as_written():
     assert ( bounds.persona_id, bounds.role, bounds.worktree, bounds.main_checkout, bounds.home, bounds.key_file ) == ( "p1", "implementer", FOLDER, "/main", HOME, "~/.lupin/k" )
 
 
+def build_checkout( folder, head ):
+    """Make a normal checkout folder whose `.git/HEAD` reads `head`."""
+    ( folder / ".git" ).mkdir( parents=True )
+    ( folder / ".git" / "HEAD" ).write_text( head )
+    return str( folder )
+
+
+def build_linked_tree( folder, head, pointer ):
+    """Make a linked tree: a `.git` file reading `pointer`, and the git folder it names, whose `HEAD` reads `head`."""
+    folder.mkdir( parents=True )
+    ( folder / ".git" ).write_text( pointer )
+    return str( folder )
+
+
 def test_building_the_bounds_reads_nothing_and_each_function_reads_when_called( monkeypatch ):
-    """No process and no file at the build; the branch and the processes are read on the call."""
+    """No process and no file at the build; the processes and the branch are read on the call, with no program started."""
     def refuse( *a, **k ):
         """Fail if anything is read."""
         raise AssertionError( "read at build" )
     monkeypatch.setattr( subprocess, "run", refuse )
     monkeypatch.setattr( builtins, "open", refuse )
     asked = []
+    texts = { "/g/cgroup.procs": "12\n34\n", f"{FOLDER}/.git": "gitdir: /main/.git/worktrees/p1\n", "/main/.git/worktrees/p1/HEAD": "ref: refs/heads/wip\n" }
     row    = SimpleNamespace( **{ **vars( ROW ), "cgroup_path": "/g" } )
-    bounds = gate_reader.build_persona_bounds( row, HOME, "k", "/main", read_text=lambda path: asked.append( path ) or "12\n34\n",
-                                               git=lambda *a: asked.append( a ) or SimpleNamespace( returncode=0, stdout="wip\n", stderr="" ) )
+    bounds = gate_reader.build_persona_bounds( row, HOME, "k", "/main", read_text=lambda path: asked.append( path ) or texts[ path ] )
     assert asked == []
     assert bounds.list_own_processes() == [ 12, 34 ] and bounds.find_branch() == "wip"
-    assert asked == [ "/g/cgroup.procs", ( FOLDER, "symbolic-ref", "--quiet", "--short", "HEAD" ) ]
+    assert asked == [ "/g/cgroup.procs", f"{FOLDER}/.git", "/main/.git/worktrees/p1/HEAD" ]
 
 
-def test_no_scope_and_a_detached_tree_give_none():
-    """A row with no control group, and git's exit 1."""
-    bounds = gate_reader.build_persona_bounds( ROW, HOME, "k", "/main", git=lambda *a: SimpleNamespace( returncode=1, stdout="", stderr="" ) )
-    assert bounds.list_own_processes() is None and bounds.find_branch() is None
+def test_the_branch_of_a_normal_checkout_is_read_from_its_git_folder_and_no_program_is_started( tmp_path, monkeypatch ):
+    """TG-Git-1: a `.git` folder; a branch name keeps its slashes."""
+    monkeypatch.setattr( subprocess, "run", lambda *a, **k: pytest.fail( "a program was started" ) )
+    row = SimpleNamespace( **{ **vars( ROW ), "workspace": build_checkout( tmp_path / "a", "ref: refs/heads/wip/one\n" ) } )
+    assert gate_reader.build_persona_bounds( row, HOME, "k", "/main" ).find_branch() == "wip/one"
+
+
+def test_the_branch_of_a_linked_tree_follows_the_git_file_absolute_or_relative( tmp_path, monkeypatch ):
+    """TG-Git-2: `gitdir:` as an absolute path and as a path relative to the workspace."""
+    monkeypatch.setattr( subprocess, "run", lambda *a, **k: pytest.fail( "a program was started" ) )
+    ( tmp_path / "admin" ).mkdir()
+    ( tmp_path / "admin" / "HEAD" ).write_text( "ref: refs/heads/linked\n" )
+    absolute = build_linked_tree( tmp_path / "t1", "", f"gitdir: {tmp_path / 'admin'}\n" )
+    relative = build_linked_tree( tmp_path / "t2", "", "gitdir: ../admin\n" )
+    for workspace in ( absolute, relative ):
+        row = SimpleNamespace( **{ **vars( ROW ), "workspace": workspace } )
+        assert gate_reader.build_persona_bounds( row, HOME, "k", "/main" ).find_branch() == "linked"
+
+
+def test_a_detached_head_gives_none_and_a_ref_outside_heads_gives_its_text( tmp_path ):
+    """TG-Git-3: a bare commit is None; `ref: refs/remotes/o/x` returns `refs/remotes/o/x` (a recorded reading)."""
+    detached = SimpleNamespace( **{ **vars( ROW ), "workspace": build_checkout( tmp_path / "d", "0123456789abcdef0123456789abcdef01234567\n" ) } )
+    other    = SimpleNamespace( **{ **vars( ROW ), "workspace": build_checkout( tmp_path / "o", "ref: refs/remotes/o/x\n" ) } )
+    assert gate_reader.build_persona_bounds( detached, HOME, "k", "/main" ).find_branch() is None
+    assert gate_reader.build_persona_bounds( other, HOME, "k", "/main" ).find_branch() == "refs/remotes/o/x"
+
+
+def test_a_missing_or_malformed_git_or_head_raises_runtime_error( tmp_path ):
+    """TG-Git-4: no `.git`; a `.git` file naming no folder; a git folder with no HEAD; a HEAD that is neither form."""
+    ( tmp_path / "bare" ).mkdir()
+    ( tmp_path / "nohead" / ".git" ).mkdir( parents=True )
+    bad_pointer = build_linked_tree( tmp_path / "pointer", "", "nonsense\n" )
+    bad_head    = build_checkout( tmp_path / "head", "what is this\n" )
+    for workspace in ( str( tmp_path / "bare" ), str( tmp_path / "nohead" ), bad_pointer, bad_head ):
+        row = SimpleNamespace( **{ **vars( ROW ), "workspace": workspace } )
+        with pytest.raises( RuntimeError ): gate_reader.build_persona_bounds( row, HOME, "k", "/main" ).find_branch()
+
+
+def test_no_scope_gives_no_processes():
+    """A row with no control group has no processes to list."""
+    bounds = gate_reader.build_persona_bounds( ROW, HOME, "k", "/main" )
+    assert bounds.list_own_processes() is None
 
 
 # the rules' call

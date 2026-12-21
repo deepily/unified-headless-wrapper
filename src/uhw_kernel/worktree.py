@@ -55,27 +55,26 @@ def remove_empty_folders( folder, stop ):
         folder = folder.parent
 
 
-def append_exclude_patterns( tree ):
+def append_exclude_patterns( main ):
     """
-    Add the kernel-written instruction files to the git exclude file of a tree.
+    Add the kernel-written instruction files to the exclude file every tree shares.
 
     Requires:
-        - `tree` is a Path to a git working tree, linked or not.
+        - `main` is a Path to the main checkout of the repository.
 
     Ensures:
-        - Each line of `EXCLUDED_PATTERNS` is in the exclude file that git reads for `tree`
-          (`info/exclude` in the common git directory, shared by every linked tree of the repository).
+        - Each line of `EXCLUDED_PATTERNS` is in `info/exclude` of the common git directory, which git reads for the main checkout and every linked tree.
+        - Git is run in `main` only; no program is started in a persona's tree.
         - A line already present is not written again, so a second call changes nothing.
         - Returns the list of lines this call appended.
-        - Writes nothing when git cannot name the exclude file.
+        - Writes nothing when git cannot name the common git directory.
 
     Raises:
         - OSError when the exclude file cannot be read or written.
     """
-    located = run_git( tree, "rev-parse", "--git-path", "info/exclude" )
+    located = run_git( main, "rev-parse", "--path-format=absolute", "--git-common-dir" )
     if located.returncode != 0: return []
-    exclude_file = Path( located.stdout.strip() )
-    if not exclude_file.is_absolute(): exclude_file = Path( tree ) / exclude_file
+    exclude_file = Path( located.stdout.strip() ) / "info" / "exclude"
     exclude_file.parent.mkdir( parents=True, exist_ok=True )
     present = exclude_file.read_text().splitlines() if exclude_file.exists() else []
     missing = [ pattern for pattern in EXCLUDED_PATTERNS if pattern not in present ]
@@ -83,6 +82,28 @@ def append_exclude_patterns( tree ):
         separator = "\n" if exclude_file.exists() and exclude_file.read_text() and not exclude_file.read_text().endswith( "\n" ) else ""
         with exclude_file.open( "a" ) as handle: handle.write( separator + "\n".join( missing ) + "\n" )
     return missing
+
+
+def find_base_commit( main, path ):
+    """
+    Return the commit a worktree stands at, read from the main checkout's list of worktrees.
+
+    Requires:
+        - `main` is a Path to the main checkout; `path` is the resolved Path of a worktree.
+
+    Ensures:
+        - Returns the `HEAD` commit that the main checkout's `git worktree list --porcelain` gives for `path`, read now.
+        - Returns the empty string when the list does not name `path` or git fails.
+        - Git is run in `main` only; no program is started in the worktree.
+
+    Raises:
+        - nothing
+    """
+    listed, current = run_git( main, "worktree", "list", "--porcelain" ).stdout.splitlines(), None
+    for line in listed:
+        if line.startswith( "worktree " ): current = line[ len( "worktree " ): ]
+        elif line.startswith( "HEAD " ) and current == str( path ): return line[ len( "HEAD " ): ].strip()
+    return ""
 
 
 def create_worktree( main,worktree_root, persona_id, setup=() ):
@@ -98,6 +119,7 @@ def create_worktree( main,worktree_root, persona_id, setup=() ):
         - Returns a dict with `path`, `status` (`created`, `reused`, or `refused`), `setup`, and optional `reason` and `base_commit`.
         - Leaves the main checkout's working tree untouched.
         - On `created`, detaches `<worktree_root>/<repository>/<persona_id>` at main's `HEAD`, locks it as `lupin-persona:<persona_id>`, and sets `base_commit` to that `HEAD`.
+        - Runs git in `main` only, never in the persona's tree; `base_commit` is read after the setup steps from the main checkout's list of worktrees, and is the empty string when that list does not name the tree.
         - On `reused`, keeps an existing worktree of this repository at that path and locks it again.
         - Refuses on an invalid `persona_id`, an occupied non-worktree path, or a failed `git worktree add`.
         - On `refused`, leaves nothing behind, including folders created during this call.
@@ -125,9 +147,9 @@ def create_worktree( main,worktree_root, persona_id, setup=() ):
             return { "path": str( path ), "status": STATUS_REFUSED, "reason": added.stderr.strip(), "setup": [] }
         status = STATUS_CREATED
     run_git( main, "worktree", "lock", "--reason", f"{LOCK_REASON_PREFIX}{persona_id}", str( path ) )     # already locked is not a failure
-    append_exclude_patterns( path )
+    append_exclude_patterns( main )
     steps = [ { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } for command in setup ]
-    return { "path": str( path ), "status": status, "base_commit": run_git( path, "rev-parse", "HEAD" ).stdout.strip(), "setup": steps }
+    return { "path": str( path ), "status": status, "base_commit": find_base_commit( main, path ), "setup": steps }
 
 
 def find_record_level( result ):
