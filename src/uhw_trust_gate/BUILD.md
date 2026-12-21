@@ -509,3 +509,5 @@ Planning screens these and files them in the stage's decision log under `trust-g
 
 33. **The refused-names file leaves out opaque hand labels.** The two new refused cases are written `opaque`, so no label of theirs could differ. It could instead have listed them, with a third count.
 34. **The relabel test names the two written opaque cases** as belonging to no relabel set. It could instead have exempted every written case.
+35. **Two good written cases carry `near_miss_of`,** which the amendment's table of nine does not list. Each pairs with its key-file case. Separate near-miss cases could have been written instead.
+36. **`known` was written by hand on cases the relabelling owns.** The script keeps it. The other choice was to teach the script to write it.

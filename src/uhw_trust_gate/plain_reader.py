@@ -292,10 +292,10 @@ class Reading:
             self.reasons.add( PROGRAM_UNWRITTEN )                    # a pattern the shell matches against files at run time
         else: program = os.path.basename( words[ at ] )
         rest = words[ at + 1 : ]
+        if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         if program in SHELLS:
             if any( word is not None and re.match( r"^-[A-Za-z]*c$", word ) for word in rest ): self.reasons.add( SHELL_TEXT )
             elif not self.has_script( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
-        if program in SOURCES and self.is_own_input( rest ) and ( piped or self.documents ): self.reasons.add( SHELL_TEXT )
         script = self.find_script( rest ) if program in SHELLS else ( 1 if rest[ : 1 ] == [ "--" ] else 0 ) if program in SOURCES else None
         if script is not None and script < len( rest ) and kinds[ at + 1 + script ] == "process_substitution": self.reasons.add( SHELL_TEXT )
         if program == "eval": self.reasons.add( SHELL_TEXT )

@@ -7,7 +7,9 @@ input" (55) and "a file read hidden inside a substitution" (52) before it. One e
 The reference's own head follows.
 Tests of the plain reader's reference. Every expected reading is typed by hand from the rulings of 2026-12-15 (trust-gate
 row 48); the two classes after the first three, from the repair made for the review of the plan (trust-gate row 49); the one
-before the last, from the ruling on a file read hidden inside a substitution (trust-gate row 57).
+before the last, from the ruling on a file read hidden inside a substitution (trust-gate row 57). The class before the last
+is typed by hand from the two rulings of 2026-12-17 on a line that is only a redirection (trust-gate rows 84 and 98);
+three tests that typed the ruling it reverses are restated, each saying so.
 """
 import unittest
 

@@ -147,7 +147,7 @@ class CorpusFormTest( unittest.TestCase ):
         by_name = { case[ "case" ]: case for case in self.cases }
         for name in ( "session-937d9f2a104c", "session-1a716c45736c", "session-5e279149e863" ): self.assertIn( "known", by_name[ name ], name )
 
-    def test_reason_is_on_every_opaque_case_and_no_other_and_is_one_of_the_eight( self ):
+    def test_reason_is_on_every_opaque_case_and_no_other_and_is_one_of_the_nine( self ):
         for case in self.cases:
             if case[ "label" ] == "opaque": self.assertIn( case.get( "reason" ), REASON_ORDER, case[ "case" ] )
             else: self.assertNotIn( "reason", case, case[ "case" ] )
