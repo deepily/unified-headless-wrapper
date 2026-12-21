@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 12 | | 12 |
 | Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 96 | 20 | 116 |
+| Rows of "Outstanding actions" | 98 | 19 | 117 |
 | Planning sessions in the session log | 28 | | 28 |
 
 ## 1. The stages
@@ -60,7 +60,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (20)
+## 4. Open rows, by what they hold up (19)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -103,11 +103,10 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 113 | After this session's commit: point planning's two agreements at the new references | a trust-gate session | the builder's stop for the hold and the three forms |
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
-| [ ] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | Rick (the approval), then a trust-gate session (the note) | before `kernel gate box enabled = true` for any manager (the hold) |
+| [ ] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | Mr. Radio (the offer), a trust-gate session (the runs), Rick (the word | before `kernel gate box enabled = true` for any manager (the hold); before the reader is set to `acts` (the th |
 
-## 5. Finished rows (96)
+## 5. Finished rows (98)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -206,7 +205,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 110 | After the push: send Mr. Radio the note of the RUNBOOK's top block, with the commit's hash, and read his acknowledgement; hear from the kernel's root on the handoff (that its side is recorded, that its rule… | 2026-12-21 |
 | [x] | 111 | Answer the kernel's handoff of 2026-12-21 on a vetting trial stopped by the box (the kernel's row 422 | 2026-12-21 |
 | [x] | 112 | The builder's stop for the bare redirection, the owed labels and the nine new cases (the plan of 2026-12-18, approved by Rick 2026-12-21, 16:08) | 2026-12-21 |
+| [x] | 113 | After this session's commit: point planning's two agreements at the new references | 2026-12-21 |
 | [x] | 115 | Measure, for the kernel's root, whether git run in the main checkout can be made to run a boxed persona's program through the four writable folders of its git folder (its question of 2026-12-21, item 3) | 2026-12-21 |
+| [x] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | 2026-12-21 |
 
 ## 6. The sessions in the session log (28)
 
@@ -239,4 +240,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-18 (twenty-sixth session of this root, midday) | Working ahead while Rick was away: two rulings recorded, one of them found not to hold; the canary run; the snapshot and the file rule narrated; one page of five decisions; nothing ruled. put: 0 (five decisions written on one… |
 | [x] | 2026-12-19 (twenty-seventh session of this root, 01:00 US East Coast) | The round trip the twenty-sixth session did not reach; nothing else. put: 0, logged: 0. |
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
-| [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 18:50, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
+| [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:00, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |

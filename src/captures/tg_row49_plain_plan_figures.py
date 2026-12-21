@@ -41,6 +41,7 @@ HIDDEN_HEAD   = "## Amendment (2026-12-15, a file read hidden inside a substitut
 SOURCE_HEAD   = "## Amendment (2026-12-16, a source of the shell's own input)"                              # each of these two in place of the one before it;
 PROCESS_HEAD  = "## Amendment (2026-12-16, a script that is a process substitution)"                       # `--as-hidden` takes the one before both (trust-gate row 62)
 REDIRECT_HEAD = "## Amendment (2026-12-18, a line that is only a redirection)"                              # and this one's in place of that; `--as-process` takes the one before (trust-gate row 106)
+CARRIED_HEAD  = "## Amendment (2026-12-21, a redirection that no act carried)"                                # and this one's in place of that; `--as-redirect` takes the one before (trust-gate row 113)
 RULE_NAMES = ( ( "outside_worktree", "protected folder" ), ( "history", "history" ), ( "credential_print", "environment print" ) )
 
 
@@ -54,6 +55,7 @@ def load_readers():
         for newer in ( SOURCE_HEAD, PROCESS_HEAD ):
             if newer in text: head = newer
     if head == PROCESS_HEAD and REDIRECT_HEAD in text and "--as-process" not in sys.argv: head = REDIRECT_HEAD
+    if head == REDIRECT_HEAD and CARRIED_HEAD in text and "--as-redirect" not in sys.argv: head = CARRIED_HEAD
     if text.count( head ) != 1: sys.exit( "the spec does not hold the amendment exactly once" )
     print( f"the plain reference is taken from: {head[ 3 : ]}" )
     blocks = re.findall( r"^```python\n(.*?)^```", text.split( head )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M )
