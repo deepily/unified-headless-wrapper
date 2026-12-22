@@ -1,0 +1,16 @@
+is_a_git_checkout                            ok
+on_branch[wip-v0.0.1-2026.10.15-planning-prep] ok
+folder_name_differs_from_planning            ok
+sparse_checkout_on                           ok
+sparse_patterns_as_ruled                     ok
+planning_claude_loader_absent                ok
+planning_agents_loader_absent                ok
+no_other_root_loader                         ok
+kernel_package_absent                        ok
+trust_gate_planning_root_present             ok
+builder_loader_import_exact                  ok
+builder_loader_import_ignored_by_git         ok
+builder_loader_text_present                  ok
+root_loaders_unmodified_in_index             ok
+commit_identity_is_noreply                   ok
+no_commit_outside_write_path                 ok

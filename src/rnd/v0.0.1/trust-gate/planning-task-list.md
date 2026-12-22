@@ -240,4 +240,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-18 (twenty-sixth session of this root, midday) | Working ahead while Rick was away: two rulings recorded, one of them found not to hold; the canary run; the snapshot and the file rule narrated; one page of five decisions; nothing ruled. put: 0 (five decisions written on one… |
 | [x] | 2026-12-19 (twenty-seventh session of this root, 01:00 US East Coast) | The round trip the twenty-sixth session did not reach; nothing else. put: 0, logged: 0. |
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
-| [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:00, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
+| [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:05 and 21:02 to 21:15, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |

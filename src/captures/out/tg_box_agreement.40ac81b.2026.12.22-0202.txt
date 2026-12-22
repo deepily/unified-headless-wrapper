@@ -1,0 +1,6 @@
+tg_box_agreement.py  2026-12-22 02:02 UTC
+head  this checkout b12b3c1; the build 40ac81b (the package's last commit, its log aside) src/uhw_trust_gate/box_line.py
+      the reference: '### 5. The reference, with the hold on the folder of branches' at 4372801, the block it holds
+      comparisons 87 (typed 87); refused by the reference 61 (typed 61)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds

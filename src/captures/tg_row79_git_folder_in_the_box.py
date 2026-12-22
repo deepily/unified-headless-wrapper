@@ -22,6 +22,8 @@ Three arrangements of the main repository's `.git` inside the box, each on the r
     config    as ruled, and `.git/config` read-only again
     narrow    `.git` read-only; writable inside it only `objects`, `refs`, `logs` and `worktrees`: the arrangement Rick
               ruled on 2026-12-17, in place of `ruled`, which keeps its name here as the measurement of that day
+    held      with `--build`: `narrow`, and the folder of branches read-only again and the folder of replacements seen empty:
+              the arrangement Rick ruled on 2026-12-21, which the build copies from then on (trust-gate rows 104 and 117)
     build     with `--build`: the whole launch line of the build's `build_boxed_line`, on a throwaway home folder, the
               remote given as a shared folder
 
@@ -35,10 +37,14 @@ Parts:
         worktree's `.git` pointer: did the program run. One arrangement only: the worktree is writable in all three.
 
 Without `--build` the exit code is 0 when every run was made, and nothing is judged. With `--build` (`TG-Box-17`) it is
-0 only when all of these hold: under `narrow` and under `build` no way of part 1 ran the program, and none of part 3's
+0 only when all of these hold: under `narrow`, under `held` and under `build` no way of part 1 ran the program, and none of part 3's
 three cases of git run in the main checkout did; under `ruled` the typed count of ways still ran it, so that the marker
 is shown to work and a run that measures nothing cannot pass; and the git work of part 2 comes out under `build` as
-under `narrow`, command by command.
+under `held`, command by command. (Until 2026-12-21 the build was compared with `narrow`; the first run on a build that
+carries the hold, `40ac81b`, failed there by the ruling's own doing and is filed beside the run that passes. The
+worktree of this script is on a local branch, `own`: under the hold a boxed persona there cannot commit, stash or pull,
+since each moves that branch. The kernel makes detached worktrees, where all three end 0: that is measured by
+`tg_row97_branch_hold_across_a_move.py` and by the reference's own tests.)
 """
 import argparse
 import datetime
@@ -98,8 +104,11 @@ def run_boxed( arrangement, site, command ):
     git   = os.path.join( site[ "main" ], ".git" )
     words = [ "bwrap", "--unshare-pid", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp",
               "--bind", site[ "own" ], site[ "own" ], "--bind", site[ "remote" ], site[ "remote" ] ]    # the remote stands for one reached over the network
-    if arrangement == "narrow":
+    if arrangement in ( "narrow", "held" ):
         for name in NARROW: words += [ "--bind", os.path.join( git, name ), os.path.join( git, name ) ]
+        if arrangement == "held":
+            heads, replace = os.path.join( git, "refs", "heads" ), os.path.join( git, "refs", "replace" )
+            words += [ "--ro-bind", heads, heads, "--tmpfs", replace, "--remount-ro", replace ]
     else:
         words += [ "--bind", git, git, "--ro-bind", os.path.join( git, "hooks" ), os.path.join( git, "hooks" ) ]
         if arrangement == "config": words += [ "--ro-bind", os.path.join( git, "config" ), os.path.join( git, "config" ) ]
@@ -304,7 +313,7 @@ def main():
         sys.dont_write_bytecode = True                           # nothing is written into the builder's clone
         sys.path.insert( 0, os.path.join( os.path.abspath( args.build ), "src" ) )
         import importlib
-        BUILD.append( importlib.import_module( "uhw_trust_gate.box_line" ) ); ARRANGEMENTS.append( "build" )
+        BUILD.append( importlib.import_module( "uhw_trust_gate.box_line" ) ); ARRANGEMENTS.extend( [ "held", "build" ] )
         built = " · the build at " + subprocess.run( [ "git", "-C", args.build, "log", "-1", "--format=%h", "--", "src/uhw_trust_gate", ":(exclude)src/uhw_trust_gate/BUILD.md" ],
                                                       capture_output=True, text=True ).stdout.strip() + " (the package's last commit, its log aside)"
     head = subprocess.run( [ "git", "-C", here, "rev-parse", "--short", "HEAD" ], capture_output=True, text=True ).stdout.strip()
@@ -322,16 +331,16 @@ def main():
     faults = []
     if args.build:
         lines += [ "", "4. `TG-Box-17`: for the arrangement ruled, no way runs a program outside the box in the main checkout" ]
-        for name in ( "narrow", "build" ):
+        for name in ( "narrow", "held", "build" ):
             lines.append( f"   part 1, {name}: ways tried {len( ran_by[ name ] )} (typed {WAYS_EXPECTED}); the program ran on {sum( ran_by[ name ] )} (typed 0)" )
             if len( ran_by[ name ] ) != WAYS_EXPECTED or any( ran_by[ name ] ): faults.append( f"under {name} a way ran the program, or the ways tried are not the typed count" )
         lines.append( f"   part 1, ruled (the marker works): the program ran on {sum( ran_by[ 'ruled' ] )} (typed {RULED_OPEN_EXPECTED})" )
         if sum( ran_by[ "ruled" ] ) != RULED_OPEN_EXPECTED: faults.append( "under `ruled` the program did not run on the typed count of ways, so the marker is not shown to work" )
         lines.append( f"   part 3, git run in the main checkout after the worktree's entry was repointed: cases {len( ran_from_main )} (typed 6); the program ran on {sum( ran_from_main )} (typed 0)" )
         if len( ran_from_main ) != 6 or any( ran_from_main ): faults.append( "git run in the main checkout ran the program, or the cases are not the typed count" )
-        differ = [ name for ( name, _ ), one, other in zip( WORK, cells_by[ "narrow" ], cells_by[ "build" ] ) if one != other ]
-        lines.append( f"   part 2, the git work under `build` as under `narrow`: {len( WORK ) - len( differ )} of {len( WORK )} commands alike" + ( "; not alike: " + ", ".join( differ ) if differ else "" ) )
-        if differ: faults.append( "the git work under the build's line is not as under `narrow`" )
+        differ = [ name for ( name, _ ), one, other in zip( WORK, cells_by[ "held" ], cells_by[ "build" ] ) if one != other ]
+        lines.append( f"   part 2, the git work under `build` as under `held`: {len( WORK ) - len( differ )} of {len( WORK )} commands alike" + ( "; not alike: " + ", ".join( differ ) if differ else "" ) )
+        if differ: faults.append( "the git work under the build's line is not as under `held`" )
         lines.append( "   exit " + ( "0: every condition holds" if not faults else "1: " + "; ".join( faults ) ) )
     text = "\n".join( lines ) + "\n"
     sys.stdout.write( text )

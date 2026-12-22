@@ -29,7 +29,7 @@ python3 src/captures/tg_row71_snapshot_before_a_discard.py --build $B           
 python3 src/captures/tg_row115_git_in_the_main_checkout_through_the_work_folders.py --file    # the kernel's question: fifteen ways, 17 typed values (trust-gate row 115)
 ```
 
-**The runs of the builder's stop (trust-gate row 117), on the commit he offers, `<build>`; each ends 0 only on a pass:**
+**The runs of the builder's stop (trust-gate row 117). Made 2026-12-21, 21:02 to 21:05, on his offer `40ac81b`, in place of `<build>`: each passes and is filed under `src/captures/out/` (`tg-act-parser-corpus-check-three-forms-40ac81b-20261221.txt`, `tg-reader-agreement-40ac81b-20261221T210311.txt`, `tg_box_agreement.40ac81b.2026.12.22-0202.txt`, `tg-rules-agreement-40ac81b-20261221T210319.txt`, `tg_row79_git_folder_in_the_box.d8c9559.build.txt`, `tg-builder-clone-check-40ac81b-20261221.txt`; the fifth's first run, which failed by a fault of planning's own script, is kept beside it, `tg_row79_git_folder_in_the_box.b12b3c1.build-40ac81b.first-run-fails.txt`). The stop waits on Rick's word. Each ends 0 only on a pass:**
 
 ```bash
 B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
