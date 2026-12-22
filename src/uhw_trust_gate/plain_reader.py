@@ -6,10 +6,13 @@ It is a classifier over a plain subset of bash.
 A line inside the subset is read, every command one act. Any other line is one opaque act holding the whole line, for
 one of nine reasons. It follows nothing through a loop, a branch, a subshell, a group or a substitution.
 
-It is brought in from the plain reference in the act parser's spec, at commit `dc051dc`. That is the amendment headed
-"a line that is only a redirection", Section 6. It differs from the reference in three things only, as the plan allows.
+It is brought in from the plain reference in the act parser's spec, at commit `4372801`. That is the amendment headed
+"a redirection that no act carried", Section 4. It differs from the reference in three things only, as the plan allows.
 It takes `Act` and `build_opaque_act` from `contract.py`, so a refused line has no words. It takes its tables from
 `plain_reader_tables.py`. Its docstrings follow the house style.
+
+A command that is only redirections is read as the shell's null command with them. So is a redirection on a statement
+that makes no act, and one that stands alone inside a substitution.
 """
 import collections
 import os
@@ -48,7 +51,7 @@ class Reading:
     def __init__( self, line, folder, home ):
         """Start in a folder with nothing followed but the home folder."""
         self.line, self.source, self.folder, self.home = line, line.encode( "utf-8", "surrogateescape" ), folder, home
-        self.acts, self.reasons, self.variables, self.documents, self.counts = [], set(), {}, False, None
+        self.acts, self.reasons, self.variables, self.documents, self.counts, self.began = [], set(), {}, False, None, {}
         if self.is_followable( "HOME", 0 ): self.variables[ "HOME" ] = home
 
     def get_text( self, node ):
@@ -157,7 +160,7 @@ class Reading:
             - sure: it runs whenever the line reaches it (nothing joined before it by `&&` or `||`).
             - piped: it reads a pipe.
         """
-        kind = node.type
+        kind, self.began[ node.id ] = node.type, len( self.acts )      # how many acts stood when this node began: a redirection asks it of its statement
         if kind == "program":
             # A statement sent to the background runs in a shell of its own: its `cd` and its variables hold inside it and not for what follows.
             for child in node.children:
@@ -176,12 +179,19 @@ class Reading:
                 first = position == 0 and self.is_hung_chain( child )
                 self.walk( child, chained and first, sure and first, piped or position > 0 )
         elif kind == "redirected_statement":
-            before = len( self.acts )
-            if node.child_by_field_name( "body" ) is None:           # only redirections (`> file`): to the shell, the null command with them (`: > file`)
-                self.acts.append( { "text": self.get_text( node ), "words": ( NULL_COMMAND, ), "program": NULL_COMMAND, "folder": self.folder, "redirects": [], "targets": [] } )
+            before, body = len( self.acts ), node.child_by_field_name( "body" )
+            if body is not None: self.walk( body, chained, sure, piped )
+            # The parser hangs a chain or a pipeline under its last statement's redirections (`cd x && { } > file`): they are that statement's.
+            last = body
+            while last is not None and last.type in ( "list", "pipeline" ): last = [ child for child in last.children if child.is_named ][ -1 ]
+            # Only redirections (`> file`), or a statement that made no act (`{ } > file`, `x=1 y=2 > file`): to the shell, the null command with them (`: > file`).
+            if last is None or len( self.acts ) == self.began.get( last.id, before ): self.add_null_act( node, last )
             for child in node.children:
                 if child.type in REDIRECTIONS: self.read_redirection( child, before, piped )
-                else: self.walk( child, chained, sure, piped )
+                elif body is None or child.id != body.id: self.walk( child, chained, sure, piped )
+        elif kind == "file_redirect" and node.parent is not None and node.parent.type in SUBSTITUTIONS:
+            before = len( self.acts )                                # a redirection alone inside a substitution (`$(> file)`): the null command with it
+            self.add_null_act( node ); self.read_redirection( node, before, piped )
         elif kind == "command" or kind in STATEMENTS:
             self.read_command( node, chained, sure, piped )
         elif kind == "variable_assignment" and chained and sure and not self.is_backgrounded( node ):
@@ -191,6 +201,15 @@ class Reading:
         else:
             # A loop, a branch, a subshell, a group or a substitution reads what the command it stands in reads.
             for child in node.children: self.walk( child, False, False, piped or self.is_fed( node ) )
+
+    def add_null_act( self, node, first=None ):
+        """
+        Add the null command's act for a statement that runs no command of its own.
+
+        Its text is the statement as written, with its redirections.
+        """
+        text = self.source[ ( first or node ).start_byte : node.end_byte ].decode( "utf-8", "surrogateescape" )
+        self.acts.append( { "text": text, "words": ( NULL_COMMAND, ), "program": NULL_COMMAND, "folder": self.folder, "redirects": [], "targets": [] } )
 
     def is_backgrounded( self, node ):
         """Return whether a statement is followed by `&`."""
@@ -218,6 +237,7 @@ class Reading:
         """
         for child in node.children:
             if child.type in ( "command", "list", "pipeline", "redirected_statement" ) or child.type in STATEMENTS: self.walk( child, False, False, piped or self.is_fed( node ) )
+            elif child.type == "file_redirect" and node.type in SUBSTITUTIONS: self.walk( child, False, False, piped or self.is_fed( node ) )
             else: self.walk_inside( child, piped or self.is_fed( node ) )
 
     def read_assignment( self, node ):

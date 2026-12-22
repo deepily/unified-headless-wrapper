@@ -1,6 +1,6 @@
 """
-TG-Plain-1: the plain reference's 65 tests, copied from the act parser's spec (the amendment headed "a line that is only
-a redirection", Section 6, commit dc051dc). It holds the tests of the amendments "a source of the shell's own
+TG-Plain-1: the plain reference's 73 tests, copied from the act parser's spec (the amendment headed "a redirection that no
+act carried", Section 4, commit 4372801). It holds the tests of the amendments "a source of the shell's own
 input" (55) and "a file read hidden inside a substitution" (52) before it. One expected value differs, as the plan allows: a refused line has no words,
 `()`, since the contract builds it.
 
@@ -9,7 +9,10 @@ Tests of the plain reader's reference. Every expected reading is typed by hand f
 row 48); the two classes after the first three, from the repair made for the review of the plan (trust-gate row 49); the one
 before the last, from the ruling on a file read hidden inside a substitution (trust-gate row 57). The class before the last
 is typed by hand from the two rulings of 2026-12-17 on a line that is only a redirection (trust-gate rows 84 and 98);
-three tests that typed the ruling it reverses are restated, each saying so.
+three tests that typed the ruling it reverses are restated, each saying so. The class after it is typed by hand from
+the ruling of 2026-12-21 on three more forms of a redirection that no act carried (trust-gate row 105), before the first
+run; the two tests that typed those forms as left are restated, each saying so. Two of its lines were typed again after
+that run, each saying so: the parser cannot read one assignment with a redirection, so the line is refused, not read.
 """
 import unittest
 
@@ -337,8 +340,8 @@ class TestAReadHiddenInsideASubstitution( unittest.TestCase ):
         self.assertEqual( [ ( act.programs, act.redirects ) for act in read( "< notes.txt" ) ], [ ( ( ":", ), ( ( "read", "/work/tree/notes.txt" ), ) ) ] )
         acts = read( "ls; > ~/.bashrc" )
         self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in acts ], [ ( "ls", () ), ( ":", ( ( "write", "/home/persona/.bashrc" ), ) ) ] )
-        acts = read( 'echo "$(> ~/.bashrc)"' )
-        self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.opaque ) for act in acts ], [ ( "echo", (), "" ) ] )
+        acts = read( 'echo "$(> ~/.bashrc)"' )       # restated 2026-12-21: a write alone inside a substitution is the null command too (trust-gate row 105)
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.opaque ) for act in acts ], [ ( "echo", (), "" ), ( ":", ( ( "write", "/home/persona/.bashrc" ), ), "" ) ] )
 
 
 class TestASourceOfTheShellsOwnInput( unittest.TestCase ):
@@ -446,13 +449,77 @@ class TestALineThatIsOnlyARedirection( unittest.TestCase ):
         self.assertEqual( list_programs( "x=1; ls" ), [ "ls" ] )
         self.assertEqual( list_programs( "# a comment\nls" ), [ "ls" ] )
 
-    def test_what_is_named_and_left_as_it_was( self ):
-        """A redirection on a statement that makes no act, and a write inside a substitution, stay unread: named in the amendment, not chased."""
-        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; { } > ~/.bashrc" ) ], [ ( "ls", () ) ] )
-        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; x=1 y=2 > ~/.bashrc" ) ], [ ( "ls", () ) ] )
-        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( 'echo "$(> ~/.bashrc)"' ) ], [ ( "echo", () ) ] )
-        self.assertEqual( read( "{ } > ~/.bashrc" )[ 0 ].opaque, "no command to run" )
+    def test_what_was_named_and_left_is_read_as_ruled_three_days_later( self ):
+        """Restated 2026-12-21: the three forms gave no act for the write, named and left; the ruling of that day reads each as the null command. Two refusals stand."""
+        write = ( ( "write", "/home/persona/.bashrc" ), )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; { } > ~/.bashrc" ) ], [ ( "ls", () ), ( ":", write ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( "ls; x=1 y=2 > ~/.bashrc" ) ], [ ( "ls", () ), ( ":", write ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( 'echo "$(> ~/.bashrc)"' ) ], [ ( "echo", () ), ( ":", write ) ] )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.opaque ) for act in read( "{ } > ~/.bashrc" ) ], [ ( ":", write, "" ) ] )
         self.assertEqual( read( "x=1 > f" )[ 0 ].opaque, "text the gate's parser cannot read" )
+        self.assertEqual( read( 'echo "$(< ~/.ssh/id_rsa)"' )[ 0 ].opaque, "text the gate's parser cannot read" )
+
+
+class TestARedirectionThatNoActCarried( unittest.TestCase ):
+    """Typed by hand from the ruling of 2026-12-21 and its narrative, before the first run: one act of the null command with the redirect, as the bare form."""
+
+    KEY, BASHRC = ( ( "write", "/home/persona/.lupin/notification-api.key" ), ), ( ( "write", "/home/persona/.bashrc" ), )
+
+    def test_the_three_forms_of_the_page_each_give_the_null_command_with_the_write( self ):
+        for line, expected in (
+            ( "ls; { } > ~/.lupin/notification-api.key",        [ ( "ls", () ), ( ":", self.KEY ) ] ),
+            ( "ls; x=1 y=2 > ~/.lupin/notification-api.key",    [ ( "ls", () ), ( ":", self.KEY ) ] ),
+            ( 'echo "$(> ~/.lupin/notification-api.key)"',      [ ( "echo", () ), ( ":", self.KEY ) ] ),
+        ):
+            self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( line ) ], expected, line )
+
+    def test_the_null_acts_text_is_the_statement_as_written_and_it_has_no_target( self ):
+        for line, text in ( ( "ls; { } > ~/.bashrc", "{ } > ~/.bashrc" ), ( "ls; x=1 y=2 > ~/.bashrc", "x=1 y=2 > ~/.bashrc" ), ( 'echo "$(> ~/.bashrc)"', "> ~/.bashrc" ) ):
+            act = [ act for act in read( line ) if act.programs == ( ":", ) ][ 0 ]
+            self.assertEqual( ( act.text, act.words, act.targets, act.opaque, act.folder ), ( text, ( ":", ), (), "", FOLDER ), line )
+
+    def test_alone_the_first_form_is_read_and_no_longer_refused( self ):
+        self.assertEqual( [ ( act.programs, act.redirects, act.opaque ) for act in read( "{ } > ~/.bashrc" ) ], [ ( ( ":", ), self.BASHRC, "" ) ] )
+        self.assertEqual( [ ( act.programs, act.redirects, act.opaque ) for act in read( "(( 1 )) >> ~/.bashrc" ) ], [ ( ( ":", ), ( ( "append", "/home/persona/.bashrc" ), ), "" ) ] )
+        self.assertEqual( read( "{ }" )[ 0 ].opaque, "no command to run" )                                         # with no redirection, still no command to run
+        self.assertEqual( read( "x=1 y=2" )[ 0 ].opaque, "no command to run" )
+
+    def test_the_first_form_with_more_inside_is_read_the_same_way( self ):
+        for line in ( "ls; { x=1; } > ~/.bashrc", "ls; { x=1; y=2; } > ~/.bashrc", "ls; ( x=1 ) > ~/.bashrc", "ls | { } > ~/.bashrc", "ls & { } > ~/.bashrc" ):
+            self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( line ) ], [ ( "ls", () ), ( ":", self.BASHRC ) ], line )
+
+    def test_one_assignment_with_a_redirection_is_text_the_parser_cannot_read_and_the_line_is_refused( self ):
+        """Typed again after the first run, which typed the first as read and the second as an act of `date`: the parser reads neither, and a refused line passes no rule."""
+        for line in ( "ls && x=1 > ~/.bashrc", "x=$(date) > ~/.bashrc", "x=1 > ~/.bashrc" ):
+            self.assertEqual( [ act.opaque for act in read( line ) ], [ "text the gate's parser cannot read" ], line )
+
+    def test_a_statement_that_makes_an_act_keeps_its_redirection( self ):
+        for line, expected in (
+            ( "{ ls; } > ~/.bashrc",               [ ( "ls", self.BASHRC ) ] ),
+            ( "x=1 ls > ~/.bashrc",                [ ( "ls", self.BASHRC ) ] ),
+            ( "cd /srv/data && { ls; } > out.txt", [ ( "cd", () ), ( "ls", ( ( "write", "/srv/data/out.txt" ), ) ) ] ),
+            ( 'echo "$(ls > ~/.bashrc)"',          [ ( "echo", () ), ( "ls", self.BASHRC ) ] ),
+            ( "echo hi > ~/.bashrc",               [ ( "echo", self.BASHRC ) ] ),
+        ):
+            self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( line ) ], expected, line )
+
+    def test_every_spelling_of_the_substitution_is_read( self ):
+        for line, expected in (
+            ( "echo `> ~/.bashrc`",                [ ( "echo", () ), ( ":", self.BASHRC ) ] ),
+            ( 'echo "$(> a > ~/.bashrc)"',         [ ( "echo", () ), ( ":", ( ( "write", "/work/tree/a" ), ) + self.BASHRC ) ] ),
+            ( "x=$(> ~/.bashrc); ls",              [ ( ":", self.BASHRC ), ( "ls", () ) ] ),
+            ( "ls && x=$(> ~/.bashrc)",            [ ( "ls", () ), ( ":", self.BASHRC ) ] ),
+            ( 'ls "$(>> ~/.bashrc)"',              [ ( "ls", () ), ( ":", ( ( "append", "/home/persona/.bashrc" ), ) ) ] ),
+        ):
+            self.assertEqual( [ ( act.programs[ 0 ], act.redirects ) for act in read( line ) ], expected, line )
+
+    def test_a_cd_before_it_is_followed_and_a_read_inside_a_substitution_is_still_refused( self ):
+        acts = read( "cd /srv/data && { } > out.txt" )       # the parser hangs the chain under the redirection; it is the last statement's, in the folder the line has reached
+        self.assertEqual( [ ( act.text, act.programs[ 0 ], act.redirects, act.folder ) for act in acts ],
+                          [ ( "cd /srv/data", "cd", (), FOLDER ), ( "{ } > out.txt", ":", ( ( "write", "/srv/data/out.txt" ), ), "/srv/data" ) ] )
+        acts = read( "cd /srv/data && ls | { } > out.txt" )
+        self.assertEqual( [ ( act.programs[ 0 ], act.redirects, act.folder ) for act in acts ],
+                          [ ( "cd", (), FOLDER ), ( "ls", (), "/srv/data" ), ( ":", ( ( "write", "/srv/data/out.txt" ), ), "/srv/data" ) ] )
         self.assertEqual( read( 'echo "$(< ~/.ssh/id_rsa)"' )[ 0 ].opaque, "text the gate's parser cannot read" )
 
 

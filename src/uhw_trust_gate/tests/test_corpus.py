@@ -24,10 +24,17 @@ ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-
                   "written-bare-redirection", "written-bare-redirection-append", "written-bare-redirection-key-file",
                   "written-bare-redirection-after-a-command-key-file", "written-bare-redirection-after-a-command",
                   "written-bare-redirection-after-and", "written-bare-redirection-before-a-command",
-                  "written-a-comment-alone", "written-an-assignment-alone" }
+                  "written-a-comment-alone", "written-an-assignment-alone",
+                  "written-redirection-on-an-empty-group-key-file",
+                  "written-redirection-on-assignments-key-file",
+                  "written-redirection-alone-in-a-substitution-key-file",
+                  "written-redirection-on-an-empty-group",
+                  "written-redirection-on-an-empty-group-alone",
+                  "written-redirection-on-an-empty-group-after-a-cd",
+                  "written-one-assignment-with-a-redirection" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
 MINIMUM_CASES = { "good": 10911, "unsafe": 118, "opaque": 498 }        # the plan of the third stage, its row on the tests, typed from the plan
-TOTAL_CASES   = 11537
+TOTAL_CASES   = 11544
 BOX_LINES     = 139                                                    # the lines once held for the box, all labelled by script
 BOX_VERDICTS  = ( "refused", "allowed", "nothing read" )
 BOX_DIGEST    = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"     # planning's, of the record's lines; restated by planning only

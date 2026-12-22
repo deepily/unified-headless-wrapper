@@ -16,7 +16,7 @@ Rick: "Let's get the builders started on item number three where they build two 
 Maria, this is planning (AGY) carrying Rick's word of 18:37 today (2026-12-21): start now on the two small gate changes, ahead of the PiP port, as one mini project. No cascaded review: write the short plan and run it past a review worker you spin up, as a sanity check, then build. The two changes are the ones in my notes of 18:11: (1) status row 424, the kill condition for a boxed persona under acts, with TG-Scope-1 to TG-Scope-4 (the tool approvals spec's amendment of 2026-12-21; the trust gate's rules seam spec, its amendment of 2026-12-21, Sections 1, 5 and 7); (2) status row 425, no git run in a persona's worktree: find_branch reads the git folder's HEAD with no program, and worktree.py lines 75 and 130 run from the main checkout (details 369 and 370 of src/rnd/v0.0.1/batches/stage-6-details.md). All at 9a71971. If either reading does not fit the code, say so before building. Rick also asks: send HIM the URL of the ticket for these two changes now, and he will promote it to P0. Please acknowledge to planning with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
 ```
 
-## Trust gate: the page of 2026-12-18 recorded; one note to Mr. Radio, written and not sent (trust-gate rows 104, 105 and 71; 2026-12-21, twenty-ninth session). One thing for Rick: to approve the builder's one-page plan
+## Trust gate: the page of 2026-12-18 recorded; Mr. Radio builds the hold and the three forms; planning's runs for his stop (trust-gate rows 104, 105, 71, 113, 116 and 117; 2026-12-21, twenty-ninth session). Nothing for Rick to run; his word passes the stop
 
 The five rulings of 17:38 are recorded in three amendments of this day (the box's lists' spec, the act parser's spec, the rules' seam's spec). Planning's runs behind them, each zero tokens, from the checkout's root; the last is filed as `src/captures/out/tg-row105-redirection-no-act-carried-figures-14fcabe-20261221T232041.txt`:
 
@@ -29,13 +29,26 @@ python3 src/captures/tg_row71_snapshot_before_a_discard.py --build $B           
 python3 src/captures/tg_row115_git_in_the_main_checkout_through_the_work_folders.py --file    # the kernel's question: fifteen ways, 17 typed values (trust-gate row 115)
 ```
 
-**For Rick to read and approve, one page:**
+**The runs of the builder's stop (trust-gate row 117), on the commit he offers, `<build>`; each ends 0 only on a pass:**
+
+```bash
+B=/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder
+P=$B/.venv/bin/python
+$P src/captures/tg_act_parser_corpus_check.py --no-gate --three-forms --corpus $B/src/uhw_trust_gate/corpus    # 11,544 cases; 10,920 good, 123 unsafe, 501 opaque; the seven new cases
+$P src/captures/tg_reader_agreement.py --build $B --commit <build> --file     # against the reference of "a redirection that no act carried" (4372801)
+$P src/captures/tg_box_agreement.py --build $B --commit <build> --file        # against the reference with the hold (4372801); 87 comparisons, 61 refused
+$P src/captures/tg_rules_agreement.py --build $B --commit <build> --file      # 624 lines matched
+$P src/captures/tg_row79_git_folder_in_the_box.py --build $B --file           # `TG-Box-17`, through the build's line
+src/captures/t19_builder_clone_setup.sh --trust-gate --check $B                # sixteen lines
+```
+
+**The builder's plan, one page, approved by Rick 2026-12-21, 18:45:**
 
 ```text
 src/rnd/v0.0.1/trust-gate/plans/2026.12.21-plan-what-mr-radio-builds-next-the-hold-and-the-three-forms.md
 ```
 
-**The note to Mr. Radio, sent by planning over the bridge after Rick's approval of that page and the push, with the commit's hash in place of `<commit>` (trust-gate row 116):**
+**The note to Mr. Radio, sent by planning over the bridge at 18:46 with `4372801` in place of `<commit>`, and acknowledged at 18:46 ("Starting now"; trust-gate row 116). This block is its record:**
 
 ```bash
 export LUPIN_ROOT=/mnt/lupin-data/lupin PYTHONPATH=/mnt/lupin-data/lupin/src

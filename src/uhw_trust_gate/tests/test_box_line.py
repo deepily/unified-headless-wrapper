@@ -3,9 +3,10 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
-from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, frame_boxed_line,
+from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, find_git_holds, frame_boxed_line,
                                   list_git_work_folders, list_hidden_paths, list_writable_folders )
 
 HOME  = "/home/x"
@@ -28,11 +29,14 @@ class FakeHost( Host ):
 
 WRITABLE = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
 GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs", "/main/.git/worktrees" ]
+HEADS    = "/main/.git/refs/heads"
+REPLACE  = "/main/.git/refs/replace"
+HOLDS    = [ "--ro-bind", HEADS, HEADS, "--tmpfs", REPLACE, "--remount-ro", REPLACE ]
 FULL = FakeHost(
     files=[ "/home/x/.lupin/notification-api.key", "/home/x/.lupin/config", "/home/x/.lupin/cron.env", "/home/x/.lupin/cosa-voice-registration-1.json",
             "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
             "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ],
-    folders=WRITABLE + GIT + [ "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
+    folders=WRITABLE + GIT + [ HEADS, "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
                          "/home/x/.lupin", "/home/x/.lupin/kernel" ] )
 
 
@@ -49,9 +53,9 @@ class TestLists( unittest.TestCase ):
     def test_a_worktree_that_is_the_main_checkout_is_listed_once( self ):
         facts = BoxFacts( "/main", "/main", "/s", HOME, "" )
         self.assertEqual( list_writable_folders( facts ), [ "/main", "/s" ] )
-        options = build_box_options( facts, FakeHost( folders=[ "/main", "/s" ] + GIT ) )
+        options = build_box_options( facts, FakeHost( folders=[ "/main", "/s", HEADS ] + GIT ) )
         self.assertEqual( options[ 10: ], [ "--bind", "/main", "/main", "--bind", "/s", "/s", "--ro-bind", "/main/.git", "/main/.git" ]
-                                          + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] )
+                                          + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] + HOLDS )
 
     def test_hidden_files_and_folders_on_a_full_host( self ):
         files, folders = list_hidden_paths( FACTS, FULL )
@@ -79,12 +83,40 @@ class TestLists( unittest.TestCase ):
         options = build_box_options( FACTS, FULL )
         self.assertEqual( options[ :10 ], [ "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp" ] )
         writable = [ word for folder in WRITABLE for word in ( "--bind", folder, folder ) ]
-        git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ]
+        git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] + HOLDS
         self.assertEqual( options[ 10 : 10 + len( writable ) + len( git ) ], writable + git )
         self.assertEqual( options[ 10 + len( writable ) + len( git ) : ][ :3 ], [ "--ro-bind", "/dev/null", "/home/x/.lupin/notification-api.key" ] )
         self.assertNotIn( "/main/.git/hooks", options ); self.assertNotIn( "/main/.git/config", options )
         self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" and options[ index + 1 ].startswith( "/main" ) ], GIT[ 1: ] )
         self.assertEqual( options[ -2: ], [ "--tmpfs", "/run/user/1001" ] )
+
+    def test_the_folder_of_branches_is_held_after_the_work_folders_and_the_replacements_are_seen_empty( self ):
+        self.assertEqual( find_git_holds( FACTS, FULL ), ( HEADS, REPLACE ) )
+        options = build_box_options( FACTS, FULL )
+        at = options.index( HEADS )
+        self.assertEqual( options[ at - 1 : at + 6 ], HOLDS )
+        self.assertGreater( at, max( index for index, word in enumerate( options ) if word == "--bind" ) )      # after every writable bind, or `refs` would lay over it
+        self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--remount-ro" ], [ REPLACE ] )
+        self.assertNotIn( "/main/.git/refs/heads/main", options )                                               # the folder, never a branch's file
+        kept = FakeHost( folders=WRITABLE + GIT + [ HEADS, REPLACE ] )
+        self.assertEqual( find_git_holds( FACTS, kept ), ( HEADS, REPLACE ) )
+
+    def test_where_refs_is_no_folder_nothing_is_held( self ):
+        bare = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects" ] )
+        self.assertEqual( find_git_holds( FACTS, bare ), ( None, None ) )
+        options = build_box_options( FACTS, bare )
+        self.assertNotIn( HEADS, options ); self.assertNotIn( "--remount-ro", options )
+
+    def test_a_folder_of_branches_or_of_replacements_that_cannot_be_held_refuses_the_launch( self ):
+        for host, words in (
+            ( FakeHost( folders=WRITABLE + GIT ),                               "the main checkout's folder of branches is not a folder: " + HEADS ),
+            ( FakeHost( folders=WRITABLE + GIT + [ HEADS ], links=[ HEADS ] ),  "the main checkout's folder of branches is not a folder: " + HEADS ),
+            ( FakeHost( folders=WRITABLE + GIT, files=[ HEADS ] ),              "the main checkout's folder of branches is not a folder: " + HEADS ),
+            ( FakeHost( folders=WRITABLE + GIT + [ HEADS ], links=[ REPLACE ] ), "the main checkout's folder of replacements is not a folder: " + REPLACE ),
+            ( FakeHost( folders=WRITABLE + GIT + [ HEADS ], files=[ REPLACE ] ), "the main checkout's folder of replacements is not a folder: " + REPLACE ),
+        ):
+            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, host )
+            self.assertEqual( str( raised.exception ), words )
 
     def test_a_key_file_named_with_a_tilde_is_hidden( self ):
         host  = FakeHost( files=FULL.files | { "/home/x/secrets/kernel.key" }, folders=FULL.folders )
@@ -114,7 +146,7 @@ class TestLists( unittest.TestCase ):
             ( BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "", shared_folders=( "/main/.scratch", ) ),
               FakeHost( folders=WRITABLE + [ "/main/.scratch" ] ), "holds the main checkout or lies inside it" ),
             ( FACTS, FakeHost( folders=WRITABLE ), "the main checkout's .git is not a folder: /main/.git" ),
-            ( FACTS, FakeHost( folders=WRITABLE + GIT, links=[ "/main/.git" ] ), "the main checkout's .git is not a folder: /main/.git" ),
+            ( FACTS, FakeHost( folders=WRITABLE + GIT + [ HEADS ], links=[ "/main/.git" ] ), "the main checkout's .git is not a folder: /main/.git" ),
         ):
             with self.assertRaises( BoxRefused ) as raised: build_box_options( facts, host )
             self.assertIn( words, str( raised.exception ) )
@@ -203,11 +235,51 @@ class TestAgainstBubblewrap( unittest.TestCase ):
             self.assertNotEqual( self.run_boxed( script ), 0, script )
         with open( f"{git}/config" ) as file: self.assertEqual( file.read(), before )
         self.assertEqual( sorted( set( os.listdir( git ) ) & { "commondir", "new-name", "config.aside" } ), [] )
-        work = ( "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two && git branch made && git tag marked && "
-                 f"git worktree add -q --detach {self.own}/inner && git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit made" )
+        work = ( "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two && git tag marked && "
+                 f"git worktree add -q --detach {self.own}/inner && git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit marked && "
+                 "echo y >> new.txt && git -c user.name=t -c user.email=t@example.invalid stash -q && git stash pop -q" )
         self.assertEqual( self.run_boxed( work ), 0 )
-        listed = subprocess.run( [ "git", "log", "--format=%s", "-1", "made" ], cwd=self.main, capture_output=True, text=True ).stdout.strip()
+        listed = subprocess.run( [ "git", "log", "--format=%s", "-1", "marked" ], cwd=self.main, capture_output=True, text=True ).stdout.strip()
         self.assertEqual( listed, "two" )
+
+    def read_main( self, *words ):
+        return subprocess.run( [ "git" ] + list( words ), cwd=self.main, capture_output=True, text=True )
+
+    def test_no_boxed_persona_moves_or_makes_a_local_branch_or_a_replacement( self ):
+        git, base = f"{self.main}/.git", self.read_main( "rev-parse", "main" ).stdout.strip()
+        commit = "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two"
+        self.assertEqual( self.run_boxed( commit ), 0 )
+        for script in ( "git update-ref refs/heads/main HEAD", "git branch -f main HEAD", "git branch made", "git checkout -q -b made", f"git worktree add -q -b made {self.own}/inner",
+                        f"git rev-parse HEAD > {git}/refs/heads/main", f"rm -f {git}/refs/heads/main; test ! -e {git}/refs/heads/main", f"echo x > {git}/refs/heads/main.lock",
+                        f"mv {git}/refs/heads {git}/refs/aside", f"mv {git}/refs/heads {git}/refs/aside && mkdir {git}/refs/heads && git rev-parse HEAD > {git}/refs/heads/main",
+                        f"mv {git}/refs {git}/aside", "git replace $(git rev-parse main) HEAD", f"mkdir -p {git}/refs/replace && git rev-parse HEAD > {git}/refs/replace/{base}" ):
+            self.assertNotEqual( self.run_boxed( script ), 0, script )
+        self.assertEqual( self.read_main( "rev-parse", "main" ).stdout.strip(), base )
+        self.assertEqual( self.read_main( "for-each-ref", "--format=%(refname)", "refs/heads", "refs/replace" ).stdout.split(), [ "refs/heads/main" ] )
+        self.assertEqual( sorted( os.listdir( f"{git}/refs" ) ), [ "heads", "replace", "tags" ] )
+        self.assertEqual( os.listdir( f"{git}/refs/replace" ), [] )                                                 # bubblewrap leaves the folder, empty
+        for words in ( [ "status", "--porcelain" ], [ "fsck" ], [ "pack-refs", "--all" ], [ "gc", "-q" ] ):         # git outside the box is unharmed
+            self.assertEqual( self.read_main( *words ).returncode, 0, words )
+        self.assertEqual( self.read_main( "status", "--porcelain" ).stdout, "" )
+
+    def test_the_hold_stands_in_a_running_box_when_the_branch_moves_outside_it( self ):
+        base, waits = self.read_main( "rev-parse", "main" ).stdout.strip(), "touch ready; while [ ! -e go ]; do sleep 0.1; done; "
+        script = waits + "git rev-parse refs/heads/main > seen; git update-ref refs/heads/main HEAD; echo $? > after"
+        for move in ( [ "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "the human's" ], [ "pack-refs", "--all" ] ):
+            for name in ( "ready", "go", "seen", "after" ):
+                if os.path.exists( f"{self.own}/{name}" ): os.remove( f"{self.own}/{name}" )
+            boxed = subprocess.Popen( build_boxed_line( [ "sh", "-c", script ], self.facts ), cwd=self.own, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL )
+            for _ in range( 300 ):
+                if os.path.exists( f"{self.own}/ready" ): break
+                time.sleep( 0.1 )
+            self.assertEqual( self.read_main( *move ).returncode, 0, move )                                         # the branch moves, or is packed, outside the box
+            tip = self.read_main( "rev-parse", "main" ).stdout.strip()
+            with open( f"{self.own}/go", "w" ): pass
+            self.assertEqual( boxed.wait( timeout=60 ), 0 )
+            with open( f"{self.own}/after" ) as file: self.assertNotEqual( file.read().strip(), "0", move )          # still refused
+            with open( f"{self.own}/seen" ) as file:  self.assertEqual( file.read().strip(), tip, move )            # and the box sees the branch's new value
+            self.assertEqual( self.read_main( "rev-parse", "main" ).stdout.strip(), tip )
+        self.assertNotEqual( tip, base )
 
     def test_a_hidden_file_cannot_be_opened_a_hidden_folder_is_empty_and_the_status_passes( self ):
         for path in ( self.key, f"{self.home}/.lupin/config" ):

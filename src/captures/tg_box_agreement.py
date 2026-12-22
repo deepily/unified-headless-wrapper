@@ -29,7 +29,8 @@ Parts:
 The comparisons: each engine line of `ENGINE_LINES` on each fake host case of `list_fake_cases` (a full host, an empty
 one, a persona of the other engine, a worktree that is the main checkout, a key file named with `~`, a main repository
 whose `.git` holds two of the four work folders, and each refusal the reference names, those of 2026-12-17 among them:
-a key file that is not absolute, a name to hide that is a link, a `.git` that is missing or a link), and on the test
+a key file that is not absolute, a name to hide that is a link, a `.git` that is missing or a link; and those of 2026-12-21:
+a folder of branches that is missing or a link, a folder of replacements that is a link or a file), and on the test
 VM's own home folder, its key file named whole and with `~`, read through each module's own `Host`.
 
 The exit code is 0 only when all of these hold: the typed count of comparisons was made, and the reference refused on
@@ -53,11 +54,12 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 72                     # 22 fake cases and the test VM's own two, each with the three engine lines
-REFUSED_EXPECTED     = 48                     # 12 refusing cases with the three engine lines, and the empty line on the 12 others
-REFERENCE_COMMIT     = "625b11d"              # the commit that holds the box's reference the build copies (the amendment of 2026-12-17)
-REFERENCE_HEAD       = "### 6. The reference, repaired"
-REFERENCE_END        = "\n### 7. "            # the heading after the reference's two blocks
+COMPARISONS_EXPECTED = 87                     # 27 fake cases and the test VM's own two, each with the three engine lines (72 at the box's stop: 22 fake cases)
+REFUSED_EXPECTED     = 61                     # 16 refusing cases with the three engine lines, and the empty line on the 13 others (48 at the box's stop: 12 and 12)
+REFERENCE_COMMIT     = "4372801"              # the commit that holds the box's reference the build copies: the amendment of 2026-12-21, the hold on the folder of branches
+                                              # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
+REFERENCE_HEAD       = "### 5. The reference, with the hold on the folder of branches"
+REFERENCE_END        = "\n### 6. "            # the heading after the reference's two blocks
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
 LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
@@ -93,7 +95,8 @@ def list_fake_cases():
                  "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
                  "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ]
     others   = [ "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
-                 "/home/x/.lupin", "/home/x/.lupin/kernel", "/home/x/.claude", "/main", "/srv/u/x/w", "/srv/u/x/s" ]
+                 "/home/x/.lupin", "/home/x/.lupin/kernel", "/home/x/.claude", "/main", "/srv/u/x/w", "/srv/u/x/s", "/main/.git/refs/heads" ]    # the folder of branches: held from 2026-12-21
+    heads, replace = "/main/.git/refs/heads", "/main/.git/refs/replace"
     full     = FakeHost( files=secrets, folders=writable + git + others )
     empty    = FakeHost( folders=writable + git[ :1 ] + [ "/home/x/.claude", "/main" ] )
     young    = FakeHost( files=secrets, folders=writable + git[ :3 ] + others + [ "/main/.git/info" ] )      # a repository with no `logs` and no `worktrees` yet
@@ -125,6 +128,12 @@ def list_fake_cases():
         ( "refused-hidden-folder-is-link", facts,                                                          FakeHost( files=secrets, folders=less( "/home/x/.ssh" ), links=[ "/home/x/.ssh" ] ) ),
         ( "refused-git-missing",           facts,                                                          FakeHost( files=secrets, folders=less( *git ) ) ),
         ( "refused-git-is-link",           facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ "/main/.git" ] ) ),
+        # the hold on the folder of branches and the folder of replacements (the amendment of 2026-12-21): one host where the second exists, and each refusal
+        ( "replacements-folder-exists",    facts,                                                          FakeHost( files=secrets, folders=writable + git + others + [ replace ] ) ),
+        ( "refused-branches-missing",      facts,                                                          FakeHost( files=secrets, folders=less( heads ) ) ),
+        ( "refused-branches-is-link",      facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ heads ] ) ),
+        ( "refused-replacements-is-link",  facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ replace ] ) ),
+        ( "refused-replacements-is-file",  facts,                                                          FakeHost( files=secrets + [ replace ], folders=writable + git + others ) ),
     ]
 
 

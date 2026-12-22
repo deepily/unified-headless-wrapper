@@ -19,7 +19,7 @@ class BoxSpeedTest( unittest.TestCase ):
     def setUp( self ):
         self.root = tempfile.mkdtemp( prefix="tg-box-speed-", dir=os.path.expanduser( "~/.cache" ) )
         self.addCleanup( shutil.rmtree, self.root )
-        for name in ( "own", "main/.git/objects", "main/.git/refs", "main/.git/logs", "main/.git/worktrees", "state", "persona" ): os.makedirs( os.path.join( self.root, name ) )
+        for name in ( "own", "main/.git/objects", "main/.git/refs/heads", "main/.git/logs", "main/.git/worktrees", "state", "persona" ): os.makedirs( os.path.join( self.root, name ) )
 
     def test_one_call_returns_a_line_inside_the_bound( self ):
         join    = lambda name: os.path.join( self.root, name )

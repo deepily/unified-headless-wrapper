@@ -35,7 +35,7 @@ Parts:
     2.    the nine patterns of the key-file rule, read from the text of the kernel's file, of the build's and of the
           reference's, and never imported: the same nine in the same order
 
-The exit code is 0 only when all of these hold: 11,537 cases and no held line were compared; the reference matched a rule
+The exit code is 0 only when all of these hold: 11,544 cases and no held line were compared; the reference matched a rule
 on the typed count of lines, and so did the build; the build's module and the reference were loaded from two different
 files that differ; the reference is the block the seam's spec holds at the commit named below; the clone has no uncommitted
 change under the package (and its commit is `--commit`'s, when given); no line is listed; and part 2 finds the three tables
@@ -63,10 +63,13 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11537                     # the plan of 2026-12-18: nine new written cases and the held line a good case (11,527 and 1 at the box's stop,
+CASES_EXPECTED    = 11544                     # the plan of 2026-12-21 (the hold and the three forms): seven new written cases (11,537 at the stop of the bare
+                                              # redirection, the plan of 2026-12-18: nine new written cases and the held line a good case; 11,527 and 1 at the box's stop,
                                               # its plan's rows B6 and B9; 11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
 HELD_EXPECTED     = 0                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
-MATCHED_EXPECTED  = 620                       # 2026-12-21, typed before the run from the act parser's spec, its amendment of 2026-12-18, Section 7: the 616 lines and
+MATCHED_EXPECTED  = 624                       # 2026-12-21, evening, typed before the run from the act parser's spec, its amendment "a redirection that no act carried",
+                                              # Section 5: the 620 lines and four of the seven new cases (three on the key file by `credential_read`, one the parser
+                                              # cannot read by `opaque`). 620 was typed earlier that day from its amendment of 2026-12-18, Section 7: the 616 lines and
                                               # four of the nine new cases (two on the key file by `credential_read`, two that run no command by `opaque`).
                                               # Lines on which a rule matches: measured by planning with the rules' reference on the acts of the
                                               # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules;

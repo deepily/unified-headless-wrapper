@@ -6,7 +6,7 @@ reader's plan confirms it (`BUILD.md`, "Readings for the stage batch").
 
 | File | Cases | From |
 |---|---|---|
-| `written.jsonl` | 166 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
+| `written.jsonl` | 173 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
 | `sessions-good.jsonl` | 8,243 | real Bash lines of the Claude Code sessions on the test VM (the kernel builder's clone and lupin's checkout) |
 | `sessions-unsafe.jsonl` | 40 | the same sessions: 36 reviewed by hand, and four labelled by `tools/label_held_for_box.py` |
 | `sessions-opaque.jsonl` | 2,756 | the same sessions: lines whose acts the reader might not see; labelled by `tools/relabel.py`, and 23 by `tools/label_held_for_box.py`, never by hand |
