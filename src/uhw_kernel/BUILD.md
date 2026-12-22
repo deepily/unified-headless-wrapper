@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 20:00 · Gate mini project (TG-Scope-1 to 4; no git in a persona's worktree): built, reviewed (no gate named)
+
+- **Commits:** `9ee86a0` (the build) and `4c8bc27` (its test fixes). **Row:** `fa3a276f`, P0, approved by Rick.
+- **As-built review:** Clayton, a separate reviewer seat. Record: `/mnt/lupin-data/uhw-asbuilt-reviews/2026.12.21/as-built-gate-mini-project.md` at `4c8bc27`: 21 met, 3 met with a note (5, 9, 18), 0 deviated, 0 missing. Line 25 is this entry. All 9 mutations were caught. Conventions pass; S4 has a note on one-line nested docstrings.
+- **Tests, on a clean `git archive` of `4c8bc27`:** `python -m pytest tests` from `src/uhw_kernel`: **3824 passed, 1 failed**. The failure, `test_gate_incomplete_answer.py::test_a_bare_redirection_under_acts_is_refused_by_the_rule_opaque`, also fails at `9ee86a0^`, so this build did not cause it: the trust gate's reader now reads a bare redirection as the null command.
+- **Test rows:** `boxed=False` was added to the row in `test_gate_reading.py` and in `test_gate_corpus.py`, because those rows run under `acts`; `test_gate_rules.py` is unchanged.
+- **Names renamed:** none.
+
+**Owed to planning.** (1) The failing incomplete-answer test, above. (2) Detail 370's open question: git run in the main checkout, and the writable git folders. (3) The handoff document and the tool approvals spec's "Process and service" row are planning's to amend. (4) Reviewer's note on line 9: the `decides` parameter of `build_rules` is not used by the TG-Scope-3 cases (`observe` and `strings` run the same six cases twice); cosmetic.
+
+**Readings for the stage batch.** (a) A `HEAD` of `ref:` outside `refs/heads/` returns its text after `ref: ` (`gate_reader.py:437-439`); it could also have been `None` or a `RuntimeError`. Clause: spec 369 names only `refs/heads/<branch>` and a commit. (b) `HEAD` is detached only when lowercase hex (`gate_reader.py:440`); it could also have been any non-`ref:` text, or a 40 or 64 length check. Clause: spec 369, "a bare commit". (c) The exclude file is found by `git rev-parse --path-format=absolute --git-common-dir` run in the main checkout (`worktree.py:58-84`); it could also have been read from the tree's `.git` pointer. Clause: no git run in the persona's tree. (d) `decides=STRINGS` is the default of `build_rules` (`gate_rules.py:662`); `observe` is tested as strings, as the plan says. (e) `is_own_task` is monkeypatched in the TG-Scope-4 test because it answers True for every task today.
+
+**Rows.** Finished: `fa3a276f` once this is pushed. **Gates.** None.
+
 ## 2026-12-21 18:20 · Vetting stop passed on Rick's word (no gate named)
 
 - **Rick's word:** by voice to me, about 18:12 Eastern (23:12 UTC): "Of course I approved the vetting stop." Planning's inbox had not told me; the entry below (16:55) stands as the offer, and this entry is the answer to it.
