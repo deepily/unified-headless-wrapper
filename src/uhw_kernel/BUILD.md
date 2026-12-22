@@ -2,6 +2,17 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 21:10 · Stage 8 (the PiP port): AO5 answered by Rick; all six sections closed in the cascade (no gate named)
+
+- **Rick's answer to AO5, by voice to the manager's card "AO5 replay", about 21:00 ET (verbatim):** "We don't need to log kernel and voice in or voice out because they're captured by the database as notifications. If the kernel pushes its messages through the notification system then we don't need a separate data store. If we want to track what the kernel is saying perhaps we need a separate log but for the most part if it's running through the notification system we've already captured it." It was his third ask; the first two timed out.
+- **Built from it:** AO5 narrows to what the log can rebuild; no log text, no separate store. The author, Stage 2 and Stage 3 reviewers closed AO5 and the notes that depended on it.
+- **The limit his answer rests on (Stage 2, from the code, not rerun):** the notification system holds voice, broadcast, DM and answer messages; an operator's send and a kernel block are made in the kernel and are not in it, so a restart cannot restore them from notifications. Whether replay reads notifications at all is Open sub-question 31, planning's. **Rick should hear this:** his reason covers four kinds of message and not these two.
+- **Handoff:** updated (`2026.12.21-plan-stage-8-cascade-revision-handoff.md`, Sections 2 to 6); stub manifest step `ph8-d1` marked answered. Row `eab8c817-8f56-491b-9db6-ff032e9f5cdb` closed with his words.
+- **Still Rick's:** one-click approval of the six held section rows (AK to AP).
+- **Built:** nothing of AK to AP.
+
+**Owed to planning.** Sub-question 31 as above; the rest is in the 20:20 entry. **Gates.** None.
+
 ## 2026-12-21 20:20 · Stage 8 (the PiP port): cascaded review done except AO5; handoff and stub manifest written (no gate named)
 
 - **Review:** Sections AK to AP through three stages (Chloe author; Tiffany, Cheech, Rio reviewers; Cheech for Step 0 and Step 9). About 140 findings, each classified before it went to the author; no vote and no third round; 2 foundational. **Revised plan:** `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`.

@@ -13,11 +13,12 @@
             "steps": [
                 {
                     "key": "ph8-d1",
-                    "name": "Rick chooses AO5's option (narrow, log text, or separate store)",
+                    "name": "Rick chooses AO5's replay (answered by voice 2026-12-21: no log text, no separate store)",
                     "item_class": "decision",
                     "priority": "P3",
                     "acceptance": "Rick's answer is recorded on row eab8c817 and AO5 in the plan is rewritten to it",
-                    "owner_role": "operator"
+                    "owner_role": "operator",
+                    "done_receipt": "Rick's spoken answer to the card AO5 replay, 2026-12-21 about 21:00 ET; row eab8c817-8f56-491b-9db6-ff032e9f5cdb"
                 },
                 {
                     "key": "ph8-d2",
