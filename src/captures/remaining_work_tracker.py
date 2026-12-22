@@ -54,10 +54,10 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-21 18:20"
+BUILD_LOG_READ_TO = "2026-12-21 20:20"
 BUILD_LINES = {
-    "vetting":    "all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **Ahead of the PiP port, on Rick's word of 18:37: a mini project of two small gate changes (rows 424 and 425), no cascaded review**",
-    "pip":        "not broken down: **its plan is written out (2026-12-21, `src/rnd/v0.0.1/plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`), Sections AK to AP, unread by Rick and not submitted**; Rick's five decisions before it and the one on who writes planning-is-prompting's side are ruled; the section on the voice tool server waits on its narrative (row 429)",
+    "vetting":    "all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures, not checked by planning)**",
+    "pip":        "**the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. Before the build: Rick's answer on the held message whose text the log does not keep, planning's answers to the review's questions (row 435), and Rick's approval of the six section rows",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
 
