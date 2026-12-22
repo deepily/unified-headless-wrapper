@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**152 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 20:20).
+**152 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -60,7 +60,7 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
 
 Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **7 open.**
 
-- **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. Before the build: Rick's answer on the held message whose text the log does not keep, planning's answers to the review's questions (row 435), and Rick's approval of the six section rows.
+- **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which is planning's to bring back to him.** Before the build: planning's answers to the review's questions (row 435), and Rick's approval of the six section rows.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **420** · a UHW session; the builder for her advice; Rick for what mee · Write out the plan of build phase 8 (stage 8, the convention-kit port) from its outline, and submit it to the cascaded review. The outline stands on …

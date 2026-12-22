@@ -54,10 +54,10 @@ MILESTONES = [
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
 # The builder's work, one line for each build milestone, copied by planning from the builder's log at every opening.
-BUILD_LOG_READ_TO = "2026-12-21 20:20"
+BUILD_LOG_READ_TO = "2026-12-21 21:10"
 BUILD_LINES = {
     "vetting":    "all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures, not checked by planning)**",
-    "pip":        "**the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. Before the build: Rick's answer on the held message whose text the log does not keep, planning's answers to the review's questions (row 435), and Rick's approval of the six section rows",
+    "pip":        "**the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which is planning's to bring back to him.** Before the build: planning's answers to the review's questions (row 435), and Rick's approval of the six section rows",
     "relocation": "not broken down; worked under lupin's own instructions, after the stop of build phase 8",
 }
 
