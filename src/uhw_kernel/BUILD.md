@@ -2,6 +2,19 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-21 20:20 · Stage 8 (the PiP port): cascaded review done except AO5; handoff and stub manifest written (no gate named)
+
+- **Review:** Sections AK to AP through three stages (Chloe author; Tiffany, Cheech, Rio reviewers; Cheech for Step 0 and Step 9). About 140 findings, each classified before it went to the author; no vote and no third round; 2 foundational. **Revised plan:** `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`.
+- **Handoff and stubs:** `2026.12.21-plan-stage-8-cascade-revision-handoff.md` and `2026.12.21-plan-stage-8-the-pip-port-reviewed.stubs.json` in the same folder. Step 9's light review: thumbs-up (Cheech), all seven gaps closed.
+- **Rick's, not answered:** AO5 (the log holds no text of a voice or kernel message): narrow it (recommended), add text to the log, or a separate store. Two cards timed out; the decision row is `eab8c817-8f56-491b-9db6-ff032e9f5cdb`, chase 2026-12-22 14:00 UTC. The six section rows are still held for his approval.
+- **Built:** nothing. No Section AK to AP code is written.
+
+**Owed to planning.** (1) AP4's mandates text has no source that fits (sub-question 24, foundational). (2) M1 and M3 (sub-questions 16 and 17), the mirror (22), personas whose trees predate `project.yaml` (9): trust decisions the builder does not make. (3) Sub-questions 20 to 30 as the handoff lists them, with what the builder does if planning is silent. (4) The stub validator cannot accept a plan whose heading is "Phase 8" (phases must start at 0 or 1); the manifest uses phase 1 labelled `Phase-8`. (5) PiP is outside the reuse tools' index, so AP's reuse is hand-grepped with no receipt.
+
+**Readings for the stage batch.** None built on; the handoff holds the cascade's readings (the Author's `pressure.action` stays `advise`, sub-question 19, could also have been `respin`).
+
+**Rows.** Finished: cascade ledger rows `a115023a`, `0efafa0c`, `aad98137` once this is pushed. **Gates.** None.
+
 ## 2026-12-21 20:00 · Gate mini project (TG-Scope-1 to 4; no git in a persona's worktree): built, reviewed (no gate named)
 
 - **Commits:** `9ee86a0` (the build) and `4c8bc27` (its test fixes). **Row:** `fa3a276f`, P0, approved by Rick.

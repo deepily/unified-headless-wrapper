@@ -1,0 +1,158 @@
+{
+    "plan_ref": "src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md",
+    "project": "unified-headless-wrapper-builder",
+    "prefix": "UHW",
+    "plan_name": "PiP port",
+    "correlation_key": "epic:uhw-pip-port",
+    "owner_persona": "maria",
+    "phases": [
+        {
+            "phase": 1,
+            "label": "Phase-8",
+            "name": "The PiP port",
+            "steps": [
+                {
+                    "key": "ph8-d1",
+                    "name": "Rick chooses AO5's option (narrow, log text, or separate store)",
+                    "item_class": "decision",
+                    "priority": "P3",
+                    "acceptance": "Rick's answer is recorded on row eab8c817 and AO5 in the plan is rewritten to it",
+                    "owner_role": "operator"
+                },
+                {
+                    "key": "ph8-d2",
+                    "name": "Planning rules M1 and M3 (sub-questions 16 and 17)",
+                    "item_class": "decision",
+                    "priority": "P3",
+                    "acceptance": "Both have a ruling in the plan; the builder stops at AM1 until they do",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "ph8-d3",
+                    "name": "Planning rules the source and size of the mandates text (sub-question 24)",
+                    "item_class": "decision",
+                    "priority": "P3",
+                    "acceptance": "AP4 and AL3 name one source file and a size budget, replacing the unresolved premise",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "ph8-d4",
+                    "name": "Planning rules personas whose trees predate project.yaml (sub-question 9)",
+                    "item_class": "decision",
+                    "priority": "P3",
+                    "acceptance": "A ruling in the plan; otherwise the builder stops before AK2's refusal is built for existing personas",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "ph8-d5",
+                    "name": "Planning rules the mirror and the loop guard (sub-questions 22 and 23)",
+                    "item_class": "decision",
+                    "priority": "P3",
+                    "acceptance": "Both have a ruling in the plan; AN's mirror write and AP3's mirror path wait on 22",
+                    "owner_role": "planning"
+                },
+                {
+                    "key": "ph8-g1",
+                    "name": "Lupin's .lupin/project.yaml committed and deployed (row 427)",
+                    "item_class": "gate",
+                    "priority": "P3",
+                    "acceptance": "The file stands in lupin's deployed tree with its five keys",
+                    "owner_role": "operator"
+                },
+                {
+                    "key": "ph8-g2",
+                    "name": "First clone of PiP and the first pin, by Rick (row 428, a RUNBOOK block)",
+                    "item_class": "gate",
+                    "priority": "P3",
+                    "acceptance": "~/.lupin/planning-is-prompting is a git checkout and the lock names its commit",
+                    "owner_role": "operator"
+                },
+                {
+                    "key": "ph8-s1",
+                    "name": "AK: the project file and the pinned PiP checkout",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AK1 to AK5 pass their named unit cases; the boxed setup step passes on the test VM (conditional on Open sub-question 1: until the box is established to wrap a setup command only the box-off path is built); AK2's refusal for existing personas waits on ph8-d4",
+                    "owner_role": "implementer"
+                },
+                {
+                    "key": "ph8-s2",
+                    "name": "AL: rendering the worktree",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AL1 to AL7 pass their named unit cases; Bootstrap-1 passes on the fakes",
+                    "owner_role": "implementer",
+                    "depends_on": [
+                        "ph8-s1"
+                    ]
+                },
+                {
+                    "key": "ph8-s3",
+                    "name": "AM: the first turn",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AM1 to AM7 pass their named unit cases; the builder stops at AM1 until ph8-d2 is ruled",
+                    "owner_role": "implementer",
+                    "depends_on": [
+                        "ph8-s2"
+                    ]
+                },
+                {
+                    "key": "ph8-s4",
+                    "name": "AN: the re-spin handshake",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AN1 to AN7 pass their named unit cases; Pressure-5 and Contract-4 pass on the fakes; the mirror write waits on ph8-d5",
+                    "owner_role": "implementer",
+                    "depends_on": [
+                        "ph8-s3"
+                    ]
+                },
+                {
+                    "key": "ph8-s5",
+                    "name": "AO: a held launch, and what frees it (AO5 after ph8-d1)",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AO1 to AO4 and AO6 to AO7 pass their named unit cases; AO5 waits on ph8-d1",
+                    "owner_role": "implementer",
+                    "depends_on": [
+                        "ph8-s4"
+                    ]
+                },
+                {
+                    "key": "ph8-s6",
+                    "name": "AP: PiP's side of the port (after its clone, row 428)",
+                    "item_class": "task",
+                    "priority": "P3",
+                    "acceptance": "AP1 to AP4 and AP7 pass their PiP-side tests (conditional on row 428's clone and its loader line); AP4 built only after ph8-d3; AP3's mirror path waits on ph8-d5",
+                    "owner_role": "implementer",
+                    "depends_on": [
+                        "ph8-s2",
+                        "ph8-g2"
+                    ]
+                },
+                {
+                    "key": "ph8-s7",
+                    "name": "Stage 8 stop on the test VM, with the as-built review",
+                    "item_class": "gate",
+                    "priority": "P3",
+                    "acceptance": "The stop's table passes on the VM, a SWE Reviewer's AS-BUILT record exists, and Rick passes the stop; not attempted before ph8-g1 and ph8-g2",
+                    "owner_role": "operator",
+                    "depends_on": [
+                        "ph8-s5",
+                        "ph8-s6",
+                        "ph8-g1",
+                        "ph8-g2"
+                    ]
+                }
+            ]
+        },
+        {
+            "phase": 2,
+            "label": "AP5-port",
+            "name": "AP5: the port of about fifty PiP files",
+            "steps": [],
+            "expand_trigger": "Open sub-question 28 is answered, or the PiP clone is cut (row 428)"
+        }
+    ]
+}
