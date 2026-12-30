@@ -1,5 +1,5 @@
 """
-The kernel's call site of the contract `trust-gate.contract-1`, revision 4.
+The kernel's call site of the contract `trust-gate.contract-1`, revision 5.
 
 It holds the kernel's own copy of the contract's records and the check of them against the contract file. The kernel imports nothing from the trust gate for a record.
 Its source is the reader contract's spec, Section 10, and the rules' seam's spec, Section 12.
@@ -15,7 +15,7 @@ from typing import Callable, Optional
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
 
-CONTRACT, REVISION = "trust-gate.contract-1", 4
+CONTRACT, REVISION = "trust-gate.contract-1", 5
 
 READER_SETTING                = "kernel gate reader"
 BOX_SETTING                   = "kernel gate box enabled"
@@ -41,7 +41,7 @@ NO_MATCHES                    = "they returned something that is not a list of m
 NOT_ASKED                     = "they were not asked in time"
 KEYLESS_ASK                   = "they returned an ask with no key"
 
-FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, READ_ACTS )
+FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, "match_file_call", READ_ACTS )   # `match_file_call`'s call site is not built
 CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
 
 
@@ -77,6 +77,7 @@ class PersonaBounds:
     list_own_processes : Callable     # () returns process numbers, or None where the host makes no memory scope
     find_branch        : Callable     # () returns the branch, or None while the worktree is detached
     key_file           : str          # `kernel lupin key file`, as written
+    rendered_places    : tuple[ str, ... ] = ()     # what the kernel rendered into the worktree; not filled yet
 
 
 @dataclass( frozen=True )
@@ -90,6 +91,7 @@ class BoxFacts:
     other_engine_state : tuple[ str, ... ] = ()
     persona_folder     : str               = ""
     shared_folders     : tuple[ str, ... ] = ()
+    rendered_places    : tuple[ str, ... ] = ()
 
 
 RECORDS = { "Act": Act, "RuleMatch": RuleMatch, "PersonaBounds": PersonaBounds, "BoxFacts": BoxFacts }
