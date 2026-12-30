@@ -4,6 +4,13 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## Two captures of AGY 1.6.6, filed for the development server
+
+`agy_captures/1.6.6/` holds the raw output of two AGY calls made on the test VM: a pong and a refused `write_file`.
+
+- **Why here:** the development server runs AGY 1.6.1, and needs them so that lupin accepts 1.6.6. A message between the hosts is shortened, so git carries them.
+- **Not part of the gate:** no module or test reads them. They are removed once lupin holds its own copy.
+
 ## The stop of the hold and the three forms passed
 
 Rick passed it by voice in the builder's session: "yes of course". It was passed on the build `40ac81b` (planning's row 117).
