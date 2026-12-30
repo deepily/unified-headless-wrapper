@@ -516,12 +516,23 @@ def test_the_usage_reads_environment_holds_both_file_storage_variables( monkeypa
     """
     seen = {}
 
-    def stand_in( command, **keywords ):
-        """Stand in for `subprocess.run`: keep the environment given and report success."""
+    def record_run_environment( command, **keywords ):
+        """
+        Stand in for `subprocess.run`: keep the environment given and report success.
+
+        Requires:
+            - keywords holds `env`, the mapping the process would be given
+
+        Ensures:
+            - `seen` holds that environment, and a completed process with exit code 0 and no output is returned
+
+        Raises:
+            - KeyError when no `env` is given
+        """
         seen.update( keywords[ "env" ] )
         return subprocess.CompletedProcess( command, 0, "" )
 
-    monkeypatch.setattr( subprocess, "run", stand_in )
+    monkeypatch.setattr( subprocess, "run", record_run_environment )
     monkeypatch.setenv( "GEMINI_FORCE_FILE_STORAGE", "false" )
     monkeypatch.delenv( "AGY_CLI_FORCE_FILE_TOKEN_STORAGE", raising=False )
     engine_account_host.run_process( METER_COMMAND, 1 )
