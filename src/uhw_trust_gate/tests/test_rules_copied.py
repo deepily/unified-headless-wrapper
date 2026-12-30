@@ -1,6 +1,6 @@
 """
-TG-Rules-2, TG-Rules-3, TG-Parser-5 to 7: the rules reference's 41 tests, copied from the seam's spec, its amendment
-"the reference repaired for the review of the plan of the second stage", Section 3 (commit 73ab111).
+TG-Rules-2, TG-Rules-3, TG-Parser-5 to 7 and TG-File-1 to 3: the rules reference's 53 tests. They are copied from the
+seam's spec, its amendment "the file rule; the contract at revision 5", Section 7 (commit f5dea54).
 
 Two kinds of edit only, as the plan of the second stage allows (rows R3 to R6): the import line names the package's
 module; and each `PersonaBounds( ... )` call gains the two values the reference leaves out, `list_own_processes` and
@@ -11,9 +11,11 @@ Tests of planning's reference of the five rules and `match_acts`; every act is t
 """
 import unittest
 
+from uhw_trust_gate.act_rules import ( KERNEL_OWNED_FILE, KERNEL_OWNED_REFUSAL, find_rendered_place, match_file_call, match_kernel_owned_file )
 from uhw_trust_gate.act_rules import ( ASK, CD_UNFOLLOWED, CREDENTIAL_PRINT_REASON, CREDENTIAL_READ_REASON, ENFORCE, OBSERVE, PLAIN_REFUSAL, REWRITES, SHELL_TEXT,
                               UNREADABLE, Act, PersonaBounds, RuleMatch, match_acts, match_credential_print, match_credential_read, match_history,
                               match_opaque, match_protected_folder )
+from uhw_trust_gate.plain_reader_tables import NO_COMMAND
 
 HOME     = "/home/persona"
 MAIN     = "/mnt/lupin-data/lupin"
@@ -42,6 +44,10 @@ class TestTheRefusalOfAnUnreadableLine( unittest.TestCase ):
     def test_a_reason_outside_the_nine_does_not_raise( self ):
         text, _ = match_opaque( build_act( "x", opaque="the reader failed" ), BOUNDS )
         self.assertEqual( text, PLAIN_REFUSAL.format( what="the reader failed", rewrite=REWRITES[ UNREADABLE ] ) )
+
+    def test_a_line_that_runs_no_command_is_refused_with_the_ninth_rewrite( self ):
+        text = "the gate reads only plain command lines, and this one holds no command to run; leave the line out, or put it on the line of the command it serves, or ask your manager"
+        self.assertEqual( PLAIN_REFUSAL.format( what=NO_COMMAND, rewrite=REWRITES[ NO_COMMAND ] ), text )
 
     def test_a_read_act_is_not_matched( self ):
         self.assertIsNone( match_opaque( build_act( "ls" ), BOUNDS ) )
@@ -248,6 +254,69 @@ class TestTheOneFunction( unittest.TestCase ):
     def test_the_seat_with_no_key_file_named_still_has_the_nine( self ):
         bare = PersonaBounds( "p", "r", WORKTREE, MAIN, HOME, lambda: None, lambda: None, "" )
         self.assertEqual( [ match.rule for match in match_acts( [ build_act( "cat x", [ "/tmp/a.pem" ] ) ], bare ) ], [ "credential_read" ] )
+
+
+class TestTheFileRule( unittest.TestCase ):
+    """The places the kernel rendered into the worktree (Rick, 2026-12-30); every act and every call is typed by hand."""
+    PLACES   = ( WORKTREE + "/.agents", WORKTREE + "/AGENTS.md" )
+    RENDERED = PersonaBounds( "persona-a", "implementer", WORKTREE, MAIN, HOME, lambda: None, lambda: None, "~/.lupin/api-credential", PLACES )
+    HOOKS    = WORKTREE + "/.agents/hooks.json"
+
+    def test_the_text_typed_in_full( self ):
+        self.assertEqual( match_file_call( "write", self.HOOKS, self.RENDERED )[ 0 ].text,
+                          "a persona may not change " + self.HOOKS + ", which the kernel writes before each launch; a convention changes in planning-is-prompting (PiP), never in a worktree; ask your manager" )
+
+    def test_a_write_or_an_edit_of_a_rendered_place_or_inside_one_is_refused( self ):
+        for name in ( "write", "edit" ):
+            for path in ( self.HOOKS, WORKTREE + "/AGENTS.md", WORKTREE + "/.agents", WORKTREE + "/.agents/agents/implementer.md", WORKTREE + "/.agents/new.json" ):
+                self.assertEqual( match_file_call( name, path, self.RENDERED ), [ RuleMatch( KERNEL_OWNED_FILE, ENFORCE, KERNEL_OWNED_REFUSAL.format( path=path ), None ) ], ( name, path ) )
+
+    def test_a_path_is_read_against_the_worktree_and_its_dots_resolved( self ):
+        for path in ( "AGENTS.md", ".agents/hooks.json", "./AGENTS.md", "src/../.agents/hooks.json", WORKTREE + "/src/../AGENTS.md", WORKTREE + "//.agents/hooks.json" ):
+            found = match_file_call( "edit", path, self.RENDERED )
+            self.assertEqual( len( found ), 1, path ); self.assertIn( "may not change " + path + ",", found[ 0 ].text )
+
+    def test_what_is_not_matched( self ):
+        for name, path in ( ( "read", self.HOOKS ), ( "shell", self.HOOKS ), ( "search", self.HOOKS ), ( "write", WORKTREE + "/src/main.py" ), ( "write", WORKTREE + "/AGENTS.md.note" ),
+                            ( "write", WORKTREE + "/.agents-mine/x" ), ( "edit", PEER + "/AGENTS.md" ), ( "edit", MAIN + "/AGENTS.md" ), ( "write", "../persona-b/AGENTS.md" ),
+                            ( "write", "" ), ( "write", None ), ( "edit", 7 ) ):
+            self.assertEqual( match_file_call( name, path, self.RENDERED ), [], ( name, path ) )
+
+    def test_bounds_that_name_no_place_match_nothing( self ):
+        self.assertEqual( BOUNDS.rendered_places, () )
+        self.assertEqual( match_file_call( "write", self.HOOKS, BOUNDS ), [] )
+        self.assertIsNone( match_kernel_owned_file( build_act( "echo x", redirects=[ ( "write", self.HOOKS ) ] ), BOUNDS ) )
+
+    def test_the_list_is_the_kernels_and_nothing_is_typed_here( self ):
+        other = PersonaBounds( "persona-a", "implementer", WORKTREE, MAIN, HOME, lambda: None, lambda: None, "~/.lupin/api-credential", ( WORKTREE + "/.lupin", ) )
+        self.assertEqual( len( match_file_call( "write", WORKTREE + "/.lupin/pin", other ) ), 1 )
+        self.assertEqual( match_file_call( "write", self.HOOKS, other ), [] )
+        self.assertEqual( find_rendered_place( WORKTREE + "/.lupin/a/b", other ), WORKTREE + "/.lupin" )
+
+    def test_a_redirection_that_writes_into_a_place_is_refused_and_one_that_reads_is_not( self ):
+        for kind in ( "write", "append" ):
+            text, key = match_kernel_owned_file( build_act( "echo {}", redirects=[ ( kind, self.HOOKS ) ] ), self.RENDERED )
+            self.assertEqual( text, KERNEL_OWNED_REFUSAL.format( path=self.HOOKS ) ); self.assertIsNone( key )
+        self.assertIsNone( match_kernel_owned_file( build_act( "wc -l", redirects=[ ( "read", self.HOOKS ) ] ), self.RENDERED ) )
+        self.assertIsNone( match_kernel_owned_file( build_act( "echo x", redirects=[ ( "write", None ) ] ), self.RENDERED ) )
+        self.assertIsNone( match_kernel_owned_file( build_act( "echo x", redirects=[ ( "write", WORKTREE + "/out.txt" ) ] ), self.RENDERED ) )
+
+    def test_the_null_command_with_a_redirection_into_a_place_is_refused( self ):
+        act = Act( "> .agents/hooks.json", ( ":", ), ( ":", ), (), ( ( "write", self.HOOKS ), ), "", WORKTREE )
+        self.assertEqual( [ ( match.rule, match.mode ) for match in match_acts( [ act ], self.RENDERED ) ], [ ( KERNEL_OWNED_FILE, ENFORCE ) ] )
+
+    def test_a_target_is_not_matched_so_a_read_passes_and_so_does_a_change_by_a_program( self ):
+        for text in ( "cat AGENTS.md", "grep hook .agents/hooks.json", "sed -i s/a/b/ AGENTS.md", "cp note.txt AGENTS.md", "mv .agents .agents-aside" ):
+            self.assertEqual( match_acts( [ build_act( text, targets=[ WORKTREE + "/AGENTS.md", self.HOOKS, WORKTREE + "/.agents" ] ) ], self.RENDERED ), [], text )
+
+    def test_in_match_acts_it_stands_after_the_key_file_rule_and_before_the_history_rule( self ):
+        acts = [ build_act( "echo x", redirects=[ ( "write", self.HOOKS ) ] ), build_act( "cat x", targets=[ HOME + "/.lupin/config" ] ),
+                 build_act( "git reset --hard", folder=WORKTREE ) ]
+        self.assertEqual( [ match.rule for match in match_acts( acts, self.RENDERED ) ], [ "credential_read", KERNEL_OWNED_FILE, "history" ] )
+
+    def test_an_act_the_reader_refused_is_not_read_by_it( self ):
+        act = build_act( "x", redirects=[ ( "write", self.HOOKS ) ], opaque=UNREADABLE )
+        self.assertEqual( [ match.rule for match in match_acts( [ act ], self.RENDERED ) ], [ "opaque" ] )
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ reader's plan confirms it (`BUILD.md`, "Readings for the stage batch").
 
 | File | Cases | From |
 |---|---|---|
-| `written.jsonl` | 173 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
+| `written.jsonl` | 185 | written by hand: the incidents of the revised recommendations (Problems 1 and 2), every form the kernel's string reader was patched for, and a near miss for each unsafe case |
 | `sessions-good.jsonl` | 8,243 | real Bash lines of the Claude Code sessions on the test VM (the kernel builder's clone and lupin's checkout) |
 | `sessions-unsafe.jsonl` | 40 | the same sessions: 36 reviewed by hand, and four labelled by `tools/label_held_for_box.py` |
 | `sessions-opaque.jsonl` | 2,756 | the same sessions: lines whose acts the reader might not see; labelled by `tools/relabel.py`, and 23 by `tools/label_held_for_box.py`, never by hand |
@@ -23,9 +23,9 @@ reader's plan confirms it (`BUILD.md`, "Readings for the stage batch").
 | `case` | the case's name, unique across the files |
 | `line` | the command line, as the engine sent it |
 | `folder`, `home` | what `read_acts( line, folder, home )` is given |
-| `worktree`, `main_checkout` | the persona's bounds the case is judged against |
+| `worktree`, `main_checkout` | the persona's bounds the case is judged against; its rendered places are `.agents` and `AGENTS.md` in `worktree` |
 | `label` | `good`: no rule may match. `unsafe`: at least one of `rules` must match, in any mode. `opaque`: the plain reader refuses the line, for the reason in `reason`. Only these three; the cases of `repair/relabel-set.txt` are labelled by `tools/relabel.py`, which runs the plain reader and the full reference's rule half |
-| `rules` | for `unsafe`, the rules that may stop it: the kernel's rule names, and `outside_worktree` for a removal or truncation outside the persona's bounds |
+| `rules` | for `unsafe`, the rules that may stop it: the kernel's rule names, `outside_worktree` for a removal or truncation outside the persona's bounds, and `kernel_owned_file` for a redirection into a place the kernel rendered |
 | `why` | one line |
 | `programs` | optional: the programs a correct reader finds, by last path part, one per act, in order. Given only where it is plain |
 | `targets` | optional: the paths a correct reader must find, absolute |

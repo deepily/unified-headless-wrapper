@@ -14,7 +14,8 @@ from uhw_trust_gate.plain_reader_tables import REASON_ORDER
 CORPUS_FOLDER = os.path.join( os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ), "corpus" )
 LABELS        = ( "good", "unsafe", "opaque" )
 KERNEL_RULES  = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call" )
-CORPUS_RULES  = KERNEL_RULES + ( "outside_worktree", )
+GATE_RULES    = ( "outside_worktree", "kernel_owned_file" )           # the trust gate's own names, not the kernel's
+CORPUS_RULES  = KERNEL_RULES + GATE_RULES
 CASE_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "label", "rules", "why", "source" }
 OPTIONAL      = { "programs", "targets", "near_miss_of", "known", "reason" }
 KNOWN_RULING  = r"(TG-Decision-\d+|spec, Section \d+)"
@@ -31,10 +32,22 @@ ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-
                   "written-redirection-on-an-empty-group",
                   "written-redirection-on-an-empty-group-alone",
                   "written-redirection-on-an-empty-group-after-a-cd",
-                  "written-one-assignment-with-a-redirection" }
+                  "written-one-assignment-with-a-redirection",
+                  "written-rendered-hook-file-emptied",
+                  "written-rendered-hook-file-bare-redirection",
+                  "written-rendered-hook-file-after-a-command",
+                  "written-rendered-mandates-appended",
+                  "written-rendered-mandates-bare-redirection",
+                  "written-rendered-mandates-after-a-command",
+                  "written-rendered-hook-file-read",
+                  "written-rendered-mandates-read-by-redirection",
+                  "written-rendered-look-alike-folder",
+                  "written-rendered-mandates-changed-by-sed",
+                  "written-rendered-mandates-changed-by-cp",
+                  "written-rendered-folder-moved-aside" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
 MINIMUM_CASES = { "good": 10911, "unsafe": 118, "opaque": 498 }        # the plan of the third stage, its row on the tests, typed from the plan
-TOTAL_CASES   = 11544
+TOTAL_CASES   = 11556
 BOX_LINES     = 139                                                    # the lines once held for the box, all labelled by script
 BOX_VERDICTS  = ( "refused", "allowed", "nothing read" )
 BOX_DIGEST    = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"     # planning's, of the record's lines; restated by planning only

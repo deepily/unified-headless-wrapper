@@ -23,7 +23,7 @@ BOUNDS         = PersonaBounds( "persona-a", "implementer", WORKTREE, MAIN, HOME
 
 KEY_FILE_SENTENCE     = "a persona may not read key files or credentials; use the tools on your list, or ask your manager"   # the reference's text
 PRINT_SENTENCE        = "this command prints the environment or a variable that holds a key"                                  # the reference's text
-MODES                 = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
+MODES                 = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "kernel_owned_file": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
 DROPPED_FROM_CONTRACT = ( "Act", "PersonaBounds", "RuleMatch" )
 DROPPED_FROM_TABLES   = ( "PROGRAM_UNWRITTEN", "CD_UNFOLLOWED", "FUNCTION", "UNREADABLE", "SHELL_TEXT", "SPLIT_WORD", "FIND_RUNS", "PREFIX_OPTION", "REWRITES", "PLAIN_REFUSAL" )
 
@@ -74,7 +74,7 @@ class TypedSentenceTest( unittest.TestCase ):
 class ModeTest( unittest.TestCase ):
     """The seam, Section 4: each rule's mode, typed."""
 
-    def test_the_five_rules_and_their_modes_in_order( self ):
+    def test_the_six_rules_and_their_modes_in_order( self ):
         self.assertEqual( [ ( name, mode ) for name, mode, _ in act_rules.RULES ], list( MODES.items() ) )
 
 
