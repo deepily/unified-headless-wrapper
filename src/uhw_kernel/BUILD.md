@@ -2,6 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 17:25 · Between stages: the test VM tier green with the box on (row 439, item 1); phase 8's rows imported (no gate named)
+
+- **The test VM tier with the box on: 52 passed, 0 failed, 1 skipped, 2 expected failures,** 25 min 39 s, at `824eac1`, with `UHW_TEST_ENGINES=agy UHW_TEST_MODEL_AGY=fable-5.2-high`. Log: `io/tmp/maria-testvm-regression-824eac1.log`. The skip and the two expected failures are the standing ones of 2026-12-17. **No test fails only when boxed,** so there is nothing to tell the trust gate's root.
+- **What the kernel itself read and did, from its own records of the run:**
+
+| Record | Count | What it shows |
+|---|---|---|
+| `session.spawned` | 15 of 15 | the launch line holds `bwrap`, the engine is AGY 1.6.6, and both sign-in variables are in the environment |
+| `kernel.started` | 29 of 29 | `gate_reader` is `acts` |
+| `engine.login` | 29 of 29 | `ok` |
+
+- **The switches as the tier read them:** `kernel gate box enabled = true` and `kernel gate reader = acts` under `Lupin: Testing`, both already in lupin's committed settings on the test VM. I edited nothing in lupin. The start record names the reader and not the box, so the box is shown by the launch lines.
+- **Row 441's last acceptance is met:** an engine the kernel launched inside the box answered turns.
+- **The live service** was taken down for the run and put back at 17:18, its unit file as before; it records `engine.login` `ok`. The run left 13 more closed rows in the account's registry (137 before, 150 after) and none open; I did not restore the older copy.
+- **Phase 8, planning-is-prompting (PiP):** Rick said yes to the import at about 17:14, and the plan's 11 rows are in the store (`epic:uhw-pip-port`). They wait for his approval.
+- **A name, by Rick's word with that yes:** "you may not refer to them as 'convention kit port' we always refer to them as 'planning-is-prompting (PiP)'". I renamed the store's older phase 8 row. My reviewed plans of earlier stages keep their words as records.
+- **Built:** nothing since `c545745`. **Names renamed:** none.
+
+**Owed to planning.** (1) The loader (`03-builder-loader.md`) still says "convention-kit port" and "convention kit", once each; it is yours to change. (2) Still open: the 16:55 entry's question on the new sign-in file's name, the 16:15 entry's two links, and items 5 and 7 of the 13:40 entry.
+
+**Readings for the stage batch.** None. **Rows.** Status rows finished on the builder's side: 439 (both items) and 441. Store rows closed: `0cb36fc0` and `0ab1dfbc`. **Gates.** None.
+
 ## 2026-12-30 16:55 · Between stages: AGY's token-storage variable to the usage read and every engine (row 441) (no gate named)
 
 - **The kernel's service reads the sign-in as good again.** Restarted by me at 16:50 ET on the merged code, started by systemd with no SSH variable, it recorded `engine.login` `ok` and all five pools (`~/.lupin/kernel/log/2026.12.30-165013.jsonl`). Both earlier starts of today recorded `lapsed`. No persona was running.
