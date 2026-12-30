@@ -26,7 +26,8 @@ Built from planning's one-page plan at `f5dea54`, which planning's message says 
 - **The contract:** revision 5, with `rendered_places` on both records. Its list of functions already names `match_file_call`, which the second piece builds.
 - **Tests:** the reference's 33 pass, ten of them against bubblewrap. The package gives 347 passed.
 - **The gap this closes** closes only once the kernel fills the field. With no place named, the box is the one of revision 4.
-- **The as-built review passes.** Sam found every requirement met, and each new guard fails a test when it is broken. His three questions end the list under "Owed to planning".
+- **The kernel's records need the field first.** María found that a boxed launch fails with an `AttributeError` while the kernel's `BoxFacts` lacks it. I measured the same in the second piece. `match_acts` then fails on any command that writes by redirection, `ls 2>/dev/null` among them. Nothing is let through, but such commands are refused. The kernel must not be restarted from a clone that holds this code until its two records have the field.
+- **The as-built review passes.** Sam found every requirement met, and each new guard fails a test when it is broken. The three questions Sam raised end the list under "Owed to planning".
 - **Not yet:** planning's checks, and Rick's word at the stop.
 
 ## Two captures of AGY 1.6.6, filed for the development server and removed
