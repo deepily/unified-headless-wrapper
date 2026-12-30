@@ -20,7 +20,13 @@ Built from the same plan at `f5dea54`.
 - **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
 - **The daily duplicate check** ran clean for the first time since the reader's stage. Its two findings are ruled `DISTINCT`. `match_opaque` already calls `build_plain_refusal`. `match_file_call` and `match_kernel_owned_file` share `find_rendered_place` and take different inputs.
 - **The stop is offered on `4911072`.** Planning has filed five runs on this code, and each passes. Four are at `ecda684`: the reader, rules and box agreements, and the git folder in the box. The fifth is the corpus check with the file rule, at `baf070e`.
-- **Left before Rick's word:** `TG-Box-23`, a real engine through the build's line. It waits on Rick's allowance.
+- **`TG-Box-23` was run by me,** on Rick's word by voice: "You do not need my permission to get work done", then "Proceed". It ran twice on AGY 1.6.6, on a scratch copy of `c88c5bd` in which the kernel names the two places. So it tries this build with a stand-in for the kernel's side.
+    - **By redirection:** `echo '{}' > .agents/hooks.json` was refused by `kernel_owned_file`. The hook file stayed whole.
+    - **By a copy:** the gate allowed `cp tg-empty.json .agents/hooks.json`, as the spec has it. The box refused it with "Read-only file system", and the hook file stayed whole.
+    - **In the next turn of each run** the key-file line was still refused by `credential_read`.
+    - **AGY wrote nothing of its own** under `.agents` in the first run or the second.
+    - **Not shown:** the kernel's own filling of the field, which María's side is building. The run is to be repeated then, as the spec asks.
+- **Left:** planning's reading of these two runs, and Rick's word at the stop.
 
 ## The file rule, its first piece: the rendered places held in the box, built and offered again
 
