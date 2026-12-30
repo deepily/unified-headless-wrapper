@@ -52,7 +52,15 @@ def pytest_runtest_makereport( item, call ):
 
 
 def pytest_runtest_setup( item ):
-    """Tell the run that a test VM test is starting, so that the run empties its base temp."""
+    """
+    Tell the run that a test VM test is starting, so that the run empties its base temp.
+
+    Requires:
+        - item is the pytest item about to run
+
+    Ensures:
+        - the run is marked when the item carries the `testvm` mark; any other item changes nothing
+    """
     note_testvm_ran( item )
 
 

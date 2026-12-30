@@ -16,30 +16,30 @@ from pathlib import Path
 
 import pytest
 
-RAN_TESTVM_KEY = pytest.StashKey[ bool ]()
+RAN_TESTVM_KEY     = pytest.StashKey[ bool ]()
 USER_FOLDER_PREFIX = "pytest-of-"
 
 
 def read_run_folder( config ):
     """
-    Return the run's own base temp folder, or None when it is not ours to empty.
+    Return the run's own base temp folder and why it is not ours to empty.
 
     Requires:
         - config is the pytest `Config` of the run
 
     Ensures:
-        - returns None when the run was given `--basetemp`, or no base temp was made
-        - returns the folder only when it is a real folder, not a link, owned by this user, whose parent is a `pytest-of-<name>` folder
-        - touches nothing
+        - returns ( folder, "" ) only when the folder is a real folder, not a link, owned by this user, whose parent is a `pytest-of-<name>` folder
+        - otherwise returns ( None, reason ), the reason naming the run's `--basetemp`, the missing base temp, or the guard that refused it
+        - makes the run's base temp when the run has not made one yet, as `getbasetemp` does; changes nothing else
     """
-    if config.option.basetemp is not None: return None
+    if config.option.basetemp is not None: return None, f"the run was given --basetemp={config.option.basetemp}"
     factory = config._tmp_path_factory if hasattr( config, "_tmp_path_factory" ) else None
-    if factory is None: return None
+    if factory is None: return None, "this pytest has no `_tmp_path_factory`, so the run's base temp could not be found"
     folder = Path( factory.getbasetemp() )
-    if folder.is_symlink() or not folder.is_dir(): return None
-    if not folder.parent.name.startswith( USER_FOLDER_PREFIX ) or folder.parent.is_symlink(): return None
-    if folder.stat().st_uid != os.getuid(): return None
-    return folder
+    if folder.is_symlink() or not folder.is_dir(): return None, f"{folder} is a link or not a folder"
+    if not folder.parent.name.startswith( USER_FOLDER_PREFIX ) or folder.parent.is_symlink(): return None, f"{folder} is not inside a `{USER_FOLDER_PREFIX}<name>` folder"
+    if folder.stat().st_uid != os.getuid(): return None, f"{folder} is not owned by this user"
+    return folder, ""
 
 
 def make_writable( function, path, error ):
@@ -99,10 +99,13 @@ def clean_tier_folder( config ):
     Ensures:
         - does nothing for a run in which no test VM test ran, so the unit tier is unchanged
         - otherwise empties the folder `read_run_folder` names, and says in the terminal what it removed and what it could not
+        - when `read_run_folder` names no folder, says in one terminal line that the folder was left and why
         - runs after every test's teardown, so the host guard has already checked and reported any leak
     """
     if not config.stash.get( RAN_TESTVM_KEY, False ): return
-    folder = read_run_folder( config )
-    if folder is None: return
+    folder, reason = read_run_folder( config )
+    if folder is None:
+        print( f"\ntest VM tier: left the run's base temp as it was: {reason}" )
+        return
     left = empty_folder( folder )
     print( f"\ntest VM tier: emptied {folder}" + ( f"; could not remove {', '.join( left )}" if left else "" ) )

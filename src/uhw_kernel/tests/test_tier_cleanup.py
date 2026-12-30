@@ -14,7 +14,7 @@ import sys
 from types import SimpleNamespace
 
 from uhw_kernel.tests.project_paths import get_package_root
-from uhw_kernel.tests.tier_cleanup import empty_folder, read_run_folder
+from uhw_kernel.tests.tier_cleanup import RAN_TESTVM_KEY, clean_tier_folder, empty_folder, read_run_folder
 
 SOURCE = str( get_package_root().parent )
 
@@ -74,7 +74,15 @@ def run_child( folder, mark="pytestmark = pytest.mark.testvm", outcome="True", *
 
 
 def read_run_folders( root ):
-    """Return the numbered base temp folders a child run made under its temp root, sorted."""
+    """
+    Return the numbered base temp folders a child run made under its temp root.
+
+    Requires:
+        - root is the temp root given to the child run
+
+    Ensures:
+        - returns the sorted paths matching `pytest-of-*/pytest-*` under root; a missing root gives an empty list
+    """
     return sorted( root.glob( "pytest-of-*/pytest-*" ) )
 
 
@@ -161,7 +169,7 @@ def test_read_run_folder_refuses_a_link_a_foreign_parent_and_a_given_basetemp( t
     Verify `read_run_folder` names no folder it should not empty.
 
     Ensures:
-        - a link, a folder whose parent is not a `pytest-of-` folder, and a run given `--basetemp` each give None
+        - a link, a folder whose parent is not a `pytest-of-` folder, and a run given `--basetemp` each give None and a reason
     """
     factory = lambda folder: SimpleNamespace( getbasetemp=lambda: folder )
     Config  = lambda folder, basetemp=None: SimpleNamespace( _tmp_path_factory=factory( folder ), option=SimpleNamespace( basetemp=basetemp ) )
@@ -172,7 +180,25 @@ def test_read_run_folder_refuses_a_link_a_foreign_parent_and_a_given_basetemp( t
     os.symlink( owned, link )
     foreign = tmp_path / "elsewhere" / "pytest-0"
     foreign.mkdir( parents=True )
-    assert read_run_folder( Config( owned ) ) == owned
-    assert read_run_folder( Config( link ) ) is None
-    assert read_run_folder( Config( foreign ) ) is None
-    assert read_run_folder( Config( owned, basetemp=str( owned ) ) ) is None
+    assert read_run_folder( Config( owned ) ) == ( owned, "" )
+    assert read_run_folder( Config( link ) )[ 0 ] is None
+    assert read_run_folder( Config( foreign ) )[ 0 ] is None
+    assert read_run_folder( Config( owned, basetemp=str( owned ) ) )[ 0 ] is None
+
+
+def test_a_pytest_without_a_base_temp_factory_says_so_and_empties_nothing( tmp_path, capsys ):
+    """
+    Verify a config with no `_tmp_path_factory` is refused out loud, not silently.
+
+    Ensures:
+        - `read_run_folder` gives None and a reason naming `_tmp_path_factory`
+        - `clean_tier_folder` prints one line saying the base temp was left, and removes nothing from a folder beside it
+    """
+    ( tmp_path / "kept.txt" ).write_text( "kept", encoding="utf-8" )
+    stash  = { RAN_TESTVM_KEY: True }
+    config = SimpleNamespace( option=SimpleNamespace( basetemp=None ), stash=SimpleNamespace( get=stash.get ) )
+    assert read_run_folder( config )[ 0 ] is None and "_tmp_path_factory" in read_run_folder( config )[ 1 ]
+    clean_tier_folder( config )
+    printed = capsys.readouterr().out
+    assert printed.count( "left the run's base temp as it was" ) == 1 and "_tmp_path_factory" in printed
+    assert ( tmp_path / "kept.txt" ).is_file()
