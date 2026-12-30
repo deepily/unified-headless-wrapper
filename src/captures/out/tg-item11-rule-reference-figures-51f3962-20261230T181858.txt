@@ -1,0 +1,5 @@
+Trust gate, the file rule (TG-Item-11): the reference's rule over the corpus. Host lupin-host-test, 20261230T181858; the build's reader at 51f3962
+corpus cases read: 11544
+with no rendered place in the bounds, cases the file rule matches: 0
+with the two places, cases where another rule's answer differs from before: 0
+with the two places, cases the file rule matches: 0

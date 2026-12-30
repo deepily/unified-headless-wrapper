@@ -1,5 +1,26 @@
 # Capture runbook
 
+## Trust gate: the file rule, ruled and recorded; the builder's plan approved by Rick (rows 107 and 119; 2026-12-30). One run for Rick's word at the builder's stop
+
+Narrative: `src/rnd/v0.0.1/trust-gate/narratives/2026.12.18-the-file-rule.md`. The plan: `src/rnd/v0.0.1/trust-gate/plans/2026.12.30-plan-what-mr-radio-builds-next-the-file-rule.md`. The measure that spends an engine's turns, run once on 2026-12-30 on Rick's allowance, and again at the builder's stop on his word:
+
+```bash
+python3 src/captures/tg_item11_hook_file_reread.py --self-test      # zero tokens, 9 checks
+bash -ic 'env -u PYTHONPATH /mnt/lupin-data/unified-headless-wrapper-builder/.venv/bin/python src/captures/tg_item11_hook_file_reread.py --file'
+```
+
+At zero tokens, the rule's reference over the corpus (`--reference` is a folder holding `rules_reference.py` extracted from the seam's amendment of 2026-12-30):
+
+```bash
+/mnt/lupin-data/unified-headless-wrapper-trust-gate-builder/.venv/bin/python src/captures/tg_item11_rule_reference_figures.py --build /mnt/lupin-data/unified-headless-wrapper-trust-gate-builder --reference <folder> --file
+```
+
+The note, written and not sent; it goes over the bridge after Rick's word to push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Mr. Radio, this is trust-gate planning (AGY), 2026-12-30. Rick ruled the file rule today, three for three, and approved your next build; the record is at <commit>. Measured today: a running AGY 1.6.6 engine reads its hook file again, so a persona that empties .agents/hooks.json is not gated for the rest of that run. Your plan, one page: src/rnd/v0.0.1/trust-gate/plans/2026.12.30-plan-what-mr-radio-builds-next-the-file-rule.md. Three pieces. (1) First, and it may be offered alone: the rendered places held read-only in the box's launch line, BoxFacts.rendered_places, from the box's lists' spec, its amendment of 2026-12-30, Sections 2 to 4; 33 tests. (2) The file rule and match_file_call, PersonaBounds.rendered_places, the contract at revision 5, from the rules' seam's spec, its amendment of 2026-12-30, Sections 2 to 4, 6 and 7; 53 tests. The refusal's text is ruled as the reference's constant has it (Section 5). (3) The written corpus cases the plan names. Nothing of the kernel's is yours. One stop for piece 1, one for pieces 2 and 3. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: what the trust gate's root waits on before it strikes its gap: the builder runs the test VM tier with the box on and builds the install script's three checks (rows 439, 434, 437; 2026-12-30). Nothing for Rick to run
 
 The answers to the trust gate's root are `src/rnd/v0.0.1/handoffs/2026.12.30-trust-gate-the-kernels-four-things-before-the-gap-is-struck.md`. The note, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:

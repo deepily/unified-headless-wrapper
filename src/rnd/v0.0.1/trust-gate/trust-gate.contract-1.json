@@ -1,7 +1,7 @@
 {
   "contract": "trust-gate.contract-1",
-  "revision": 4,
-  "ruled": "2026-12-13; revision 2, 2026-12-14 (the rules' seam): `Act.folder`, `RuleMatch` and `match_acts` added; revision 3, 2026-12-15 (the plan of the second stage): `PersonaBounds.key_file` added; revision 4, 2026-12-16 (the box's writable and hidden lists): `BoxFacts.other_engine_state`, `BoxFacts.persona_folder`, `BoxFacts.shared_folders` and the setting `kernel gate box shared writable folders` added",
+  "revision": 5,
+  "ruled": "2026-12-13; revision 2, 2026-12-14 (the rules' seam): `Act.folder`, `RuleMatch` and `match_acts` added; revision 3, 2026-12-15 (the plan of the second stage): `PersonaBounds.key_file` added; revision 4, 2026-12-16 (the box's writable and hidden lists): `BoxFacts.other_engine_state`, `BoxFacts.persona_folder`, `BoxFacts.shared_folders` and the setting `kernel gate box shared writable folders` added; revision 5, 2026-12-30 (the file rule): `PersonaBounds.rendered_places`, `BoxFacts.rendered_places` and `match_file_call` added",
   "change_rule": "A field, a function or a value added is a new revision of contract 1, by ruling. A field or a signature changed or removed is contract 2.",
   "records": {
     "Act": {
@@ -35,7 +35,8 @@
         { "name": "home",               "type": "str",      "meaning": "the home folder" },
         { "name": "list_own_processes", "type": "function", "meaning": "() returns the process numbers in the persona's control group now, or None where the host makes no memory scope" },
         { "name": "find_branch",        "type": "function", "meaning": "() returns the branch checked out in the worktree, or None while it is detached" },
-        { "name": "key_file",           "type": "str",      "meaning": "the value of `kernel lupin key file`, as written in the setting; the tenth pattern of the key-file rule (revision 3)" }
+        { "name": "key_file",           "type": "str",      "meaning": "the value of `kernel lupin key file`, as written in the setting; the tenth pattern of the key-file rule (revision 3)" },
+        { "name": "rendered_places",    "type": "tuple of str", "meaning": "what the kernel rendered into the persona's worktree before this launch, absolute, each a file or a folder directly inside the worktree; the kernel's own list, the same in both records; empty for none (revision 5)" }
       ]
     },
     "BoxFacts": {
@@ -48,7 +49,8 @@
         { "name": "key_file",      "type": "str", "meaning": "the value of `kernel lupin key file`" },
         { "name": "other_engine_state", "type": "tuple of str", "meaning": "the engine's other state folders, absolute; empty for none (revision 4)" },
         { "name": "persona_folder",     "type": "str",          "meaning": "the persona's own state folder under the kernel's, where the hook keeps its lines; empty for none (revision 4)" },
-        { "name": "shared_folders",     "type": "tuple of str", "meaning": "the folders `kernel gate box shared writable folders` names on this host; empty for none (revision 4)" }
+        { "name": "shared_folders",     "type": "tuple of str", "meaning": "the folders `kernel gate box shared writable folders` names on this host; empty for none (revision 4)" },
+        { "name": "rendered_places",    "type": "tuple of str", "meaning": "what the kernel rendered into the persona's worktree before this launch, absolute, each a file or a folder directly inside the worktree; the kernel's own list, the same in both records; empty for none (revision 5)" }
       ]
     }
   },
@@ -64,6 +66,12 @@
       "returns": "a list of RuleMatch: every rule of the trust gate that matched, once each, in the order its rules are written; empty for no match",
       "written_by": { "implementation": "the trust-gate builder", "call_site": "the kernel builder" },
       "notes": "acts is what read_acts returned for one command line; bounds is a PersonaBounds. Called under observe and acts only. It decides nothing, opens no ticket and writes no log: the kernel reads the matches after its own rules inside each mode and decides."
+    },
+    "match_file_call": {
+      "inputs": [ "name", "path", "bounds" ],
+      "returns": "a list of RuleMatch: the file rule's match for a write or an edit of a place the kernel rendered or a path inside one; empty for every other call",
+      "written_by": { "implementation": "the trust-gate builder", "call_site": "the kernel builder" },
+      "notes": "name is the common shape's name of a file tool's call as the kernel builds it (write, edit); path is its path; bounds is a PersonaBounds. Called under observe and acts only. It decides nothing, opens nothing and writes no log. A failure is match_acts's: the tool call is refused under the kernel's own rule gate_rules_failed (revision 5)."
     },
     "build_general_key": {
       "inputs": [ "act" ],
