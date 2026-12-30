@@ -4,7 +4,7 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
-## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built
+## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built and offered
 
 Built from the same plan at `f5dea54`.
 
@@ -15,9 +15,12 @@ Built from the same plan at `f5dea54`.
 - **Corpus:** twelve new written cases, six unsafe and six good. Every case's bounds name the two places, as planning said. With no place named, the rule matches no case and no other answer changes.
 - **Counts, confirmed by planning's own run:** 11,556 cases in all; 10,926 good, 129 unsafe, 501 opaque. Of the unsafe cases that name a rule of the six, 84 are matched and 6 refused. I typed these from my run. Planning's message restates the case counts from its run on `f8e05ce`; it does not mention the 84 and the 6.
 - **For the kernel:** its corpus test reads these files. The six unsafe cases match only when its bounds name the two places.
-- **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
+- **The as-built review passes on `4911072`,** which holds the kernel's records with the field. Sam broke the code in thirteen ways, and a test caught each. The package gives 360 passed there and the kernel's tier 3,853.
+- **Two docstring lines deviate.** `match_kernel_owned_file` has no "Requires", as in the reference, and one test has no docstring.
+- **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
+- **The stop is offered on `4911072`.** Not yet: planning's checks, and Rick's word.
 
-## The file rule, its first piece: the rendered places held in the box, built, its offer withdrawn
+## The file rule, its first piece: the rendered places held in the box, built and offered again
 
 Built from planning's one-page plan at `f5dea54`, which planning's message says Rick approved.
 
@@ -29,7 +32,8 @@ Built from planning's one-page plan at `f5dea54`, which planning's message says 
 - **The kernel's records need the field first.** María found that a boxed launch fails with an `AttributeError` while the kernel's `BoxFacts` lacks it. I measured the same in the second piece. `match_acts` then fails on any command that writes by redirection, `ls 2>/dev/null` among them. Nothing is let through, but such commands are refused. The kernel must not be restarted from a clone that holds this code until its two records have the field.
 - **The kernel's records have the field now,** at `d3e33ab`, and my hold on restarts is lifted. I checked both pieces with the kernel's records on a clean archive of `4911072`. With no place named, redirections and a boxed command work. With the two places named, the box and the rule both stop a write to them. The kernel's contract tests and corpus test pass there.
 - **Nothing is protected yet in a running kernel.** It fills the field nowhere and does not call `match_file_call`.
-- **The as-built review's pass is withdrawn, and so is my offer of the stop.** Sam had found every requirement met against the package's own records. With the kernel's records Sam then reproduced the failure above. I offer the stop again when those records have the field and Sam has checked the code with them.
+- **The as-built review passes on `4911072`.** Sam withdrew the first pass, on `3b643fa`, because the code failed beside the kernel of that commit. I withdrew my offer with it.
+- **The stop is offered again, on `4911072`.**
 - **Three questions from the review** end the list under "Owed to planning".
 - **Not yet:** planning's checks, and Rick's word at the stop.
 
