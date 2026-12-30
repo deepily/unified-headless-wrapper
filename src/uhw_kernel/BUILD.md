@@ -2,6 +2,26 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 16:15 · Between stages: a link at a rendered file, measured; row 441 on hold (no gate named)
+
+- **Built:** nothing. No code changed since `57b5e57`.
+- **The answer to the trust gate's question** (`handoffs/2026.12.30-kernel-three-more-ways-past-the-gates-hook-and-the-order-of-a-revision.md`, item 2): does the render replace a link, or write through it? Measured in a scratch folder with the kernel's own `launch.write_launch_files`; no engine was run.
+
+| A persona left a link at | What the next render does | Safe |
+|---|---|---|
+| `.agents/hooks.json` | replaces it with a real file | yes |
+| `.agents/hooks.json.tmp`, the render's temporary name | writes through it, then renames the link itself to `hooks.json`: the hook file is now a link to the persona's own file | **no** |
+| `.agents` | writes the files into the folder the link names | **no** |
+
+- **Holding `.agents` read-only does not close the second,** since the persona's write goes through the link. The box refuses the third only once the kernel fills `rendered_places`, which it does not yet.
+- **No launch is refused for a link today.**
+- **Row 441 (the AGY sign-in):** planning's note at `4394661` was held by planning minutes later, so that Rick sees both variables. Nothing of it was started. The file-storage variable missing from an engine's launch is built with the remedy he chooses.
+- **The daily duplicate check** works again since 14:30. Its three findings are ruled distinct.
+
+**Owed to planning.** (1) How the two links are closed. I propose a temporary name that cannot exist beforehand, for the second, and a refused launch when a rendered folder is a link, for the third; the refusal and its text are yours to rule. (2) Items 5, 7 and 8 of the 13:40 entry are still open; item 8 looks answered by the rules' seam's spec, its second amendment of today (the kernel's record first).
+
+**Readings for the stage batch.** None. **Rows.** Filed: a bug row for the links, held for Rick's approval. Closed: `dff44193` (the duplicate check's findings). **Gates.** None.
+
 ## 2026-12-30 13:40 · Between stages: the install script checks the host for the box (row 439, item 2); contract revision 5 in the kernel's records; the AGY 1.6.6 login (row 441) (no gate named)
 
 - **Unit tier on the content of the merge `81e9d31`,** from a clean `git archive`, run by me in five parallel parts: **3851 passed, 0 failed**, 56 deselected (the `testvm` marker), 13 subtests passed. The docstring gate passes in the git tree.
