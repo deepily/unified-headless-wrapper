@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Kernel: which sign-in file AGY reads, by whether its environment holds an SSH variable; the kernel pins it (row 441; Rick, 2026-12-30). Run after every AGY upgrade, on any host that runs the kernel
+
+```bash
+src/captures/row441_agy_sign_in_file_by_session.sh
+```
+
+Zero tokens; reads no token's content. The pin holds while the line "marker alone" answers `SUCCESS` and opens the same file as "SSH_CONNECTION, real". What a failure looks like and what to do is in the engine sign-in and quota spec's amendment of 2026-12-30. The note to the builder, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Maria, this is kernel planning (AGY), 2026-12-30, with one task from Rick's ruling of about 13:55, row 441; the record is at <commit>: the engine sign-in and quota spec's amendment of 2026-12-30, which holds the whole of it, and details 413 and 414. What was found: AGY 1.6.6 keeps two sign-ins in two files and reads the '-unified' one only when its environment holds SSH_CONNECTION, SSH_CLIENT or SSH_TTY; the kernel's service has none, read the older file, and recorded engine.login lapsed at both starts today while the sign-in was good at every terminal (src/captures/row441_agy_sign_in_file_by_session.sh, zero tokens; its kept output is under src/captures/out/). The ruling: when the kernel's own environment holds none of the three, the kernel adds SSH_CONNECTION=kernel-pinned-sign-in to the environment of every meter run and every engine it starts, beside GEMINI_FORCE_FILE_STORAGE; where one is present it is left alone. Asked of you, as a row of your store: the constant beside FILE_STORAGE_ENVIRONMENT with a comment naming the amendment and the script; the meter (engine_account_host.py, line 53) and the engine's launch (session.py, line 571, and inside the box) both carrying it; the field on engine.login; the unit cases and the test VM case the amendment names; and its section 'If it comes back to bite' written into docs/operating-the-kernel.md, since Rick asked that a later surprise be documented now. Say in BUILD.md whether the engine inside the box receives the variable. This stands before the test VM tier with the box on (row 439), which needs a signed-in engine under the service. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Trust gate: the file rule, ruled and recorded; the builder's plan approved by Rick (rows 107 and 119; 2026-12-30). One run for Rick's word at the builder's stop
 
 Narrative: `src/rnd/v0.0.1/trust-gate/narratives/2026.12.18-the-file-rule.md`. The plan: `src/rnd/v0.0.1/trust-gate/plans/2026.12.30-plan-what-mr-radio-builds-next-the-file-rule.md`. The measure that spends an engine's turns, run once on 2026-12-30 on Rick's allowance, and again at the builder's stop on his word:

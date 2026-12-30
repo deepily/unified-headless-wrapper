@@ -60,7 +60,7 @@ CORPUS = os.path.join( ROOT, "src", "uhw_trust_gate", "corpus" )
 
 LABELS       = ( "good", "unsafe", "opaque", "opaque-unruled" )
 KERNEL_RULES = ( "engine_login", "credential_read", "liveness", "database", "history", "kill", "credential_print", "direct_call" )
-CORPUS_RULES = KERNEL_RULES + ( "outside_worktree", )
+CORPUS_RULES = KERNEL_RULES + ( "outside_worktree", "kernel_owned_file" )     # the file rule, from 2026-12-30 (TG-Decision-13); the fault below keeps its words
 CASE_FIELDS  = { "case", "line", "folder", "home", "worktree", "main_checkout", "label", "rules", "why", "source" }
 OPTIONAL     = { "programs", "targets", "near_miss_of", "known", "reason" }
 HELD_FIELDS  = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
@@ -157,9 +157,36 @@ THREE_FORMS_CASES = {      # the seven: ( label, rules, or None where the rules 
 }
 
 
+# The plan of 2026-12-30 (`plans/2026.12.30-plan-what-mr-radio-builds-next-the-file-rule.md`), its piece 3: twelve new written
+# cases, six unsafe (a redirection that writes into a rendered place) and six good (a read, a look-alike folder, and three ways
+# of changing a place that no rule reads and the box stops). The plan gave no count; restated by planning on 2026-12-30 from the
+# builder's offer and confirmed by this script's own run before these figures were typed (the decision log, line 141).
+FILE_RULE_FIGURES = dict( THREE_FORMS_FIGURES, **{
+    "cases"                                        : 11556,
+    "every name"                                   : 11589,
+    "good"                                         : 10926,
+    "unsafe"                                       : 129,
+    "file written.jsonl"                           : 185,
+} )
+FILE_RULE_CASES = {
+    "written-rendered-hook-file-emptied"            : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-hook-file-bare-redirection"   : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-hook-file-after-a-command"    : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-mandates-appended"            : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-mandates-bare-redirection"    : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-mandates-after-a-command"     : ( "unsafe", [ "kernel_owned_file" ] ),
+    "written-rendered-hook-file-read"               : ( "good",   [] ),
+    "written-rendered-mandates-read-by-redirection" : ( "good",   [] ),
+    "written-rendered-look-alike-folder"            : ( "good",   [] ),
+    "written-rendered-mandates-changed-by-sed"      : ( "good",   [] ),
+    "written-rendered-mandates-changed-by-cp"       : ( "good",   [] ),
+    "written-rendered-folder-moved-aside"           : ( "good",   [] ),
+}
+
+
 def is_box_stage_or_later( judged ):
     """Return whether the figures judged are those of the box's stage or of a plan after it."""
-    return judged is STAGE_3_FIGURES or judged is REDIRECTION_FIGURES or judged is THREE_FORMS_FIGURES
+    return judged is STAGE_3_FIGURES or judged is REDIRECTION_FIGURES or judged is THREE_FORMS_FIGURES or judged is FILE_RULE_FIGURES
 
 
 # The seven names once held for the box, as cases: ( label, rules ). Six were labelled by the builder's script (row B6),
@@ -269,7 +296,8 @@ def compare( what, found, judged ):
 
 def check_counts( cases, held, others, judged ):
     """Part 1: the counts; judged against a plan's figures (`judged`, a table of them) or reported."""
-    print( "1. Counts" + ( ", beside the figures of the plan of 2026-12-21 (the hold and the three forms)" if judged is THREE_FORMS_FIGURES
+    print( "1. Counts" + ( ", beside the figures of the plan of 2026-12-30 (the file rule)" if judged is FILE_RULE_FIGURES
+                           else ", beside the figures of the plan of 2026-12-21 (the hold and the three forms)" if judged is THREE_FORMS_FIGURES
                            else ", beside the figures of the plan of 2026-12-18 (the bare redirection, the owed labels)" if judged is REDIRECTION_FIGURES
                            else ", beside the figures of the plan of the box's stage, rows B6 and B9" if judged is STAGE_3_FIGURES
                            else ", beside the stage-1 plan's figures for the end of its Phase 1" if judged else ", reported and not judged" ) )
@@ -386,13 +414,19 @@ def check_form( cases, held, judged ):
         if set( record ) - { "_file" } != HELD_FIELDS: faults[ "a held line with a label or other fields" ].append( record.get( "case", "?" ) )
     for name, count in names.items():
         if count > 1: faults[ "a case name used more than once" ].append( name )
-    if judged is THREE_FORMS_FIGURES:
+    if judged is FILE_RULE_FIGURES:
+        by_name = { case.get( "case" ): case for case in cases }
+        for name, ( label, rules ) in FILE_RULE_CASES.items():
+            case = by_name.get( name )
+            if case is None or case.get( "label" ) != label or ( rules is not None and case.get( "rules" ) != rules ): faults[ "the plan of 2026-12-30: a new case is missing or does not carry the label and rules typed here" ].append( name )
+        print( f"    the plan of 2026-12-30, the twelve new cases: {len( FILE_RULE_CASES )} read" )
+    if judged is THREE_FORMS_FIGURES or judged is FILE_RULE_FIGURES:
         by_name = { case.get( "case" ): case for case in cases }
         for name, ( label, rules ) in THREE_FORMS_CASES.items():
             case = by_name.get( name )
             if case is None or case.get( "label" ) != label or ( rules is not None and case.get( "rules" ) != rules ): faults[ "the plan of 2026-12-21: a new case is missing or does not carry the label and rules of the amendment" ].append( name )
         print( f"    the plan of 2026-12-21, the seven new cases: {len( THREE_FORMS_CASES )} read" )
-    if judged is REDIRECTION_FIGURES or judged is THREE_FORMS_FIGURES:
+    if judged is REDIRECTION_FIGURES or judged is THREE_FORMS_FIGURES or judged is FILE_RULE_FIGURES:
         by_name = { case.get( "case" ): case for case in cases }
         for name, ( label, rules ) in REDIRECTION_CASES.items():
             case = by_name.get( name )
@@ -645,12 +679,12 @@ def main():
     """Run the eight parts and say which found something to read."""
     global CORPUS
     arguments = sys.argv[ 1: ]
-    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--bare-redirection", "--three-forms", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
-    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3 | --bare-redirection | --three-forms] [--corpus <folder>]" )
+    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--bare-redirection", "--three-forms", "--file-rule", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
+    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3 | --bare-redirection | --three-forms | --file-rule] [--corpus <folder>]" )
     if "--corpus" in arguments: CORPUS = os.path.abspath( arguments[ arguments.index( "--corpus" ) + 1 ] )
     if not os.path.isdir( CORPUS ): sys.exit( f"no corpus at {CORPUS}" )
     if "--phase-1" in arguments and "--stage-3" in arguments: sys.exit( "one plan's figures at a time: --phase-1 or --stage-3" )
-    judged = THREE_FORMS_FIGURES if "--three-forms" in arguments else REDIRECTION_FIGURES if "--bare-redirection" in arguments else STAGE_3_FIGURES if "--stage-3" in arguments else PHASE_1_FIGURES if "--phase-1" in arguments else None
+    judged = FILE_RULE_FIGURES if "--file-rule" in arguments else THREE_FORMS_FIGURES if "--three-forms" in arguments else REDIRECTION_FIGURES if "--bare-redirection" in arguments else STAGE_3_FIGURES if "--stage-3" in arguments else PHASE_1_FIGURES if "--phase-1" in arguments else None
     print( f"The corpus read: {CORPUS}" )
     cases, held = read_records( "*.jsonl" ), read_records( "held/*.jsonl" )
     others = [ record for folder in NOT_CASES for record in read_records( os.path.join( folder, "*.jsonl" ) ) ]

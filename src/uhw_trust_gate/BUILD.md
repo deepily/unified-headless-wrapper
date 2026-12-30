@@ -4,7 +4,7 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
-## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built
+## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built and offered
 
 Built from the same plan at `f5dea54`.
 
@@ -13,11 +13,15 @@ Built from the same plan at `f5dea54`.
 - **The refusal's text** is the reference's constant, as Rick ruled it.
 - **Tests:** the reference's 53 pass. The package gives 360 passed.
 - **Corpus:** twelve new written cases, six unsafe and six good. Every case's bounds name the two places, as planning said. With no place named, the rule matches no case and no other answer changes.
-- **Counts for planning to restate:** 11,556 cases in all; 10,926 good, 129 unsafe, 501 opaque. Of the unsafe cases that name a rule of the six, 84 are matched and 6 refused. I typed these from my run, and the plan gives none.
+- **Counts, confirmed by planning's own run:** 11,556 cases in all; 10,926 good, 129 unsafe, 501 opaque. Of the unsafe cases that name a rule of the six, 84 are matched and 6 refused. I typed these from my run. Planning's message restates the case counts from its run on `f8e05ce`; it does not mention the 84 and the 6.
 - **For the kernel:** its corpus test reads these files. The six unsafe cases match only when its bounds name the two places.
-- **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
+- **The as-built review passes on `4911072`,** which holds the kernel's records with the field. Sam broke the code in thirteen ways, and a test caught each. The package gives 360 passed there and the kernel's tier 3,853.
+- **Two docstring lines deviate.** `match_kernel_owned_file` has no "Requires", as in the reference, and one test has no docstring.
+- **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
+- **The daily duplicate check** ran clean for the first time since the reader's stage. Its two findings are ruled `DISTINCT`. `match_opaque` already calls `build_plain_refusal`. `match_file_call` and `match_kernel_owned_file` share `find_rendered_place` and take different inputs.
+- **The stop is offered on `4911072`.** Not yet: planning's checks, and Rick's word.
 
-## The file rule, its first piece: the rendered places held in the box, built, its offer withdrawn
+## The file rule, its first piece: the rendered places held in the box, built and offered again
 
 Built from planning's one-page plan at `f5dea54`, which planning's message says Rick approved.
 
@@ -27,7 +31,10 @@ Built from planning's one-page plan at `f5dea54`, which planning's message says 
 - **Tests:** the reference's 33 pass, ten of them against bubblewrap. The package gives 347 passed.
 - **The gap this closes** closes only once the kernel fills the field. With no place named, the box is the one of revision 4.
 - **The kernel's records need the field first.** María found that a boxed launch fails with an `AttributeError` while the kernel's `BoxFacts` lacks it. I measured the same in the second piece. `match_acts` then fails on any command that writes by redirection, `ls 2>/dev/null` among them. Nothing is let through, but such commands are refused. The kernel must not be restarted from a clone that holds this code until its two records have the field.
-- **The as-built review's pass is withdrawn, and so is my offer of the stop.** Sam had found every requirement met against the package's own records. With the kernel's records Sam then reproduced the failure above. I offer the stop again when those records have the field and Sam has checked the code with them.
+- **The kernel's records have the field now,** at `d3e33ab`, and my hold on restarts is lifted. I checked both pieces with the kernel's records on a clean archive of `4911072`. With no place named, redirections and a boxed command work. With the two places named, the box and the rule both stop a write to them. The kernel's contract tests and corpus test pass there.
+- **Nothing is protected yet in a running kernel.** It fills the field nowhere and does not call `match_file_call`.
+- **The as-built review passes on `4911072`.** Sam withdrew the first pass, on `3b643fa`, because the code failed beside the kernel of that commit. I withdrew my offer with it.
+- **The stop is offered again, on `4911072`.**
 - **Three questions from the review** end the list under "Owed to planning".
 - **Not yet:** planning's checks, and Rick's word at the stop.
 
@@ -529,14 +536,14 @@ What the table shows:
     - **A relative link:** the box starts, and the secret is hidden by both its paths.
     - **This host:** none of the parents I looked at in the home folder is a link.
     - **The question:** should the box refuse a linked parent with its own text? It does so for a linked name. The refusal texts are protected, so I changed nothing.
-15. **A writable folder above the worktree's parent defeats the holds.** Sam ran it with the worktree at `W/sub/own` and `W` a shared writable folder.
+15. **A writable folder above the worktree's parent defeats the holds.** It is before Rick (row 121), and nothing is built of it. Sam ran it with the worktree at `W/sub/own` and `W` a shared writable folder.
     - **In the box:** `W/sub` was moved aside, and a new `own/.agents` was made at the old path.
     - **On the host:** the old path then held a false hook file and false mandates.
     - **Today's settings do not open it.** The test VM names no shared folder. The default worktree root is read-only in the box.
     - **Not measured:** whether a running engine would read the file at the old path.
     - **The question:** should the box refuse a worktree with a writable folder above it?
-16. **A link inside a held folder is not seen.** The hold checks the place itself. Sam linked `.agents/hooks.json` to a file of the worktree before the launch, and the boxed persona wrote it through that file. An earlier run without the hold could leave such a link. Should the kernel clear the folder before it renders, or the box refuse a link inside?
-17. **The engine's other state folder stays writable.** The box binds `~/.gemini/config` writable. Can a hook or a setting there turn the gate off for a running engine? Sam did not measure it, and I know of no ruling on it.
+16. **A link inside a held folder is not seen.** The hold checks the place itself. Sam linked `.agents/hooks.json` to a file of the worktree before the launch, and the boxed persona wrote it through that file. An earlier run without the hold could leave such a link. Should the kernel clear the folder before it renders, or the box refuse a link inside? Planning has asked the kernel's root (row 122). Nothing is built of it.
+17. **The engine's other state folder stays writable.** The box binds `~/.gemini/config` writable. Can a hook or a setting there turn the gate off for a running engine? Sam did not measure it, and I know of no ruling on it. Planning has widened the question and put it before Rick (row 123). Nothing is built of it.
 
 ## Readings for the stage batch
 
