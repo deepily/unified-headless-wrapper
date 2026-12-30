@@ -14,6 +14,10 @@
 #   python is the interpreter the unit runs. Default: the active virtual environment's (VIRTUAL_ENV), else the first python3
 #   on the path. The unit's WorkingDirectory is the folder holding the package.
 #
+# The host is checked for the box too (row 439): `bwrap` with `--as-pid-1` and `env` with `--ignore-signal`, both as found on the unit's search
+# path, and no name of the box's hidden list a symbolic link (the list is the trust gate's, asked through box_host_check.py). Every one of these
+# that fails is named, one `ERROR:` line each, and nothing is written.
+#
 # Requires: LUPIN_ROOT set; $1 = the block's name; optional $2 = the interpreter that imports the kernel. That interpreter must
 #           import `fastapi` and `websockets` (requirements.txt; the row 217 amendment wants websockets "in the interpreter the
 #           unit runs"), or the install is refused in one sentence before anything is written.
@@ -83,6 +87,52 @@ build_install_warning() {
     echo "warning: no engine (agy, jetski, claude) is on the unit's search path (~/.local/bin, /usr/local/bin, /usr/bin, /bin); the kernel will read the sign-in as lapsed until one is."
 }
 
+# Requires: $1 = a search path, colon-separated. Ensures: fails with one `ERROR:` line when it holds no `bwrap`, or when that `bwrap` cannot run with
+# the box frame's two options (detail 317); the line carries bwrap's own last words.
+check_box_bwrap() {
+    local search_path="$1" program said
+    program="$( PATH="${search_path}" command -v bwrap || true )"
+    if [ -z "${program}" ]; then
+        echo "ERROR: bwrap is not on the unit's search path (${search_path}): install bubblewrap, which the box needs" >&2
+        return 1
+    fi
+    if ! said="$( PATH="${search_path}" "${program}" --unshare-pid --as-pid-1 --ro-bind / / -- true 2>&1 )"; then
+        echo "ERROR: ${program} cannot run with --as-pid-1, which the box needs: ${said##*$'\n'}" >&2
+        return 1
+    fi
+}
+
+# Requires: $1 = a search path, colon-separated. Ensures: fails with one `ERROR:` line when the `env` on it cannot run with `--ignore-signal` (detail 317).
+check_box_env() {
+    local search_path="$1" said
+    if ! said="$( PATH="${search_path}" env --ignore-signal=INT,TERM true 2>&1 )"; then
+        echo "ERROR: env on the unit's search path (${search_path}) does not accept --ignore-signal, which the box needs: ${said##*$'\n'}" >&2
+        return 1
+    fi
+}
+
+# Requires: $1 = the unit's interpreter; $2 = the folder holding the packages; $3 = lupin's checkout; $4 = the settings block; $5 = the account's home.
+# Ensures: fails with one `ERROR:` line when a name of the box's hidden list is a link, naming each, or when that cannot be asked. Run from `/`
+# with `-E`, as `check_interpreter` probes.
+check_hidden_names() {
+    local python="$1" source_dir="$2" said
+    if ! said="$( cd / && "${python}" -E -c 'import runpy, sys; sys.path.insert( 0, sys.argv.pop( 1 ) ); runpy.run_module( "uhw_kernel.box_host_check", run_name="__main__" )' \
+                    "${source_dir}" "$3" "$4" "$5" 2>&1 >/dev/null )"; then
+        echo "ERROR: ${said##*$'\n'}" >&2
+        return 1
+    fi
+}
+
+# Requires: as `check_hidden_names`. Ensures: runs the three checks of the host for the box, all of them, and fails when any did.
+check_box_host() {
+    local search_path failed=0
+    search_path="$( read_unit_path_folders "$5" | paste -sd: - )"
+    check_box_bwrap "${search_path}" || failed=1
+    check_box_env "${search_path}" || failed=1
+    check_hidden_names "$@" || failed=1
+    return "${failed}"
+}
+
 main() {
     if [ -z "${LUPIN_ROOT:-}" ]; then
         echo "ERROR: LUPIN_ROOT is not set — export LUPIN_ROOT=/path/to/lupin" >&2
@@ -97,6 +147,7 @@ main() {
     [ -n "${python}" ] || { echo "ERROR: no python3 found; give the interpreter as the second argument" >&2; return 1; }
     check_interpreter "${python}" || return 1
     source_dir="$( dirname "${HERE}" )"
+    check_box_host "${python}" "${source_dir}" "${LUPIN_ROOT}" "$1" "${HOME}" || return 1
 
     rendered="$( sed -e "s#__LUPIN_ROOT__#${LUPIN_ROOT}#g" -e "s#__SETTINGS_BLOCK__#${block_word}#g" \
                      -e "s#__KERNEL_SOURCE__#${source_dir}#g" -e "s#__PYTHON__#${python}#g" "${TEMPLATE}" )"
