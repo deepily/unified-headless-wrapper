@@ -19,6 +19,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 **Owed to planning, before the merge.** Questions (1) to (6) stand. Two more refusals are built meanwhile, under `rendered_place_refused`, marked in the code as not ruled.
 - (10) **The worktree is missing or cannot be opened.** Proposed: "the launch is refused: the persona's worktree <path> cannot be opened, so the kernel cannot write the tool gate's files into it; restore it, then launch again".
+  - The other way, which the author prefers: make the folder again, as the kernel did before this build. It would be empty and no git worktree, so the persona would run without its project.
 - (11) **A folder or a file inside the worktree cannot be written** (permissions, a full disk). Proposed: "the launch is refused: the kernel cannot write <path> (<the system's error>); repair that, then launch again".
 - (12) **Two specs still speak of a closed set of eight reasons for a failed spawn,** the control API's and the vetting's (found by Rachel); `rendered_place_refused` makes nine. They are yours to amend.
 
