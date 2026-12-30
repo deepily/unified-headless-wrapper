@@ -2,6 +2,33 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 12:22 · Between stages: the redirection tests under `acts` (row 434, item 1), the test VM tier's own cleanup, eight wiki rows (no gate named)
+
+- **Unit tier on a clean `git archive` of the merge `2dc0978`,** run by me in five parallel parts: **3836 passed, 0 failed**, 56 deselected (the `testvm` marker), 13 subtests passed. TG-Parser-4 passes. No known failure is left in the unit tier.
+- **The redirection tests (status row 434, item 1), on planning's order of today.** `6fe2130`, repaired at `f74489e`, merged at `2dc0978`. Test-only: `test_gate_incomplete_answer.py` alone.
+  - The old test is replaced by three, on the trust gate's real reader and rules. `>> ~/.bashrc` is one act of `:`, matched by no rule and allowed. `> <key file>` and `< <key file>` are refused by `credential_read`. `x=1` and a comment alone are one opaque act with the trust gate's own reason, refused by `opaque`.
+  - All cases came out as ordered.
+  - **As-built review** (Rachel, a separate seat): `.scratch/redirection-test-ca5d99e8/as-built-6fe2130.md`. Every requirement met; five mutations each turned the right tests red. S4 and S7 deviated, both repaired at `f74489e` and checked again.
+- **The test VM tier's leftovers (store row `851ae13b`).** `c7597c1`, repaired at `62b8f01`, merged at `fcbe424`. Test support only.
+  - A run in which a `testvm` test ran empties its own numbered base temp when it ends, pass or fail, after the host guard has checked. It follows no link and touches no other run's folder.
+  - By reading, no `testvm` test can still leave a worktree outside its own folder.
+  - **As-built review** (Rachel): `.scratch/tier-leak-851ae13b/as-built-c7597c1.md`. Every requirement met; S4 and S7 deviated, repaired at `62b8f01` with two smaller points, and checked again.
+  - **Not run:** the `testvm` tier itself. The 13 GB case is shown only on small child runs. A run ended by a hard kill still leaves its folder.
+  - A failed run keeps its report text and loses the files its tests wrote. To keep them, run with `--basetemp=<folder>`.
+- **The wiki:** eight librarian rows, 20 findings, now 0. `f0b8a33` and `129192d`, merged at `7699d7a`. Review: `.scratch/wiki-rollups-1230/as-built-f0b8a33.md`, all four checks met.
+- **Names renamed:** none in the package. The test `test_a_bare_redirection_under_acts_is_refused_by_the_rule_opaque` is gone; the three in its place are `test_a_bare_redirection_to_an_ordinary_path_is_the_null_command_and_is_allowed`, `test_a_bare_redirection_to_or_from_the_key_file_is_refused_by_credential_read` and `test_a_line_with_no_command_at_all_is_one_opaque_act_and_refused_by_opaque`.
+- **AGY on the test VM is 1.6.6** (the program's file is dated today, 11:01); the one stored vetting entry is for 1.6.1. I start no trial until Rick's word (status row 436).
+
+**Owed to planning.** (1) The order cites `handoffs/2026.12.30-kernel-a-write-by-redirection-outside-the-worktree-is-the-boxs-to-stop.md`, which is not in the repository; the tests were written from the RUNBOOK's block, which quotes the three cases. (2) The reuse vectors of this repository cannot be rebuilt until lupin accepts AGY 1.6.6 (`src/cosa/orchestration/agy/runtime.py:66` ends at 1.6.1, read after today's promotion).
+
+**Readings for the stage batch** (the clause is store row `851ae13b`: "the tier removes the worktrees it made and empties its own pytest base temp at the end of each run").
+- (a) "Its own base temp" is the run's numbered folder, emptied and kept (`tests/tier_cleanup.py`, `read_run_folder`, `empty_folder`); it could also have been the folder itself removed, or all of `pytest-of-<user>`, which would touch other runs.
+- (b) A run given `--basetemp` is left alone (`read_run_folder`); it could also have been emptied.
+- (c) "The tier" is any run in which a `testvm` test ran (`tests/conftest.py`, `pytest_runtest_setup`); it could also have been only a run typed with `-m testvm`.
+- (d) The worktrees go with the folder that holds their clone (`empty_folder`); they could also have been removed one by one with `git worktree remove`.
+
+**Rows.** Status row finished on the builder's side: 434, item 1. Store rows: `851ae13b`, the eight wiki rows, and, found done and closed today, `351efc9a` (TG-Parser-4), `00b24cf3` (the contract note), `98cf27dd`, `47befdd1`, `b35892c0` and the six review rows of stage 8's cascade. `ca5d99e8` (the redirection tests) waits for Rick's approval of the row before it can be closed. **Gates.** None.
+
 ## 2026-12-21 21:10 · Stage 8 (the PiP port): AO5 answered by Rick; all six sections closed in the cascade (no gate named)
 
 - **Rick's answer to AO5, by voice to the manager's card "AO5 replay", about 21:00 ET (verbatim):** "We don't need to log kernel and voice in or voice out because they're captured by the database as notifications. If the kernel pushes its messages through the notification system then we don't need a separate data store. If we want to track what the kernel is saying perhaps we need a separate log but for the most part if it's running through the notification system we've already captured it." It was his third ask; the first two timed out.
