@@ -31,10 +31,11 @@ UNFINISHED             = "unfinished"
 NO_VERSION             = "no_version"
 VETTING_CAUSES         = frozenset( ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED ) )     # the two words a launch held for vetting carries
 
-# What ended a trial with no verdict, and the reason word a new persona's failed spawn carries (one of `registry.SPAWN_REASONS`, no ninth word).
+# What ended a trial with no verdict, and the reason word a new persona's failed spawn carries (one of `registry.SPAWN_REASONS`, no word of the trial's own).
 UNFINISHED_SPAWN_REASONS = { "time_limit": "engine_silent", "engine_refused": "engine_refused", "no_shell_call": "engine_refused",
                              "no_version": "engine_refused", "hook_unreachable": "engine_refused", "two_gate_records": "engine_refused",
                              "box_refused": "box_refused", "hook_check_failed": "hook_check_failed", "configuration": "configuration",
+                             "rendered_place_refused": "rendered_place_refused",
                              "record_unreadable": "configuration" }
 
 KEY_FIELDS         = ( "program_path", "program_inode", "program_modified_time" )
