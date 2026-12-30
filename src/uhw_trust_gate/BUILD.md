@@ -17,7 +17,7 @@ Built from the same plan at `f5dea54`.
 - **For the kernel:** its corpus test reads these files. The six unsafe cases match only when its bounds name the two places.
 - **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
 
-## The file rule, its first piece: the rendered places held in the box, built and offered
+## The file rule, its first piece: the rendered places held in the box, built, its offer withdrawn
 
 Built from planning's one-page plan at `f5dea54`, which planning's message says Rick approved.
 
@@ -27,7 +27,8 @@ Built from planning's one-page plan at `f5dea54`, which planning's message says 
 - **Tests:** the reference's 33 pass, ten of them against bubblewrap. The package gives 347 passed.
 - **The gap this closes** closes only once the kernel fills the field. With no place named, the box is the one of revision 4.
 - **The kernel's records need the field first.** María found that a boxed launch fails with an `AttributeError` while the kernel's `BoxFacts` lacks it. I measured the same in the second piece. `match_acts` then fails on any command that writes by redirection, `ls 2>/dev/null` among them. Nothing is let through, but such commands are refused. The kernel must not be restarted from a clone that holds this code until its two records have the field.
-- **The as-built review passes.** Sam found every requirement met, and each new guard fails a test when it is broken. The three questions Sam raised end the list under "Owed to planning".
+- **The as-built review's pass is withdrawn, and so is my offer of the stop.** Sam had found every requirement met against the package's own records. With the kernel's records Sam then reproduced the failure above. I offer the stop again when those records have the field and Sam has checked the code with them.
+- **Three questions from the review** end the list under "Owed to planning".
 - **Not yet:** planning's checks, and Rick's word at the stop.
 
 ## Two captures of AGY 1.6.6, filed for the development server and removed
