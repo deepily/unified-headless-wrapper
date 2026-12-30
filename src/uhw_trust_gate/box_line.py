@@ -1,7 +1,7 @@
 """
 The box's launch line: `build_boxed_line`, the one function the kernel gets it by.
 
-Copied from planning's reference at commit `4372801`: the last `box_lists_reference.py` in the spec of the box's
+Copied from planning's reference at commit `f5dea54`: the last `box_lists_reference.py` in the spec of the box's
 writable and hidden lists.
 
 Dropped from the copy, and imported under the same names, as the plan of the third stage allows (its row on the module):
@@ -27,6 +27,11 @@ The folder is held, not a branch's file. Git renames a new file over a branch's 
 go. The folder above a held file can also be moved aside.
 The folder of replacements, `refs/replace`, is seen empty and read-only. No boxed persona makes git read one commit as
 another. Rick ruled both.
+
+The places the kernel rendered into the worktree before the launch are read-only again. They are the persona's mandates,
+its role's definition and the file that names the gate's own hook. A running engine reads its hook file again, so a
+persona that could write it could end its own gate for the run. The list is the kernel's, in `BoxFacts`. Each place is
+a file or a folder directly inside the worktree, so that nothing above it can be moved aside. Rick ruled all three.
 
 The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
 stopping frame's reference as well (how a boxed engine is stopped, Section 8).
@@ -136,6 +141,28 @@ def find_writable_fault( facts, folders, host ):
     return None
 
 
+def find_rendered_holds( facts, host ):
+    """
+    Return the rendered places to hold read-only, in the order given, each once.
+
+    Ensures:
+        - Each place is absolute and is a file or a folder directly inside the worktree: the worktree is a mount point of
+          the box and cannot be moved aside, so a held place cannot be moved aside with what is above it.
+
+    Raises:
+        - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link, or does not exist:
+          the kernel renders before it launches, so a place that is missing is a fault of the launch.
+    """
+    worktree, places = os.path.normpath( facts.worktree ), []
+    for place in dict.fromkeys( os.path.normpath( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
+        if not os.path.isabs( place ):                raise BoxRefused( f"a rendered place is not absolute: {place}" )
+        if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a rendered place is not directly inside the worktree: {place}" )
+        if host.is_link( place ):                     raise BoxRefused( f"a rendered place is a link and cannot be held: {place}" )
+        if not host.exists( place ):                  raise BoxRefused( f"a rendered place does not exist: {place}" )
+        places.append( place )
+    return places
+
+
 def expand_home( path, home ):
     """Return path with a leading `~` read as the home folder: the one place a `~` is read."""
     if path == "~" or path.startswith( "~/" ): return os.path.join( home, path[ 2: ] )
@@ -184,12 +211,13 @@ def build_box_options( facts, host ):
     Ensures:
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
           repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
-          branches, read-only again; the folder of replacements, empty and read-only; each hidden file; each hidden
-          folder.
+          branches, read-only again; the folder of replacements, empty and read-only; each place the kernel rendered
+          into the worktree, read-only again; each hidden file; each hidden folder.
 
     Raises:
         - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
-          of replacements cannot be held (`find_git_holds`), or when a name to hide is a link.
+          of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
+          (`find_rendered_holds`), or when a name to hide is a link.
     """
     folders = list_writable_folders( facts )
     fault   = find_writable_fault( facts, folders, host )
@@ -201,6 +229,7 @@ def build_box_options( facts, host ):
     for folder in list_git_work_folders( facts, host ): options += [ "--bind", folder, folder ]
     branches, replacements = find_git_holds( facts, host )
     if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
+    for place in find_rendered_holds( facts, host ): options += [ "--ro-bind", place, place ]   # after the worktree, which holds them: the later option wins
     files, hidden = list_hidden_paths( facts, host )
     for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
     for path in hidden: options += [ "--tmpfs", path ]
@@ -250,8 +279,8 @@ def build_boxed_line( engine_line, facts, host=None ):
 
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
-          cannot be bound, when the folder of branches or of replacements cannot be held, or when a name to hide is a
-          link.
+          cannot be bound, when the folder of branches or of replacements cannot be held, when a place the kernel
+          rendered cannot be held, or when a name to hide is a link.
     """
     host, engine_line = host or Host(), list( engine_line )
     if not engine_line:                     raise BoxRefused( "the engine's line is empty" )

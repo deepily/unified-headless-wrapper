@@ -4,6 +4,17 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The file rule, its first piece: the rendered places held in the box, built and offered
+
+Built from planning's one-page plan at `f5dea54`, which planning's message says Rick approved.
+
+- **The box:** each place the kernel rendered into the worktree gets one read-only bind. It comes after the git holds and before what is hidden.
+- **Refused launches:** a place that is not absolute, is not directly inside the worktree, is a link, or is missing.
+- **The contract:** revision 5, with `rendered_places` on both records. Its list of functions already names `match_file_call`, which the second piece builds.
+- **Tests:** the reference's 33 pass, ten of them against bubblewrap. The package gives 347 passed.
+- **The gap this closes** closes only once the kernel fills the field. With no place named, the box is the one of revision 4.
+- **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
+
 ## Two captures of AGY 1.6.6, filed for the development server
 
 `agy_captures/1.6.6/` holds the raw output of two AGY calls made on the test VM: a pong and a refused `write_file`.
