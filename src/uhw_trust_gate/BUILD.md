@@ -19,8 +19,8 @@ Built from the same plan at `f5dea54`.
 - **Two docstring lines deviate.** `match_kernel_owned_file` has no "Requires", as in the reference, and one test has no docstring.
 - **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
 - **The daily duplicate check** ran clean for the first time since the reader's stage. Its two findings are ruled `DISTINCT`. `match_opaque` already calls `build_plain_refusal`. `match_file_call` and `match_kernel_owned_file` share `find_rendered_place` and take different inputs.
-- **The stop is offered on `4911072`.** Planning has filed four runs on this code at `ecda684`, and each passes. They are the reader, rules and box agreements, and the git folder in the box.
-- **Not yet filed:** the corpus check with the file rule, and `TG-Box-23`, a real engine through the build's line. Then Rick's word.
+- **The stop is offered on `4911072`.** Planning has filed five runs on this code, and each passes. Four are at `ecda684`: the reader, rules and box agreements, and the git folder in the box. The fifth is the corpus check with the file rule, at `baf070e`.
+- **Left before Rick's word:** `TG-Box-23`, a real engine through the build's line. It waits on Rick's allowance.
 
 ## The file rule, its first piece: the rendered places held in the box, built and offered again
 
@@ -549,7 +549,7 @@ What the table shows:
     - **Three more folders are open.** A line in `.agent`, `_agents` or `_agent` at the worktree's root switches the gate's hook off by its name.
     - **The hook fails open.** One that dies or runs past its timeout lets the call through.
     - **The machine-wide file was not run,** and planning treats it as open too.
-    - **So the hold on `.agents` alone does not close the gap.** Planning owes an amendment by which the box holds a name that is absent. I build nothing of it before that.
+    - **So the hold on `.agents` alone does not close the gap.** Planning has asked the kernel's root to render the three folders. The hold then covers them as built, and nothing is mine to build yet.
 
 ## Readings for the stage batch
 
