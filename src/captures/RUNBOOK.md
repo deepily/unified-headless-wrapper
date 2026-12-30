@@ -1,5 +1,15 @@
 # Capture runbook
 
+## Kernel: what the render does with a link a persona left where the kernel writes the gate's files (row 442; Rick, 2026-12-30, about 17:15). Run again once the repair is built
+
+```bash
+python3 src/captures/row442_link_at_rendered_place.py     # zero tokens, no engine, a temporary folder only
+```
+
+Four cases. On 2026-12-30 at `824eac1`, before the repair: `3 of 4 cases are not safe` (a link at the temporary name, twice, and a link at the folder). After the repair the script's unsafe cases must each read `the render raised` (the refused launch, or the temporary name's failure being handled inside the render and nothing of the persona's written): `0 of 4 cases are not safe`.
+
+**The note to the kernel's builder, sent over the bridge once the commit is pushed (one message):** Kernel planning to María: row 442 is answered at `<commit>`. (1) The trust gate's handoff item 2 is your plan as corrected by the persona bootstrap spec's amendment of 2026-12-30 (row 442), `src/rnd/v0.0.1/specs/2026.11.06-t18-persona-bootstrap-spec.md`; no cascaded review, an author and a separate reviewer; the render must come before the box's line. (2) Rick ruled the links: a link at `.agents` or `.agents/agents` refuses the launch before anything is written, with the sentence in Section 3; your temporary name is taken. (3) Rick approved both your task rows at 17:18. (4) Rick ruled that the kernel tightens `antigravity-oauth-token-unified` to 600 beside the old file: the sign-in and quota spec's last amendment. (5) Your item 8 is answered by the rules' seam's spec, as you read it. (6) Added from the trust gate's measure and ruled by Rick at 17:28 and 17:30, Section 6 of the same amendment: the kernel makes `.agent`, `_agents` and `_agent`, empty, in every worktree and names them as rendered places; one that is not empty refuses the launch. (7) Your entry of 17:25 is read: rows 439 and 441 are struck; the loader's two words are row 446. Details 424 to 439 in `src/rnd/v0.0.1/batches/stage-6-details.md`. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+
 ## Trust gate: where the engine finds its hooks and which hook wins, with no model judgment in the test (row 123; Rick, 2026-12-30). Run after every AGY upgrade
 
 ```bash

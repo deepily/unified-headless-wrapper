@@ -1,0 +1,5 @@
+a link at the hook file: hook file is a link: False; folder is a link: False; the kernel's text landed in the persona's own folder as: nothing; safe: yes
+a link at the temporary name: hook file is a link: True; folder is a link: False; the kernel's text landed in the persona's own folder as: ['mine.json']; safe: NO
+a dangling link at the temporary name: hook file is a link: True; folder is a link: False; the kernel's text landed in the persona's own folder as: ['absent.json']; safe: NO
+a link at the folder: hook file is a link: False; folder is a link: True; the kernel's text landed in the persona's own folder as: ['hooks.json']; safe: NO
+3 of 4 cases are not safe
