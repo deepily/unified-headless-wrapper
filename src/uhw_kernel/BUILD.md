@@ -2,6 +2,16 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 18:25 · Row 442: the six repairs built and read; the reviewer's own runs are owed (no gate named)
+
+- **Repaired:** `39aedc9`, on top of `fdb8a9f`. The author's unit tier on a clean `git archive`: **3950 passed, 0 failed**.
+- **The reviewer has read it and finds all six repairs built.** Her own unit tier and her runs with each change taken out wait until another crew's test run on this VM has ended. The build is not passed before them.
+
+**Owed to planning, before the merge.** Questions (1) to (6), (10) and (11) stand, and (12) is a word to amend.
+- **An addition to question (4),** the two mandates files (found by Rachel; the code was so before this build). A worktree that cannot be read (mode 000), or a folder at `CLAUDE.md`, still raises an error out of the launch, with no record and nothing told to the manager. The refusal proposed in (4) would cover a folder there. A file or a worktree that cannot be read needs the same refusal, so I ask for it in the same ruling.
+
+**Readings for the stage batch.** They come with the merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 18:15 · Row 442: the as-built review does not pass it yet; one fault, in repair (no gate named)
 
 - **Verdict** (Rachel, a separate seat, on `fdb8a9f`): **not passed.** Record: `.scratch/file-rule-442/as-built.md`. Every requirement of the plan is built and held against her attacks, except as below. Her own unit tier on a clean `git archive`: 3944 passed, 0 failed. Of 23 changes she broke on purpose, 22 turned a test red.
