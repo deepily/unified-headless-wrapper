@@ -2264,3 +2264,17 @@ At the shutdown one more entry had arrived: Rick had answered the review's quest
 **Written.** Row 434 annotated; rows 436 and 437 raised; the note to the builder in the RUNBOOK and over the bridge.
 
 **Process.** The morning's handoff called the allowed redirection a finding; it was the ruled behaviour, and reading the trust gate's spec first would have said so. The row stays open until the builder's test is green: the question is closed, the test is not.
+
+## 2026-12-30, early afternoon · Row 435, the review of the PiP port's plan → three decisions, three as recommended; no decision number
+
+**Asked.** To resume from the handoff of 2026-12-21: read what the cascaded review of the plan of build phase 8 returned, and answer what it asks of planning and of Rick.
+
+**Read.** The cascade's handoff and the reviewed plan's thirty-one open sub-questions; the kernel's code where the questions rest (the inbox's record of an arrival, the operator's send route, the frame delivery, the pull, the kernel's own blocks, the manifest's check of a seed); the persona bootstrap ruling's sections on the mandates file, the memento writer, the first turn and the handshake; PiP's `global/CLAUDE.md` beside the test VM's `~/.claude/CLAUDE.md`. This repository at `71802dd`, lupin's at `93c5b36f5cb`.
+
+**Found.** The review's reading held everywhere it was checked. The log keeps no text of an arrival; the pull brings back direct messages and answers and nothing else; an operator's send and a kernel block are stored nowhere. The first turn, as planned, would have read a record any persona could plant, and a seed could name any file. The review's one remaining foundational point, the source of the mandates text, was already ruled on 2026-11-06 ("the whole of `global/CLAUDE.md`, never a subset"), and that file is the one every fleet persona runs under.
+
+**Ruled.** Rick, three for three as recommended, by one sentence and then a click each for the two on the protected list: a restart does not keep a held persona's waiting messages, and one card says which were lost; only the kernel writes the mirror, by copy, and a first turn reads no place another persona can write; a seed must be a record inside those places. Planning decided the other twenty-five and logged them (details 382 to 406).
+
+**Written.** The narrative; amendments to the lifecycle, persona bootstrap and fleet specs; the decision log; a table of answers at the foot of the reviewed plan, which becomes planning's copy; the note to the builder; row 438.
+
+**Process.** Three of some thirty questions reached Rick, on one page, and the page was enough for him to rule in a sentence. The two clicks that followed his sentence were asked because the protocol gives a protected decision a click of its own; they cost him nine minutes away from the keyboard and changed nothing. The filter on the mandates text was a reading, not a question: the ruling was found before the page was written. Two pings did not reach him.

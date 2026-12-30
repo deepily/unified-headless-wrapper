@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 23 rows open** (the vetting stage 7, the PiP port 7, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 152 open, 285 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
+**Phase 1: 24 rows open** (the vetting stage 7, the PiP port 8, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 153 open, 285 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -59,7 +59,7 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **7 open.**
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **7 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **8 open.**
 
 - **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which is planning's to bring back to him.** Before the build: planning's answers to the review's questions (row 435), and Rick's approval of the six section rows.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
@@ -69,6 +69,7 @@ Closed by: its plan broken down, reviewed and built; the tests its plan names; R
 - [ ] **428** · a UHW session for the script and the loader; Rick for the re · Make the builder's clone of planning-is-prompting on the test VM, and give the loader its line. A planning script that makes and checks the clone and …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
 - [ ] **435** · a UHW session; Rick for the held message, for what meets a t · Read the review of the PiP port's plan and answer what it asks. The builder's entry of 2026-12-21 20:20: Sections AK to AP reviewed, about 140 …
+- [ ] **438** · a UHW session writes the step; Rick runs it · Write the RUNBOOK step that re-creates, or moves, each persona's worktree cut before lupin's `.lupin/project.yaml` was committed. Planning decided on …
 
 - **No row open** · Phase 1 · the proof workload: one AGY persona by voice for one working day on the test VM, no terminal attached
 
