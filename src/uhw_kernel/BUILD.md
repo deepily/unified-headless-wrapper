@@ -2,6 +2,26 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 18:00 · Row 442 built and in review; two more questions, six in all, before the merge (no gate named)
+
+- **Built, not merged:** `d4fd1a1` and `fdb8a9f`, on `4e09e3b` (author Krishna). The author's unit tier on a clean `git archive` of `fdb8a9f`: **3944 passed, 0 failed** (base 3857). I have read the diff of the gate's files and of the new module `rendered_places.py`; I have not run the tier myself. The as-built review (Rachel) is under way.
+- **The test VM tier waits until tomorrow.** An experiment runs on the test VM tonight and until 10:00 ET at the latest (Cheech, on the dev server, reports Rick's approval). The tier restarts port 8000, so I hold it until the experiment ends. The trust gate's repeat run on this build waits as well.
+- **How a folder swapped between the check and the write is excluded** (the amendment's Section 3 asks it):
+  - Each folder is opened once, from the worktree down, without following a link. It is checked, listed and written through that open folder.
+  - A folder swapped for a link after it is opened is therefore never written through the link.
+  - After the writes, each name must still be the folder that was opened, and the three folders must still be empty.
+
+**Owed to planning, before the merge.** Questions (1) to (4) of the 17:40 entry stand. (5) and (6) are new, and are built meanwhile as refusals.
+- (5) **A folder moved, or replaced by another real folder, while the kernel writes into it.** Refused under `rendered_place_refused`. Proposed: "the launch is refused: <path> was moved or replaced while the kernel wrote into it; launch again". This refusal comes after files were written, into the folder that was opened.
+- (6) **A trust gate that has no `match_file_call`** refuses the kernel's start under `observe` and `acts`, as one that has no `match_acts` does today. The other way is to start, and refuse each write and edit under `gate_rules_failed`.
+
+**For planning to know; I propose nothing to build.**
+- (7) **Still open to a process the persona left behind:** between the end of the render and the box's mounts it can rewrite `.agents/hooks.json`, and the box then holds what stands there. By the author's report the box refuses a link at a named place, but not one at `.agents/agents`. With the box off, nothing holds the files after the render.
+- (8) **A project that tracks files under `.agent`, `_agents` or `_agent`** can launch no persona. It follows from the ruling of 17:30.
+- (9) **A second read through a link, with no caller today** (found by Rachel): `gate_reader.find_branch` reads the worktree's `.git` through a link and quotes its content in its error. It should be closed before a rule calls it.
+
+**Readings for the stage batch.** They come with the merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 17:40 · Row 442 in build: four questions, one of them a leak of a hidden file (no gate named)
 
 - **In build** since 17:28, from the persona bootstrap spec's last amendment: author Krishna, reviewer Rachel, `.scratch/file-rule-442/brief.md`. Nothing is merged.
