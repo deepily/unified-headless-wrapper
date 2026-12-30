@@ -19,7 +19,8 @@ Built from the same plan at `f5dea54`.
 - **Two docstring lines deviate.** `match_kernel_owned_file` has no "Requires", as in the reference, and one test has no docstring.
 - **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
 - **The daily duplicate check** ran clean for the first time since the reader's stage. Its two findings are ruled `DISTINCT`. `match_opaque` already calls `build_plain_refusal`. `match_file_call` and `match_kernel_owned_file` share `find_rendered_place` and take different inputs.
-- **The stop is offered on `4911072`.** Not yet: planning's checks, and Rick's word.
+- **The stop is offered on `4911072`.** Planning has filed four runs on this code at `ecda684`, and each passes. They are the reader, rules and box agreements, and the git folder in the box.
+- **Not yet filed:** the corpus check with the file rule, and `TG-Box-23`, a real engine through the build's line. Then Rick's word.
 
 ## The file rule, its first piece: the rendered places held in the box, built and offered again
 
@@ -543,7 +544,12 @@ What the table shows:
     - **Not measured:** whether a running engine would read the file at the old path.
     - **The question:** should the box refuse a worktree with a writable folder above it?
 16. **A link inside a held folder is not seen.** The hold checks the place itself. Sam linked `.agents/hooks.json` to a file of the worktree before the launch, and the boxed persona wrote it through that file. An earlier run without the hold could leave such a link. Should the kernel clear the folder before it renders, or the box refuse a link inside? Planning has asked the kernel's root (row 122). Nothing is built of it. **María has since measured the kernel's render** (the kernel's log at `620e358`). It replaces a link at `.agents/hooks.json`. It writes through a link at `.agents/hooks.json.tmp` and renames that link into place. The hook file is then a link to the persona's own file, and the hold does not stop a write through it. María has put a remedy on the kernel's side to planning.
-17. **The engine's other state folder stays writable.** The box binds `~/.gemini/config` writable. Can a hook or a setting there turn the gate off for a running engine? Sam did not measure it, and I know of no ruling on it. Planning has widened the question and put it before Rick (row 123). Nothing is built of it.
+17. **The engine's other state folder stays writable.** The box binds `~/.gemini/config` writable. Can a hook or a setting there turn the gate off for a running engine? Planning has widened the question, and it is row 123.
+    - **Planning has since measured it on AGY 1.6.6,** at `ecda684`.
+    - **Three more folders are open.** A line in `.agent`, `_agents` or `_agent` at the worktree's root switches the gate's hook off by its name.
+    - **The hook fails open.** One that dies or runs past its timeout lets the call through.
+    - **The machine-wide file was not run,** and planning treats it as open too.
+    - **So the hold on `.agents` alone does not close the gap.** Planning owes an amendment by which the box holds a name that is absent. I build nothing of it before that.
 
 ## Readings for the stage batch
 
