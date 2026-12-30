@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 24 rows open** (the vetting stage 7, the PiP port 8, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 153 open, 285 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
+**Phase 1: 25 rows open** (the vetting stage 8, the PiP port 8, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 153 open, 288 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-30 12:22).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,9 +46,9 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **7 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **8 open.**
 
-- **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**.
+- **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**. **The failing test is rewritten as three and merged (her entry of 2026-12-30 12:22: `2dc0978`; the unit tier 3836 passed, 0 failed; her figures); row 434 struck.** She starts no trial of AGY 1.6.6 without Rick's word (row 436).
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 - [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
@@ -56,12 +56,13 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **7 open.**
 - [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
 - [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
 - [ ] **436** · Rick for the word; a UHW session for the acceptance · Say what the vetting smoke does now that AGY on the test VM is 1.6.6. The builder, 2026-12-30, 11:48, read by her: `agy --version` answers 1.6.6 (the …
+- [ ] **441** · Rick; a UHW session reads the log and writes what he rules · Rule what is done about the kernel service's AGY login on the test VM, and about its restart of 12:45. Heard from the trust gate's builder, …
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
 Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **8 open.**
 
-- **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which is planning's to bring back to him.** Before the build: planning's answers to the review's questions (row 435), and Rick's approval of the six section rows.
+- **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which planning brought back to him.** **Rick ruled it on 2026-12-30: the waiting messages are not kept and one card says which were lost; planning's answers to the review's questions are given (row 435).** Before the build: Rick's approval of the six section rows.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **420** · a UHW session; the builder for her advice; Rick for what mee · Write out the plan of build phase 8 (stage 8, the convention-kit port) from its outline, and submit it to the cascaded review. The outline stands on …
@@ -172,21 +173,19 @@ Closed by: one commit after the soak. **4 open.**
 
 ### Beside · the trust gate: a host set to `acts`
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **4 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **3 open.**
 
 - [ ] **408** · a trust-gate session · A trust-gate session reads the kernel's handoff of 2026-12-17: its act reader gives no act for a bare redirection (`>> ~/.bashrc`); the kernel now …
 - [ ] **411** · a trust-gate session · A trust-gate session reads the kernel's handoff on the corpus test: `known` is asked on fourteen good cases (seven for `direct_call`, seven for …
 - [ ] **433** · a UHW session, then the kernel's builder; Rick for what meet · Plan the snapshot before a discard, and hand it to the builder. Rick ruled in the trust gate's root (2026-12-21, 17:38) that six git acts that …
-- [ ] **434** · a UHW session; the trust gate's root for (1) if the test is  · Check the mini project of the two gate changes, and answer its four items (the builder's entry of 2026-12-21 20:00, "Owed to planning"): (1) one test …
 
 ### Beside · the trust gate: the box switched on
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **2 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **1 open.**
 
-- [ ] **404** · a UHW session; the builder for (1) · Answer the trust gate's handoff on the plan of the box's stage: (1) whether the kernel's hook, its shim's self-test or its launch opens anything the …
-- [ ] **437** · a UHW session; the builder for what is built · Answer the two things of the trust gate's handoff of 2026-12-17 that no kernel row carries: whether anything of the kernel's, run inside the box, …
+- [ ] **439** · the kernel's builder; planning reads both and tells the trus · The builder runs the kernel's test VM tier with the box on, and builds the install script's three checks. Both ruled by Rick on 2026-12-17 in the …
 
-- **65 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405
+- **66 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405, 440
 
 - **No row open** · To be struck once checked: done or overtaken by the record's own account; planning checks each before striking it
 
