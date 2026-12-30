@@ -2,9 +2,9 @@
 capability: uhw-kernel-session-state
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session@505384aa19
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session@13111fb2a7
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__@ecc5e4a48a
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@690bee90d3
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state@6be9dddf66
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.record@d7ffea7067
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state@230652c307
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_now@752c39070e
@@ -20,9 +20,9 @@ pins:
 
 These methods of `uhw_kernel.session.Session` hold its state and write its records, row and advice. The types are on [[uhw-kernel-session]].
 
-- `Session` is one persona's engine process. It also keeps whether its launch is boxed, why it is held, if it is, and the text of the last result.
+- `Session` is one persona's engine process. It also keeps whether its launch is boxed, why it is held, if it is, and the text of the last result. It keeps the last refused launch's sentence as `refusal_sentence`.
 - `Session.__init__` starts an idle session with no process, no hold and no error state.
-- `Session.reset_launch_state` clears everything that belongs to one launch, including its error and hold flags and the last result's text.
+- `Session.reset_launch_state` clears everything that belongs to one launch, including its error and hold flags, the last result's text and the last refusal's sentence.
 - `Session.record` hands one record to the session log and awaits it.
 - `Session.set_state` writes `session.state` and changes the state.
 - `Session.get_now` returns the present time in the application's zone.

@@ -13,7 +13,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_failed_match@aa3657a16e
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.join_matches@9cabe582ce
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.find_witness_difference@7ef2fd3d1c
-  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds@79c77cad36
+  - unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds@e037ee4e6f
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file@a2cb17523a
   - unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call@95c09f3ce9
 ---
@@ -36,5 +36,5 @@ The trust gate's two functions run in the kernel's process. So `uhw_kernel.gate_
 - `find_witness_difference` returns the deciding and witness verdicts, each a rule and a mode, when they differ, otherwise None.
 
 ## What a persona may touch
-- `build_persona_bounds` builds the `PersonaBounds` for one call. Building it reads no file and starts no process. Its process function reads the persona's control group only when a rule calls it, and gives None when the row has none. Its branch function asks git for the worktree's branch, gives None while the worktree is detached and raises `RuntimeError` when git fails.
+- `build_persona_bounds` builds the `PersonaBounds` for one call. Building it reads no file and starts no process. Its process function reads the persona's control group only when a rule calls it, and gives None when the row has none. Its branch function reads the worktree's `.git` and the git folder's `HEAD` through `read_text`. It starts no program, git included. It gives the branch name, or None while the worktree is detached. A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `. A `.git` or `HEAD` that is missing or malformed raises `RuntimeError`.
 - `read_text_file` returns a file's text and raises `OSError` when it cannot be read.

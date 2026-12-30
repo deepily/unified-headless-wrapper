@@ -13,7 +13,8 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness@b6fe342d6f
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database@ceb5e73c35
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_history@6952dbf84e
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill@ec713b9873
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill@decb993dcc
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_process_stop_scoped@07c22220fc
 ---
 # The gate's match functions
 
@@ -30,4 +31,5 @@ Each `match_` function here is the `match` of one rule in [[uhw-kernel-gate-rule
 - `match_liveness` serves `liveness`.
 - `match_database` serves `database`.
 - `match_history` serves `history`.
-- `match_kill` serves `kill`.
+- `match_kill` serves `kill`. It takes the deciding reader, the one `find_kill_key` is bound to. Under `acts` it does not match a boxed persona's process stop.
+- `is_process_stop_scoped` says whether the box is the scope of a process stop. That is so only under `acts` for a boxed persona (TG-Decision-12). The process half of the `kill` rule then does not match.
