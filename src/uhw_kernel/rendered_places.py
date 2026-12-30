@@ -21,12 +21,15 @@ LINK_SENTENCE       = ( "the launch is refused: {path} is a link, and the kernel
                         "remove the link, then launch again" )
 FILLED_SENTENCE     = ( "the launch is refused: {path} holds files, and the kernel keeps that folder empty because the engine reads its hooks from it; "
                         "remove what it holds, then launch again" )
-# Not yet ruled: the plan names no refusal for these four. Each refuses; the wording waits for planning's answer (2026-12-30).
+# Not yet ruled: the plan names no refusal for these six. Each refuses; the wording waits for planning's answer.
 NOT_FOLDER_SENTENCE = ( "the launch is refused: {path} is not a folder, and the kernel writes the tool gate's files only into a real folder of the persona's worktree; "
                         "remove it, then launch again" )
 UNOPENED_SENTENCE   = "the launch is refused: {path} cannot be opened, so the kernel cannot tell what it holds; restore its permissions, then launch again"
 FOLDER_SENTENCE     = "the launch is refused: {path} is a folder, and the kernel writes a file there; remove it, then launch again"
 MOVED_SENTENCE      = "the launch is refused: {path} was moved or replaced while the kernel wrote into it; launch again"
+GONE_SENTENCE       = ( "the launch is refused: the persona's worktree {path} cannot be opened, so the kernel cannot write the tool gate's files into it; "
+                        "restore it, then launch again" )
+UNWRITTEN_SENTENCE  = "the launch is refused: the kernel cannot write {path} ({error}); repair that, then launch again"
 
 FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -89,7 +92,18 @@ def write_whole_file( path, text, folder=None ):
 
 
 def read_entry( parent, name ):
-    """Return the status of a name in an open folder, no link followed, or None."""
+    """
+    Return the status of a name in an open folder, no link followed, or None.
+
+    Requires:
+        - parent is an open folder's descriptor.
+
+    Ensures:
+        - None for a name that is absent or cannot be examined.
+
+    Raises:
+        - nothing
+    """
     try: return os.stat( name, dir_fd=parent, follow_symlinks=False )
     except OSError: return None
 
@@ -126,12 +140,30 @@ def refuse_filled_folders( worktree, held ):
         if entries: raise RenderRefused( FILLED_SENTENCE.format( path=path ) )
 
 
+@contextlib.contextmanager
+def refuse_failed_write( path ):
+    """
+    Turn a failure to make or write a place in the worktree into a refusal.
+
+    Requires:
+        - path is the place being made or written.
+
+    Ensures:
+        - an OSError inside the block becomes the refusal, with the system's words for it.
+
+    Raises:
+        - RenderRefused for any OSError of the block
+    """
+    try: yield
+    except OSError as error: raise RenderRefused( UNWRITTEN_SENTENCE.format( path=path, error=error.strerror or type( error ).__name__ ) ) from None
+
+
 def render_worktree( worktree, files ):
     """
     Write the kernel's files into a worktree and make the folders kept empty.
 
     Requires:
-        - worktree is an existing folder; files maps paths inside it to their text.
+        - files maps paths inside the worktree to their text.
 
     Ensures:
         - Every folder and file that stands already is looked at before anything is written or made.
@@ -142,16 +174,27 @@ def render_worktree( worktree, files ):
         - The worktree itself is not checked for a link.
 
     Raises:
-        - RenderRefused with the sentence for the first fault found
-        - OSError when the worktree cannot be opened or a file cannot be written
+        - RenderRefused with the sentence for the first fault found, a worktree that cannot be opened and a failed write among them
     """
     targets = { tuple( os.path.relpath( path, worktree ).split( os.sep ) ): text for path, text in files.items() }
     wanted  = { parts[ :length ] for parts in targets for length in range( 1, len( parts ) ) } | { ( name, ) for name in HOOK_FOLDERS }
     folders = sorted( wanted, key=lambda parts: ( len( parts ), parts ) )           # a parent before what is in it
-    held    = { (): os.open( worktree, os.O_RDONLY | os.O_DIRECTORY ) }
+    try: held = { (): os.open( worktree, os.O_RDONLY | os.O_DIRECTORY ) }
+    except OSError: raise RenderRefused( GONE_SENTENCE.format( path=worktree ) ) from None
 
     def hold_folder( parts ):
-        """Open the folder of `parts` inside its open parent and keep it, when it exists."""
+        """
+        Open the folder of `parts` inside its open parent and keep it.
+
+        Requires:
+            - the parent of `parts` is held.
+
+        Ensures:
+            - an existing folder is held under `parts`; an absent name is left out.
+
+        Raises:
+            - RenderRefused as `open_folder` does
+        """
         descriptor = open_folder( held[ parts[ :-1 ] ], parts[ -1 ], os.path.join( worktree, *parts ) )
         if descriptor is not None: held[ parts ] = descriptor
 
@@ -164,10 +207,11 @@ def render_worktree( worktree, files ):
             if entry is not None and stat.S_ISDIR( entry.st_mode ): raise RenderRefused( FOLDER_SENTENCE.format( path=os.path.join( worktree, *parts ) ) )
         for parts in folders:
             if parts in held: continue
-            with contextlib.suppress( FileExistsError ): os.mkdir( parts[ -1 ], dir_fd=held[ parts[ :-1 ] ] )
+            with refuse_failed_write( os.path.join( worktree, *parts ) ), contextlib.suppress( FileExistsError ): os.mkdir( parts[ -1 ], dir_fd=held[ parts[ :-1 ] ] )
             hold_folder( parts )
             if parts not in held: raise RenderRefused( MOVED_SENTENCE.format( path=os.path.join( worktree, *parts ) ) )
-        for parts, text in targets.items(): write_whole_file( parts[ -1 ], text, held[ parts[ :-1 ] ] )
+        for parts, text in targets.items():
+            with refuse_failed_write( os.path.join( worktree, *parts ) ): write_whole_file( parts[ -1 ], text, held[ parts[ :-1 ] ] )
         for parts in folders:                                        # what stands at each name now is what was written into
             entry, kept = read_entry( held[ parts[ :-1 ] ], parts[ -1 ] ), os.fstat( held[ parts ] )
             if entry is None or ( entry.st_dev, entry.st_ino ) != ( kept.st_dev, kept.st_ino ):

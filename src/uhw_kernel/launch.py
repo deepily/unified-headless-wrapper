@@ -346,7 +346,7 @@ def render_launch_files( workspace, files ):
 
     Raises:
         - LaunchRefused (`rendered_place_refused`) with the render's sentence
-        - OSError when a file cannot be written
+        - OSError when a file outside the worktree cannot be written
     """
     inside = { path: text for path, text in files.items() if Path( path ).is_relative_to( workspace ) }
     try: rendered_places.render_worktree( str( workspace ), inside )

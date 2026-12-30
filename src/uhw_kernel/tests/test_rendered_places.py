@@ -5,6 +5,7 @@ The plan is the persona bootstrap spec's amendment for row 442.
 """
 import asyncio
 import os
+import shutil
 import subprocess
 from dataclasses import replace
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from uhw_kernel import gate_reader, gate_reading, gate_rules, launch, rendered_p
 from uhw_kernel.engine_account_host import TOKEN_FOLDER, UNIFIED_TOKEN_FILE, fix_token_modes
 from uhw_kernel.gate_reader import RuleMatch
 from uhw_kernel.launch import LaunchRefused, render_launch_files
+from uhw_kernel.session import Session
 from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_hook_payload
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_launch_box import FakeAdmission, make_host
@@ -286,7 +288,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
 
 
 def test_git_does_not_see_the_places( tmp_path ):
-    """Ensures: a filled kept folder is not in git's status."""
+    """Ensures: a filled kept folder at the root is not in git's status; a deeper one is."""
     main = tmp_path / "main"
     main.mkdir()
     subprocess.run( [ "git", "init", "--quiet" ], cwd=main, check=True )
@@ -294,7 +296,14 @@ def test_git_does_not_see_the_places( tmp_path ):
     for name in HOOK_NAMES:
         ( main / name ).mkdir()
         ( main / name / "hooks.json" ).write_text( "{}" )
-    assert subprocess.run( [ "git", "status", "--porcelain", "-uall" ], cwd=main, capture_output=True, text=True, check=True ).stdout == ""
+    def read_status():
+        """Return git's status of every untracked file."""
+        return subprocess.run( [ "git", "status", "--porcelain", "-uall" ], cwd=main, capture_output=True, text=True, check=True ).stdout
+
+    assert read_status() == ""
+    ( main / "src" / "_agents" ).mkdir( parents=True )
+    ( main / "src" / "_agents" / "a.py" ).write_text( "x" )
+    assert read_status() == "?? src/_agents/a.py\n"                        # only the root's folders are excluded
 
 
 def test_both_sign_in_files_are_tightened( tmp_path ):
@@ -307,6 +316,77 @@ def test_both_sign_in_files_are_tightened( tmp_path ):
     fix_token_modes( str( tmp_path ), lambda kind, data: records.append( ( kind, data ) ) )
     assert os.stat( path ).st_mode & 0o777 == 0o600 and UNIFIED_TOKEN_FILE.endswith( "antigravity-oauth-token-unified" )
     assert [ data[ "path" ] for _, data in records ] == [ str( path ) ]
+
+
+# ---------------------------------------------------------------- a worktree that cannot be written
+
+def read_refused_respin( tmp_path, monkeypatch, box, break_tree ):
+    """
+    Spawn, break the worktree, re-spin, and give what was recorded and told.
+
+    Requires:
+        - break_tree( tree ) changes the persona's worktree; box says whether the box is on.
+
+    Ensures:
+        - with the box on, a stand-in box is in place for the re-spin; the refusal comes before it
+    """
+    async def go():
+        """Run the test's steps."""
+        kit, captured, advised = Kit( tmp_path ), [], []
+        set_settings( kit )
+        install_real_launch( kit, captured )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            tree = kit.registry.get_row( persona_id ).workspace
+            if box: kit.host.build_box = lambda row, main: lambda line: [ *line ]
+            break_tree( tree )
+            real_advise = Session.advise
+            monkeypatch.setattr( Session, "advise", lambda self, advice: advised.append( advice ) or real_advise( self, advice ) )
+            await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await kit.finish()
+        refused = read_persona_records( kit, persona_id, "session.launch_refused" )
+        reasons = [ data[ "reason" ] for data in read_persona_records( kit, persona_id, "session.resume_deferred" ) ]
+        state = kit.registry.get_row( persona_id ).state
+        await kit.stop_all()
+        return tree, [ data[ "error" ] for data in refused ], reasons, advised, state, len( captured )
+    return run_steps( go() )
+
+
+@pytest.mark.parametrize( "box", [ False, True ] )
+def test_a_respin_into_a_missing_worktree_is_refused_and_told( tmp_path, monkeypatch, box ):
+    """Ensures: the record, the word, the manager's line and an idle row; no engine is started."""
+    tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, box, shutil.rmtree )
+    assert errors == [ rendered_places.GONE_SENTENCE.format( path=tree ) ] and reasons == [ "rendered_place_refused" ]
+    assert len( advised ) == 1 and "cannot be opened" in str( advised[ 0 ] ) and state == "idle" and launches == 1
+    assert not os.path.exists( tree )
+
+
+@pytest.mark.skipif( os.geteuid() == 0, reason="root writes any folder" )
+@pytest.mark.parametrize( "relative, named", [ ( ".agents", ".agents/agents/chief_of_staff.md" ), ( "", ".agent" ) ] )
+def test_a_folder_that_cannot_be_written_refuses_and_is_told( tmp_path, monkeypatch, relative, named ):
+    """Ensures: the provisional sentence with the system's words, and the manager told."""
+    def lock( tree ):
+        """Take the write bit from the folder, so that a place in it cannot be made or written."""
+        if not relative: os.rmdir( os.path.join( tree, ".agent" ) )
+        else:
+            for name in os.listdir( os.path.join( tree, relative, "agents" ) ): os.unlink( os.path.join( tree, relative, "agents", name ) )
+            os.chmod( os.path.join( tree, relative, "agents" ), 0o500 )
+        os.chmod( os.path.join( tree, relative ), 0o500 )
+
+    try:
+        tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, False, lock )
+        assert errors == [ rendered_places.UNWRITTEN_SENTENCE.format( path=os.path.join( tree, named ), error="Permission denied" ) ]
+        assert reasons == [ "rendered_place_refused" ] and len( advised ) == 1 and state == "idle" and launches == 1
+    finally:
+        for folder, _, _ in os.walk( tmp_path ): os.chmod( folder, 0o755 )
+
+
+def test_a_failure_in_the_kernels_own_folder_is_no_refusal( places ):
+    """Ensures: outside the worktree the error stays as it is."""
+    tree, _, outside = places
+    outside.write_text( "a file where a folder is wanted" )
+    with pytest.raises( OSError ): render( tree, outside )
 
 
 # ---------------------------------------------------------------- the launches the host makes

@@ -945,14 +945,25 @@ class PersonaHost:
         """
         written = {}
 
-        def render( files ):
-            """Write the launch's files and remember what was written."""
+        def render_files( files ):
+            """
+            Write the launch's files and remember what was written.
+
+            Requires:
+                - files maps full paths to text.
+
+            Ensures:
+                - the files are written by `render_launch_files` and held in `written`.
+
+            Raises:
+                - what `render_launch_files` raises
+            """
             render_launch_files( row.workspace, files )
             written.update( files )
 
-        launched = self.build_persona_launch( manifest, row, replace( launch_context, render=render ) )
+        launched = self.build_persona_launch( manifest, row, replace( launch_context, render=render_files ) )
         late     = { path: text for path, text in launched.files.items() if written.get( path ) != text }
-        if late or not written: render( late )
+        if late or not written: render_files( late )
         self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
         return launched
 
