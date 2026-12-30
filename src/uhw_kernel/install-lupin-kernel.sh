@@ -113,14 +113,17 @@ check_box_env() {
 
 # Requires: $1 = the unit's interpreter; $2 = the folder holding the packages; $3 = lupin's checkout; $4 = the settings block; $5 = the account's home.
 # Ensures: fails with one `ERROR:` line when a name of the box's hidden list is a link, naming each, or when that cannot be asked. Run from `/`
-# with `-E`, as `check_interpreter` probes.
+# with `-E`, as `check_interpreter` probes, and with `-B`, so that no bytecode is written into the source tree. The module's own failure ends
+# with status 3 and words itself; any other end is a check that could not be made.
 check_hidden_names() {
-    local python="$1" source_dir="$2" said
-    if ! said="$( cd / && "${python}" -E -c 'import runpy, sys; sys.path.insert( 0, sys.argv.pop( 1 ) ); runpy.run_module( "uhw_kernel.box_host_check", run_name="__main__" )' \
-                    "${source_dir}" "$3" "$4" "$5" 2>&1 >/dev/null )"; then
-        echo "ERROR: ${said##*$'\n'}" >&2
-        return 1
-    fi
+    local python="$1" source_dir="$2" said status=0
+    said="$( cd / && "${python}" -B -E -c 'import runpy, sys; sys.path.insert( 0, sys.argv.pop( 1 ) ); runpy.run_module( "uhw_kernel.box_host_check", run_name="__main__" )' \
+                "${source_dir}" "$3" "$4" "$5" 2>&1 >/dev/null )" || status=$?
+    [ "${status}" -ne 0 ] || return 0
+    said="${said##*$'\n'}"
+    [ "${status}" -eq 3 ] || said="cannot check the box's hidden names, the probe ended with status ${status}: ${said:-it said nothing}"
+    echo "ERROR: ${said}" >&2
+    return 1
 }
 
 # Requires: as `check_hidden_names`. Ensures: runs the three checks of the host for the box, all of them, and fails when any did.
