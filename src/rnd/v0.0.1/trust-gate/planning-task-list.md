@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 12 | | 12 |
 | Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 98 | 19 | 117 |
-| Planning sessions in the session log | 28 | | 28 |
+| Rows of "Outstanding actions" | 101 | 17 | 118 |
+| Planning sessions in the session log | 29 | | 29 |
 
 ## 1. The stages
 
@@ -60,14 +60,14 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (19)
+## 4. Open rows, by what they hold up (17)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | lupin's writer on the development server and Rick (the promotion), the | the box switched on for real work |
-| [ ] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | a kernel session | before `kernel gate box enabled = true` on any host |
+| [ ] | 118 | Hear from the kernel's root on what is left of row 85: whether anything of the kernel's, run inside the box, writes in `.git` outside the four work folders; that its install script checks no hidden name is a… | a kernel session | before the box is switched on for real work; it does not gate `acts` on the test VM |
 | [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
 | [ ] | 31 | THE GAP: a standing row, until the box is switched on (Rick, 2026-12-14) | every trust-gate session; every plan's author | every plan and every report |
 
@@ -75,7 +75,6 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | Rick (promotes it), lupin's writer on the development server, then a t | the reader set to `acts` |
 | [ ] | 13 | See that `tree_sitter` and `tree_sitter_bash` install into the kernel's environment on the test VM and the development server; a kernel at `acts` without them does not start | the trust-gate builder, on its first session; Rick for the development | `acts` on each host |
 
 ### With a later stage, or waiting on something outside this root
@@ -104,9 +103,8 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
-| [ ] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | Mr. Radio (the offer), a trust-gate session (the runs), Rick (the word | before `kernel gate box enabled = true` for any manager (the hold); before the reader is set to `acts` (the th |
 
-## 5. Finished rows (98)
+## 5. Finished rows (101)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -182,6 +180,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 82 | Narrate and put how a boxed persona notifies Rick | 2026-12-17 |
 | [x] | 83 | Answer the trust-gate builder: retire the first stage's two grammars? `prefix_grammar.py` and `path_grammar.py`, with `reader_tables.py`, were the act reader's; no module of the gate imports them now, only… | 2026-12-17 |
 | [x] | 84 | Narrate and put what the reader gives for a line that is only a redirection (`> /tmp/out`, `>> ~/.bashrc`): today an empty list, so no rule reads the write | 2026-12-18 |
+| [x] | 85 | Hear from the kernel's root on the rule about git outside a box: every place the kernel runs git with a persona's worktree as its folder, and its test that each runs inside a box that writes nothing; whether… | 2026-12-30 |
 | [x] | 86 | Send the note to Mr. Radio that the plan is revised and the reference repaired, naming the commit; he starts the box's stage on it | 2026-12-17 |
 | [x] | 87 | Narrate and put how a manager's merge reaches the branch checked out in the main checkout (Rick, 2026-12-17: "will a manager be able to merge workers' worktrees into the current branch? Or will we have to… | 2026-12-18 |
 | [x] | 88 | Rick's word on the stop of the box's stage (the plan, the stop, clause 6) | 2026-12-17 |
@@ -196,6 +195,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 98 | Record the ruling on a bare redirection (row 84) in full: the plain reference changed and its tests (the null command's act; the ninth reason and its rewrite in `REWRITES` and `REASON_ORDER`); the act… | 2026-12-18 |
 | [x] | 99 | Put the plan of the switch to Rick, three decisions, each singly: whether the kernel's test tier is run now with the box on, by lupin's own file on the test VM; what must be closed before the line is set in… | 2026-12-17 |
 | [x] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | 2026-12-18 |
+| [x] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | 2026-12-30 |
 | [x] | 103 | Say which seat on the development server executes the three tickets (the box's line, row 101; the libraries, row 13 | 2026-12-18 |
 | [x] | 104 | Rule what the box holds so that the working branch moves only outside a box; and whether it closes `git replace` (two decisions, on the page of 2026-12-18) | 2026-12-21 |
 | [x] | 105 | Rule what the reader gives for a redirection on a statement that makes no act, or alone inside a substitution (one decision, on the page of 2026-12-18) | 2026-12-21 |
@@ -208,8 +208,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 113 | After this session's commit: point planning's two agreements at the new references | 2026-12-21 |
 | [x] | 115 | Measure, for the kernel's root, whether git run in the main checkout can be made to run a boxed persona's program through the four writable folders of its git folder (its question of 2026-12-21, item 3) | 2026-12-21 |
 | [x] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | 2026-12-21 |
+| [x] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | 2026-12-30 |
 
-## 6. The sessions in the session log (28)
+## 6. The sessions in the session log (29)
 
 | | When | What it did |
 |---|---|---|
@@ -241,3 +242,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-19 (twenty-seventh session of this root, 01:00 US East Coast) | The round trip the twenty-sixth session did not reach; nothing else. put: 0, logged: 0. |
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
 | [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:05 and 21:02 to 21:15, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
+| [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 12:59, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |

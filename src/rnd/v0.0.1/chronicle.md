@@ -2278,3 +2278,17 @@ At the shutdown one more entry had arrived: Rick had answered the review's quest
 **Written.** The narrative; amendments to the lifecycle, persona bootstrap and fleet specs; the decision log; a table of answers at the foot of the reviewed plan, which becomes planning's copy; the note to the builder; row 438.
 
 **Process.** Three of some thirty questions reached Rick, on one page, and the page was enough for him to rule in a sentence. The two clicks that followed his sentence were asked because the protocol gives a protected decision a click of its own; they cost him nine minutes away from the keyboard and changed nothing. The filter on the mandates text was a reading, not a question: the ruling was found before the page was written. Two pings did not reach him.
+
+## 2026-12-30, afternoon · The trust gate's four things for the kernel's stream → two closed, two asked of the builder; no decision number
+
+**Asked.** Rick, quoting the trust gate's root: striking its gap waits only on the kernel's test tier run with the box on, the install script's two checks, two answers and one rewritten test.
+
+**Read.** The builder's entry of 12:22; the trust gate's two handoffs of 2026-12-17 and its handoff of today; the hook, the worktree module and the install script.
+
+**Found.** The test was already rewritten and merged, an hour after it was asked. The two questions could be answered by reading: the hook writes one file of its own and nothing under `.git`; the kernel's one write to `.git/info` is made by its own process outside every box. The tier's boxed run and the install script's checks had been asked on 2026-12-17 and stood in no row of the kernel's page, and the builder had never been told of the checks.
+
+**Ruled.** Nothing put. Planning decided the third check (detail 407).
+
+**Written.** The handoff to the trust gate's root; the note to the builder; rows 439 and 440; three rows struck.
+
+**Process.** Two requests of another root sat thirteen days because the handoff that carried them was answered in part and never turned into rows; a handoff's every item gets a row or a stated reason on the day it is read.

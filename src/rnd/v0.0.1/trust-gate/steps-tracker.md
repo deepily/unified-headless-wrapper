@@ -8,20 +8,20 @@
 
 | Group | Done | Left | All |
 |---|---|---|---|
-| A. Switch the box on | 2 | 7 | 9 |
-| B. Set the reader to `acts` | 6 | 4 | 10 |
+| A. Switch the box on | 4 | 5 | 9 |
+| B. Set the reader to `acts` | 9 | 1 | 10 |
 | C. The relocation into lupin | 0 | 4 | 4 |
 | D. What is left of the trust gate after that | 1 | 6 | 7 |
-| **All four** | **9** | **21** | **30** |
+| **All four** | **14** | **16** | **30** |
 
 ## What can move before Monday evening
 
 Planning's reading of who can act, typed in the script; it promises nothing.
 
-- **Planning, now:** A9, B7
+- **Planning, now:** A9
 - **Rick and the development server:** A2, D1
-- **Mr. Radio, from Monday 10:00:** A5, B2b, B4
-- **The kernel's builder, paused on Rick's word:** A3, A6, C1
+- **Mr. Radio, from Monday 10:00:** B4
+- **The kernel's builder, paused on Rick's word:** A6, C1
 - **The kernel's root:** A7
 
 ## A. Switch the box on, which closes the gap
@@ -30,9 +30,9 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 |---|---|---|---|---|---|---|
 | [x] | A1 | The configuration change ticket is filed at P1 and promoted to P0 | planning, the kernel builder's persona, Rick | done | nothing | struck: trust-gate row 100 |
 | [ ] | A2 | The ticket's change is made on the development server and promoted to the test VM; the line is checked there | lupin's writer on the development server, Rick, then planning | Rick and the development server | the ticket copier's copy of the row; the promotion | open: trust-gate row 101 |
-| [ ] | A3 | The kernel stops running git in a boxed persona's worktree | the kernel's root and its builder | the kernel's builder, paused on Rick's word | the kernel's root has not carried it into its page | open: trust-gate row 85 |
+| [x] | A3 | The kernel stops running git in a boxed persona's worktree | the kernel's root and its builder | done | the kernel's root has not carried it into its page | struck: trust-gate row 85 |
 | [x] | A4 | The ruling on a manager's merge is recorded: the kernel lands; the hold on the working branch is ruled again (the file's hold was measured not to hold) and recorded | planning, Rick | done | nothing | struck: trust-gate row 97, trust-gate row 104 |
-| [ ] | A5 | The hold on the folder of branches is built, and its stop passes; planning's box agreement points at the new reference (row 113) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | Mr. Radio's offer, planning's runs and Rick's word on the stop (row 117); he began 2026-12-21, 18:46 | open: trust-gate row 117 |
+| [x] | A5 | The hold on the folder of branches is built, and its stop passes; planning's box agreement points at the new reference (row 113) | Mr. Radio, planning | done | Mr. Radio's offer, planning's runs and Rick's word on the stop (row 117); he began 2026-12-21, 18:46 | struck: trust-gate row 117 |
 | [ ] | A6 | The kernel's test tier is run with the box on | the kernel's builder | the kernel's builder, paused on Rick's word | A2, or the same line set in the test VM's own file | no row: marked in the script when seen done |
 | [ ] | A7 | The install script gains its two checks, and bubblewrap is on every host that runs the kernel | the kernel's root | the kernel's root | nothing | open: kernel row 404 |
 | [ ] | A8 | Rick's ruling strikes the gap, for Antigravity personas | Rick | not before Monday evening | A2 to A7 | open: trust-gate row 31 |
@@ -45,13 +45,13 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | [x] | B1 | The ruling on a bare redirection is recorded | planning | done | nothing | struck: trust-gate row 98 |
 | [x] | B2 | The bare redirection is built into the plain reader, and its stop passes; planning's agreement script points at the new reference (row 106, done 2026-12-21) | Mr. Radio, planning | done | the filed run of the rules agreement after the commit; Rick's word on the stop | struck: trust-gate row 112 |
 | [x] | B2a | Three more forms of a redirection that no act carries are ruled and recorded (row 105) | Rick, then planning | done | nothing | struck: trust-gate row 105 |
-| [ ] | B2b | The three forms are built into the plain reader with the hold's build, and the stop passes; planning's reader agreement points at the new reference (row 113) | Mr. Radio, planning | Mr. Radio, from Monday 10:00 | the same stop as A5 (row 117) | open: trust-gate row 117 |
+| [x] | B2b | The three forms are built into the plain reader with the hold's build, and the stop passes; planning's reader agreement points at the new reference (row 113) | Mr. Radio, planning | done | the same stop as A5 (row 117) | struck: trust-gate row 117 |
 | [x] | B3 | The seven good cases the kernel's present gate matches are judged | planning | done | nothing | struck: trust-gate row 90 |
 | [ ] | B4 | The parser's two libraries are in the kernel's environment on each host | Mr. Radio; Rick for the development server | Mr. Radio, from Monday 10:00 | nothing | open: trust-gate row 13 |
 | [x] | B5 | The comparison of the two readers and the canary are written; the canary run once on the test VM | planning | done | nothing | struck: trust-gate row 25 |
 | [x] | B6 | When the reader goes to `acts` is ruled: on the test VM, after the kernel's git fix, the builder's stop and the canary (row 109) | planning, Rick | done | nothing | struck: trust-gate row 109 |
-| [ ] | B7 | The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1 | planning, Mr. Radio | planning, now | the push; Rick's word for the canary's run | open: trust-gate row 102 |
-| [ ] | B8 | The reader is set to `acts` on the test VM | Rick | not before Monday evening | B2, B7, and the kernel's git in a persona's worktree (A3) | no row: marked in the script when seen done |
+| [x] | B7 | The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1 | planning, Mr. Radio | done | the push; Rick's word for the canary's run | struck: trust-gate row 102, trust-gate row 111 |
+| [x] | B8 | The reader is set to `acts` on the test VM | Rick | done | B2, B7, and the kernel's git in a persona's worktree (A3) | typed in the script, 2026-12-30 |
 
 ## C. The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page
 

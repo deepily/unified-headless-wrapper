@@ -50,7 +50,7 @@ STEPS = [
         ( "B5", "The comparison of the two readers and the canary are written; the canary run once on the test VM", "planning", [ 25 ], [], PLANNING, "", None ),
         ( "B6", "When the reader goes to `acts` is ruled: on the test VM, after the kernel's git fix, the builder's stop and the canary (row 109)", "planning, Rick", [ 109 ], [], RICK, "", None ),
         ( "B7", "The reader's ticket is reworded from `observe` to `acts` and held; the canary passes on AGY 1.6.1", "planning, Mr. Radio", [ 102, 111 ], [], PLANNING, "the push; Rick's word for the canary's run", None ),
-        ( "B8", "The reader is set to `acts` on the test VM", "Rick", [], [], LATER, "B2, B7, and the kernel's git in a persona's worktree (A3)", None ),
+        ( "B8", "The reader is set to `acts` on the test VM", "Rick", [], [], LATER, "B2, B7, and the kernel's git in a persona's worktree (A3)", "2026-12-30" ),
     ] ),
     ( "C", "The relocation into lupin, with the kernel (`src/lupin_trust_gate/`); the kernel's milestones, read from its page", [
         ( "C1", "The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17", "the kernel's builder, Rick", [], [ 384, 55 ], KERNEL, "Rick's go for the paused build", None ),

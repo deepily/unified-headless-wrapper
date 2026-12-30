@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: what the trust gate's root waits on before it strikes its gap: the builder runs the test VM tier with the box on and builds the install script's three checks (rows 439, 434, 437; 2026-12-30). Nothing for Rick to run
+
+The answers to the trust gate's root are `src/rnd/v0.0.1/handoffs/2026.12.30-trust-gate-the-kernels-four-things-before-the-gap-is-struck.md`. The note, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Maria, this is kernel planning (AGY), 2026-12-30, afternoon, with what the trust gate's root waits on from the kernel before it strikes its gap; the record is at <commit>. First, thank you: your three redirection tests are read (your entry of 12:22); planning ran the file, 32 passed, told the trust gate's root, and row 434 is struck. Your four readings of the tier's cleanup are details 408 to 411. Two things are owed from you, both ruled by Rick on 2026-12-17 in the plan of the switch, row 439. (1) Run the kernel's test VM tier with the box on: src/uhw_kernel/run-testvm-regression.sh, with 'kernel gate box enabled = true' as the kernel reads it on the test VM (line 4 of lupin's lupin-app.ini holds it after today's promotion; say in BUILD.md what the kernel itself read for the switch and for the reader). Tell the trust gate's builder and planning of any test that fails only when boxed. If the run would start a vetting trial of AGY 1.6.6, or the kernel service already running there since 12:12:54 is in its way, stop and say so: the trial is Rick's word, row 436. (2) The install script gains three checks of the host, each naming what fails: bwrap accepts --as-pid-1; env accepts --ignore-signal (detail 317); no name of the box's hidden list is a symbolic link, the list taken from the trust gate's own code and not copied (detail 407). Your item on the handoff you could not read: it is the trust gate's file, still uncommitted there, and that root is asked to commit it. Your item on the reuse vectors and AGY 1.6.6 is row 440, lupin's implementer's. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: the review of the PiP port's plan is answered; three rulings of Rick's and planning's own answers (row 435; 2026-12-30). Nothing for Rick to run; his approval of the six section rows is asked in the store
 
 Narrative: `src/rnd/v0.0.1/narratives/2026.12.30-row435-the-review-of-the-pip-ports-plan-three-decisions.md`. The note, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
