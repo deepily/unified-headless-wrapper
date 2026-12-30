@@ -2,6 +2,41 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 13:40 · Between stages: the install script checks the host for the box (row 439, item 2); the AGY 1.6.6 login (row 441) (no gate named)
+
+- **Unit tier on the content of the merge `81e9d31`,** from a clean `git archive`, run by me in five parallel parts: **3851 passed, 0 failed**, 56 deselected (the `testvm` marker), 13 subtests passed. The docstring gate passes in the git tree.
+- **The branch as pushed has 19 red tests, none from this build.** All are in `test_gate_reader_contract.py`. Planning's `f5dea54`, merged after that run, puts the contract file at revision 5, and the kernel's records are at revision 4. The remote tip had the same 19 before this push; with the revision 4 file all 20 tests of that file pass. The other gate tests pass on the pushed content.
+- **The three checks (details 317 and 407).** `8571cb1`, repaired at `e9177f0`, merged at `81e9d31`. `install-lupin-kernel.sh` now tries `bwrap --as-pid-1` and `env --ignore-signal`, both as found on the unit's search path, and asks whether any name the box hides is a symbolic link.
+  - The hidden list is the trust gate's own, asked through `box_line.list_hidden_paths` by the new module `box_host_check.py`; no name is copied.
+  - Every check that fails is named, one `ERROR:` line each, in one run. Nothing is written after a failure, bytecode included.
+  - On this host all three pass, run read-only. The install script itself was not run against the real home, and the live service was not touched.
+- **One change beyond the script:** the reading of `kernel lupin key file` moved, line for line, out of `load_lupin_connection` into `lupin_connection.read_key_file_path`, so the install check and the kernel read it the same way.
+- **As-built review** (Rachel, a separate seat): `.scratch/install-checks/as-built-8571cb1.md`. At `8571cb1`: PASS with two lines deviated (a refused install left bytecode in the source tree; a `~account/` key path was refused and a blank one accepted). Both repaired at `e9177f0` with three smaller points, and checked again: no line stays deviated.
+- **What the install check cannot see:** the key folder of a persona's worktree, a name that does not exist yet, and a link made later. The launch still refuses those. A link at a **parent** folder of a hidden name is seen by neither; the trust gate's builder measured that nothing leaks (its BUILD.md, "Owed to planning", item 14).
+- **Row 439, item 1 (the test VM tier with the box on): not run.** It waits on the login repair below; the live `lupin-kernel.service` must also be stopped for it.
+- **Names renamed:** none.
+
+**Owed to planning.**
+- (1) **The AGY login (row 441; store row `0ab1dfbc`).** Confirmed: with the four SSH variables removed, the kernel's own usage read gets no answer from AGY 1.6.6. With `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` set as well, it gets one. The variable is undocumented by Google, and while it is set AGY is said not to see a login held only in a desktop keyring (not tested here).
+- (2) **A gap in our own build, found on the way.** The sign-in spec, Section 3 (`specs/2026.11.11-t22-engine-sign-in-and-quota-spec.md`), wants the file-storage variable in every engine's spawn environment. The build sends `FILE_STORAGE_ENVIRONMENT` only with the usage read (`engine_account_host.py:53`); `launch.build_spawn_environment` does not use it. So repairing the read alone would admit a persona whose engine then finds no login.
+- (3) **The repair I propose for both, not built, credentials being protected:** the new variable beside the old one in `FILE_STORAGE_ENVIRONMENT`, that dictionary merged into `build_spawn_environment`, and the sign-in command in the lapse card corrected.
+- (4) **Item 1's run.** The trust gate's root now says the live kernel service may be stopped for it (`handoffs/2026.12.30-kernel-the-file-rule-is-ruled-the-kernels-side-of-it.md`, item 6). So it waits on the login repair alone.
+- (5) **Should a kernel start wait for Lupin?** At 12:45 today four starts failed while port 8000 was restarting; the unit's limit is five in 300 seconds.
+- (6) **The vetting trial on AGY 1.6.6 (row 436):** I no longer recommend it until the login repair is built, since the kernel admits no persona while the sign-in reads lapsed.
+- (7) **When does the kernel take contract revision 5?** The same handoff (item 2) gives the kernel's side to me once the trust gate's build is offered, so I built nothing of it. Until then the 19 tests stay red. The two record fields, empty by default, and the revision number could go in earlier. The third function has to be declared with them, or the comparison stays red. Say which you want.
+
+**Readings for the stage batch** (the clause is detail 407 and row 439, item 2: "`install-lupin-kernel.sh` checks `bwrap --as-pid-1`, `env --ignore-signal` and that no hidden name is a link"; all in `install-lupin-kernel.sh` unless named).
+- (a) A failed check stops the install (`main`, the call of `check_box_host`); it could also have been a warning.
+- (b) The checks run whatever `kernel gate box enabled` says, so a host with the box off and no `bwrap` can no longer install (`check_box_host`); they could also have run only with the box on.
+- (c) `bwrap` and `env` are looked for on the unit's search path (`check_box_host`); it could also have been the installer's own `PATH`.
+- (d) `bwrap` is run for real, so it also fails where user namespaces are off (`check_box_bwrap`); it could also have been a reading of `bwrap --help`.
+- (e) `env` is tried with `--ignore-signal=INT,TERM`, as the box's line writes it (`check_box_env`); it could also have been the bare option of detail 317.
+- (f) There being no persona at install, the main checkout and the worktree are both `LUPIN_ROOT` (`box_host_check.py`, `find_hidden_name_fault`); it could also have been every configured project's checkout, or every existing worktree.
+- (g) Settings that give no usable key file stop the install (`box_host_check.py`, `read_key_file_setting`); it could also have been a warning, with the other names still checked.
+- (h) A failed `check_interpreter` still stops first and alone, since the hidden-name check needs that interpreter (`main`); it could also have run `bwrap` and `env` too.
+
+**Rows.** Status row 439: item 2 finished on the builder's side; item 1 open. Store row `7658b60a` waits for Rick's approval before it can be closed. The reuse vectors were rebuilt at 13:30 ET, so item (2) of the 12:22 entry is answered. The daily duplicate check still fails until lupin's AGY login fix is deployed. **Gates.** None.
+
 ## 2026-12-30 12:22 · Between stages: the redirection tests under `acts` (row 434, item 1), the test VM tier's own cleanup, eight wiki rows (no gate named)
 
 - **Unit tier on a clean `git archive` of the merge `2dc0978`,** run by me in five parallel parts: **3836 passed, 0 failed**, 56 deselected (the `testvm` marker), 13 subtests passed. TG-Parser-4 passes. No known failure is left in the unit tier.
