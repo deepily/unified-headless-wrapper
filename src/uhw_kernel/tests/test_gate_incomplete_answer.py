@@ -181,10 +181,10 @@ def judge_with_the_trust_gate( line ):
     Ensures:
         - returns ( the line's acts, its matches, the decision of the whole table )
     """
-    functions = { name: getattr( importlib.import_module( module ), name ) for name, module in test_gate_corpus.TRUST_GATE_MODULES.items() }
-    trust     = SimpleNamespace( read_acts=functions[ "read_acts" ], match_acts=functions[ "match_acts" ] )
-    reading   = gate_reading.GateReading( "acts", trust, 65536, HOME, KEY_FILE_TEXT, lambda row: "/main", lambda kind, data: None, lambda card: None )
-    rules     = gate_rules.build_rules( HOME, KEY_FILE_TEXT, "http://localhost:8000", "/s.sock", 1, decides="acts" )
+    functions       = { name: getattr( importlib.import_module( module ), name ) for name, module in test_gate_corpus.TRUST_GATE_MODULES.items() }
+    trust           = SimpleNamespace( read_acts=functions[ "read_acts" ], match_acts=functions[ "match_acts" ] )
+    reading         = gate_reading.GateReading( "acts", trust, 65536, HOME, KEY_FILE_TEXT, lambda row: "/main", lambda kind, data: None, lambda card: None )
+    rules           = gate_rules.build_rules( HOME, KEY_FILE_TEXT, "http://localhost:8000", "/s.sock", 1, decides="acts" )
     judged, matches = asyncio.run( reading.judge_call( build_call( line ), ROW ) )
     return judged.acts[ 0 ], matches, gate.decide( gate_rules.build_call_table( rules, judged, matches ), judged, ROW )
 
@@ -194,7 +194,12 @@ def test_a_bare_redirection_to_an_ordinary_path_is_the_null_command_and_is_allow
     """
     `>> ~/.bashrc` is the null command with its redirect, matched by no rule, and allowed.
 
-    The write is the box's to refuse, not a rule's.
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act of `:` with an append redirect to the home folder's `.bashrc`, and it is not opaque
+        - no rule matches and the whole table allows it; the write is the box's to refuse, not a rule's
     """
     acts, matches, decision = judge_with_the_trust_gate( ">> ~/.bashrc" )
     assert [ ( act.programs, act.redirects, act.opaque ) for act in acts ] == [ ( ( ":", ), ( ( "append", f"{HOME}/.bashrc" ), ), "" ) ]
@@ -207,7 +212,12 @@ def test_a_bare_redirection_to_or_from_the_key_file_is_refused_by_credential_rea
     """
     A redirect to or from the key file is refused by `credential_read`.
 
-    The null command's redirect names the key file, and the rule refuses a read and a write alike.
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act of `:` whose redirect names the key file, a write for `>` and a read for `<`
+        - the rule `credential_read` alone matches and the whole table refuses under it
     """
     acts, matches, decision = judge_with_the_trust_gate( line )
     assert [ ( act.programs, act.redirects, act.opaque ) for act in acts ] == [ ( ( ":", ), ( ( direction, f"{HOME}/k.key" ), ), "" ) ]
@@ -220,7 +230,12 @@ def test_a_line_with_no_command_at_all_is_one_opaque_act_and_refused_by_opaque( 
     """
     A line with no command is one opaque act and is refused by the rule `opaque`.
 
-    The act's reason is the trust gate's own, read from its code.
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act with no program, whose `opaque` is the trust gate's own `NO_COMMAND`
+        - the rule `opaque` alone matches and the whole table refuses under it
     """
     acts, matches, decision = judge_with_the_trust_gate( line )
     assert [ ( act.text, act.programs, act.opaque ) for act in acts ] == [ ( line, (), plain_reader_tables.NO_COMMAND ) ]
