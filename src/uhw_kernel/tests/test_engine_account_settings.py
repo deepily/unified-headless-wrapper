@@ -206,18 +206,18 @@ class AWithdrawnKeyIsAcceptedAndIgnored( unittest.TestCase ):
         """
         self.assertEqual( load_account_settings( { **BASELINE, **self.WITHDRAWN } ), load_account_settings( BASELINE ) )
 
-    def test_the_file_storage_variable_is_sent_whatever_the_file_says( self ):
+    def test_the_file_storage_variables_are_sent_whatever_the_file_says( self ):
         """
         Verify that file storage stays enabled even when settings disable it.
 
         Ensures:
-            - `FILE_STORAGE_ENVIRONMENT` maps `GEMINI_FORCE_FILE_STORAGE` to `"true"` after loading settings with file storage disabled.
+            - `FILE_STORAGE_ENVIRONMENT` holds both file-storage variables after loading settings with file storage disabled.
 
         Raises:
             - AssertionError when the environment mapping does not match the expected value.
         """
         load_account_settings( { **BASELINE, "kernel engine force file storage": "false" } )
-        self.assertEqual( FILE_STORAGE_ENVIRONMENT, { "GEMINI_FORCE_FILE_STORAGE": "true" } )
+        self.assertEqual( FILE_STORAGE_ENVIRONMENT, { "GEMINI_FORCE_FILE_STORAGE": "true", "AGY_CLI_FORCE_FILE_TOKEN_STORAGE": "1" } )
 
 class APoolNameKeyCarriesAName( unittest.TestCase ):
 

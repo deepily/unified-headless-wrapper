@@ -23,7 +23,10 @@ OVERAGE_WORDS            = ( "never", "allow" )
 POOL_NAME_PREFIX         = "kernel engine pool name"
 PRICES_PREFIX            = "kernel engine prices"
 PRICE_QUANTITIES         = ( "input", "output", "cache read" )
-FILE_STORAGE_ENVIRONMENT = { "GEMINI_FORCE_FILE_STORAGE": "true" }      # sent to every engine; no key switches it
+# Sent to the usage read and to every engine; no key switches it. `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` is AGY's own, undocumented by Google:
+# the sign-in and quota spec's second amendment of 2026-12-30 (row 441). After an AGY upgrade run
+# `src/captures/row441_agy_sign_in_file_by_session.sh`; see `docs/operating-the-kernel.md`, "If it comes back to bite".
+FILE_STORAGE_ENVIRONMENT = { "GEMINI_FORCE_FILE_STORAGE": "true", "AGY_CLI_FORCE_FILE_TOKEN_STORAGE": "1" }
 
 @dataclass( frozen=True )
 class AccountTimings:
