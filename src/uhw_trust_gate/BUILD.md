@@ -18,6 +18,7 @@ Built from the same plan at `f5dea54`.
 - **The as-built review passes on `4911072`,** which holds the kernel's records with the field. Sam broke the code in thirteen ways, and a test caught each. The package gives 360 passed there and the kernel's tier 3,853.
 - **Two docstring lines deviate.** `match_kernel_owned_file` has no "Requires", as in the reference, and one test has no docstring.
 - **What the rule does not see:** `echo x > $PWD/AGENTS.md` and `tee AGENTS.md` pass the rules. The spec leaves those to the box.
+- **The daily duplicate check** ran clean for the first time since the reader's stage. Its two findings are ruled `DISTINCT`. `match_opaque` already calls `build_plain_refusal`. `match_file_call` and `match_kernel_owned_file` share `find_rendered_place` and take different inputs.
 - **The stop is offered on `4911072`.** Not yet: planning's checks, and Rick's word.
 
 ## The file rule, its first piece: the rendered places held in the box, built and offered again
