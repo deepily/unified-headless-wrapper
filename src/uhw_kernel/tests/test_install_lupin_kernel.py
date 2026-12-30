@@ -5,7 +5,10 @@ Runs the installer with stand-ins for `systemctl` and `loginctl` on the path. Ev
 """
 import os
 import pathlib
+import pwd
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from uhw_kernel.tests.project_paths import get_package_root
@@ -21,6 +24,27 @@ SYSTEM_FOLDERS  = ( "/usr/local/bin", "/usr/bin", "/bin" )
 ENGINES         = ( "agy", "jetski", "claude" )
 INSTALL_WARNING = ( "warning: no engine (agy, jetski, claude) is on the unit's search path (~/.local/bin, /usr/local/bin, /usr/bin, /bin); "
                     "the kernel will read the sign-in as lapsed until one is." )
+KEY_FILE        = "~/.lupin/notification-api.key"
+
+
+def make_stub( path, refused=None, said="refused" ):
+    """
+    Create an executable stand-in for a program of the host.
+
+    Requires:
+        - path is a pathlib path in a folder the test may write
+
+    Ensures:
+        - it exits 0, or says `said` on standard error and exits 1 when its arguments hold `refused`
+
+    Raises:
+        - OSError when the file cannot be written
+    """
+    path.parent.mkdir( parents=True, exist_ok=True )
+    lines = [ "#!/bin/bash" ]
+    if refused: lines.append( f'case "$*" in *"{refused}"*) echo "{said}" >&2; exit 1;; esac' )
+    path.write_text( "\n".join( lines + [ "exit 0", "" ] ) )
+    path.chmod( 0o755 )
 
 
 def write_fake_settings( root, held ):
@@ -29,11 +53,12 @@ def write_fake_settings( root, held ):
         - root is a temporary folder
 
     Ensures:
-        - writes a fake settings file holding one block for each name in held, under root's `src/conf`
+        - writes a fake settings file holding one block for each name in held, each naming a key file, and its splainer, under root's `src/conf`
     """
     folder = pathlib.Path( root ) / "src/conf"
     folder.mkdir( parents=True )
-    ( folder / "lupin-app.ini" ).write_text( "".join( f"[{name}]\nkey = value\n" for name in held ), encoding="utf-8" )
+    ( folder / "lupin-app.ini" ).write_text( "".join( f"[{name}]\nkernel lupin key file = {KEY_FILE}\n" for name in held ), encoding="utf-8" )
+    ( folder / "lupin-app-splainer.ini" ).write_text( "[default]\nkernel lupin key file = fake\n", encoding="utf-8" )
 
 
 def build_word( block, held=( "default", "Lupin: Testing", "Lupin: Testing-GCS" ), root_suffix="" ):
@@ -153,13 +178,15 @@ def make_interpreter( path, missing=None, old_websockets=False ):
     path.chmod( 0o755 )
 
 
-def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None, prepare=None, prefix=None ):
+def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=True, environment_extra=None, folder=None, seed_unit=None, inspect=None, prepare=None, prefix=None,
+                   installer=None ):
     """
     Run the installer in a temporary folder with stand-in commands.
 
     Requires:
         - arguments are the installer's own
         - prefix is None or the start of the temporary working folder's name
+        - installer is None, or builds another installer script from the working folder
 
     Ensures:
         - runs it with a fake root, a temporary config folder and stand-in `systemctl` and `loginctl`
@@ -172,6 +199,7 @@ def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=T
         stubs  = work / "bin"
         stubs.mkdir()
         if build_root: write_fake_settings( root, held )
+        make_stub( work / ".local/bin/bwrap" )                                        # first on the unit's search path: no test depends on the host's bubblewrap
         for command in ( "systemctl", "loginctl" ):
             stub = stubs / command
             stub.write_text( f'#!/usr/bin/env bash\necho "{command} $*" >> "{work}/calls"\n' )
@@ -189,7 +217,7 @@ def run_installer( arguments, held=( "default", "Lupin: Testing" ), build_root=T
             ( config / "systemd/user/lupin-kernel.service" ).write_text( seed_unit )
         environment = { "PATH": f"{stubs}:/usr/bin:/bin", "HOME": str( work ), "USER": "tester", "XDG_CONFIG_HOME": str( config ),
                         "LUPIN_ROOT": str( root ), **{ key: value.replace( "@work@", str( work ) ) for key, value in ( environment_extra or {} ).items() if key != "@stubs" } }
-        run   = subprocess.run( [ "bash", str( INSTALLER ), *arguments ], capture_output=True, text=True, env=environment, cwd=folder )
+        run   = subprocess.run( [ "bash", str( INSTALLER if installer is None else installer( work ) ), *arguments ], capture_output=True, text=True, env=environment, cwd=folder )
         if inspect is not None: inspect( config )
         unit  = config / "systemd/user/lupin-kernel.service"
         calls = ( work / "calls" ).read_text() if ( work / "calls" ).exists() else ""
@@ -599,6 +627,362 @@ def call_installer_function( call ):
     """
     run = subprocess.run( [ "bash", "-c", f'source "{INSTALLER}"; {call}' ], capture_output=True, text=True )
     return run.returncode, run.stdout
+
+
+def build_installer_with_path( work, tools ):
+    """
+    Copy the installer into `work` with another search path in the unit's template.
+
+    Requires:
+        - tools are the programs the new path's one folder holds, as links to the host's
+
+    Ensures:
+        - returns the copied script; every other file of the package, and the trust gate, are links to the real ones
+
+    Raises:
+        - OSError when a link or a file cannot be made, or a tool is not on the host
+    """
+    folder, path = work / "source/uhw_kernel", work / "tools"
+    folder.mkdir( parents=True )
+    path.mkdir()
+    for tool in tools: ( path / tool ).symlink_to( shutil.which( tool ) )
+    for entry in PACKAGE.iterdir():
+        if entry.name not in ( INSTALLER.name, "lupin-kernel.service" ): ( folder / entry.name ).symlink_to( entry )
+    ( folder.parent / "uhw_trust_gate" ).symlink_to( PACKAGE.parent / "uhw_trust_gate" )
+    shutil.copy( INSTALLER, folder / INSTALLER.name )
+    lines = ( PACKAGE / "lupin-kernel.service" ).read_text().splitlines( keepends=True )
+    ( folder / "lupin-kernel.service" ).write_text( "".join( f"Environment=PATH={path}\n" if line.startswith( "Environment=PATH=" ) else line for line in lines ) )
+    return folder / INSTALLER.name
+
+
+def build_source_copy( work ):
+    """
+    Copy the two packages into `work`, as real files with no bytecode.
+
+    Requires:
+        - work is the test's working folder
+
+    Ensures:
+        - returns the copied installer script
+
+    Raises:
+        - OSError when a file cannot be copied
+    """
+    for package in ( PACKAGE, PACKAGE.parent / "uhw_trust_gate" ):
+        shutil.copytree( package, work / "copy" / package.name, ignore=shutil.ignore_patterns( "__pycache__", "tests" ) )
+    return work / "copy" / PACKAGE.name / INSTALLER.name
+
+
+def link_hidden_name( name ):
+    """
+    Build a step that makes `name`, under the test's home, a link.
+
+    Requires:
+        - name is a path relative to the working folder
+
+    Ensures:
+        - returns a function of the working folder that makes the link
+
+    Raises:
+        - nothing; the returned function raises OSError when the link cannot be made
+    """
+    def make_link( work ):
+        """
+        Make the link.
+
+        Requires:
+            - work is the test's working folder
+
+        Ensures:
+            - `work / name` is a link to a path that does not exist
+
+        Raises:
+            - OSError when it cannot be made
+        """
+        ( work / name ).parent.mkdir( parents=True, exist_ok=True )
+        ( work / name ).symlink_to( "/nonexistent" )
+    return make_link
+
+
+def write_key_setting( line ):
+    """
+    Build a step that rewrites the fake settings so each block holds `line` alone.
+
+    Requires:
+        - line is one settings line
+
+    Ensures:
+        - returns a function of the working folder that writes the file
+
+    Raises:
+        - nothing
+    """
+    def write_block( work ):
+        """
+        Write the two blocks.
+
+        Requires:
+            - work is the test's working folder, its fake settings already written
+
+        Ensures:
+            - both blocks hold `line`
+
+        Raises:
+            - OSError when the file cannot be written
+        """
+        ( work / "lupin/src/conf/lupin-app.ini" ).write_text( f"[default]\n{line}\n[Lupin: Testing]\n{line}\n" )
+    return write_block
+
+
+def build_installer_with_dying_probe( said ):
+    """
+    Build an installer whose hidden-name probe dies, saying `said`.
+
+    Requires:
+        - said is one line of words, or empty
+
+    Ensures:
+        - returns a function of the working folder that gives a copy of the source with the probe's module replaced
+
+    Raises:
+        - nothing
+    """
+    def build_copy( work ):
+        """
+        Copy the source and replace the probe's module.
+
+        Requires:
+            - work is the test's working folder
+
+        Ensures:
+            - returns the copied script; its interpreter for the probe is the real one
+
+        Raises:
+            - OSError when a file cannot be written
+        """
+        script = build_source_copy( work )
+        ( script.parent / "box_host_check.py" ).write_text( f"import sys\nsys.stderr.write( {said!r} )\nsys.exit( 1 )\n" )
+        make_stub( work / "bin/good-python" )
+        ( work / "bin/good-python" ).write_text( f'#!/bin/bash\ncase "$*" in *box_host_check*) exec "{sys.executable}" "$@";; esac\nexit 0\n' )
+        return script
+    return build_copy
+
+
+class TestBoxHostChecks( unittest.TestCase ):
+
+    """
+    The three checks of the host for the box (row 439; details 317 and 407).
+
+    Each passes on a good stand-in, fails by name on a bad one, and writes nothing when it fails.
+    """
+
+    def check_refused( self, result, *expected ):
+        """
+        Assert a failed install that wrote nothing, with one `ERROR:` line per pattern.
+
+        Requires:
+            - result is what `run_installer` returned; expected are patterns in the order the lines come
+
+        Ensures:
+            - returns None when the install failed, wrote no unit, called nothing and said exactly those lines
+
+        Raises:
+            - AssertionError when any of that does not hold
+        """
+        code, _, said, unit, calls = result
+        self.assertEqual( ( code, unit, calls ), ( 1, None, "" ), said )
+        self.assertEqual( len( said.splitlines() ), len( expected ), said )
+        for line, pattern in zip( said.splitlines(), expected ): self.assertRegex( line, pattern )
+
+    def test_a_good_host_is_installed_with_the_real_probe_of_the_hidden_names( self ):
+        """A host with no linked name installs; the probe runs in a real interpreter."""
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", sys.executable ] )
+        self.assertEqual( ( code, said.replace( INSTALL_WARNING + "\n", "" ) ), ( 0, "" ) )
+        self.assertIsNotNone( unit )
+
+    def test_a_bwrap_that_refuses_as_pid_1_is_named( self ):
+        """A `bwrap` that does not know the option stops the install, with its own words."""
+        def break_bwrap( work ):
+            """
+            Put a refusing `bwrap` first on the unit's path.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - the stand-in refuses `--as-pid-1`
+
+            Raises:
+                - OSError when it cannot be written
+            """
+            make_stub( work / ".local/bin/bwrap", "--as-pid-1", "bwrap: Unknown option --as-pid-1" )
+        self.check_refused( run_installer( [ "Lupin: Testing", "@good@" ], prepare=break_bwrap ),
+                            r"^ERROR: <work>/\.local/bin/bwrap cannot run with --as-pid-1, which the box needs: bwrap: Unknown option --as-pid-1$" )
+
+    def test_no_bwrap_at_all_is_named( self ):
+        """A unit search path without `bwrap` stops the install."""
+        self.check_refused( run_installer( [ "Lupin: Testing", "@good@" ], installer=lambda work: build_installer_with_path( work, ( "env", "true" ) ) ),
+                            r"^ERROR: bwrap is not on the unit's search path \(<work>/tools\): install bubblewrap, which the box needs$" )
+
+    def test_the_copied_installer_installs_when_its_path_holds_both_programs( self ):
+        """The control of the test above: the same copy installs with a `bwrap` on its path."""
+        def build_installer_with_bwrap( work ):
+            """
+            Build the copy, then add a `bwrap` to its path.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - returns the copied script
+
+            Raises:
+                - OSError when a file cannot be made
+            """
+            script = build_installer_with_path( work, ( "env", "true" ) )
+            make_stub( work / "tools/bwrap" )
+            return script
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", "@good@" ], installer=build_installer_with_bwrap )
+        self.assertEqual( code, 0, said )
+        self.assertIsNotNone( unit )
+
+    def test_an_env_that_refuses_ignore_signal_is_named( self ):
+        """An `env` without the option stops the install."""
+        def break_env( work ):
+            """
+            Put a refusing `env` first on the unit's path.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - the stand-in refuses `--ignore-signal`
+
+            Raises:
+                - OSError when it cannot be written
+            """
+            make_stub( work / ".local/bin/env", "--ignore-signal", "env: unrecognized option" )
+        self.check_refused( run_installer( [ "Lupin: Testing", "@good@" ], prepare=break_env ),
+                            r"^ERROR: env on the unit's search path \(.*\) does not accept --ignore-signal, which the box needs: env: unrecognized option$" )
+
+    def test_every_linked_hidden_name_is_named( self ):
+        """A linked folder, sign-in and key file are all named in one sentence."""
+        def link_three_names( work ):
+            """
+            Make three hidden names links.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - a folder, a sign-in and the key file are links
+
+            Raises:
+                - OSError when a link cannot be made
+            """
+            for name in ( ".config/gcloud", ".claude/.credentials.json", ".lupin/notification-api.key" ): link_hidden_name( name )( work )
+        self.check_refused( run_installer( [ "Lupin: Testing", sys.executable ], prepare=link_three_names ),
+                            r"^ERROR: a name to hide is a link, which cannot be hidden: <work>/\.lupin/notification-api\.key, <work>/\.claude/\.credentials\.json, <work>/\.config/gcloud$" )
+
+    def test_a_linked_key_folder_of_the_main_checkout_is_named( self ):
+        """The main checkout taken is `LUPIN_ROOT`."""
+        self.check_refused( run_installer( [ "Lupin: Testing", sys.executable ], prepare=link_hidden_name( "lupin/src/conf/keys" ) ),
+                            r"^ERROR: a name to hide is a link, which cannot be hidden: <root>/src/conf/keys$" )
+
+    def test_the_engines_own_sign_in_is_not_a_hidden_name( self ):
+        """A link at AGY's own token, in the engine's state folder, is accepted."""
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", sys.executable ], prepare=link_hidden_name( ".gemini/antigravity-cli/antigravity-oauth-token" ) )
+        self.assertEqual( code, 0, said )
+        self.assertIsNotNone( unit )
+
+    def test_settings_that_name_no_key_file_stop_the_install( self ):
+        """Without the key file the check cannot be made, and says so."""
+        self.check_refused( run_installer( [ "Lupin: Testing", sys.executable ], prepare=write_key_setting( "other = value" ) ),
+                            r"^ERROR: cannot check the box's hidden names, the settings do not give the key file: .*kernel lupin key file" )
+
+    def test_an_empty_key_file_value_is_refused_by_name( self ):
+        """A blank value is refused here, as the kernel's start refuses it."""
+        self.check_refused( run_installer( [ "Lupin: Testing", sys.executable ], prepare=write_key_setting( "kernel lupin key file =" ) ),
+                            r"^ERROR: cannot check the box's hidden names, the settings do not give the key file: .*kernel lupin key file" )
+
+    def test_a_key_file_under_a_named_accounts_home_installs( self ):
+        """`~account/` is expanded as the kernel expands it."""
+        account = pwd.getpwuid( os.getuid() ).pw_name
+        line    = f"kernel lupin key file = ~{account}/.no-such-folder/notification-api.key"
+        code, _, said, unit, _ = run_installer( [ "Lupin: Testing", sys.executable ], prepare=write_key_setting( line ) )
+        self.assertEqual( code, 0, said )
+        self.assertIsNotNone( unit )
+
+    def test_a_probe_that_dies_without_words_says_the_check_could_not_be_made( self ):
+        """No bare `ERROR:` line."""
+        self.check_refused( run_installer( [ "Lupin: Testing", "@good@" ], installer=build_installer_with_dying_probe( "" ) ),
+                            r"^ERROR: cannot check the box's hidden names, the probe ended with status 1: it said nothing$" )
+
+    def test_a_missing_module_is_named_as_why_the_check_could_not_be_made( self ):
+        """An interpreter without a module the probe imports."""
+        self.check_refused( run_installer( [ "Lupin: Testing", "@good@" ], installer=build_installer_with_dying_probe( "ModuleNotFoundError: No module named 'yaml'" ) ),
+                            r"^ERROR: cannot check the box's hidden names, the probe ended with status 1: ModuleNotFoundError: No module named 'yaml'$" )
+
+    def test_a_refused_install_leaves_no_new_file_in_the_source_tree( self ):
+        """The probe writes no bytecode."""
+        listed = {}
+
+        def list_files( folder ):
+            """
+            List every path under a folder.
+
+            Requires:
+                - folder is a folder
+
+            Ensures:
+                - returns the set of its paths
+
+            Raises:
+                - OSError when it cannot be read
+            """
+            return set( folder.rglob( "*" ) )
+
+        def build_listed_copy( work ):
+            """
+            Copy the source tree and list it before the install.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - returns the copied script
+
+            Raises:
+                - OSError when a file cannot be copied
+            """
+            script          = build_source_copy( work )
+            listed[ "before" ] = list_files( work / "copy" )
+            return script
+
+        result = run_installer( [ "Lupin: Testing", sys.executable ], installer=build_listed_copy, prepare=link_hidden_name( ".config/gcloud" ),
+                                inspect=lambda config: listed.update( after=list_files( config.parent / "copy" ) ) )
+        self.check_refused( result, r"<work>/\.config/gcloud$" )
+        self.assertEqual( listed[ "after" ] - listed[ "before" ], set() )
+
+    def test_all_three_failures_are_named_in_one_run( self ):
+        """Each check runs whatever the others answered."""
+        def break_all_three( work ):
+            """
+            Break all three.
+
+            Requires:
+                - work is the test's working folder
+
+            Ensures:
+                - `bwrap`, `env` and a hidden name each fail their check
+
+            Raises:
+                - OSError when a stand-in or a link cannot be made
+            """
+            make_stub( work / ".local/bin/bwrap", "--as-pid-1" )
+            make_stub( work / ".local/bin/env", "--ignore-signal" )
+            link_hidden_name( ".config/gcloud" )( work )
+        self.check_refused( run_installer( [ "Lupin: Testing", sys.executable ], prepare=break_all_three ), r"bwrap", r"env on the unit's", r"<work>/\.config/gcloud$" )
 
 
 class TestUnitPath( unittest.TestCase ):

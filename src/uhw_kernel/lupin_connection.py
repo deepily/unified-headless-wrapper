@@ -25,6 +25,29 @@ class LupinConnection:
     key_file : str
 
 
+def read_key_file_path( pairs ):
+    """
+    Read `kernel lupin key file` as a full path.
+
+    Requires:
+        - `pairs` maps each kernel key to its text value, with `$NAME` already expanded.
+
+    Ensures:
+        - Returns the path, stripped, with `~` and `~account` expanded.
+        - Reads nothing but `pairs` and the account's home; no file is opened.
+
+    Raises:
+        - ConfigurationError naming the key when it is missing, blank, or not absolute after `~` expansion.
+    """
+    key_file = get_required_value( pairs, LUPIN_KEY_FILE ).strip()
+    if not key_file:
+        raise ConfigurationError( LUPIN_KEY_FILE, "blank: the key file's path is required" )
+    key_file = os.path.expanduser( key_file )
+    if not os.path.isabs( key_file ):
+        raise ConfigurationError( LUPIN_KEY_FILE, f"not a full path once `~` is expanded: {key_file!r}" )
+    return key_file
+
+
 def load_lupin_connection( pairs ):
     """
     Load and validate the Lupin server address and key file path.
@@ -60,12 +83,7 @@ def load_lupin_connection( pairs ):
         raise ConfigurationError( LUPIN_URL, f"the port is not a whole number from 1 to 65535: {url!r}" )
     if parts.path not in ( "", "/" ) or "?" in url or "#" in url:
         raise ConfigurationError( LUPIN_URL, f"the address carries more than scheme, host and port: {url!r}" )
-    key_file = get_required_value( pairs, LUPIN_KEY_FILE ).strip()
-    if not key_file:
-        raise ConfigurationError( LUPIN_KEY_FILE, "blank: the key file's path is required" )
-    key_file = os.path.expanduser( key_file )
-    if not os.path.isabs( key_file ):
-        raise ConfigurationError( LUPIN_KEY_FILE, f"not a full path once `~` is expanded: {key_file!r}" )
+    key_file = read_key_file_path( pairs )
     return LupinConnection( f"{parts.scheme}://{host}" + ( "" if port is None else f":{int( port[ 1: ] )}" ), key_file )
 
 
