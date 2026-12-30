@@ -422,3 +422,17 @@ Rick then took the neighbour found that morning, a script that is a process subs
 **Written.** The status page (head, next three, row 117 struck, the session's line); this entry; the task list and the steps tracker refreshed. Mr. Radio told over the bridge.
 
 **Process.** A summary asked at the opening was answered from the page and the tracker without a new measurement; the one fact read from the host, the installed AGY version, reopened a condition the page held as met.
+
+## 2026-12-30 · The file rule, ruled and recorded (TG-Item-11, now TG-Decision-13); a running engine reads its hook file again
+
+**Asked.** After the round trip of 12:59, Rick: "open the file rule". The page of three decisions and one allowance, written from the narrative of 2026-12-18.
+
+**Read.** The narrative and its measure of 2026-12-18; the bootstrap spec's rule of 2026-11-06; the rules' seam's ruling on the ninth handed-over class; the box's reference of 2026-12-21 and the rules' reference of 2026-12-21; the kernel's table of tools and its exclude patterns; the canary's method.
+
+**Found.** (1) On Rick's allowance, one persona, three turns: after it emptied `.agents/hooks.json`, the line the key-file rule refuses ran with no gate record. A running AGY 1.6.6 engine reads the hook file again; the kernel does not write it again between turns. (2) Held read-only, a place withstands seventeen ways of changing it, and the persona's own work goes on; a place must be directly inside the worktree, or the folder above it can be moved aside. (3) In a repository that tracks a rendered place, a merge that changes it fails inside the box; lupin tracks neither. (4) The text ruled on 2026-11-06 holds "the kit", which Rick withdrew on 2026-12-21, so the refusal's text is his again. (5) Over the corpus's 11,544 cases the rule matches none.
+
+**Ruled.** Three for three as recommended, in one answer at 13:06: the box holds the rendered places and the rule stays for its words; the contract's second matching function takes the common shape's name and path; the list of places is the kernel's.
+
+**Written.** Two amendments with their references (the box's, 33 tests; the rules', 53), the contract's file at revision 5, the register, the decision log's lines 127 to 138, the builder's one-page plan and note, two handoffs to the kernel's root, the measure's script and the corpus figures' script with their filed outputs. Nothing sent to the builder; nothing committed after 12:59.
+
+**Process.** The measurement was typed for the answer hoped for and gave the other; the typed values made the difference unmistakable. The recording was done while Rick was away, under the rule of 2026-12-16: one thing met a test and was held for him, the refusal's text.

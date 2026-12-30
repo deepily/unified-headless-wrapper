@@ -8,11 +8,11 @@
 
 | Group | Done | Left | All |
 |---|---|---|---|
-| A. Switch the box on | 4 | 5 | 9 |
+| A. Switch the box on | 5 | 4 | 9 |
 | B. Set the reader to `acts` | 9 | 1 | 10 |
 | C. The relocation into lupin | 0 | 4 | 4 |
 | D. What is left of the trust gate after that | 1 | 6 | 7 |
-| **All four** | **14** | **16** | **30** |
+| **All four** | **15** | **15** | **30** |
 
 ## What can move before Monday evening
 
@@ -22,7 +22,6 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 - **Rick and the development server:** A2, D1
 - **Mr. Radio, from Monday 10:00:** B4
 - **The kernel's builder, paused on Rick's word:** A6, C1
-- **The kernel's root:** A7
 
 ## A. Switch the box on, which closes the gap
 
@@ -34,7 +33,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 | [x] | A4 | The ruling on a manager's merge is recorded: the kernel lands; the hold on the working branch is ruled again (the file's hold was measured not to hold) and recorded | planning, Rick | done | nothing | struck: trust-gate row 97, trust-gate row 104 |
 | [x] | A5 | The hold on the folder of branches is built, and its stop passes; planning's box agreement points at the new reference (row 113) | Mr. Radio, planning | done | Mr. Radio's offer, planning's runs and Rick's word on the stop (row 117); he began 2026-12-21, 18:46 | struck: trust-gate row 117 |
 | [ ] | A6 | The kernel's test tier is run with the box on | the kernel's builder | the kernel's builder, paused on Rick's word | A2, or the same line set in the test VM's own file | no row: marked in the script when seen done |
-| [ ] | A7 | The install script gains its two checks, and bubblewrap is on every host that runs the kernel | the kernel's root | the kernel's root | nothing | open: kernel row 404 |
+| [x] | A7 | The install script gains its two checks, and bubblewrap is on every host that runs the kernel | the kernel's root | done | nothing | struck: kernel row 404 |
 | [ ] | A8 | Rick's ruling strikes the gap, for Antigravity personas | Rick | not before Monday evening | A2 to A7 | open: trust-gate row 31 |
 | [ ] | A9 | Claude Code's state folders inside the box; gates a boxed Claude Code persona only, not A8 | planning | planning, now | nothing | open: trust-gate row 77 |
 

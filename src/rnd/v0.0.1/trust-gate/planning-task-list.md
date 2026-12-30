@@ -9,9 +9,9 @@
 | | Finished | Not finished | All |
 |---|---|---|---|
 | Stages planned and built | 3 | 0 | 3 |
-| Decisions ruled | 12 | | 12 |
-| Register items | 6 | 7 | 13 |
-| Rows of "Outstanding actions" | 101 | 17 | 118 |
+| Decisions ruled | 13 | | 13 |
+| Register items | 7 | 6 | 13 |
+| Rows of "Outstanding actions" | 102 | 17 | 119 |
 | Planning sessions in the session log | 29 | | 29 |
 
 ## 1. The stages
@@ -39,6 +39,7 @@
 | [x] | How a boxed engine is stopped (TG-Decision-10) | 2026-12-15 | none |
 | [x] | The box's writable and hidden lists (TG-Decision-11) | 2026-12-16 | 5 |
 | [x] | Scope from the kernel's records (TG-Decision-12) | 2026-12-21 | none |
+| [x] | The file rule (TG-Decision-13) | 2026-12-30 | none |
 
 ## 3. The register's items
 
@@ -56,7 +57,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | The rules that read acts (the trust gate's second stage) (TG-Item-8) | resolved: TG-Decision-8 and TG-Decision-9, each in its amendment "the plan of the second stage" (12-15); planned, reviewed and built, five rules; the stop of the second stage passed 12-16 |
 | [x] | The rule classes the kernel handed over (TG-Item-9) | resolved: TG-Decision-9, ruling 9 (12-14) |
 | [ ] | The rules that ask (the trust gate's third stage) (TG-Item-10) | not begun, and waits on the kernel's ticket store: each rule's acts, mode, text and key walked; the lock list in the bounds; a plan, its review |
-| [ ] | The file rule (TG-Item-11) | not begun, and can start: a narrative, a walk-through, a second function in the contract by its own revision, a plan, its review; the kernel's phase 8 needs it |
+| [x] | The file rule (TG-Item-11) | resolved: TG-Decision-13 (12-30) |
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
@@ -104,7 +105,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
 
-## 5. Finished rows (101)
+## 5. Finished rows (102)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -209,6 +210,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 115 | Measure, for the kernel's root, whether git run in the main checkout can be made to run a boxed persona's program through the four writable folders of its git folder (its question of 2026-12-21, item 3) | 2026-12-21 |
 | [x] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | 2026-12-21 |
 | [x] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | 2026-12-30 |
+| [x] | 119 | The file rule's refusal text: Rick's click. The text ruled on 2026-11-06 holds a word Rick withdrew for planning-is-prompting (PiP) on 2026-12-21 ("`kernel_owned_file: <path> is rendered by the kernel at… | 2026-12-30 |
 
 ## 6. The sessions in the session log (29)
 
@@ -242,4 +244,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-19 (twenty-seventh session of this root, 01:00 US East Coast) | The round trip the twenty-sixth session did not reach; nothing else. put: 0, logged: 0. |
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
 | [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:05 and 21:02 to 21:15, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
-| [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 12:59, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |
+| [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 13:40, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |
