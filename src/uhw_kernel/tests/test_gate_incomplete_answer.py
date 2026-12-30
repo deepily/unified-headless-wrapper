@@ -14,6 +14,8 @@ from uhw_kernel import gate, gate_reader, gate_reading, gate_rules
 from uhw_kernel.tests import test_gate_corpus
 from uhw_kernel.tests.test_gate_reading import FOLDER, HOME, ROW, Match, build_call, build_reading, build_rules, read_fake
 
+plain_reader_tables = importlib.import_module( "uhw_trust_gate.plain_reader_tables" ) if not test_gate_corpus.MISSING else None     # the trust gate's own words; absent on a branch without it
+
 NOT_ASKED   = "they were not asked in time"
 KEYLESS_ASK = "they returned an ask with no key"
 NO_COMMAND  = "the reader found no command in this line"
@@ -168,12 +170,73 @@ def test_the_failed_match_of_a_line_not_asked_reaches_decide_as_the_gates_own_re
     assert ( decision.allowed, decision.rule ) == ( False, "gate_rules_failed" ) and NOT_ASKED in decision.reason
 
 
-@pytest.mark.skipif( bool( test_gate_corpus.MISSING ), reason=f"WAITING (D10): needs the trust gate's {', '.join( test_gate_corpus.MISSING )}, not on this branch" )
-def test_a_bare_redirection_under_acts_is_refused_by_the_rule_opaque():
-    """A bare redirection, read to no act, reaches the trust gate as one opaque act."""
-    functions = { name: getattr( importlib.import_module( module ), name ) for name, module in test_gate_corpus.TRUST_GATE_MODULES.items() }
-    trust = SimpleNamespace( read_acts=functions[ "read_acts" ], match_acts=functions[ "match_acts" ] )
-    reading = gate_reading.GateReading( "acts", trust, 65536, HOME, "~/k.key", lambda row: "/main", lambda kind, data: None, lambda card: None )
-    judged, matches = asyncio.run( reading.judge_call( build_call( ">> ~/.bashrc" ), ROW ) )
-    assert [ act.opaque for act in judged.acts[ 0 ] ] == [ NO_COMMAND ] and "opaque" in [ match.rule for match in matches ]
-    assert gate.decide( gate_rules.build_call_table( build_rules(), judged, matches ), judged, ROW ).rule == "opaque"
+TRUST_GATE_MISSING = pytest.mark.skipif( bool( test_gate_corpus.MISSING ), reason=f"WAITING (D10): needs the trust gate's {', '.join( test_gate_corpus.MISSING )}, not on this branch" )
+KEY_FILE_TEXT      = "~/k.key"          # the key file as `build_reading` writes it, so the helper's rules and reading name the same file
+
+
+def judge_with_the_trust_gate( line ):
+    """
+    Judge one line under `acts` with the trust gate's real reader and rules.
+
+    Ensures:
+        - returns ( the line's acts, its matches, the decision of the whole table )
+    """
+    functions       = { name: getattr( importlib.import_module( module ), name ) for name, module in test_gate_corpus.TRUST_GATE_MODULES.items() }
+    trust           = SimpleNamespace( read_acts=functions[ "read_acts" ], match_acts=functions[ "match_acts" ] )
+    reading         = gate_reading.GateReading( "acts", trust, 65536, HOME, KEY_FILE_TEXT, lambda row: "/main", lambda kind, data: None, lambda card: None )
+    rules           = gate_rules.build_rules( HOME, KEY_FILE_TEXT, "http://localhost:8000", "/s.sock", 1, decides="acts" )
+    judged, matches = asyncio.run( reading.judge_call( build_call( line ), ROW ) )
+    return judged.acts[ 0 ], matches, gate.decide( gate_rules.build_call_table( rules, judged, matches ), judged, ROW )
+
+
+@TRUST_GATE_MISSING
+def test_a_bare_redirection_to_an_ordinary_path_is_the_null_command_and_is_allowed():
+    """
+    `>> ~/.bashrc` is the null command with its redirect, matched by no rule, and allowed.
+
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act of `:` with an append redirect to the home folder's `.bashrc`, and it is not opaque
+        - no rule matches and the whole table allows it; the write is the box's to refuse, not a rule's
+    """
+    acts, matches, decision = judge_with_the_trust_gate( ">> ~/.bashrc" )
+    assert [ ( act.programs, act.redirects, act.opaque ) for act in acts ] == [ ( ( ":", ), ( ( "append", f"{HOME}/.bashrc" ), ), "" ) ]
+    assert matches == [] and decision.allowed
+
+
+@TRUST_GATE_MISSING
+@pytest.mark.parametrize( "line, direction", [ ( f"> {KEY_FILE_TEXT}", "write" ), ( f"< {KEY_FILE_TEXT}", "read" ) ] )
+def test_a_bare_redirection_to_or_from_the_key_file_is_refused_by_credential_read( line, direction ):
+    """
+    A redirect to or from the key file is refused by `credential_read`.
+
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act of `:` whose redirect names the key file, a write for `>` and a read for `<`
+        - the rule `credential_read` alone matches and the whole table refuses under it
+    """
+    acts, matches, decision = judge_with_the_trust_gate( line )
+    assert [ ( act.programs, act.redirects, act.opaque ) for act in acts ] == [ ( ( ":", ), ( ( direction, f"{HOME}/k.key" ), ), "" ) ]
+    assert [ match.rule for match in matches ] == [ "credential_read" ] and ( decision.allowed, decision.rule ) == ( False, "credential_read" )
+
+
+@TRUST_GATE_MISSING
+@pytest.mark.parametrize( "line", [ "x=1", "# only a comment" ] )
+def test_a_line_with_no_command_at_all_is_one_opaque_act_and_refused_by_opaque( line ):
+    """
+    A line with no command is one opaque act and is refused by the rule `opaque`.
+
+    Requires:
+        - the trust gate's reader and rules are on this branch
+
+    Ensures:
+        - the line is one act with no program, whose `opaque` is the trust gate's own `NO_COMMAND`
+        - the rule `opaque` alone matches and the whole table refuses under it
+    """
+    acts, matches, decision = judge_with_the_trust_gate( line )
+    assert [ ( act.text, act.programs, act.opaque ) for act in acts ] == [ ( line, (), plain_reader_tables.NO_COMMAND ) ]
+    assert [ match.rule for match in matches ] == [ "opaque" ] and ( decision.allowed, decision.rule ) == ( False, "opaque" )
