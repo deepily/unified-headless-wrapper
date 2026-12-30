@@ -2292,3 +2292,17 @@ At the shutdown one more entry had arrived: Rick had answered the review's quest
 **Written.** The handoff to the trust gate's root; the note to the builder; rows 439 and 440; three rows struck.
 
 **Process.** Two requests of another root sat thirteen days because the handoff that carried them was answered in part and never turned into rows; a handoff's every item gets a row or a stated reason on the day it is read.
+
+## 2026-12-30, afternoon · Row 441, the kernel service's AGY sign-in → the kernel pins it by an SSH marker; no decision number
+
+**Asked.** Rick, on hearing that the kernel's service recorded its AGY sign-in as lapsed: he had corrected the sign-in that morning; check the facts, find the cause and the best remedy, and make it a task for the builder.
+
+**Read.** The kernel's log of the day, its service unit, the two places where the kernel builds an environment for the meter and for an engine.
+
+**Found.** Both accounts were true. By running AGY's zero-token `/usage` under bare environments, then tracing which file it opens: AGY 1.6.6 keeps two sign-ins in two files and reads the one a terminal's sign-in writes only when an SSH variable is present. The service, started by systemd, has none.
+
+**Ruled.** Rick, as recommended: the kernel adds one SSH marker variable for the meter and every engine when none is present. He asked that what this assumption could cost later be written down now.
+
+**Written.** The amendment, with the measurement, the assumptions, what a failure would look like, how to check and how to back out; a script that reruns the measurement; the note to the builder.
+
+**Process.** The first report to Rick repeated another persona's word, "lapsed", unchecked, and he corrected it; ten minutes of zero-token runs would have come first. The question was put before the summary it rested on was shown to him: he answered from the question's own text, which carried the costs, but the order was wrong.
