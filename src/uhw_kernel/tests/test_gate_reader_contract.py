@@ -129,3 +129,62 @@ def test_a_default_that_drifts_is_found( document, name, value ):
     defaults = { **read_baseline(), name: value }
     if value is None: del defaults[ name ]
     assert find_differences( document, settings=SETTINGS, defaults=defaults ) == [ f"default of {name}" ], find_contract_path()
+
+
+def test_the_real_box_line_accepts_the_kernels_facts_with_no_rendered_place( tmp_path ):
+    """
+    The trust gate builds the line from the kernel's facts, the new field at its default.
+
+    Requires:
+        - the trust gate's box module is on this branch
+
+    Ensures:
+        - the line ends in the engine's words and holds no bind under the worktree but the worktree's own
+
+    Raises:
+        - AssertionError, or the trust gate's refusal, when the facts are not accepted
+    """
+    box = pytest.importorskip( "uhw_trust_gate.box_line" )
+
+    class HostWithBwrap( box.Host ):
+        """The real host, with `bwrap` taken as present."""
+        def find_program( self, name ):
+            """
+            Say where a program would be.
+
+            Requires:
+                - name is a program's name
+
+            Ensures:
+                - returns a path for any name
+
+            Raises:
+                - nothing
+            """
+            return f"/usr/bin/{name}"
+
+    for name in ( "home", "main/.git", "worktree", "state" ): ( tmp_path / name ).mkdir( parents=True )
+    worktree = str( tmp_path / "worktree" )
+    facts    = gate_reader.BoxFacts( worktree, str( tmp_path / "main" ), str( tmp_path / "state" ), str( tmp_path / "home" ), "~/k.key" )
+    line     = box.build_boxed_line( [ "engine", "--go" ], facts, HostWithBwrap() )
+    assert facts.rendered_places == () and line[ -2: ] == [ "engine", "--go" ]
+    assert [ word for word in line if word.startswith( worktree ) ] == [ worktree, worktree ]
+
+
+def test_the_real_rules_accept_the_kernels_bounds_with_no_rendered_place():
+    """
+    The trust gate's rules read the kernel's own bounds, the new field left at its default.
+
+    Requires:
+        - the trust gate's rules module is on this branch
+
+    Ensures:
+        - an `ls` of the worktree and a redirect into it are matched by no rule
+
+    Raises:
+        - AssertionError, or the trust gate's own error, when the bounds are not accepted
+    """
+    rules  = pytest.importorskip( "uhw_trust_gate.act_rules" )
+    bounds = gate_reader.PersonaBounds( "p", "implementer", "/m/w", "/m", "/home/persona", lambda: None, lambda: None, "~/k.key" )
+    acts   = [ gate_reader.Act( "ls > out", ( "ls", ), ( "ls", ), (), ( ( "write", "/m/w/AGENTS.md" ), ), "", "/m/w" ) ]
+    assert bounds.rendered_places == () and rules.match_acts( acts, bounds ) == []
