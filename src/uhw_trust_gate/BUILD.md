@@ -550,6 +550,12 @@ What the table shows:
     - **Not measured:** whether a running engine would read the file at the old path.
     - **The question:** should the box refuse a worktree with a writable folder above it?
 16. **A link inside a held folder is not seen.** The hold checks the place itself. Sam linked `.agents/hooks.json` to a file of the worktree before the launch, and the boxed persona wrote it through that file. An earlier run without the hold could leave such a link. Should the kernel clear the folder before it renders, or the box refuse a link inside? Planning has asked the kernel's root (row 122). Nothing is built of it. **María has since measured the kernel's render** (the kernel's log at `620e358`). It replaces a link at `.agents/hooks.json`. It writes through a link at `.agents/hooks.json.tmp` and renames that link into place. The hook file is then a link to the persona's own file, and the hold does not stop a write through it. María has put a remedy on the kernel's side to planning.
+    - **Rachel found what the kernel's remedy leaves,** in the review of row 442, with the real box line and bubblewrap. A link was swapped in after the render and before the mounts.
+    - **The box accepts it at three places:** `.agents/hooks.json`, `.agents/agents` and the role's file. A boxed write through each then succeeds. At `.agents` and `AGENTS.md` the box refuses the launch.
+    - **Who can do it:** only a process of the persona that runs outside this box.
+    - **The question for planning:** should the box refuse the launch when anything inside a held folder is a link? I recommend yes, with a text that names the link.
+    - **What that leaves:** the moment between the box's check and bubblewrap's mounts. A process outside the box runs as the same user, so it could also change the kernel's own files.
+    - **It changes when a launch is refused,** so it is on the protected list. I build nothing of it before a ruling.
 17. **The engine's other state folder stays writable.** The box binds `~/.gemini/config` writable. Can a hook or a setting there turn the gate off for a running engine? Planning has widened the question, and it is row 123.
     - **Planning has since measured it on AGY 1.6.6,** at `ecda684`.
     - **Three more folders are open.** A line in `.agent`, `_agents` or `_agent` at the worktree's root switches the gate's hook off by its name.
