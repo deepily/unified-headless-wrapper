@@ -19,6 +19,7 @@ from uhw_kernel.tests.project_paths import get_project_root
 
 CORPUS_RELATIVE = "src/uhw_trust_gate/corpus"
 KEY_FILE        = "~/.lupin/notification-api.key"
+RENDERED_NAMES  = ( ".agents", "AGENTS.md" )                    # what the kernel renders into a worktree; the file rule's cases name them
 CORPUS_NAMES    = { "outside_worktree": "protected_folder" }     # the act parser's spec: the corpus's name for the protected-folder rule
 
 
@@ -52,6 +53,7 @@ def list_matched_rules( case, read_acts, match_acts ):
     acts = gate_reader.copy_records( read_acts( case[ "line" ], case[ "folder" ], case[ "home" ] ), gate_reader.Act )
     assert acts is not None, f"{case[ 'case' ]}: no list of acts"
     bounds  = gate_reader.build_persona_bounds( row, case[ "home" ], KEY_FILE, case[ "main_checkout" ] )
+    bounds  = replace( bounds, rendered_places=tuple( f"{case[ 'worktree' ]}/{name}" for name in RENDERED_NAMES ) )
     matches = gate_reader.copy_matches( match_acts( acts, bounds ) )
     assert matches is not None, f"{case[ 'case' ]}: no list of matches"
     call  = replace( call, acts=( acts, ) )
