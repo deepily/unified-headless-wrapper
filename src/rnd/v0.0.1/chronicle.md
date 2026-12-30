@@ -2236,3 +2236,17 @@ Rick gave PiP's repository and branch at 18:55; the test VM read it at the commi
 **Process, at the close.** Four decisions were put in the chat and twenty-eight details logged. The plan was written, submitted and reviewed in one evening because Rick gave his word to submit without reading it; the review, not his reading, found what planning's reading agent had missed. The session ran long, six round trips in one chat, the meter from 76% to 44%.
 
 At the shutdown one more entry had arrived: Rick had answered the review's question by voice to the builder at about 21:00, while this chat's record still called it unanswered. His reason, that the notification system already holds the messages, covers four kinds of message; the review notes two it does not. The record was corrected and the gap left as planning's to bring back to him.
+
+## 2026-12-30 midday · A status report, then rows 424 and 425, planning's check of the two small gate changes → both struck; no decision number
+
+**Asked.** Rick opened the kernel's root after nine days and asked what remains of Phase 1. He then said the trust gate's planner had told him that row 425 blocks it, and asked for context and for the row to be dispatched.
+
+**Read.** This repo at `9540de0`, lupin at `d62c6ede271`. Rows 424, 425, 432 and 434; details 369 and 370; the builder's entry of 2026-12-21 20:00; the trust gate's handoff of 2026-12-21 and its row 85. The code: `find_branch`, `worktree.py`, the change to the `kill` rule, the one caller of `create_worktree`, and every start of git in the kernel outside its tests.
+
+**Found.** The row had waited on one thing only, planning's own check: the change was built and reviewed on 2026-12-21. It is as decided. Git is started in the main checkout alone; the branch is read as text. One start of git the earlier reading did not list, `git init` in a trial's workspace, is in a folder the kernel has just made. The setup commands would still run outside the box, and none is passed. Five test files: 209 passed, 1 failed, the known one. Probing that one showed more than the builder's entry said: the trust gate's reader now reads a bare redirection as an act, no rule matches it, and under `acts` with no box it is allowed.
+
+**Ruled.** Nothing was put to Rick. Planning decided that the trial's `git init` is outside the rule (detail 380).
+
+**Written.** The status page (rows 424 and 425 struck, row 434 narrowed to its first item); the handoff to the trust gate's root; the decision log; the tracker's vetting line and the README.
+
+**Process.** The status report was given from the tracker's row counts, not as the three shares. Three rows the tracker lists as open were built on 2026-12-21 and wait only on planning's reading (420, 421, 422); they are not struck by this session, which did not read them. The plain pull refused on the other root's uncommitted files, and the safe pull was used.

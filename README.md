@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**152 rows open, 283 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
+**150 rows open, 285 struck.** Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -48,7 +48,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
 
-- **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures, not checked by planning)**.
+- **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
 - [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
@@ -170,12 +170,10 @@ Closed by: one commit after the soak. **4 open.**
 
 ### Beside · the trust gate: a host set to `acts`
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **6 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **4 open.**
 
 - [ ] **408** · a trust-gate session · A trust-gate session reads the kernel's handoff of 2026-12-17: its act reader gives no act for a bare redirection (`>> ~/.bashrc`); the kernel now …
 - [ ] **411** · a trust-gate session · A trust-gate session reads the kernel's handoff on the corpus test: `known` is asked on fourteen good cases (seven for `direct_call`, seven for …
-- [ ] **424** · a UHW session, then the kernel's builder · Take up the trust gate's handoff on a boxed persona's `kill`, and record the kernel's side. Rick ruled in the trust gate's root (2026-12-21, 15:19 to …
-- [ ] **425** · a UHW session, then the kernel's builder; Rick for what meet · Close the kernel's side of "nobody runs git outside a box in a boxed persona's worktree", on which `acts` on the test VM waits. Rick ruled in the …
 - [ ] **433** · a UHW session, then the kernel's builder; Rick for what meet · Plan the snapshot before a discard, and hand it to the builder. Rick ruled in the trust gate's root (2026-12-21, 17:38) that six git acts that …
 - [ ] **434** · a UHW session; the trust gate's root for (1) if the test is  · Check the mini project of the two gate changes, and answer its four items (the builder's entry of 2026-12-21 20:00, "Owed to planning"): (1) one test …
 
