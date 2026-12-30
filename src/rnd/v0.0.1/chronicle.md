@@ -2250,3 +2250,17 @@ At the shutdown one more entry had arrived: Rick had answered the review's quest
 **Written.** The status page (rows 424 and 425 struck, row 434 narrowed to its first item); the handoff to the trust gate's root; the decision log; the tracker's vetting line and the README.
 
 **Process.** The status report was given from the tracker's row counts, not as the three shares. Three rows the tracker lists as open were built on 2026-12-21 and wait only on planning's reading (420, 421, 422); they are not struck by this session, which did not read them. The plain pull refused on the other root's uncommitted files, and the safe pull was used.
+
+## 2026-12-30, about noon · Row 434, the failing test of a bare redirection → answered by Rick's ruling of 2026-12-17; no decision number
+
+**Asked.** The trust gate's root answered the morning's handoff within the hour, and Rick asked that it be taken up so the last item of row 434 could close.
+
+**Read.** The answer; the two passages of the act parser's spec it cites; the inbox.
+
+**Found.** Nothing new was to be decided. Rick had ruled on 2026-12-17 that a line that is only a redirection is an act of the null command, and that a write by redirection outside the worktree is the box's to stop. The kernel's test was written before that ruling was built and asserts the earlier behaviour. A second probe gave the three cases the answer names. The builder wrote meanwhile that AGY on the test VM is 1.6.6 while the one stored vetting pass is 1.6.1.
+
+**Ruled.** Nothing was put. Planning decided the three cases of the rewritten test (detail 381).
+
+**Written.** Row 434 annotated; rows 436 and 437 raised; the note to the builder in the RUNBOOK and over the bridge.
+
+**Process.** The morning's handoff called the allowed redirection a finding; it was the ruled behaviour, and reading the trust gate's spec first would have said so. The row stays open until the builder's test is green: the question is closed, the test is not.

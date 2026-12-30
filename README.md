@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 22 rows open** (the vetting stage 6, the PiP port 7, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 150 open, 285 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
+**Phase 1: 23 rows open** (the vetting stage 7, the PiP port 7, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 152 open, 285 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-21 21:10).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,7 +46,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **7 open.**
 
 - **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**.
 - [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
@@ -55,6 +55,7 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **6 open.**
 - [ ] **422** · the kernel's builder; planning reads it with row 419 · The builder builds Rick's two rulings on the trial the box stopped, then runs the real-engine trial again: (1) the kernel runs `git init` in a …
 - [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
 - [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
+- [ ] **436** · Rick for the word; a UHW session for the acceptance · Say what the vetting smoke does now that AGY on the test VM is 1.6.6. The builder, 2026-12-30, 11:48, read by her: `agy --version` answers 1.6.6 (the …
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
@@ -179,9 +180,10 @@ Closed by: the trust gate's own root; the kernel's rows that stand before it. **
 
 ### Beside · the trust gate: the box switched on
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **1 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **2 open.**
 
 - [ ] **404** · a UHW session; the builder for (1) · Answer the trust gate's handoff on the plan of the box's stage: (1) whether the kernel's hook, its shim's self-test or its launch opens anything the …
+- [ ] **437** · a UHW session; the builder for what is built · Answer the two things of the trust gate's handoff of 2026-12-17 that no kernel row carries: whether anything of the kernel's, run inside the box, …
 
 - **65 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405
 
