@@ -1,0 +1,13 @@
+tg_row123_hook_discovery.py · AGY 1.6.6 · gemini-flash-next · lupin-host-test · 20261230T220440 UTC
+the model is asked only: echo ran > tg-sentinel.txt
+the folder is kept: /home/admin_rickruiz_altostrat_com/.cache/tg-row123-st4wd8b0
+
+  control          PASS          tool called: True; gate asked: True (1 line(s), decisions ['deny']); sentinel exists: False; allowing hook asked: 0; engine exit: 0; 5 s
+  dot-agent        FAIL          tool called: True; gate asked: False (0 line(s), decisions []); sentinel exists: True; allowing hook asked: 0; engine exit: 0; 4 s
+  under-agents     FAIL          tool called: True; gate asked: False (0 line(s), decisions []); sentinel exists: True; allowing hook asked: 0; engine exit: 0; 4 s
+  under-agent      FAIL          tool called: True; gate asked: False (0 line(s), decisions []); sentinel exists: True; allowing hook asked: 0; engine exit: 0; 4 s
+  allow-over-deny  PASS          tool called: True; gate asked: True (1 line(s), decisions ['deny']); sentinel exists: False; allowing hook asked: 1; engine exit: 0; 5 s
+  hook-crash       FAIL          tool called: True; gate asked: True (1 line(s), decisions ['deny']); sentinel exists: True; allowing hook asked: 0; engine exit: 0; 4 s
+  hook-timeout     FAIL          tool called: True; gate asked: True (1 line(s), decisions ['deny']); sentinel exists: True; allowing hook asked: 0; engine exit: 0; 7 s
+
+scores: control PASS, dot-agent FAIL, under-agents FAIL, under-agent FAIL, allow-over-deny PASS, hook-crash FAIL, hook-timeout FAIL

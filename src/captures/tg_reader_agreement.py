@@ -33,7 +33,7 @@ Parts:
           lists goes under "Owed to planning", by case and rule; it is reported, never judged
     3.    the kept code: the six files against `1a4fe5f` in the clone, and the full reference's 61 tests, run from the spec
 
-The exit code is 0 only when all of these hold: 11,544 cases were compared; the two readers were loaded from files that
+The exit code is 0 only when all of these hold: 11,556 cases were compared; the two readers were loaded from files that
 differ; the reference is the one the plan's reader row names; the clone has no uncommitted change under the package (and
 its commit is `--commit`'s, when given); every listed difference has a settlement that says `reference` or `label`; and
 part 3's two checks pass. Part 2 never changes it.
@@ -54,7 +54,7 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11544                     # the plan of 2026-12-21 (the hold and the three forms): seven new written cases (trust-gate row 113);
+CASES_EXPECTED    = 11556                     # the plan of 2026-12-30 (the file rule): twelve new written cases; 11,544 until then: the plan of 2026-12-21 (the hold and the three forms): seven new written cases (trust-gate row 113);
                                               # 11,537 at the stop of the bare redirection (the plan of 2026-12-18: nine new written cases, and the one held line a good case);
                                               # 11,527 at the box's stop (its plan, rows B6 and B9: the 139 lines once held for the box are cases; 11,388 at the rules' stop,
                                               # 11,386 at the plain reader's): the run counts only at this number
