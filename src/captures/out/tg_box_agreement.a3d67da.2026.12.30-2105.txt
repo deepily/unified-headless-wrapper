@@ -1,0 +1,6 @@
+tg_box_agreement.py  2026-12-30 21:05 UTC
+head  this checkout a324162; the build a3d67da (the package's last commit, its log aside) src/uhw_trust_gate/box_line.py
+      the reference: '### 4. The reference, with the rendered places held' at f5dea54, the block it holds
+      comparisons 105 (typed 105); refused by the reference 75 (typed 75)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds

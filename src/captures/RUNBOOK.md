@@ -1,5 +1,14 @@
 # Capture runbook
 
+## Trust gate: where the engine finds its hooks and which hook wins, with no model judgment in the test (row 123; Rick, 2026-12-30). Run after every AGY upgrade
+
+```bash
+python3 src/captures/tg_row123_hook_discovery.py --self-test     # zero tokens
+python3 src/captures/tg_row123_hook_discovery.py --file          # seven short turns of AGY on gemini-flash-next
+```
+
+Needs no kernel and touches none. The control must score `PASS`; a `FAIL` on any other line is a way past a gate that sits in `.agents/hooks.json`. On AGY 1.6.6 (2026-12-30): `.agent`, `_agents`, `_agent`, a hook that dies and a hook that times out all score `FAIL`; an allowing hook scores `PASS`. `--case machine-wide` writes and removes `~/.gemini/config/hooks.json`, the host's own file: on Rick's word only.
+
 ## Kernel: the AGY sign-in the kernel's service reads: AGY's own token-storage variable, in place of the SSH marker ruled and withdrawn the same day (row 441; Rick, 2026-12-30, about 16:11). Run after every AGY upgrade, on any host that runs the kernel
 
 ```bash
