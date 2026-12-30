@@ -2306,3 +2306,17 @@ At the shutdown one more entry had arrived: Rick had answered the review's quest
 **Written.** The amendment, with the measurement, the assumptions, what a failure would look like, how to check and how to back out; a script that reruns the measurement; the note to the builder.
 
 **Process.** The first report to Rick repeated another persona's word, "lapsed", unchecked, and he corrected it; ten minutes of zero-token runs would have come first. The question was put before the summary it rested on was shown to him: he answered from the question's own text, which carried the costs, but the order was wrong.
+
+## 2026-12-30, late afternoon · Row 441 again → the SSH marker withdrawn for AGY's own variable; no decision number
+
+**Asked.** Nothing new: the round trip of the first ruling, and the note to the builder.
+
+**Read.** After the push, the inbox: twenty messages since 13:03. Then the builder's entry of 13:40.
+
+**Found.** The development server and the builder had found, hours earlier, the variable AGY 1.6.6 itself reads to keep its sign-in in a file, and she had it tested and waiting for a ruling. Planning measured it: alone, with no SSH variable, it opens the file a terminal's sign-in writes. It is the direct remedy; the marker was a way round. She had also found that the build never sent the file-storage variable to a launched engine.
+
+**Ruled.** Rick, as recommended: the variable in place of the marker, to the usage read and to every engine.
+
+**Written.** A second amendment that withdraws the first's ruling and keeps its measurements; the script extended; the corrected note.
+
+**Process.** The cause was this session's own. It set out to find a cause alone while two personas who had already found it were writing to its inbox, and it put a credential question to Rick on what it had measured by itself. Section 2's steps 8 and 10 are for the opening; the same reading is owed before any question is put, and that is the lesson. The marker cost Rick one ruling he had to give twice and cost the builder nothing, because the hold reached her before she began.

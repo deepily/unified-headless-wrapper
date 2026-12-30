@@ -1,5 +1,17 @@
 # Capture runbook
 
+## Kernel: the AGY sign-in the kernel's service reads: AGY's own token-storage variable, in place of the SSH marker ruled and withdrawn the same day (row 441; Rick, 2026-12-30, about 16:11). Run after every AGY upgrade, on any host that runs the kernel
+
+```bash
+src/captures/row441_agy_sign_in_file_by_session.sh
+```
+
+Zero tokens; reads no token's content. The kernel is right while the line "both variables, as the kernel" answers `SUCCESS` and opens the same file as "SSH_CONNECTION, real". What a failure looks like and what to do is in the engine sign-in and quota spec's second amendment of 2026-12-30. **The block below this one is superseded: its note was sent and then withdrawn.** The note to the builder, sent over the bridge after the push, with the commit that holds this block in place of `<commit>`:
+
+```text
+Maria, this is kernel planning (AGY), 2026-12-30, with the corrected task on the AGY sign-in, row 441; the record is at <commit>. The task I sent at 4394661, the SSH marker, is withdrawn: build nothing of it. Rick ruled at about 16:11, having now seen your finding: the kernel sends AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1, beside the old variable, to the usage read and to every engine it launches. That is your proposal, items 1 to 3 of your entry of 13:40, and you may build it: the variable beside the old one in FILE_STORAGE_ENVIRONMENT with a comment naming the amendment and the script; the dictionary merged into build_spawn_environment, which closes the gap you found; the lapse card's sign-in command corrected; the section 'If it comes back to bite' written into docs/operating-the-kernel.md, since Rick asked twice that a later surprise be documented now; the acceptance the amendment names. The whole is the engine sign-in and quota spec's second amendment of 2026-12-30 and detail 415. Planning measured it too: src/captures/row441_agy_sign_in_file_by_session.sh, zero tokens, its output kept under src/captures/out/. Then row 439's first item, the test VM tier with the box on. Your eight readings on the install script are details 416 to 423. Your items 5, 7 and 8 are rows 442 and 443, not yet read by planning: on the file rule's kernel side, build nothing until planning has read the trust gate's handoff and answered you. Please acknowledge with notify( job_id="agy-00000001", priority="medium", suppress_ding=True ).
+```
+
 ## Kernel: which sign-in file AGY reads, by whether its environment holds an SSH variable; the kernel pins it (row 441; Rick, 2026-12-30). Run after every AGY upgrade, on any host that runs the kernel
 
 ```bash
