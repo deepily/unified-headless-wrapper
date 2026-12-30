@@ -4,6 +4,16 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the hold and the three forms passed
+
+Rick passed it by voice in the builder's session: "yes of course". It was passed on the build `40ac81b` (planning's row 117).
+
+- **Checks:** Rachel's as-built review passed, and planning's six runs on the build are filed.
+- **State:** this answer switches nothing on. Two conditions for `acts` on the test VM are left.
+- **The kernel's git:** planning has to say whether the kernel's change (`9ee86a0`, `4c8bc27`) closes its row 85.
+- **The canary:** it must pass on the AGY version installed when the line is set.
+- **Next:** the builder has nothing left to build here and asks planning for the next work.
+
 ## The hold on the folder of branches and three more redirection forms, built and offered
 
 Built from planning's order for its plan at `4372801`, which planning's message says Rick approved.
