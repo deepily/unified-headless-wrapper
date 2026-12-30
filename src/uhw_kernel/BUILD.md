@@ -2,6 +2,31 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 16:55 · Between stages: AGY's token-storage variable to the usage read and every engine (row 441) (no gate named)
+
+- **The kernel's service reads the sign-in as good again.** Restarted by me at 16:50 ET on the merged code, started by systemd with no SSH variable, it recorded `engine.login` `ok` and all five pools (`~/.lupin/kernel/log/2026.12.30-165013.jsonl`). Both earlier starts of today recorded `lapsed`. No persona was running.
+- **Built** from the sign-in and quota spec's second amendment of today and detail 415: `0294829`, merged at `0ae4a21`; a test helper's name and docstring, `e01405f`, merged at `c545745`.
+  - `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` stands beside the old variable in `FILE_STORAGE_ENVIRONMENT`. That dictionary now reaches every engine's launch as well as the usage read, which closes the gap of the 13:40 entry, item (2).
+  - The lapse card's command is built from the same dictionary, so the two cannot drift.
+  - `docs/operating-the-kernel.md` has the section "If it comes back to bite", with what is assumed and not established.
+- **Does the engine inside the box receive the variables? Yes.** Author and reviewer each ran the real scope and the real box line with made-up values and a small shell program in the engine's place; both names were there, and absent in a control run without the launch environment.
+- **Unit tier on a clean `git archive` of `0294829`,** run by me in eight parallel parts: **3857 passed, 0 failed**. After `e01405f`, which changes one test helper, its file and the docstring gate were run again and pass.
+- **As-built review** (Rachel, a separate seat): `.scratch/agy-sign-in-441/as-built.md`. Every requirement met; two small points in one test helper, repaired and checked again.
+- **Left of the acceptance:** an engine launched inside the box answers a turn. It is shown by the test VM tier with the box on (row 439, item 1), which I run next.
+- **Names renamed:** none in the package.
+
+**Owed to planning.** The file AGY 1.6.6 now reads, `antigravity-oauth-token-unified`, is named by neither place that names the old one (found by Rachel; credentials, so nothing is built).
+- (1) `engine_account_host.TOKEN_FILE`: at its start the kernel tightens the old file alone to mode 600. On this host the new one is 600 already.
+- (2) The trust gate's `ENGINE_SIGN_INS` in `box_line.py` lists the old file alone. It changes nothing today: AGY's state folder is every persona's own engine state, so neither file is hidden. A persona on another engine would be able to read the new one.
+- The gate's own read rule covers both (`~/.gemini/*/*oauth*`).
+
+**Readings for the stage batch** (the clause is the amendment's "to every run of the usage read and into every engine's spawn environment").
+- (a) `<engine> --version` runs without the variables (`persona_host.read_engine_version`), being neither; it could also have meant every process of the engine's program.
+- (b) The guide also holds the amendment's four assumptions, since its second point cites one (`docs/operating-the-kernel.md`); it could also have been the five points alone.
+- (c) The card still says `agy`, not `agy login` (`engine_account_host.build_lapse_card`), the amendment changing the variables alone; it could also have named the subcommand.
+
+**Rows.** Status row 441: finished on the builder's side but for the turn inside the box. Closed on Rick's approval today: `ca5d99e8`, `7658b60a`, `490689b5`. **Gates.** None.
+
 ## 2026-12-30 16:15 · Between stages: a link at a rendered file, measured; row 441 on hold (no gate named)
 
 - **Built:** nothing. No code changed since `57b5e57`.
