@@ -10,6 +10,7 @@ output. This module imports no test modules, so unit runs do not load the test V
 import pytest
 
 from uhw_kernel.tests.start_support import does_mention_account, redact_account
+from uhw_kernel.tests.tier_cleanup import clean_tier_folder, note_testvm_ran
 
 
 def pytest_assertrepr_compare( config, op, left, right ):
@@ -48,6 +49,24 @@ def pytest_runtest_makereport( item, call ):
         redacted = redact_account( text )
         if redacted != text: report.longrepr = redacted
     report.sections = [ ( title, redact_account( content ) ) for title, content in report.sections ]
+
+
+def pytest_runtest_setup( item ):
+    """Tell the run that a test VM test is starting, so that the run empties its base temp."""
+    note_testvm_ran( item )
+
+
+@pytest.hookimpl( trylast=True )
+def pytest_sessionfinish( session, exitstatus ):
+    """
+    Empty the run's own base temp after the last test, pass or fail, if a test VM test ran.
+
+    Ensures:
+        - runs after every teardown, so the host guard has already checked the host and failed any test that left it changed
+        - the failure reports are text held in memory and printed as before; only the files the tests wrote under the base temp go
+        - a run with no test VM test, or one given `--basetemp`, leaves its base temp as it was
+    """
+    clean_tier_folder( session.config )
 
 
 def reverse_items( items ):
