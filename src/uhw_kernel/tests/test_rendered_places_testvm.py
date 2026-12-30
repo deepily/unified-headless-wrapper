@@ -1,5 +1,5 @@
 """
-Test VM check for row 442: a boxed persona's shell cannot write into a place the kernel rendered.
+Test VM check: a boxed shell cannot write into a place the kernel rendered.
 
 Marked `testvm`, deselected by default (`-m "not testvm"`). It needs bubblewrap and no signed-in engine: the boxed line runs a shell in the engine's place,
 and no token is spent.

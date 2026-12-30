@@ -281,7 +281,7 @@ def find_spawn_reason( cause ):
     Give the reason word of a new persona whose trial could not finish.
 
     Ensures:
-        - Returns one of the eight words of `registry.SPAWN_REASONS`.
+        - Returns one of the words of `registry.SPAWN_REASONS`.
 
     Raises:
         - KeyError for a cause not listed, so a cause with no word is never given one by guess.

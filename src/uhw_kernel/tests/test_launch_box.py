@@ -105,7 +105,7 @@ ROW = types.SimpleNamespace( persona_id="aaaa0001", workspace="/work/tree", proj
 
 
 def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
-    """Ensures: the nine facts are filled, the shared folders as read at this launch, the rendered places the five of the worktree."""
+    """Ensures: the nine facts are filled, as read at this launch, with five places."""
     seen = []
     stand_in = types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( ( line, facts ) ) or [ "boxed", *line ] )
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, stand_in )

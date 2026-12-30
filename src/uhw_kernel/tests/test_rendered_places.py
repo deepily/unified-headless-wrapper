@@ -1,7 +1,7 @@
 """
-Row 442: the places the kernel renders, a link where the kernel writes, and the file rule's call.
+The kernel's rendered places, a link where it writes, and the file rule's call.
 
-The plan is the persona bootstrap spec's amendment of 2026-12-30 (row 442).
+The plan is the persona bootstrap spec's amendment for row 442.
 """
 import asyncio
 import os
@@ -36,7 +36,7 @@ def no_snap( monkeypatch ):
 
 @pytest.fixture
 def places( tmp_path ):
-    """Ensures: ( worktree, the persona's own folder in it, the kernel's folder outside it ), and one file in the own folder."""
+    """Ensures: ( worktree, the persona's folder in it, a folder outside ); one own file."""
     tree, own, outside = tmp_path / "tree", tmp_path / "tree" / "own", tmp_path / "kernel"
     own.mkdir( parents=True )
     ( own / "mine.json" ).write_text( "{}" )
@@ -76,7 +76,7 @@ def list_tree( tree ):
 # ---------------------------------------------------------------- the render
 
 def test_a_new_worktree_holds_the_three_folders_empty_after_a_render( places ):
-    """Ensures: the three folders are made and empty, the files are written, and no temporary file is left."""
+    """Ensures: three empty folders, the files written, no temporary file left."""
     tree, _, outside = places
     render( tree, outside )
     assert [ os.listdir( tree / name ) for name in HOOK_NAMES ] == [ [], [], [] ]
@@ -87,7 +87,7 @@ def test_a_new_worktree_holds_the_three_folders_empty_after_a_render( places ):
 
 @pytest.mark.parametrize( "temporary", [ None, "mine.json", "absent.json" ] )
 def test_a_link_at_a_rendered_file_or_the_old_temporary_name_is_not_written_through( places, temporary ):
-    """Ensures: the script's first three cases: a link at the hook file is replaced; a link at the old temporary name is left alone."""
+    """Ensures: the hook file is a real file, and nothing lands behind the link."""
     tree, own, outside = places
     ( tree / ".agents" ).mkdir()
     name = "hooks.json" if temporary is None else "hooks.json.tmp"
@@ -101,7 +101,7 @@ def test_a_link_at_a_rendered_file_or_the_old_temporary_name_is_not_written_thro
 @pytest.mark.parametrize( "relative", [ ".agents", ".agents/agents", *HOOK_NAMES ] )
 @pytest.mark.parametrize( "target", [ "own", "absent" ] )
 def test_a_link_at_a_folder_refuses_before_anything_is_written( places, relative, target ):
-    """Ensures: the script's fourth case at every folder: the ruled sentence with the path, and the tree as it was."""
+    """Ensures: the ruled sentence with the path, and the tree as it was."""
     tree, own, outside = places
     ( tree / relative ).parent.mkdir( exist_ok=True )
     os.symlink( own if target == "own" else tree / "absent", tree / relative )
@@ -218,7 +218,7 @@ def test_a_kept_folder_filled_during_the_render_refuses( places, monkeypatch ):
 
 @pytest.mark.parametrize( "target", [ "mine.json", "absent.json" ] )
 def test_a_temporary_name_already_present_fails_the_write_and_is_not_followed( places, monkeypatch, target ):
-    """Ensures: with the random part fixed, a link at the name fails the write; the link and its target stay."""
+    """Ensures: the write fails, and the link and its target stay."""
     tree, own, _ = places
     monkeypatch.setattr( rendered_places.secrets, "token_hex", lambda size: "fixed" )
     os.symlink( own / target, tree / ".hooks.json.fixed.tmp" )
@@ -286,7 +286,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
 
 
 def test_git_does_not_see_the_places( tmp_path ):
-    """Ensures: the exclude file holds the three folders' patterns, so a filled one is not in the status."""
+    """Ensures: a filled kept folder is not in git's status."""
     main = tmp_path / "main"
     main.mkdir()
     subprocess.run( [ "git", "init", "--quiet" ], cwd=main, check=True )
@@ -312,7 +312,7 @@ def test_both_sign_in_files_are_tightened( tmp_path ):
 # ---------------------------------------------------------------- the launches the host makes
 
 def test_a_spawn_into_a_worktree_with_a_filled_folder_fails_with_the_word( tmp_path ):
-    """Ensures: the new persona's spawn says failed with `rendered_place_refused`, the sentence is in its log, and no engine ran."""
+    """Ensures: the spawn says failed with `rendered_place_refused`, and no engine ran."""
     async def go():
         """Run the test's steps."""
         kit, captured = Kit( tmp_path ), []
@@ -340,7 +340,7 @@ def test_a_spawn_into_a_worktree_with_a_filled_folder_fails_with_the_word( tmp_p
 
 def test_a_respin_that_meets_a_link_is_refused_and_a_resume_renders_again( tmp_path ):
     """
-    A spawn, then a re-spin with a link planted at `.agents`, then a re-spin with the link removed.
+    A spawn, a re-spin with a link at `.agents`, and a re-spin without it.
 
     Ensures:
         - the spawn's launch made the three folders
@@ -382,7 +382,7 @@ WRITE_CALLS = ( ( "write_to_file", { "TargetFile": "{}", "CodeContent": "x" } ),
 
 
 def post_file_call( tmp_path, monkeypatch, setting, tool, arguments, match_file_call=None, target=".agents/hooks.json" ):
-    """Post one file call to a gate that reads by `setting`, on the trust gate's real rules unless one is given."""
+    """Post one file call to a gate reading by `setting`, on the real file rule by default."""
     rules  = pytest.importorskip( "uhw_trust_gate.act_rules" )
     monkeypatch.setenv( "HOME", str( tmp_path ) )
     workspace = str( tmp_path / "tree" )
@@ -430,7 +430,7 @@ def raise_error( name, path, bounds ):
 @pytest.mark.parametrize( "broken", [ raise_error, lambda name, path, bounds: None, lambda name, path, bounds: [ RuleMatch( "r", "maybe", "t", None ) ],
                                       lambda name, path, bounds: __import__( "time" ).sleep( 1 ) or [] ] )
 def test_a_file_rule_that_fails_refuses_the_call( tmp_path, monkeypatch, setting, broken ):
-    """Ensures: raising, a wrong answer, an unknown mode and a late answer are each `gate_rules_failed`."""
+    """Ensures: raising, a wrong answer, a bad mode and lateness each refuse the call."""
     monkeypatch.setattr( gate_reading, "BUDGET_SECONDS", 0.2 )
     reply, _ = post_file_call( tmp_path, monkeypatch, setting, *WRITE_CALLS[ 0 ], match_file_call=broken, target="src/a.py" )
     assert ( reply[ "allow" ], reply[ "rule" ] ) == ( False, "gate_rules_failed" ), reply
