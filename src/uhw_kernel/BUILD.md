@@ -2,10 +2,13 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
-## 2026-12-30 13:40 · Between stages: the install script checks the host for the box (row 439, item 2); the AGY 1.6.6 login (row 441) (no gate named)
+## 2026-12-30 13:40 · Between stages: the install script checks the host for the box (row 439, item 2); contract revision 5 in the kernel's records; the AGY 1.6.6 login (row 441) (no gate named)
 
 - **Unit tier on the content of the merge `81e9d31`,** from a clean `git archive`, run by me in five parallel parts: **3851 passed, 0 failed**, 56 deselected (the `testvm` marker), 13 subtests passed. The docstring gate passes in the git tree.
-- **The branch as pushed has 19 red tests, none from this build.** All are in `test_gate_reader_contract.py`. Planning's `f5dea54`, merged after that run, puts the contract file at revision 5, and the kernel's records are at revision 4. The remote tip had the same 19 before this push; with the revision 4 file all 20 tests of that file pass. The other gate tests pass on the pushed content.
+- **Contract revision 5, the repair of the kernel's records** (store row `490689b5`). `0e98a67`, merged at `57b5e57`. The trust gate's code at `3b643fa` and `f8e05ce` reads `rendered_places`, which the kernel's records lacked. In this clone every boxed launch would have failed with an AttributeError, and after a restart the gate would have refused every command with a writing redirection. No persona was running.
+  - `PersonaBounds` and `BoxFacts` have the field, last and empty by default; `REVISION` is 5; `match_file_call` is declared and has no call site. No launch line and no decision changes.
+  - Before it, 23 unit tests were red on `8f295f6`. After it, on a clean `git archive` of `0e98a67`, run by me in eight parallel parts: **3853 passed, 0 failed**. What was merged since is the trust gate's log only.
+  - **As-built review** (Rachel): `.scratch/contract-revision-5/as-built.md`. Passed, no line deviated: with the empty default the box's line and all 11,544 corpus decisions are as they were before the trust gate's change.
 - **The three checks (details 317 and 407).** `8571cb1`, repaired at `e9177f0`, merged at `81e9d31`. `install-lupin-kernel.sh` now tries `bwrap --as-pid-1` and `env --ignore-signal`, both as found on the unit's search path, and asks whether any name the box hides is a symbolic link.
   - The hidden list is the trust gate's own, asked through `box_line.list_hidden_paths` by the new module `box_host_check.py`; no name is copied.
   - Every check that fails is named, one `ERROR:` line each, in one run. Nothing is written after a failure, bytecode included.
@@ -23,7 +26,8 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 - (4) **Item 1's run.** The trust gate's root now says the live kernel service may be stopped for it (`handoffs/2026.12.30-kernel-the-file-rule-is-ruled-the-kernels-side-of-it.md`, item 6). So it waits on the login repair alone.
 - (5) **Should a kernel start wait for Lupin?** At 12:45 today four starts failed while port 8000 was restarting; the unit's limit is five in 300 seconds.
 - (6) **The vetting trial on AGY 1.6.6 (row 436):** I no longer recommend it until the login repair is built, since the kernel admits no persona while the sign-in reads lapsed.
-- (7) **When does the kernel take contract revision 5?** The same handoff (item 2) gives the kernel's side to me once the trust gate's build is offered, so I built nothing of it. Until then the 19 tests stay red. The two record fields, empty by default, and the revision number could go in earlier. The third function has to be declared with them, or the comparison stays red. Say which you want.
+- (7) **The rest of the kernel's side of the file rule:** the same handoff, item 2, gives it to me once the trust gate's build is offered. That offer was withdrawn today and comes again once this repair is checked on their side, so I built nothing more of it. It is the list of what the kernel rendered, filled in both records, and the call of `match_file_call`. Until it is built a persona can still empty the gate's hook file and go ungated for the rest of that run. Two things I need: a reviewed plan or your word that item 2 is the plan, and Rick's approval of its row.
+- (8) **A new contract field broke the kernel between two pushes.** The trust gate's package tests use its own records, so they did not show it. I suggest that a contract revision is built on the kernel's side first, with defaults, and only then read by the trust gate.
 
 **Readings for the stage batch** (the clause is detail 407 and row 439, item 2: "`install-lupin-kernel.sh` checks `bwrap --as-pid-1`, `env --ignore-signal` and that no hidden name is a link"; all in `install-lupin-kernel.sh` unless named).
 - (a) A failed check stops the install (`main`, the call of `check_box_host`); it could also have been a warning.
@@ -35,7 +39,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 - (g) Settings that give no usable key file stop the install (`box_host_check.py`, `read_key_file_setting`); it could also have been a warning, with the other names still checked.
 - (h) A failed `check_interpreter` still stops first and alone, since the hidden-name check needs that interpreter (`main`); it could also have run `bwrap` and `env` too.
 
-**Rows.** Status row 439: item 2 finished on the builder's side; item 1 open. Store row `7658b60a` waits for Rick's approval before it can be closed. The reuse vectors were rebuilt at 13:30 ET, so item (2) of the 12:22 entry is answered. The daily duplicate check still fails until lupin's AGY login fix is deployed. **Gates.** None.
+**Rows.** Status row 439: item 2 finished on the builder's side; item 1 open. Store rows `7658b60a` and `490689b5` wait for Rick's approval before they can be closed. The reuse vectors were rebuilt at 13:30 ET, so item (2) of the 12:22 entry is answered. The daily duplicate check still fails until lupin's AGY login fix is deployed. **Gates.** None.
 
 ## 2026-12-30 12:22 · Between stages: the redirection tests under `acts` (row 434, item 1), the test VM tier's own cleanup, eight wiki rows (no gate named)
 
