@@ -50,6 +50,9 @@ MILESTONES = [
     ( "check",      "To be struck once checked",                                 "done or overtaken by the record's own account; planning checks each before striking it", "counted" ),
 ]
 
+# The milestones that make up Phase 1; the headline counts their open rows alone (Rick, 2026-12-30).
+PHASE_ONE = ( "vetting", "pip", "proof", "relocation" )
+
 # What is done before the first milestone, as one line.
 DONE_LINE = "Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)"
 
@@ -109,7 +112,11 @@ def build_tracker( every=False ):
     rows = read_rows()
     listed = list_open_rows( rows )
     struck = sum( 1 for is_struck, _ in rows.values() if is_struck )
-    lines = [ f"**{len( rows ) - struck} rows open, {struck} struck.** Whatever is wholly done is one line; what is listed is still owed. "
+    counts = { word: len( listed.get( word, [] ) ) for word in PHASE_ONE }
+    lines = [ f"**Phase 1: {sum( counts.values() )} rows open** (the vetting stage {counts[ 'vetting' ]}, the PiP port {counts[ 'pip' ]}, "
+              f"the proof workload {counts[ 'proof' ]}, the relocation {counts[ 'relocation' ]}), and {len( listed.get( 'now', [] ) )} owed now. "
+              f"On the whole page, every later phase included: {len( rows ) - struck} open, {struck} struck; the struck rows carry no milestone, "
+              "so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. "
               "The rows are those of \"Outstanding actions\" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, "
               f"and each build stage's line below is copied from its log (read to its entry of {BUILD_LOG_READ_TO}).", "",
               f"- **Done** · {DONE_LINE}", "" ]
