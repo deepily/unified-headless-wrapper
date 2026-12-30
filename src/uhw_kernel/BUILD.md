@@ -2,6 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 18:15 · Row 442: the as-built review does not pass it yet; one fault, in repair (no gate named)
+
+- **Verdict** (Rachel, a separate seat, on `fdb8a9f`): **not passed.** Record: `.scratch/file-rule-442/as-built.md`. Every requirement of the plan is built and held against her attacks, except as below. Her own unit tier on a clean `git archive`: 3944 passed, 0 failed. Of 23 changes she broke on purpose, 22 turned a test red.
+- **The fault:** a launch into a worktree that no longer exists raises an error out of the launch. Nothing is recorded, the manager hears nothing, and the row stays `idle`. Before this build the same launch started with the box off.
+- **In repair** (Krishna, `.scratch/file-rule-442/repairs-brief.md`): that fault, the missing test, three docstrings, and exclude patterns that mean the worktree's root alone.
+- **A correction to item (7) of the 18:00 entry, which was too narrow.** Rachel tried the real box line and bubblewrap with a link swapped in after the render and before the box's mounts:
+
+| Link at | The box | A boxed write through the link |
+|---|---|---|
+| `.agents`, `AGENTS.md` | refuses the launch | none |
+| `.agents/agents`, the agent's definition | accepts | succeeds |
+| **`.agents/hooks.json`** | accepts | **succeeds: the persona can rewrite the gate's hook file while it runs** |
+
+  Only a process of the persona outside that box can make the swap, such as one left from an unboxed run. The box is the trust gate's, so I have sent this to its builder.
+
+**Owed to planning, before the merge.** Questions (1) to (6) stand. Two more refusals are built meanwhile, under `rendered_place_refused`, marked in the code as not ruled.
+- (10) **The worktree is missing or cannot be opened.** Proposed: "the launch is refused: the persona's worktree <path> cannot be opened, so the kernel cannot write the tool gate's files into it; restore it, then launch again".
+- (11) **A folder or a file inside the worktree cannot be written** (permissions, a full disk). Proposed: "the launch is refused: the kernel cannot write <path> (<the system's error>); repair that, then launch again".
+- (12) **Two specs still speak of a closed set of eight reasons for a failed spawn,** the control API's and the vetting's (found by Rachel); `rendered_place_refused` makes nine. They are yours to amend.
+
+**Readings for the stage batch.** They come with the merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 18:00 · Row 442 built and in review; two more questions, six in all, before the merge (no gate named)
 
 - **Built, not merged:** `d4fd1a1` and `fdb8a9f`, on `4e09e3b` (author Krishna). The author's unit tier on a clean `git archive` of `fdb8a9f`: **3944 passed, 0 failed** (base 3857). I have read the diff of the gate's files and of the new module `rendered_places.py`; I have not run the tier myself. The as-built review (Rachel) is under way.
