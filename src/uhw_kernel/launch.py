@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from uhw_kernel import capacity, launch_environment, manifest as manifest_module
+from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT
 from uhw_kernel.engines import jetski_family
 from uhw_kernel.shim.jetski_family_hook import render_hook_limit
 
@@ -254,8 +255,9 @@ def build_spawn_environment( manifest, row, context ):
         - Returns `LUPIN_PERSONA_ID`, `LUPIN_SENDER_ID`, `LUPIN_ENGINE`, `LUPIN_KERNEL_SOCKET`, and `LUPIN_API_URL`, with no API key.
         - Returns the shim's five: `LUPIN_GATE_RETRY_SECONDS`, `LUPIN_GATE_UNREACHABLE`, `LUPIN_CLIENT_BUILD`, `LUPIN_CLIENT_API` and `LUPIN_APP_TIMEZONE`, each as text.
         - Merges engine runtime settings from `launch_environment.build_launch_environment`.
+        - Merges `FILE_STORAGE_ENVIRONMENT` for every engine, so an engine reads the same sign-in the usage read does.
         - For Jetski, includes the relaunch switch and heap limit when a heap is set.
-        - For AGY, adds no extra runtime variables because its bound is the scope cap.
+        - For AGY, adds no further runtime variables because its bound is the scope cap.
 
     Raises:
         - nothing
@@ -266,6 +268,7 @@ def build_spawn_environment( manifest, row, context ):
                     "LUPIN_CLIENT_BUILD": context.client_build, "LUPIN_CLIENT_API": str( context.client_api ),
                     "LUPIN_APP_TIMEZONE": context.application_timezone }
     environment.update( launch_environment.build_launch_environment( manifest.engine, context.memory ) )
+    environment.update( FILE_STORAGE_ENVIRONMENT )
     return environment
 
 

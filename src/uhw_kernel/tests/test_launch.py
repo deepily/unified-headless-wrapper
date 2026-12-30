@@ -305,16 +305,16 @@ def test_capacity_8_the_launch_sends_the_heap_variables_to_jetski_alone( tmp_pat
     assert "NODE_OPTIONS" not in plain
 
 
-def test_the_environment_holds_the_ten_variables_and_no_key( tmp_path ):
+def test_the_environment_holds_the_twelve_variables_and_no_key( tmp_path ):
     """
-    Verify build_spawn_environment returns the ten expected variables and no key or token.
+    Verify build_spawn_environment returns the twelve expected variables and no key or token.
 
     Requires:
         - `tmp_path` is a writable temporary directory path.
 
     Ensures:
-        - The returned mapping equals the five identity variables and the shim's five.
-        - No variable name in the mapping contains the key or token substring.
+        - The returned mapping equals the five identity variables, the shim's five and the two file-storage ones.
+        - No variable name contains the key or token substring, save the switch `AGY_CLI_FORCE_FILE_TOKEN_STORAGE`, which holds no token.
 
     Raises:
         - AssertionError when the mapping does not match or contains a key or token name.
@@ -323,8 +323,25 @@ def test_the_environment_holds_the_ten_variables_and_no_key( tmp_path ):
     assert environment == { "LUPIN_PERSONA_ID": PERSONA, "LUPIN_SENDER_ID": SENDER, "LUPIN_ENGINE": "agy",
                             "LUPIN_KERNEL_SOCKET": "/run/kernel.sock", "LUPIN_API_URL": "http://localhost:8000",
                             "LUPIN_GATE_RETRY_SECONDS": "30", "LUPIN_GATE_UNREACHABLE": "deny", "LUPIN_CLIENT_BUILD": "0.0.1",
-                            "LUPIN_CLIENT_API": "1", "LUPIN_APP_TIMEZONE": "America/New_York" }
-    assert not [ name for name in environment if "KEY" in name or "TOKEN" in name ]
+                            "LUPIN_CLIENT_API": "1", "LUPIN_APP_TIMEZONE": "America/New_York",
+                            "GEMINI_FORCE_FILE_STORAGE": "true", "AGY_CLI_FORCE_FILE_TOKEN_STORAGE": "1" }
+    assert [ name for name in environment if "KEY" in name or "TOKEN" in name ] == [ "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" ]
+
+
+@pytest.mark.parametrize( "engine", [ "agy", "jetski" ] )
+def test_every_engines_spawn_environment_holds_both_file_storage_variables( tmp_path, engine ):
+    """
+    Verify an engine's launch carries both file-storage variables (row 441).
+
+    Ensures:
+        - both variables are in the environment of the launch, for each engine, with the ruled values
+
+    Raises:
+        - AssertionError when either is absent or differs
+    """
+    environment = build_launch( make_manifest( engine=engine ), make_row( tmp_path ), make_context( tmp_path ) ).environment
+    assert environment.get( "GEMINI_FORCE_FILE_STORAGE" ) == "true"
+    assert environment.get( "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" ) == "1"
 
 
 # ---- the layers

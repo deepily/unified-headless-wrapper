@@ -45,7 +45,7 @@ def run_process( command, timeout_seconds, environment=None ):
         - command is a list of words; timeout_seconds is a positive number
 
     Ensures:
-        - returns ( exit code, standard output ) with the file-storage variable set, never a terminal
+        - returns ( exit code, standard output ) with the file-storage variables set, never a terminal
         - returns ( None, "" ) when the program is absent or does not end in time
     """
     try:
@@ -168,13 +168,14 @@ class AccountMonitor:
 
         Ensures:
             - Returns a dict with keys `message`, `priority`, and `type`.
-            - `message` names the host, account, and command to re-authenticate.
+            - `message` names the host, account, and command to re-authenticate; the command sets every variable of `FILE_STORAGE_ENVIRONMENT`.
             - `priority` is `urgent` and `type` is `alert`.
 
         Raises:
             - nothing
         """
-        return { "message": ( f"AGY's sign-in on {self.host_name} has lapsed; run GEMINI_FORCE_FILE_STORAGE=true agy "
+        variables = " ".join( f"{name}={value}" for name, value in FILE_STORAGE_ENVIRONMENT.items() )
+        return { "message": ( f"AGY's sign-in on {self.host_name} has lapsed; run {variables} agy "
                               f"as {self.account_name} and sign in." ), "priority": "urgent", "type": "alert" }
 
     def build_status( self, overage ):

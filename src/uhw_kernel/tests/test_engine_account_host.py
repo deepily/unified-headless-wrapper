@@ -6,9 +6,11 @@ Covers meter polling at the kernel's interval, recording and alerting on sign-in
 import json
 import os
 import stat
+import subprocess
 
 import pytest
 
+from uhw_kernel import engine_account_host
 from uhw_kernel.engine_account import EngineAccount, check_admission
 from uhw_kernel.engine_account_host import ( METER_COMMAND, MODELS_COMMAND, RETRY_AFTER_SECONDS, TOKEN_FILE, TOKEN_FOLDER,
                                               AccountMonitor, apply_overage_setting, fix_token_modes, is_usage_answer,
@@ -191,7 +193,7 @@ def test_quota_2_a_failed_read_is_retried_once_after_five_seconds_and_then_the_l
     assert sink.sleeps == [ RETRY_AFTER_SECONDS ]
     assert monitor.account.login == "lapsed"
     assert [ data for kind, data in sink.records if kind == "engine.login" ] == [ { "state": "lapsed", "store": "file", "held_personas": [] } ]
-    assert sink.cards == [ { "message": "AGY's sign-in on lupin-host-test has lapsed; run GEMINI_FORCE_FILE_STORAGE=true agy as tester and sign in.",
+    assert sink.cards == [ { "message": "AGY's sign-in on lupin-host-test has lapsed; run GEMINI_FORCE_FILE_STORAGE=true AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy as tester and sign in.",
                              "priority": "urgent", "type": "alert" } ]
     refusal = check_admission( monitor.account, build_policy(), "opus-5.5-high", now=1000.0 )
     assert ( refusal[ "check" ], refusal[ "reason" ] ) == ( "engine_login", "login_lapsed" )                 # a spawn and a wake alike
@@ -500,3 +502,43 @@ def test_the_meter_task_polls_at_its_interval_keeps_the_switches_and_outlives_a_
     assert len( polls ) >= 5
     assert json.loads( ( home / TOKEN_FOLDER / "settings.json" ).read_text() ) == { "useG1Credits": False, "useAiCredits": False }
     assert [ kind for kind, _ in sink.records if kind == "engine.overage" ] == [ "engine.overage" ]     # written again, once, with its record
+
+
+def test_the_usage_reads_environment_holds_both_file_storage_variables( monkeypatch ):
+    """
+    Verify `run_process` gives its process both file-storage variables over the kernel's.
+
+    Ensures:
+        - the environment passed to the process holds both, though the kernel's own environment says otherwise or nothing
+
+    Raises:
+        - AssertionError when either is absent or differs
+    """
+    seen = {}
+
+    def stand_in( command, **keywords ):
+        """Stand in for `subprocess.run`: keep the environment given and report success."""
+        seen.update( keywords[ "env" ] )
+        return subprocess.CompletedProcess( command, 0, "" )
+
+    monkeypatch.setattr( subprocess, "run", stand_in )
+    monkeypatch.setenv( "GEMINI_FORCE_FILE_STORAGE", "false" )
+    monkeypatch.delenv( "AGY_CLI_FORCE_FILE_TOKEN_STORAGE", raising=False )
+    engine_account_host.run_process( METER_COMMAND, 1 )
+    assert seen.get( "GEMINI_FORCE_FILE_STORAGE" ) == "true"
+    assert seen.get( "AGY_CLI_FORCE_FILE_TOKEN_STORAGE" ) == "1"
+
+
+def test_the_lapse_cards_command_follows_the_file_storage_environment( monkeypatch ):
+    """
+    Verify the lapse card's command is built from `FILE_STORAGE_ENVIRONMENT`.
+
+    Ensures:
+        - a changed dictionary changes the command, each variable as `NAME=value` in order, so the two cannot drift
+
+    Raises:
+        - AssertionError when the command does not follow the dictionary
+    """
+    monkeypatch.setattr( engine_account_host, "FILE_STORAGE_ENVIRONMENT", { "FIRST_MADE_UP": "a", "SECOND_MADE_UP": "b" } )
+    monitor = build_monitor( [ None ], Sink(), [ 1000.0 ] )
+    assert "run FIRST_MADE_UP=a SECOND_MADE_UP=b agy as tester" in monitor.build_lapse_card()[ "message" ]
