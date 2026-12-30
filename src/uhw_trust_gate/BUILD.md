@@ -27,6 +27,8 @@ Built from planning's one-page plan at `f5dea54`, which planning's message says 
 - **Tests:** the reference's 33 pass, ten of them against bubblewrap. The package gives 347 passed.
 - **The gap this closes** closes only once the kernel fills the field. With no place named, the box is the one of revision 4.
 - **The kernel's records need the field first.** María found that a boxed launch fails with an `AttributeError` while the kernel's `BoxFacts` lacks it. I measured the same in the second piece. `match_acts` then fails on any command that writes by redirection, `ls 2>/dev/null` among them. Nothing is let through, but such commands are refused. The kernel must not be restarted from a clone that holds this code until its two records have the field.
+- **The kernel's records have the field now,** at `d3e33ab`, and my hold on restarts is lifted. I checked both pieces with the kernel's records on a clean archive of `4911072`. With no place named, redirections and a boxed command work. With the two places named, the box and the rule both stop a write to them. The kernel's contract tests and corpus test pass there.
+- **Nothing is protected yet in a running kernel.** It fills the field nowhere and does not call `match_file_call`.
 - **The as-built review's pass is withdrawn, and so is my offer of the stop.** Sam had found every requirement met against the package's own records. With the kernel's records Sam then reproduced the failure above. I offer the stop again when those records have the field and Sam has checked the code with them.
 - **Three questions from the review** end the list under "Owed to planning".
 - **Not yet:** planning's checks, and Rick's word at the stop.
