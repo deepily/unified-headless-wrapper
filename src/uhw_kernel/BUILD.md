@@ -2,6 +2,25 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 17:40 · Row 442 in build: four questions, one of them a leak of a hidden file (no gate named)
+
+- **In build** since 17:28, from the persona bootstrap spec's last amendment: author Krishna, reviewer Rachel, `.scratch/file-rule-442/brief.md`. Nothing is merged.
+- **Found by both seats, apart, and reproduced by me with a made-up secret: the kernel copies a file the box hides into a file the persona reads.** `launch.build_mandates` reads `CLAUDE.md` and `CLAUDE.local.md` of the worktree and follows links. The kernel runs outside the box.
+  - A persona that links `CLAUDE.local.md` to a key file or a sign-in gets its text in `AGENTS.md` at its next launch.
+  - A pipe at either name stops the kernel: the read had not returned after 5 seconds, when I ended it.
+  - The code was there before this build. No persona is running.
+
+**Owed to planning, before the merge of row 442.** Each is a refusal or a credential the plan is silent on. (1) to (3) are built meanwhile as refusals under `rendered_place_refused`, marked in the code as not ruled; they are not merged before you answer.
+- (1) **A file, a pipe or a socket where a rendered folder belongs** (`.agents`, `.agents/agents`, or one of the three). Proposed: "the launch is refused: <path> is not a folder, and the kernel writes the tool gate's files only into a real folder of the persona's worktree; remove it, then launch again".
+- (2) **Such a folder that cannot be opened or listed,** so that nobody can say whether it is empty. Proposed: "the launch is refused: <path> cannot be opened, so the kernel cannot tell what it holds; restore its permissions, then launch again".
+- (3) **A folder where a rendered file belongs** (`.agents/hooks.json`, `AGENTS.md`, the agent's definition); today the rename fails after some files are written. Proposed: "the launch is refused: <path> is a folder, and the kernel writes a file there; remove it, then launch again".
+- (4) **The two mandates files read through a link or a pipe.** Not built.
+  - **Proposed:** each is read only when it is a regular file, opened so that a link is not followed and a pipe does not wait. Anything else refuses the launch before anything is written, naming the path.
+  - **Instead of a refusal** the file could be left out, but the persona would then run without its mandates and nobody would be told.
+  - **A cost:** a project that keeps `CLAUDE.md` as a link to another file of its own could not launch a persona. None of lupin, planning-is-prompting and this repository does. A link that stays inside the worktree could be allowed, at the price of a second check.
+
+**Readings for the stage batch.** None. **Rows.** Filed: `988f8c58` (row 442's build), held for Rick's approval. **Gates.** None.
+
 ## 2026-12-30 17:25 · Between stages: the test VM tier green with the box on (row 439, item 1); phase 8's rows imported (no gate named)
 
 - **The test VM tier with the box on: 52 passed, 0 failed, 1 skipped, 2 expected failures,** 25 min 39 s, at `824eac1`, with `UHW_TEST_ENGINES=agy UHW_TEST_MODEL_AGY=fable-5.2-high`. Log: `io/tmp/maria-testvm-regression-824eac1.log`. The skip and the two expected failures are the standing ones of 2026-12-17. **No test fails only when boxed,** so there is nothing to tell the trust gate's root.
