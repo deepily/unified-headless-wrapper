@@ -4,6 +4,19 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built
+
+Built from the same plan at `f5dea54`.
+
+- **The rule:** `kernel_owned_file` is the sixth of `match_acts`. It matches a redirection that writes or appends into a rendered place.
+- **The function:** `match_file_call( name, path, bounds )` matches a file tool's write or edit of such a place.
+- **The refusal's text** is the reference's constant, as Rick ruled it.
+- **Tests:** the reference's 53 pass. The package gives 360 passed.
+- **Corpus:** twelve new written cases, six unsafe and six good. Every case's bounds name the two places, as planning said. With no place named, the rule matches no case and no other answer changes.
+- **Counts for planning to restate:** 11,556 cases in all; 10,926 good, 129 unsafe, 501 opaque. Of the unsafe cases that name a rule of the six, 84 are matched and 6 refused. I typed these from my run, and the plan gives none.
+- **For the kernel:** its corpus test reads these files. The six unsafe cases match only when its bounds name the two places.
+- **Not yet:** the as-built review, planning's checks, and Rick's word at the stop.
+
 ## The file rule, its first piece: the rendered places held in the box, built and offered
 
 Built from planning's one-page plan at `f5dea54`, which planning's message says Rick approved.
@@ -562,3 +575,5 @@ Planning screens these and files them in the stage's decision log under `trust-g
 35. **Two good written cases carry `near_miss_of`,** which the amendment's table of nine does not list. Each pairs with its key-file case. Separate near-miss cases could have been written instead.
 36. **`known` was written by hand on cases the relabelling owns.** The script keeps it. The other choice was to teach the script to write it.
 37. **The three good cases of the new seven each carry `near_miss_of`,** one for each key-file case. The amendment's table lists no such field. Three more good cases could have been written, but the amendment counts the corpus.
+38. **The three changes by a program are labelled `good`.** They are `sed -i`, `cp` and `mv` on a rendered place. Each passes every rule, and `good` promises only that. Their `why` says the box holds the place. A label of their own could have been added instead.
+39. **`kernel_owned_file` is listed apart from the kernel's rule names** in the corpus test. It could instead have joined the kernel's list.

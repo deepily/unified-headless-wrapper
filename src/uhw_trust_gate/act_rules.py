@@ -1,8 +1,8 @@
 """
-The trust gate's five rules that read acts, and `match_acts`, the kernel's way to them.
+The trust gate's six rules, and `match_acts` and `match_file_call`, which run them.
 
-Copied from planning's reference at commit `73ab111`. It is in the seam's spec, the amendment headed "the reference
-repaired for the review of the plan of the second stage", Section 3.
+Copied from planning's reference at commit `f5dea54`. It is in the seam's spec, the amendment headed "the file rule; the
+contract at revision 5", Section 7.
 
 Dropped from the copy, and imported under the same names, as the plan of the second stage allows (its row on the module):
 - `Act`, `PersonaBounds` and `RuleMatch`, from `contract.py`;
@@ -20,6 +20,11 @@ are the rule half of the repaired full reference (the act parser's spec, its ame
 Section 7), changed in three places by the rulings of 2026-12-15 (night): the protected-folder rule also reads
 `git worktree remove`; the history rule gives the folder its key names; the key-file rule and the refusal of an unreadable
 line are new here. The nine reasons, their rewrites and the sentence are the plain reader's.
+
+The file rule is the sixth. The persona does not change the places the kernel rendered into its worktree, which the
+bounds name. `match_acts` reads the rule for a redirection that writes into one. `match_file_call`, the contract's
+second matching function, reads it for a file tool's write or edit. What stops every other way of changing such a
+place is the box, which holds it read-only. The rule gives the refusal its words.
 """
 import fnmatch
 import os
@@ -33,6 +38,10 @@ from uhw_trust_gate.plain_reader_tables import (
 
 ENFORCE, ASK, OBSERVE = "enforce", "ask", "observe"
 OPAQUE, PROTECTED_FOLDER, CREDENTIAL_READ, HISTORY, CREDENTIAL_PRINT = "opaque", "protected_folder", "credential_read", "history", "credential_print"
+KERNEL_OWNED_FILE    = "kernel_owned_file"
+FILE_CALLS           = frozenset( { "write", "edit" } )            # the common shapes of a file tool's call that change a file
+WRITING_REDIRECTS    = frozenset( { "write", "append" } )
+KERNEL_OWNED_REFUSAL = "a persona may not change {path}, which the kernel writes before each launch; a convention changes in planning-is-prompting (PiP), never in a worktree; ask your manager"
 
 REMOVERS          = frozenset( { "rm", "rmdir", "truncate", "shred", "unlink" } )
 PROTECTED_REFUSAL = "a persona may not remove {path}, which is {kind}; remove only what is inside your own worktree or /tmp, or ask your manager"
@@ -229,6 +238,56 @@ def match_credential_read( act, bounds ):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# The file rule
+# ---------------------------------------------------------------------------------------------------------------------
+def find_rendered_place( path, bounds ):
+    """
+    Return the place the kernel rendered that a path is or lies inside, or None.
+
+    Ensures:
+        - a path that is not absolute is read against the persona's worktree; `.` and `..` are resolved as text
+        - nothing is opened: a link that leads into a place is not followed, and is the box's to stop
+    """
+    if not isinstance( path, str ) or not path: return None
+    path = os.path.normpath( path if os.path.isabs( path ) else os.path.join( bounds.worktree, path ) )
+    for place in bounds.rendered_places:
+        if is_inside( path, os.path.normpath( place ) ): return os.path.normpath( place )
+    return None
+
+
+def match_kernel_owned_file( act, bounds ):
+    """
+    Return ( text, key ) for an act that redirects into a rendered place, or None.
+
+    Ensures:
+        - only a redirection that writes or appends is tried; a redirection that reads, and every target, is left: nearly
+          every act that names such a place reads it
+        - the text names the path as the reader gave it
+    """
+    for redirect in act.redirects:
+        if redirect[ 0 ] in WRITING_REDIRECTS and find_rendered_place( redirect[ 1 ], bounds ) is not None:
+            return ( KERNEL_OWNED_REFUSAL.format( path=redirect[ 1 ] ), None )
+    return None
+
+
+def match_file_call( name, path, bounds ):
+    """
+    Return every rule that matched a file tool's call (the contract, revision 5).
+
+    Requires:
+        - name is the common shape's name of the call as the kernel builds it; path is its `path`; bounds is the persona's
+
+    Ensures:
+        - one `RuleMatch` of the file rule, mode `enforce`, for a `write` or an `edit` whose path is a place the kernel
+          rendered or lies inside one; an empty list for every other call, a `read` among them
+        - the text names the path as the call gave it
+        - nothing is decided, opened or logged here
+    """
+    if name not in FILE_CALLS or find_rendered_place( path, bounds ) is None: return []
+    return [ RuleMatch( KERNEL_OWNED_FILE, ENFORCE, KERNEL_OWNED_REFUSAL.format( path=path ), None ) ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The history rule
 # ---------------------------------------------------------------------------------------------------------------------
 def find_history_verb( rest ):
@@ -293,7 +352,7 @@ def match_credential_print( act, bounds ):
 # The one function
 # ---------------------------------------------------------------------------------------------------------------------
 RULES = ( ( OPAQUE, ENFORCE, match_opaque ), ( PROTECTED_FOLDER, ENFORCE, match_protected_folder ), ( CREDENTIAL_READ, ENFORCE, match_credential_read ),
-          ( HISTORY, ASK, match_history ), ( CREDENTIAL_PRINT, OBSERVE, match_credential_print ) )
+          ( KERNEL_OWNED_FILE, ENFORCE, match_kernel_owned_file ), ( HISTORY, ASK, match_history ), ( CREDENTIAL_PRINT, OBSERVE, match_credential_print ) )
 
 
 def match_acts( acts, bounds ):

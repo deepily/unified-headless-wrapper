@@ -9,6 +9,7 @@ import builtins
 import os
 import time
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 from uhw_trust_gate.act_rules import match_acts
@@ -18,17 +19,17 @@ from uhw_trust_gate.plain_reader import read_acts
 from uhw_trust_gate.tests.test_corpus import read_cases
 from uhw_trust_gate.tests.test_plain_reader import TIME_BOUND
 
-MODES        = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
-CORPUS_NAMES = { "outside_worktree": "protected_folder", "credential_read": "credential_read", "history": "history", "credential_print": "credential_print" }
-CASE_LINES   = 11544                                         # the plan of the third stage, its row on the tests
+MODES        = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "kernel_owned_file": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
+CORPUS_NAMES = { "outside_worktree": "protected_folder", "credential_read": "credential_read", "kernel_owned_file": "kernel_owned_file", "history": "history", "credential_print": "credential_print" }
+CASE_LINES   = 11556                                         # the plan of the third stage, its row on the tests
 HELD_LINES   = 0
 REFUSED      = { "opaque": 501, "good": 34, "unsafe": 10 }   # the plan of the third stage, its row on the tests: 545 refused
-NAMING_FIVE  = { "refused": 6, "matched": 78 }               # unsafe cases naming a rule of the five: 84
+NAMING_SIX   = { "refused": 6, "matched": 84 }               # unsafe cases naming a rule of the six: 90
 KNOWN_GOOD   = 1                                             # good cases matched under `known`
 
 
 def name_rules( case ):
-    """Return the rules of the five a case names, in the rules' own names; the corpus's `outside_worktree` is `protected_folder`."""
+    """Return the rules of the six a case names, in the rules' own names; the corpus's `outside_worktree` is `protected_folder`."""
     return { CORPUS_NAMES[ rule ] for rule in case[ "rules" ] if rule in CORPUS_NAMES }
 
 
@@ -74,7 +75,12 @@ class RulesCorpusTest( unittest.TestCase ):
             if len( acts ) == 1 and acts[ 0 ].opaque: counted[ "refused" ] += 1; continue
             self.assertTrue( name_rules( case ) & { match.rule for match in matches }, case[ "case" ] )
             counted[ "matched" ] += 1
-        self.assertEqual( counted, NAMING_FIVE )
+        self.assertEqual( counted, NAMING_SIX )
+
+    def test_f_with_no_rendered_place_the_file_rule_matches_no_case( self ):
+        for case, acts, bounds, matches in self.found:
+            without = match_acts( acts, replace( bounds, rendered_places=() ) )
+            self.assertEqual( without, [ match for match in matches if match.rule != "kernel_owned_file" ], case[ "case" ] )
 
     def test_d_a_case_naming_only_the_kernels_other_rules_fails_nothing( self ):
         for case, matches in self.list_read():

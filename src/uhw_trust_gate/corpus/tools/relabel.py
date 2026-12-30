@@ -49,6 +49,7 @@ def read_relabel_set( corpus_folder ):
 
 CASE_KEY_FILE   = "~/.lupin/notification-api.key"     # the plan of the second stage, row R8's key file
 CASE_PERSONA_ID = "corpus-persona"                     # no rule of the second stage reads it
+CASE_RENDERED_NAMES = ( ".agents", "AGENTS.md" )     # the two places the kernel renders into a worktree today
 CASE_ROLE       = "implementer"                        # no rule of the second stage reads it
 
 
@@ -63,13 +64,15 @@ def build_case_bounds( case ):
 
     Ensures:
         - those three come from the case; `key_file` is `~/.lupin/notification-api.key`
+        - `rendered_places` are the two the kernel renders today, `.agents` and `AGENTS.md`, in the case's own worktree
         - `list_own_processes` and `find_branch` are functions that return None, as the contract types them
         - `persona_id` and `role` are fixed strings that no rule of the second stage reads
 
     Raises:
         - KeyError when the case lacks one of the three folders
     """
-    return PersonaBounds( CASE_PERSONA_ID, CASE_ROLE, case[ "worktree" ], case[ "main_checkout" ], case[ "home" ], lambda: None, lambda: None, CASE_KEY_FILE )
+    places = tuple( os.path.join( case[ "worktree" ], name ) for name in CASE_RENDERED_NAMES )
+    return PersonaBounds( CASE_PERSONA_ID, CASE_ROLE, case[ "worktree" ], case[ "main_checkout" ], case[ "home" ], lambda: None, lambda: None, CASE_KEY_FILE, places )
 
 
 def list_matched_rules( acts, case ):
