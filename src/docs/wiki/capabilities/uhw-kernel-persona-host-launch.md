@@ -2,7 +2,7 @@
 capability: uhw-kernel-persona-host-launch
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@b60d523f24
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@599d7d87cd
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__@693ce09611
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_zone@4b18dfbd99
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory@9a95144960

@@ -12,7 +12,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts@e4adccda54
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_question@5a61e675a8
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_consult@9edfb3a913
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules@17eb982447
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules@93def4903a
 ---
 # The gate's rules: the call, the tickets and the rule list
 
@@ -28,4 +28,4 @@ pins:
 - `find_command_texts` returns the command lines of those shapes.
 - `build_question` words the question a ticket asks the approver.
 - `build_consult` returns an ask rule's `consult` function over a ticket store.
-- `build_rules` returns the kernel's list of `Rule` objects. Under `strings` it returns the eleven rules. Under `acts` it leaves out the line rules the trust gate stands in for. See [[uhw-kernel-gate-rules-acts]].
+- `build_rules` returns the kernel's list of `Rule` objects. Under `strings` it returns the eleven rules. Under `acts` it leaves out the line rules the trust gate stands in for. The `kill` rule's match and its approval key are bound to the same deciding reader. See [[uhw-kernel-gate-rules-acts]].
