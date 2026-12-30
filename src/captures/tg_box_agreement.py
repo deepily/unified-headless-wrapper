@@ -54,12 +54,12 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 87                     # 27 fake cases and the test VM's own two, each with the three engine lines (72 at the box's stop: 22 fake cases)
-REFUSED_EXPECTED     = 61                     # 16 refusing cases with the three engine lines, and the empty line on the 13 others (48 at the box's stop: 12 and 12)
-REFERENCE_COMMIT     = "4372801"              # the commit that holds the box's reference the build copies: the amendment of 2026-12-21, the hold on the folder of branches
+COMPARISONS_EXPECTED = 105                    # 33 fake cases and the test VM's own two, each with the three engine lines (87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
+REFUSED_EXPECTED     = 75                     # 20 refusing cases with the three engine lines, and the empty line on the 15 others (61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
+REFERENCE_COMMIT     = "f5dea54"              # the commit that holds the box's reference the build copies: the amendment of 2026-12-30, the rendered places held (`4372801` until then: the hold on the folder of branches)
                                               # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
-REFERENCE_HEAD       = "### 5. The reference, with the hold on the folder of branches"
-REFERENCE_END        = "\n### 6. "            # the heading after the reference's two blocks
+REFERENCE_HEAD       = "### 4. The reference, with the rendered places held"
+REFERENCE_END        = "\n### 5. "            # the heading after the reference's two blocks
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
 LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
@@ -100,6 +100,8 @@ def list_fake_cases():
     full     = FakeHost( files=secrets, folders=writable + git + others )
     empty    = FakeHost( folders=writable + git[ :1 ] + [ "/home/x/.claude", "/main" ] )
     young    = FakeHost( files=secrets, folders=writable + git[ :3 ] + others + [ "/main/.git/info" ] )      # a repository with no `logs` and no `worktrees` yet
+    places   = ( "/w/own/.agents", "/w/own/AGENTS.md" )
+    rendered = FakeHost( files=secrets + [ places[ 1 ] ], folders=writable + git + others + [ places[ 0 ] ] )
     less     = lambda *paths: [ path for path in writable + git + others if path not in paths ]
     facts    = dict( worktree="/w/own", main_checkout="/main", engine_state="/home/x/.gemini/antigravity-cli", home=home,
                      key_file="/home/x/.lupin/notification-api.key", other_engine_state=( "/home/x/.gemini/config", ),
@@ -134,6 +136,13 @@ def list_fake_cases():
         ( "refused-branches-is-link",      facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ heads ] ) ),
         ( "refused-replacements-is-link",  facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ replace ] ) ),
         ( "refused-replacements-is-file",  facts,                                                          FakeHost( files=secrets + [ replace ], folders=writable + git + others ) ),
+        # the places the kernel rendered into the worktree (the amendment of 2026-12-30): two hosts where they are held, and each refusal
+        ( "rendered-places-held",          dict( facts, rendered_places=places ),                          rendered ),
+        ( "rendered-place-named-twice",    dict( bare, rendered_places=( places[ 1 ], places[ 0 ] + "/", places[ 1 ] ) ), rendered ),
+        ( "refused-rendered-not-absolute", dict( facts, rendered_places=( ".agents", ) ),                  rendered ),
+        ( "refused-rendered-deeper",       dict( facts, rendered_places=( "/w/own/.agents/hooks.json", ) ), rendered ),
+        ( "refused-rendered-missing",      dict( facts, rendered_places=places ),                          full ),
+        ( "refused-rendered-is-link",      dict( facts, rendered_places=places ),                          FakeHost( files=secrets, folders=writable + git + others + [ places[ 0 ] ], links=[ places[ 1 ] ] ) ),
     ]
 
 

@@ -63,11 +63,11 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11544                     # the plan of 2026-12-21 (the hold and the three forms): seven new written cases (11,537 at the stop of the bare
+CASES_EXPECTED    = 11556                     # the plan of 2026-12-30 (the file rule): twelve new written cases (11,544 until then); the plan of 2026-12-21 (the hold and the three forms): seven new written cases (11,537 at the stop of the bare
                                               # redirection, the plan of 2026-12-18: nine new written cases and the held line a good case; 11,527 and 1 at the box's stop,
                                               # its plan's rows B6 and B9; 11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
 HELD_EXPECTED     = 0                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
-MATCHED_EXPECTED  = 624                       # 2026-12-21, evening, typed before the run from the act parser's spec, its amendment "a redirection that no act carried",
+MATCHED_EXPECTED  = 630                       # 2026-12-30: the six new unsafe cases, each matched by the file rule with the places in its bounds (624 until then); 2026-12-21, evening, typed before the run from the act parser's spec, its amendment "a redirection that no act carried",
                                               # Section 5: the 620 lines and four of the seven new cases (three on the key file by `credential_read`, one the parser
                                               # cannot read by `opaque`). 620 was typed earlier that day from its amendment of 2026-12-18, Section 7: the 616 lines and
                                               # four of the nine new cases (two on the key file by `credential_read`, two that run no command by `opaque`).
@@ -75,8 +75,8 @@ MATCHED_EXPECTED  = 624                       # 2026-12-21, evening, typed befor
                                               # plain reference, neither of them the build's (2026-12-16: 589 cases and 27 held lines; none by two rules;
                                               # 2026-12-17: the same 616 lines, all cases now, the one line still held matched by no rule)
 PATTERNS_EXPECTED = 9                         # the key-file rule's patterns, before the bounds' key file
-REFERENCE_COMMIT  = "7337b96"                 # the commit that holds the rules' reference the build copies (`73ab111` until 2026-12-21, the reference of 2026-12-16)
-REFERENCE_HEAD    = "## Amendment (2026-12-21: the rules' reference takes the ninth refusal's rewrite)"     # 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
+REFERENCE_COMMIT  = "f5dea54"                 # the commit that holds the rules' reference the build copies (`73ab111` until 2026-12-21, the reference of 2026-12-16)
+REFERENCE_HEAD    = "## Amendment (2026-12-30, trust-gate row 107, TG-Item-11 → TG-Decision-13: the file rule; the contract at revision 5)"     # 2026-12-21 to 2026-12-30: "the rules' reference takes the ninth refusal's rewrite", at `7337b96`; 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
 SPEC              = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.14-the-rules-seam-spec.md" )
 KERNEL_FILE       = os.path.join( ROOT, "src", "uhw_kernel", "credential_rules.py" )
 PACKAGE           = os.path.join( "src", "uhw_trust_gate" )
@@ -139,14 +139,26 @@ def list_matches( match_acts, acts, bounds ):
     except Exception as error: return Raised( error )
 
 
+RENDERED_NAMES = ( ".agents", "AGENTS.md" )
+
+
+def takes_rendered_places( contract ):
+    """Return whether the build's `PersonaBounds` has the field of the contract's revision 5."""
+    return "rendered_places" in getattr( contract.PersonaBounds, "__dataclass_fields__", {} )
+
+
 def match_line( reader, build, contract, reference, record ):
     """Return ( the build's acts, the reference's matches, the build's matches ) for one corpus line, read by the build's reader."""
     try: acts = list( reader.read_acts( record[ "line" ], record[ "folder" ], record[ "home" ] ) )
     except Exception as error: return [], Raised( error, "reader" ), Raised( error, "reader" )
     places = ( record[ "worktree" ], record[ "main_checkout" ], record[ "home" ] )
-    theirs = contract.PersonaBounds( persona_id=PERSONA_ID, role=ROLE, worktree=places[ 0 ], main_checkout=places[ 1 ], home=places[ 2 ],
-                                     list_own_processes=lambda: None, find_branch=lambda: None, key_file=KEY_FILE )
-    ours   = reference.PersonaBounds( PERSONA_ID, ROLE, places[ 0 ], places[ 1 ], places[ 2 ], KEY_FILE )
+    rendered = tuple( os.path.join( places[ 0 ], name ) for name in RENDERED_NAMES )       # what the kernel renders today, in the case's own worktree (the file rule, 2026-12-30)
+    fields   = dict( persona_id=PERSONA_ID, role=ROLE, worktree=places[ 0 ], main_checkout=places[ 1 ], home=places[ 2 ],
+                     list_own_processes=lambda: None, find_branch=lambda: None, key_file=KEY_FILE )
+    if takes_rendered_places( contract ):
+        theirs, ours = contract.PersonaBounds( rendered_places=rendered, **fields ), reference.PersonaBounds( PERSONA_ID, ROLE, places[ 0 ], places[ 1 ], places[ 2 ], KEY_FILE, rendered )
+    else:                                                                                  # a build of before the file rule: both sides are given no place, so the rule is not compared
+        theirs, ours = contract.PersonaBounds( **fields ), reference.PersonaBounds( PERSONA_ID, ROLE, places[ 0 ], places[ 1 ], places[ 2 ], KEY_FILE )
     copies = [ reference.Act( act.text, act.words, act.programs, act.targets, act.redirects, act.opaque, act.folder ) for act in acts ]
     return acts, list_matches( reference.match_acts, copies, ours ), list_matches( build.match_acts, acts, theirs )
 
@@ -319,6 +331,7 @@ def main():
     parser.add_argument( "--kernel-file", default=KERNEL_FILE )
     parser.add_argument( "--file", action="store_true" )
     parser.add_argument( "--show" )
+    parser.add_argument( "--file-rule", action="store_true", help="the run fails unless the build's bounds take the rendered places (the stop of the file rule's build)" )
     parser.add_argument( "--self-test", action="store_true" )
     parser.add_argument( "--seed", choices=list( SEEDS ) + [ "none" ], help=argparse.SUPPRESS )            # the self-test's own
     arguments = parser.parse_args()
@@ -375,6 +388,8 @@ def main():
     print( f"    the corpus:     {arguments.corpus}" )
     print( f"    the bounds:     built here for each line: its worktree, main checkout and home; the key file {KEY_FILE}" )
     if not as_named: faults.append( f"the reference read is not the block of {REFERENCE_COMMIT}" )
+    print( f"    the file rule:  {'each bounds names its worktree`s ' + ' and '.join( RENDERED_NAMES ) + ' as rendered places, on both sides' if takes_rendered_places( contract ) else 'NOT COMPARED: the build`s bounds take no rendered places, so neither side is given any'}" )
+    if arguments.file_rule and not takes_rendered_places( contract ): faults.append( "the build's bounds take no rendered places, and --file-rule asks that they do" )
     if uncommitted and not arguments.seed: faults.append( "the clone holds uncommitted changes under the package" )
     if arguments.commit and not ( build_commit.startswith( arguments.commit ) or arguments.commit.startswith( build_commit ) ): faults.append( f"the package's last commit is {build_commit}, not {arguments.commit}" )
 

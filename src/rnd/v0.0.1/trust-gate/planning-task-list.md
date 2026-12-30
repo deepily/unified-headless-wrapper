@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 102 | 17 | 119 |
+| Rows of "Outstanding actions" | 102 | 21 | 123 |
 | Planning sessions in the session log | 29 | | 29 |
 
 ## 1. The stages
@@ -61,7 +61,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (17)
+## 4. Open rows, by what they hold up (21)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -83,6 +83,10 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 107 | The file rule (TG-Item-11): put its three decisions in a sitting of their own, and allow one short turn on a real engine first | Rick (the turn; then three decisions), then a trust-gate session | the kernel's build phase 8 (its seventh bootstrap test); before a persona is trusted with its own hook file |
+| [ ] | 120 | A linked parent folder of a hidden name: should the box refuse the launch with its own text? Found by the kernel's builder's persona and measured by Mr | Rick, then a trust-gate session and Mr. Radio | none: nothing leaks; before a host whose home folder holds such a link runs the box |
+| [ ] | 121 | A writable folder above the worktree's parent defeats the hold on the rendered places | Rick, then a trust-gate session and Mr. Radio | before `kernel gate box shared writable folders` is given a value on any host |
+| [ ] | 122 | A link inside a held folder, left from a run before the hold, can still be written through (the builder's log, item 16): a persona that once made `.agents/hooks.json` a link to a file it can write keeps that… | a kernel session, by handoff; then a trust-gate session | before the box is switched on for real work |
+| [ ] | 123 | Three more ways a persona might end or weaken its gate for a run, read in the engine's own guide and not measured: a measurement that spends an engine's turns, on Rick's word | Rick (the turns), then a trust-gate session; the kernel's root for wha | before the gap is struck; before a persona is trusted under `acts` |
 | [ ] | 27 | Put again what an opaque act does (refused today, enforce mode) when the kernel's ticket store is built | Rick | the ticket store |
 | [ ] | 6 | File a lupin ticket for approval tickets as an ask category of the prediction engine | Rick | TG-Item-5; it waits on the kernel's ticket store |
 | [ ] | 61 | Two of the builder's readings of the two grammars that do not go to the stage batch (his readings 18 and 20): a program's own options never make an act opaque, its walk being lenient (of what makes an act… | Rick, only then | before the full reader's grammars are built into the gate, if ever |
