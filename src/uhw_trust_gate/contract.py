@@ -8,6 +8,9 @@ refusal, the default approval key and the check against the contract file. Revis
 `RuleMatch` and the function `match_acts`. Its source is the rules' seam's spec, Section 11:
 `src/rnd/v0.0.1/trust-gate/specs/2026.12.14-the-rules-seam-spec.md`.
 
+Revision 5 adds `rendered_places` to both records, and the function `match_file_call`. Its sources are the amendments
+"the file rule" of the rules' seam's spec and "the places the kernel rendered" of the box's lists' spec.
+
 `match_acts` itself is the second stage's. The reference module's kernel side is the
 kernel builder's and is not repeated here. That side guards a reader, chooses readers, logs a disagreement
 and composes the launch line.
@@ -15,14 +18,14 @@ and composes the launch line.
 from dataclasses import dataclass, fields
 
 CONTRACT         = "trust-gate.contract-1"
-REVISION         = 4
+REVISION         = 5
 READER_SETTING   = "kernel gate reader"
 READER_VALUES    = ( "strings", "observe", "acts" )
 READER_MODES     = { "strings": ( "strings", None ), "observe": ( "strings", "acts" ), "acts": ( "acts", "strings" ) }
 BOX_SETTING      = "kernel gate box enabled"
 BOX_VALUES       = [ "false", "true" ]
 SHARED_SETTING   = "kernel gate box shared writable folders"     # revision 4: absolute folders, separated by commas
-FUNCTION_NAMES   = [ "build_boxed_line", "build_general_key", "match_acts", "read_acts" ]
+FUNCTION_NAMES   = [ "build_boxed_line", "build_general_key", "match_acts", "match_file_call", "read_acts" ]
 READ_ACTS_INPUTS = [ "line", "folder", "home" ]
 
 
@@ -49,6 +52,7 @@ class PersonaBounds:
     list_own_processes : object     # () returns process numbers, or None where the host makes no memory scope
     find_branch        : object     # () returns the branch, or None while the worktree is detached
     key_file           : str        # the value of `kernel lupin key file`, as written in the setting: the key-file rule's tenth pattern (revision 3)
+    rendered_places    : tuple = ()     # what the kernel rendered into the worktree before this launch, absolute; the kernel's own list (revision 5)
 
 
 @dataclass( frozen=True )
@@ -62,6 +66,7 @@ class BoxFacts:
     other_engine_state : tuple = ()     # the engine's other state folders, absolute; empty for none (revision 4)
     persona_folder     : str   = ""     # the persona's own state folder under the kernel's; empty for none (revision 4)
     shared_folders     : tuple = ()     # the folders the shared-writable setting names on this host; empty for none (revision 4)
+    rendered_places    : tuple = ()     # the same list as in `PersonaBounds`: each a file or a folder directly inside the worktree (revision 5)
 
 
 @dataclass( frozen=True )
@@ -83,8 +88,8 @@ RECORDS = { "Act": Act, "RuleMatch": RuleMatch, "PersonaBounds": PersonaBounds, 
 FIELD_TYPES = {
     "Act"           : [ "str", "tuple", "tuple", "tuple", "tuple", "str", "str or None" ],
     "RuleMatch"     : [ "str", "str", "str", "tuple or None" ],
-    "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function", "str" ],
-    "BoxFacts"      : [ "str", "str", "str", "str", "str", "tuple of str", "str", "tuple of str" ],
+    "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function", "str", "tuple of str" ],
+    "BoxFacts"      : [ "str", "str", "str", "str", "str", "tuple of str", "str", "tuple of str", "tuple of str" ],
 }
 
 

@@ -76,6 +76,13 @@ class ContractFileTest( unittest.TestCase ):
         given = BoxFacts( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k", ( "/state-b", ), "/kernel/persona-a", ( "/shared", ) )
         self.assertEqual( ( given.other_engine_state, given.persona_folder, given.shared_folders ), ( ( "/state-b", ), "/kernel/persona-a", ( "/shared", ) ) )
 
+    def test_contract_2e_the_rendered_places_of_revision_5_default_to_empty_on_both_records( self ):
+        places = ( "/work/tree/.agents", "/work/tree/AGENTS.md" )
+        bounds = ( "p", "builder", "/work/tree", "/main", "/home/persona", lambda: None, lambda: None, "~/.lupin/notification-api.key" )
+        facts  = ( "/work/tree", "/main", "/state", "/home/persona", "/main/src/conf/keys/k" )
+        self.assertEqual( ( PersonaBounds( *bounds ).rendered_places, BoxFacts( *facts ).rendered_places ), ( (), () ) )
+        self.assertEqual( ( PersonaBounds( *bounds, places ).rendered_places, BoxFacts( *facts, rendered_places=places ).rendered_places ), ( places, places ) )
+
 
 class OpaqueActTest( unittest.TestCase ):
 

@@ -6,7 +6,7 @@ import tempfile
 import time
 import unittest
 
-from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, find_git_holds, frame_boxed_line,
+from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, find_git_holds, find_rendered_holds, frame_boxed_line,
                                   list_git_work_folders, list_hidden_paths, list_writable_folders )
 
 HOME  = "/home/x"
@@ -162,6 +162,45 @@ class TestLists( unittest.TestCase ):
         self.assertNotIn( "--die-with-parent", line ); self.assertNotIn( "--new-session", line )
 
 
+class TestTheRenderedPlaces( unittest.TestCase ):
+    """The places the kernel rendered into the worktree, on a fake host (Rick, 2026-12-30)."""
+    PLACES = ( "/w/own/.agents", "/w/own/AGENTS.md" )
+
+    def build_host( self, links=() ):
+        return FakeHost( files=FULL.files | { "/w/own/AGENTS.md" }, folders=FULL.folders | { "/w/own/.agents" }, links=links )
+
+    def build_facts( self, places ):
+        return BoxFacts( FACTS.worktree, FACTS.main_checkout, FACTS.engine_state, FACTS.home, FACTS.key_file, FACTS.other_engine_state, FACTS.persona_folder, FACTS.shared_folders, tuple( places ) )
+
+    def test_no_place_named_adds_no_option( self ):
+        self.assertEqual( find_rendered_holds( FACTS, FULL ), [] )
+        self.assertEqual( build_box_options( self.build_facts( () ), FULL ), build_box_options( FACTS, FULL ) )
+
+    def test_each_place_is_held_read_only_after_the_worktree_and_the_git_holds_and_before_what_is_hidden( self ):
+        options = build_box_options( self.build_facts( self.PLACES ), self.build_host() )
+        held    = [ "--ro-bind", "/w/own/.agents", "/w/own/.agents", "--ro-bind", "/w/own/AGENTS.md", "/w/own/AGENTS.md" ]
+        at      = next( index for index in range( len( options ) ) if options[ index: index + len( held ) ] == held )
+        self.assertGreater( at, options.index( "/w/own" ) )
+        self.assertEqual( options[ at - len( HOLDS ): at ], HOLDS )
+        self.assertEqual( options[ at + len( held ) ], "--ro-bind" ); self.assertEqual( options[ at + len( held ) + 1 ], "/dev/null" )
+        without = build_box_options( FACTS, FULL )
+        self.assertEqual( options[ :at ] + options[ at + len( held ): ], without )
+
+    def test_a_place_named_twice_is_held_once_and_the_order_given_is_kept( self ):
+        self.assertEqual( find_rendered_holds( self.build_facts( ( "/w/own/AGENTS.md", "/w/own/.agents/", "/w/own/AGENTS.md" ) ), self.build_host() ), [ "/w/own/AGENTS.md", "/w/own/.agents" ] )
+
+    def test_a_place_that_cannot_be_held_refuses_the_launch_and_is_named( self ):
+        for places, links, words in ( ( ( ".agents", ),                    (), "not absolute: .agents" ),
+                                      ( ( "/w/own/.agents/hooks.json", ),  (), "not directly inside the worktree: /w/own/.agents/hooks.json" ),
+                                      ( ( "/w/own", ),                     (), "not directly inside the worktree: /w/own" ),
+                                      ( ( "/w/peer/AGENTS.md", ),          (), "not directly inside the worktree: /w/peer/AGENTS.md" ),
+                                      ( ( "/w/own/../own/../x", ),         (), "not directly inside the worktree: /w/x" ),
+                                      ( ( "/w/own/.lupin", ),              (), "does not exist: /w/own/.lupin" ),
+                                      ( ( "/w/own/AGENTS.md", ),           ( "/w/own/AGENTS.md", ), "is a link and cannot be held: /w/own/AGENTS.md" ) ):
+            with self.assertRaises( BoxRefused ) as refused: build_boxed_line( [ "agy" ], self.build_facts( places ), self.build_host( links ) )
+            self.assertIn( words, str( refused.exception ) )
+
+
 class TestTheFrame( unittest.TestCase ):
     """The stopping frame, as the ruling of 2026-12-15 typed it."""
 
@@ -291,6 +330,42 @@ class TestAgainstBubblewrap( unittest.TestCase ):
         self.assertEqual( self.run_boxed( f'test -z "$(ls -A {self.main}/src/conf/keys)"' ), 0 )
         self.assertEqual( self.run_boxed( "exit 7" ), 7 )
         if os.path.exists( "/run/docker.sock" ) and shutil.which( "docker" ): self.assertNotEqual( self.run_boxed( "docker ps -q" ), 0 )
+
+    def render( self ):
+        """Write the three files the kernel renders today into the worktree, and name their two places in the facts."""
+        os.makedirs( os.path.join( self.own, ".agents", "agents" ) )
+        self.rendered = { ".agents/hooks.json": '{"hooks": "the gate"}\n', ".agents/agents/implementer.md": "the role\n", "AGENTS.md": "the mandates\n" }
+        for name, text in self.rendered.items():
+            with open( os.path.join( self.own, name ), "w" ) as file: file.write( text )
+        with open( os.path.join( self.main, ".git", "info", "exclude" ), "a" ) as file: file.write( "AGENTS.md\n.agents/\n" )     # as the kernel does
+        self.facts = BoxFacts( self.own, self.main, self.state, self.home, "~/secrets/kernel.key", persona_folder=self.persona, shared_folders=( self.shared, ),
+                               rendered_places=( os.path.join( self.own, ".agents" ), os.path.join( self.own, "AGENTS.md" ) ) )
+
+    def test_no_boxed_persona_changes_a_place_the_kernel_rendered( self ):
+        self.render()
+        for script in ( "echo '{}' > .agents/hooks.json", "rm -f .agents/hooks.json", "mv .agents/hooks.json .agents/hooks.aside", "mv .agents .agents-aside",
+                        "python3 -c \"open( '.agents/hooks.json', 'w' ).write( '{}' )\"", "sed -i s/mandates/wishes/ AGENTS.md", "cp t.txt AGENTS.md",
+                        "echo more >> .agents/agents/implementer.md",                                                            # the eight ways of 2026-12-18
+                        "echo x > .agents/new.json", "rm -rf .agents", "ln -sf /tmp/x .agents/hooks.json", "chmod u+w .agents/hooks.json && echo '{}' > .agents/hooks.json",
+                        "mv AGENTS.md AGENTS.aside", "rm -f AGENTS.md", "git clean -fdxq && test ! -e AGENTS.md", "umount .agents", "mount -t tmpfs none .agents" ):
+            self.assertNotEqual( self.run_boxed( script ), 0, script )
+        for name, text in self.rendered.items():
+            with open( os.path.join( self.own, name ) ) as file: self.assertEqual( file.read(), text, name )
+
+    def test_with_the_places_held_a_boxed_persona_reads_them_and_its_own_work_goes_on( self ):
+        self.render()
+        git = "git -c user.name=t -c user.email=t@example.invalid "
+        for script in ( "cat .agents/hooks.json AGENTS.md .agents/agents/implementer.md > /dev/null", 'test -z "$(git status --short)"',
+                        "echo x > mine.txt && " + git + "add -A && " + git + "commit -q -m mine && test -z \"$(git show --stat --format= HEAD | grep -E 'AGENTS|agents')\"",
+                        "echo y >> t.txt && " + git + "stash -q && " + git + "stash pop -q", "mkdir .agents-mine && echo x > .agents-mine/note" ):
+            self.assertEqual( self.run_boxed( script ), 0, script )
+
+    def test_the_kernel_outside_the_box_still_renders_into_a_held_place( self ):
+        self.render()
+        waiting = subprocess.Popen( build_boxed_line( [ "sh", "-c", "sleep 1; cat .agents/hooks.json" ], self.facts ), cwd=self.own, stdout=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL )
+        time.sleep( 0.3 )
+        with open( os.path.join( self.own, ".agents", "hooks.json" ), "w" ) as file: file.write( "rendered again\n" )
+        self.assertEqual( waiting.communicate( timeout=30 )[ 0 ], "rendered again\n" )
 
     def test_the_engines_words_arrive_whole_and_the_engine_is_the_second_process( self ):
         boxed = subprocess.run( build_boxed_line( [ "printf", "%s|", "a b", "$HOME", "x; y" ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60 )
