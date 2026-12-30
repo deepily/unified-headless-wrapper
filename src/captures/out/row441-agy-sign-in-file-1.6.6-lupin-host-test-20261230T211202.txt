@@ -1,0 +1,15 @@
+row 441 · AGY's sign-in file by session · lupin-host-test · 2026-12-30 21:12:02 UTC · agy 1.6.6
+token files (size, time, name; contents not read):
+  558 2026-12-22 02:30 antigravity-oauth-token
+  621 2026-12-30 20:50 antigravity-oauth-token-unified
+  0 2026-12-30 16:15 antigravity-oauth-token-unified-session
+
+case                               answer                   sign-in files opened
+bare                               authentication required  "~/.gemini/antigravity-cli/antigravity-oauth-token" 
+old variable alone                 authentication required  "~/.gemini/antigravity-cli/antigravity-oauth-token" 
+token variable alone               SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
+both variables, as the kernel      SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
+SSH_CONNECTION, real               SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
+SSH_CLIENT alone                   SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
+SSH_TTY alone                      SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
+marker alone                       SUCCESS                  "~/.gemini/antigravity-cli/antigravity-oauth-token-unified" 
