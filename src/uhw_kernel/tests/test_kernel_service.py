@@ -30,7 +30,7 @@ from uhw_kernel.kernel_service import ( ServiceRefused, apply_start_plan, claim_
                                         serve_kernel )
 from uhw_kernel.jobs import run_action
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
-from uhw_kernel.registry import PersonaRow, Registry
+from uhw_kernel.registry import SCHEMA_VERSION, PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
 from uhw_kernel.tests.test_api import FakeReader
 from uhw_kernel.tests.project_paths import get_source_root
@@ -1424,7 +1424,7 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     Verify the start's forward migration on a registry of schema 1, the plan's detail 12.
 
     Ensures:
-        - `prepare_service` carries the row to schema 4 and `later_fields[ "schema_migrated_from" ]` is 1
+        - `prepare_service` carries the row to the current schema and `later_fields[ "schema_migrated_from" ]` is 1
 
     Raises:
         - AssertionError when the start does not migrate the file
@@ -1438,15 +1438,15 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
-    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 6
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == SCHEMA_VERSION
 
 
-def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_to_6_and_changes_no_row( tmp_path ):
+def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_forward_and_changes_no_row( tmp_path ):
     """
-    Verify the start's migration of a registry of schema 5 to 6, which adds `trial`.
+    Verify the start's migration of a registry of schema 5, which lacks `trial`.
 
     Ensures:
-        - with `kernel engine update policy` at `trust`, `prepare_service` names the old number 5 and the file reads schema 6, the file as found kept as `.v5`
+        - with `kernel engine update policy` at `trust`, `prepare_service` names the old number 5 and the file reads the current schema, the file as found kept as `.v5`
         - every row's fields are as before, and no row has `trial` set
         - a listing and a census of the migrated file return what they returned before the start
     """
@@ -1465,7 +1465,7 @@ def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_to_6_and_chang
     context  = prepare_service( state, str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 5
     document = json.loads( path.read_text() )
-    assert document[ "schema_version" ] == 6 and ( directory / "registry.json.v5" ).exists()
+    assert document[ "schema_version" ] == SCHEMA_VERSION and ( directory / "registry.json.v5" ).exists()
     assert [ { key: value for key, value in row.items() if key != "trial" } for row in document[ "rows" ] ] == rows, "a row's other fields changed"
     assert all( row[ "trial" ] is False for row in document[ "rows" ] ), "a row has `trial` set"
     after = Registry( path )

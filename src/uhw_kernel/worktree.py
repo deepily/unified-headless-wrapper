@@ -120,8 +120,8 @@ async def run_setup_command( words, path, limit ):
     Ensures:
         - Returns the exit code once the program ends; the loop serves everything else meanwhile.
         - The program leads a process group of its own, reads nothing and has its output dropped.
-        - At the limit, or when the wait is cancelled, the whole group is killed; at the limit None is returned.
-        - A child the program leaves running after it ends is not waited for.
+        - The whole group is killed when the program ends, at the limit and when the wait is cancelled; at the limit None is returned.
+        - A child that left the group, as by `setsid`, is not reached: with no box it lives on.
 
     Raises:
         - OSError when the program cannot be started
@@ -131,9 +131,8 @@ async def run_setup_command( words, path, limit ):
     try: return await asyncio.wait_for( process.wait(), limit )
     except asyncio.TimeoutError: return None
     finally:
-        if process.returncode is None:
-            with contextlib.suppress( ProcessLookupError ): os.killpg( process.pid, signal.SIGKILL )
-            await process.wait()
+        with contextlib.suppress( ProcessLookupError ): os.killpg( process.pid, signal.SIGKILL )
+        if process.returncode is None: await process.wait()
 
 
 async def run_setup_commands( path, commands, box=None, limit=SETUP_LIMIT_SECONDS ):

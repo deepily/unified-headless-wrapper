@@ -16,7 +16,15 @@ class NotPlainFile( Exception ):
     """A name that is no plain file; `found` says what was found, never its content."""
 
     def __init__( self, found ):
-        """Ensures: `found` is held."""
+        """
+        Hold what was found at the name.
+
+        Requires:
+            - found is text that names a kind, never a file's content.
+
+        Ensures:
+            - `found` is held.
+        """
         super().__init__( found )
         self.found = found
 

@@ -412,11 +412,11 @@ def test_a_command_that_reads_input_ends_at_once( tmp_path ):
 
 
 def test_a_command_that_leaves_a_child_behind_does_not_hold_the_spawn( tmp_path ):
-    """Ensures: the command's end is the step's end."""
+    """Ensures: the command's end is the step's end, and the child of its group is killed."""
     began = time.monotonic()
     steps = run( worktree.run_setup_commands( str( tmp_path ), [ "sleep 30 & echo $! > child; exit 0" ], limit=20 ) )
     assert steps == [ { "command": "sleep 30 & echo $! > child; exit 0", "exit_code": 0 } ] and time.monotonic() - began < 5
-    os.kill( int( ( tmp_path / "child" ).read_text() ), signal.SIGKILL )
+    assert not read_alive( tmp_path / "child" )
 
 
 def test_the_kernels_stop_kills_a_running_command_without_waiting( tmp_path ):
@@ -449,23 +449,23 @@ def test_a_stopping_kernel_starts_no_setup_command( tmp_path ):
 
 
 def test_a_dismissal_during_setup_leaves_no_engine_and_no_live_process( tmp_path ):
-    """Ensures: the dismissal waits for the spawn's lock and finds nothing to stop."""
+    """Ensures: the command is ended, the spawn's end is written and nothing is launched."""
     kit = build_kit( tmp_path, commands=[ "echo $$ > ../shell; " + WAIT_FOR_GO ] )
 
     async def go():
-        """Ensures: a dismissal during the command, which then ends."""
+        """Ensures: a dismissal during a command that would never end."""
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
-            await asyncio.sleep( 0.1 )
+            for _ in range( 200 ):
+                if ( tmp_path / "trees" / "main" / "shell" ).exists(): break
+                await asyncio.sleep( 0.02 )
             assert kit.host.get_wake_lock( persona_id ).locked()
             assert ( await client.delete( f"/personas/{persona_id}" ) ).status_code == 202
-            await asyncio.sleep( 0.1 )
-            waiting = kit.registry.get_row( persona_id ).state
-            ( tmp_path / "trees" / "main" / "go" ).touch()
-            await kit.finish()
-            return waiting, kit.registry.get_row( persona_id ), persona_id
-    waiting, row, persona_id = run( go() )
-    assert waiting == "dismissing" and row.state == "closed" and row.process_id is None and kit.launches == 0
+            await asyncio.wait_for( kit.finish(), 5 )
+            return kit.registry.get_row( persona_id ), persona_id
+    row, persona_id = run( go() )
+    assert row.state == "closed" and row.process_id is None and kit.launches == 0
+    assert row.spawn == { "status": "failed", "reason": "dismissed" } and row.dismiss[ "status" ] == "done"
     assert persona_id not in kit.host.sessions and not read_alive( tmp_path / "trees" / "main" / "shell" )
 
 
@@ -541,3 +541,18 @@ def test_an_odd_file_gives_the_managers_line_and_the_record( tmp_path, name, whe
         assert any( "wake is deferred" in block for _, block, _ in harness.blocks )
         await finish( harness )
     run( go() )
+
+
+def test_a_persona_dismissed_before_its_setup_runs_no_command( tmp_path ):
+    """Ensures: the row is checked before the setup, and the spawn's end is written."""
+    kit    = build_kit( tmp_path, commands=[ "touch ran.txt" ] )
+    create = kit.host.create_tree
+
+    def create_tree( main, root, persona_id ):
+        """Ensures: the tree, the row already `dismissing`."""
+        tree = create( main, root, persona_id )
+        kit.registry.update_row( persona_id, { "state": "dismissing" } )
+        return tree
+    kit.host.create_tree = create_tree
+    row, _ = spawn( kit )
+    assert not ( kit.tree / "ran.txt" ).exists() and kit.launches == 0 and row.spawn == { "status": "failed", "reason": "dismissed" }

@@ -83,6 +83,7 @@ from uhw_kernel.worktree import SETUP_LIMIT_SECONDS, STATUS_REFUSED, create_work
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
 KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
+DISMISSED_SPAWN_REASON = "dismissed"      # Not ruled: the spawn's reason for a persona dismissed before its launch
 SETUP_PLACEHOLDER   = "The kernel fills this file when it launches the persona.\n"   # `AGENTS.md` while the setup commands run
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
 POLL_SECONDS        = 0.2
@@ -496,7 +497,7 @@ class PersonaHost:
         self.read_launch_project = read_launch_project if read_launch_project is not None else ( lambda workspace: ( read_project_file( workspace ), read_pinned_commit( self.home ) ) )
         self.setup_limit_seconds = setup_limit_seconds
         self.read_pinned_text    = read_pinned_text if read_pinned_text is not None else ( lambda commit, path: read_pinned_file( self.home, commit, path ) )
-        self.setup_tasks         = set()       # the setup commands now running, which a kernel stop cancels
+        self.setup_tasks         = {}          # persona id -> its running setup commands, which a dismissal or a kernel stop cancels
         self.setups_closed       = False       # True once the kernel is stopping: no setup command starts
         self.run_trial           = run_trial
         self.trial_limit_seconds = trial_limit_seconds
@@ -718,9 +719,10 @@ class PersonaHost:
                 return await self.fail_provision( row, "worktree_refused", tree.get( "reason" ) )
             self.registry.update_row( row.persona_id, { "workspace": tree[ "path" ] } )
             async with self.get_wake_lock( row.persona_id ):                    # from the setup to the start: a dismissal and a message wait for both
+                if self.end_dismissed_spawn( row.persona_id ): return      # dismissed before its setup: no command runs
                 tree, box, found, refusal = await self.run_setup_step( self.registry.get_row( row.persona_id ), tree )
                 record()
-                if self.registry.get_row( row.persona_id ).state in ( "dismissing", "closed" ): return      # dismissed while its setup ran
+                if self.end_dismissed_spawn( row.persona_id ): return      # dismissed while its setup ran
                 manifest = fill_template( replace( manifest, workspace=tree[ "path" ] ), row.persona_id, row.project, row.sender_id )
                 write_rendered_manifest( self.get_persona_directory( row.persona_id ), manifest )
                 row = self.registry.get_row( row.persona_id )
@@ -739,6 +741,24 @@ class PersonaHost:
                 await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
             await self.end_failed_provision( row, "engine_refused", f"{type( error ).__name__}: {error}", end_socket=True )      # a socket started before the fault is ended with its row (row f598ed71)
+
+    def end_dismissed_spawn( self, persona_id ):
+        """
+        Write the spawn's end for a persona dismissed before it was launched.
+
+        Requires:
+            - `persona_id` has a registry row.
+
+        Ensures:
+            - Returns True for a row `dismissing` or `closed`, its `spawn` `{ status: failed, reason: dismissed }`; the dismissal writes the rest.
+            - Returns False and writes nothing for any other row.
+
+        Raises:
+            - nothing
+        """
+        if self.registry.get_row( persona_id ).state not in ( "dismissing", "closed" ): return False
+        self.registry.update_row( persona_id, { "spawn": { "status": "failed", "reason": DISMISSED_SPAWN_REASON } } )
+        return True
 
     # ------------------------------------------------------------------ sessions
 
@@ -803,6 +823,9 @@ class PersonaHost:
 
         The launch's own files need the session's launch context, so `AGENTS.md` only says who fills it.
 
+        Requires:
+            - row carries the worktree the setup commands are about to run in.
+
         Ensures:
             - the places of `list_rendered_places` exist in the row's worktree; the launch renders them again and checks them
             - the persona's folder, `get_persona_directory`, exists: the box refuses a writable folder that does not
@@ -826,7 +849,8 @@ class PersonaHost:
               command, the box built for this spawn (None bare), what `check_launch_project` returned, and None or the
               `LaunchRefused` that fails the spawn.
             - With a refusal no command has run.
-            - The commands run as a task of `setup_tasks`, which `cancel_setups` ends.
+            - The commands run as a task of `setup_tasks`, which a dismissal or `cancel_setups` ends.
+            - A dismissal's cancel returns the tree as cut, with no box and no launch facts.
 
         Raises:
             - asyncio.CancelledError when the kernel is stopping
@@ -842,14 +866,25 @@ class PersonaHost:
         except LaunchRefused as refusal: return tree, None, None, refusal
         if self.setups_closed: raise asyncio.CancelledError()
         task = asyncio.ensure_future( run_setup_commands( tree[ "path" ], project.worktree_setup, box, self.setup_limit_seconds ) )
-        self.setup_tasks.add( task )
-        task.add_done_callback( self.setup_tasks.discard )
-        steps = await task
+        self.setup_tasks[ row.persona_id ] = task
+        task.add_done_callback( lambda done: self.setup_tasks.pop( row.persona_id, None ) )
+        try: await asyncio.wait( [ task ] )                      # not `await task`: a dismissal's cancel is not this spawn's
+        except asyncio.CancelledError:
+            task.cancel()
+            await asyncio.gather( task, return_exceptions=True )
+            raise
+        if task.cancelled():
+            if self.setups_closed: raise asyncio.CancelledError()
+            return tree, None, None, None
+        steps = task.result()
         return { **tree, "setup": steps, "base_commit": find_base_commit( main_checkout, tree[ "path" ] ) }, box, found, None
 
     async def cancel_setups( self ):
         """
         End every running setup command, as a kernel stop must.
+
+        Requires:
+            - it runs on the event loop that runs the setup tasks.
 
         Ensures:
             - Each command's process group is killed and its task has ended; no further command starts.
@@ -859,13 +894,16 @@ class PersonaHost:
             - nothing
         """
         self.setups_closed = True
-        tasks = list( self.setup_tasks )
+        tasks = list( self.setup_tasks.values() )
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
         """
         Build and register an unstarted Session for a persona.
+
+        Requires:
+            - row is the persona's registry row and `manifest` its filled manifest.
 
         Ensures:
             - the persona's log is open and stored in `self.logs`
@@ -1101,6 +1139,9 @@ class PersonaHost:
         Build a persona launch and write its files before the engine starts.
 
         AGY refuses an agent it cannot find, so the files must exist on disk first.
+
+        Requires:
+            - row is the persona's registry row with its `workspace`; `launch_context` is a `LaunchContext`.
 
         Ensures:
             - Writes the agent definition, layers, prompt, mandates, and hooks to disk, before the box's line is built; a file the builder adds afterwards is written then.
@@ -2371,6 +2412,7 @@ class PersonaHost:
 
         Ensures:
             - a re-spin that waited for the persona's turn to end is dropped
+            - a setup command still running for the persona is ended, before the wake lock is asked for
             - the engine is stopped and the socket is ended on success
             - the row is closed with `closed_at`, `closed_reason: dismissed`, no process, and `dismiss.status: done`
             - the crash guard forgets the persona; the row's `crash_looping` is False and its `crash_count` 0
@@ -2380,6 +2422,7 @@ class PersonaHost:
             - nothing
         """
         self.respin_waiting.pop( row.persona_id, None )                                 # a dismissed persona is not re-spun afterwards
+        if row.persona_id in self.setup_tasks: self.setup_tasks[ row.persona_id ].cancel()
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
                 outcome = await self.stop_session( row, "dismissal" )
