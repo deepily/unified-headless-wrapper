@@ -1,7 +1,7 @@
 """
-Write what the kernel renders into a persona's worktree, and name those places.
+Write what the kernel renders into a worktree, name those places, and read its mandates.
 
-The tool gate holds them. The plan is the persona bootstrap spec's amendment for row 442.
+The tool gate holds the rendered places. The plan is the persona bootstrap spec's amendment for row 442.
 A persona can write its worktree, and a process it left behind can write it while the kernel renders.
 So every folder is opened once, without following a link, and is read, made, listed and written through that open folder alone.
 This module uses the standard library only.
@@ -21,7 +21,7 @@ LINK_SENTENCE       = ( "the launch is refused: {path} is a link, and the kernel
                         "remove the link, then launch again" )
 FILLED_SENTENCE     = ( "the launch is refused: {path} holds files, and the kernel keeps that folder empty because the engine reads its hooks from it; "
                         "remove what it holds, then launch again" )
-# Not yet ruled: the plan names no refusal for these six. Each refuses; the wording waits for planning's answer.
+# Accepted by Rick, 2026-12-30, by card: the refusals of the six cases below, with these sentences.
 NOT_FOLDER_SENTENCE = ( "the launch is refused: {path} is not a folder, and the kernel writes the tool gate's files only into a real folder of the persona's worktree; "
                         "remove it, then launch again" )
 UNOPENED_SENTENCE   = "the launch is refused: {path} cannot be opened, so the kernel cannot tell what it holds; restore its permissions, then launch again"
@@ -30,6 +30,14 @@ MOVED_SENTENCE      = "the launch is refused: {path} was moved or replaced while
 GONE_SENTENCE       = ( "the launch is refused: the persona's worktree {path} cannot be opened, so the kernel cannot write the tool gate's files into it; "
                         "restore it, then launch again" )
 UNWRITTEN_SENTENCE  = "the launch is refused: the kernel cannot write {path} ({error}); repair that, then launch again"
+# The refusal is Rick's ruling of 2026-12-30; this sentence is not yet ruled.
+UNTAKEN_SENTENCE    = ( "the launch is refused: the kernel cannot take the persona's instructions from {path} ({found}); "
+                        "put a plain text file there or remove it, then launch again" )
+
+MANDATE_NAMES = ( "CLAUDE.md", "CLAUDE.local.md" )                  # the persona's own instructions, in the order they are loaded
+MANDATE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK         # a link is not followed, and a pipe is not waited for
+FOUND_WORDS   = ( ( stat.S_ISLNK, "a link" ), ( stat.S_ISFIFO, "a pipe" ), ( stat.S_ISSOCK, "a socket" ),
+                  ( stat.S_ISDIR, "a folder" ), ( stat.S_ISCHR, "a device" ), ( stat.S_ISBLK, "a device" ) )
 
 FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -106,6 +114,75 @@ def read_entry( parent, name ):
     """
     try: return os.stat( name, dir_fd=parent, follow_symlinks=False )
     except OSError: return None
+
+
+def find_kind_words( entry ):
+    """
+    Return the words for what an entry is when it is not a plain file, else None.
+
+    Requires:
+        - entry is a status from `os.stat` or `os.fstat`, or None.
+
+    Ensures:
+        - None for a plain file and for no entry.
+
+    Raises:
+        - nothing
+    """
+    if entry is None: return None
+    return next( ( words for is_kind, words in FOUND_WORDS if is_kind( entry.st_mode ) ), None )
+
+
+def read_plain_text( folder, name, path ):
+    """
+    Return the text of a plain file in an open folder, or None when nothing has that name.
+
+    Requires:
+        - folder is an open folder's descriptor; path is the name's whole path, for the refusal.
+
+    Ensures:
+        - The name is opened once, no link followed and no pipe waited for, and what was opened is what is checked and read.
+        - The text is read as UTF-8, with universal newlines.
+        - A refusal says what was found and holds nothing of the file's content.
+
+    Raises:
+        - RenderRefused for anything that is not a plain file, a file that cannot be read, and one that is not UTF-8 text
+    """
+    try: descriptor = os.open( name, MANDATE_FLAGS, dir_fd=folder )
+    except FileNotFoundError: return None
+    except OSError as error:
+        found = find_kind_words( read_entry( folder, name ) ) or error.strerror or type( error ).__name__
+        raise RenderRefused( UNTAKEN_SENTENCE.format( path=path, found=found ) ) from None
+    try:
+        found = find_kind_words( os.fstat( descriptor ) )
+        if found is None:
+            with open( descriptor, encoding="utf-8", closefd=False ) as handle: return handle.read()
+    except UnicodeDecodeError: found = "not UTF-8 text"             # the error holds the file's bytes, and is not passed on
+    except OSError as error: found = error.strerror or type( error ).__name__
+    finally: os.close( descriptor )
+    raise RenderRefused( UNTAKEN_SENTENCE.format( path=path, found=found ) )
+
+
+def read_mandates( worktree ):
+    """
+    Return the texts of the persona's mandates files that stand in its worktree.
+
+    Requires:
+        - worktree is the persona's worktree, absolute.
+
+    Ensures:
+        - The texts of the files of `MANDATE_NAMES` that exist, in that order; an absent file is left out.
+        - Each is read through the worktree's open folder, by `read_plain_text`.
+        - The worktree itself is not checked for a link, as `render_worktree` does not.
+
+    Raises:
+        - RenderRefused for a worktree that cannot be opened, and as `read_plain_text` does
+    """
+    try: folder = os.open( worktree, os.O_RDONLY | os.O_DIRECTORY )
+    except OSError: raise RenderRefused( GONE_SENTENCE.format( path=worktree ) ) from None
+    try: texts = [ read_plain_text( folder, name, os.path.join( worktree, name ) ) for name in MANDATE_NAMES ]
+    finally: os.close( folder )
+    return [ text for text in texts if text is not None ]
 
 
 def open_folder( parent, name, path ):

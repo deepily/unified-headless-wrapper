@@ -137,7 +137,7 @@ def test_a_folder_filled_between_two_launches_refuses_the_second( places ):
 @pytest.mark.parametrize( "relative", [ ".agents", ".agents/agents", *HOOK_NAMES ] )
 @pytest.mark.parametrize( "kind", [ "file", "pipe" ] )
 def test_something_that_is_no_folder_where_one_is_expected_refuses( places, relative, kind ):
-    """Ensures: the provisional sentence, at once, for a file and for a pipe."""
+    """Ensures: the accepted sentence, at once, for a file and for a pipe."""
     tree, _, outside = places
     ( tree / relative ).parent.mkdir( exist_ok=True )
     if kind == "file": ( tree / relative ).write_text( "x" )
@@ -148,7 +148,7 @@ def test_something_that_is_no_folder_where_one_is_expected_refuses( places, rela
 
 @pytest.mark.skipif( os.geteuid() == 0, reason="root opens any folder" )
 def test_a_kept_folder_that_cannot_be_opened_refuses( places ):
-    """Ensures: the provisional sentence."""
+    """Ensures: the accepted sentence."""
     tree, _, outside = places
     ( tree / "_agents" ).mkdir( mode=0o000 )
     try:     assert read_refusal( tree, outside ) == rendered_places.UNOPENED_SENTENCE.format( path=tree / "_agents" )
@@ -157,7 +157,7 @@ def test_a_kept_folder_that_cannot_be_opened_refuses( places ):
 
 @pytest.mark.parametrize( "relative", [ "AGENTS.md", ".agents/hooks.json", ".agents/agents/implementer.md" ] )
 def test_a_folder_where_a_file_is_written_refuses_before_any_write( places, relative ):
-    """Ensures: the provisional sentence and the tree as it was."""
+    """Ensures: the accepted sentence and the tree as it was."""
     tree, _, outside = places
     ( tree / relative ).mkdir( parents=True )
     before = list_tree( tree )
@@ -189,7 +189,7 @@ def test_a_folder_swapped_for_a_link_during_the_render_is_not_written_through( p
 
 
 def test_a_folder_swapped_for_another_folder_during_the_render_refuses( places, monkeypatch ):
-    """Ensures: the provisional sentence: what stands at the path is not what was written into."""
+    """Ensures: the accepted sentence: what stands at the path is not what was written into."""
     tree, _, outside = places
     real = rendered_places.write_whole_file
 
@@ -365,7 +365,7 @@ def test_a_respin_into_a_missing_worktree_is_refused_and_told( tmp_path, monkeyp
 @pytest.mark.skipif( os.geteuid() == 0, reason="root writes any folder" )
 @pytest.mark.parametrize( "relative, named", [ ( ".agents", ".agents/agents/chief_of_staff.md" ), ( "", ".agent" ) ] )
 def test_a_folder_that_cannot_be_written_refuses_and_is_told( tmp_path, monkeypatch, relative, named ):
-    """Ensures: the provisional sentence with the system's words, and the manager told."""
+    """Ensures: the accepted sentence with the system's words, and the manager told."""
     def lock( tree ):
         """Take the write bit from the folder, so that a place in it cannot be made or written."""
         if not relative: os.rmdir( os.path.join( tree, ".agent" ) )

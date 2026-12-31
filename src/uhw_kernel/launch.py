@@ -239,8 +239,13 @@ def build_mandates( workspace ):
     Ensures:
         - layer 5 for the Jetski family: exactly what Claude Code would load from the worktree, in its order: `CLAUDE.md`, then
           `CLAUDE.local.md`, each present file whole, one blank line between, a trailing newline; empty when neither exists
+        - each file is read only when it is a plain file, by `rendered_places.read_mandates`; no link is followed
+
+    Raises:
+        - LaunchRefused (`rendered_place_refused`) when the worktree or a file at either name cannot be taken
     """
-    parts = [ path.read_text( encoding="utf-8" ) for path in ( workspace / "CLAUDE.md", workspace / "CLAUDE.local.md" ) if path.exists() ]
+    try: parts = rendered_places.read_mandates( str( workspace ) )
+    except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
     return "\n\n".join( parts ) + ( "\n" if parts else "" )
 
 
@@ -295,6 +300,7 @@ def build_launch( manifest, row, context ):
     Raises:
         - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
         - LaunchRefused (`box_refused`) when `context.box` raises anything.
+        - LaunchRefused (`rendered_place_refused`) as `build_mandates` does, before anything is written.
         - whatever `context.render` raises.
         - ValueError when the adapter does not launch the requested engine or mode.
     """
