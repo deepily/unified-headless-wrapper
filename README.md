@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 26 rows open** (the vetting stage 7, the PiP port 10, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 156 open, 291 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-30 17:40).
+**Phase 1: 26 rows open** (the vetting stage 7, the PiP port 10, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 156 open, 291 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-30 20:50).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
