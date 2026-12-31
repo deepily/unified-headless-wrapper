@@ -18,7 +18,7 @@ from uhw_kernel.session import compute_occupancy
 from uhw_kernel.tests.engine_parameters import build_parameters
 from uhw_kernel.tests.lupin_clone import read_preconditions, read_test_server_settings
 from uhw_kernel.tests.restart_support import require_server_unrestarted
-from uhw_kernel.tests.test_kernel_testvm import FIXTURE, TURN_SECONDS, kernel, read_envelopes, run_command, stop_persona   # noqa: F401 (kernel is a fixture), wait_for_first_turn
+from uhw_kernel.tests.test_kernel_testvm import FIXTURE, TURN_SECONDS, kernel, read_envelopes, run_command, stop_persona, wait_for_first_turn   # noqa: F401 (kernel is a fixture)
 from uhw_kernel.watch import watch
 
 pytestmark = pytest.mark.testvm

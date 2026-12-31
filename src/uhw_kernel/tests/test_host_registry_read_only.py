@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from uhw_kernel.tests.lupin_clone import read_open_rows
+from uhw_kernel.tests.pip_stand_in import build_stand_in
 from uhw_kernel.tests.project_paths import get_package_root
 from uhw_kernel.tests.signed_in_client import KERNEL_LAUNCH
 
@@ -58,7 +59,7 @@ def test_the_test_vm_kernels_start_reads_the_kept_lines_of_the_tests_own_home_ne
     write_older_registry( own / ".lupin" / "kernel" / "registry.json", [] )
     script = KERNEL_LAUNCH.split( START_LINE )[ 0 ] + f"start.collect_records_at_start( {str( host )!r} )\n"
     done   = subprocess.run( [ sys.executable, "-c", script, str( tmp_path / "frames" ), str( own ) ], capture_output=True, text=True, timeout=60,
-                             env={ "PATH": os.environ[ "PATH" ], "HOME": str( host ), "PYTHONPATH": str( get_package_root().parent ) } )
+                             env={ "PATH": os.environ[ "PATH" ], "HOME": str( host ), "PYTHONPATH": str( get_package_root().parent ), **build_stand_in( tmp_path ) } )
     assert done.returncode == 0, done.stderr
     assert ( host / ".lupin" / "kernel" / "registry.json" ).read_bytes() == before
     assert ( own / ".lupin" / "kernel" / "registry.json.v1" ).exists()
