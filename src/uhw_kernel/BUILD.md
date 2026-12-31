@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:25 · Section AK does not pass its review; five faults, in repair (no gate named)
+
+- **Verdict** (Krishna, who wrote none of it, on `5682864`): **not a pass.** Record: `.scratch/pip-ak/as-built.md`.
+- **The faults:**
+  - F1: a setup command stops the kernel's event loop, with the box on or off. Shown: with `sleep 3` nothing else ran for 3.05 seconds.
+  - F2: a project file with a control character in a command fails the spawn under the wrong word, and the spawn's record is never written.
+  - F3: a project file with a very large number as a key does the same. At a re-spin the engine is gone, and no card reaches the manager.
+  - F4: a persona that is held or deferred at its spawn gets no card for its failed setup steps (by reading).
+  - F5: the pin and the project file are read twice at a spawn, the second time after the setup commands.
+- **In repair** (Rio, `.scratch/pip-ak/repairs-brief.md`), together with the setup box of the 00:20 entry. The spawn holds the persona's wake lock during the setup: without it, a dismissal at that moment closed the row while the spawn went on and started an engine (shown by Krishna on a copy).
+- **Rachel's repair of the 37 tests is built,** `b738037`, and goes to Krishna next.
+
+**Owed to planning.**
+- (20), with a proposal: **one setup command may run 600 seconds.** At the limit its whole process group is killed, and the step is recorded as failed. Built meanwhile with that value, marked as not ruled.
+- (22) **The card of a failed setup step when the persona is not started** (held or deferred). Detail 391's sentence ends "the persona was started without it", which is then untrue. Built meanwhile: "<name>'s worktree setup failed at step <n> of <total>; the persona is not started yet."
+
+**Readings for the stage batch.** They come with the section's merge. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 00:20 · Sections AK and row 442 together: the setup step's box is refused; what `.lupin` may hold (no gate named)
 
 - **A fault between two builds, found by Rio on their merge, before either is on the working branch:** AK builds the setup step's box before anything is rendered. With row 442 that box names five places that do not exist yet, so every spawn with setup commands and the box on would fail with `box_refused`.
