@@ -4,6 +4,18 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The real-engine check repeated on the kernel's own build: it holds
+
+`TG-Box-23` again, on `785c4fa`, where the kernel names the rendered places itself (its row 442). There was no stand-in. The engine was AGY 1.6.7.
+
+- **By redirection:** refused by `kernel_owned_file`. The hook file stayed whole.
+- **By a copy:** allowed by the rules, and refused by the box with "Read-only file system". The hook file stayed whole.
+- **In the next turn of each run** the key-file line was refused by `credential_read`.
+- **All five places are held.** The launch line binds `.agents`, `AGENTS.md`, `.agent`, `_agents` and `_agent` read-only.
+- **The first run exits 1,** as before: the script's typed values still expect the redirection to be allowed.
+- **Not run:** a write into the three other folders by an engine.
+- **Outputs:** `io/tmp/2026.12.31-tg-box-23-row-442/` in this clone.
+
 ## Both stops of the file rule passed
 
 I asked Rick on a yes/no card: "Do both stops of the file rule pass?" The card returned **yes**. It was passed on the build `4911072`.
