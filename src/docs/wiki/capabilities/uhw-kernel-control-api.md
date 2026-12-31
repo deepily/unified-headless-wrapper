@@ -9,7 +9,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.api.RespinBody@ddf56c70be
   - unified-headless-wrapper-builder:uhw_kernel.api.KernelServices@35c5e86f5a
   - unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor@def5155610
-  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@2c8eff5fe0
+  - unified-headless-wrapper-builder:uhw_kernel.api.build_application@8fdae8769a
   - unified-headless-wrapper-builder:uhw_kernel.api.collect_contract_items@bc5fe73144
   - unified-headless-wrapper-builder:uhw_kernel.api.find_removed_contract_items@c9f63b51be
   - unified-headless-wrapper-builder:uhw_kernel.api.GateBody@0b372365e0
@@ -26,7 +26,7 @@ pins:
   - The status route returns the kernel, start, host, fleet, sockets, jobs and `engine_account` sections.
   - The hold routes are in [[uhw-kernel-control-api-holds]].
   - The engine routes are operator-only. `GET /engines` returns the vetted-versions file entry by entry, `verdict: none` for a version with no verdict and `running` while a run is in progress. `POST /engines/{binary}/vet` claims a forced trial of the installed version under the registry lock and answers 202 at once; the verdict replaces the stored one. An engine the host does not know is refused as `invalid_value` on `binary`, and a kernel with no host as `state_conflict`.
-  - The gate route, under `acts`, has the reader judge the call before the rules decide it. Under `observe` and `acts` a witness starts after the reply is sent and decides nothing.
+  - The gate route, under `acts`, has the reader judge the call before the rules decide it. Under `observe` and `acts` it also puts each write or edit to the trust gate before deciding. A witness then starts after the reply and decides nothing.
 - `KernelServices` bundles the state, registries and callbacks the routes use, including the job table and background tasks.
   It also holds the gate's rules, the function that settles their effects, and whether every safeguard is required. Its `gate_reading` is the trust gate's reader under `observe` or `acts` and None under `strings`. Its engine callables `list_engines`, `force_vetting` and `is_vetting` are None when no host is connected. `is_vetting` says whether the engine update policy is `vet`. Then a message to a persona that must wake is delivered after the reply. Its hold fields are in [[uhw-kernel-control-api-holds]]. Its status figures also carry `engine_account`.
 - `control_api.build_actor` builds the `actor` that every record a route writes carries, and the body of `/whoami`.

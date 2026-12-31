@@ -2,7 +2,7 @@
 capability: uhw-kernel-persona-host-launch
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@599d7d87cd
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost@84e14c95ac
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__@693ce09611
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_zone@4b18dfbd99
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory@9a95144960
@@ -18,7 +18,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_post_reply@20a5625b14
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_receipt_sender@428a34fee8
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.refuse_broken_shim@fc101be7b4
-  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files@929b3c2a10
+  - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files@70af371e6b
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest_words@da0ab0ca77
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of@f222ee29b3
   - unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block@128b17a27e
@@ -35,6 +35,6 @@ pins:
 - `build_session` builds and registers an unstarted `Session`, with its box, quota keeper, turn-end judge and broadcast acknowledger. A row held on its allowance or sign-in comes back held. A vetting trial's row is given `build_trial_collaborators`: its box, shim check and log are real, and its blocks, cards and alerts go nowhere. `correct_sender` corrects a row's `sender_id` when it differs from `build_sender_id`.
 - `build_post_reply` and `build_receipt_sender` build the session's reply poster and receipt sender. Each returns None when no timeout is set. The poster carries the broadcast result priority.
 - `refuse_broken_shim` refuses a launch whose shim is absent, unreadable or fails its self-test, boxed as well when the launch is boxed.
-- `build_launch_with_files` builds a launch and writes its files before the engine starts.
+- `build_launch_with_files` builds a launch and writes its files through `render_launch_files`, before the box's line is built. A file the builder adds afterwards is written then. A worktree the kernel cannot render into raises `LaunchRefused`.
 - `get_manifest_words` extracts the four session setting words from a manifest's `watch` and `pressure` blocks.
 - `post_alert_of` returns a callable that posts an alert card for a persona row. `write_block` queues a kernel block for delivery in a background task; it writes none to a trial row, which is not a persona.

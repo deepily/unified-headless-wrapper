@@ -9,11 +9,11 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.jobs.run_action@b5554b7e33
   - unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs@6f3fcc12f3
   - unified-headless-wrapper-builder:uhw_kernel.jobs.read_last_run@b33e1748af
-  - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@9dacd76ed0
+  - unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run@bb6f329591
 ---
 # Kernel jobs: the scheduler
 
-`uhw_kernel.jobs` schedules the kernel's periodic jobs from one table, using the standard library only. The loop that ticks it is in [[uhw-kernel-job-table]].
+`uhw_kernel.jobs` schedules the kernel's periodic jobs from one table, using the standard library and the kernel's own modules. The loop that ticks it is in [[uhw-kernel-job-table]].
 
 - `Job` is one row: a name, a cadence, an action and an `enabled` flag. An action takes `now`, returns a detail dictionary and may raise. Its `ok` key defaults to true.
 - `Daily` runs once a day at a wall-clock time in the application's zone, which stays fixed across summer time changes. `Every` runs a fixed number of seconds after the last run.
@@ -25,4 +25,4 @@ pins:
 ## The five jobs and the file
 - `build_default_jobs` builds `memento.verify` daily at 03:30, `archive.sweep` daily at 04:00, `log.sweep` and `tree.sweep` hourly, and `usage.rollup` daily at 00:10.
 - `read_last_run` reads `jobs.json` with `file_reading.read_json_object`, and returns an empty table when it is missing. It raises `ValueError` for a corrupt file.
-- `write_last_run` writes the table to a temporary file, syncs it and renames it over the old one.
+- `write_last_run` writes the table whole, through `write_whole_file` of [[uhw-kernel-rendered-places]].

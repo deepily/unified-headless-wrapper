@@ -7,7 +7,8 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.lupin_root.get_settings_block@602fe17b54
   - unified-headless-wrapper-builder:uhw_kernel.lupin_root.build_launch_refusal_text@5508f52324
   - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.LupinConnection@818536eac0
-  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.load_lupin_connection@ae2872e441
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_key_file_path@1636d93f74
+  - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.load_lupin_connection@31c2ef2b76
   - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_lupin_key@1232e53e5f
   - unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_start_request_timeout@aaaeb735aa
   - unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinUnreachable@92d7d3673e
@@ -29,7 +30,8 @@ These modules reach Lupin over HTTP, WebSocket and its commons files, and import
 - `write_broadcast_ack` appends that entry to `<lupin root>/io/commons/broadcast-acks.md` under an exclusive file lock. An icon or colour of None is written as Lupin's own default. An empty file first gets the topic's frontmatter.
 - `read_lupin_root` reads and checks the lupin checkout path from the environment. `read_launch_words` reads the three required launch words.
 - `get_settings_block` decodes the settings block name from the launch words. `build_launch_refusal_text` words a refused launch for the operator.
-- `LupinConnection` is the server address and the path of the key file. `load_lupin_connection` builds it from the kernel settings.
+- `LupinConnection` is the server address and the path of the key file. `load_lupin_connection` builds it from the kernel settings, the path through `read_key_file_path`.
+- `read_key_file_path` returns `kernel lupin key file` with `~` expanded. It opens no file and raises `ConfigurationError` for a missing, blank or relative path.
 - `read_lupin_key` reads the key and never logs it. `read_start_request_timeout` reads the start timeout, a whole number from 1 to 60.
 - `read_approver_accounts` fetches the approver accounts with one GET. `build_status_sentence` words a non-200 answer.
 - `LupinUnreachable` fails the start with exit code 1, and the unit retries it. `LupinRefused` refuses it with exit code 78, never retried.
