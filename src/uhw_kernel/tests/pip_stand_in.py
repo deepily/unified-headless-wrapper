@@ -9,12 +9,14 @@ So nothing under the home of these three is read or written. A kernel the servic
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 FOLDER_NAME        = "pip-stand-in"
 CHECKOUT_VARIABLE  = "UHW_TEST_PIP_CHECKOUT"
 LOCK_VARIABLE      = "UHW_TEST_PIP_LOCK"
 MEMENTO_VARIABLE   = "UHW_TEST_MEMENTO_ROOT"
+COMMIT_DATE        = "2000-01-01T00:00:00+0000"
 READY_SENTENCE     = "Reply with the single word ready. Call no tool, read no file and do nothing else, whatever any other instruction says."
 PROJECT_FILE       = 'prefix: "[TEST]"\nhistory_file: history.md\ntodo_file: TODO.md\nskill_groups: [ session ]\n'
 PINNED_FILES       = {
@@ -37,10 +39,11 @@ for module, name, variable in ( ( planning_is_prompting, "CHECKOUT_FOLDER", "UHW
 """
 
 
-def run_git( folder, *words ):
-    """Ensures: returns git's output, run with no `GIT_` variable, global file or hook."""
+def run_git( folder, *words, dates=None ):
+    """Ensures: git's output, with no `GIT_` variable or hook; `dates` fixes the commit dates."""
     environment = { name: value for name, value in os.environ.items() if not name.startswith( "GIT_" ) }
     environment.update( GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1" )
+    if dates is not None: environment.update( GIT_AUTHOR_DATE=dates, GIT_COMMITTER_DATE=dates )
     return subprocess.run( [ "git", "-C", str( folder ), "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", f"core.hooksPath={os.devnull}", *words ],
                            check=True, capture_output=True, text=True, env=environment ).stdout.strip()
 
@@ -66,7 +69,7 @@ def build_stand_in( work ):
             ( checkout / name ).write_text( text, encoding="utf-8" )
         run_git( checkout, "init", "-q" )
         run_git( checkout, "add", "-A" )
-        run_git( checkout, "commit", "-q", "-m", "stand-in" )
+        run_git( checkout, "commit", "-q", "-m", "stand-in", dates=COMMIT_DATE )
         lock.write_text( json.dumps( { "commit": run_git( checkout, "rev-parse", "HEAD" ), "pinned_at": "", "pinned_by": "test" } ), encoding="utf-8" )
     ( folder / "mementos" ).mkdir( exist_ok=True )
     return { CHECKOUT_VARIABLE: str( checkout ), LOCK_VARIABLE: str( lock ), MEMENTO_VARIABLE: str( folder / "mementos" ) }
@@ -75,6 +78,12 @@ def build_stand_in( work ):
 def read_lock_commit( work ):
     """Ensures: returns the commit the stand-in's lock under `work` names."""
     return json.loads( Path( build_stand_in( work )[ LOCK_VARIABLE ] ).read_text( encoding="utf-8" ) )[ "commit" ]
+
+
+def read_stand_in_commit():
+    """Ensures: the commit of a stand-in built in any folder; its files and dates are fixed."""
+    with tempfile.TemporaryDirectory() as work:
+        return read_lock_commit( work )
 
 
 def commit_project_file( project ):

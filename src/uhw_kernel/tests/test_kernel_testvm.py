@@ -123,7 +123,7 @@ def run_kernel_on_clone( clone ):
             process.kill()
 
 
-def spawn_the_chief_of_staff():
+def spawn_the_chief_of_staff( is_stand_in=True ):
     """
     Spawn the chief of staff persona and return its row.
 
@@ -139,10 +139,10 @@ def spawn_the_chief_of_staff():
     assert code == 0, err
     rows = json.loads( out )[ "rows" ]
     assert len( rows ) == 1
-    return wait_for_first_turn( rows[ 0 ] )
+    return wait_for_first_turn( rows[ 0 ], is_stand_in=is_stand_in )
 
 
-def wait_for_first_turn( row ):
+def wait_for_first_turn( row, is_stand_in=True ):
     """
     Wait for the first turn of a spawned persona to end, and give its row as it then stands.
 
@@ -151,13 +151,15 @@ def wait_for_first_turn( row ):
 
     Requires:
         - row is a row `persona spawn` returned.
+        - is_stand_in is False only for a kernel that was not started with the planning-is-prompting stand-in.
 
     Ensures:
         - A row whose spawn did not end `spawned` is returned as it is.
         - Else the row read once its log holds a result frame and it reads `idle`.
+        - With is_stand_in, that row names the stand-in's commit, so the launch did not read the home's own checkout.
 
     Raises:
-        - AssertionError when that does not happen within `TURN_SECONDS`
+        - AssertionError when that does not happen within `TURN_SECONDS`, or the row names another commit
     """
     if row[ "spawn" ][ "status" ] != "spawned": return row
     log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / row[ "persona_id" ] / "log"
@@ -166,9 +168,11 @@ def wait_for_first_turn( row ):
         ended = any( e[ "kind" ] == "engine.frame" and e[ "data" ].get( "event_kind" ) == "result" for e in read_envelopes( log_directory ) )
         code, out, _ = run_command( "persona", "list", "--json" )
         current      = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == row[ "persona_id" ] ][ 0 ]
-        if ended and current[ "state" ] == "idle": return current
+        if ended and current[ "state" ] == "idle": break
         assert time.monotonic() < deadline, f"the first turn of persona {row[ 'persona_id' ]} did not end"
         time.sleep( 1 )
+    if is_stand_in: assert current[ "planning_is_prompting_commit" ] == pip_stand_in.read_stand_in_commit(), "the launch did not read the stand-in"
+    return current
 
 
 def stop_persona( persona_id ):

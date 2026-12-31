@@ -1,6 +1,8 @@
 """
 A test VM kernel finds the stand-in checkout and the project file, with no engine.
 """
+import contextlib
+import json
 import os
 import subprocess
 import sys
@@ -10,7 +12,7 @@ import pytest
 from uhw_kernel import launch, persona_host, planning_is_prompting, worktree
 from uhw_kernel.launch import build_launch
 from uhw_kernel.project_file import read_project_file
-from uhw_kernel.tests import pip_stand_in, signed_in_client
+from uhw_kernel.tests import pip_stand_in, signed_in_client, test_kernel_testvm
 from uhw_kernel.tests.project_paths import get_source_root
 from uhw_kernel.tests.test_persona_host import Kit, run
 from uhw_kernel.tests.test_quota_connected import read_envelopes
@@ -97,3 +99,22 @@ def test_a_spawn_reads_both_and_its_first_turn_is_the_stand_ins( tmp_path, monke
     row, written = run( go() )
     assert row.spawn == { "status": "spawned" } and len( written ) == 1 and pip_stand_in.READY_SENTENCE in written[ 0 ]
     assert row.planning_is_prompting_commit == pip_stand_in.read_lock_commit( tmp_path )
+
+
+@pytest.mark.parametrize( "commit, is_stand_in, is_refused", [ ( "stand-in", True, False ), ( "another", True, True ), ( "another", False, False ) ] )
+def test_a_spawn_helper_refuses_a_row_that_did_not_read_the_stand_in( monkeypatch, tmp_path, commit, is_stand_in, is_refused ):
+    """
+    Verify the engine tests' shared helper checks the commit the launch recorded.
+
+    Ensures:
+        - the commit of a stand-in built in another folder passes, another commit fails, and neither is read with `is_stand_in` False
+
+    Raises:
+        - AssertionError when the helper accepts or refuses the wrong row
+    """
+    if commit == "stand-in": commit = pip_stand_in.read_lock_commit( tmp_path )
+    row = { "persona_id": "aaaa0001", "spawn": { "status": "spawned" }, "log_dir": str( tmp_path ), "state": "idle", "planning_is_prompting_commit": commit }
+    monkeypatch.setattr( test_kernel_testvm, "read_envelopes", lambda folder: [ { "kind": "engine.frame", "data": { "event_kind": "result" } } ] )
+    monkeypatch.setattr( test_kernel_testvm, "run_command", lambda *words: ( 0, json.dumps( { "rows": [ row ] } ), "" ) )
+    with pytest.raises( AssertionError, match="did not read the stand-in" ) if is_refused else contextlib.nullcontext():
+        assert test_kernel_testvm.wait_for_first_turn( row, is_stand_in=is_stand_in ) == row
