@@ -12,6 +12,10 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
   - Held whole, as built meanwhile: a boxed persona's git cannot change the project file in a merge or a checkout, which would then fail.
   - The other ways: hold `mandates.md` alone; or render it somewhere else.
   - It belongs with row 445, how a file inside a folder that is otherwise writable is held.
+  - What Rio adds, by reading, nothing run:
+    - Git replaces a file by removing it and making a new one. In the box that fails for the project file, so a merge can stop partway, with the other files changed and this one old.
+    - To hold `mandates.md` alone needs a change in the trust gate's code, since `box_line.find_rendered_holds` refuses a place that is not directly inside the worktree. A hold on the file alone would also not stop a persona from renaming the folder above it.
+    - The engine reads `AGENTS.md`, which stays held. What a persona could forge is the copy that `LUPIN_MANDATES_FILE` names.
 
 **Readings for the stage batch.** They come with the sections' merge. **Rows.** None finished. **Gates.** None.
 
