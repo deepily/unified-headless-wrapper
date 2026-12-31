@@ -31,6 +31,19 @@ def select_kernel_settings( pairs ):
         if not isinstance( value, str ): raise TypeError( f"{name}: its value is not text: {value!r}" )
     return settings
 
+def compute_text_digest( text ):
+    """
+    Compute the SHA-256 hex digest of a text's UTF-8 bytes.
+
+    Ensures:
+        - Returns sixty-four lower-case hex digits.
+
+    Raises:
+        - nothing
+    """
+    return hashlib.sha256( text.encode( "utf-8" ) ).hexdigest()
+
+
 def build_canonical_text( value ):
     """
     Serialize any JSON value into the kernel's one canonical text.

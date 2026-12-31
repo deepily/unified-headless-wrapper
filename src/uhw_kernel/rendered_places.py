@@ -7,6 +7,7 @@ So every folder is opened once, without following a link, and is read, made, lis
 This module uses the standard library and `file_reading` only.
 """
 import contextlib
+import errno
 import io
 import os
 import secrets
@@ -18,7 +19,8 @@ from uhw_kernel.file_reading import PLAIN_FLAGS, NotPlainFile, find_kind_words, 
 AGENTS_FOLDER  = ".agents"
 MANDATES_FILE  = "AGENTS.md"
 HOOK_FOLDERS   = ( ".agent", "_agents", "_agent" )          # the engine reads hooks from these too; the kernel keeps them empty
-RENDERED_NAMES = ( AGENTS_FOLDER, MANDATES_FILE, *HOOK_FOLDERS )
+LUPIN_FOLDER   = ".lupin"                                    # the project file and the kernel's mandates record
+RENDERED_NAMES = ( AGENTS_FOLDER, MANDATES_FILE, *HOOK_FOLDERS, LUPIN_FOLDER )
 
 # Rick's sentences, word for word (the amendment's Sections 3 and 6).
 LINK_SENTENCE       = ( "the launch is refused: {path} is a link, and the kernel writes the tool gate's files only into a real folder of the persona's worktree; "
@@ -62,7 +64,7 @@ def list_rendered_places( worktree ):
         - worktree is the persona's worktree, absolute.
 
     Ensures:
-        - Five paths, each directly inside the worktree, the same for the same worktree.
+        - Six paths, each directly inside the worktree, the same for the same worktree.
         - No file is read.
 
     Raises:
@@ -196,18 +198,52 @@ def refuse_failed_write( path ):
     except OSError as error: raise RenderRefused( UNWRITTEN_SENTENCE.format( path=path, error=error.strerror or type( error ).__name__ ) ) from None
 
 
-def render_worktree( worktree, files, folders=() ):
+def raise_error( error ):
+    """Raises: the error it is handed, so a walk never passes over a folder it cannot read."""
+    raise error
+
+
+def prune_folder( folder, kept ):
+    """
+    Remove from an open folder everything the kernel did not just write.
+
+    Requires:
+        - folder is an open folder's descriptor; kept holds paths below it, those just written.
+
+    Ensures:
+        - Every file and link not in `kept` is removed, a link as a link, and every folder left empty.
+        - Nothing outside the folder is touched: the walk goes through open folders and follows no link.
+
+    Raises:
+        - OSError when something cannot be listed or removed
+    """
+    for root, folders, names, descriptor in os.fwalk( ".", topdown=False, onerror=raise_error, follow_symlinks=False, dir_fd=folder ):
+        for name in names:
+            if os.path.normpath( os.path.join( root, name ) ) not in kept: os.unlink( name, dir_fd=descriptor )
+        for name in folders:
+            entry = read_entry( descriptor, name )
+            if entry is not None and stat.S_ISLNK( entry.st_mode ):
+                os.unlink( name, dir_fd=descriptor )
+                continue
+            try: os.rmdir( name, dir_fd=descriptor )
+            except OSError as error:
+                if error.errno != errno.ENOTEMPTY: raise
+
+
+def render_worktree( worktree, files, folders=(), owned=() ):
     """
     Write the kernel's files into a worktree and make the folders kept empty.
 
     Requires:
         - files maps paths inside the worktree to their text.
         - folders names folders directly inside the worktree to make even with no file in them.
+        - owned holds folders below the worktree, each a tuple of names, that are the kernel's whole.
 
     Ensures:
         - Every folder and file that stands already is looked at before anything is written or made.
         - Each folder is opened without following a link, and is then read, written and listed through that open folder, so a folder swapped for a link later is not written through.
-        - The folders of `HOOK_FOLDERS` exist and are empty.
+        - The folders of `HOOK_FOLDERS` exist and are empty, and `LUPIN_FOLDER` exists.
+        - After every write, a folder of `owned` holds only what was written into it; a link there refuses before anything.
         - Each file is written whole; a link at a file is replaced.
         - A folder that no longer stands at its name after the writes, or a kept folder filled meanwhile, refuses.
         - The worktree itself is not checked for a link.
@@ -216,7 +252,7 @@ def render_worktree( worktree, files, folders=() ):
         - RenderRefused with the sentence for the first fault found, a worktree that cannot be opened and a failed write among them
     """
     targets = { tuple( os.path.relpath( path, worktree ).split( os.sep ) ): text for path, text in files.items() }
-    wanted  = { parts[ :length ] for parts in targets for length in range( 1, len( parts ) ) } | { ( name, ) for name in ( *HOOK_FOLDERS, *folders ) }
+    wanted  = { parts[ :length ] for parts in targets for length in range( 1, len( parts ) ) } | { ( name, ) for name in ( *HOOK_FOLDERS, LUPIN_FOLDER, *folders ) }
     ordered = sorted( wanted, key=lambda parts: ( len( parts ), parts ) )           # a parent before what is in it
     try: held = { (): os.open( worktree, os.O_RDONLY | os.O_DIRECTORY ) }
     except OSError: raise RenderRefused( GONE_SENTENCE.format( path=worktree ) ) from None
@@ -240,6 +276,8 @@ def render_worktree( worktree, files, folders=() ):
     try:
         for parts in ordered:                                        # look first: nothing is made or written
             if parts[ :-1 ] in held: hold_folder( parts )
+        for parts in owned:
+            if parts[ :-1 ] in held and parts not in held: hold_folder( parts )
         refuse_filled_folders( worktree, held )
         for parts in targets:
             entry = read_entry( held[ parts[ :-1 ] ], parts[ -1 ] ) if parts[ :-1 ] in held else None
@@ -257,5 +295,9 @@ def render_worktree( worktree, files, folders=() ):
                 sentence = LINK_SENTENCE if entry is not None and stat.S_ISLNK( entry.st_mode ) else MOVED_SENTENCE
                 raise RenderRefused( sentence.format( path=os.path.join( worktree, *parts ) ) )
         refuse_filled_folders( worktree, held )
+        for parts in owned:
+            if parts not in held: continue
+            kept = { os.path.join( *target[ len( parts ): ] ) for target in targets if target[ :len( parts ) ] == parts }
+            with refuse_failed_write( os.path.join( worktree, *parts ) ): prune_folder( held[ parts ], kept )
     finally:
         for descriptor in held.values(): os.close( descriptor )

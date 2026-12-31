@@ -244,7 +244,7 @@ def test_a_write_that_fails_removes_its_temporary_file( places, monkeypatch ):
 
 # ---------------------------------------------------------------- the list, and the launch
 
-def test_the_bounds_and_the_five_places( tmp_path ):
+def test_the_bounds_and_the_six_places( tmp_path ):
     """Ensures: the bounds hold the five paths, and building them reads no file."""
     row = SimpleNamespace( persona_id="p1", role="implementer", workspace="/w/tree", cgroup_path=None )
 
@@ -253,15 +253,15 @@ def test_the_bounds_and_the_five_places( tmp_path ):
         raise AssertionError( path )
 
     bounds = gate_reader.build_persona_bounds( row, "/home/p", "~/k.key", "/main", read_text=read )
-    assert bounds.rendered_places == ( "/w/tree/.agents", "/w/tree/AGENTS.md", "/w/tree/.agent", "/w/tree/_agents", "/w/tree/_agent" )
+    assert bounds.rendered_places == ( "/w/tree/.agents", "/w/tree/AGENTS.md", "/w/tree/.agent", "/w/tree/_agents", "/w/tree/_agent", "/w/tree/.lupin" )
 
 
-def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places( tmp_path, monkeypatch ):
+def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_six_places( tmp_path, monkeypatch ):
     """
     The host's own box and render, on the trust gate's real `build_boxed_line`.
 
     Ensures:
-        - the render comes first, so the line is built; it holds each of the five places read-only
+        - the render comes first, so the line is built; it holds each of the six places read-only
         - a launch the box then refuses leaves the rendered files in place
     """
     box_line = pytest.importorskip( "uhw_trust_gate.box_line" )

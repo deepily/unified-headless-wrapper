@@ -8,6 +8,7 @@ beside the kernel's files. A launch only reads, and never fetches or checks out.
 import json
 import os
 import re
+import subprocess
 
 from uhw_kernel.kernel_clock import format_time
 from uhw_kernel.launch import write_launch_files
@@ -75,14 +76,15 @@ def read_pinned_file( home, commit, path ):
         - commit is what `read_pinned_commit` returned; path is relative to the checkout.
 
     Ensures:
-        - Returns the text of `<commit>:<path>`.
+        - Returns the text of `<commit>:<path>`, its bytes decoded as UTF-8 with no newline changed.
 
     Raises:
-        - PinError naming the path when the commit holds no such file.
+        - PinError naming the path when the commit holds no such file, or it is not UTF-8 text.
     """
-    shown = run_git( os.path.join( home, CHECKOUT_FOLDER ), "show", f"{commit}:{path}" )
+    shown = subprocess.run( [ "git", "-C", os.path.join( home, CHECKOUT_FOLDER ), "cat-file", "blob", f"{commit}:{path}" ], capture_output=True )   # not `run_git`, whose text mode changes newlines
     if shown.returncode != 0: raise PinError( f"planning-is-prompting at {commit} holds no {path}" )
-    return shown.stdout
+    try: return shown.stdout.decode( "utf-8" )
+    except UnicodeDecodeError: raise PinError( f"planning-is-prompting's {path} at {commit} is not UTF-8 text" ) from None
 
 
 def pin_commit( home, argument, login, seconds, zone ):
