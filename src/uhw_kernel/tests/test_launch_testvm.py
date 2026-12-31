@@ -9,6 +9,7 @@ Tool-calling turns are omitted because the hook entry requires the gate shim.
 import asyncio
 import os
 import shutil
+import tempfile
 import time
 from pathlib import Path
 
@@ -143,7 +144,8 @@ def build_session( tmp_path, model ):
     workspace = tmp_path / "work" / PERSONA
     workspace.mkdir( parents=True )
     manifest  = fill_template( parse_manifest( TEMPLATE.format( model=model, workspace=workspace ) ), PERSONA, "lupin", SENDER )
-    context   = launch.LaunchContext( persona_directory=str( tmp_path / "personas" / PERSONA ), kernel_socket=str( tmp_path / "kernel.sock" ),
+    # nothing listens here; a socket under tmp_path could pass the 108 bytes a socket path may have
+    context   = launch.LaunchContext( persona_directory=str( tmp_path / "personas" / PERSONA ), kernel_socket=os.path.join( tempfile.gettempdir(), f"uhw-no-kernel-{os.getpid()}.sock" ),
                                       api_url="http://localhost:8000", python=shutil.which( "python3" ), memory=EngineMemory( 2 * 1024 ** 3, 8 * 1024 ** 3 ), use_scope=False,
                                       gate_retry_seconds=30, gate_unreachable_decision="deny", client_build="0.0.1", client_api=1, application_timezone="America/New_York" )
     launched  = launch.build_launch( manifest, Row( workspace ), context )

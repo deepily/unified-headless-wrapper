@@ -7,10 +7,16 @@ and dataclass fields. Every failed report and captured section is also redacted 
 printing, covering assertion messages, `--showlocals`, `pytest.fail` text, and captured
 output. This module imports no test modules, so unit runs do not load the test VM tests.
 """
+import importlib
+import shutil
+import tempfile
+from pathlib import Path
+
 import pytest
 
+from uhw_kernel.tests import box_place_guard
 from uhw_kernel.tests.start_support import does_mention_account, redact_account
-from uhw_kernel.tests.tier_cleanup import clean_tier_folder, note_testvm_ran
+from uhw_kernel.tests.tier_cleanup import clean_tier_folder, make_writable, note_testvm_ran
 
 
 def pytest_assertrepr_compare( config, op, left, right ):
@@ -158,3 +164,42 @@ def guard_the_accounts_vetted_file( request ):
     touched = list( guard.state[ "touched" ] )
     guard.state[ "touched" ].clear()
     if touched: pytest.fail( f"this test touched the account's own vetted-versions file: {touched}" )
+
+
+@pytest.fixture( name="home_folder" )
+def make_home_folder():
+    """
+    Give a test a folder of its own under the home, for a worktree the box must accept.
+
+    Ensures:
+        - yields an empty folder under `~/.uhw-test-tmp`, and removes it when the test ends, read-only files too
+
+    Raises:
+        - OSError when the folder cannot be made
+    """
+    root = Path.home() / box_place_guard.HOME_TEMP_NAME
+    root.mkdir( mode=0o700, exist_ok=True )
+    folder = Path( tempfile.mkdtemp( dir=root ) )
+    yield folder
+    shutil.rmtree( folder, onerror=make_writable )
+
+
+@pytest.fixture( autouse=True )
+def guard_boxed_worktrees():
+    """
+    Fail the test that handed the trust gate's real line builder a worktree under `/tmp`.
+
+    Ensures:
+        - yields the list of such worktrees, so a test of the guard itself can read and clear it
+        - on a branch with no trust gate, yields an empty list and watches nothing
+    """
+    found = []
+    try:
+        box_line = importlib.import_module( "uhw_trust_gate.box_line" )
+    except ImportError:
+        yield found
+        return
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr( box_line, "build_boxed_line", box_place_guard.watch_line_builder( box_line.build_boxed_line, found ) )
+        yield found
+    if found: pytest.fail( f"this test boxed a worktree under /tmp; take its folder from `home_folder`: {found}" )
