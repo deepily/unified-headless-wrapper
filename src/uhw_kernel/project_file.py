@@ -6,7 +6,7 @@ The kernel runs outside every box, so it follows no link a persona could have ma
 quotes what the file holds: a fault names the field.
 """
 import os
-import unicodedata
+import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -21,7 +21,7 @@ SKILL_GROUPS    = ( "session", "planning", "doing", "talking" )
 REQUIRED_FIELDS = ( "prefix", "history_file", "todo_file" )
 ADMITTED_FIELDS = REQUIRED_FIELDS + ( "skill_groups", "worktree_setup" )
 KEY_WIDTH       = 60        # the most of an unknown key's name a fault carries
-UNWRITABLE      = ( "Cc", "Cs" )            # control characters, and lone surrogates, which cannot be encoded
+UNWRITABLE      = re.compile( "[\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]" )   # control characters, and lone surrogates, which cannot be encoded
 
 
 class ProjectFileError( ValueError ):
@@ -81,12 +81,12 @@ def check_characters( faults, name, value ):
         - value is any value of the file.
 
     Ensures:
-        - A fault is added for a string with a character of the Unicode classes `Cc` or `Cs`; anything else adds nothing.
+        - A fault is added for a string with a control character or a lone surrogate; anything else adds nothing.
 
     Raises:
         - nothing
     """
-    if isinstance( value, str ) and any( unicodedata.category( character ) in UNWRITABLE for character in value ):
+    if isinstance( value, str ) and UNWRITABLE.search( value ):
         faults.append( f"{name}: holds a control character or text that cannot be encoded" )
 
 
