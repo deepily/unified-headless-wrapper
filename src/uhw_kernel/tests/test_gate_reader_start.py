@@ -42,9 +42,9 @@ def stand_in( monkeypatch, module, **functions ):
 
 
 def stand_in_both( monkeypatch ):
-    """Ensures: both modules of the trust gate import, each with its function."""
+    """Ensures: both modules of the trust gate import, each with its functions."""
     stand_in( monkeypatch, READER_MODULE, read_acts=lambda line, folder, home: [] )
-    stand_in( monkeypatch, RULES_MODULE, match_acts=lambda acts, bounds: [] )
+    stand_in( monkeypatch, RULES_MODULE, match_acts=lambda acts, bounds: [], match_file_call=lambda name, path, bounds: [] )
 
 
 def test_the_shipped_values_are_read( tmp_path, monkeypatch ):
@@ -72,11 +72,11 @@ def test_a_list_of_folders_is_read_in_order():
 
 
 @pytest.mark.parametrize( "word", [ "observe", "acts" ] )
-def test_a_reader_that_loads_hands_the_start_both_functions( tmp_path, monkeypatch, word ):
-    """Ensures: the state holds `read_acts` and `match_acts`."""
+def test_a_reader_that_loads_hands_the_start_its_functions( tmp_path, monkeypatch, word ):
+    """Ensures: the state holds `read_acts`, `match_acts` and `match_file_call`."""
     stand_in_both( monkeypatch )
     state = build_start( tmp_path, { READER_NAME: word } )
-    assert callable( state.trust_gate.read_acts ) and callable( state.trust_gate.match_acts )
+    assert callable( state.trust_gate.read_acts ) and callable( state.trust_gate.match_acts ) and callable( state.trust_gate.match_file_call )
 
 
 @pytest.mark.parametrize( "word", [ "observe", "acts" ] )
@@ -84,6 +84,7 @@ def test_a_reader_that_loads_hands_the_start_both_functions( tmp_path, monkeypat
     ( READER_MODULE, {}, "ModuleNotFoundError" ),                        # no trust gate, or a library it needs is missing
     ( READER_MODULE, { "other": 1 }, "read_acts" ),
     ( RULES_MODULE, { "other": 1 }, "match_acts" ),
+    ( RULES_MODULE, { "match_acts": print }, "match_file_call" ),
 ] )
 def test_a_trust_gate_that_cannot_serve_refuses_the_start( tmp_path, monkeypatch, word, module, functions, named ):
     """Ensures: the refusal names the setting, gives the cause and prints the splainer's line."""

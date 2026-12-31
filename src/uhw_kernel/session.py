@@ -752,7 +752,7 @@ class Session:
         if self.identity.is_new and reason == "start":
             if advice is None: advice = manager_advice.build_vetting_refused_advice( name ) if refusal.reason_word == vetting.ENGINE_VETTING_FAILED else manager_advice.build_refused_launch_advice( name, refusal.sentence )
             self.advise( advice )
-            worded   = refusal.reason_word == SETTINGS_UNREADABLE            # `configuration`, a word of the closed set of eight; the sentence is its detail
+            worded   = refusal.reason_word == SETTINGS_UNREADABLE            # `configuration`, a word of the closed set; the sentence is its detail
             spawn    = { "status": "failed", "reason": refusal.reason_word, **( { "detail": refusal.sentence } if worded else {} ) }
             await self.write_row( { "spawn": spawn } )
             await self.set_state( SessionState.closed, f"launch {refusal.reason_word}" )

@@ -17,7 +17,7 @@ from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.builtin_tools import VETTING_PROMPT, list_expected_tools
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.events import SessionState
-from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused
+from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, RENDERED_PLACE_REFUSED
 from uhw_kernel.manifest import ManifestError, build_role_tools
 from uhw_kernel.tests.fakes.program_support import install_program
 from uhw_kernel.tests.test_persona_host import Kit
@@ -466,9 +466,10 @@ def test_a_forced_run_with_no_model_and_no_operator_manifest_is_refused_naming_t
     run( go() )
 
 
-@pytest.mark.parametrize( "word,cause", [ ( BOX_REFUSED, "box_refused" ), ( HOOK_CHECK_FAILED, "hook_check_failed" ), ( SETTINGS_UNREADABLE, "configuration" ) ] )
+@pytest.mark.parametrize( "word,cause", [ ( BOX_REFUSED, "box_refused" ), ( HOOK_CHECK_FAILED, "hook_check_failed" ), ( SETTINGS_UNREADABLE, "configuration" ),
+                                        ( RENDERED_PLACE_REFUSED, "rendered_place_refused" ) ] )
 def test_a_launch_refused_before_the_process_is_a_trial_that_could_not_finish( tmp_path, monkeypatch, word, cause ):
-    """Each of the three refusals ends the trial with no verdict and no engine."""
+    """Each refusal before the process ends the trial with no verdict and no engine."""
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch )
