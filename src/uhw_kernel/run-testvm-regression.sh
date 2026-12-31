@@ -21,7 +21,7 @@ if [ "$changed_paths" -eq 0 ]; then tree="clean"; else tree="dirty, $changed_pat
 log="$repository/io/tmp/maria-testvm-regression-$commit.log"
 mkdir -p "$( dirname "$log" )"
 
-# pytest's folders go under the home: the box refuses a worktree under /tmp.
+# pytest's folders go under the home: the box's next rule will refuse a worktree under /tmp.
 mkdir -p -m 700 "$HOME/.uhw-test-tmp"
 export PYTEST_DEBUG_TEMPROOT="$HOME/.uhw-test-tmp"
 

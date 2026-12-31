@@ -171,6 +171,9 @@ def make_home_folder():
     """
     Give a test a folder of its own under the home, for a worktree the box must accept.
 
+    Requires:
+        - the home folder can be written
+
     Ensures:
         - yields an empty folder under `~/.uhw-test-tmp`, and removes it when the test ends, read-only files too
 
@@ -188,6 +191,9 @@ def make_home_folder():
 def guard_boxed_worktrees():
     """
     Fail the test that handed the trust gate's real line builder a worktree under `/tmp`.
+
+    Requires:
+        - the test reaches the builder through its module, after this fixture has run
 
     Ensures:
         - yields the list of such worktrees, so a test of the guard itself can read and clear it

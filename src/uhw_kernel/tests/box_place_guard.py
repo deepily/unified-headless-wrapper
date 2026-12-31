@@ -1,7 +1,7 @@
 """
 Fail the test that hands the trust gate's real line builder a worktree under `/tmp`.
 
-The box puts an empty `/tmp` of its own over the host's, so the trust gate refuses a worktree there.
+The box's next rule will refuse a worktree under `/tmp`, which is writable in every box.
 A test whose worktree is boxed takes its folder from the `home_folder` fixture.
 The test VM script moves every `tmp_path` under the home for the same reason.
 """
