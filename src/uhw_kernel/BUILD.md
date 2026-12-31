@@ -2,6 +2,35 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 01:58 · The test VM tier on tonight's merge: 52 passed, one test refused for the allowance; row cc308f15 merged (no gate named)
+
+- **Test VM tier, box on, on `643bbb0`** (the merge `33cf978` and log entries): **52 passed, 1 failed, 1 skipped, 2 expected failures,** in 24:54. Engine AGY 1.6.7. All 13 personas ran in the box. The skip and the two expected failures are those of the run of 2026-12-30.
+- **The one failure is not a fault of the code:** `test_log_6_the_kernel_side_every_kind...`, the last of the run, was refused its spawn because the third-party allowance was low (15% left). It renews at 07:17 ET. The test is run again by itself after that, and the four rows of the merge stay open until it has passed.
+- **The trust gate's own check with a real engine holds on this build** (Mr. Radio's entry of tonight).
+- **Row `cc308f15` is merged, `fab5a06`** (author Rio, reviewer Rachel): `inbox.Ledger.save`, `jobs.write_last_run`, `manifest.write_rendered_manifest` and the engine's settings write use `rendered_places.write_whole_file`. Unit tier on a clean `git archive`: 3979 passed, 0 failed. No new function. A kill in the middle of a write leaves one small file with a random name; no kernel or gate code reads those folders whole.
+- **Section AM, first part, is built and reviewed at `569bf49`** (author Rio, reviewer Krishna): one repair, in work. A first-turn block that is held back lets a later urgent message go ahead of it. The tests' kit leaves the first turn off for older tests. The reviewer turned it on: 27 tests fail, each for the added turn or record alone.
+- **Section AO is prepared, not begun** (Rachel, by reading).
+
+**Owed to planning, on section AM** (first part built, `569bf49`, in review).
+- (40) **Whose `/name` is expanded into a skill.** Built the narrower way: only a message that a human sends by voice. A direct message or a broadcast from another persona that opens with `/name` arrives as typed, since expanding it would let one persona put a skill's text into another's turn. The other way: expand every message.
+
+**Owed to planning, before section AO is built** (`.scratch/pip-ao/as-built-ao.md`, Rachel, by reading at `569bf49`).
+- (41) **Settings that are fixed when a session is built never lift a hold:** the manifest, the memory cap, the gate's settings, the launch's opening time. The compare sees the command, the environment and the files only, so AO3's sentence promises more than happens. Proposed: the sentence names a re-spin for these.
+- (42) **A refusal whose cause lies outside the launch** (an account without the model, an outage) changes nothing the compare can see, and holds until a re-spin. Proposed: accept it, and say so in the sentence.
+- (43) **A re-spin that waits for a busy persona keeps only its trigger,** so AO4's new model is lost. Proposed: the waiting entry holds the model too, and the later request wins.
+- (44) **A vetting hold's answer:** AO7 lists it under `deferred_launch`, the bullets under `waking`. Proposed: `waking` while the policy is `vet`, else `deferred_launch`.
+- (45) **Whether the hold itself counts as the first compare.** If it does, a repair made within the 900 seconds is not seen until they have passed. Proposed: it does not, so the first message after a hold compares.
+- (46) **A compare that cannot be made** (a build that raises, a version that reads nothing). Proposed: the hold stays, with no new line unless the cause is new.
+- (47) **The order of several holds at once.** Proposed: vetting first, and a compare only when `refused` or `silent` are the only causes left.
+- (48) **The card for messages that were not kept names their sender, and `inbox.received` does not record one** for every kind. Proposed: the record holds the sender's name.
+- (49) **The same card would come again at every start,** since such a message never gets its `inbox.written`. Proposed: a durable record of what was told.
+- **For your information:** `plans/2026.12.18-plan-stage-8-the-convention-kit-port.md`, line 159, still holds the older AO5 with its replay. The author gets the reviewed copy.
+- (50) **A first turn that is cut or crashes** (section AM). An urgent message sent during or just after the start interrupts it at once. The block is not repeated, and after a crash the next message says only that a turn ended without a result. Whether the engine keeps the block in its conversation was not checked. Proposed: a first turn that did not end is repeated once.
+- (51) **`persona spawn --wait 60` now waits for a real first turn,** since it waits for the persona to be idle. A session start that takes longer than a minute would fail each such spawn. Proposed: `--wait` ends when the engine has started, not when the first turn has.
+- (52) **A first-turn block that is held back when the kernel restarts is lost,** since it is not in the ledger. Proposed: the start queues it again for a persona whose first turn has not begun.
+
+**Readings for the stage batch.** Those of section AM come with its merge. **Rows.** Finished: `cc308f15`. **Gates.** None.
+
 ## 2026-12-31 01:23 · Sections AK and AL ready to merge; section AN read before it is built, nine points (no gate named)
 
 - **Sections AK and AL can merge as soon as rows 427 and 428 are done.** A trial merge onto the working branch, `1bca6fe`, has the same code as the commit that passed 4158 unit tests. Its reuse gate passes: 36 new functions, 38 records.
