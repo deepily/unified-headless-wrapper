@@ -1,7 +1,7 @@
 """
 Build merged-turn envelopes, track delivery in a ledger, and run pull catch-up.
 
-This module uses only the standard library and never touches a socket or an engine. The grammar helpers (`build_header`, `sanitize`, `render_envelope`) turn queued `InboundMessage` items into one plain-text envelope. `Ledger` persists `inbox.json` atomically, capping acknowledged IDs at 500. `Inbox` holds one persona's in-memory queue, drops seen IDs, and runs catch-up pulls through caller-supplied fetchers.
+This module uses the standard library and the kernel's clock and whole-file writer, and never touches a socket or an engine. The grammar helpers (`build_header`, `sanitize`, `render_envelope`) turn queued `InboundMessage` items into one plain-text envelope. `Ledger` persists `inbox.json` atomically, capping acknowledged IDs at 500. `Inbox` holds one persona's in-memory queue, drops seen IDs, and runs catch-up pulls through caller-supplied fetchers.
 
 The session owns acknowledgement order: write the envelope to stdin, call `Inbox.acknowledge`, then emit the receipt. Records go through `write_record( kind, data, turn_id=None )`, which the session binds to `SessionLog.append`.
 """
@@ -11,6 +11,7 @@ import re
 import time
 
 from uhw_kernel.kernel_clock import format_time, get_now, read_seconds
+from uhw_kernel.rendered_places import write_whole_file
 
 LEDGER_CAPACITY = 500
 KINDS           = ( "voice", "dm", "answer", "kernel", "broadcast" )
@@ -286,7 +287,7 @@ class Ledger:
 
         Ensures:
             - The file at `self.path` holds the current ledger as JSON.
-            - The data is written to a temporary file in the same folder, synced, and renamed over the target.
+            - The file is written whole, by `rendered_places.write_whole_file`.
 
         Raises:
             - OSError when creating directories, writing, syncing, or replacing the file fails.
@@ -294,12 +295,7 @@ class Ledger:
         document = { "acknowledged": self.acknowledged, "answers_cursor": self.answers_cursor,
                      "dm_cursor": self.dm_cursor, "updated_at": self.clock.time() }
         os.makedirs( os.path.dirname( self.path ), exist_ok=True )
-        temporary = self.path + ".tmp"
-        with open( temporary, "w", encoding="utf-8" ) as handle:
-            json.dump( document, handle )
-            handle.flush()
-            os.fsync( handle.fileno() )
-        os.replace( temporary, self.path )
+        write_whole_file( self.path, json.dumps( document ) )
 
     def load( self, read_records ):
         """

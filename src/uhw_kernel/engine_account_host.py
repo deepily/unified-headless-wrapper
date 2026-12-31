@@ -1,7 +1,7 @@
 """
 Manage the host engine account, usage meter reads, sign-in lapses, and engine files.
 
-While `engine_account.py` holds the pure state logic, this module runs `agy`, updates token permissions and credit switches, and logs events. Every meter read also checks sign-in state and posts an alert card on a lapse. Processes, clocks, sleep, and writers are injected so tests run without a network. This module uses only the standard library and excludes live-turn exhaustion, pool block cards, and reserve handling.
+While `engine_account.py` holds the pure state logic, this module runs `agy`, updates token permissions and credit switches, and logs events. Every meter read also checks sign-in state and posts an alert card on a lapse. Processes, clocks, sleep, and writers are injected so tests run without a network. This module uses the standard library and the kernel's own modules, and excludes live-turn exhaustion, pool block cards, and reserve handling.
 """
 
 import asyncio
@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass
 
 from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT, METER_READ_LIMIT_SECONDS
+from uhw_kernel.rendered_places import write_whole_file
 
 METER_COMMAND         = ( "agy", "-p", "/usage", "--output-format", "json" )
 MODELS_COMMAND        = ( "agy", "models" )
@@ -239,9 +240,7 @@ def apply_overage_setting( home, overage, write_record ):
         if index == 1 and all( value is None for value in found.values() ): continue
         if all( value is wanted for value in found.values() ): continue
         settings.update( { name: wanted for name in CREDIT_SWITCHES } )
-        temporary = path + ".tmp"
-        with open( temporary, "w", encoding="utf-8" ) as handle: json.dump( settings, handle, indent=2 )
-        os.replace( temporary, path )
+        write_whole_file( path, json.dumps( settings, indent=2 ) )
         write_record( "engine.overage", { "found": found, "set": { name: wanted for name in CREDIT_SWITCHES } } )
 
 
