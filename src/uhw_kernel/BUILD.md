@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:10 · The leak's repair passes its review; row 442's reuse records done; the size limit matters more than I said (no gate named)
+
+- **The as-built review of `666d684` passes** (Rachel, a separate seat), with the unit tier and the test VM tier owed: `.scratch/mandates-leak/as-built.md`. She took eleven changes out, and each turned a test red or hung.
+- **Row 442's reuse records:** `931f51c`, on `39aedc9`. Eleven functions, 111 candidates judged, no duplicate. The reuse gate passes, also in my own run.
+- **What is left before the merges:** the whole unit tier and the test VM tier, after Cheech's build. For the leak's repair also the lookups of three functions, which need the embeddings model server.
+
+**Owed to planning.**
+- **(14), corrected: the size of a mandates file needs a ruling before a persona runs in its box.** The 00:05 entry gave it no weight.
+  - A boxed persona may write its own worktree. It can leave a huge sparse `CLAUDE.local.md`, which takes no disk space.
+  - The kernel reads it whole at the persona's next launch, and one large enough would exhaust the kernel's memory. It needs no process outside the box.
+  - Rachel read one of 64 MiB with no complaint; the exhaustion itself is by reasoning, not tried.
+  - Proposed: a file above 1 MiB refuses the launch, under the same word and sentence, with "larger than 1 MiB" as what was found. The two files of a project and planning-is-prompting's text come to about 110 KB today.
+  - Detail 382 sets no limit on the mandates text. This would limit the two files a persona can write, not PiP's text from the pinned commit.
+- (18) **Section AK: the lock's `pinned_at`.** Detail 390 has it in UTC. The kernel writes every time in the application's time zone, and a test fails any UTC write; its one exemption is Rick's, by name. Built meanwhile: ISO 8601 in the application's time zone with its offset, the same instant.
+- **Row 447 was written before Rick's answers of 23:46 to 23:50,** which are in the entry of 23:50. (4) is ruled but for its sentence; (1), (2), (3), (5), (6), (10) and (11) are accepted as proposed.
+
+**Readings for the stage batch.** They come with each merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 00:05 · The leak's repair built, not reviewed; phase 8 begun with section AK; the first eleven reuse lookups (no gate named)
 
 - **The leak through the mandates files is repaired, not merged:** `666d684`, on `39aedc9` (author Krishna), as Rick ruled at 23:49. Single test files pass, and each part of the repair taken out turns a test red or hangs on the pipe. Owed: the review (Rachel), the unit tier, the reuse lookups of its three new functions.
