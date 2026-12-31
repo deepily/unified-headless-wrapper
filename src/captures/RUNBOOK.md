@@ -1,5 +1,13 @@
 # Capture runbook
 
+## Kernel: tool calls the engine started against the verdicts the gate recorded, from this host's own logs (row 444; 2026-12-30). Run again once the check is built
+
+```bash
+python3 src/captures/row444_tool_calls_against_gate_records.py --list     # zero tokens, read-only
+```
+
+On 2026-12-30: 69 started; 53 with a verdict under the same conversation and step; 11 in sessions where the hook refused with the kernel unreachable; 5 from a scripted test engine with no hook; no real call unexplained (`src/captures/out/row444-tool-calls-against-gate-records-lupin-host-test-20261230.txt`). The note to the builder is not written: the spec's amendment is owed first (`src/rnd/v0.0.1/handoffs/2026.12.30-kernel-row-444-is-ruled-the-recording-and-the-builders-four-questions.md`).
+
 ## Kernel: what the render does with a link a persona left where the kernel writes the gate's files (row 442; Rick, 2026-12-30, about 17:15). Run again once the repair is built
 
 ```bash
