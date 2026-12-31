@@ -116,9 +116,10 @@ def host_guard():
     Ensures:
         - yields a `HostGuard` the test tells which registry files, folders and allowed folders to watch
         - checks the host when the test ends and fails the test naming each row, scope, file and checkout line left changed
+        - also names each change to the home's PiP lock, PiP checkout and memento root
     """
     from uhw_kernel.tests.lupin_clone import ACCOUNT_REGISTRY, HostGuard
-    guard = HostGuard( registry=ACCOUNT_REGISTRY )
+    guard = HostGuard( registry=ACCOUNT_REGISTRY, home=Path.home() )
     yield guard
     guard.check()
 
