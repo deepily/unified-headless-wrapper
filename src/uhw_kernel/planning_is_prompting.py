@@ -18,6 +18,7 @@ from uhw_kernel.worktree import run_git
 CHECKOUT_FOLDER = os.path.join( ".lupin", "planning-is-prompting" )
 LOCK_PATH       = os.path.join( ".lupin", "kernel", "planning-is-prompting.lock" )
 COMMIT_PATTERN  = re.compile( r"^[0-9a-f]{40}$" )
+LINK_MODE       = "120000 "      # git's mode of a symbolic link, whose content is its target's path
 
 
 def check_checkout( checkout ):
@@ -76,8 +77,10 @@ def read_pinned_file( home, commit, path ):
         - Returns the text of `<commit>:<path>`, its bytes decoded as UTF-8 with no newline changed.
 
     Raises:
-        - PinError naming the path when the commit holds no such file, or it is not UTF-8 text.
+        - PinError naming the path when the commit holds no such file, holds a symbolic link there, or it is not UTF-8 text.
     """
+    listed = run_git( os.path.join( home, CHECKOUT_FOLDER ), "ls-tree", commit, "--", path )
+    if listed.stdout.startswith( LINK_MODE ): raise PinError( f"planning-is-prompting's {path} at {commit} is a symbolic link, not a file" )
     shown = subprocess.run( [ "git", "-C", os.path.join( home, CHECKOUT_FOLDER ), "cat-file", "blob", f"{commit}:{path}" ], capture_output=True )   # not `run_git`, whose text mode changes newlines
     if shown.returncode != 0: raise PinError( f"planning-is-prompting at {commit} holds no {path}" )
     try: return shown.stdout.decode( "utf-8" )

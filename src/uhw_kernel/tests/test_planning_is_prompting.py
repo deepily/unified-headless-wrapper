@@ -177,3 +177,15 @@ def test_without_the_launch_variables_the_pin_refuses_with_one_line_and_writes_n
     out, err = io.StringIO(), io.StringIO()
     assert cli.main( [ "planning-is-prompting", "pin", "main" ], out, err ) == 1
     assert err.getvalue().count( "\n" ) == 1 and not ( home / pinned.LOCK_PATH ).exists()
+
+
+def test_a_symbolic_link_in_the_commit_is_refused_by_name( tmp_path ):
+    """Ensures: the link's target path is never read as the file's text."""
+    home, source = build_fixture( tmp_path )
+    ( source / "linked.md" ).symlink_to( "WORKFLOW.md" )
+    git( source, "add", "linked.md" )
+    git( source, "commit", "-q", "-m", "link" )
+    commit   = git( source, "rev-parse", "HEAD" )
+    checkout = home / pinned.CHECKOUT_FOLDER
+    git( checkout, "fetch", "-q", str( source ), "HEAD" )
+    with pytest.raises( PinError, match="linked.md at .* is a symbolic link" ): read_pinned_file( str( home ), commit, "linked.md" )

@@ -298,6 +298,9 @@ def render_worktree( worktree, files, folders=(), owned=() ):
         for parts in owned:
             if parts not in held: continue
             kept = { os.path.join( *target[ len( parts ): ] ) for target in targets if target[ :len( parts ) ] == parts }
-            with refuse_failed_write( os.path.join( worktree, *parts ) ): prune_folder( held[ parts ], kept )
+            place = os.path.join( worktree, *parts )
+            try:
+                with refuse_failed_write( place ): prune_folder( held[ parts ], kept )
+            except RecursionError: raise RenderRefused( UNWRITTEN_SENTENCE.format( path=place, error="RecursionError" ) ) from None
     finally:
         for descriptor in held.values(): os.close( descriptor )

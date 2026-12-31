@@ -54,7 +54,7 @@ def test_an_absent_file_is_named( path ):
     with pytest.raises( PinError, match=path ): build_skill_files( build_reader( **{ path: None } ), ( "session", ), VALUES )
 
 
-@pytest.mark.parametrize( "text", [ "- a\n", "session: [ one ]\n", "session: { ../x: one.md }\n", "session: { one: ../../secret }\n", "session: { /x: one.md }\n", "a: [" ] )
+@pytest.mark.parametrize( "text", [ "- a\n", "session: [ one ]\n", "session: { ../x: one.md }\n", "session: { one: ../../secret }\n", "session: { /x: one.md }\n", "session: { \"one\\n\": one.md }\n", "a: [" ] )
 def test_a_list_that_could_leave_the_folder_or_is_no_list_is_refused( text ):
     """Ensures: no name is a path of more than one part."""
     with pytest.raises( PinError, match="SKILLS.yaml" ): build_skill_files( build_reader( **{ SKILLS_LIST_PATH: text } ), ( "session", ), VALUES )
@@ -145,3 +145,12 @@ def test_a_render_that_owns_nothing_removes_nothing( tmp_path ):
     render( tmp_path, [], () )
     assert ( tmp_path / ".agents" / "skills" / "old" / "SKILL.md" ).exists()
     assert ( tmp_path / ".lupin" ).is_dir()
+
+
+def test_folders_too_deep_to_walk_refuse_the_launch( tmp_path, monkeypatch ):
+    """Ensures: the refusal of a failed write, not an unhandled error."""
+    def too_deep( *arguments, **keywords ):
+        """Raises: as `os.fwalk` does some thousand folders down."""
+        raise RecursionError()
+    monkeypatch.setattr( os, "fwalk", too_deep )
+    with pytest.raises( rendered_places.RenderRefused, match="RecursionError" ): render( tmp_path, [ "keep" ] )

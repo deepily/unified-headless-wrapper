@@ -252,17 +252,17 @@ def test_the_five_places_stand_when_the_first_command_runs( tmp_path, setting ):
     assert row.spawn == { "status": "spawned" } and read_setup( kit )[ 0 ][ "exit_code" ] == 0
 
 
-def test_on_the_real_box_the_setup_line_holds_each_place_read_only( tmp_path, monkeypatch ):
+def test_on_the_real_box_the_setup_line_holds_each_place_read_only( home_folder, monkeypatch ):
     """Ensures: the spawn is not refused and the setup command's line holds the five places."""
     box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
     monkeypatch.setattr( box_line.Host, "find_program", lambda self, name: f"/usr/bin/{name}" )
-    kit = build_kit( tmp_path, commands=[ "true" ] )
+    kit = build_kit( home_folder, commands=[ "true" ] )
     del kit.host.build_box                                                  # the host's own, on the real `build_boxed_line`
     kit.host.state.admission_reader = FakeAdmission( True )
-    ( tmp_path / "other" ).mkdir()
-    kit.host.state.admission_reader.configuration = Kit( tmp_path / "other" ).host.state.admission_reader.configuration
+    ( home_folder / "other" ).mkdir()
+    kit.host.state.admission_reader.configuration = Kit( home_folder / "other" ).host.state.admission_reader.configuration
     kit.host.state.connection.key_file = "~/.lupin/keys/kernel"
-    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( tmp_path / name ).mkdir( parents=True, exist_ok=True )
+    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     lines, start = [], asyncio.create_subprocess_exec
 
     async def record( *words, **options ):

@@ -54,7 +54,7 @@ def parse_skills_list( text ):
     for skills in document.values():
         if not isinstance( skills, dict ): raise fault
         for name, workflow in skills.items():
-            if not all( isinstance( part, str ) and NAME_PATTERN.match( part ) for part in ( name, workflow ) ): raise fault
+            if not all( isinstance( part, str ) and NAME_PATTERN.fullmatch( part ) for part in ( name, workflow ) ): raise fault
     return document
 
 
