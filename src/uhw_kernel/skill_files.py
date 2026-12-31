@@ -2,18 +2,24 @@
 Render the skills a persona is given from the pinned planning-is-prompting commit.
 
 `workflow/SKILLS.yaml` maps each group to its skills and their workflow files. A skill's folder holds `SKILL.md`,
-rendered from its template, and `WORKFLOW.md`, the workflow byte for byte. This module reads nothing itself: it is
-handed the function that reads a file of the pinned commit.
+rendered from its template, and `WORKFLOW.md`, the workflow byte for byte. The render reads nothing itself: it is
+handed the function that reads a file of the pinned commit. `expand_skill` alone reads a persona's own tree, and
+follows no link there.
 """
+import os
 import re
 
 import yaml
+
+from uhw_kernel.file_reading import NotPlainFile, read_plain_text
+from uhw_kernel.rendered_places import FOLDER_FLAGS
 
 SKILLS_LIST_PATH    = "workflow/SKILLS.yaml"
 GLOBAL_MANDATES_PATH = "global/CLAUDE.md"
 TOKEN_PATTERN       = re.compile( r"\{\{([A-Z_]+)\}\}" )
 NAME_PATTERN        = re.compile( r"^[A-Za-z0-9][A-Za-z0-9._-]*$" )      # one part of a path: no separator and no `..`
 SKILLS_PARTS        = ( ".agents", "skills" )                               # the Jetski family's skills folder, the kernel's whole
+COMMAND_PATTERN     = re.compile( r"^/(\S+)" )                              # the command a body opens with
 
 
 class PinError( ValueError ):
@@ -79,3 +85,48 @@ def build_skill_files( read, groups, values ):
             files[ f"{name}/SKILL.md" ]    = render_template( read( f"workflow/slash-command-templates/{name}-template.md" ), values )
             files[ f"{name}/WORKFLOW.md" ] = read( f"workflow/{workflow}" )
     return files
+
+
+def read_skill_text( workspace, name ):
+    """
+    Return the text of a skill rendered into a persona's tree, or None.
+
+    Requires:
+        - workspace is the persona's worktree; name is one part of a path.
+
+    Ensures:
+        - Each folder below the worktree and the file itself are opened without following a link.
+        - Returns None when there is no such plain file, or it is not UTF-8 text.
+
+    Raises:
+        - nothing
+    """
+    opened = []
+    try:
+        opened.append( os.open( workspace, os.O_RDONLY | os.O_DIRECTORY ) )
+        for part in ( *SKILLS_PARTS, name ): opened.append( os.open( part, FOLDER_FLAGS, dir_fd=opened[ -1 ] ) )
+        found = read_plain_text( opened[ -1 ], "SKILL.md" )
+        return None if found is None else found.decode( "utf-8" )
+    except ( OSError, ValueError, NotPlainFile ): return None
+    finally:
+        for descriptor in opened: os.close( descriptor )
+
+
+def expand_skill( body, workspace ):
+    """
+    Replace the `/name` a body opens with by that persona's rendered skill.
+
+    Requires:
+        - body is a message's text; workspace is the persona's worktree.
+
+    Ensures:
+        - Returns the `SKILL.md` of the named skill followed by the rest of the body as written.
+        - Returns the body unchanged when it opens with no command, the name is not one part of a path, or no such skill is rendered.
+
+    Raises:
+        - nothing
+    """
+    found = COMMAND_PATTERN.match( body )
+    if found is None or not NAME_PATTERN.fullmatch( found[ 1 ] ): return body
+    text = read_skill_text( workspace, found[ 1 ] )
+    return body if text is None else text + body[ found.end(): ]

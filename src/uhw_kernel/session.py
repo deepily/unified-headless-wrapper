@@ -1614,6 +1614,18 @@ class Session:
 
     # ------------------------------------------------------------------ the turn-end policy
 
+    def is_started( self ):
+        """
+        Say whether the launch has started and can be written to.
+
+        Ensures:
+            - True while the session is idle with an engine process and its launch is not held
+
+        Raises:
+            - nothing
+        """
+        return self.state == SessionState.idle and self.process is not None and not self.launch_blocked
+
     def is_still_idle( self ):
         """
         Say whether the turn-end policy may still act on this session.
