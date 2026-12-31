@@ -572,6 +572,16 @@ What the table shows:
     - **The hook fails open.** One that dies or runs past its timeout lets the call through.
     - **The machine-wide file was not run,** and planning treats it as open too.
     - **So the hold on `.agents` alone does not close the gap.** Planning has asked the kernel's root to render the three folders. The hold then covers them as built, and nothing is mine to build yet.
+18. **What I would break in the box's evening amendment,** read as a draft at `6bb1c9e`. I ran its reference with bubblewrap 0.6.1 on throwaway folders. Its own 42 tests pass here. No engine was run.
+    - **Holding `hooks.json` alone leaves the plugins open.** A boxed persona made `~/.gemini/config/plugins/x/hooks.json` on the host. The engine's guide says such hooks are registered and run. It says a plugin is on by default.
+    - **A hook can rewrite a command.** The guide gives a `PreToolUse` hook an `overwrite` answer that replaces the tool's arguments. So a second hook might change a command the gate has allowed. The row 123 measure tried only `allow`.
+    - **The same folder is a way out of the box.** A boxed persona also wrote `~/.gemini/config/mcp_config.json`. By the guide that folder applies to every AGY session of the host. A command named there would run outside any box.
+    - **A hard link passes the hold.** I left a second hard link to `hooks.json` in its folder before the launch. A boxed write through it changed the held file. The kernel's rendered files escape this only because each render makes a new file.
+    - **The hold keeps what the file already says.** One that switches the gate off by name is held so. The box still launches.
+    - **Links above a bound folder fail without the box's words.** The box does not start then. I tried a worktree, a shared folder and `~/.gemini/config`, each named through a link. Bubblewrap's own error is all the operator sees. The new check of a folder that holds the worktree compares text, so it does not see them.
+    - **What I recommend:** hold all of `~/.gemini/config` read-only and leave only what AGY must write. On this host that looks like `projects`. It closes the plugins, the MCP file and the hard link made inside that folder.
+    - **To measure first, with an engine:** what AGY writes in that folder, whether a plugin's hook switches the gate off, and what `overwrite` does.
+    - **Open today:** the built box binds that folder writable.
 
 ## Readings for the stage batch
 
