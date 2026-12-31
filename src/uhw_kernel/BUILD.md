@@ -2,6 +2,18 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 11:31 · The wiki brought up to date with last night's merges; lupin's project file is deployed (no gate named)
+
+- **The wiki:** ten librarian rows, 22 findings, and four more that the lint listed: 26, now 0. `cd62091` and `4b07011` (author Rio), merged at `3a2c1f4`. Two pages are new: `rendered_places` and `box_host_check`. Only `src/docs/wiki/` changed, so no test was run.
+- **Its review** (Rachel, `.scratch/wiki-rollups-1231/as-built-cd62091.md`): three sentences were wrong and are repaired. One had the witness's setting reversed.
+- **Status row 427 is done on the test VM.** Lupin commit `0103facb9` came with the promotion of 11:05. The file is the reviewed one, byte for byte, and section AK's own reader accepts it. It has four keys; the fifth, `worktree_setup`, is optional.
+- **Sections AK, AL and AM's first part now wait for row 428 alone:** the first clone of planning-is-prompting (PiP) and its pin.
+- **For your information:** Lupin's server on the test VM cannot use Opus 5.6. Google answers 403 until data sharing with Anthropic is on for its project. Rick is asked. The kernel's engine does not use that road.
+
+**Rows.** Finished: status row 427. Store rows: `023f7701` and the ten wiki rows of today. **Gates.** None.
+
+**Owed to planning.** Nothing new. First: the clone script of row 428, then questions (28) and (29).
+
 ## 2026-12-31 07:27 · The one refused engine test passes; status row 442 and its three companions are closed (no gate named)
 
 - **Test VM, `test_log_6_the_kernel_side_every_kind...` by itself, on `38ffa16`: 1 passed, 0 failed,** in 19 seconds. The third-party allowance had renewed (100% at 07:24 ET). It was the one test refused in the run on `643bbb0` (entry of 01:58), so each test of that tier has now passed, but for the skip and the two expected failures named there.
