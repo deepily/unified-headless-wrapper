@@ -2,6 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 23:55 · Rick rules on row 442's open refusals and on the leak; the reuse lookups begin (no gate named)
+
+**Ruled by Rick, by card, between 23:46 and 23:50 ET, three cards, each answer as I recommended. For planning to record in the specs:**
+
+- **The seven refusals that no ruling covered are accepted as proposed,** with the sentences as this log gives them: questions (1), (2), (3), (5), (6), (10) and (11). (6) is the refusal of a start; the others refuse a launch under `rendered_place_refused`. All seven are built, at `39aedc9`.
+- **Question (4), the leak through the two mandates files: the launch is refused.** Each file is read only when it is a plain file, opened so that a link is not followed and a pipe does not wait. The refusal names the path. It also covers a folder there, a file or a worktree that cannot be read, and a file that is not UTF-8 text. A missing file stays allowed. Not chosen: to leave the file out; to allow a link that stays inside the worktree.
+- **The vetting trial (rows 436 and 421): one forced trial on AGY 1.6.6 may run** once Cheech's overnight build has ended. The switch to `vet` was not part of the question.
+
+**Also from Rick this evening.** All held rows of this project are approved, the 11 of phase 8 among them.
+
+**The reuse records.** Mr. Radio on the dev server reports a further ruling by Rick, by card, which I have not seen: every kernel function without a reuse record gets a recorded lookup this weekend, none exempted. 518 functions had none at `c276774`.
+- Store row: `9da055ed`.
+- From now on the reuse gate runs before each merge to the working branch. On row 442's build it finds 11 new functions with no record. Rachel makes those lookups tonight.
+- The lookups need lupin's embeddings model server. By the same report Rick's yes for tonight covers these 11 alone.
+
+**Owed to planning.**
+- (4) **The sentence of its refusal,** still to be ruled. Proposed: "the launch is refused: the kernel cannot take the persona's instructions from <path> (<what it found>); put a plain text file there or remove it, then launch again". I build it with that sentence, marked as not ruled.
+- (12) stands, the two specs that speak of eight reasons.
+- **Rows 427 and 428,** lupin's project file and the first clone of planning-is-prompting (PiP). Neither exists on this host today. Phase 8 begins without them; its stop needs both.
+
+**Readings for the stage batch.** They come with the merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 20:50 · Row 442: the repairs checked; the whole test runs and the merge wait (no gate named)
 
 - **The reviewer's runs with each repair taken out,** on `39aedc9`, single test files: each turned a test red. With nothing taken out: 87 and 23 passed.
