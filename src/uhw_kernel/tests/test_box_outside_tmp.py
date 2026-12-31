@@ -36,7 +36,7 @@ def test_a_link_into_tmp_counts_and_a_folder_under_the_home_does_not( home_folde
 
 
 def test_the_testvm_script_puts_every_tmp_path_under_the_home_before_pytest_starts():
-    """Without these two lines the box refuses each of the test VM tier's trees."""
+    """Without these two lines the box's next rule refuses the test VM tier's trees."""
     lines  = [ line.strip() for line in SCRIPT.read_text( encoding="utf-8" ).splitlines() ]
     folder = f'"$HOME/{box_place_guard.HOME_TEMP_NAME}"'
     start  = next( number for number, line in enumerate( lines ) if "-m pytest" in line )
