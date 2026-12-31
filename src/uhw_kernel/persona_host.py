@@ -927,7 +927,7 @@ class PersonaHost:
             - row is the persona's row with its workspace; session and manifest are that persona's.
 
         Ensures:
-            - one `kernel` message carrying the block is at the head of the queue.
+            - one `kernel` message carrying the block is at the head of the queue, urgent, so no later message is queued ahead of it.
             - the skill, the brief and the block's header are those of this launch; no memento record is in it.
 
         Raises:
@@ -935,7 +935,7 @@ class PersonaHost:
         """
         block = build_first_turn_block( get_now( self.get_zone(), self.clock.time() ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
                                         session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, None )
-        session.collaborators.inbox.requeue( [ session.build_kernel_message( block ) ] )
+        session.collaborators.inbox.requeue( [ replace( session.build_kernel_message( block ), urgent=True ) ] )      # a held-back block stays first
 
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
         """

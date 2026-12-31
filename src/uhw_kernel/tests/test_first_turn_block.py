@@ -8,12 +8,15 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import render_envelope
 from uhw_kernel.lifecycle import MementoRecord, build_first_turn_block, describe_age
+from uhw_kernel.session import Session
 from uhw_kernel.skill_files import expand_skill
 from uhw_kernel.tests.test_inbox import make_dm, make_voice
-from uhw_kernel.tests.test_persona_host import Kit, run
+from uhw_kernel.tests.test_persona_host import Kit, build_message, read_persona_records, run
 from uhw_kernel.tests.test_quota_connected import read_envelopes
+from uhw_kernel.tests.test_session import wait_until
 
 ZONE = ZoneInfo( "America/New_York" )
 NOW  = datetime.datetime( 2026, 12, 31, 12, 0, 0, tzinfo=ZONE )
@@ -259,3 +262,126 @@ def test_a_respin_that_is_refused_queues_no_block( tmp_path ):
             await kit.stop_all()
             return queued
     assert run( go() ) == []
+
+
+def test_an_urgent_message_does_not_overtake_a_held_back_block( tmp_path, monkeypatch ):
+    """Ensures: the deferred turn is written with the block first."""
+    kit      = Kit( tmp_path, first_turn=True )
+    admitted = []
+    real     = Session.admit_turn
+
+    async def admit_turn( session ):
+        """Ensures: every turn is held back until one is admitted."""
+        return await real( session ) if admitted else False
+    monkeypatch.setattr( Session, "admit_turn", admit_turn )
+
+    async def go():
+        """Ensures: a spawn whose first turn waits, an urgent message, then the turn."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            await session.deliver( make_voice( text="urgent words", urgent=True ) )
+            assert read_written( kit, persona_id ) == [] and len( session.collaborators.inbox.queue ) == 2      # the deferral holds both
+            admitted.append( True )
+            await session.write_next_turn()
+            await kit.finish()
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert len( written ) == 1 and written[ 0 ].index( " first turn]" ) < written[ 0 ].index( "urgent words" )
+
+
+# ---------------------------------------------------------------- what a persona does after its first turn
+
+
+async def spawn_and_finish( kit, client ):
+    """Ensures: a persona whose first turn has ended."""
+    persona_id = await kit.spawn( client )
+    await kit.finish()
+    return persona_id
+
+
+def test_a_wake_writes_the_message_and_no_second_block( tmp_path ):
+    """Ensures: a resumed conversation is not a fresh one."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a spawn, a hibernation, a message."""
+        async with kit.client() as client:
+            persona_id = await spawn_and_finish( kit, client )
+            await kit.host.stop_session( kit.registry.get_row( persona_id ), "hibernation" )
+            kit.registry.update_row( persona_id, { "process_id": None, "state": "idle" } )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "wake up", 1 ) )
+            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 2 and kit.host.sessions[ persona_id ].state.value == "idle" )
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert "wake up" in written[ 1 ] and " first turn]" not in written[ 1 ]
+
+
+def test_a_respin_that_waited_for_its_turn_writes_the_block_before_what_was_queued( tmp_path ):
+    """Ensures: one envelope for the new engine, the block first."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a long turn, a queued message, a re-spin."""
+        async with kit.client() as client:
+            persona_id = await spawn_and_finish( kit, client )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "sleep:1", 1 ) )
+            await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
+            await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 3, seconds=20 )
+            await kit.finish()
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert written[ 2 ].index( " first turn]" ) < written[ 2 ].index( "second" )
+
+
+def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_the_block( tmp_path ):
+    """Ensures: nothing is written while held; then one envelope, the block first."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a refused re-spin, a message, a good re-spin."""
+        async with kit.client() as client:
+            persona_id = await spawn_and_finish( kit, client )
+            kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held words", 1 ) )
+            held = len( read_written( kit, persona_id ) )
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.finish()
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return held, written
+    held, written = run( go() )
+    assert held == 1 and len( written ) == 2 and written[ 1 ].index( " first turn]" ) < written[ 1 ].index( "held words" )
+
+
+def test_an_urgent_message_cuts_a_later_turn_as_before( tmp_path ):
+    """Ensures: the interrupt notice and the message, with no second block."""
+    kit = Kit( tmp_path, engine_environment={ "SCRIPT_EXIT_CODE": "1" }, first_turn=True )
+
+    async def go():
+        """Ensures: a turn of text, then an urgent message."""
+        async with kit.client() as client:
+            persona_id = await spawn_and_finish( kit, client )
+            records    = lambda kind: read_persona_records( kit, persona_id, kind )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "busy-text please", 1 ) )
+            session = kit.host.sessions[ persona_id ]
+            await wait_until( lambda: any( "text_delta" in str( frame ) for frame in records( "engine.frame" ) ) )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), InboundMessage( persona_id, "n-urgent", "voice", "web", "!what is 2+2", True, 1764608500.0 ) )
+            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 3 and session.state.value == "idle" )
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert "interrupted by the urgent message below" in written[ 2 ] and " first turn]" not in written[ 2 ]

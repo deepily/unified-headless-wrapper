@@ -224,12 +224,14 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
     Verify a tool-free turn leaves pressure unknown and logs one pressure.unmeasured.
 
     AGY reports its model only around a tool call, so a tool-free turn stays unmeasured. The test asks for a single-word reply and triggers no tool calls.
+    A spawn's first turn comes before it, and a launch writes `pressure.unmeasured` once, so the record is the first turn's.
+    A first turn that calls a tool reports the model, and then this clause cannot be measured: the test skips and says so.
 
     Ensures:
-        - after spawning, `pressure` is `{ ratio: null, status: unknown, reason: no_usage }` and `reported_model` is null
-        - after the turn, the persona log holds a `usage` record and no `tool_start` events
+        - after the first turn, `pressure` is `{ ratio: null, status: unknown, reason: model_unreported }` and `reported_model` is null
+        - after the next turn, the persona log holds `usage` records for two turns and no `tool_start` events
         - after the turn `pressure` is unknown with reason `model_unreported` and `reported_model` is unchanged
-        - the log holds one `pressure.unmeasured` record with the `turn_id` of the usage frame
+        - the log holds one `pressure.unmeasured` record with the `turn_id` of the first usage frame
 
     Raises:
         - AssertionError when persona state, pressure, model, or log records do not match
@@ -237,23 +239,32 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]
     try:
-        assert row[ "state" ] == "idle", row
-        assert ( row[ "pressure" ][ "ratio" ], row[ "pressure" ][ "status" ], row[ "pressure" ][ "reason" ] ) == ( None, "unknown", "no_usage" ), row[ "pressure" ]
+        assert row[ "state" ] in ( "idle", "busy" ), row
+        log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log"
+        deadline      = time.monotonic() + TURN_SECONDS
+        while True:
+            code, out, _ = run_command( "persona", "list", "--json" )
+            row          = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ][ 0 ]
+            envelopes    = read_envelopes( log_directory )
+            if find_usage_turn_ids( envelopes ) and row[ "state" ] == "idle": break
+            assert time.monotonic() < deadline, "the first turn did not end"
+            time.sleep( 1 )
+        if any( event.kind == "tool_start" for envelope in envelopes if envelope[ "kind" ] == "engine.frame" for event in adapter.parse_frame( envelope[ "data" ][ "raw" ] ) ):
+            pytest.skip( "the first turn called a tool: the phase 3 clause needs a persona that has called none" )
+        assert ( row[ "pressure" ][ "ratio" ], row[ "pressure" ][ "status" ], row[ "pressure" ][ "reason" ] ) == ( None, "unknown", "model_unreported" ), row[ "pressure" ]
         assert row[ "reported_model" ] is None, row[ "reported_model" ]
         code, _, err = run_command( "persona", "send", persona_id, "Reply with the single word ready, and do nothing else.", "--json" )
         assert code == 0, err
-        log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log"
         deadline      = time.monotonic() + TURN_SECONDS
-        envelopes     = []
         while time.monotonic() < deadline:
             code, out, _ = run_command( "persona", "list", "--json" )
             current      = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ][ 0 ]
             envelopes    = read_envelopes( log_directory )
             unmeasured   = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
-            if find_usage_turn_ids( envelopes ) and unmeasured and current[ "state" ] == "idle" and current[ "last_turn_at" ]: break
+            if len( set( find_usage_turn_ids( envelopes ) ) ) > 1 and unmeasured and current[ "state" ] == "idle": break
             time.sleep( 1 )
         usage_turns = find_usage_turn_ids( envelopes )
-        assert usage_turns, "no usage record arrived within the turn"
+        assert len( set( usage_turns ) ) > 1, "no usage record arrived within the turn"
         assert ( current[ "pressure" ][ "ratio" ], current[ "pressure" ][ "status" ], current[ "pressure" ][ "reason" ] ) == ( None, "unknown", "model_unreported" ), current[ "pressure" ]   # `measured_at` is refreshed per usage event (spec, Section 5)
         assert current[ "reported_model" ] == row[ "reported_model" ], current[ "reported_model" ]
         tool_calls = [ envelope for envelope in envelopes if envelope[ "kind" ] == "engine.frame"
@@ -261,6 +272,6 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
         assert tool_calls == [], "the turn called a tool: the phase 3 clause needs a turn that calls none"
         unmeasured = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
         assert len( unmeasured ) == 1, unmeasured
-        assert unmeasured[ 0 ][ "data" ][ "turn_id" ] == usage_turns[ -1 ], ( unmeasured[ 0 ], usage_turns )
+        assert unmeasured[ 0 ][ "data" ][ "turn_id" ] == usage_turns[ 0 ], ( unmeasured[ 0 ], usage_turns )
     finally:
         stop_persona( persona_id )
