@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:15 · Phase 8, section AK built and in review; 37 of our tests stand in the way of the box's next rule (no gate named)
+
+- **Section AK is built, not merged:** `5682864`, on `ff74c0f` (author Rio, reviewer Krishna). Single test files pass, and 28 behaviours taken out one at a time each turned a test red. Owed: the review, the unit tier, the reuse lookups, the run of a setup step in the real box. Section AL is begun.
+- **AK is not merged before rows 427 and 428 are done.** With it every launch reads the project file and the pin, and neither exists on this host. The live service runs from this clone, so a merge would refuse every launch there and in the test VM tier.
+- **The trust gate's handoff on the box, item 2, answered:** by Rachel's reading 37 of the kernel's tests box a worktree under `/tmp`, 33 in the test VM tier and 4 in the unit tier (`.scratch/box-under-tmp/list.md`). The repair changes tests and the test script alone, and is in work. Mr. Radio merges that rule only after it is on the working branch.
+- **Row 442 and the leak's repair merge together without a conflict,** tried in a worktree of their own. The whole test run waits as before.
+
+**Owed to planning.**
+- (17), as built now: a box that cannot be built fails the spawn with `box_refused`; a command that the box refuses is a failed step.
+- (19) **The deferral of a persona that exists, when its project file or the pin is at fault.** The ruled `configuration` sentence names a settings key, and these have none. Built meanwhile: "<name>'s wake is deferred: <refusal>. Its message is kept, and it wakes when the fault is corrected."
+- (20) **How long a setup command may run.** No source gives a limit. A command comes from a file that a persona can change, and one that never ends would hold its spawn for ever. As built it would also hold the kernel's loop; that part I have repaired in any case. A limit needs a value from you.
+
+**Readings for the stage batch.** They come with the section's merge. **Rows.** Filed: `6dce5027` (the 37 tests) and `cc308f15` (three older file writers), both held for Rick's approval. **Gates.** None.
+
 ## 2026-12-31 00:10 · The leak's repair passes its review; row 442's reuse records done; the size limit matters more than I said (no gate named)
 
 - **The as-built review of `666d684` passes** (Rachel, a separate seat), with the unit tier and the test VM tier owed: `.scratch/mandates-leak/as-built.md`. She took eleven changes out, and each turned a test red or hung.
