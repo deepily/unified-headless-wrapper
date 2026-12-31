@@ -2,6 +2,37 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 02:18 · Section AM's first part done; the engine tests get a stand-in for PiP; section AP read before it is built (no gate named)
+
+- **Section AM's first part is built, reviewed and tested, not merged:** `0ce7cca` (author Rio, reviewer Krishna). A first-turn block that is held back now stays ahead of a later urgent message. AM1, AM2 and AM7, the memento resolver, wait for (28) and (29).
+- **The test VM tier would have stopped working with section AK:** every launch needs a project file and a pinned checkout, and no engine test made either. A stand-in for both is built in the tests alone, `63cf61a` to `f421239` (author Rio; Rachel reviewed it and built the check that no test changes the host's own lock, checkout or mementos, which Krishna reviewed). Each spawn by the shared helpers must run on the stand-in's commit, but for the unit-run ones of (59).
+- **Tests, on a clean `git archive` of `f421239`: 4220 passed, 0 failed.** The docstring gate passes in a git tree. **No engine has run on these commits;** the test VM tier is owed at their merge.
+- **To merge, in order, once rows 427 and 428 are done:** sections AK and AL with their reuse records, then this part. The reuse records of its new functions need the model server, so they come with the lookups from 1 January.
+- **Known, to be repaired with section AN:** the check of the host's mementos would fail wrongly if a live kernel wrote one during a test. The tier takes the live kernel out, and nothing writes there yet.
+- **Section AP is prepared, not begun** (Krishna, by reading PiP's deployed copy, which carries no commit).
+- **The crew is released.** What is left waits for planning, for rows 427 and 428, for the engine's allowance at 07:17 (one test), and for 1 January (507 lookups).
+
+**Owed to planning.**
+- (53) **The test VM tier runs against a small stand-in for planning-is-prompting (PiP)**, not the pinned checkout. From section AK on every launch needs one, and the real session start on each of about 50 spawns would use up the engine's allowance: tonight's tier took it down to 15% without any. Built, in the tests alone. The real skill is then shown by Bootstrap-5 and Convention-2. Please say if you want it otherwise.
+
+**Owed to planning, before section AP is built** (`.scratch/pip-ap/as-built-ap.md`, Krishna, by reading).
+- (54) **The memento's stamp and Lupin's readers.** AP3 changes the stamp to `persona_id=`. Lupin's dismissal check (`reap_memento.py`) reads `session_id=` only, and would refuse the mementos of today's seats. Proposed: the script writes `persona_id=` only when the id came from `LUPIN_PERSONA_ID`, and all else stays byte for byte.
+- (55) **A mirror that cannot be written ends PiP's script with a traceback** after the record is written, and a second write is then refused. In the box that is every handshake (sub-question 22). Proposed: a named exit, with the pointer still written.
+- (56) **`LUPIN_PERSONA_ID` can be set by the persona's own shell,** so a record can carry another persona's id, which feeds (29). Proposed: stated as open; a value that is not eight hexadecimal characters is refused.
+- (57) **PiP's three existing templates hold about 20 tokens that section AL does not fill,** `{{PROJECT_NAME}}` among them, so a persona would be given them as written. Proposed: fixed text or templates of the kernel's own.
+- (58) **AP4's parity test can pass a stale `global/CLAUDE.md`,** since `compare()` accepts near matches. Proposed: the test asks for equal bytes.
+- (59) **A setting for where the pinned checkout and its lock lie.** Two test files start the real service, `test_restart_testvm.py` and `test_plain_stop_testvm.py`, with five spawns. Without a setting they cannot be given the stand-in, so they are refused until rows 427 and 428 are done, and then run the real session start. Proposed: leave it so.
+- (51), corrected: `persona spawn --wait` can also answer too early, between the launch and the first turn's start, since the persona is idle for that moment. The engine tests now wait for the first turn themselves.
+
+**Readings for the stage batch** (section AM's first part; they count at its merge).
+- Text after `/name` follows the skill's text unchanged (AM3). It could have been dropped, or handed over as arguments.
+- `persona=` in the block is the persona's id, as in the spec's example (AM4). It could have been its name.
+- A commit or digest that is absent reads `none` (AM4). It could have been left empty.
+- With no session-start skill rendered, the block holds `/plan-session-start` as typed (AM3, AM4). The line could have been left out.
+- A memento is `STALE` when it is older than 86,400 seconds, not at exactly that age (AM4). It could have included it.
+
+**Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 01:58 · The test VM tier on tonight's merge: 52 passed, one test refused for the allowance; row cc308f15 merged (no gate named)
 
 - **Test VM tier, box on, on `643bbb0`** (the merge `33cf978` and log entries): **52 passed, 1 failed, 1 skipped, 2 expected failures,** in 24:54. Engine AGY 1.6.7. All 13 personas ran in the box. The skip and the two expected failures are those of the run of 2026-12-30.
