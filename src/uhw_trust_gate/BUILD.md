@@ -579,7 +579,7 @@ What the table shows:
     - **A hard link passes the hold.** I left a second hard link to `hooks.json` in its folder before the launch. A boxed write through it changed the held file. The kernel's rendered files escape this only because each render makes a new file.
     - **The hold keeps what the file already says.** One that switches the gate off by name is held so. The box still launches.
     - **Links above a bound folder fail without the box's words.** The box does not start then. I tried a worktree, a shared folder and `~/.gemini/config`, each named through a link. Bubblewrap's own error is all the operator sees. The new check of a folder that holds the worktree compares text, so it does not see them.
-    - **What I recommend:** hold all of `~/.gemini/config` read-only and leave only what AGY must write. On this host that looks like `projects`. It closes the plugins, the MCP file and the hard link made inside that folder.
+    - **What I recommend:** hold all of `~/.gemini/config` read-only and leave only what AGY must write. On this host that looks like `projects`. It closes the plugins, the MCP file and a hard link inside that folder. A hard link in another writable folder needs its own refusal, by the file's link count.
     - **To measure first, with an engine:** what AGY writes in that folder, whether a plugin's hook switches the gate off, and what `overwrite` does.
     - **Open today:** the built box binds that folder writable.
 
