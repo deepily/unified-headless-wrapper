@@ -244,7 +244,7 @@ def test_a_write_that_fails_removes_its_temporary_file( places, monkeypatch ):
 
 # ---------------------------------------------------------------- the list, and the launch
 
-def test_the_bounds_and_the_five_places( tmp_path ):
+def test_the_bounds_and_the_six_places( tmp_path ):
     """Ensures: the bounds hold the five paths, and building them reads no file."""
     row = SimpleNamespace( persona_id="p1", role="implementer", workspace="/w/tree", cgroup_path=None )
 
@@ -253,15 +253,15 @@ def test_the_bounds_and_the_five_places( tmp_path ):
         raise AssertionError( path )
 
     bounds = gate_reader.build_persona_bounds( row, "/home/p", "~/k.key", "/main", read_text=read )
-    assert bounds.rendered_places == ( "/w/tree/.agents", "/w/tree/AGENTS.md", "/w/tree/.agent", "/w/tree/_agents", "/w/tree/_agent" )
+    assert bounds.rendered_places == ( "/w/tree/.agents", "/w/tree/AGENTS.md", "/w/tree/.agent", "/w/tree/_agents", "/w/tree/_agent", "/w/tree/.lupin" )
 
 
-def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places( home_folder, monkeypatch ):
+def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_six_places( home_folder, monkeypatch ):
     """
     The host's own box and render, on the trust gate's real `build_boxed_line`.
 
     Ensures:
-        - the render comes first, so the line is built; it holds each of the five places read-only
+        - the render comes first, so the line is built; it holds each of the six places read-only
         - a launch the box then refuses leaves the rendered files in place
     """
     box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
@@ -269,7 +269,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
     host = make_host( home_folder, FakeAdmission( True ) )
     for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     row = make_row( home_folder )
-    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default" )
+    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default", trial=False )
     host.registry.update_row, host.build_persona_launch = lambda persona_id, fields: None, launch.build_launch     # the real launch, not the kit's stand-in
     os.makedirs( host.get_persona_directory( row.persona_id ) )
     context  = replace( make_context( home_folder ), box=host.build_box( row, str( home_folder / "main" ) ) )
@@ -282,7 +282,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
         raise RuntimeError( "no box" )
 
     again = make_row( home_folder / "second" )
-    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None )
+    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None, project="default", trial=False )
     with pytest.raises( LaunchRefused ): host.build_launch_with_files( make_manifest(), again, replace( make_context( home_folder ), box=refuse ) )
     assert os.path.isfile( os.path.join( again.workspace, ".agents", "hooks.json" ) ) and os.path.isdir( os.path.join( again.workspace, "_agent" ) )
 
@@ -523,3 +523,9 @@ def test_under_strings_the_file_rule_is_not_called( tmp_path, monkeypatch ):
     harness.registry.update_row( PERSONA_ID, { "workspace": str( tmp_path / "tree" ) } )
     reply = asyncio.run( harness.post_gate( build_hook_payload( "write_to_file", { "TargetFile": str( tmp_path / "tree" / ".agents" / "x" ), "CodeContent": "x" } ) ) ).json()
     assert reply[ "allow" ], reply
+
+
+def test_the_lupin_folder_is_made_with_no_file_in_it( tmp_path ):
+    """Ensures: the box finds a place to hold."""
+    rendered_places.render_worktree( str( tmp_path ), {} )
+    assert ( tmp_path / ".lupin" ).is_dir()

@@ -30,7 +30,7 @@ from uhw_kernel.kernel_service import ( ServiceRefused, apply_start_plan, claim_
                                         serve_kernel )
 from uhw_kernel.jobs import run_action
 from uhw_kernel.lifecycle import DescriptorStore, build_descriptor_names
-from uhw_kernel.registry import PersonaRow, Registry
+from uhw_kernel.registry import SCHEMA_VERSION, PersonaRow, Registry
 from uhw_kernel.session_log import LogSettings
 from uhw_kernel.tests.test_api import FakeReader
 from uhw_kernel.tests.project_paths import get_source_root
@@ -604,7 +604,7 @@ async def run_until_stopped( context, home ):
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                     resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
-                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None,
+                                    deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop, close_sockets=close_sockets, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None,
                                     start_open_sockets=lambda: [], run_memento_verify=lambda now: { "due": [] } )
     task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
     await asyncio.wait_for( ready.wait(), 10 )
@@ -823,7 +823,7 @@ def serve_through_a_held_drain( during ):
     host    = types.SimpleNamespace( sessions={ "aaaa0001": session }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                      write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
                                      has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=wait_for_stop,
-                                     close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
+                                     close_sockets=close_sockets, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
         """Ensures: the kernel stopped by SIGTERM and `during` run inside the held drain."""
@@ -1050,7 +1050,7 @@ def test_serving_adopts_each_reattach_row_before_ready_and_a_plain_stop_stops_ev
     unused = lambda *arguments: None
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=adopt, stop_for_kernel=stop_for_kernel, write_persona_record=unused, resolve_requests=unused, provision=unused,
                                     begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
-                                    find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=run_memory_sampler, close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None,
+                                    find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=run_memory_sampler, close_sockets=close_sockets, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None,
                                     start_open_sockets=lambda: order.append( "sockets" ), run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
@@ -1114,7 +1114,7 @@ def test_the_personas_sockets_close_before_the_stop_waits_for_its_helpers_and_st
     host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                     write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
                                     has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=run_memory_sampler,
-                                    close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
+                                    close_sockets=close_sockets, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] } )
 
     async def scenario():
         """Ensures: the kernel served on fakes and stopped by SIGTERM once ready; returns its reason."""
@@ -1192,7 +1192,7 @@ def test_a_frame_arriving_during_the_drain_starts_no_session( tmp_path ):
         host   = types.SimpleNamespace( sessions={ "aaaa0001": object() }, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=stop_for_kernel,
                                         write_persona_record=unused, resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused,
                                         has_room_to_wake=unused, deliver=unused, build_capacity=unused, build_quota=unused,
-                                        find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=lambda stop: stop.wait(), close_sockets=sockets.close, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused,
+                                        find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=lambda stop: stop.wait(), close_sockets=sockets.close, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused,
                                         run_memento_verify=lambda now: { "due": [] } )
         ready  = asyncio.Event()
         task   = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, home, notify_ready=ready.set, host=host ) )
@@ -1256,7 +1256,7 @@ def test_serve_kernel_ticks_the_job_table_after_ready_and_ends_it_at_the_stop( m
     host    = types.SimpleNamespace( sessions={}, use_scope=False, read_settings=lambda: {}, adopt=unused, stop_for_kernel=unused, write_persona_record=unused,
                                      resolve_requests=unused, provision=unused, begin_dismissal=unused, begin_respin=unused, has_room_to_wake=unused,
                                      deliver=unused, build_capacity=unused, build_quota=unused, find_owed_reader=lambda: None, run_turn_end_pass=lambda stop: stop.wait(), run_memory_sampler=lambda stop: stop.wait(),
-                                     close_sockets=close_sockets, cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] },
+                                     close_sockets=close_sockets, cancel_setups=lambda: asyncio.sleep( 0 ), cancel_trials=lambda: asyncio.sleep( 0 ), is_vetting=lambda: False, advise_undelivered=lambda *arguments: None, describe_engines=lambda: [], start_forced_vetting=lambda *arguments: None, start_open_sockets=unused, run_memento_verify=lambda now: { "due": [] },
                                      count_sockets=lambda: { "connected": 0, "total": 0, "frame_kinds": {} } )
 
     async def scenario():
@@ -1424,7 +1424,7 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     Verify the start's forward migration on a registry of schema 1, the plan's detail 12.
 
     Ensures:
-        - `prepare_service` carries the row to schema 4 and `later_fields[ "schema_migrated_from" ]` is 1
+        - `prepare_service` carries the row to the current schema and `later_fields[ "schema_migrated_from" ]` is 1
 
     Raises:
         - AssertionError when the start does not migrate the file
@@ -1438,15 +1438,15 @@ def test_a_start_on_a_schema_1_registry_migrates_it_and_names_the_old_number( tm
     store, _ = build_store()
     context  = prepare_service( build_state(), str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 1
-    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == 6
+    assert json.loads( ( directory / "registry.json" ).read_text() )[ "schema_version" ] == SCHEMA_VERSION
 
 
-def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_to_6_and_changes_no_row( tmp_path ):
+def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_forward_and_changes_no_row( tmp_path ):
     """
-    Verify the start's migration of a registry of schema 5 to 6, which adds `trial`.
+    Verify the start's migration of a registry of schema 5, which lacks `trial`.
 
     Ensures:
-        - with `kernel engine update policy` at `trust`, `prepare_service` names the old number 5 and the file reads schema 6, the file as found kept as `.v5`
+        - with `kernel engine update policy` at `trust`, `prepare_service` names the old number 5 and the file reads the current schema, the file as found kept as `.v5`
         - every row's fields are as before, and no row has `trial` set
         - a listing and a census of the migrated file return what they returned before the start
     """
@@ -1465,7 +1465,7 @@ def test_a_start_under_trust_over_a_schema_5_registry_migrates_it_to_6_and_chang
     context  = prepare_service( state, str( tmp_path ), store=store )
     assert context.later_fields[ "schema_migrated_from" ] == 5
     document = json.loads( path.read_text() )
-    assert document[ "schema_version" ] == 6 and ( directory / "registry.json.v5" ).exists()
+    assert document[ "schema_version" ] == SCHEMA_VERSION and ( directory / "registry.json.v5" ).exists()
     assert [ { key: value for key, value in row.items() if key != "trial" } for row in document[ "rows" ] ] == rows, "a row's other fields changed"
     assert all( row[ "trial" ] is False for row in document[ "rows" ] ), "a row has `trial` set"
     after = Registry( path )
