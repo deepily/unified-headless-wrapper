@@ -523,3 +523,9 @@ def test_under_strings_the_file_rule_is_not_called( tmp_path, monkeypatch ):
     harness.registry.update_row( PERSONA_ID, { "workspace": str( tmp_path / "tree" ) } )
     reply = asyncio.run( harness.post_gate( build_hook_payload( "write_to_file", { "TargetFile": str( tmp_path / "tree" / ".agents" / "x" ), "CodeContent": "x" } ) ) ).json()
     assert reply[ "allow" ], reply
+
+
+def test_the_lupin_folder_is_made_with_no_file_in_it( tmp_path ):
+    """Ensures: the box finds a place to hold."""
+    rendered_places.render_worktree( str( tmp_path ), {} )
+    assert ( tmp_path / ".lupin" ).is_dir()

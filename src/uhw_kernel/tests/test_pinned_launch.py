@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import subprocess
+import types
 from dataclasses import replace
 
 import pytest
@@ -18,7 +19,7 @@ from uhw_kernel.skill_files import SKILLS_PARTS, PinError
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_persona_host import Kit, run
 
-PINNED = { "workflow/SKILLS.yaml": "session: { one: one.md }\n", "workflow/one.md": "W\n", "workflow/slash-command-templates/one-template.md": "{{SHORT_PROJECT_PREFIX}} {{WORKING_DIRECTORY}}\n",
+PINNED = { "workflow/SKILLS.yaml": "session: { one: one.md }\n", "workflow/one.md": "W\n", "workflow/slash-command-templates/one-template.md": "{{SHORT_PROJECT_PREFIX}} {{WORKING_DIRECTORY}} {{HISTORY_FILE}} {{TODO_FILE}} {{PLANNING_IS_PROMPTING_COMMIT}}\n",
            "global/CLAUDE.md": "GLOBAL\n" }
 
 
@@ -54,7 +55,7 @@ def test_the_files_the_mandates_and_the_record_of_a_launch( tmp_path ):
     ( launch.Path( workspace ) / "CLAUDE.local.md" ).write_text( "LOCAL\n" )
     row, made = build( tmp_path, make_source( tmp_path ) )
     skill = os.path.join( workspace, *SKILLS_PARTS, "one" )
-    assert made.files[ os.path.join( skill, "SKILL.md" ) ] == f"[T] {workspace}\n" and made.files[ os.path.join( skill, "WORKFLOW.md" ) ] == "W\n"
+    assert made.files[ os.path.join( skill, "SKILL.md" ) ] == f"[T] {workspace} history.md TODO.md {'c' * 40}\n" and made.files[ os.path.join( skill, "WORKFLOW.md" ) ] == "W\n"
     record = made.files[ os.path.join( workspace, ".lupin", "mandates.md" ) ]
     assert record == made.files[ os.path.join( workspace, "AGENTS.md" ) ] == "GLOBAL\n\n\nPROJECT\n\n\nLOCAL\n\n"
     render_launch_files( workspace, made.files, ( SKILLS_PARTS, ) )
@@ -145,8 +146,16 @@ def test_git_status_is_clean_after_a_spawn( tmp_path ):
         """Ensures: the real launch and its render, with the scripted engine's line."""
         made    = build_launch( manifest, row, context )
         scripted = stand_in( manifest, row, context )
+        made.files[ os.path.join( row.workspace, ".agents", "late.txt" ) ] = "late\n"      # a second render, of this one file
         return replace( made, engine_argv=scripted.engine_argv, command=scripted.command, environment={ **made.environment, **scripted.environment } )
-    kit.host.create_tree, kit.host.build_persona_launch = worktree.create_worktree, build_persona
+    def create_tree( main, root, persona_id ):
+        """Ensures: the real tree, holding a skill that is no longer listed."""
+        made  = worktree.create_worktree( main, root, persona_id )
+        stale = launch.Path( made[ "path" ], ".agents", "skills", "old" )
+        stale.mkdir( parents=True )
+        ( stale / "SKILL.md" ).write_text( "old\n" )
+        return made
+    kit.host.create_tree, kit.host.build_persona_launch = create_tree, build_persona
     kit.host.find_main_checkout  = lambda project: main
     kit.host.read_launch_project = lambda workspace: ( read_project_file( workspace ), read_pinned_commit( home ) )
     kit.host.read_pinned_text    = lambda commit, path: read_pinned_file( home, commit, path )
@@ -163,5 +172,16 @@ def test_git_status_is_clean_after_a_spawn( tmp_path ):
     assert row.spawn == { "status": "spawned" } and row.planning_is_prompting_commit == commit
     for written in ( "AGENTS.md", ".lupin/mandates.md", ".agents/skills/one/SKILL.md", ".agents/skills/one/WORKFLOW.md" ):
         assert os.path.isfile( os.path.join( row.workspace, written ) )
+    assert not os.path.exists( os.path.join( row.workspace, ".agents", "skills", "old" ) )
     status = subprocess.run( [ "git", "-C", row.workspace, "status", "--porcelain", "--untracked-files=all" ], capture_output=True, text=True, check=True )
     assert status.stdout == ""
+
+
+def test_a_mirror_folder_that_cannot_be_made_refuses_the_launch( tmp_path ):
+    """Ensures: `configuration`, naming the folder."""
+    kit = Kit( tmp_path )
+    ( tmp_path / "home" / ".lupin" ).mkdir( parents=True, exist_ok=True )
+    ( tmp_path / "home" / ".lupin" / "mementos" ).write_text( "a file" )
+    row = types.SimpleNamespace( persona_id="0" * 8, project="main" )
+    with pytest.raises( LaunchRefused ) as caught: kit.host.build_pinned_source( row, ProjectFile( "[T]", "history.md", "TODO.md" ), "c" * 40 )
+    assert caught.value.reason_word == "configuration" and "mementos" in caught.value.sentence
