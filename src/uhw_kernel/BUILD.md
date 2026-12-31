@@ -2,6 +2,19 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:20 · Sections AK and row 442 together: the setup step's box is refused; what `.lupin` may hold (no gate named)
+
+- **A fault between two builds, found by Rio on their merge, before either is on the working branch:** AK builds the setup step's box before anything is rendered. With row 442 that box names five places that do not exist yet, so every spawn with setup commands and the box on would fail with `box_refused`.
+- **To be repaired so:** the kernel makes the five places through the checked render before the setup box is built, so the box holds them during the setup as well. A setup command comes from a file that a persona can change, so the box is not built without the holds. The launch renders again afterwards.
+
+**Owed to planning.**
+- (21) **Section AL: whether `.lupin` is held whole.** The amendment for row 442 adds a place that the port renders to the held places, "directly inside the worktree". For `.lupin/mandates.md` that is the folder `.lupin`, which also holds the committed `.lupin/project.yaml`.
+  - Held whole, as built meanwhile: a boxed persona's git cannot change the project file in a merge or a checkout, which would then fail.
+  - The other ways: hold `mandates.md` alone; or render it somewhere else.
+  - It belongs with row 445, how a file inside a folder that is otherwise writable is held.
+
+**Readings for the stage batch.** They come with the sections' merge. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 00:15 · Phase 8, section AK built and in review; 37 of our tests stand in the way of the box's next rule (no gate named)
 
 - **Section AK is built, not merged:** `5682864`, on `ff74c0f` (author Rio, reviewer Krishna). Single test files pass, and 28 behaviours taken out one at a time each turned a test red. Owed: the review, the unit tier, the reuse lookups, the run of a setup step in the real box. Section AL is begun.
