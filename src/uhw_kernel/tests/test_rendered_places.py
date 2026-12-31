@@ -256,7 +256,7 @@ def test_the_bounds_and_the_five_places( tmp_path ):
     assert bounds.rendered_places == ( "/w/tree/.agents", "/w/tree/AGENTS.md", "/w/tree/.agent", "/w/tree/_agents", "/w/tree/_agent" )
 
 
-def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places( tmp_path, monkeypatch ):
+def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places( home_folder, monkeypatch ):
     """
     The host's own box and render, on the trust gate's real `build_boxed_line`.
 
@@ -266,13 +266,13 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
     """
     box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
     monkeypatch.setattr( box_line.Host, "find_program", lambda self, name: f"/usr/bin/{name}" )
-    host = make_host( tmp_path, FakeAdmission( True ) )
-    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( tmp_path / name ).mkdir( parents=True, exist_ok=True )
-    row = make_row( tmp_path )
+    host = make_host( home_folder, FakeAdmission( True ) )
+    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    row = make_row( home_folder )
     row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default" )
     host.registry.update_row, host.build_persona_launch = lambda persona_id, fields: None, launch.build_launch     # the real launch, not the kit's stand-in
     os.makedirs( host.get_persona_directory( row.persona_id ) )
-    context  = replace( make_context( tmp_path ), box=host.build_box( row, str( tmp_path / "main" ) ) )
+    context  = replace( make_context( home_folder ), box=host.build_box( row, str( home_folder / "main" ) ) )
     launched = host.build_launch_with_files( make_manifest(), row, context )
     for place in rendered_places.list_rendered_places( row.workspace ):
         assert [ "--ro-bind", place, place ] == launched.command[ launched.command.index( place ) - 1 : launched.command.index( place ) + 2 ], place
@@ -281,9 +281,9 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
         """Refuse the line."""
         raise RuntimeError( "no box" )
 
-    again = make_row( tmp_path / "second" )
+    again = make_row( home_folder / "second" )
     again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None )
-    with pytest.raises( LaunchRefused ): host.build_launch_with_files( make_manifest(), again, replace( make_context( tmp_path ), box=refuse ) )
+    with pytest.raises( LaunchRefused ): host.build_launch_with_files( make_manifest(), again, replace( make_context( home_folder ), box=refuse ) )
     assert os.path.isfile( os.path.join( again.workspace, ".agents", "hooks.json" ) ) and os.path.isdir( os.path.join( again.workspace, "_agent" ) )
 
 

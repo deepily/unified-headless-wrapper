@@ -19,7 +19,7 @@ pytestmark = pytest.mark.testvm
 WRITTEN = "KERNEL\n"
 
 
-def test_a_boxed_shell_write_into_the_rendered_hooks_file_fails_as_a_read_only_place( tmp_path ):
+def test_a_boxed_shell_write_into_the_rendered_hooks_file_fails_as_a_read_only_place( home_folder ):
     """
     The kernel's render and the kernel's facts, on the trust gate's real `build_boxed_line`.
 
@@ -34,10 +34,10 @@ def test_a_boxed_shell_write_into_the_rendered_hooks_file_fails_as_a_read_only_p
         - AssertionError when a check fails
     """
     box = pytest.importorskip( "uhw_trust_gate.box_line" )
-    home, worktree, main, persona = ( tmp_path / name for name in ( "home", "worktree", "main", "persona" ) )
+    home, worktree, main, persona = ( home_folder / name for name in ( "home", "worktree", "main", "persona" ) )
     for folder in ( home / TOKEN_FOLDER, home / CONFIG_FOLDER, worktree, main / ".git", persona ): folder.mkdir( parents=True )
     render_launch_files( str( worktree ), { str( worktree / ".agents" / "hooks.json" ): WRITTEN, str( worktree / "AGENTS.md" ): WRITTEN } )
-    facts = BoxFacts( str( worktree ), str( main ), str( home / TOKEN_FOLDER ), str( home ), str( tmp_path / "key" ), ( str( home / CONFIG_FOLDER ), ), str( persona ), (),
+    facts = BoxFacts( str( worktree ), str( main ), str( home / TOKEN_FOLDER ), str( home ), str( home_folder / "key" ), ( str( home / CONFIG_FOLDER ), ), str( persona ), (),
                       rendered_places.list_rendered_places( str( worktree ) ) )
 
     def run_boxed( script ):
