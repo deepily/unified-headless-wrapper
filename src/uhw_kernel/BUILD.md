@@ -2,6 +2,17 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-30 20:50 · Row 442: the repairs checked; the whole test runs and the merge wait (no gate named)
+
+- **The reviewer's runs with each repair taken out,** on `39aedc9`, single test files: each turned a test red. With nothing taken out: 87 and 23 passed.
+- **Owed before the merge:** her whole unit tier on `39aedc9`, mine on the final commit, and your answers.
+- **No whole test run on this VM before Cheech writes that the overnight build has ended,** after 10:00 ET on 2026-12-31. The test VM tier waits as well.
+
+**Owed to planning, before the merge.** Questions (1) to (6), (10) and (11) stand.
+- **One more case for question (4)** (Rachel): a `CLAUDE.md` or `CLAUDE.local.md` that is not UTF-8 text also raises out of the launch with no record. A persona can bring it about in its own worktree. It was so before this build.
+
+**Readings for the stage batch.** They come with the merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 18:25 · Row 442: the six repairs built and read; the reviewer's own runs are owed (no gate named)
 
 - **Repaired:** `39aedc9`, on top of `fdb8a9f`. The author's unit tier on a clean `git archive`: **3950 passed, 0 failed**.
