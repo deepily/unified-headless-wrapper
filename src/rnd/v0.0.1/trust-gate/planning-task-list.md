@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 102 | 21 | 123 |
-| Planning sessions in the session log | 29 | | 29 |
+| Rows of "Outstanding actions" | 102 | 22 | 124 |
+| Planning sessions in the session log | 30 | | 30 |
 
 ## 1. The stages
 
@@ -61,7 +61,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (21)
+## 4. Open rows, by what they hold up (22)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -108,6 +108,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
+| [ ] | 124 | One page for Rick, five clicks: four on the amendment drafted tonight and Mr | Rick, in a session (five clicks), then a trust-gate session and Mr. Ra | before anything of the amendment is built |
 
 ## 5. Finished rows (102)
 
@@ -216,7 +217,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | 2026-12-30 |
 | [x] | 119 | The file rule's refusal text: Rick's click. The text ruled on 2026-11-06 holds a word Rick withdrew for planning-is-prompting (PiP) on 2026-12-21 ("`kernel_owned_file: <path> is rendered by the kernel at… | 2026-12-30 |
 
-## 6. The sessions in the session log (29)
+## 6. The sessions in the session log (30)
 
 | | When | What it did |
 |---|---|---|
@@ -249,3 +250,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-21 (twenty-eighth session of this root, 11:25 to 11:50 and 15:18 to 15:30, US East Coast) | TG-Item-4, scope from the kernel's records → TG-Decision-12: ruled four for four as recommended, and recorded |
 | [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:05 and 21:02 to 21:15, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
 | [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 13:40, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |
+| [x] | 2026-12-30 (thirty-first session of this root, 17:00 to 17:45 and 23:58 to 00:40, US East Coast) | Row 123 measured with no model judgment in the test: two of three ways hold; rows 120, 121 and the machine-wide hook file ruled, three as recommended; the amendment drafted. put: 3, logged: 6. |
