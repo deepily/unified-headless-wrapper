@@ -137,3 +137,19 @@ def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=No
     body = build_manager_sentence( name, reason, key, pool_name, reset_time, now, engine_sentence, opening_seconds, engine, version )
     return Advice( LEVELS[ reason ], DEFERRED, body )
 
+def build_project_deferral_advice( name, sentence ):
+    """
+    Build the deferral `Advice` for a wake refused by the project file or the pinned checkout.
+
+    Not ruled: the ruled `configuration` line names a key of the kernel's settings, and these refusals have none.
+
+    Requires:
+        - sentence is the refusal's one line.
+
+    Ensures:
+        - Returns an alert `Advice` tagged `DEFERRED` that carries the refusal's sentence.
+
+    Raises:
+        - nothing
+    """
+    return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: {sentence}. Its message is kept, and it wakes when the fault is corrected." )

@@ -106,6 +106,33 @@ def find_base_commit( main, path ):
     return ""
 
 
+def run_setup_commands( path, commands, box=None ):
+    """
+    Run a project's setup commands in a worktree, inside the box when one is given.
+
+    Requires:
+        - path is the worktree; commands is a sequence of shell commands.
+        - box is None, or the function that boxes a list of words.
+
+    Ensures:
+        - With no box each command runs in a shell; with one it is boxed as `sh -c <command>` and only the boxed words are run.
+        - Returns one `{ command, exit_code }` for each, in order; a nonzero exit stops nothing.
+        - A command the box refuses, or whose boxed words cannot be started, is not run: `{ command, exit_code: None, refused }`.
+
+    Raises:
+        - nothing with a box; OSError with none, when the shell cannot be started
+    """
+    steps = []
+    for command in commands:
+        if box is None:
+            steps.append( { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } )
+            continue
+        try: steps.append( { "command": command, "exit_code": subprocess.run( box( [ "sh", "-c", command ] ), cwd=path, capture_output=True ).returncode } )
+        except Exception as problem:            # Not ruled (detail 390): a command the box refuses is a failed step, and the spawn goes on
+            steps.append( { "command": command, "exit_code": None, "refused": " ".join( str( problem ).split() ) } )
+    return steps
+
+
 def create_worktree( main,worktree_root, persona_id, setup=() ):
     """
     Create or reuse a locked git worktree for a persona and run its setup commands.
@@ -148,7 +175,7 @@ def create_worktree( main,worktree_root, persona_id, setup=() ):
         status = STATUS_CREATED
     run_git( main, "worktree", "lock", "--reason", f"{LOCK_REASON_PREFIX}{persona_id}", str( path ) )     # already locked is not a failure
     append_exclude_patterns( main )
-    steps = [ { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } for command in setup ]
+    steps = run_setup_commands( path, setup )
     return { "path": str( path ), "status": status, "base_commit": find_base_commit( main, path ), "setup": steps }
 
 

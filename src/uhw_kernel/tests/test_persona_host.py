@@ -30,6 +30,7 @@ from uhw_kernel.frame_delivery import deliver_frame
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
+from uhw_kernel.project_file import ProjectFile
 from uhw_kernel.lifecycle import CrashGuard, DescriptorStore
 from uhw_kernel.manifest import write_rendered_manifest
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
@@ -233,6 +234,7 @@ class Kit:
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=use_scope, run_scope_command=self.run_scope_command, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
                                           read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,
+                                          read_launch_project=lambda workspace: ( ProjectFile( "[T]", "history.md", "TODO.md" ), "b" * 40 ),
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }

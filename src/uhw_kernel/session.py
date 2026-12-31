@@ -757,8 +757,10 @@ class Session:
             await self.write_row( { "spawn": spawn } )
             await self.set_state( SessionState.closed, f"launch {refusal.reason_word}" )
             return launch_outcome.REFUSED
-        if refusal.reason_word == SETTINGS_UNREADABLE:
+        if refusal.reason_word == SETTINGS_UNREADABLE and refusal.key:
             self.advise( deferred_wake.build_deferral_advice( name, refusal.reason_word, key=refusal.key ) )
+        elif refusal.reason_word == SETTINGS_UNREADABLE:                 # the project file or the pinned checkout: no settings key is at fault
+            self.advise( deferred_wake.build_project_deferral_advice( name, refusal.sentence ) )
         else:
             self.advise( manager_advice.build_refused_launch_advice( name, refusal.sentence ) )
         await self.record( "session.resume_deferred", { "reason": refusal.reason_word, **( { "key": refusal.key } if refusal.key else {} ) }, durable=True )

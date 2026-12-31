@@ -46,14 +46,16 @@ from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, bu
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
-from uhw_kernel.launch import BOX_MODULE, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
+from uhw_kernel.launch import BOX_MODULE, BOX_REFUSED, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
-from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice, build_undelivered_advice,
+from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice,
                                          build_vetting_refused_card_body, build_vetting_unfinished_card_body )
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
+from uhw_kernel.planning_is_prompting import PinError, read_pinned_commit
+from uhw_kernel.project_file import ProjectFileError, read_project_file
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
 from uhw_kernel.notifications import build_reply_poster
@@ -73,7 +75,7 @@ from uhw_kernel.turn_end import is_person_message
 from uhw_kernel.turn_end_cycle import TurnEndJudge
 from uhw_kernel.trial_runner import TrialRunner
 from uhw_kernel.log.segment_reader import read_records_newest_first
-from uhw_kernel.worktree import STATUS_REFUSED, create_worktree
+from uhw_kernel.worktree import STATUS_REFUSED, create_worktree, find_base_commit, run_setup_commands
 
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
@@ -407,7 +409,8 @@ class PersonaHost:
                   session_settings=None, kernel_version="0", tick_seconds=0.5, stop_term_seconds=10, stop_kill_seconds=5,
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
                   *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command, turn_end_settings=None,
-                  read_owed_rows=None, ticket_store=None, run_trial=None, trial_limit_seconds=120, probe_limit_seconds=40 ):
+                  read_owed_rows=None, ticket_store=None, run_trial=None, trial_limit_seconds=120, probe_limit_seconds=40,
+                  read_launch_project=None ):
         """
         Initialize the persona host with runtime state, callbacks, and optional overrides.
 
@@ -428,6 +431,8 @@ class PersonaHost:
             - turn_end_settings is a TurnEndSettings, or None to leave the turn-end policy unconnected.
             - read_owed_rows( persona_key ) is awaitable; None reads Lupin's task store when sender_timeout_seconds is set, and nothing otherwise.
             - ticket_store is the gate's ticket store, or None on a host that has none.
+            - read_launch_project(workspace) returns ( the `ProjectFile`, the pinned commit ) or raises `ProjectFileError` or `PinError`; None reads the worktree's
+              file and this home's lock.
             - run_trial( persona_id, engine, version, program_key ) is awaitable and returns a `vetting.TrialOutcome`; None where no trial is built.
             - trial_limit_seconds is the one limit of a whole trial and probe_limit_seconds the interrupt probe's own; a test sets both.
 
@@ -481,6 +486,7 @@ class PersonaHost:
         self.turn_end_settings   = turn_end_settings
         self.owed_reader         = read_owed_rows
         self.ticket_store        = ticket_store
+        self.read_launch_project = read_launch_project if read_launch_project is not None else ( lambda workspace: ( read_project_file( workspace ), read_pinned_commit( self.home ) ) )
         self.run_trial           = run_trial
         self.trial_limit_seconds = trial_limit_seconds
         self.probe_limit_seconds = probe_limit_seconds
@@ -677,6 +683,10 @@ class PersonaHost:
 
         Ensures:
             - Creates the worktree and fails the child if worktree creation is refused.
+            - A project file or pinned checkout at fault fails the spawn with `configuration` before any engine, setup command or trial.
+            - The project's setup commands run in the box built for this spawn, and the `provision.worktree` record carries their results;
+              a box that cannot be built fails the spawn with `box_refused` before any command.
+            - A persona started although a step failed is told of each, to its manager and the human.
             - Fills the manifest, writes it beside the persona's log, and builds the session.
             - Starts the session, updates the row state, starts the socket, and records the process; under `vet` the start holds the persona's wake lock, so a dismissal waits for a trial.
             - A started engine leaves the row `idle` with its `process_id` and conversation.
@@ -689,28 +699,92 @@ class PersonaHost:
         manifest = self.pending.pop( id( request ) )
         try:
             tree = self.create_tree( self.find_main_checkout( row.project ), os.path.expanduser( self.state.values[ "kernel fleet worktree root" ] ), row.persona_id )
-            self.write_persona_record( row.persona_id, "provision.worktree", { key: tree.get( key ) for key in ( "path", "status", "base_commit", "setup" ) } )
-            if tree[ "status" ] == STATUS_REFUSED: return await self.fail_provision( row, "worktree_refused", tree.get( "reason" ) )
+            record = lambda: self.write_persona_record( row.persona_id, "provision.worktree", { key: tree.get( key ) for key in ( "path", "status", "base_commit", "setup" ) } )
+            if tree[ "status" ] == STATUS_REFUSED:
+                record()
+                return await self.fail_provision( row, "worktree_refused", tree.get( "reason" ) )
             self.registry.update_row( row.persona_id, { "workspace": tree[ "path" ] } )
+            tree, box, refusal = self.run_setup_step( self.registry.get_row( row.persona_id ), tree )
+            record()
             manifest = fill_template( replace( manifest, workspace=tree[ "path" ] ), row.persona_id, row.project, row.sender_id )
             write_rendered_manifest( self.get_persona_directory( row.persona_id ), manifest )
             row = self.registry.get_row( row.persona_id )
             self.manifests[ row.persona_id ] = manifest
-            session = await self.build_session( row, manifest, is_new=True )
-            if self.is_vetting():
+            spawn_box = [] if refusal is not None else [ box ]                 # the box built for the setup step serves this launch too
+            session = await self.build_session( row, manifest, is_new=True, spawn_box=spawn_box )
+            if refusal is not None: started = await session.refuse_before_spawn( refusal, "start" )
+            elif self.is_vetting():
                 async with self.get_wake_lock( row.persona_id ):                    # the trial runs under the launching persona's wake lock: a dismissal waits for it (AA7)
                     started = await session.start()
             else: started = await session.start()
+            spawn_box.clear()                                           # a later launch builds its own
             if started == STARTED:
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
                 self.start_socket( row )
+                for number, step in enumerate( tree[ "setup" ], 1 ):
+                    if step[ "exit_code" ] != 0: session.advise( build_setup_failed_advice( session.identity.name, number, len( tree[ "setup" ] ) ) )
             await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
             await self.end_failed_provision( row, "engine_refused", f"{type( error ).__name__}: {error}", end_socket=True )      # a socket started before the fault is ended with its row (row f598ed71)
 
     # ------------------------------------------------------------------ sessions
 
-    async def build_session( self, row, manifest, is_new, conversation_id=None ):
+    def check_launch_project( self, row ):
+        """
+        Require the project file and the pinned checkout for one launch.
+
+        Ensures:
+            - Returns what `read_launch_project` returns for the row's worktree; None for a vetting trial, which has no project.
+
+        Raises:
+            - LaunchRefused (`configuration`) with the file and the first fault, or what is wrong with the pinned checkout
+        """
+        if row.trial: return None
+        try: return self.read_launch_project( row.workspace )
+        except ( ProjectFileError, PinError ) as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: {error}" ) from None
+
+    def check_box( self, box ):
+        """
+        Require that the box can be built at all, before any setup command is run through it.
+
+        Not ruled: a box that refuses every line fails the spawn, one that refuses one command does not.
+
+        Ensures:
+            - Returns nothing when `box` is None or boxes a line that does nothing; the line is boxed and not run.
+
+        Raises:
+            - LaunchRefused (`box_refused`) when the box raises anything
+        """
+        if box is None: return
+        try: box( [ "sh", "-c", "true" ] )
+        except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None
+
+    def run_setup_step( self, row, tree ):
+        """
+        Run a new worktree's setup commands, between the cutting of the tree and the first launch.
+
+        Requires:
+            - row carries the new workspace; tree is what `create_tree` returned, not refused.
+
+        Ensures:
+            - Returns ( tree, box, refusal ): the tree with `setup` filled and its `base_commit` read again after any command, the box
+              built for this spawn (None bare), and None or the `LaunchRefused` that fails the spawn.
+            - With a refusal no command has run.
+
+        Raises:
+            - nothing
+        """
+        try:
+            project, _    = self.check_launch_project( row )
+            main_checkout = self.find_main_checkout( row.project )
+            box           = self.build_box( row, main_checkout )
+            if not project.worktree_setup: return tree, box, None
+            self.check_box( box )
+        except LaunchRefused as refusal: return tree, None, refusal
+        steps = run_setup_commands( tree[ "path" ], project.worktree_setup, box )
+        return { **tree, "setup": steps, "base_commit": find_base_commit( main_checkout, tree[ "path" ] ) }, box, None
+
+    async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_box=None ):
         """
         Build and register an unstarted Session for a persona.
 
@@ -721,6 +795,7 @@ class PersonaHost:
             - a row whose `crash_looping` is set gives a session whose launch is held by `CRASH_LOOPING`
             - each crash in a turn reaches `record_crash` through the session's collaborator of that name
             - each crash in a turn removes the persona's three pipe names from the store through `release_descriptors`
+            - a launch takes the box in `spawn_box` while that list holds one, and builds its own otherwise
 
         Raises:
             - nothing
@@ -750,7 +825,7 @@ class PersonaHost:
                                         self.state.values[ GATE_RETRY_SETTING ], read_unreachable_decision( self.state.values[ UNREACHABLE_SETTING ] ),
                                         self.kernel_version, API_VERSION, zone.key )
         build_launch  = lambda conversation: self.build_launch_with_files( manifest, replace( self.registry.get_row( row.persona_id ), conversation_id=conversation ),
-                                                                         replace( launch_context, box=self.build_box( self.registry.get_row( row.persona_id ), main_checkout ) ) )
+                                                                         replace( launch_context, box=spawn_box.pop() if spawn_box else self.build_box( self.registry.get_row( row.persona_id ), main_checkout ) ) )
         check_shim    = lambda box=None: self.refuse_broken_shim( launch_context.python, box, self.registry.get_row( row.persona_id ).workspace )   # the box is handed for a boxed launch alone
         clock         = self.clock if hasattr( self.clock, "monotonic" ) else _Clock( self.clock )
         collaborators = self.build_trial_collaborators( row, log, clock, inbox, zone, build_launch, check_shim ) if row.trial else SessionCollaborators(
@@ -940,8 +1015,9 @@ class PersonaHost:
             - Returns the built persona launch.
 
         Raises:
-            - nothing
+            - LaunchRefused (`configuration`) from `check_launch_project`, before anything is built or written
         """
+        self.check_launch_project( row )
         launched = self.build_persona_launch( manifest, row, launch_context )
         write_launch_files( launched.files )
         self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
