@@ -2,6 +2,25 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:52 · Section AK passes its second look; section AL built and in review; row 427's file approved (no gate named)
+
+- **Section AK passes** (Krishna, on `fad66a8` with `f9be7e3`): F1 to F5 are repaired, and all 18 of the author's removals turn a test red. `fad66a8` alone does not pass: it imported a module that the package forbids, and `f9be7e3` takes it out. Not merged. Owed: the unit tier, the reuse lookups, and the repairs below.
+- **One new, smaller fault, F6, in repair:** a persona dismissed during its setup leaves a closed row whose spawn still says `provisioning`, so a waiting spawn command waits out its time.
+- **Two improvements in the same commit:** a dismissal ends the running setup command, where it now waits for it (up to 600 seconds for each); and what a command leaves running in its process group is killed when the command ends.
+- **Section AL is built, not merged:** `640b33b` (author Rio, reviewer Rachel). Single test files pass. Owed: its review, the runs that show its tests fail without the code, a test of the git exclude on a real spawn, the unit tier, the lookups.
+- **Row 427:** Rick said yes by card, about 00:47, to the commit of lupin's `.lupin/project.yaml`. Asked of Mr. Radio on the development server. The kernel's reader accepts the four lines. The deploy to the test VM is not part of that yes.
+- **The lookups of tonight's 38 new functions** run in one batch once the model server is on. By Mr. Radio's word Rick allowed them tonight; the 507 older ones wait for 1 January.
+
+**Owed to planning.**
+- (23) **The spawn's reason when its persona was dismissed during the setup.** No spawn reason says so. Built meanwhile: `dismissed`, marked as not ruled.
+- (24) **May a setup command leave a process running?** With the box on none survives. With the box off a child does, and it can write in the worktree after the launch. Proposed: no. Built meanwhile: the command's process group is killed when it ends. A child that starts a session of its own still escapes with the box off.
+- (25) **A tab or a newline in a setup command.** Every control character is refused in every string of the project file, so a YAML block (`|` or `>`) is refused too, even of one line. No spec shows one. Proposed: allow the two in `worktree_setup` alone. Not built.
+- (26) **A message sent to a persona during its setup** is answered only when the setup ends, by Krishna's trial. With (20)'s limit that can be 600 seconds for each command. Proposed: answer at once and keep the message. Not built.
+- (27) **The project file's `prefix`** still accepts a Unicode line separator and the marks that turn the reading direction, and section AL writes the prefix into skill text. Proposed: refuse them as control characters are. Not built.
+- **Row 428 now holds up section AP and the merge of AK:** the clone script, the loader's line and the RUNBOOK block are yours.
+
+**Readings for the stage batch.** They come with the sections' merge. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 00:25 · Section AK does not pass its review; five faults, in repair (no gate named)
 
 - **Verdict** (Krishna, who wrote none of it, on `5682864`): **not a pass.** Record: `.scratch/pip-ak/as-built.md`.
