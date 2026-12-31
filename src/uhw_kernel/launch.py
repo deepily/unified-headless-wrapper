@@ -1,7 +1,7 @@
 """
 Build a persona's launch command, environment, and startup files.
 
-`build_launch` is stateless and turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers the shim file by its full path, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
+`build_launch` turns a filled manifest and registry row into a `Launch`. A `Launch` holds `engine_argv`, the scoped `command`, environment variables, and files written idempotently before startup, and before the box's line is built. The snap check reads `engine_argv[ 0 ]` because `command[ 0 ]` is `systemd-run` when a memory cap applies. The launch line sets `--mode` from `launch_mode` and omits heap variables for AGY and Claude Code. The hook config registers the shim file by its full path, and `AGENTS.md` copies `CLAUDE.md` and `CLAUDE.local.md` from the worktree.
 """
 import hashlib
 import importlib.util
@@ -11,7 +11,7 @@ import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from uhw_kernel import capacity, launch_environment, manifest as manifest_module
+from uhw_kernel import capacity, launch_environment, manifest as manifest_module, rendered_places
 from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT
 from uhw_kernel.engines import jetski_family
 from uhw_kernel.shim.jetski_family_hook import render_hook_limit
@@ -20,7 +20,7 @@ LAYER_FILES            = ( "kernel-contract.md", "role-charter.md", "instruction
 SYSTEM_PROMPT_FILE     = "system-prompt.md"
 AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
-MANDATES_FILE          = "AGENTS.md"
+MANDATES_FILE          = rendered_places.MANDATES_FILE
 SHIM_FILE              = Path( importlib.util.find_spec( "uhw_kernel.shim.jetski_family_hook" ).origin )
 HOOK_SET_NAME          = "uhw-kernel"
 LAUNCH_OPENING_KEY     = "kernel launch opening seconds"
@@ -83,11 +83,13 @@ class LaunchContext:
     client_api                : int    # `LUPIN_CLIENT_API`: the control API's contract number, `API_VERSION`
     application_timezone      : str    # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
     box                       : object = None   # ( words ) -> the boxed words, with `kernel gate box enabled = true`; None launches bare
+    render                    : object = None   # ( files ) -> None, writes the launch's files; run before `box`, which refuses a place that does not exist
 
 
 BOX_MODULE                      = "uhw_trust_gate.box_line"     # loaded by name, at a boxed launch alone
 BOX_REFUSED, HOOK_CHECK_FAILED  = "box_refused", "hook_check_failed"
 SETTINGS_UNREADABLE             = "configuration"
+RENDERED_PLACE_REFUSED          = "rendered_place_refused"
 
 
 class LaunchRefused( Exception ):
@@ -284,6 +286,7 @@ def build_launch( manifest, row, context ):
     Ensures:
         - `engine_argv` is the Jetski-family launch line for `manifest` with model, role as `--agent`, and engine mode words.
         - `engine_argv` includes `--conversation` only when `row` has a conversation ID.
+        - With `context.render`, the files are handed to it before the box's line is built, so a launch the box refuses leaves them in place.
         - With `context.box`, the line launched is `context.box( engine_argv )`; `engine_argv` stays the engine's own words.
         - `command` wraps the line launched in the persona's scope when `context.use_scope` is true, else copies it.
         - `files` maps layer files and `system-prompt.md` into the persona's directory.
@@ -292,15 +295,11 @@ def build_launch( manifest, row, context ):
     Raises:
         - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
         - LaunchRefused (`box_refused`) when `context.box` raises anything.
+        - whatever `context.render` raises.
         - ValueError when the adapter does not launch the requested engine or mode.
     """
     engine_argv = jetski_family.build_launch_line( manifest.engine, manifest.model, manifest.role, row.conversation_id, manifest.mode )
     jetski_family.refuse_snap_binary( engine_argv[ 0 ] )
-    line        = list( engine_argv )
-    if context.box is not None:
-        try: line = list( context.box( list( engine_argv ) ) )
-        except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None   # whatever it raises
-    command     = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
     layers      = build_layers( manifest )
     prompt      = build_system_prompt( layers )
     workspace   = Path( row.workspace )
@@ -310,23 +309,46 @@ def build_launch( manifest, row, context ):
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
     files[ str( workspace / MANDATES_FILE ) ]                                     = build_mandates( workspace )
     files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python, context.gate_retry_seconds )
+    if context.render is not None: context.render( files )
+    line = list( engine_argv )
+    if context.box is not None:
+        try: line = list( context.box( list( engine_argv ) ) )
+        except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None   # whatever it raises
+    command = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
     return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files, context.box )
 
 
 def write_launch_files( files ):
     """
+    Write the kernel's own files, outside any worktree.
+
     Requires:
         - files maps full paths to text
 
     Ensures:
-        - each file is written whole, its folders made, to a temporary file in the same folder and then renamed over any
-          earlier copy, so a respawn with a changed manifest or kernel version takes effect and a reader never sees half a file
+        - each file is written whole, its folders made, by `rendered_places.write_whole_file`, so a respawn with a changed
+          manifest or kernel version takes effect and a reader never sees half a file
     """
     for path, text in files.items():
         os.makedirs( os.path.dirname( path ), exist_ok=True )
-        temporary = path + ".tmp"
-        with open( temporary, "w", encoding="utf-8" ) as handle:
-            handle.write( text )
-            handle.flush()
-            os.fsync( handle.fileno() )
-        os.replace( temporary, path )
+        rendered_places.write_whole_file( path, text )
+
+
+def render_launch_files( workspace, files ):
+    """
+    Write one launch's files: those inside the worktree by the checked render, then the rest.
+
+    Requires:
+        - workspace is the persona's worktree; files maps full paths to text.
+
+    Ensures:
+        - The files inside the worktree are written first, by `rendered_places.render_worktree`; a refusal writes none of the others.
+
+    Raises:
+        - LaunchRefused (`rendered_place_refused`) with the render's sentence
+        - OSError when a file outside the worktree cannot be written
+    """
+    inside = { path: text for path, text in files.items() if Path( path ).is_relative_to( workspace ) }
+    try: rendered_places.render_worktree( str( workspace ), inside )
+    except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
+    write_launch_files( { path: text for path, text in files.items() if path not in inside } )

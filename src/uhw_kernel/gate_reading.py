@@ -3,6 +3,7 @@ How one call's command lines are read and matched by the trust gate's reader.
 
 The string reader needs none of this: `gate_rules.build_gate_call` reads its lines on the event loop, as it always has.
 Under `acts` the lines are read, and `match_acts` called, once for each call and before `decide`, off the loop and within one budget.
+Under `observe` and `acts` a write or an edit of a file is put to `match_file_call` in the same way.
 Under `observe` and `acts` the witness, the whole gate as the other setting would run it, runs after the reply and decides nothing.
 The guard itself and the records are `gate_reader`'s.
 """
@@ -10,10 +11,10 @@ import asyncio
 from dataclasses import replace
 
 from uhw_kernel.gate import ALLOW, find_match
-from uhw_kernel.gate_reader import ( BUDGET_SECONDS, DECIDING_WORKERS, LATE_READER, NO_ACTS, NO_COMMAND, NO_MATCHES, NOT_ASKED, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
-                                     build_failed_match, build_opaque_act, build_persona_bounds, call_rules, choose_readers, copy_matches, copy_records,
+from uhw_kernel.gate_reader import ( ACTS, BUDGET_SECONDS, DECIDING_WORKERS, FILE_SHAPES, LATE_READER, NO_ACTS, NO_COMMAND, NO_MATCHES, NOT_ASKED, STRINGS, WITNESS_WORKERS, Act, GuardPool, LateCall,
+                                     build_failed_match, build_opaque_act, build_persona_bounds, call_guarded_rules, call_rules, choose_readers, copy_matches, copy_records,
                                      find_witness_difference, join_matches, read_guarded, read_strings )
-from uhw_kernel.gate_rules import build_call_table, find_command_texts, find_folder_of
+from uhw_kernel.gate_rules import build_call_table, find_command_texts, find_folder_of, find_shapes
 
 STUCK_KIND         = "gate.reader_stuck"
 DISAGREEMENT_KIND  = "gate.reader_disagreement"
@@ -38,7 +39,7 @@ class GateReading:
         Hold what a call is read with, and two pools: the deciding pool and the witness's.
 
         Requires:
-            - setting is `observe` or `acts`; trust_gate offers `read_acts` and `match_acts`.
+            - setting is `observe` or `acts`; trust_gate offers `read_acts`, `match_acts` and `match_file_call`.
             - cap_bytes is `kernel gate command line maximum bytes`; key_file is `kernel lupin key file` as written.
             - find_main_checkout( row ) returns the main checkout and reads nothing.
             - write_kernel_record( kind, data ) writes to the kernel's log; post_card( card ) hands a card to the operator.
@@ -118,6 +119,35 @@ class GateReading:
             else:                      matches_by_line.append( [ build_failed_match( NOT_ASKED ) ] )
         return replace( call, acts=tuple( acts_by_line ) ), join_matches( matches_by_line )
 
+    async def judge_file_call( self, call, row ):
+        """
+        Put each write or edit of a call to the trust gate's `match_file_call`, within one budget.
+
+        Requires:
+            - the setting is `observe` or `acts`.
+
+        Ensures:
+            - Returns the matches, joined; an empty list for a call that writes and edits no file.
+            - A function that is missing, raises, is late or returns anything but a list of matches gives one match of `gate_rules_failed`.
+
+        Raises:
+            - nothing
+        """
+        shapes = find_shapes( call, FILE_SHAPES )
+        if not shapes: return []
+        loop   = asyncio.get_running_loop()
+        ends   = loop.time() + BUDGET_SECONDS
+        bounds = self.build_bounds( row )
+        found  = []
+        for shape in shapes:
+            if ends - loop.time() <= 0: found.append( [ build_failed_match( NOT_ASKED ) ] )
+            else: found.append( await call_guarded_rules( lambda: self.match_file_shape( shape, bounds ), self.deciding, ends - loop.time() ) )
+        return join_matches( found )
+
+    def match_file_shape( self, shape, bounds ):
+        """Ensures: what `match_file_call` returns for one write or edit, on a pool's thread."""
+        return self.trust_gate.match_file_call( shape[ "shape" ], shape[ "arguments" ][ "path" ], bounds )
+
     async def start_witness( self, call, row, decision, call_id, args_sha256 ):
         """
         Start the witness of a decided call as a task of the kernel.
@@ -188,6 +218,10 @@ class GateReading:
             matches = copy_matches( self.trust_gate.match_acts( acts, bounds ) )
             if matches is None: raise WitnessFailed( NO_MATCHES )
             acts_by_line.append( acts )
+            matches_by_line.append( matches )
+        for shape in find_shapes( call, FILE_SHAPES ) if self.witness == ACTS else ():
+            matches = copy_matches( self.match_file_shape( shape, bounds ) )
+            if matches is None: raise WitnessFailed( NO_MATCHES )
             matches_by_line.append( matches )
         judged = replace( call, acts=tuple( acts_by_line ) )
         rule, reason = find_match( build_call_table( self.witness_rules, judged, join_matches( matches_by_line ) ), judged, row )

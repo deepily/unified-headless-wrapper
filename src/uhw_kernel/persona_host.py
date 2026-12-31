@@ -46,7 +46,7 @@ from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, bu
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
-from uhw_kernel.launch import BOX_MODULE, BOX_REFUSED, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, write_launch_files
+from uhw_kernel.launch import BOX_MODULE, BOX_REFUSED, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, render_launch_files
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
 from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice,
@@ -62,6 +62,7 @@ from uhw_kernel.notifications import build_reply_poster
 from uhw_kernel.owed_set import read_owed_set_or_none
 from uhw_kernel.persona_name import get_icon_and_color, get_name_of
 from uhw_kernel.persona_socket import PersonaSockets, SocketCollaborators
+from uhw_kernel.rendered_places import list_rendered_places
 from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD, QuotaKeeper
 from uhw_kernel.registry import build_sender_id
 from uhw_kernel.scope_ending import RECORD_KIND as SCOPE_ENDED_KIND, free_scope_before_launch, run_scope_command
@@ -989,8 +990,8 @@ class PersonaHost:
 
         Ensures:
             - the switch and the shared folders are read now, through the reader that reloads the settings file when it changes
-            - the eight facts are filled: the engine's own state and its other state folder (`~/.gemini/config`, for both engines), the persona's folder
-              (`<kernel directory>/personas/<persona_id>`) and `kernel gate box shared writable folders` as read at this launch
+            - the nine facts are filled: the engine's own state and its other state folder (`~/.gemini/config`, for both engines), the persona's folder
+              (`<kernel directory>/personas/<persona_id>`) and `kernel gate box shared writable folders` as read at this launch, and the places the kernel renders into the worktree
             - the function loads the trust gate's box module when called, and nothing else of the trust gate
 
         Raises:
@@ -1000,7 +1001,7 @@ class PersonaHost:
         except ConfigurationError as error: raise LaunchRefused( SETTINGS_UNREADABLE, build_refusal_message( error ), error.key ) from None
         if not current.box_enabled: return None
         facts = BoxFacts( row.workspace, str( main_checkout ), os.path.join( self.home, TOKEN_FOLDER ), self.home, self.state.connection.key_file,
-                          ( os.path.join( self.home, CONFIG_FOLDER ), ), self.get_persona_directory( row.persona_id ), current.box_shared_folders )
+                          ( os.path.join( self.home, CONFIG_FOLDER ), ), self.get_persona_directory( row.persona_id ), current.box_shared_folders, list_rendered_places( row.workspace ) )
         return lambda line: importlib.import_module( BOX_MODULE ).build_boxed_line( line, facts )
 
     def build_launch_with_files( self, manifest, row, launch_context ):
@@ -1010,16 +1011,36 @@ class PersonaHost:
         AGY refuses an agent it cannot find, so the files must exist on disk first.
 
         Ensures:
-            - Writes the agent definition, layers, prompt, mandates, and hooks to disk.
+            - Writes the agent definition, layers, prompt, mandates, and hooks to disk, before the box's line is built; a file the builder adds afterwards is written then.
             - Stamps the context's `client_api` on the persona's registry row: the hook just written is the one this launch runs.
             - Returns the built persona launch.
 
         Raises:
             - LaunchRefused (`configuration`) from `check_launch_project`, before anything is built or written
+            - LaunchRefused (`rendered_place_refused`) when the worktree is not one the kernel renders into
         """
         self.check_launch_project( row )
-        launched = self.build_persona_launch( manifest, row, launch_context )
-        write_launch_files( launched.files )
+        written = {}
+
+        def render_files( files ):
+            """
+            Write the launch's files and remember what was written.
+
+            Requires:
+                - files maps full paths to text.
+
+            Ensures:
+                - the files are written by `render_launch_files` and held in `written`.
+
+            Raises:
+                - what `render_launch_files` raises
+            """
+            render_launch_files( row.workspace, files )
+            written.update( files )
+
+        launched = self.build_persona_launch( manifest, row, replace( launch_context, render=render_files ) )
+        late     = { path: text for path, text in launched.files.items() if written.get( path ) != text }
+        if late or not written: render_files( late )
         self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
         return launched
 

@@ -624,7 +624,7 @@ def build_gate_wiring( state, context, home, write_kernel_record, host, post_car
 
     Requires:
         - state.pairs holds `kernel lupin url` and `kernel lupin key file`; state.values the reader's setting and the cap.
-        - state.trust_gate offers `read_acts` and `match_acts` unless the setting is `strings`.
+        - state.trust_gate offers `read_acts`, `match_acts` and `match_file_call` unless the setting is `strings`.
         - context.socket_path is the kernel's own socket; post_card is `CardPoster.post_card`.
 
     Ensures:

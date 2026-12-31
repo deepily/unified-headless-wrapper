@@ -84,9 +84,9 @@ def test_other_inputs_of_read_acts_are_found( document ):
     assert find_differences( document, read_acts=read_acts ) == [ "inputs of read_acts" ], find_contract_path()
 
 
-@pytest.mark.parametrize( "name", [ "match_acts", "build_boxed_line" ] )
+@pytest.mark.parametrize( "name", [ "match_acts", "match_file_call", "build_boxed_line" ] )
 def test_other_inputs_of_a_called_function_are_found( document, name ):
-    """Case 7: the inputs of `match_acts` or of `build_boxed_line`, as the kernel calls them."""
+    """Case 7: the inputs of a function the kernel calls, as it calls them."""
     changed = copy.deepcopy( document )
     changed[ "functions" ][ name ][ "inputs" ].reverse()
     assert find_differences( changed ) == [ f"inputs of {name}" ], find_contract_path()

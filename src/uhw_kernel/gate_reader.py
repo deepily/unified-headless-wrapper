@@ -14,6 +14,7 @@ from typing import Callable, Optional
 
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
+from uhw_kernel.rendered_places import list_rendered_places
 
 CONTRACT, REVISION = "trust-gate.contract-1", 5
 
@@ -27,6 +28,8 @@ READER_MODES                  = { STRINGS: ( STRINGS, None ), OBSERVING: ( STRIN
 
 HEADS_PREFIX                  = "refs/heads/"
 READ_ACTS, MATCH_ACTS         = "read_acts", "match_acts"
+MATCH_FILE_CALL               = "match_file_call"
+FILE_SHAPES                   = ( "write", "edit" )         # the common shapes `match_file_call` is asked about
 BUDGET_SECONDS                = 3           # one budget for a call: the reader and the rules together, over every line (D19)
 DECIDING_WORKERS              = 4
 WITNESS_WORKERS               = 2
@@ -41,8 +44,8 @@ NO_MATCHES                    = "they returned something that is not a list of m
 NOT_ASKED                     = "they were not asked in time"
 KEYLESS_ASK                   = "they returned an ask with no key"
 
-FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, "match_file_call", READ_ACTS )   # `match_file_call`'s call site is not built
-CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
+FUNCTION_NAMES                = ( "build_boxed_line", "build_general_key", MATCH_ACTS, MATCH_FILE_CALL, READ_ACTS )
+CALLED_INPUTS                 = { MATCH_ACTS : ( "acts", "bounds" ), MATCH_FILE_CALL : ( "name", "path", "bounds" ), "build_boxed_line" : ( "engine_line", "facts" ) }     # as the kernel calls them
 
 
 @dataclass( frozen=True )
@@ -77,7 +80,7 @@ class PersonaBounds:
     list_own_processes : Callable     # () returns process numbers, or None where the host makes no memory scope
     find_branch        : Callable     # () returns the branch, or None while the worktree is detached
     key_file           : str          # `kernel lupin key file`, as written
-    rendered_places    : tuple[ str, ... ] = ()     # what the kernel rendered into the worktree; not filled yet
+    rendered_places    : tuple[ str, ... ] = ()     # what the kernel renders into the worktree
 
 
 @dataclass( frozen=True )
@@ -412,6 +415,7 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
 
     Ensures:
         - Building it reads no file and starts no process: the two functions read only when a rule calls them.
+        - `rendered_places` is `list_rendered_places` of the worktree, the same tuple the box's facts hold.
         - `list_own_processes()` gives the process numbers in the row's control group, or None where the row has none.
         - `find_branch()` gives the branch checked out in the worktree, or None while it is detached; it reads the worktree's `.git` and the git folder's `HEAD` through `read_text` and starts no program, git included.
           A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `.
@@ -442,7 +446,7 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         if head and all( character in "0123456789abcdef" for character in head ): return None
         raise RuntimeError( f"the HEAD of {row.workspace} is neither a ref nor a commit: {head!r}" )
 
-    return PersonaBounds( row.persona_id, row.role, row.workspace, main_checkout, home, list_own_processes, find_branch, key_file )
+    return PersonaBounds( row.persona_id, row.role, row.workspace, main_checkout, home, list_own_processes, find_branch, key_file, list_rendered_places( row.workspace ) )
 
 
 def build_failed_match( reason ):
@@ -497,7 +501,23 @@ async def call_rules( match_acts, acts, bounds, pool, seconds ):
     Raises:
         - nothing
     """
-    try: found = await pool.run_call( lambda: copy_matches( match_acts( acts, bounds ) ), seconds )
+    return await call_guarded_rules( lambda: match_acts( acts, bounds ), pool, seconds )
+
+
+async def call_guarded_rules( find, pool, seconds ):
+    """
+    Call one of the trust gate's rule functions off the event loop under the kernel's guard.
+
+    Requires:
+        - find() calls the function; pool is the deciding `GuardPool`; seconds is what is left of the call's budget.
+
+    Ensures:
+        - As `call_rules` says, for `match_acts` and `match_file_call` alike.
+
+    Raises:
+        - nothing
+    """
+    try: found = await pool.run_call( lambda: copy_matches( find() ), seconds )
     except LateCall: return [ build_failed_match( LATE_RULES ) ]
     except Exception as error: return [ build_failed_match( f"{type( error ).__name__}: {error}" ) ]
     return found if found is not None else [ build_failed_match( NO_MATCHES ) ]
