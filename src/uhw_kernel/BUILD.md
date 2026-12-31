@@ -2,6 +2,38 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:51 · Section AM read before it is built: two rulings needed before the resolver; section AL's review (no gate named)
+
+The entry below this one is headed 00:52; it was committed at about 00:48.
+
+- **Section AL is reviewed at `640b33b`** (Rachel): built as asked, with six small repairs, which Rio makes. Two requirements had no test that fails without them. One test of section AK boxes a tree under `/tmp` and would fail once the repair of the 37 tests is merged.
+- **Section AM is prepared, not begun** (Krishna, by reading): `.scratch/pip-am/as-built-am.md`. The resolver waits for (28) and (29).
+- **The lookups of the 38 new functions are running.** The model server is on since 00:48.
+
+**Which slots another persona can write** (detail 406), with the box on and the shared folders empty, as deployed:
+
+| Slot | Where it is for a persona in a linked worktree | Its own box writes it | Another persona's box writes it |
+|---|---|---|---|
+| `io` | the main checkout, `io/mementos/` | **no** | no |
+| `root` | the persona's own worktree | yes | no |
+| `tmp` | `/tmp/mementos/<repository>/` | yes | **yes** |
+| mirror | `<home>/.lupin/mementos/<repository>/` | no, the kernel only | no, but see (29) |
+
+With the box off, any persona writes all four. By Rick's ruling the resolver therefore leaves `tmp` out.
+
+**Owed to planning, before the resolver is built.**
+- (28) **The handshake asks for a memento in slot `io`, which a boxed persona cannot write.** AN1 names `io`. PiP's script puts that slot in the main checkout when it is called from a linked worktree, on purpose (`memento_io.py`, `find_repo_root` and `slot_base_dir`; I read both). The box holds the main checkout read-only, so every handshake would end without a record. AM1's rule, the persona's own tree, would never find one there either.
+  - Proposed: ask for slot `root`, which is the persona's own worktree. To know: Krishna reads in the script that `root` also arms its refusal for a missing post-game (exit 6), so AP3 would have to answer that.
+  - The other way: AP3 changes the script so that `io` is the seat's own tree. The script's text argues against it, since a manager reads that slot from the main checkout.
+- (29) **A persona can put its text into another persona's first turn through the mirror.** It writes a record stamped with its own id, under a file name that carries the other's name. The kernel finds it by the id and copies it as it is. A persona of that other name, with no record of its own, then takes it by name. This follows the three rulings as they are written.
+  - Proposed: the kernel names the mirror's file itself, from the persona's registry row, and takes nothing from the record's own name.
+- **For your information:** AM7 asks for a test of slot `tmp`, and AM1's contract test for all three slots; neither fits once `tmp` is left out. No text says whether the mirror's copy keeps the record's modification time, which AM2 decides by. Proposed: it keeps it.
+
+**Readings for the stage batch.**
+- What the resolver and the skill expansion read is opened without following a link, and only a plain file is read, by `file_reading.read_plain_text`. The plan is silent. The persona writes those places and the kernel is not boxed, so a link could put a key file's text into a prompt. It could also have been a check of the resolved path. The seed is not meant here: Rick's third ruling has its links followed and then checked.
+
+**Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 00:52 · Section AK passes its second look; section AL built and in review; row 427's file approved (no gate named)
 
 - **Section AK passes** (Krishna, on `fad66a8` with `f9be7e3`): F1 to F5 are repaired, and all 18 of the author's removals turn a test red. `fad66a8` alone does not pass: it imported a module that the package forbids, and `f9be7e3` takes it out. Not merged. Owed: the unit tier, the reuse lookups, and the repairs below.
