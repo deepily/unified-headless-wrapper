@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 26 rows open** (the vetting stage 7, the PiP port 10, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 155 open, 291 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-30 17:25).
+**Phase 1: 26 rows open** (the vetting stage 7, the PiP port 10, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 156 open, 291 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2026-12-30 20:50).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -182,10 +182,11 @@ Closed by: the trust gate's own root; the kernel's rows that stand before it. **
 
 ### Beside · the trust gate: the box switched on
 
-Closed by: the trust gate's own root; the kernel's rows that stand before it. **2 open.**
+Closed by: the trust gate's own root; the kernel's rows that stand before it. **3 open.**
 
 - [ ] **442** · a UHW session; Rick for the row's approval and for what meet · Read the trust gate's two handoffs of 2026-12-30 on the file rule and the hook file, and answer the builder on the kernel's side of it. …
 - [ ] **444** · a UHW session reads and writes the page; Rick rules · Say whether the kernel can notice a turn in which the engine made tool calls and the gate recorded none, and what it does then. Asked twice by the …
+- [ ] **447** · a UHW session reads `launch.build_mandates` and writes the p · Answer the builder's four questions before row 442 merges (her entry of 2026-12-30 17:40, "Owed to planning"; her message of 17:30). (1) to (3): a …
 
 - **66 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405, 443
 

@@ -1,0 +1,40 @@
+segments read: 109
+
+by month-day: started / matched / unmatched in a gated segment / unmatched in a segment with no gate record at all
+  12.17     56    43     9     4
+  12.21      2     2     0     0
+  12.30     11     8     2     1
+
+totals
+  matched                                          53
+  started                                          69
+  unmatched_in_gated_segment                       11
+  unmatched_in_segment_without_any_gate_record     5
+  verdict_after_start                              53
+  verdict_before_end                               53
+  verdicts                                         53
+
+a denied call's end frame (state, where the refusal's reason is)
+     6  ERROR  reason in the end frame
+
+unmatched calls by tool
+    11  run_command  unmatched_in_gated_segment
+     5  run_command  unmatched_in_segment_without_any_gate_record
+
+every unmatched call
+  14fe6908/log/2026.12.30-171043.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  2bca42db/log/2026.12.17-095029.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  40473d74/log/2026.12.17-121755.jsonl  step 4  run_command  unmatched_in_segment_without_any_gate_record  gate.unreachable in segment: 0
+  44edf9fd/log/2026.12.17-114614.jsonl  step 4  run_command  unmatched_in_segment_without_any_gate_record  gate.unreachable in segment: 0
+  53dacc3b/log/2026.12.17-100939.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  5b82ed15/log/2026.12.17-101508.jsonl  step 4  run_command  unmatched_in_segment_without_any_gate_record  gate.unreachable in segment: 0
+  681750f3/log/2026.12.30-171133.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  6be79726/log/2026.12.17-094205.jsonl  step 4  run_command  unmatched_in_segment_without_any_gate_record  gate.unreachable in segment: 0
+  6e011eba/log/2026.12.30-170305.jsonl  step 4  run_command  unmatched_in_segment_without_any_gate_record  gate.unreachable in segment: 0
+  ba5ef14a/log/2026.12.17-115405.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  c4028d1e/log/2026.12.17-121236.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  c5b3a758/log/2026.12.17-115457.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  c9a1a3c1/log/2026.12.17-121204.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  d100e06e/log/2026.12.17-103528.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  daae88d3/log/2026.12.17-101006.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
+  f784a654/log/2026.12.17-094938.jsonl  step 2  run_command  unmatched_in_gated_segment  gate.unreachable in segment: 1
