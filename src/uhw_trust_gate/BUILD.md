@@ -581,7 +581,9 @@ What the table shows:
     - **Links above a bound folder fail without the box's words.** The box does not start then. I tried a worktree, a shared folder and `~/.gemini/config`, each named through a link. Bubblewrap's own error is all the operator sees. The new check of a folder that holds the worktree compares text, so it does not see them.
     - **What I recommend:** hold all of `~/.gemini/config` read-only and leave only what AGY must write. On this host that looks like `projects`. It closes the plugins, the MCP file and a hard link inside that folder. A hard link in another writable folder needs its own refusal, by the file's link count.
     - **To measure first, with an engine:** what AGY writes in that folder, whether a plugin's hook switches the gate off, and what `overwrite` does.
+    - **The kernel runs AGY outside every box too,** by María's message: for the usage read, and for the version at each launch. Whether those calls load the folder is not measured.
     - **Open today:** the built box binds that folder writable.
+    - **Not used on the test VM,** by the same message, just after midnight. The plugins folder is empty and the MCP file has no bytes. All 150 personas in the registry are closed.
 
 ## Readings for the stage batch
 
