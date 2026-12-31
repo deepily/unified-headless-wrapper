@@ -72,6 +72,7 @@ def test_a_folder_inside_another_repository_is_no_checkout( tmp_path ):
 
 
 @pytest.mark.parametrize( "text, fault", [ ( "not json", "cannot be read" ), ( "[]", "cannot be read" ), ( "{}", "cannot be read" ),
+                                           ( "[" * 100000, "cannot be read" ),
                                            ( '{ "commit": "main" }', "names no commit" ) ] )
 def test_a_broken_lock_is_refused( tmp_path, text, fault ):
     """Ensures: no crash, and nothing of the lock quoted."""

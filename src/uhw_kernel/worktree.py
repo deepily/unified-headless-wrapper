@@ -7,8 +7,11 @@ process across re-spins, hibernation, and engine changes; only dismissal removes
 This module runs before provisioning, uses the standard library only, and never modifies
 the main checkout's working tree.
 """
+import asyncio
+import contextlib
 import os
 import re
+import signal
 import subprocess
 from pathlib import Path
 
@@ -19,6 +22,7 @@ STATUS_REUSED      = "reused"
 STATUS_REFUSED     = "refused"
 LEVEL_INFO         = "info"
 LEVEL_ALERT        = "alert"
+SETUP_LIMIT_SECONDS = 600      # Not ruled: how long one setup command may run before its process group is killed
 EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", "/.agent/", "/_agents/", "/_agent/", ".claude/settings*.json" )
 
 
@@ -106,30 +110,62 @@ def find_base_commit( main, path ):
     return ""
 
 
-def run_setup_commands( path, commands, box=None ):
+async def run_setup_command( words, path, limit ):
+    """
+    Run one setup command as a process of its own, awaited on the event loop.
+
+    Requires:
+        - words is the program and its arguments; path is the worktree; limit is seconds.
+
+    Ensures:
+        - Returns the exit code once the program ends; the loop serves everything else meanwhile.
+        - The program leads a process group of its own, reads nothing and has its output dropped.
+        - At the limit, or when the wait is cancelled, the whole group is killed; at the limit None is returned.
+        - A child the program leaves running after it ends is not waited for.
+
+    Raises:
+        - OSError when the program cannot be started
+    """
+    process = await asyncio.create_subprocess_exec( *words, cwd=path, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL,
+                                                    stderr=asyncio.subprocess.DEVNULL, start_new_session=True )
+    try: return await asyncio.wait_for( process.wait(), limit )
+    except asyncio.TimeoutError: return None
+    finally:
+        if process.returncode is None:
+            with contextlib.suppress( ProcessLookupError ): os.killpg( process.pid, signal.SIGKILL )
+            await process.wait()
+
+
+async def run_setup_commands( path, commands, box=None, limit=SETUP_LIMIT_SECONDS ):
     """
     Run a project's setup commands in a worktree, inside the box when one is given.
 
     Requires:
         - path is the worktree; commands is a sequence of shell commands.
-        - box is None, or the function that boxes a list of words.
+        - box is None, or the function that boxes a list of words; limit is the seconds one command may run.
 
     Ensures:
-        - With no box each command runs in a shell; with one it is boxed as `sh -c <command>` and only the boxed words are run.
+        - The commands run one after another, each by `run_setup_command`.
+        - With no box each command runs in `/bin/sh`; with one it is boxed as `sh -c <command>` and only the boxed words are run.
         - Returns one `{ command, exit_code }` for each, in order; a nonzero exit stops nothing.
         - A command the box refuses, or whose boxed words cannot be started, is not run: `{ command, exit_code: None, refused }`.
+        - A command killed at the limit is `{ command, exit_code: None, limit_seconds }`.
 
     Raises:
         - nothing with a box; OSError with none, when the shell cannot be started
     """
     steps = []
     for command in commands:
-        if box is None:
-            steps.append( { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } )
-            continue
-        try: steps.append( { "command": command, "exit_code": subprocess.run( box( [ "sh", "-c", command ] ), cwd=path, capture_output=True ).returncode } )
+        try:
+            words = [ "/bin/sh", "-c", command ] if box is None else box( [ "sh", "-c", command ] )
+            code  = await run_setup_command( words, path, limit )
         except Exception as problem:            # Not ruled (detail 390): a command the box refuses is a failed step, and the spawn goes on
+            if box is None: raise
             steps.append( { "command": command, "exit_code": None, "refused": " ".join( str( problem ).split() ) } )
+            continue
+        step = { "command": command, "exit_code": code }
+        if code is None: step[ "limit_seconds" ] = limit                # Not ruled: the record of a step killed at the limit
+        steps.append( step )
     return steps
 
 
@@ -175,7 +211,7 @@ def create_worktree( main,worktree_root, persona_id, setup=() ):
         status = STATUS_CREATED
     run_git( main, "worktree", "lock", "--reason", f"{LOCK_REASON_PREFIX}{persona_id}", str( path ) )     # already locked is not a failure
     append_exclude_patterns( main )
-    steps = run_setup_commands( path, setup )
+    steps = [ { "command": command, "exit_code": subprocess.run( command, shell=True, cwd=path, capture_output=True ).returncode } for command in setup ]
     return { "path": str( path ), "status": status, "base_commit": find_base_commit( main, path ), "setup": steps }
 
 

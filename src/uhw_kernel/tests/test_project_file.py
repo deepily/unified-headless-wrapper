@@ -94,7 +94,7 @@ def test_a_pipe_or_a_folder_is_refused_without_waiting( tmp_path, make ):
     """Ensures: no special file is read."""
     ( tmp_path / "tree" / ".lupin" ).mkdir( parents=True )
     make( tmp_path / "tree" / ".lupin" / "project.yaml" )
-    assert read_fault( tmp_path / "tree" ) == "not a regular file"
+    assert read_fault( tmp_path / "tree" ) == f"project.yaml cannot be taken: {'a pipe' if make is os.mkfifo else 'a folder'}"
 
 
 def test_bytes_that_are_not_text_are_refused( tmp_path ):
@@ -102,3 +102,50 @@ def test_bytes_that_are_not_text_are_refused( tmp_path ):
     tree = write( tmp_path, GOOD )
     ( tree / ".lupin" / "project.yaml" ).write_bytes( b"\xff\xfe" )
     assert read_fault( tree ) == "not UTF-8 text"
+
+
+# ---------------------------------------------------------------- odd files, made by a small generator
+
+
+ODD_STRINGS = { "nul": "a\\0b", "newline": "a\\nb", "escape": "a\\x1bb", "delete": "a\\x7fb", "next line": "a\\x85b", "surrogate": "a\\ud800b" }
+FIELDS      = { "prefix": "prefix: {}", "history_file": "history_file: {}", "todo_file": "todo_file: {}", "worktree_setup": "worktree_setup: [ {} ]" }
+
+
+def build_odd_file( field, value ):
+    """Ensures: the good file with `field` replaced by the line holding `value`."""
+    lines = [ line for line in GOOD.splitlines() if not line.startswith( field + ":" ) ]
+    return "\n".join( lines + [ FIELDS[ field ].format( value ) ] ) + "\n"
+
+
+@pytest.mark.parametrize( "field", sorted( FIELDS ) )
+@pytest.mark.parametrize( "kind", sorted( ODD_STRINGS ) )
+def test_no_string_of_the_file_may_hold_a_control_character_or_unwritable_text( tmp_path, field, kind ):
+    """Ensures: every string field refuses such a character."""
+    tree = write( tmp_path, build_odd_file( field, f'"{ODD_STRINGS[ kind ]}"' ) )
+    assert read_fault( tree ) == f"{field}: holds a control character or text that cannot be encoded"
+
+
+ODD_DOCUMENTS = {
+    "a huge number as a key"     : GOOD + "0x" + "f" * 6000 + ": 1\n",
+    "a huge number as a value"   : build_odd_file( "prefix", "0x" + "f" * 6000 ),
+    "a huge number as a command" : build_odd_file( "worktree_setup", "0x" + "f" * 6000 ),
+    "a deep nest"                : GOOD + "skill_groups: " + "[" * 3000 + "]" * 3000 + "\n",
+    "a list as a key"            : GOOD + "? [ 1, 2 ]\n: 3\n",
+    "a key with a surrogate"     : GOOD + '"a\\ud800": 1\n',
+    "a key written twice"        : GOOD + "prefix: again\n",
+    "a nested key written twice" : GOOD + "skill_groups: { a: 1, a: 2 }\n",
+    "a tag"                      : GOOD + "extra: !!python/object/apply:os.system [ x ]\n",
+    "a self-referring alias"     : GOOD + "extra: &a [ *a ]\n",
+    "nothing but an alias"       : "*a\n",
+}
+
+
+@pytest.mark.parametrize( "name", sorted( ODD_DOCUMENTS ) )
+def test_nothing_a_file_holds_leaves_the_reader_as_anything_but_its_refusal( tmp_path, name ):
+    """Ensures: `read_fault` accepts a `ProjectFileError` alone."""
+    assert read_fault( write( tmp_path, ODD_DOCUMENTS[ name ] ) )
+
+
+def test_a_key_written_twice_is_refused_and_not_won_by_the_last( tmp_path ):
+    """Ensures: the sentence."""
+    assert read_fault( write( tmp_path, ODD_DOCUMENTS[ "a key written twice" ] ) ) == "a key is written twice"

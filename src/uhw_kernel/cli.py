@@ -601,6 +601,9 @@ def read_application_zone( environment ):
     """
     Read `app timezone` from the settings, for a command with no running kernel.
 
+    Requires:
+        - environment maps variable names to values.
+
     Ensures:
         - returns the application's ZoneInfo
 
@@ -618,6 +621,9 @@ def pin_planning_is_prompting( arguments, out, err ):
     Pin this host's planning-is-prompting checkout for every later launch.
 
     It works on the files of the operator's own account and needs no running kernel, only the settings' zone.
+
+    Requires:
+        - arguments are the words after the group; out and err are text streams.
 
     Ensures:
         - prints the full commit pinned and returns 0; a refused pin prints its one line to `err` and returns 1

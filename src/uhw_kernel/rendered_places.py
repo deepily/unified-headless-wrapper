@@ -4,12 +4,16 @@ Write what the kernel renders into a worktree, name those places, and read its m
 The tool gate holds the rendered places. The plan is the persona bootstrap spec's amendment for row 442.
 A persona can write its worktree, and a process it left behind can write it while the kernel renders.
 So every folder is opened once, without following a link, and is read, made, listed and written through that open folder alone.
-This module uses the standard library only.
+This module uses the standard library and `file_reading` only.
 """
 import contextlib
+import io
 import os
 import secrets
 import stat
+
+from uhw_kernel import file_reading
+from uhw_kernel.file_reading import PLAIN_FLAGS, NotPlainFile, find_kind_words, read_entry
 
 AGENTS_FOLDER  = ".agents"
 MANDATES_FILE  = "AGENTS.md"
@@ -35,9 +39,7 @@ UNTAKEN_SENTENCE    = ( "the launch is refused: the kernel cannot take the perso
                         "put a plain text file there or remove it, then launch again" )
 
 MANDATE_NAMES = ( "CLAUDE.md", "CLAUDE.local.md" )                  # the persona's own instructions, in the order they are loaded
-MANDATE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK         # a link is not followed, and a pipe is not waited for
-FOUND_WORDS   = ( ( stat.S_ISLNK, "a link" ), ( stat.S_ISFIFO, "a pipe" ), ( stat.S_ISSOCK, "a socket" ),
-                  ( stat.S_ISDIR, "a folder" ), ( stat.S_ISCHR, "a device" ), ( stat.S_ISBLK, "a device" ) )
+MANDATE_FLAGS = PLAIN_FLAGS
 
 FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -99,40 +101,6 @@ def write_whole_file( path, text, folder=None ):
         raise
 
 
-def read_entry( parent, name ):
-    """
-    Return the status of a name in an open folder, no link followed, or None.
-
-    Requires:
-        - parent is an open folder's descriptor.
-
-    Ensures:
-        - None for a name that is absent or cannot be examined.
-
-    Raises:
-        - nothing
-    """
-    try: return os.stat( name, dir_fd=parent, follow_symlinks=False )
-    except OSError: return None
-
-
-def find_kind_words( entry ):
-    """
-    Return the words for what an entry is when it is not a plain file, else None.
-
-    Requires:
-        - entry is a status from `os.stat` or `os.fstat`, or None.
-
-    Ensures:
-        - None for a plain file and for no entry.
-
-    Raises:
-        - nothing
-    """
-    if entry is None: return None
-    return next( ( words for is_kind, words in FOUND_WORDS if is_kind( entry.st_mode ) ), None )
-
-
 def read_plain_text( folder, name, path ):
     """
     Return the text of a plain file in an open folder, or None when nothing has that name.
@@ -141,25 +109,18 @@ def read_plain_text( folder, name, path ):
         - folder is an open folder's descriptor; path is the name's whole path, for the refusal.
 
     Ensures:
-        - The name is opened once, no link followed and no pipe waited for, and what was opened is what is checked and read.
-        - The text is read as UTF-8, with universal newlines.
+        - The file is read by `file_reading.read_plain_text` and decoded as UTF-8 with universal newlines.
         - A refusal says what was found and holds nothing of the file's content.
 
     Raises:
         - RenderRefused for anything that is not a plain file, a file that cannot be read, and one that is not UTF-8 text
     """
-    try: descriptor = os.open( name, MANDATE_FLAGS, dir_fd=folder )
-    except FileNotFoundError: return None
-    except OSError as error:
-        found = find_kind_words( read_entry( folder, name ) ) or error.strerror or type( error ).__name__
-        raise RenderRefused( UNTAKEN_SENTENCE.format( path=path, found=found ) ) from None
     try:
-        found = find_kind_words( os.fstat( descriptor ) )
-        if found is None:
-            with open( descriptor, encoding="utf-8", closefd=False ) as handle: return handle.read()
+        data = file_reading.read_plain_text( folder, name, open )      # `open` is this module's, which a test may stand in for
+        if data is None: return None
+        return io.TextIOWrapper( io.BytesIO( data ), encoding="utf-8" ).read()
+    except NotPlainFile as refusal: found = refusal.found
     except UnicodeDecodeError: found = "not UTF-8 text"             # the error holds the file's bytes, and is not passed on
-    except OSError as error: found = error.strerror or type( error ).__name__
-    finally: os.close( descriptor )
     raise RenderRefused( UNTAKEN_SENTENCE.format( path=path, found=found ) )
 
 
@@ -235,12 +196,13 @@ def refuse_failed_write( path ):
     except OSError as error: raise RenderRefused( UNWRITTEN_SENTENCE.format( path=path, error=error.strerror or type( error ).__name__ ) ) from None
 
 
-def render_worktree( worktree, files ):
+def render_worktree( worktree, files, folders=() ):
     """
     Write the kernel's files into a worktree and make the folders kept empty.
 
     Requires:
         - files maps paths inside the worktree to their text.
+        - folders names folders directly inside the worktree to make even with no file in them.
 
     Ensures:
         - Every folder and file that stands already is looked at before anything is written or made.
@@ -254,8 +216,8 @@ def render_worktree( worktree, files ):
         - RenderRefused with the sentence for the first fault found, a worktree that cannot be opened and a failed write among them
     """
     targets = { tuple( os.path.relpath( path, worktree ).split( os.sep ) ): text for path, text in files.items() }
-    wanted  = { parts[ :length ] for parts in targets for length in range( 1, len( parts ) ) } | { ( name, ) for name in HOOK_FOLDERS }
-    folders = sorted( wanted, key=lambda parts: ( len( parts ), parts ) )           # a parent before what is in it
+    wanted  = { parts[ :length ] for parts in targets for length in range( 1, len( parts ) ) } | { ( name, ) for name in ( *HOOK_FOLDERS, *folders ) }
+    ordered = sorted( wanted, key=lambda parts: ( len( parts ), parts ) )           # a parent before what is in it
     try: held = { (): os.open( worktree, os.O_RDONLY | os.O_DIRECTORY ) }
     except OSError: raise RenderRefused( GONE_SENTENCE.format( path=worktree ) ) from None
 
@@ -276,20 +238,20 @@ def render_worktree( worktree, files ):
         if descriptor is not None: held[ parts ] = descriptor
 
     try:
-        for parts in folders:                                        # look first: nothing is made or written
+        for parts in ordered:                                        # look first: nothing is made or written
             if parts[ :-1 ] in held: hold_folder( parts )
         refuse_filled_folders( worktree, held )
         for parts in targets:
             entry = read_entry( held[ parts[ :-1 ] ], parts[ -1 ] ) if parts[ :-1 ] in held else None
             if entry is not None and stat.S_ISDIR( entry.st_mode ): raise RenderRefused( FOLDER_SENTENCE.format( path=os.path.join( worktree, *parts ) ) )
-        for parts in folders:
+        for parts in ordered:
             if parts in held: continue
             with refuse_failed_write( os.path.join( worktree, *parts ) ), contextlib.suppress( FileExistsError ): os.mkdir( parts[ -1 ], dir_fd=held[ parts[ :-1 ] ] )
             hold_folder( parts )
             if parts not in held: raise RenderRefused( MOVED_SENTENCE.format( path=os.path.join( worktree, *parts ) ) )
         for parts, text in targets.items():
             with refuse_failed_write( os.path.join( worktree, *parts ) ): write_whole_file( parts[ -1 ], text, held[ parts[ :-1 ] ] )
-        for parts in folders:                                        # what stands at each name now is what was written into
+        for parts in ordered:                                        # what stands at each name now is what was written into
             entry, kept = read_entry( held[ parts[ :-1 ] ], parts[ -1 ] ), os.fstat( held[ parts ] )
             if entry is None or ( entry.st_dev, entry.st_ino ) != ( kept.st_dev, kept.st_ino ):
                 sentence = LINK_SENTENCE if entry is not None and stat.S_ISLNK( entry.st_mode ) else MOVED_SENTENCE

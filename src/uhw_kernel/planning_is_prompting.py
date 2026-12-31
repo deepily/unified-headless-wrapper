@@ -26,6 +26,9 @@ def check_checkout( checkout ):
     """
     Require that the path is the top of a git checkout of its own.
 
+    Requires:
+        - checkout is the path of a folder that may not exist.
+
     Ensures:
         - Returns nothing for the top folder of a checkout; a folder inside some other repository does not count.
 
@@ -56,7 +59,7 @@ def read_pinned_commit( home ):
     try:
         with open( lock, encoding="utf-8" ) as handle: commit = json.load( handle )[ "commit" ]
     except FileNotFoundError: raise PinError( f"no planning-is-prompting lock at {lock}" ) from None
-    except ( OSError, ValueError, KeyError, TypeError ): raise PinError( f"the planning-is-prompting lock {lock} cannot be read" ) from None
+    except ( OSError, ValueError, KeyError, TypeError, RecursionError ): raise PinError( f"the planning-is-prompting lock {lock} cannot be read" ) from None
     if not isinstance( commit, str ) or not COMMIT_PATTERN.match( commit ): raise PinError( f"the planning-is-prompting lock {lock} names no commit" )
     check_checkout( checkout )
     head = run_git( checkout, "rev-parse", "--verify", "HEAD" ).stdout.strip()
