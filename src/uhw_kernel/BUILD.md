@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 00:05 · The leak's repair built, not reviewed; phase 8 begun with section AK; the first eleven reuse lookups (no gate named)
+
+- **The leak through the mandates files is repaired, not merged:** `666d684`, on `39aedc9` (author Krishna), as Rick ruled at 23:49. Single test files pass, and each part of the repair taken out turns a test red or hangs on the pipe. Owed: the review (Rachel), the unit tier, the reuse lookups of its three new functions.
+  - A worktree that is missing or cannot be opened is refused with the accepted sentence for that case, not with the new one.
+- **Phase 8, planning-is-prompting (PiP), has begun:** section AK, since 23:51 (author Rio). Nothing is merged.
+- **Row 442's eleven reuse lookups have all answered,** from 23:43 to 23:59. The first took seven minutes, mostly to embed the new worktree; the others about 47 seconds each. The records are being written. The other 507 functions wait until after 2027-01-01, by Rick's word on the embeddings model server (told to me by Mr. Radio).
+- **Every whole test run waits** until Cheech writes that the overnight build on this VM has ended.
+
+**Owed to planning.**
+- From the 23:50 entry: the sentence of question (4)'s refusal, now built and marked as not ruled; (12); rows 427 and 428.
+- (13) **A hard link at `CLAUDE.md` or `CLAUDE.local.md`** is a plain file to the kernel, and is read. A persona's process outside the box could make one to a key file. Proposed: refuse a file that has more than one link, under the same word and sentence, with "a file with a second name" as what was found. Not built.
+- (14) **The size of a mandates file** has no limit: a huge file is read whole into the kernel's memory. A limit needs a value from you. Not built.
+- (15) **`gate_reader.find_branch`** (item (9) of the 18:00 entry), how it would be closed: `.git` and `HEAD` are read as the mandates files now are; a `gitdir:` is accepted only under the main checkout's `.git/worktrees/`; no error quotes either file. Not built, and nothing calls it.
+- (16) **Section AK, a link at `.lupin` or `.lupin/project.yaml`.** The plan is silent. Built meanwhile: not followed, refused as AK2 refuses a bad file.
+- (17) **Section AK, a box refusal at the setup step.** Detail 390 says that the review author's readings stand, and then names the alternative. Built meanwhile: a box that cannot be built fails the spawn; one command that the box refuses is recorded as a failed step, and the spawn proceeds.
+
+**Readings for the stage batch.** They come with each merge's entry. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-30 23:55 · Rick rules on row 442's open refusals and on the leak; the reuse lookups begin (no gate named)
 
 **Ruled by Rick, by card, between 23:46 and 23:50 ET, three cards, each answer as I recommended. For planning to record in the specs:**
