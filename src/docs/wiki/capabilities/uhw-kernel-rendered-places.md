@@ -22,7 +22,7 @@ pins:
 - `write_whole_file` writes a new temporary file with a random name and renames it over the target. A link at the target is replaced, and a failed write removes the temporary file.
 - The inbox ledger, the job runs, the manifest, the engine settings and the launch files are written with it.
 - `render_worktree` looks at every folder and file that stands already before it writes or makes anything. It opens folders without following a link and works through those open folders.
-- It leaves `.agent`, `_agents` and `_agent` existing and empty, and writes each file whole. A folder moved, replaced or filled during the writes refuses the launch.
+- It leaves `.agent`, `_agents` and `_agent` existing and empty, and writes each file whole. A folder moved or replaced during the writes, or a kept folder filled, refuses the launch.
 - It does not check the worktree itself for a link.
 - `read_entry` returns a name's status in an open folder, no link followed, or None. `find_kind_words` names what an entry is when it is not a plain file.
 - `open_folder` opens a folder inside an open one, or returns None when the name is absent. It refuses a link, anything else that is not a folder, and a folder it cannot open.

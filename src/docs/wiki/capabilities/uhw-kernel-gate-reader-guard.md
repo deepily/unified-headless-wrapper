@@ -20,7 +20,7 @@ pins:
 ---
 # The guard around the trust gate's functions
 
-The trust gate's two functions run in the kernel's process. So `uhw_kernel.gate_reader` runs each one off the event loop, under a deadline, on a pool of its own. A function that fails, runs late or answers wrongly never decides a call in its own words. See [[uhw-kernel-gate-reader]] for the records and [[uhw-kernel-gate-reading]] for the call that uses the guard.
+The trust gate's three functions run in the kernel's process. So `uhw_kernel.gate_reader` runs each one off the event loop, under a deadline, on a pool of its own. A function that fails, runs late or answers wrongly never decides a call in its own words. See [[uhw-kernel-gate-reader]] for the records and [[uhw-kernel-gate-reading]] for the call that uses the guard.
 
 ## The pool
 - `LateCall` is raised when a guarded call did not answer in its time, or no worker was free for it.

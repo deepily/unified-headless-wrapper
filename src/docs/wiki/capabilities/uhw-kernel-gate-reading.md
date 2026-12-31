@@ -17,7 +17,7 @@ pins:
 - `build_bounds` builds the persona's `PersonaBounds` for one call. `is_too_long` says whether a line is over the cap, counted in bytes of UTF-8.
 - `report_stuck` says once, for a run of the kernel, that every deciding worker is held. It writes one `gate.reader_stuck` record and posts one high-priority alert card. The card says every shell command is refused until the kernel is restarted.
 - `start_witness` starts the witness of a decided call as a task of the kernel and holds the task until it ends. The route starts it after the reply is sent.
-- `run_witness` judges the call as the other setting would, on its own pool within its own budget. A witness under `acts` also calls `match_file_call` for each write or edit.
+- `run_witness` judges the call as the other setting would, on its own pool within its own budget. Under `observe`, the witness also calls `match_file_call` for each write or edit.
 - A difference in the deciding rule or its mode, or a witness that fails, writes one `gate.reader_disagreement` to the persona's log. It carries the call id and the arguments' hash and no text. Agreement writes nothing.
 - The witness opens no ticket, settles nothing, writes no call record and decides nothing.
 - `find_witness_verdict` returns the witness's rule and mode on the witness's thread. Under `acts` it uses the string reader and the strings table; under `observe` it uses the trust gate's reader, the `acts` table and the matches. It raises `WitnessFailed` for a wrong return from the trust gate. Under `observe` it also raises it for a line over the cap, since the cap guards only the trust gate's reader.
