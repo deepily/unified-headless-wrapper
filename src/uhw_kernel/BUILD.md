@@ -2,6 +2,32 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 01:17 · Row 442, the repair of the leak and the tests out of /tmp are merged (no gate named)
+
+- **Merged as `33cf978`:** the kernel's side of the file rule (row 442, `931f51c`), the repair of the leak through the mandates files (`666d684`), the 37 tests that no longer box a worktree under `/tmp` (`860c6b5`), and the reuse records of the first two (`33ba312`). Each was built by one seat and reviewed by another.
+- **Tests, on a clean `git archive` of the same code: 3975 passed, 0 failed.** The docstring gate passes in a git tree. The reuse gate passes: 14 new functions, 14 records.
+- **Still owed for these three: the test VM tier with the box on.** The control build that held up whole runs ended at 00:57. The tier runs tonight, after Lupin's server on this machine is updated, and gets an entry of its own.
+- **Sections AK and AL, on top of these three (`7712830`), not merged: 4158 passed, 0 failed,** and both have passed their reviews. They wait for rows 427 and 428. The author found two tests of `test_kernel_service.py` that section AL had left failing; they are repaired in that commit.
+- **The first part of section AM is in build:** the skill expansion, the block's composition and its writing, without the memento resolver.
+- **No name was changed by the merge** but `render`, now `render_files`, inside the build itself.
+
+**Owed to planning.**
+- (23), now built: the spawn's reason `dismissed` had to join the registry's closed list, so section AK makes the control API's spawn reasons ten. Please rule on the word.
+- (30) **How the gate treats a file call, three things row 442's specs leave open.** Each is on the gate, so none is a reading for the batch. As built:
+  - under `observe` the file rule itself decides, and the witness asks it too; it could have been witnessed only;
+  - under `acts` the witness has no file rule, so each refusal of a file call also writes one `gate.reader_disagreement`; the witness could skip file calls instead;
+  - the path given to the rule is the call's own, not resolved by the kernel first, as I read revision 5 of the contract.
+- (31) **A hard link at `CLAUDE.md` or `CLAUDE.local.md`** is a plain file, so it is read. Inside the box a persona cannot link to a file that is hidden from it; a process left outside could. Proposed: refuse a file with more than one link. Not built.
+
+**Readings for the stage batch** (row 442, `rendered_places.py` where no file is named):
+- The list of rendered places is computed from the worktree wherever it is needed (S1, "built once for a launch"). It could have been stored at the launch, which an adopted persona would not have.
+- The render reaches `build_launch` as `LaunchContext.render` (`persona_host.py`, S1). The box's step could have moved out of `build_launch` instead.
+- The worktree itself is opened following links (detail 428). It could have been refused as a link.
+- `/.agent/`, `/_agents/` and `/_agent/` are excluded from git at the root alone (`worktree.py`, detail 437). It could have been at every depth.
+- The path named for a failed write is the place being made, not the temporary file. It could have been the folder that refused it.
+
+**Rows.** Built, open until the test VM tier has passed: `988f8c58`, `3e8a3e80`, `6d4afc5b`, `6dce5027`. **Gates.** None.
+
 ## 2026-12-31 00:51 · Section AM read before it is built: two rulings needed before the resolver; section AL's review (no gate named)
 
 The entry below this one is headed 00:52; it was committed at about 00:48.
