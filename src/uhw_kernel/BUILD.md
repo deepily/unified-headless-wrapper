@@ -12,7 +12,7 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 **Owed to planning.**
 - (17), as built now: a box that cannot be built fails the spawn with `box_refused`; a command that the box refuses is a failed step.
 - (19) **The deferral of a persona that exists, when its project file or the pin is at fault.** The ruled `configuration` sentence names a settings key, and these have none. Built meanwhile: "<name>'s wake is deferred: <refusal>. Its message is kept, and it wakes when the fault is corrected."
-- (20) **How long a setup command may run.** No source gives a limit. A command comes from a file that a persona can change, and one that never ends would hold its spawn for ever. As built it would also hold the kernel's loop; that part I have repaired in any case. A limit needs a value from you.
+- (20) **How long a setup command may run.** No source gives a limit. A command comes from a file that a persona can change, and one that never ends would hold its spawn for ever. By the author's report it would also hold the kernel's loop as built; that part is to be repaired in any case, after the review. A limit needs a value from you.
 
 **Readings for the stage batch.** They come with the section's merge. **Rows.** Filed: `6dce5027` (the 37 tests) and `cc308f15` (three older file writers), both held for Rick's approval. **Gates.** None.
 
