@@ -20,7 +20,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.manifest.fill_template@078103c6f7
   - unified-headless-wrapper-builder:uhw_kernel.manifest.render_manifest_text@babb9fe6d8
   - unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory@f440d5a90a
-  - unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest@21fc0c06f8
+  - unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest@c2f947fd5a
 ---
 # Persona manifests
 
@@ -34,7 +34,7 @@ pins:
 - `find_fallback_pool_fault` checks whether a model and its fallback share a pool.
 - `apply_overrides` returns a new `Manifest` with each override applied. It refuses any key outside `OVERRIDE_KEYS` before applying any.
 - `fill_text` replaces `{persona_id}` placeholders. `fill_template` fills a template with the persona's identifiers and resolved tool settings.
-- `render_manifest_text` renders a manifest as YAML. `write_rendered_manifest` writes `manifest.yaml` to a temporary file, syncs it and renames it over any earlier copy.
+- `render_manifest_text` renders a manifest as YAML. `write_rendered_manifest` writes `manifest.yaml` whole over any earlier copy, through `write_whole_file` of [[uhw-kernel-rendered-places]].
 - `get_persona_directory` returns `<kernel home>/personas/<persona_id>`.
 - `build_role_tools` returns the built-in tool names for a role and engine. `get_native_tools` returns the manifest's own list, or its role's when it names none.
 - `get_mcp_role` returns the role whose tool-server exposure the persona receives: `mcp_role` when set, else `role`.

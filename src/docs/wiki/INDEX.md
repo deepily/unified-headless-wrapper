@@ -112,3 +112,5 @@ One line per capability: `[[slug]]`, what it covers, the packages it spans.
 - [[uhw-kernel-vetting]]: the vetted-versions file, its one writer and the verdict rules for an engine version. `uhw_kernel.vetting`
 - [[uhw-kernel-vetting-trial]]: reading the evidence of a vetting trial and wording its notes. `uhw_kernel.vetting_trial`
 - [[uhw-kernel-trial-runner]]: running one vetting trial and its protocol probe. `uhw_kernel.trial_runner`
+- [[uhw-kernel-rendered-places]]: the files the kernel writes into a worktree, the whole-file writer and the reading of mandates. `uhw_kernel.rendered_places`
+- [[uhw-kernel-box-host-check]]: the install check that no name the box hides is a symbolic link. `uhw_kernel.box_host_check`
