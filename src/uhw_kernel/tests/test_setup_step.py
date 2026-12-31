@@ -400,8 +400,14 @@ def test_the_limit_is_600_seconds_unless_one_is_passed_in( tmp_path ):
 
 
 def test_a_command_that_reads_input_ends_at_once( tmp_path ):
-    """Ensures: stdin is closed to it."""
-    steps = run( worktree.run_setup_commands( str( tmp_path ), [ "read x" ], limit=5 ) )
+    """Ensures: the kernel's own open input is not the command's."""
+    reader, writer = os.pipe()                      # an input that never ends, standing where the kernel's own would be
+    kept = os.dup( 0 )
+    os.dup2( reader, 0 )
+    try: steps = run( worktree.run_setup_commands( str( tmp_path ), [ "read x" ], limit=5 ) )
+    finally:
+        os.dup2( kept, 0 )
+        for descriptor in ( kept, reader, writer ): os.close( descriptor )
     assert steps[ 0 ][ "exit_code" ] not in ( 0, None )
 
 

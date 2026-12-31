@@ -5,6 +5,7 @@ import os
 
 import pytest
 
+from uhw_kernel import project_file
 from uhw_kernel.project_file import SKILL_GROUPS, ProjectFile, ProjectFileError, read_project_file
 
 GOOD = 'prefix: "[T]"\nhistory_file: history.md\ntodo_file: TODO.md\n'
@@ -126,7 +127,7 @@ def test_no_string_of_the_file_may_hold_a_control_character_or_unwritable_text( 
 
 
 ODD_DOCUMENTS = {
-    "a huge number as a key"     : GOOD + "0x" + "f" * 6000 + ": 1\n",
+    "a huge number as a key"     : GOOD + "? 0x" + "f" * 6000 + "\n: 1\n",     # the long form: a short key stops at 1024 characters
     "a huge number as a value"   : build_odd_file( "prefix", "0x" + "f" * 6000 ),
     "a huge number as a command" : build_odd_file( "worktree_setup", "0x" + "f" * 6000 ),
     "a deep nest"                : GOOD + "skill_groups: " + "[" * 3000 + "]" * 3000 + "\n",
@@ -149,3 +150,17 @@ def test_nothing_a_file_holds_leaves_the_reader_as_anything_but_its_refusal( tmp
 def test_a_key_written_twice_is_refused_and_not_won_by_the_last( tmp_path ):
     """Ensures: the sentence."""
     assert read_fault( write( tmp_path, ODD_DOCUMENTS[ "a key written twice" ] ) ) == "a key is written twice"
+
+
+def test_a_number_used_as_a_key_is_named_as_such( tmp_path ):
+    """Ensures: the number is not written out."""
+    assert read_fault( write( tmp_path, ODD_DOCUMENTS[ "a huge number as a key" ] ) ) == "a key that is not a string: not a key of the project file"
+
+
+def test_a_check_that_raises_anything_else_is_still_the_readers_refusal( tmp_path, monkeypatch ):
+    """Ensures: nothing else leaves the reader."""
+    def fail( *arguments ):
+        """Fail as an unforeseen value would."""
+        raise KeyError( "secretword" )
+    monkeypatch.setattr( project_file, "check_relative_path", fail )
+    assert read_fault( write( tmp_path, GOOD ) ) == "cannot be checked"
