@@ -6,7 +6,7 @@ A job never overlaps itself, and a job that raises fails and waits for its next 
 Each job's last run is persisted, so a restarted kernel runs each missed due job once at startup.
 `Daily` computes times in the application's timezone via `zoneinfo`, keeping wall-clock times fixed across summer time changes.
 The five default cadences live in `build_default_jobs` and have no settings.
-This module uses the standard library only, and all times are aware datetimes.
+This module uses the standard library and the kernel's own modules, and all times are aware datetimes.
 """
 import json
 import os
@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from uhw_kernel.file_reading import read_json_object
 from uhw_kernel.kernel_clock import format_precise_time, format_time, get_now, read_moment
+from uhw_kernel.rendered_places import write_whole_file
 
 TICK_SECONDS = 30
 
@@ -351,15 +352,10 @@ def write_last_run( path, last_run, zone ):
         - Parent directories of `path` exist.
         - `path` holds a JSON object mapping each job name to its local time in `zone`, with its offset, written by
           `kernel_clock.format_precise_time`.
-        - Data is written to a temporary sibling file, flushed, synced, and renamed into place.
+        - The file is written whole, by `rendered_places.write_whole_file`.
 
     Raises:
         - OSError when directory creation, file writing, syncing, or renaming fails.
     """
     os.makedirs( os.path.dirname( path ), exist_ok=True )
-    temporary = path + ".tmp"
-    with open( temporary, "w", encoding="utf-8" ) as handle:
-        json.dump( { name: format_precise_time( stamp.timestamp(), zone ) for name, stamp in last_run.items() }, handle )
-        handle.flush()
-        os.fsync( handle.fileno() )
-    os.replace( temporary, path )
+    write_whole_file( path, json.dumps( { name: format_precise_time( stamp.timestamp(), zone ) for name, stamp in last_run.items() } ) )

@@ -15,6 +15,7 @@ from dataclasses import dataclass, fields, replace
 import yaml
 
 from uhw_kernel import builtin_tools, launch_mode
+from uhw_kernel.rendered_places import write_whole_file
 
 ROLES    = ( "chief_of_staff", "manager", "steward", "author", "implementer", "reviewer", "tester" )
 ENGINES  = tuple( sorted( builtin_tools.ENGINES ) )                                      # agy, jetski
@@ -484,15 +485,10 @@ def write_rendered_manifest( persona_directory, manifest ):
         - manifest is a filled Manifest (it has a `persona_id`)
 
     Ensures:
-        - `<persona_directory>/manifest.yaml` holds the rendered text, written to a temporary file in the same folder, synced,
-          then renamed over any earlier copy; returns the file's path
+        - `<persona_directory>/manifest.yaml` holds the rendered text, written whole over any earlier copy by
+          `rendered_places.write_whole_file`; returns the file's path
     """
     os.makedirs( persona_directory, exist_ok=True )
-    path      = os.path.join( persona_directory, "manifest.yaml" )
-    temporary = path + ".tmp"
-    with open( temporary, "w", encoding="utf-8" ) as handle:
-        handle.write( render_manifest_text( manifest ) )
-        handle.flush()
-        os.fsync( handle.fileno() )
-    os.replace( temporary, path )
+    path = os.path.join( persona_directory, "manifest.yaml" )
+    write_whole_file( path, render_manifest_text( manifest ) )
     return path
