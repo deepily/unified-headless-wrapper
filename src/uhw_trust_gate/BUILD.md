@@ -4,6 +4,16 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## Both stops of the file rule passed
+
+I asked Rick on a yes/no card: "Do both stops of the file rule pass?" The card returned **yes**. It was passed on the build `4911072`.
+
+- **Checks:** Sam's as-built review passes on both pieces, and planning's five runs are filed.
+- **The card told him** that I ran `TG-Box-23` myself on a stand-in for the kernel's part. It also said that planning has not yet said whether it accepts those runs.
+- **State:** nothing is switched on, and nothing is protected live until the kernel names the places.
+- **Not closed by this build,** as the card said: rows 122 and 123.
+- **Next:** `TG-Box-23` again on the kernel's own filling of the field, and planning's ruling on a link inside a held folder.
+
 ## The file rule, its second and third pieces: the rule, the second matching function and the corpus cases, built and offered
 
 Built from the same plan at `f5dea54`.
