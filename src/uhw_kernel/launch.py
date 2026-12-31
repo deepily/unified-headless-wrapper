@@ -14,12 +14,15 @@ from pathlib import Path
 from uhw_kernel import capacity, launch_environment, manifest as manifest_module, rendered_places
 from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT
 from uhw_kernel.engines import jetski_family
+from uhw_kernel.settings_digest import compute_text_digest
+from uhw_kernel.skill_files import GLOBAL_MANDATES_PATH, SKILLS_PARTS, PinError, build_skill_files
 from uhw_kernel.shim.jetski_family_hook import render_hook_limit
 
 LAYER_FILES            = ( "kernel-contract.md", "role-charter.md", "instructions.md", "format-rules.md" )   # layers 1 to 4, in this order
 SYSTEM_PROMPT_FILE     = "system-prompt.md"
 AGENT_DIRECTORY        = ".agents/agents"
 HOOKS_FILE             = ".agents/hooks.json"
+RECORD_FILE            = os.path.join( rendered_places.LUPIN_FOLDER, "mandates.md" )    # the mandates' file of record
 MANDATES_FILE          = rendered_places.MANDATES_FILE
 SHIM_FILE              = Path( importlib.util.find_spec( "uhw_kernel.shim.jetski_family_hook" ).origin )
 HOOK_SET_NAME          = "uhw-kernel"
@@ -84,6 +87,16 @@ class LaunchContext:
     application_timezone      : str    # `LUPIN_APP_TIMEZONE`: the value of `app timezone`, an IANA name
     box                       : object = None   # ( words ) -> the boxed words, with `kernel gate box enabled = true`; None launches bare
     render                    : object = None   # ( files ) -> None, writes the launch's files; run before `box`, which refuses a place that does not exist
+    source                    : object = None   # the `PinnedSource` of a persona's launch; None for a launch that renders nothing of PiP
+
+
+@dataclass
+class PinnedSource:
+    """What one launch renders from the project file and the pinned planning-is-prompting commit."""
+    project : object     # the `ProjectFile` read for this launch
+    commit  : str        # the lock's commit
+    read    : object     # ( path ) -> the text of that file of the commit; `PinError` when the commit holds none
+    mirror  : str        # `LUPIN_MEMENTO_MIRROR`: the repository's folder of the memento mirror
 
 
 BOX_MODULE                      = "uhw_trust_gate.box_line"     # loaded by name, at a boxed launch alone
@@ -122,6 +135,8 @@ class Launch:
     environment : dict
     files       : dict = field( default_factory=dict )
     box         : object = None     # the function that boxes a line, when this launch is boxed
+    planning_is_prompting_commit : str | None = None     # the commit rendered, or None
+    mandates_sha256              : str | None = None     # the digest of `.lupin/mandates.md`, or None
 
     @property
     def boxed( self ):
@@ -231,14 +246,16 @@ def build_hooks_document( python, retry_seconds ):
     return json.dumps( document, indent=2 ) + "\n"
 
 
-def build_mandates( workspace ):
+def build_mandates( workspace, global_text="" ):
     """
+    Join the mandates a persona is given, in their order.
+
     Requires:
-        - workspace is a Path
+        - workspace is a Path; global_text is PiP's `global/CLAUDE.md` of the pinned commit, or empty.
 
     Ensures:
-        - layer 5 for the Jetski family: exactly what Claude Code would load from the worktree, in its order: `CLAUDE.md`, then
-          `CLAUDE.local.md`, each present file whole, one blank line between, a trailing newline; empty when neither exists
+        - layer 5 for the Jetski family: `global_text`, then `CLAUDE.md`, then `CLAUDE.local.md` of the worktree, each present
+          text whole, one blank line between, a trailing newline; empty when there is none
         - each file is read only when it is a plain file, by `rendered_places.read_mandates`; no link is followed
 
     Raises:
@@ -246,6 +263,7 @@ def build_mandates( workspace ):
     """
     try: parts = rendered_places.read_mandates( str( workspace ) )
     except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
+    parts = [ global_text, *parts ] if global_text else parts
     return "\n\n".join( parts ) + ( "\n" if parts else "" )
 
 
@@ -276,7 +294,33 @@ def build_spawn_environment( manifest, row, context ):
                     "LUPIN_APP_TIMEZONE": context.application_timezone }
     environment.update( launch_environment.build_launch_environment( manifest.engine, context.memory ) )
     environment.update( FILE_STORAGE_ENVIRONMENT )
+    if context.source is not None:
+        environment.update( { "LUPIN_WORKSPACE": row.workspace, "LUPIN_SKILLS_DIR": os.path.join( row.workspace, *SKILLS_PARTS ),
+                              "LUPIN_MANDATES_FILE": os.path.join( row.workspace, RECORD_FILE ), "LUPIN_MEMENTO_MIRROR": context.source.mirror,
+                              "LUPIN_PLANNING_IS_PROMPTING_COMMIT": context.source.commit } )
     return environment
+
+
+def build_pinned_files( workspace, source ):
+    """
+    Render what a launch takes from the pinned commit, before any file is written.
+
+    Requires:
+        - workspace is a Path; source is the launch's `PinnedSource`.
+
+    Ensures:
+        - returns ( PiP's global mandates, { full path: text } of the skills of the project's groups ).
+
+    Raises:
+        - LaunchRefused (`configuration`) naming the file the commit lacks or that cannot be used
+    """
+    values = { "SHORT_PROJECT_PREFIX": source.project.prefix, "WORKING_DIRECTORY": str( workspace ), "HISTORY_FILE": source.project.history_file,
+               "TODO_FILE": source.project.todo_file, "PLANNING_IS_PROMPTING_COMMIT": source.commit }
+    try:
+        global_text = source.read( GLOBAL_MANDATES_PATH )
+        skills      = build_skill_files( source.read, source.project.skill_groups, values )
+    except PinError as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: {error}" ) from None
+    return global_text, { str( workspace.joinpath( *SKILLS_PARTS, name ) ): text for name, text in skills.items() }
 
 
 def build_launch( manifest, row, context ):
@@ -296,10 +340,13 @@ def build_launch( manifest, row, context ):
         - `command` wraps the line launched in the persona's scope when `context.use_scope` is true, else copies it.
         - `files` maps layer files and `system-prompt.md` into the persona's directory.
         - `files` maps the agent definition, `AGENTS.md`, and `.agents/hooks.json` into the workspace.
+        - With `context.source`, `files` also maps each skill's two files and `.lupin/mandates.md`, the same text as `AGENTS.md`,
+          and the launch carries the commit and the mandates' digest.
 
     Raises:
         - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
         - LaunchRefused (`box_refused`) when `context.box` raises anything.
+        - LaunchRefused (`configuration`) as `build_pinned_files` does, before anything is written.
         - LaunchRefused (`rendered_place_refused`) as `build_mandates` does, before anything is written.
         - whatever `context.render` raises.
         - ValueError when the adapter does not launch the requested engine or mode.
@@ -313,7 +360,11 @@ def build_launch( manifest, row, context ):
     files = { str( persona_directory / name ): text for name, text in layers.items() }
     files[ str( persona_directory / SYSTEM_PROMPT_FILE ) ]                        = prompt
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
-    files[ str( workspace / MANDATES_FILE ) ]                                     = build_mandates( workspace )
+    global_text, skills = build_pinned_files( workspace, context.source ) if context.source is not None else ( "", {} )
+    mandates            = build_mandates( workspace, global_text )
+    files.update( skills )
+    files[ str( workspace / MANDATES_FILE ) ]                                     = mandates
+    if context.source is not None: files[ str( workspace / RECORD_FILE ) ]        = mandates
     files[ str( workspace / HOOKS_FILE ) ]                                        = build_hooks_document( context.python, context.gate_retry_seconds )
     if context.render is not None: context.render( files )
     line = list( engine_argv )
@@ -321,7 +372,10 @@ def build_launch( manifest, row, context ):
         try: line = list( context.box( list( engine_argv ) ) )
         except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None   # whatever it raises
     command = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
-    return Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files, context.box )
+    launched = Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files, context.box )
+    if context.source is not None:
+        launched.planning_is_prompting_commit, launched.mandates_sha256 = context.source.commit, compute_text_digest( mandates )
+    return launched
 
 
 def write_launch_files( files ):
@@ -340,12 +394,12 @@ def write_launch_files( files ):
         rendered_places.write_whole_file( path, text )
 
 
-def render_launch_files( workspace, files ):
+def render_launch_files( workspace, files, owned=() ):
     """
     Write one launch's files: those inside the worktree by the checked render, then the rest.
 
     Requires:
-        - workspace is the persona's worktree; files maps full paths to text.
+        - workspace is the persona's worktree; files maps full paths to text; owned is `render_worktree`'s.
 
     Ensures:
         - The files inside the worktree are written first, by `rendered_places.render_worktree`; a refusal writes none of the others.
@@ -355,6 +409,6 @@ def render_launch_files( workspace, files ):
         - OSError when a file outside the worktree cannot be written
     """
     inside = { path: text for path, text in files.items() if Path( path ).is_relative_to( workspace ) }
-    try: rendered_places.render_worktree( str( workspace ), inside )
+    try: rendered_places.render_worktree( str( workspace ), inside, owned=owned )
     except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
     write_launch_files( { path: text for path, text in files.items() if path not in inside } )

@@ -23,7 +23,7 @@ STATUS_REFUSED     = "refused"
 LEVEL_INFO         = "info"
 LEVEL_ALERT        = "alert"
 SETUP_LIMIT_SECONDS = 600      # Not ruled: how long one setup command may run before its process group is killed
-EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", "/.agent/", "/_agents/", "/_agent/", ".claude/settings*.json" )
+EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", ".lupin/", "/.agent/", "/_agents/", "/_agent/", ".claude/settings*.json" )
 
 
 def run_git( directory, *arguments ):

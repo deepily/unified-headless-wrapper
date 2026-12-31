@@ -427,7 +427,7 @@ def test_the_row_carries_every_field_of_the_contract_and_no_credential():
                     "voice_persona", "host", "billing", "workspace", "log_dir", "cgroup_path", "created_at", "updated_at", "last_event_at", "idle_since",
                     "hibernated_at", "closed_at", "closed_reason", "harvested_at", "harvested_by", "pressure", "memory", "capped", "owed", "hold", "stalled",
                     "pokes_this_episode", "crash_looping", "crash_count", "crashed_at", "resume_reason", "settings", "client_api", "upgrade_pending",
-                    "spawn", "dismiss", "open_call", "process_id", "conversation_id", "turn_count", "kit_commit", "mandates_sha256", "stopped_at",
+                    "spawn", "dismiss", "open_call", "process_id", "conversation_id", "turn_count", "planning_is_prompting_commit", "mandates_sha256", "stopped_at",
                     "stopped_in_turn", "interrupted_block" ):
         assert stable in names, stable
     assert not [ name for name in names if "key" in name or "token" in name or "password" in name ]
@@ -701,7 +701,7 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     A row as schema 1 stored it gains `due_since` and `due_told_at`.
 
     Ensures:
-        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 6, through every step
+        - `Registry.load()` with the kernel's own migrations returns 1 and the file is rewritten at `SCHEMA_VERSION`, 7, through every step
         - the row reads both fields as None and the file as found is kept as `registry.json.v1`
 
     Raises:
@@ -711,9 +711,9 @@ def test_a_schema_1_file_migrates_to_the_memento_verifys_two_fields_and_is_kept(
     row  = { key: value for key, value in asdict_row( "a1b2c3d4" ).items() if key not in ( "due_since", "due_told_at" ) }
     path.write_text( json.dumps( { "schema_version": 1, "rows": [ row ] } ) )
     registry = Registry( path )
-    assert SCHEMA_VERSION == 6 and registry.load() == 1
+    assert SCHEMA_VERSION == 7 and registry.load() == 1
     assert registry.get_row( "a1b2c3d4" ).due_since is None and registry.get_row( "a1b2c3d4" ).due_told_at is None
-    assert json.loads( path.read_text() )[ "schema_version" ] == 6 and ( tmp_path / "registry.json.v1" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 7 and ( tmp_path / "registry.json.v1" ).exists()
 
 
 def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
@@ -731,7 +731,7 @@ def test_a_schema_2_file_migrates_with_no_idle_card_owed( tmp_path ):
     path.write_text( json.dumps( { "schema_version": 2, "rows": [ row ] } ) )
     registry = Registry( path )
     assert registry.load() == 2 and registry.get_row( "a1b2c3d4" ).idle_card_due is False
-    assert json.loads( path.read_text() )[ "schema_version" ] == 6 and ( tmp_path / "registry.json.v2" ).exists()
+    assert json.loads( path.read_text() )[ "schema_version" ] == 7 and ( tmp_path / "registry.json.v2" ).exists()
 
 
 def test_a_schema_3_row_gains_the_three_fields_of_a_held_persona():
@@ -772,7 +772,25 @@ def test_the_schema_is_pinned_at_six_and_schema_five_keeps_its_pin():
         - `find_schema_pin_fault` finds none for schema 6 and a fault for a pin that does not fit the fields
         - the digest of the stored fields without `trial` is the pin released as schema 5
     """
-    assert SCHEMA_VERSION == 6 and 5 in MIGRATIONS and "trial" in ROW_FIELDS
-    assert find_schema_pin_fault( 6, ROW_FIELDS, SCHEMA_PINS, set( MIGRATIONS ) ) is None
-    assert find_schema_pin_fault( 6, ROW_FIELDS, { **SCHEMA_PINS, 6: "0" * 16 }, set( MIGRATIONS ) ) is not None
-    assert SCHEMA_PINS[ 5 ] == digest_fields( [ name for name in ROW_FIELDS if name != "trial" ] )
+    assert SCHEMA_VERSION == 7 and 5 in MIGRATIONS and "trial" in ROW_FIELDS
+    assert find_schema_pin_fault( 7, ROW_FIELDS, SCHEMA_PINS, set( MIGRATIONS ) ) is None
+    assert find_schema_pin_fault( 7, ROW_FIELDS, { **SCHEMA_PINS, 7: "0" * 16 }, set( MIGRATIONS ) ) is not None
+    assert SCHEMA_PINS[ 5 ] == digest_fields( [ "kit_commit" if name == "planning_is_prompting_commit" else name for name in ROW_FIELDS if name != "trial" ] )
+
+
+def test_a_registry_of_schema_six_renames_the_commit_and_loads( tmp_path ):
+    """
+    Verify the step from schema 6 to 7 on a registry on disk.
+
+    Ensures:
+        - `kit_commit`'s value is held as `planning_is_prompting_commit`, the file is rewritten at 7 and the old one kept
+    """
+    row = asdict_row( "a1b2c3d4" )
+    del row[ "planning_is_prompting_commit" ]
+    path = tmp_path / "registry.json"
+    path.write_text( json.dumps( { "schema_version": 6, "rows": [ dict( row, kit_commit="abc" ) ] } ) )
+    registry = Registry( path )
+    registry.load()
+    written = json.loads( path.read_text() )
+    assert written[ "schema_version" ] == 7 and "kit_commit" not in written[ "rows" ][ 0 ]
+    assert registry.get_row( "a1b2c3d4" ).planning_is_prompting_commit == "abc" and ( tmp_path / "registry.json.v6" ).exists()

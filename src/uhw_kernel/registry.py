@@ -18,7 +18,7 @@ from uhw_kernel.admission import MANAGER_ROLES, admit
 from uhw_kernel.config.configuration_reread import build_refusal_detail, build_refusal_message, build_refused_census
 from uhw_kernel.config.configuration_tables import ConfigurationError
 
-SCHEMA_VERSION  = 6
+SCHEMA_VERSION  = 7
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning",
                     "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
@@ -150,7 +150,7 @@ class PersonaRow:
     process_id          : int | None  = None
     conversation_id     : str | None  = None
     turn_count          : int         = 0
-    kit_commit          : str | None  = None
+    planning_is_prompting_commit : str | None = None
     mandates_sha256     : str | None  = None
     stopped_at          : float | None = None
     stopped_in_turn     : bool | None = None
@@ -166,7 +166,7 @@ class PersonaRow:
 
 
 ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
-SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1", 4: "edf62806e051aada", 5: "5b718fa44272da08", 6: "e8b80de1c9535d71" }
+SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1", 4: "edf62806e051aada", 5: "5b718fa44272da08", 6: "e8b80de1c9535d71", 7: "1697d346aa361a47" }
 # the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
 # the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration
 
@@ -312,7 +312,28 @@ def migrate_from_five( document ):
     return document
 
 
-MIGRATIONS = { 1: migrate_from_one, 2: migrate_from_two, 3: migrate_from_three, 4: migrate_from_four, 5: migrate_from_five }
+def migrate_from_six( document ):
+    """
+    Carry a registry of schema 6 forward to schema 7.
+
+    Schema 7 renames the field `kit_commit` to `planning_is_prompting_commit`.
+
+    Requires:
+        - `document` is a registry document of schema 6, `{ schema_version, rows }`.
+
+    Ensures:
+        - every row holds `planning_is_prompting_commit` with what `kit_commit` held, None where it held none, and no `kit_commit`;
+          returns the document.
+
+    Raises:
+        - nothing
+    """
+    for row in document[ "rows" ]:
+        row[ "planning_is_prompting_commit" ] = row.pop( "kit_commit", None )
+    return document
+
+
+MIGRATIONS = { 1: migrate_from_one, 2: migrate_from_two, 3: migrate_from_three, 4: migrate_from_four, 5: migrate_from_five, 6: migrate_from_six }
 # a step function for each schema number a released file may hold; `find_schema_pin_fault` reads its keys
 
 

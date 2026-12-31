@@ -82,7 +82,7 @@ class SessionIdentity:
     conversation_id    : str | None  = None  # the conversation to resume, None for a fresh one
     environment        : dict | None = None  # added to the engine's environment
     engine_version     : str | None  = None
-    kit_commit         : str | None  = None
+    planning_is_prompting_commit : str | None  = None
     mandates_sha256    : str | None  = None
     voice_persona      : str | None  = None  # the registry row's name field, in key form; None gives the role
     read_settings      : object      = None  # () -> the settings in force (lupin's pairs), or None for none
@@ -577,8 +577,11 @@ class Session:
         self.launched_at = self.collaborators.clock.monotonic()
         self.boxed       = launch.boxed
         await self.write_row( { "boxed": launch.boxed } )
+        self.identity.planning_is_prompting_commit, self.identity.mandates_sha256 = launch.planning_is_prompting_commit, launch.mandates_sha256
+        if launch.planning_is_prompting_commit is not None:
+            await self.write_row( { "planning_is_prompting_commit": launch.planning_is_prompting_commit, "mandates_sha256": launch.mandates_sha256 } )
         await self.record( "session.spawned", { "argv": command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
-                                                 "conversation_id_requested": self.conversation_id, "kit_commit": self.identity.kit_commit,
+                                                 "conversation_id_requested": self.conversation_id, "planning_is_prompting_commit": self.identity.planning_is_prompting_commit,
                                                  "mandates_sha256": self.identity.mandates_sha256, "engine_version": engine_version,
                                                  "model_requested": self.identity.model_requested }, durable=True )
         self.pumps = [ asyncio.create_task( self.pump_standard_output( self.process ) ),

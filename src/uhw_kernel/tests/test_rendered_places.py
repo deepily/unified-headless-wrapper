@@ -282,7 +282,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_six_places( 
         raise RuntimeError( "no box" )
 
     again = make_row( tmp_path / "second" )
-    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None, trial=False )
+    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None, project="default", trial=False )
     with pytest.raises( LaunchRefused ): host.build_launch_with_files( make_manifest(), again, replace( make_context( tmp_path ), box=refuse ) )
     assert os.path.isfile( os.path.join( again.workspace, ".agents", "hooks.json" ) ) and os.path.isdir( os.path.join( again.workspace, "_agent" ) )
 

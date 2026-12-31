@@ -372,7 +372,7 @@ def test_a_taken_back_session_reads_boxed_from_the_row( tmp_path ):
 
 def test_schema_five_keeps_its_pin_and_its_step( tmp_path ):
     """Ensures: schema 5's digest is the one released with `boxed`; schema 4 has its step."""
-    assert registry.SCHEMA_PINS[ 5 ] == registry.digest_fields( [ name for name in registry.ROW_FIELDS if name != "trial" ] ) and 4 in registry.MIGRATIONS
+    assert registry.SCHEMA_PINS[ 5 ] == registry.digest_fields( [ "kit_commit" if name == "planning_is_prompting_commit" else name for name in registry.ROW_FIELDS if name != "trial" ] ) and 4 in registry.MIGRATIONS
 
 
 def test_a_registry_of_schema_four_loads_with_every_row_bare( tmp_path ):

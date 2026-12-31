@@ -461,6 +461,7 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
 
 MEMENTO_STAMP     = re.compile( r"\b(?:persona_id|session_id)=([0-9a-f]{8})\b" )   # line 1 of a record; readers accept both keys (persona bootstrap spec, line 86)
 MEMENTO_DUE_KIND  = "memento due"
+MEMENTO_ROOT      = os.path.join( ".lupin", "mementos" )   # the mirror's root, below the kernel account's home
 
 
 def read_newest_memento_times( root, zone ):

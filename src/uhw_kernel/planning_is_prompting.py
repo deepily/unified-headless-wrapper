@@ -12,15 +12,12 @@ import subprocess
 
 from uhw_kernel.kernel_clock import format_time
 from uhw_kernel.launch import write_launch_files
+from uhw_kernel.skill_files import PinError
 from uhw_kernel.worktree import run_git
 
 CHECKOUT_FOLDER = os.path.join( ".lupin", "planning-is-prompting" )
 LOCK_PATH       = os.path.join( ".lupin", "kernel", "planning-is-prompting.lock" )
 COMMIT_PATTERN  = re.compile( r"^[0-9a-f]{40}$" )
-
-
-class PinError( ValueError ):
-    """The pinned checkout or its lock cannot be used; the message says which and why."""
 
 
 def check_checkout( checkout ):

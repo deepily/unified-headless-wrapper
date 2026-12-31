@@ -9,12 +9,15 @@ import re
 
 import yaml
 
-from uhw_kernel.planning_is_prompting import PinError
-
 SKILLS_LIST_PATH    = "workflow/SKILLS.yaml"
 GLOBAL_MANDATES_PATH = "global/CLAUDE.md"
 TOKEN_PATTERN       = re.compile( r"\{\{([A-Z_]+)\}\}" )
 NAME_PATTERN        = re.compile( r"^[A-Za-z0-9][A-Za-z0-9._-]*$" )      # one part of a path: no separator and no `..`
+SKILLS_PARTS        = ( ".agents", "skills" )                               # the Jetski family's skills folder, the kernel's whole
+
+
+class PinError( ValueError ):
+    """The checkout, the lock or a pinned file cannot be used; the message says which."""
 
 
 def render_template( text, values ):

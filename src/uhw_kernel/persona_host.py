@@ -42,11 +42,12 @@ from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
-from uhw_kernel.lifecycle import ( build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
-from uhw_kernel.launch import BOX_MODULE, BOX_REFUSED, RENDERED_PLACE_REFUSED, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, build_launch, render_launch_files
+from uhw_kernel.launch import ( BOX_MODULE, BOX_REFUSED, RENDERED_PLACE_REFUSED, SETTINGS_UNREADABLE, LaunchContext, LaunchRefused, PinnedSource, build_launch,
+                                render_launch_files )
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
 from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice,
@@ -54,7 +55,8 @@ from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
-from uhw_kernel.planning_is_prompting import PinError, read_pinned_commit
+from uhw_kernel.planning_is_prompting import read_pinned_commit, read_pinned_file
+from uhw_kernel.skill_files import SKILLS_PARTS, PinError
 from uhw_kernel.project_file import ProjectFileError, read_project_file
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
@@ -412,7 +414,8 @@ class PersonaHost:
                   read_version=None, read_cgroup_file=None, kill_counter_calls=REAL_KILL_COUNTER_CALLS, watch_wait_milliseconds=WATCH_WAIT_MILLISECONDS,
                   *, sender_timeout_seconds=None, socket_stand_ins=None, run_scope_command=run_scope_command, turn_end_settings=None,
                   read_owed_rows=None, ticket_store=None, run_trial=None, trial_limit_seconds=120, probe_limit_seconds=40,
-                  read_launch_project=None, setup_limit_seconds=SETUP_LIMIT_SECONDS ):
+                  read_launch_project=None, setup_limit_seconds=SETUP_LIMIT_SECONDS,
+                  read_pinned_text=None ):
         """
         Initialize the persona host with runtime state, callbacks, and optional overrides.
 
@@ -436,6 +439,7 @@ class PersonaHost:
             - read_launch_project(workspace) returns ( the `ProjectFile`, the pinned commit ) or raises `ProjectFileError` or `PinError`; None reads the worktree's
               file and this home's lock.
             - setup_limit_seconds is how long one setup command may run.
+            - read_pinned_text(commit, path) returns a file of the pinned commit or raises `PinError`; None reads this home's checkout.
             - run_trial( persona_id, engine, version, program_key ) is awaitable and returns a `vetting.TrialOutcome`; None where no trial is built.
             - trial_limit_seconds is the one limit of a whole trial and probe_limit_seconds the interrupt probe's own; a test sets both.
 
@@ -491,6 +495,7 @@ class PersonaHost:
         self.ticket_store        = ticket_store
         self.read_launch_project = read_launch_project if read_launch_project is not None else ( lambda workspace: ( read_project_file( workspace ), read_pinned_commit( self.home ) ) )
         self.setup_limit_seconds = setup_limit_seconds
+        self.read_pinned_text    = read_pinned_text if read_pinned_text is not None else ( lambda commit, path: read_pinned_file( self.home, commit, path ) )
         self.setup_tasks         = set()       # the setup commands now running, which a kernel stop cancels
         self.setups_closed       = False       # True once the kernel is stopping: no setup command starts
         self.run_trial           = run_trial
@@ -753,6 +758,25 @@ class PersonaHost:
         if row.trial: return None
         try: return self.read_launch_project( row.workspace )
         except ( ProjectFileError, PinError ) as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: {error}" ) from None
+
+    def build_pinned_source( self, row, project, commit ):
+        """
+        Gather what a launch renders from PiP, and make the memento mirror folder.
+
+        Requires:
+            - row is the persona's row; project and commit are what `check_launch_project` returned.
+
+        Ensures:
+            - returns the `PinnedSource`, its mirror `<home>/.lupin/mementos/<repository>/`, the repository being the main checkout's folder name
+            - the mirror folder exists
+
+        Raises:
+            - LaunchRefused (`configuration`) when the mirror folder cannot be made
+        """
+        mirror = os.path.join( self.home, MEMENTO_ROOT, Path( self.find_main_checkout_of( row ) ).name, "" )
+        try: os.makedirs( mirror, exist_ok=True )
+        except OSError as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: the memento folder {mirror} cannot be made: {error.strerror}" ) from None
+        return PinnedSource( project, commit, lambda path: self.read_pinned_text( commit, path ), mirror )
 
     def check_box( self, box ):
         """
@@ -1087,7 +1111,8 @@ class PersonaHost:
             - LaunchRefused (`configuration`) from `check_launch_project`, before anything is built or written
             - LaunchRefused (`rendered_place_refused`) when the worktree is not one the kernel renders into
         """
-        if found is None: self.check_launch_project( row )      # a spawn hands its one read on
+        if found is None: found = self.check_launch_project( row )      # a spawn hands its one read on
+        if found is not None: launch_context = replace( launch_context, source=self.build_pinned_source( row, *found ) )
         written = {}
 
         def render_files( files ):
@@ -1103,7 +1128,8 @@ class PersonaHost:
             Raises:
                 - what `render_launch_files` raises
             """
-            render_launch_files( row.workspace, files )
+            owned = ( SKILLS_PARTS, ) if launch_context.source is not None and not written else ()      # only a whole set prunes
+            render_launch_files( row.workspace, files, owned )
             written.update( files )
 
         launched = self.build_persona_launch( manifest, row, replace( launch_context, render=render_files ) )
@@ -1238,7 +1264,7 @@ class PersonaHost:
         Raises:
             - nothing of its own; a registry write that fails raises to the scheduler, which records `ok: false`
         """
-        root   = os.path.join( self.home, ".lupin", "mementos" )
+        root   = os.path.join( self.home, MEMENTO_ROOT )
         newest = read_newest_memento_times( root, now.tzinfo )
         if newest is None: return { "ok": False, "detail": f"no memento folder at {root}" }
         return self.run_on_loop( lambda: self.apply_memento_verify( now, newest ) )

@@ -420,7 +420,7 @@
       ],
       "title": "Interrupted Block"
      },
-     "kit_commit": {
+     "planning_is_prompting_commit": {
       "anyOf": [
        {
         "type": "string"
@@ -429,7 +429,7 @@
         "type": "null"
        }
       ],
-      "title": "Kit Commit"
+      "title": "Planning Is Prompting Commit"
      },
      "last_event_at": {
       "anyOf": [
