@@ -18,7 +18,7 @@ from uhw_kernel.session import compute_occupancy
 from uhw_kernel.tests.engine_parameters import build_parameters
 from uhw_kernel.tests.lupin_clone import read_preconditions, read_test_server_settings
 from uhw_kernel.tests.restart_support import require_server_unrestarted
-from uhw_kernel.tests.test_kernel_testvm import FIXTURE, TURN_SECONDS, kernel, read_envelopes, run_command, stop_persona   # noqa: F401 (kernel is a fixture)
+from uhw_kernel.tests.test_kernel_testvm import FIXTURE, TURN_SECONDS, kernel, read_envelopes, run_command, stop_persona   # noqa: F401 (kernel is a fixture), wait_for_first_turn
 from uhw_kernel.watch import watch
 
 pytestmark = pytest.mark.testvm
@@ -79,8 +79,10 @@ def spawn_on( tmp_path, engine, model, blocks=None ):
     code, out, err = run_command( "persona", "spawn", str( path ), "--wait", "60", "--json" )
     assert code == 0, err
     rows = json.loads( out )[ "rows" ]
-    assert len( rows ) == 1 and rows[ 0 ][ "state" ] == "idle", rows
-    return rows[ 0 ]
+    assert len( rows ) == 1, rows
+    row = wait_for_first_turn( rows[ 0 ] )
+    assert row[ "state" ] == "idle", row
+    return row
 
 
 def run_turn( row, text ):

@@ -26,6 +26,7 @@ from pathlib import Path
 
 import pytest
 
+from uhw_kernel.tests import pip_stand_in
 from uhw_kernel.outbound_rules import decide_rerun
 from uhw_kernel.tests.lupin_clone import SETTINGS_FILES, clone_lupin_checkout, require_checkout_unchanged
 from uhw_kernel.tests.start_support import ACCOUNT_VARIABLES, LAUNCH_VALUE, add_missing_settings, replace_setting
@@ -613,7 +614,7 @@ def parse_frame( frame ):
     tap.write( json.dumps( frame ) + "\\n" )
     return original( frame )
 adapter.parse_frame = parse_frame
-from uhw_kernel.cli import main
+""" + pip_stand_in.PRELUDE + """from uhw_kernel.cli import main
 sys.exit( main( [ "kernel", "run" ] ) )
 """
 
@@ -696,7 +697,8 @@ def start_kernel( work, built, kernel_home, launch=KERNEL_LAUNCH ):
     """
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment.update( built[ "environment" ], PYTHONPATH=SOURCE_ROOT )
+    environment.update( built[ "environment" ], PYTHONPATH=SOURCE_ROOT, **pip_stand_in.build_stand_in( work ) )
+    pip_stand_in.commit_project_file( built[ "root" ] )
     environment[ SOCKET_VARIABLE ] = os.environ[ SOCKET_VARIABLE ]
     output, frames_read = work / "kernel-output.txt", work / FRAMES_READ_FILE
     sink     = output.open( "w" )
