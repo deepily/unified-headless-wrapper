@@ -2,6 +2,26 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 01:23 · Sections AK and AL ready to merge; section AN read before it is built, nine points (no gate named)
+
+- **Sections AK and AL can merge as soon as rows 427 and 428 are done.** A trial merge onto the working branch, `1bca6fe`, has the same code as the commit that passed 4158 unit tests. Its reuse gate passes: 36 new functions, 38 records.
+- **Row 427:** lupin's project file is committed after tonight's test run on the development server, by Mr. Radio's word there. Its deploy to this machine is a step of its own.
+- **All of tonight's lookups are done;** the model server is off since 01:19. They took 29 minutes for 39 functions, so the 507 older ones would take about five hours, one at a time, from 1 January.
+- **Section AN, the re-spin handshake, is prepared, not begun** (Krishna, by reading at `7712830`): `.scratch/pip-an/as-built-an.md`.
+
+**Owed to planning, before section AN is built** (the plan's rows AN1 to AN7).
+- (32) **A cold re-spin is not cold.** AN3 goes on cold when no new memento is found, but section AM's resolver still runs and takes the newest older one. The card then says the persona starts from the task store, which is untrue. Proposed: a cold fallback takes no memento.
+- (33) **An urgent message interrupts the turn that writes the memento,** since a busy engine is interrupted for one. Whoever may send an urgent message can so force a cold re-spin. Proposed: urgent messages queue while a handshake runs.
+- (34) **The request would carry the whole queue with it,** as `write_next_turn` works today, so queued messages would run inside the turn meant for the memento, against AN6. Proposed: the request is written alone.
+- (35) **The operator cannot cut a handshake short.** The row is `respinning` from the request on, and the route refuses every re-spin of such a row, `now` as well. Proposed: `now` is accepted and ends the wait.
+- (36) **What the 600 seconds limit:** each ask, or the whole handshake; and whether a first ask that times out gets a second. Proposed: each ask, and after a time-out no second one.
+- (37) **A memento written just after the limit** is thrown away. Proposed: one more search at the limit, before going cold.
+- (38) **Which re-spins ask.** The plan names four triggers for the row's state only. Proposed: every re-spin of a running engine asks, but not a vetting trial's.
+- (39) **A copy into the mirror that fails** loses the one lasting copy without a word. Proposed: it is recorded and told, and the re-spin goes on.
+- The ninth point is (28) and (29), which stand before this section too.
+
+**Readings for the stage batch.** None. **Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 01:17 · Row 442, the repair of the leak and the tests out of /tmp are merged (no gate named)
 
 - **Merged as `33cf978`:** the kernel's side of the file rule (row 442, `931f51c`), the repair of the leak through the mandates files (`666d684`), the 37 tests that no longer box a worktree under `/tmp` (`860c6b5`), and the reuse records of the first two (`33ba312`). Each was built by one seat and reviewed by another.
