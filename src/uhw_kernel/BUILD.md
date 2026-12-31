@@ -2,6 +2,17 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 12:32 · The forced vetting trial of AGY 1.6.7 passes (no gate named)
+
+- **AGY 1.6.7 is vetted.** One forced trial on the live service, on Rick's yes of today: `passed` at 12:26 ET, model `fable-5.2-high`. All five granted tools were delivered and none was unexpected. The entry stands in `~/.lupin/kernel/engines/vetted-engines.json` beside 1.6.1.
+- **The switch to `vet` was not part of his yes.** The last step of the vetting stage, the smoke after that switch, waits for the `vet` line in lupin's settings.
+- **`lupin kernel vet agy` needs `--model` on this host.** Without it the kernel looks for `~/.lupin/manifests/chief_of_staff.yaml`, which does not exist here, and refuses with that reason.
+- **Lupin's server and Opus 5.6** (the entry of 11:31): on Rick's word data sharing with Anthropic is on for that model alone. Google now answers that the project has no access to it. Opus 5.5 answers there. No kernel code is concerned.
+
+**Rows.** None finished. **Gates.** None.
+
+**Owed to planning.** Nothing new. The clone script of row 428, and questions (28) and (29), are all that hold the kernel's next work.
+
 ## 2026-12-31 11:31 · The wiki brought up to date with last night's merges; lupin's project file is deployed (no gate named)
 
 - **The wiki:** ten librarian rows, 22 findings, and four more that the lint listed: 26, now 0. `cd62091` and `4b07011` (author Rio), merged at `3a2c1f4`. Two pages are new: `rendered_places` and `box_host_check`. Only `src/docs/wiki/` changed, so no test was run.
