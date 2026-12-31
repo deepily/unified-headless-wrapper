@@ -2,6 +2,16 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 07:27 · The one refused engine test passes; status row 442 and its three companions are closed (no gate named)
+
+- **Test VM, `test_log_6_the_kernel_side_every_kind...` by itself, on `38ffa16`: 1 passed, 0 failed,** in 19 seconds. The third-party allowance had renewed (100% at 07:24 ET). It was the one test refused in the run on `643bbb0` (entry of 01:58), so each test of that tier has now passed, but for the skip and the two expected failures named there.
+- **Not one run on one commit:** between `643bbb0` and `38ffa16` lies the merge of row `cc308f15` (`fab5a06`, four file writers). The other 52 tests were not run again on it; its unit tier passed (3979).
+- **The live kernel service** was out from 07:24 to 07:25, and is active again. Its registry is unchanged by the run.
+
+**Rows.** Finished: status row 442, the kernel's side of the file rule. Store rows closed with `33cf978`: `988f8c58`, `3e8a3e80`, `6d4afc5b`, `6dce5027`. **Gates.** None.
+
+**Owed to planning.** Nothing new; questions (12) to (59) stand, first (28) and (29).
+
 ## 2026-12-31 02:18 · Section AM's first part done; the engine tests get a stand-in for PiP; section AP read before it is built (no gate named)
 
 - **Section AM's first part is built, reviewed and tested, not merged:** `0ce7cca` (author Rio, reviewer Krishna). A first-turn block that is held back now stays ahead of a later urgent message. AM1, AM2 and AM7, the memento resolver, wait for (28) and (29).
