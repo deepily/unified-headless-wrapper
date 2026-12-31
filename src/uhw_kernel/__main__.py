@@ -35,7 +35,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION, read_kernel_setti
 from uhw_kernel.credential_invariants import KernelRefused, check_credential_invariants, check_sign_in
 from uhw_kernel.engine_account import EngineAccount
 from uhw_kernel.engine_account_host import AccountMonitor, apply_overage_setting, fix_token_modes, run_process
-from uhw_kernel.gate_reader import MATCH_ACTS, READ_ACTS, READER_SETTING, STRINGS
+from uhw_kernel.gate_reader import MATCH_ACTS, MATCH_FILE_CALL, READ_ACTS, READER_SETTING, STRINGS
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.kept_lines import collect_records_at_start, delete_files
 from uhw_kernel.kernel_clock import get_zone
@@ -66,7 +66,8 @@ STOP_GRACE         = "kernel stop grace seconds"
 DOCUMENTS_OFF_KIND = "voice.documents_off"
 GATE_ALLOWS_KIND   = "kernel.gate_unreachable_allows"
 # The module of the trust gate's package that holds each function the reader's setting needs.
-TRUST_GATE_MODULES = { READ_ACTS: "uhw_trust_gate.plain_reader", MATCH_ACTS: "uhw_trust_gate.act_rules" }
+TRUST_GATE_MODULES = { READ_ACTS: "uhw_trust_gate.plain_reader", MATCH_ACTS: "uhw_trust_gate.act_rules",
+                       MATCH_FILE_CALL: "uhw_trust_gate.act_rules" }
 
 
 class StartEnded( Exception ):
@@ -236,7 +237,7 @@ def load_trust_gate( values, lines ):
 
     Ensures:
         - with `strings` returns None and imports nothing of the trust gate
-        - with `observe` or `acts` returns an object holding `read_acts` and `match_acts`
+        - with `observe` or `acts` returns an object holding `read_acts`, `match_acts` and `match_file_call`
 
     Raises:
         - StartRefused (exit code 78), naming the setting and printing its splainer line, when a module cannot be imported or

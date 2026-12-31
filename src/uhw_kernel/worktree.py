@@ -19,7 +19,7 @@ STATUS_REUSED      = "reused"
 STATUS_REFUSED     = "refused"
 LEVEL_INFO         = "info"
 LEVEL_ALERT        = "alert"
-EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", ".claude/settings*.json" )
+EXCLUDED_PATTERNS  = ( "AGENTS.md", ".agents/", "/.agent/", "/_agents/", "/_agent/", ".claude/settings*.json" )
 
 
 def run_git( directory, *arguments ):

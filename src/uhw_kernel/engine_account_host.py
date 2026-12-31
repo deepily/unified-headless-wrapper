@@ -19,6 +19,7 @@ MODELS_COMMAND        = ( "agy", "models" )
 RETRY_AFTER_SECONDS   = 5                     # a failed read is retried once after this long before `lapsed` is declared
 TOKEN_FOLDER          = os.path.join( ".gemini", "antigravity-cli" )
 TOKEN_FILE            = os.path.join( TOKEN_FOLDER, "antigravity-oauth-token" )
+UNIFIED_TOKEN_FILE    = os.path.join( TOKEN_FOLDER, "antigravity-oauth-token-unified" )     # the one AGY reads with the file-storage variable set
 CONFIG_FOLDER         = os.path.join( ".gemini", "config" )          # the engine's other state folder, beside `TOKEN_FOLDER`; both engines
 ENGINE_SETTINGS_FILES = ( os.path.join( TOKEN_FOLDER, "settings.json" ), os.path.join( CONFIG_FOLDER, "config.json" ) )
 CREDIT_SWITCHES       = ( "useG1Credits", "useAiCredits" )
@@ -196,13 +197,13 @@ class AccountMonitor:
 
 def fix_token_modes( home, write_record ):
     """
-    Set the token file to 600 and its folder to 700 when they are looser (Section 3).
+    Set both token files to 600 and their folder to 700 when they are looser (Section 3).
 
     Ensures:
         - one `engine.login.mode_fixed { path, from, to }` for each path changed, modes written as octal text; a path that
           does not exist is left alone; a path already as tight or tighter than asked is not touched
     """
-    for relative, wanted in ( ( TOKEN_FOLDER, TOKEN_FOLDER_MODE ), ( TOKEN_FILE, TOKEN_FILE_MODE ) ):
+    for relative, wanted in ( ( TOKEN_FOLDER, TOKEN_FOLDER_MODE ), ( TOKEN_FILE, TOKEN_FILE_MODE ), ( UNIFIED_TOKEN_FILE, TOKEN_FILE_MODE ) ):
         path = os.path.join( home, relative )
         if not os.path.exists( path ): continue
         found = os.stat( path ).st_mode & 0o777

@@ -84,9 +84,9 @@ def test_other_inputs_of_read_acts_are_found( document ):
     assert find_differences( document, read_acts=read_acts ) == [ "inputs of read_acts" ], find_contract_path()
 
 
-@pytest.mark.parametrize( "name", [ "match_acts", "build_boxed_line" ] )
+@pytest.mark.parametrize( "name", [ "match_acts", "match_file_call", "build_boxed_line" ] )
 def test_other_inputs_of_a_called_function_are_found( document, name ):
-    """Case 7: the inputs of `match_acts` or of `build_boxed_line`, as the kernel calls them."""
+    """Case 7: the inputs of a function the kernel calls, as it calls them."""
     changed = copy.deepcopy( document )
     changed[ "functions" ][ name ][ "inputs" ].reverse()
     assert find_differences( changed ) == [ f"inputs of {name}" ], find_contract_path()
@@ -131,7 +131,7 @@ def test_a_default_that_drifts_is_found( document, name, value ):
     assert find_differences( document, settings=SETTINGS, defaults=defaults ) == [ f"default of {name}" ], find_contract_path()
 
 
-def test_the_real_box_line_accepts_the_kernels_facts_with_no_rendered_place( tmp_path ):
+def test_the_real_box_line_accepts_the_kernels_facts_with_no_rendered_place( home_folder ):
     """
     The trust gate builds the line from the kernel's facts, the new field at its default.
 
@@ -163,9 +163,9 @@ def test_the_real_box_line_accepts_the_kernels_facts_with_no_rendered_place( tmp
             """
             return f"/usr/bin/{name}"
 
-    for name in ( "home", "main/.git", "worktree", "state" ): ( tmp_path / name ).mkdir( parents=True )
-    worktree = str( tmp_path / "worktree" )
-    facts    = gate_reader.BoxFacts( worktree, str( tmp_path / "main" ), str( tmp_path / "state" ), str( tmp_path / "home" ), "~/k.key" )
+    for name in ( "home", "main/.git", "worktree", "state" ): ( home_folder / name ).mkdir( parents=True )
+    worktree = str( home_folder / "worktree" )
+    facts    = gate_reader.BoxFacts( worktree, str( home_folder / "main" ), str( home_folder / "state" ), str( home_folder / "home" ), "~/k.key" )
     line     = box.build_boxed_line( [ "engine", "--go" ], facts, HostWithBwrap() )
     assert facts.rendered_places == () and line[ -2: ] == [ "engine", "--go" ]
     assert [ word for word in line if word.startswith( worktree ) ] == [ worktree, worktree ]

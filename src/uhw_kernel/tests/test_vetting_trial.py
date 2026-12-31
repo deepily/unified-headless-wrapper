@@ -17,7 +17,7 @@ from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.builtin_tools import VETTING_PROMPT, list_expected_tools
 from uhw_kernel.control_api import KernelError
 from uhw_kernel.events import SessionState
-from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused
+from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, RENDERED_PLACE_REFUSED
 from uhw_kernel.manifest import ManifestError, build_role_tools
 from uhw_kernel.tests.fakes.program_support import install_program
 from uhw_kernel.tests.test_persona_host import Kit
@@ -339,7 +339,7 @@ def test_three_trials_of_one_version_make_three_run_directories( tmp_path ):
     assert all( ( Path( path ) / "workspace" ).is_dir() for path in ( first, second, third ) )
 
 
-def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( tmp_path ):
+def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( home_folder ):
     """
     A `git init` gives the workspace a `.git` folder that the box accepts.
 
@@ -348,12 +348,12 @@ def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( tmp_path ):
     import subprocess
     from uhw_kernel.persona_host import BoxFacts
     from uhw_trust_gate.box_line import build_boxed_line
-    path      = vetting_trial.build_run_directory( str( tmp_path ), "agy", "1.6.1" )
+    path      = vetting_trial.build_run_directory( str( home_folder ), "agy", "1.6.1" )
     workspace = Path( path ) / "workspace"
     assert ( workspace / ".git" ).is_dir()
     found = subprocess.run( [ "git", "rev-parse", "--git-dir" ], cwd=workspace, capture_output=True, text=True, check=False )
     assert found.returncode == 0 and found.stdout.strip() == ".git"
-    home      = tmp_path / "home"
+    home      = home_folder / "home"
     folders   = [ home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", home / "persona" ]
     for folder in folders: folder.mkdir( parents=True )
     facts     = BoxFacts( str( workspace ), str( workspace ), str( folders[ 0 ] ), str( home ), str( home / "key" ), ( str( folders[ 1 ] ), ), str( folders[ 2 ] ), () )
@@ -466,9 +466,10 @@ def test_a_forced_run_with_no_model_and_no_operator_manifest_is_refused_naming_t
     run( go() )
 
 
-@pytest.mark.parametrize( "word,cause", [ ( BOX_REFUSED, "box_refused" ), ( HOOK_CHECK_FAILED, "hook_check_failed" ), ( SETTINGS_UNREADABLE, "configuration" ) ] )
+@pytest.mark.parametrize( "word,cause", [ ( BOX_REFUSED, "box_refused" ), ( HOOK_CHECK_FAILED, "hook_check_failed" ), ( SETTINGS_UNREADABLE, "configuration" ),
+                                        ( RENDERED_PLACE_REFUSED, "rendered_place_refused" ) ] )
 def test_a_launch_refused_before_the_process_is_a_trial_that_could_not_finish( tmp_path, monkeypatch, word, cause ):
-    """Each of the three refusals ends the trial with no verdict and no engine."""
+    """Each refusal before the process ends the trial with no verdict and no engine."""
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch )

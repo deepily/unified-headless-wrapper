@@ -947,6 +947,7 @@ def build_application( services ):
                                    is_subagent_call( read[ "conversation_id" ], read[ "root_conversation_id" ], read[ "parent_conversation_id" ] ), with_acts=not by_acts )
         matches = []
         if by_acts: call, matches = await reading.judge_call( call, row )      # before `decide`, once for the call
+        if reading is not None: matches = [ *matches, *await reading.judge_file_call( call, row ) ]      # a write or an edit, under `observe` and `acts`
         decision = decide( build_call_table( services.gate_rules, call, matches ), call, row )
         if services.settle_gate is not None:
             await services.settle_gate( row, call, decision, session.identity.engine_version if session is not None else row.engine_version )
