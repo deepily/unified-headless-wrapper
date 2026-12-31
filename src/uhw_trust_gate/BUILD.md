@@ -583,6 +583,7 @@ What the table shows:
     - **To measure first, with an engine:** what AGY writes in that folder, whether a plugin's hook switches the gate off, and what `overwrite` does.
     - **The kernel runs AGY outside every box too,** by María's message: for the usage read, and for the version at each launch. Whether those calls load the folder is not measured.
     - **Open today:** the built box binds that folder writable.
+    - **The order for Section 1's rule:** the kernel's tests come first. By Rachel's reading, 37 of them box a worktree under `/tmp` and would be refused. María asks me not to merge the rule before the repair of those tests is on the working branch.
     - **Not used on the test VM,** by the same message, just after midnight. The plugins folder is empty and the MCP file has no bytes. All 150 personas in the registry are closed.
 
 ## Readings for the stage batch
