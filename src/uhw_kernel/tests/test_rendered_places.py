@@ -269,7 +269,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
     host = make_host( tmp_path, FakeAdmission( True ) )
     for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( tmp_path / name ).mkdir( parents=True, exist_ok=True )
     row = make_row( tmp_path )
-    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default" )
+    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default", trial=False )
     host.registry.update_row, host.build_persona_launch = lambda persona_id, fields: None, launch.build_launch     # the real launch, not the kit's stand-in
     os.makedirs( host.get_persona_directory( row.persona_id ) )
     context  = replace( make_context( tmp_path ), box=host.build_box( row, str( tmp_path / "main" ) ) )
@@ -282,7 +282,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_five_places(
         raise RuntimeError( "no box" )
 
     again = make_row( tmp_path / "second" )
-    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None )
+    again = SimpleNamespace( persona_id=again.persona_id, sender_id=again.sender_id, workspace=again.workspace, conversation_id=None, trial=False )
     with pytest.raises( LaunchRefused ): host.build_launch_with_files( make_manifest(), again, replace( make_context( tmp_path ), box=refuse ) )
     assert os.path.isfile( os.path.join( again.workspace, ".agents", "hooks.json" ) ) and os.path.isdir( os.path.join( again.workspace, "_agent" ) )
 
