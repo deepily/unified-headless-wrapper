@@ -3,14 +3,17 @@ A launch that renders from the pinned commit (AL1, AL3, AL5 to AL7).
 """
 import asyncio
 import hashlib
+import json
 import os
+import subprocess
 from dataclasses import replace
 
 import pytest
 
-from uhw_kernel import launch
+from uhw_kernel import launch, worktree
 from uhw_kernel.launch import LaunchRefused, PinnedSource, build_launch, render_launch_files
-from uhw_kernel.project_file import ProjectFile
+from uhw_kernel.planning_is_prompting import CHECKOUT_FOLDER, LOCK_PATH, read_pinned_commit, read_pinned_file
+from uhw_kernel.project_file import ProjectFile, read_project_file
 from uhw_kernel.skill_files import SKILLS_PARTS, PinError
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_persona_host import Kit, run
@@ -112,3 +115,53 @@ def test_a_spawn_records_the_commit_and_the_digest_and_makes_the_mirror( tmp_pat
     assert seen[ 0 ].mirror == os.path.join( kit.host.home, ".lupin", "mementos", "main", "" ) and os.path.isdir( seen[ 0 ].mirror )
     spawned = [ path for path in launch.Path( kit.host.get_persona_directory( persona_id ), "log" ).glob( "*" ) if "session.spawned" in path.read_text() ]
     assert spawned and f'"planning_is_prompting_commit":"{"b" * 40}"' in spawned[ 0 ].read_text().replace( " ", "" )
+
+
+def build_repository( folder, files ):
+    """Ensures: a git repository at `folder` with `files` in one commit; returns the commit."""
+    def git( *words ):
+        """Ensures: the output; a failure raises."""
+        return subprocess.run( [ "git", "-C", str( folder ), "-c", "user.email=t@example.invalid", "-c", "user.name=t", *words ], capture_output=True, text=True, check=True ).stdout
+    for path, text in files.items():
+        ( folder / path ).parent.mkdir( parents=True, exist_ok=True )
+        ( folder / path ).write_text( text )
+    git( "init", "-q" )
+    git( "add", "-A" )
+    git( "commit", "-q", "-m", "first" )
+    return git( "rev-parse", "HEAD" ).strip()
+
+
+def test_git_status_is_clean_after_a_spawn( tmp_path ):
+    """Ensures: a real tree, pin and render; only the engine is the scripted one (AL4)."""
+    kit, main, home = Kit( tmp_path ), tmp_path / "repos" / "main", str( tmp_path / "home" )
+    build_repository( main, { ".lupin/project.yaml": 'prefix: "[T]"\nhistory_file: history.md\ntodo_file: TODO.md\nskill_groups: [ session ]\n', "CLAUDE.md": "PROJECT\n" } )
+    commit = build_repository( launch.Path( home, CHECKOUT_FOLDER ), PINNED )
+    lock   = launch.Path( home, LOCK_PATH )
+    lock.parent.mkdir( parents=True, exist_ok=True )
+    lock.write_text( json.dumps( { "commit": commit } ) )
+    stand_in = kit.host.build_persona_launch
+
+    def build_persona( manifest, row, context ):
+        """Ensures: the real launch and its render, with the scripted engine's line."""
+        made    = build_launch( manifest, row, context )
+        scripted = stand_in( manifest, row, context )
+        return replace( made, engine_argv=scripted.engine_argv, command=scripted.command, environment={ **made.environment, **scripted.environment } )
+    kit.host.create_tree, kit.host.build_persona_launch = worktree.create_worktree, build_persona
+    kit.host.find_main_checkout  = lambda project: main
+    kit.host.read_launch_project = lambda workspace: ( read_project_file( workspace ), read_pinned_commit( home ) )
+    kit.host.read_pinned_text    = lambda commit, path: read_pinned_file( home, commit, path )
+
+    async def go():
+        """Ensures: one spawn."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            row = kit.registry.get_row( persona_id )
+            await kit.stop_all()
+            return row
+    row = run( go() )
+    assert row.spawn == { "status": "spawned" } and row.planning_is_prompting_commit == commit
+    for written in ( "AGENTS.md", ".lupin/mandates.md", ".agents/skills/one/SKILL.md", ".agents/skills/one/WORKFLOW.md" ):
+        assert os.path.isfile( os.path.join( row.workspace, written ) )
+    status = subprocess.run( [ "git", "-C", row.workspace, "status", "--porcelain", "--untracked-files=all" ], capture_output=True, text=True, check=True )
+    assert status.stdout == ""
