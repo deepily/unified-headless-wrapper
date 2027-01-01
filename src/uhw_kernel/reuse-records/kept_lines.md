@@ -43,41 +43,40 @@ REUSE-OUTCOME 8e602bc669cbe635 :: rs-5c582590aa :: WROTE_NEW returns one record 
 
 ## `kept_lines.collect_kept_lines`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: RELATED :: its caller
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: UNRELATED :: does not collect kept lines at start
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: RELATED :: claims for the shim's own hand-over, not for the start
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel :: UNRELATED :: does not collect kept lines at start
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair :: UNRELATED :: does not collect kept lines at start
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts :: UNRELATED :: does not collect kept lines at start
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-a3df9ea9fc :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not collect kept lines at start
-RULING unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: DISTINCT it gathers every open row's kept and claimed lines at start, claiming by rename and deleting nothing :: reuse-receipt: 7a00001655e29e13 :: search: rs-a3df9ea9fc
-REUSE-OUTCOME 7a00001655e29e13 :: rs-a3df9ea9fc :: WROTE_NEW returns the entries with their files :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: RELATED :: claims for the shim's own hand-over, not for the start
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_claimed_files :: RELATED :: The two shim functions it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines :: RELATED :: The two shim functions it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: RELATED :: Reads a persona's log segments, not the kept lines files.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel :: UNRELATED :: does not collect kept lines at start
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair :: UNRELATED :: does not collect kept lines at start
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts :: UNRELATED :: does not collect kept lines at start
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: rs-11af80957f :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not collect kept lines at start
+RULING unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: DISTINCT it gathers every open row's kept and claimed lines at start, claiming by rename and deleting nothing :: reuse-receipt: 45f7247b7d423397 :: search: rs-11af80957f
+REUSE-OUTCOME 45f7247b7d423397 :: rs-11af80957f :: WROTE_NEW returns the entries with their files :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kept_lines.collect_records_at_start`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_claimed_files :: RELATED :: finds claimed files in one folder
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: RELATED :: it calls both
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_records :: RELATED :: it calls both
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.watch.read_records :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not collect the start's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-41e533f915 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: UNRELATED :: does not collect the start's records
-RULING unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: DISTINCT it loads the registry and returns the start's records with the entries to delete, which no other function does :: reuse-receipt: 29cd93ce8459d9e4 :: search: rs-41e533f915
-REUSE-OUTCOME 29cd93ce8459d9e4 :: rs-41e533f915 :: WROTE_NEW composes collect_kept_lines and build_records :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_claimed_files :: RELATED :: finds claimed files in one folder
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_kept_lines :: RELATED :: it calls both
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_records :: RELATED :: it calls both
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: RELATED :: Reads log records, while this reads the kept lines of open rows.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: RELATED :: The registry it loads.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.watch.read_records :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not collect the start's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: rs-8d4cf2d006 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: UNRELATED :: does not collect the start's records
+RULING unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: DISTINCT it loads the registry and returns the start's records with the entries to delete, which no other function does :: reuse-receipt: 5ea90571081f042d :: search: rs-8d4cf2d006
+REUSE-OUTCOME 5ea90571081f042d :: rs-8d4cf2d006 :: WROTE_NEW composes collect_kept_lines and build_records :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kept_lines.delete_files`

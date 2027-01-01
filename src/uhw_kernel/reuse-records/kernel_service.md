@@ -26,44 +26,42 @@ REUSE-OUTCOME 553a136acaac96cb :: rs-0a84e84059 :: WROTE_NEW returns the three o
 
 ## `kernel_service.build_kernel_job_actions`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: RELATED :: it calls these
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.job_table.build_job_table :: RELATED :: takes the actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify :: RELATED :: the host side of the verify action
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory :: RELATED :: it calls these
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_whole_folder :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.apply_sweep :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder :: UNRELATED :: does not build these two job actions
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-b09c972dbb :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build these two job actions
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: DISTINCT it hands the table its two actions built outside it, which no other function does :: reuse-receipt: 50afe3f9936abfa4 :: search: rs-b09c972dbb
-REUSE-OUTCOME 50afe3f9936abfa4 :: rs-b09c972dbb :: WROTE_NEW returns the memento verify and archive sweep actions :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.job_table.build_job_table :: RELATED :: takes the actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify :: RELATED :: the host side of the verify action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_whole_folder :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.apply_sweep :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder :: UNRELATED :: does not build these two job actions
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: rs-9ab4ef2ca3 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build these two job actions
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: DISTINCT it hands the table its two actions built outside it, which no other function does :: reuse-receipt: 2cce641aa8e54fd3 :: search: rs-9ab4ef2ca3
+REUSE-OUTCOME 2cce641aa8e54fd3 :: rs-9ab4ef2ca3 :: WROTE_NEW returns the memento verify and archive sweep actions :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.build_start_card`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.card_post.silence_card :: RELATED :: it calls this to silence the card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_own_turn_block :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: RELATED :: words the restart notice for a persona's session, not the operator's card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: does not build the start card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-968382c3a4 :: unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answer_message :: UNRELATED :: does not build the start card
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: DISTINCT it words the silent card of a start that is not the first, which no other function does :: reuse-receipt: d31b99f8c450e8e0 :: search: rs-968382c3a4
-REUSE-OUTCOME d31b99f8c450e8e0 :: rs-968382c3a4 :: WROTE_NEW returns the card with reason and persona counts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_personas :: RELATED :: Words the persona count it puts in the card.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.card_post.silence_card :: RELATED :: it calls this to silence the card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_human_card :: RELATED :: Builds the card it returns.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason :: RELATED :: Supplies the reason word it is given.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: RELATED :: words the restart notice for a persona's session, not the operator's card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: does not build the start card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: rs-115ae9d1bc :: unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_answer_message :: UNRELATED :: does not build the start card
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_start_card :: DISTINCT it words the silent card of a start that is not the first, which no other function does :: reuse-receipt: f5006189b2c73d94 :: search: rs-115ae9d1bc
+REUSE-OUTCOME f5006189b2c73d94 :: rs-115ae9d1bc :: WROTE_NEW returns the card with reason and persona counts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.build_stop_card`
@@ -100,24 +98,24 @@ REUSE-OUTCOME 0036353c12651038 :: rs-79633b99b7 :: WROTE_NEW returns the count w
 
 ## `kernel_service.count_running_engines`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: RELATED :: filters rows by running state, without counting busy ones
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.list_rows :: RELATED :: gives the rows it counts
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceContext :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_open_sockets :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not count running engines
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-d61cc90fcd :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not count running engines
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: DISTINCT it counts rows with a process and how many are busy for the stop record, which no other function counts :: reuse-receipt: 52f87bc391aeb76d :: search: rs-d61cc90fcd
-REUSE-OUTCOME 52f87bc391aeb76d :: rs-d61cc90fcd :: WROTE_NEW returns the two numbers :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Lists engine versions and their approval, and counts no running engine.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: RELATED :: filters rows by running state, without counting busy ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.list_rows :: RELATED :: gives the rows it counts
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive :: UNRELATED :: Tests one process number.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.ServiceContext :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_open_sockets :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not count running engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: rs-0750eda604 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not count running engines
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.count_running_engines :: DISTINCT it counts rows with a process and how many are busy for the stop record, which no other function counts :: reuse-receipt: 21d13a9383ba6752 :: search: rs-0750eda604
+REUSE-OUTCOME 21d13a9383ba6752 :: rs-0750eda604 :: WROTE_NEW returns the two numbers :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.decide_start_reason`
@@ -138,63 +136,61 @@ REUSE-OUTCOME 93e99a73b4951e3b :: rs-f96afa224c :: WROTE_NEW returns boot, resta
 
 ## `kernel_service.end_scopes_not_taken_back`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start :: RELATED :: it calls this to end the scopes
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.find_rows_not_taken_back :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_ended_record :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.adopt :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: RELATED :: makes the plan it reads
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not end the scopes of rows not taken back
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-1b57951f88 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: does not end the scopes of rows not taken back
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: DISTINCT it builds the ids and states from the registry and plan for end_scopes_at_start, which no other function does :: reuse-receipt: 5826d9b4ddf557a8 :: search: rs-1b57951f88
-REUSE-OUTCOME 5826d9b4ddf557a8 :: rs-1b57951f88 :: WROTE_NEW passes rows not taken back to end_scopes_at_start :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start :: RELATED :: it calls this to end the scopes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.find_rows_not_taken_back :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_ended_record :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: UNRELATED :: Runs one command and is given to this only as the runner further down.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.adopt :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: RELATED :: makes the plan it reads
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not end the scopes of rows not taken back
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: rs-8853ce8121 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: does not end the scopes of rows not taken back
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: DISTINCT it builds the ids and states from the registry and plan for end_scopes_at_start, which no other function does :: reuse-receipt: 9f53f86149053b9e :: search: rs-8853ce8121
+REUSE-OUTCOME 9f53f86149053b9e :: rs-8853ce8121 :: WROTE_NEW passes rows not taken back to end_scopes_at_start :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.find_previous_run_records`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: RELATED :: yields every complete record newest first, the walk this function writes again
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_run :: RELATED :: its callers' side, which use the two records it returns
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_start :: RELATED :: its callers' side, which use the two records it returns
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not find the previous run's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not find the previous run's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.take_envelope :: UNRELATED :: does not find the previous run's records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-a0d86a9f6d :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: UNRELATED :: does not find the previous run's records
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: EXTEND unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: reuse-receipt: 00958018aad7f1ac
-REUSE-OUTCOME 00958018aad7f1ac :: rs-a0d86a9f6d :: EXTENDED unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: RELATED :: yields every complete record newest first, the walk this function writes again
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_run :: RELATED :: its callers' side, which use the two records it returns
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.watch.read_records :: RELATED :: Reads records forward for the watch command and stops at no kernel start.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_start :: RELATED :: its callers' side, which use the two records it returns
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.list_segments :: RELATED :: List segments, which this lists with its own glob.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.session_log.list_segment_paths :: RELATED :: List segments, which this lists with its own glob.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not find the previous run's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not find the previous run's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.take_envelope :: UNRELATED :: does not find the previous run's records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: rs-c4987fa9a9 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: UNRELATED :: does not find the previous run's records
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: EXTEND unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: reuse-receipt: 64478ab8b96c0d5d
+REUSE-OUTCOME 64478ab8b96c0d5d :: rs-c4987fa9a9 :: EXTENDED unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.kill_engine`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: RELATED :: builds the commands that end a scope, not a signal
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its callers' side
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: RELATED :: its callers' side
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.gate_turn :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not kill an engine process
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-adfcad5075 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not kill an engine process
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: DISTINCT it kills an engine's process group, else the process, with no wait, which no other function does :: reuse-receipt: 7dc18305b679995f :: search: rs-adfcad5075
-REUSE-OUTCOME 7dc18305b679995f :: rs-adfcad5075 :: WROTE_NEW sends SIGKILL and ignores a gone or forbidden process :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group_now :: RELATED :: Signal the group of a session's own process object, while this has only a number from a former run.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.session.Session.end_process_group :: RELATED :: Signal the group of a session's own process object, while this has only a number from a former run.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: RELATED :: builds the commands that end a scope, not a signal
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its callers' side
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: RELATED :: Session paths that end an engine for a failed launch or an interrupt.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.session.Session.interrupt :: RELATED :: Session paths that end an engine for a failed launch or an interrupt.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.engine_account.gate_turn :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not kill an engine process
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: rs-35b62af0fa :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not kill an engine process
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: DISTINCT it kills an engine's process group, else the process, with no wait, which no other function does :: reuse-receipt: 6c0b8f75176206fa :: search: rs-35b62af0fa
+REUSE-OUTCOME 6c0b8f75176206fa :: rs-35b62af0fa :: WROTE_NEW sends SIGKILL and ignores a gone or forbidden process :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.read_boot_id`
@@ -265,46 +261,42 @@ REUSE-OUTCOME e40b8d0a03d325fd :: rs-e84af59ec5 :: WROTE_NEW closes the descript
 
 ## `kernel_service.settle_rows_in_passage`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: RELATED :: applies the reattach plan after this
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.update_row :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: does not settle rows in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a63b782e3c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: does not settle rows in passage
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: DISTINCT it settles every row left mid-transition by a killed kernel, killing a living engine, which no other function does :: reuse-receipt: 51bd0555ae94e169 :: search: rs-a63b782e3c
-REUSE-OUTCOME 51bd0555ae94e169 :: rs-a63b782e3c :: WROTE_NEW updates each such row and returns the records :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: RELATED :: applies the reattach plan after this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: RELATED :: parts it calls
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: RELATED :: parts it calls
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.update_row :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_row :: RELATED :: Writes one session's row, while this settles all rows left in passage.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.kill_engine :: RELATED :: parts it calls
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: does not settle rows in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: rs-a3220b7830 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: does not settle rows in passage
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: DISTINCT it settles every row left mid-transition by a killed kernel, killing a living engine, which no other function does :: reuse-receipt: 0bfd71da4d398afd :: search: rs-a3220b7830
+REUSE-OUTCOME 0bfd71da4d398afd :: rs-a3220b7830 :: WROTE_NEW updates each such row and returns the records :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.stop_every_session`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: RELATED :: it calls this for each persona
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_budget_seconds :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_wake_lock :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.monotonic :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.decide_stop_outcome :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: RELATED :: its caller
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.stop :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job :: UNRELATED :: does not stop every session
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-9de8bfde01 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: UNRELATED :: does not stop every session
-RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: DISTINCT it stops every live session at once within the drain time left, which no other function does :: reuse-receipt: bd67ef7fa0df3d3c :: search: rs-9de8bfde01
-REUSE-OUTCOME bd67ef7fa0df3d3c :: rs-9de8bfde01 :: WROTE_NEW gathers stop_for_kernel over the host's sessions :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: RELATED :: it calls this for each persona
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.session.Session.stop :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_budget_seconds :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_wake_lock :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.monotonic :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.decide_stop_outcome :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job :: UNRELATED :: does not stop every session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: rs-baee81c15f :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: UNRELATED :: does not stop every session
+RULING unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: DISTINCT it stops every live session at once within the drain time left, which no other function does :: reuse-receipt: 05ec644392054dcc :: search: rs-baee81c15f
+REUSE-OUTCOME 05ec644392054dcc :: rs-baee81c15f :: WROTE_NEW gathers stop_for_kernel over the host's sessions :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `kernel_service.take_socket_lock`

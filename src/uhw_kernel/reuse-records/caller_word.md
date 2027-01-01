@@ -20,21 +20,19 @@ REUSE-OUTCOME a0347dc6d7db61f5 :: rs-f1f60c1a7d :: WROTE_NEW gives a list of tha
 
 ## `caller_word.build_start_record`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope :: RELATED :: finds the fact it takes
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines :: RELATED :: prints the same sentence and builds no record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record :: RELATED :: marks a call's record with the caller's identity, not a start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_gate_caller :: UNRELATED :: does not build this start record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-e2a61f6631 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: UNRELATED :: does not build this start record
-RULING unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: DISTINCT it builds the start record of a host that cannot make scopes, and no other function builds it :: reuse-receipt: 67988c1d812d077e :: search: rs-e2a61f6631
-REUSE-OUTCOME 67988c1d812d077e :: rs-e2a61f6631 :: WROTE_NEW returns the record kind with reason, message and level, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope :: RELATED :: finds the fact it takes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines :: RELATED :: prints the same sentence and builds no record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: UNRELATED :: Writes a session's record and builds no start record.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record :: RELATED :: marks a call's record with the caller's identity, not a start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: does not build this start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller :: UNRELATED :: does not build this start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: UNRELATED :: does not build this start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not build this start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_gate_caller :: UNRELATED :: does not build this start record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: rs-4935d13a65 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: UNRELATED :: does not build this start record
+RULING unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_record :: DISTINCT it builds the start record of a host that cannot make scopes, and no other function builds it :: reuse-receipt: 2f878c117a2635bf :: search: rs-4935d13a65
+REUSE-OUTCOME 2f878c117a2635bf :: rs-4935d13a65 :: WROTE_NEW returns the record kind with reason, message and level, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `caller_word.find_refused_pair`

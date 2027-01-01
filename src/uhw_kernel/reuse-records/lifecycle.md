@@ -42,21 +42,19 @@ REUSE-OUTCOME fc99db4b744fcd1a :: rs-05884b4a87 :: WROTE_NEW returns the closing
 
 ## `lifecycle.build_memento_due_block`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: RELATED :: it calls this to format it
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_count :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_age_minutes :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper._build_block :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: RELATED :: another block, for a restart
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: does not build the memento due block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-18a4056ad5 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.render_worktree :: UNRELATED :: does not build the memento due block
-RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: DISTINCT it words the memento-due block from the record's age, which no other function does :: reuse-receipt: a6f4cc3a84830070 :: search: rs-18a4056ad5
-REUSE-OUTCOME a6f4cc3a84830070 :: rs-18a4056ad5 :: WROTE_NEW returns the block through build_kernel_block :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: RELATED :: it calls this to format it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_count :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_age_minutes :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_own_turn_block :: UNRELATED :: Builds a block about a persona's own turn from a clock string, for crash and quota heads.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: RELATED :: another block, for a restart
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: does not build the memento due block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: rs-768ac9b5a7 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.render_worktree :: UNRELATED :: does not build the memento due block
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_memento_due_block :: DISTINCT it words the memento-due block from the record's age, which no other function does :: reuse-receipt: ede206f776aef521 :: search: rs-768ac9b5a7
+REUSE-OUTCOME ede206f776aef521 :: rs-768ac9b5a7 :: WROTE_NEW returns the block through build_kernel_block :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `lifecycle.check_stop_budget`
@@ -203,19 +201,19 @@ REUSE-OUTCOME excluded :: rs-07552fd2d2 :: WROTE_NEW unified-headless-wrapper-bu
 
 ## `lifecycle.settle_row_in_passage`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its caller
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: RELATED :: it calls these for the field shapes
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields :: RELATED :: it calls these for the field shapes
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not settle a row in passage
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: UNRELATED :: does not settle a row in passage
-RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: DISTINCT it decides what a start writes for one row in a passage state, which no other function decides :: reuse-receipt: bc7791d48e047e1d :: search: rs-5d3e5b180f
-REUSE-OUTCOME bc7791d48e047e1d :: rs-5d3e5b180f :: WROTE_NEW returns the fields and record, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: RELATED :: it calls these for the field shapes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields :: RELATED :: it calls these for the field shapes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: RELATED :: Closes a trial's row through the host, while this only decides what a start writes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: UNRELATED :: Refuses a launch and writes nothing at a start.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-589bbf7bc8 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: UNRELATED :: does not settle a row in passage
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: DISTINCT it decides what a start writes for one row in a passage state, which no other function decides :: reuse-receipt: 943b04996ac12e10 :: search: rs-589bbf7bc8
+REUSE-OUTCOME 943b04996ac12e10 :: rs-589bbf7bc8 :: WROTE_NEW returns the fields and record, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

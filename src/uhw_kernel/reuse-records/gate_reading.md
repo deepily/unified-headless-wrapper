@@ -109,24 +109,23 @@ REUSE-OUTCOME 1abc35fb723cee08 :: rs-5c6e2b8c83 :: WROTE_NEW returns the call wi
 
 ## `gate_reading.GateReading.report_stuck`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.__init__ :: RELATED :: the pool that calls it
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.post_card :: RELATED :: it posts through this
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: RELATED :: other alerts with other records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: RELATED :: other alerts with other records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: RELATED :: the pool that calls it
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_unfinished :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not report a stuck reader
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-6ac5eead95 :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_no_operator_hold :: UNRELATED :: does not report a stuck reader
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: DISTINCT it records and posts the stuck-pool alarm once per run, which no other function does :: reuse-receipt: dee5f8707b8c132e :: search: rs-6ac5eead95
-REUSE-OUTCOME dee5f8707b8c132e :: rs-6ac5eead95 :: WROTE_NEW writes gate.reader_stuck and one card on the first call only :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.__init__ :: RELATED :: the pool that calls it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.post_card :: RELATED :: it posts through this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: RELATED :: other alerts with other records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: RELATED :: other alerts with other records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: RELATED :: the pool that calls it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_turn :: RELATED :: Calls nothing of this and watches one session's turn for silence.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_unfinished :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not report a stuck reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: rs-d5c264995c :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_no_operator_hold :: UNRELATED :: does not report a stuck reader
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.report_stuck :: DISTINCT it records and posts the stuck-pool alarm once per run, which no other function does :: reuse-receipt: 231e7c280daadfd5 :: search: rs-d5c264995c
+REUSE-OUTCOME 231e7c280daadfd5 :: rs-d5c264995c :: WROTE_NEW writes gate.reader_stuck and one card on the first call only :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `gate_reading.GateReading.run_witness`

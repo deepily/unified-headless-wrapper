@@ -4,25 +4,23 @@ Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capabilit
 
 ## `api.deliver_after_reply`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.advise_undelivered :: RELATED :: the advice it triggers on failure, not the delivery
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_advice :: RELATED :: the advice it triggers on failure, not the delivery
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: RELATED :: the advice it triggers on failure, not the delivery
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_fields :: RELATED :: builds fields of the same record kind for an advice card or block
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record :: RELATED :: handles a frame delivery that failed, a different record and route
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered :: RELATED :: handles a frame delivery that failed, a different record and route
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: RELATED :: the delivery it awaits
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.write_undelivered :: RELATED :: writes the same record kind for a card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply :: RELATED :: schedules it; runs any coroutine and reports nothing
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: RELATED :: same try and record shape for a status card
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not deliver a message after a reply
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: does not deliver a message after a reply
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.abandon_pending :: UNRELATED :: does not deliver a message after a reply
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not deliver a message after a reply
-RULING unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: DISTINCT it performs one delivery after a 202 reply and reports a raised failure, which no other function does for this route :: reuse-receipt: 819b12aec34a795b :: search: rs-79f1bab2da
-REUSE-OUTCOME 819b12aec34a795b :: rs-79f1bab2da :: WROTE_NEW delivers through services.deliver and on failure writes advice.undelivered, advises and prints :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.advise_undelivered :: RELATED :: the advice it triggers on failure, not the delivery
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_advice :: RELATED :: the advice it triggers on failure, not the delivery
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: RELATED :: the advice it triggers on failure, not the delivery
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_fields :: RELATED :: builds fields of the same record kind for an advice card or block
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record :: RELATED :: handles a frame delivery that failed, a different record and route
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered :: RELATED :: handles a frame delivery that failed, a different record and route
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: RELATED :: the delivery it awaits
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.write_undelivered :: RELATED :: writes the same record kind for a card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply :: RELATED :: schedules it; runs any coroutine and reports nothing
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: RELATED :: same try and record shape for a status card
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not deliver a message after a reply
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: does not deliver a message after a reply
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.abandon_pending :: UNRELATED :: does not deliver a message after a reply
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-af36eb34a9 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not deliver a message after a reply
+RULING unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: DISTINCT it performs one delivery after a 202 reply and reports a raised failure, which no other function does for this route :: reuse-receipt: e765bab8b138b8ed :: search: rs-af36eb34a9
+REUSE-OUTCOME e765bab8b138b8ed :: rs-af36eb34a9 :: WROTE_NEW delivers through services.deliver and on failure writes advice.undelivered, advises and prints :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.find_engine_callable`
@@ -116,18 +114,21 @@ REUSE-OUTCOME 9c55999baee01a63 :: rs-febaf87ce5 :: WROTE_NEW calls fail_invalid 
 
 ## `api.write_call_record`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_persona_record :: RELATED :: the writer behind the callable it uses; returns the future and never waits
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: RELATED :: builds the fields it writes
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.__init__ :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: does not write a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not write a gate record
-RULING unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: DISTINCT it queues one gate record and waits for the disk only when durable, which the host's writer does not decide :: reuse-receipt: d19ace4774003725 :: search: rs-5cd4a87f29
-REUSE-OUTCOME d19ace4774003725 :: rs-5cd4a87f29 :: WROTE_NEW writes through services.write_persona_record and awaits the future for a refusal or an ask :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_persona_record :: RELATED :: the writer behind the callable it uses; returns the future and never waits
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind :: RELATED :: Names the kinds the log syncs by itself, while this caller waits by its own durable flag.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: RELATED :: builds the fields it writes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.append :: RELATED :: The log's queue and writer beneath the host's record call.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.drain :: RELATED :: The log's queue and writer beneath the host's record call.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.write :: RELATED :: Writes through a plain or async writer and knows nothing of durability.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: RELATED :: The session's own record call, for a session's turn.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.__init__ :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: does not write a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-68ae380f86 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not write a gate record
+RULING unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: DISTINCT it queues one gate record and waits for the disk only when durable, which the host's writer does not decide :: reuse-receipt: dcd260d3cbfc11f2 :: search: rs-68ae380f86
+REUSE-OUTCOME dcd260d3cbfc11f2 :: rs-68ae380f86 :: WROTE_NEW writes through services.write_persona_record and awaits the future for a refusal or an ask :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

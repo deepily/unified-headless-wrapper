@@ -79,21 +79,20 @@ REUSE-OUTCOME 9869ccdc7028c335 :: rs-8bb3854ccd :: WROTE_NEW returns an Act with
 
 ## `gate_reader.build_persona_bounds`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.PersonaBounds :: RELATED :: the type it builds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.build_bounds :: RELATED :: its caller
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: RELATED :: readers it uses or that resolve the key file
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_key_file_path :: RELATED :: readers it uses or that resolve the key file
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: UNRELATED :: does not build a persona's bounds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_contract_differences :: UNRELATED :: does not build a persona's bounds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: UNRELATED :: does not build a persona's bounds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: UNRELATED :: does not build a persona's bounds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_process :: UNRELATED :: does not build a persona's bounds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-e2101d6e98 :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: does not build a persona's bounds
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: DISTINCT it assembles what the trust gate is told of a persona with lazy process and branch lookups, which no other function does :: reuse-receipt: b0f2c4a2d4a89de2 :: search: rs-e2101d6e98
-REUSE-OUTCOME b0f2c4a2d4a89de2 :: rs-e2101d6e98 :: WROTE_NEW returns a PersonaBounds that reads no file until asked :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.list_rendered_places :: RELATED :: Supplies the places it puts in the bounds.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.PersonaBounds :: RELATED :: the type it builds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.build_bounds :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: RELATED :: readers it uses or that resolve the key file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_key_file_path :: RELATED :: readers it uses or that resolve the key file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: UNRELATED :: does not build a persona's bounds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_contract_differences :: UNRELATED :: does not build a persona's bounds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: UNRELATED :: does not build a persona's bounds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: UNRELATED :: does not build a persona's bounds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_process :: UNRELATED :: does not build a persona's bounds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: rs-7f3a3676bb :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: does not build a persona's bounds
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: DISTINCT it assembles what the trust gate is told of a persona with lazy process and branch lookups, which no other function does :: reuse-receipt: e3f60f7d9318ed3d :: search: rs-7f3a3676bb
+REUSE-OUTCOME e3f60f7d9318ed3d :: rs-7f3a3676bb :: WROTE_NEW returns a PersonaBounds that reads no file until asked :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `gate_reader.call_rules`

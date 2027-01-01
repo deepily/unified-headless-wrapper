@@ -44,17 +44,16 @@ REUSE-OUTCOME bd65495b5d1b2c54 :: rs-cd73432c25 :: WROTE_NEW loads the modules o
 
 ## `__main__.read_host_oomd`
 
-The lookup answered `BUDGET_SPENT` and left 49 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: RELATED :: the nested ask runs a command and returns code and output much as this does, without this one's storage variables
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.capacity.build_oomd_reading :: RELATED :: it calls this to parse the two answers
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: RELATED :: callers' side of the start; neither reads oomd itself
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: RELATED :: runs a service manager command and returns only its status
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks :: RELATED :: callers' side of the start; neither reads oomd itself
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal :: UNRELATED :: does not read systemd-oomd's state
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt :: UNRELATED :: does not read systemd-oomd's state
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.session.Session.assess_pressure :: UNRELATED :: does not read systemd-oomd's state
-RULING unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: DISTINCT it runs the two systemctl reads of systemd-oomd and builds host.oomd from them, and no other function reads that state :: reuse-receipt: 406b6ded97997945 :: search: rs-f62d2d91fe
-REUSE-OUTCOME 406b6ded97997945 :: rs-f62d2d91fe :: WROTE_NEW asks systemctl both questions and hands the answers to build_oomd_reading :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: RELATED :: the nested ask runs a command and returns code and output much as this does, without this one's storage variables
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.capacity.build_oomd_reading :: RELATED :: it calls this to parse the two answers
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: RELATED :: callers' side of the start; neither reads oomd itself
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_services :: RELATED :: Takes the reading this function builds and reports it in status; it does not read systemd-oomd.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: RELATED :: runs a service manager command and returns only its status
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks :: RELATED :: callers' side of the start; neither reads oomd itself
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.find_shim_refusal :: UNRELATED :: does not read systemd-oomd's state
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt :: UNRELATED :: does not read systemd-oomd's state
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-e5b64a3893 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.assess_pressure :: UNRELATED :: does not read systemd-oomd's state
+RULING unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: DISTINCT it runs the two systemctl reads of systemd-oomd and builds host.oomd from them, and no other function reads that state :: reuse-receipt: 323ee41e6a2aaf06 :: search: rs-e5b64a3893
+REUSE-OUTCOME 323ee41e6a2aaf06 :: rs-e5b64a3893 :: WROTE_NEW asks systemctl both questions and hands the answers to build_oomd_reading :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
