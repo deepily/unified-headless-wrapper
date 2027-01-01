@@ -33,7 +33,7 @@ Parts:
           lists goes under "Owed to planning", by case and rule; it is reported, never judged
     3.    the kept code: the six files against `1a4fe5f` in the clone, and the full reference's 61 tests, run from the spec
 
-The exit code is 0 only when all of these hold: 11,556 cases were compared; the two readers were loaded from files that
+The exit code is 0 only when all of these hold: 11,562 cases were compared; the two readers were loaded from files that
 differ; the reference is the one the plan's reader row names; the clone has no uncommitted change under the package (and
 its commit is `--commit`'s, when given); every listed difference has a settlement that says `reference` or `label`; and
 part 3's two checks pass. Part 2 never changes it.
@@ -54,11 +54,11 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11556                     # the plan of 2026-12-30 (the file rule): twelve new written cases; 11,544 until then: the plan of 2026-12-21 (the hold and the three forms): seven new written cases (trust-gate row 113);
+CASES_EXPECTED    = 11562                     # 2027-01-01 (trust-gate row 129): six new written cases of two leading slashes; 11,556 until then: the plan of 2026-12-30 (the file rule): twelve new written cases; 11,544 until then: the plan of 2026-12-21 (the hold and the three forms): seven new written cases (trust-gate row 113);
                                               # 11,537 at the stop of the bare redirection (the plan of 2026-12-18: nine new written cases, and the one held line a good case);
                                               # 11,527 at the box's stop (its plan, rows B6 and B9: the 139 lines once held for the box are cases; 11,388 at the rules' stop,
                                               # 11,386 at the plain reader's): the run counts only at this number
-REFERENCE_COMMIT  = "4372801"                 # the commit that holds the reference the build copies: the amendment "a redirection that no act carried"
+REFERENCE_COMMIT  = "936fbf4"                 # the amendment of 2027-01-01, a path with two leading slashes (trust-gate row 129); `4372801` until then: the commit that holds the reference the build copies: the amendment "a redirection that no act carried"
                                               # (trust-gate rows 105 and 113; `dc051dc` and "a line that is only a redirection" at the stop of the bare redirection;
                                               # trust-gate rows 98 and 106; `73ab111` and "a script that is a process substitution" at the rules' stop and the box's,
                                               # trust-gate rows 62 and 68; `b8b4dc9` and "a file read hidden inside a substitution" at the plain reader's stop)
@@ -350,7 +350,7 @@ def main():
     import tg_reference_repair_census as census
     import tg_row49_plain_plan_figures as figures
     reference, full = figures.load_readers()
-    heading   = figures.CARRIED_HEAD
+    heading   = figures.SLASHES_HEAD                                            # the amendment of 2027-01-01, a path with two leading slashes (trust-gate row 129); `CARRIED_HEAD` until then
     text_now  = open( census.SPEC, encoding="utf-8" ).read()
     code, text_then = run_git( ROOT, "show", f"{REFERENCE_COMMIT}:{os.path.relpath( census.SPEC, ROOT )}" )
     blocks    = [ re.findall( r"^```python\n(.*?)^```", text.split( heading )[ 1 ].split( "\n## Amendment (" )[ 0 ], flags=re.S | re.M ) if text.count( heading ) == 1 else [] for text in ( text_now, text_then + "\n" ) ]
