@@ -752,3 +752,60 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill :: rs
 RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill :: DISTINCT it words the kill rule's match from find_kill_key :: reuse-receipt: ebaf1249cae8f7ae :: search: rs-a56afc5215
 REUSE-OUTCOME ebaf1249cae8f7ae :: rs-a56afc5215 :: WROTE_NEW returns the kind and target as a sentence or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `gate_rules.match_liveness`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles :: RELATED :: it calls both
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.find_match :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: RELATED :: find and word any stop for the ask rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop :: RELATED :: it calls both
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill :: RELATED :: find and word any stop for the ask rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: UNRELATED :: does not apply the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: UNRELATED :: does not apply the liveness rule
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: DISTINCT it is the liveness rule over a call's parts, joining the kernel-stop test and the stopped containers :: reuse-receipt: 912d11a19b15d8cb :: search: rs-edb5b6f847
+REUSE-OUTCOME 912d11a19b15d8cb :: rs-edb5b6f847 :: WROTE_NEW returns the reason when a part stops the kernel or a live container :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `gate_rules.match_no_subagents`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.find_match :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: RELATED :: the rule type and table that hold it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call :: RELATED :: tells whether a call comes from a subagent, not whether it starts one
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.decide :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.RuleMatch :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules :: RELATED :: the rule type and table that hold it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: UNRELATED :: does not apply the no-subagents rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: rs-b3824a9c43 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_gate_call :: UNRELATED :: does not apply the no-subagents rule
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_no_subagents :: DISTINCT it is the rule that lets only a non-AGY chief of staff start a subagent, which no other function states :: reuse-receipt: 9ac9ff73810fd4c6 :: search: rs-b3824a9c43
+REUSE-OUTCOME 9ac9ff73810fd4c6 :: rs-b3824a9c43 :: WROTE_NEW returns the reason for a subagent shape from another role or engine :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `gate_rules.match_unknown_tool`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_unknown_tool_reason :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: RELATED :: builds shapes for the known tools
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_unknown :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.gate.find_match :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.Tool :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_gate_wiring :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.control_api.find_version_refusal :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.interrupt_exit.classify_protocol_interrupt :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: does not apply the unknown tool rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: rs-d267702887 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: UNRELATED :: does not apply the unknown tool rule
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_unknown_tool :: DISTINCT it is the unknown-tool rule, joining find_unknown, the instead entry and the reason :: reuse-receipt: 52566c1755998add :: search: rs-d267702887
+REUSE-OUTCOME 52566c1755998add :: rs-d267702887 :: WROTE_NEW returns the reason for an unknown tool or action, else None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
