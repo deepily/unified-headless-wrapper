@@ -57,7 +57,7 @@ class OwnEntryTest( unittest.TestCase ):
     def test_the_entry_the_worktrees_git_file_names_is_found_and_bound_and_no_other( self ):
         host = build_host()
         self.assertEqual( find_own_git_entry( FACTS, host ), OWN_ENTRY )
-        self.assertEqual( list_git_work_folders( FACTS, host ), [ MAIN + "/.git/objects", MAIN + "/.git/refs", MAIN + "/.git/logs", OWN_ENTRY ] )
+        self.assertEqual( list_git_work_folders( FACTS, OWN_ENTRY, host ), [ MAIN + "/.git/objects", MAIN + "/.git/refs", MAIN + "/.git/logs", OWN_ENTRY ] )
         options = build_box_options( FACTS, host )
         binds   = [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" ]
         self.assertIn( OWN_ENTRY, binds )
@@ -105,6 +105,27 @@ class OwnEntryTest( unittest.TestCase ):
         for text in ( "", f"gitdir:{OWN_ENTRY}\n", f"GITDIR: {OWN_ENTRY}\n", OWN_ENTRY + "\n", f"gitdir: {OWN_ENTRY}\nmore\n", "gitdir: own\n", "gitdir: ../own\n" ):
             with self.subTest( text=text ): self.assertIsNone( find_own_git_entry( FACTS, build_host( **{ OWN + "/.git": text } ) ) )
 
+    def test_each_file_is_read_once_so_the_entry_confirmed_is_the_entry_bound( self ):
+        """
+        Assert that a git file changed after it was read changes nothing of the launch.
+
+        Ensures:
+            - returns when each of the two files is read once, and the entry bound is the one the first reading named
+        """
+        class Changing( FakeHost ):
+            reads = []
+            def read_text( self, path ):
+                text = super().read_text( path )
+                self.reads.append( path )
+                self.texts[ OWN + "/.git" ] = f"gitdir: {OWN_ENTRY}1\n"                    # a second entry that names this worktree back
+                return text
+        second  = { OWN_ENTRY + "1/gitdir": OWN + "/.git\n" }
+        host    = Changing( files=FILES + list( second ), folders=FOLDERS + [ OWN_ENTRY + "1" ], texts={ **TEXTS, **second }, entry=False )
+        options = build_box_options( FACTS, host )
+        self.assertEqual( host.reads, [ OWN + "/.git", OWN_ENTRY + "/gitdir" ] )
+        self.assertIn( OWN_ENTRY, options )
+        self.assertNotIn( OWN_ENTRY + "1", options )
+
     def test_a_file_the_host_cannot_read_is_not_believed( self ):
         class Unreadable( FakeHost ):
             def read_text( self, path ): raise OSError( "closed" )
@@ -134,7 +155,6 @@ class OwnEntryTest( unittest.TestCase ):
         self.assertEqual( str( raised.exception ), f"a work folder of the main checkout's .git is a link: {MAIN}/.git/objects" )
 
     def test_a_linked_worktrees_folder_is_still_refused_with_the_old_text( self ):
-        from uhw_trust_gate.contract import BoxRefused
         with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, build_host( links=( ENTRIES, ) ) )
         self.assertEqual( str( raised.exception ), f"a work folder of the main checkout's .git is a link: {ENTRIES}" )
 
@@ -241,10 +261,10 @@ class GitEntryAgainstBubblewrapTest( unittest.TestCase ):
         self.assertIsNone( find_own_git_entry( self.facts, Host() ) )
         with self.assertRaises( BoxRefused ): self.run_boxed( f"echo x > {peer}/new" )          # not believed: the launch is refused, nothing is written
         self.assertFalse( os.path.exists( os.path.join( peer, "new" ) ) )
-        own = self.entry_of( self.peer )                                                        # a persona that names the peer's worktree in its own entry, then its git file at its own
-        with open( git_file, "w" ) as file: file.write( f"gitdir: {self.entry_of( self.own ) if False else os.path.join( os.path.dirname( peer ), 'own' ) }\n" )
-        self.assertEqual( find_own_git_entry( self.facts, Host() ), os.path.join( os.path.dirname( peer ), "own" ) )
-        with open( os.path.join( os.path.dirname( peer ), "own", "gitdir" ), "w" ) as file: file.write( os.path.join( self.peer, ".git" ) + "\n" )
+        own = os.path.join( os.path.dirname( peer ), "own" )                                    # its git file names its own entry again, and that entry then names the peer's worktree
+        with open( git_file, "w" ) as file: file.write( f"gitdir: {own}\n" )
+        self.assertEqual( find_own_git_entry( self.facts, Host() ), own )
+        with open( os.path.join( own, "gitdir" ), "w" ) as file: file.write( os.path.join( self.peer, ".git" ) + "\n" )
         self.assertIsNone( find_own_git_entry( self.facts, Host() ) )
 
     def test_a_boxed_persona_still_does_what_it_must( self ):

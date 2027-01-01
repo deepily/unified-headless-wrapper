@@ -84,9 +84,9 @@ class TestLists( unittest.TestCase ):
         self.assertEqual( list_writable_folders( FACTS ), WRITABLE )
 
     def test_inside_git_only_the_three_work_folders_that_exist_are_writable( self ):
-        self.assertEqual( list_git_work_folders( FACTS, FULL ), GIT[ 1: ] + [ OWN_ENTRY ] )                  # meaning widened: the fake host's own entry is listed after them
+        self.assertEqual( list_git_work_folders( FACTS, OWN_ENTRY, FULL ), GIT[ 1: ] + [ OWN_ENTRY ] )                  # meaning widened: the fake host's own entry is listed after them
         young = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/hooks", "/main/.git/info" ] )
-        self.assertEqual( list_git_work_folders( FACTS, young ), [ "/main/.git/objects", "/main/.git/refs", OWN_ENTRY ] )
+        self.assertEqual( list_git_work_folders( FACTS, OWN_ENTRY, young ), [ "/main/.git/objects", "/main/.git/refs", OWN_ENTRY ] )
 
     def test_a_worktree_that_is_the_main_checkout_is_listed_once_and_is_refused( self ):     # meaning changed: it launched before
         facts = BoxFacts( "/main", "/main", "/s", HOME, "" )

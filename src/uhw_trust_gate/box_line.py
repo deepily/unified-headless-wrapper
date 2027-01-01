@@ -233,18 +233,20 @@ def list_writable_folders( facts ):
     return list( dict.fromkeys( os.path.join( config, CONFIG_WRITABLE ) if folder == config else folder for folder in folders ) )
 
 
-def list_git_work_folders( facts, host ):
+def list_git_work_folders( facts, entry, host ):
     """
     Return the `.git` work folders that exist, and the persona's own entry.
 
+    Requires:
+        - entry is what `find_own_git_entry` gave for these facts: an entry's folder, or None.
+
     Ensures:
-        - The folders of `GIT_WORK_FOLDERS` that exist, then `find_own_git_entry`'s entry if there is one. No other entry
-          of `worktrees` is returned, nor `worktrees` itself.
+        - The folders of `GIT_WORK_FOLDERS` that exist, then the entry if there is one. No other entry of `worktrees` is
+          returned, nor `worktrees` itself.
         - A link is not judged here: `find_writable_fault` refuses the launch for one.
     """
     git     = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     folders = [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
-    entry   = find_own_git_entry( facts, host )
     return folders + ( [ entry ] if entry else [] )
 
 
@@ -301,9 +303,12 @@ def find_git_holds( facts, host ):
     return branches, replacements
 
 
-def find_writable_fault( facts, folders, host ):
+def find_writable_fault( facts, folders, entry, host ):
     """
     Return why the writable list cannot be bound, in words, or None.
+
+    Requires:
+        - entry is what `find_own_git_entry` gave for these facts: an entry's folder, or None.
 
     Ensures:
         - A writable folder that is a link, or lies below one, is such a reason, found before any paths are compared.
@@ -345,7 +350,7 @@ def find_writable_fault( facts, folders, host ):
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
     for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS + ( ENTRIES_FOLDER, ) ]:
         if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
-    if find_own_git_entry( facts, host ) is None:                   return f"the worktree's git entry cannot be confirmed: {worktree}"
+    if entry is None:                                               return f"the worktree's git entry cannot be confirmed: {worktree}"
     return None
 
 
@@ -547,19 +552,21 @@ def build_box_options( facts, host ):
 
     Raises:
         - BoxRefused when a writable folder cannot be bound, or the worktree's git entry cannot be confirmed
-          (`find_writable_fault`), when the folder of branches or of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
+          (`find_writable_fault`), when the folder of branches or of replacements cannot be held (`find_git_holds`),
+          when a rendered place cannot be held
           (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
           a name to hide, or a folder above one, is a link.
         - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
     """
     folders = list_writable_folders( facts )
-    fault   = find_writable_fault( facts, folders, host )
+    entry   = find_own_git_entry( facts, host )                            # read once: a persona can write the file it is read from
+    fault   = find_writable_fault( facts, folders, entry, host )
     if fault: raise BoxRefused( fault )
     options = list( BASE_OPTIONS )
     for folder in folders: options += [ "--bind", folder, folder ]
     git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     options += [ "--ro-bind", git, git ]                                   # after the writable folders: a worktree that is the main checkout does not make it writable
-    for folder in list_git_work_folders( facts, host ): options += [ "--bind", folder, folder ]
+    for folder in list_git_work_folders( facts, entry, host ): options += [ "--bind", folder, folder ]
     branches, replacements = find_git_holds( facts, host )
     if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
     for place in find_rendered_holds( facts, host ): options += [ "--ro-bind", place, place ]   # after the worktree, which holds them: the later option wins
@@ -616,7 +623,8 @@ def build_boxed_line( engine_line, facts, host=None ):
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
           cannot be bound or holds the worktree, when the worktree's git entry cannot be confirmed, when the folder
-          of branches or of replacements cannot be held, when a place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
+          of branches or of replacements cannot be held, when a place the kernel rendered or a machine-wide hook file
+          cannot be held, or when a name to hide, or a folder
           above one, is a link.
         - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
     """
