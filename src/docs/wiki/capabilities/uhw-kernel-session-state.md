@@ -8,7 +8,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.record@d7ffea7067
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state@230652c307
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_now@752c39070e
-  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words@3b955a48cf
+  - unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words@d773b2dc35
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.write_row@83f2f6d870
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.advise@784c4fad21
   - unified-headless-wrapper-builder:uhw_kernel.session.Session.build_kernel_message@dfcd53f31f

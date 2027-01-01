@@ -4,7 +4,7 @@ pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.capacity.format_gibibytes@ab110eaf34
   - unified-headless-wrapper-builder:uhw_kernel.capacity.HostConfig@d921756fbb
-  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows@0627d1d215
+  - unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows@fa172f1535
   - unified-headless-wrapper-builder:uhw_kernel.capacity.sum_committed_bytes@0b9f06644c
   - unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake@0309cc066e
   - unified-headless-wrapper-builder:uhw_kernel.capacity.count_fitting@a0c97b186f

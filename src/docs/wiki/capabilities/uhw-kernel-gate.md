@@ -10,11 +10,10 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate.decide@4ed4fbd825
   - unified-headless-wrapper-builder:uhw_kernel.gate.generate_random_hex@525366af61
   - unified-headless-wrapper-builder:uhw_kernel.gate.mint_call_id@2d1fc9e1a2
-  - unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments@f314af28ec
   - unified-headless-wrapper-builder:uhw_kernel.gate.build_reply@33dfc5ea7e
   - unified-headless-wrapper-builder:uhw_kernel.gate.build_unreachable_record@4880f1bc2b
   - unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call@3b273858e5
-  - unified-headless-wrapper-builder:uhw_kernel.gate.build_record@b3cf8e1b4d
+  - unified-headless-wrapper-builder:uhw_kernel.gate.build_record@b2ef0b0bd6
 ---
 # The gate's decision over one call
 
@@ -28,7 +27,6 @@ pins:
 - `decide` returns the `Decision` for one call and never waits on a person.
 - `generate_random_hex` returns random lowercase hex digits.
 - `mint_call_id` returns `g-` and twelve hex digits.
-- `digest_arguments` returns the canonical digest of a call's arguments.
 - `build_reply` builds the body `POST /gate` answers.
 - `build_unreachable_record` builds the fields of `gate.unreachable` from a line the shim kept, or None.
 - `is_subagent_call` says whether a call is a subagent's.

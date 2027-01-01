@@ -2,7 +2,7 @@
 capability: uhw-kernel-quota-keeper
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper@172c92e8d3
+  - unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper@164ca21ac2
   - unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion@f5969a2f2c
   - unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.gate@34a7f95d33
   - unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.is_hold_over@cc34ca09a9
