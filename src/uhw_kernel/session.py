@@ -689,6 +689,21 @@ class Session:
             self.launch_blocked.discard( vetting.ENGINE_VETTING_UNFINISHED )
             await self.hold_for_vetting( answer, f"{self.identity.engine} {answer.version} did not pass vetting: {answer.cause}" )
 
+    def is_launch_deferred( self ):
+        """
+        Say whether the next message will leave this persona's launch held.
+
+        Ensures:
+            - True for a refused or silent hold, which a message does not try again.
+            - True for a vetting hold only when no vetting check is asked again at a message.
+            - False otherwise; quota, sign-in and a crash loop are on the row and answered from it.
+
+        Raises:
+            - nothing
+        """
+        if self.launch_blocked & { launch_outcome.REFUSED, launch_outcome.SILENT }: return True
+        return bool( self.launch_blocked & vetting.VETTING_CAUSES ) and not self.is_vetting()
+
     async def hold_launch( self, cause, reason_word, deferral_advice ):
         """
         End a launch with no process and hold it: the tail every held launch shares.

@@ -786,6 +786,7 @@ def build_application( services ):
         Ensures:
             - The message is delivered through `services.deliver`.
             - Returns a dictionary with `message_id`, `disposition`, and `queued_position`.
+            - `disposition` is `held_crash_looping`, `deferred_quota`, `deferred_login`, `deferred_launch`, `running`, `queued`, `waking` or `deferred_capacity`.
 
         Raises:
             - An error via `require_operator` when the caller is not an operator.
@@ -796,7 +797,8 @@ def build_application( services ):
         require_operator( caller )
         row = find_row( services, persona_id )
         if body.channel not in CHANNELS: fail_invalid( "channel", body.channel, f"A channel is {' or '.join( CHANNELS )}." )
-        disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ) )
+        held        = services.sessions.get( persona_id )                              # what is kept on the session; no launch is built here (detail 396)
+        disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ), held is not None and held.is_launch_deferred() )
         message_id = uuid.uuid4().hex
         message = InboundMessage( persona_id, message_id, "voice", CHANNEL_OF_MESSAGE[ body.channel ], body.text, body.urgent and row.state == "busy",
                                   services.clock.time(), raw={ "actor": build_actor( caller ), "disposition": disposition } )

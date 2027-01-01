@@ -436,15 +436,17 @@ def validate_patch( body, caller, persona_id ):
 
 MESSAGE_LIMIT_BYTES = 1024 * 1024
 
-def decide_send_disposition( row, text, fits ):
+def decide_send_disposition( row, text, fits, launch_deferred=False ):
     """
     Decide where an incoming message goes for a persona.
 
     Messages are accepted unless the persona is closed. The `fits` flag is the capacity check for one wake.
+    `launch_deferred` says the persona is held and this message will not try its launch again.
 
     Ensures:
         - Returns `"held_crash_looping"` when the persona is crash-looping.
         - Returns `"deferred_quota"` or `"deferred_login"` for a persona held on its allowance or its engine's sign-in.
+        - Returns `"deferred_launch"` when `launch_deferred` is true and no word above applies.
         - Returns `"running"` for an idle process or `"queued"` for a busy one.
         - Returns `"waking"` when `fits` is true, or `"deferred_capacity"` otherwise.
 
@@ -459,6 +461,7 @@ def decide_send_disposition( row, text, fits ):
     if row.crash_looping:    return "held_crash_looping"
     if row.state == "quota_blocked": return "deferred_quota"
     if row.state == "login_held":    return "deferred_login"
+    if launch_deferred:      return "deferred_launch"
     if row.process_id:       return "running" if row.state == "idle" else "queued"
     return "waking" if fits else "deferred_capacity"
 
