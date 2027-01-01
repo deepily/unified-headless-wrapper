@@ -62,31 +62,115 @@ class LinkedContentTest( unittest.TestCase ):
         self.assertEqual( str( raised.exception ), message )
 
     def test_a_link_at_the_first_level_of_a_held_folder( self ):
+        """
+        Assert that a link directly inside a held folder refuses the launch.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the launch is refused with exactly the text that names the link
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
         self.assert_refused( "a protected folder contains a link and cannot be held: /w/own/.agents/hooks.json", ( HELD, ),
                              build_host( folders=( HELD, ), links=( "/w/own/.agents/hooks.json", ) ) )
 
     def test_a_link_deeper_inside_a_held_folder( self ):
+        """
+        Assert that a link three levels inside a held folder refuses the launch.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the launch is refused with exactly the text that names the link
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
         self.assert_refused( "a protected folder contains a link and cannot be held: /w/own/.agents/rules/deep/a.md", ( HELD, ),
                              build_host( folders=( HELD, "/w/own/.agents/rules", "/w/own/.agents/rules/deep" ), links=( "/w/own/.agents/rules/deep/a.md", ) ) )
 
     def test_of_several_links_the_first_by_name_is_named( self ):
+        """
+        Assert that of two links the one met first in name order is named.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the launch is refused with exactly the text that names the link
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
         host = build_host( folders=( HELD, "/w/own/.agents/a" ), links=( "/w/own/.agents/b", "/w/own/.agents/a/z" ) )
         self.assert_refused( "a protected folder contains a link and cannot be held: /w/own/.agents/a/z", ( HELD, ), host )
 
     def test_a_link_in_the_second_held_place( self ):
+        """
+        Assert that every held place is walked, not the first alone.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the launch is refused with exactly the text that names the link
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
         host = build_host( files=( "/w/own/AGENTS.md", ), folders=( HELD, ), links=( "/w/own/.agents/x", ) )
         self.assert_refused( "a protected folder contains a link and cannot be held: /w/own/.agents/x", ( "/w/own/AGENTS.md", HELD ), host )
 
     def test_the_walk_does_not_follow_a_link( self ):
+        """
+        Assert that a linked folder is named itself and nothing through it is read.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the linked folder is the link found
+
+        Raises:
+            - AssertionError on any other result
+        """
         host = build_host( folders=( HELD, "/w/own/.agents/out" ), links=( "/w/own/.agents/out", "/w/own/.agents/out/inner" ) )
         self.assertEqual( find_linked_content( HELD, host ), "/w/own/.agents/out" )
 
     def test_plain_files_and_folders_and_a_link_beside_the_held_folder_refuse_nothing( self ):
+        """
+        Assert that plain content, and a link outside the held places, refuse nothing.
+
+        Requires:
+            - the fake host holds the accepted folders and the held folder
+
+        Ensures:
+            - returns when the line is built
+
+        Raises:
+            - BoxRefused when the launch is refused
+        """
         host = build_host( files=( "/w/own/.agents/hooks.json", "/w/own/.agents/rules/a.md", "/w/own/AGENTS.md" ),
                            folders=( HELD, "/w/own/.agents/rules" ), links=( "/w/own/beside", ) )
         build_boxed_line( [ "agy" ], build_facts( ( HELD, "/w/own/AGENTS.md" ) ), host )
 
     def test_the_four_messages_of_a_place_that_cannot_be_held( self ):
+        """
+        Assert each of the four texts of a place that cannot be held, whole.
+
+        Requires:
+            - each case names one place
+
+        Ensures:
+            - returns when each launch is refused with its text
+
+        Raises:
+            - AssertionError when a launch is not refused, or is refused with another text
+        """
         for message, place, links in ( ( "a protected folder is not absolute: .agents",                              ".agents",           () ),
                                        ( "a protected folder is not directly inside the worktree: /w/own/a/b",       "/w/own/a/b",        () ),
                                        ( "a protected folder is a link and cannot be held: /w/own/.agents",          HELD,                ( HELD, ) ),
@@ -143,16 +227,52 @@ class LinkedContentAgainstBubblewrapTest( unittest.TestCase ):
         self.assertEqual( self.run_boxed( "true" ), 0 )
 
     def test_a_folder_of_plain_files_is_launched_and_held( self ):
+        """
+        Assert that a held folder of plain files is launched and cannot be written.
+
+        Requires:
+            - bubblewrap and git are on this host
+
+        Ensures:
+            - returns when a file is read and not written inside the box
+
+        Raises:
+            - AssertionError when a launch is refused or launched against that
+        """
         held = self.hold_a_folder()
         self.assertEqual( self.run_boxed( f"cat {held}/rules/a.md" ), 0 )
         self.assertNotEqual( self.run_boxed( f"echo x > {held}/rules/a.md" ), 0 )
 
     def test_a_real_link_at_the_first_level_and_one_deeper( self ):
+        """
+        Assert that a real link refuses the launch, at the first level and one deeper.
+
+        Requires:
+            - bubblewrap and git are on this host
+
+        Ensures:
+            - returns when each link refuses and its removal launches
+
+        Raises:
+            - AssertionError when a launch is refused or launched against that
+        """
         held = self.hold_a_folder()
         self.assert_link_refused( os.path.join( held, "out" ), self.shared )
         self.assert_link_refused( os.path.join( held, "rules", "b.md" ), os.path.join( self.main, "t.txt" ) )
 
     def test_a_real_broken_link( self ):
+        """
+        Assert that a real link to nothing refuses the launch.
+
+        Requires:
+            - bubblewrap and git are on this host
+
+        Ensures:
+            - returns when the link refuses and its removal launches
+
+        Raises:
+            - AssertionError when a launch is refused or launched against that
+        """
         held = self.hold_a_folder()
         self.assert_link_refused( os.path.join( held, "rules", "gone" ), os.path.join( self.root, "no-such-file" ) )
 

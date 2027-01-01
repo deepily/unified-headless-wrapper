@@ -76,6 +76,38 @@ class BoxRefusalTest( unittest.TestCase ):
         self.assert_refused( "a shared folder holds the main checkout or lies inside it: /srv/main/.scratch", build_facts( shared_folders=( "/srv/main/.scratch", ) ),
                              FakeHost( folders=PRESENT + ( "/srv/main/.scratch", ) ) )
 
+    def test_a_machine_wide_hook_file_deeper_inside_tmp( self ):
+        """
+        Assert that `/tmp`, writable by the base options, counts for a hook file that lies deeper inside it.
+
+        Requires:
+            - no writable folder of the facts holds the home folder's `.gemini/config`
+
+        Ensures:
+            - returns when the launch is refused with the text for a file not directly inside a writable folder
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        self.assert_refused( "a machine-wide hook file is not directly inside a writable folder and cannot be held: /tmp/h/.gemini/config/hooks.json",
+                             build_facts( home="/tmp/h" ), FakeHost( folders=PRESENT ) )
+
+    def test_a_folder_whose_name_only_begins_like_the_worktrees_is_launched( self ):
+        """
+        Assert that a writable folder holds the worktree by its path's parts, never by its first letters.
+
+        Requires:
+            - the shared folder's name is the first letters of the worktree's name
+
+        Ensures:
+            - returns when the line is built
+
+        Raises:
+            - BoxRefused when the launch is refused
+        """
+        line = build_boxed_line( [ "agy" ], build_facts( shared_folders=( "/w/ow", ) ), FakeHost( folders=PRESENT + ( "/w/ow", ) ) )
+        self.assertEqual( line[ -1 ], "agy" )
+
     def test_a_folder_that_does_not_exist( self ):
         self.assert_refused( "a writable folder does not exist: /data/reviews", build_facts( shared_folders=( "/data/reviews", ) ), FakeHost( folders=PRESENT ) )
 

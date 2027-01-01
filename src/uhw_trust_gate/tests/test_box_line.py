@@ -1,4 +1,9 @@
-"""Tests of the box's launch line: the lists on a fake host, then the built line against bubblewrap itself."""
+"""
+Tests of the box's launch line: the lists on a fake host, then the built line against bubblewrap itself.
+
+Copied from the tests of planning's reference, in the spec of the box's writable and hidden lists. One line differs: the
+import names `uhw_trust_gate.box_line` where the reference names `box_lists_reference`.
+"""
 import os
 import shutil
 import subprocess

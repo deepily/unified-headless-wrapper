@@ -13,6 +13,14 @@ Added here on Rick's word, and not in the reference:
 - The refusals of `find_rendered_holds` say "a protected folder" where the reference says "a rendered place". The names
   in the code and in the contract stay.
 
+Every other place where the copy's words differ from the reference:
+- The reference's own head below is rewrapped into shorter sentences.
+- The summary lines of `find_git_holds`, `find_rendered_holds`, `find_machine_wide_holds` and `find_linked_parents` are
+  reworded.
+- `find_linked_parents` has its Requires, Ensures and Raises written out.
+- `find_rendered_holds` has two more lines for the link rule.
+- `find_rendered_holds`, `build_box_options` and `build_boxed_line` name the `OSError` a folder that cannot be listed gives.
+
 The reference's own head follows.
 The box's launch line, whole: reference implementation (the box's writable and hidden lists, ruled 2026-12-16).
 
@@ -172,6 +180,7 @@ def find_rendered_holds( facts, host ):
     Raises:
         - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link, does not exist, or
           holds a link: the kernel renders before it launches, so a place that is missing is a fault of the launch.
+        - OSError when a folder inside a place cannot be listed (`find_linked_content`).
     """
     worktree, places = os.path.normpath( facts.worktree ), []
     for place in dict.fromkeys( os.path.normpath( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
@@ -237,7 +246,18 @@ def find_machine_wide_holds( facts, folders, host ):
 
 
 def find_linked_parents( paths, host ):
-    """Return each folder above a path that is a link, nearest the root first, each once."""
+    """
+    Return each folder above a path that is a link, nearest the root first, each once.
+
+    Requires:
+        - paths are absolute paths.
+
+    Ensures:
+        - The paths themselves are not read, only the folders above them, up to and without the root.
+
+    Raises:
+        - Nothing of its own: a folder the host cannot read is no link to it.
+    """
     links = []
     for path in paths:
         above, found = os.path.dirname( path ), []
@@ -308,6 +328,7 @@ def build_box_options( facts, host ):
           of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
           (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
           a name to hide, or a folder above one, is a link.
+        - OSError when a folder inside a rendered place cannot be listed (`find_linked_content`).
     """
     folders = list_writable_folders( facts )
     fault   = find_writable_fault( facts, folders, host )
@@ -373,6 +394,7 @@ def build_boxed_line( engine_line, facts, host=None ):
           cannot be bound or holds the worktree, when the folder of branches or of replacements cannot be held, when a
           place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
           above one, is a link.
+        - OSError when a folder inside a rendered place cannot be listed (`find_linked_content`).
     """
     host, engine_line = host or Host(), list( engine_line )
     if not engine_line:                     raise BoxRefused( "the engine's line is empty" )
