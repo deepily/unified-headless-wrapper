@@ -2,6 +2,26 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 13:06 · The three gate and spawn repairs merged after the whole unit tier; the trial merge of AK, AL and AM's first part green; the handshake in review (no gate named)
+
+Cheech@dev's build ended at 12:51 and the test VM was free for the whole unit tier. Each run is on a clean archive of the commit; the docstring gate was run beside it in a git tree.
+
+| Commit | What it holds | Result |
+|---|---|---|
+| `1625f81` (trial) | the three repairs on Mr. Radio's box `3d4839d` | 4,040 passed, 1 expected failure |
+| `917e56f` (trial) | the same, with sections AK, AL and AM's first part | 4,285 passed, 1 expected failure |
+| `bb77892` (this branch) | the three repairs alone | 4,040 passed, 1 expected failure |
+
+The expected failure is `/$HOME/...`, which the repair leaves and reports: question (65).
+
+**1. Merged: the three repairs** of the entry of 12:04, parts 1 to 3, by `bb77892`. A path with two leading slashes is now judged like the same path with one. **The live service does not run this yet:** it takes it at its next start, which is agreed with Mr. Radio together with his box.
+**2. Not merged: AK, AL and AM's first part.** They wait for the restart on the box first, since after their merge every launch is refused until the pin stands.
+**3. The handshake** (AN1 to the mirror copy, `5eeac8a`, Rio): built, in review by Chloé; the whole unit tier and the test VM tier have not run on it. AO2 and AO4 are being built on it (Krishna).
+
+**Owed to planning.** Nothing new; (63), (64) and (66) to (69) come first, since the resolver, the handshake and the held launch wait for them.
+
+**Rows.** Closed with this push: `09c7699b`, `7bd509db`, `d64b6cc2`. **Gates.** None.
+
 ## 2027-01-01 12:47 · PiP's side of the port complete and pushed; the memento resolver and five of the seven held-launch parts built and reviewed (no gate named)
 
 Nothing of the kernel in this entry is merged or live. The whole unit tier still waits for the gap.
