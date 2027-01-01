@@ -11,9 +11,11 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 - When it cannot be made, or an empty file or something other than a plain file stands there, the kernel writes one record, `engine.hook_file_unusable`, at notice, and goes on. The box refuses where it must. **Built as proposed in question (60), which is not ruled.**
 - No message that a person reads says "rendered place".
 
-**Tests.** The whole unit tier on a clean archive of `854c26f`: 4,000 passed, none failed, none skipped. The docstring gate in a git tree: 2 passed. The reuse gate: 5 of 5. Not run: the test VM tier and a real engine; Mr. Radio starts a short engine check once both halves are in.
+**Tests.** The whole unit tier on a clean archive of `854c26f`: 4,000 passed, none failed, none skipped. The docstring gate in a git tree: 2 passed. The reuse gate: 5 of 5. Not run: the rest of the test VM tier.
 
-**Added at 00:15, `005383e`** (code `3bc3f08`, reviewed by Rachel; tests only). Three tests that call the real box on a temporary home now make the hook file there, since the new box refuses without it. Against the new box one of them failed before, and all pass now. The one on the test VM is not run yet.
+**Added at 00:15, `005383e`** (code `3bc3f08`, reviewed by Rachel; tests only). Three tests that call the real box on a temporary home now make the hook file there, since the new box refuses without it. Against the new box one of them failed before, and all pass now. The one on the test VM passes with the new box, run alone at 00:20.
+
+**Live since 00:16, `d4db4d8`, which holds both halves.** The kernel service was restarted on it, with no persona running. Mr. Radio then started two boxed launches on a real engine. The kernel made the file holding `{}` before the first, and the box bound it read-only. The engine declined to overwrite the file, so the hold itself is shown only by the runs without an engine. No `engine.hook_file_unusable` record was written.
 
 **Renamed.**
 
