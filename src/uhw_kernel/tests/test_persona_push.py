@@ -12,6 +12,7 @@ import subprocess
 import pytest
 
 from uhw_kernel import gate_reader
+from uhw_kernel.engine_account_host import make_shared_hook_file
 
 box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
 
@@ -44,8 +45,8 @@ def build_repositories( home_folder, remote ):
     `remote` is made a bare repository and is the main checkout's `origin`.
     """
     home, main, tree = home_folder / "home", home_folder / "main", home_folder / "trees" / "persona"
-    for folder in ( home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", main, tree.parent ): folder.mkdir( parents=True )
-    ( home / ".gemini" / "config" / "hooks.json" ).write_text( "{}" )                  # the box holds this file and refuses without it
+    for folder in ( home / ".gemini" / "antigravity-cli", main, tree.parent ): folder.mkdir( parents=True )
+    assert make_shared_hook_file( str( home ) ) is None                               # the kernel makes what the box holds and binds there
     environment = build_environment( home )
     for folder, words in ( ( home_folder, [ "init", "-q", "--bare", str( remote ) ] ),
                            ( main,        [ "init", "-q" ] ),
