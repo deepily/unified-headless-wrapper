@@ -4,6 +4,8 @@ A path that begins with two slashes is the same path as with one (the brief of t
 Linux reads `//home/x` as `/home/x`; Python's `os.path.normpath` keeps exactly two leading slashes. Every rule that
 reads paths and every path of the box's facts is tried here, under a time limit so that a hang fails.
 """
+import os
+import shutil
 import signal
 import unittest
 from contextlib import contextmanager
@@ -245,6 +247,53 @@ class BoxTest( unittest.TestCase ):
         with limit_time():
             for path, links in ( ( "//", [] ), ( "//a/b", [] ), ( "///a/b", [] ), ( "a/b/c", [ "a" ] ), ( "b", [] ), ( "", [] ), ( "/a/b", [ "/a" ] ) ):
                 self.assertEqual( find_linked_parents( [ path ], host ), links, path )
+
+    def test_a_key_file_written_with_slashes_after_the_home_sign_is_hidden( self ):
+        """
+        Assert that `~//` and `~///` still read the key file against the home folder.
+
+        Requires:
+            - a fake host that holds the key file
+
+        Ensures:
+            - returns when each line hides the file under the home folder
+
+        Raises:
+            - AssertionError otherwise
+        """
+        key  = HOME + "/secrets/kernel.key"
+        host = test_box_line.FakeHost( files=( key, ), folders=( OWN, MAIN + "/.git", "/data/engine" ) )
+        for word in ( "~//secrets/kernel.key", "~///secrets/kernel.key" ):
+            with self.subTest( word=word ):
+                line = build_boxed_line( [ "agy" ], BoxFacts( OWN, MAIN, "/data/engine", HOME, word ), host )
+                self.assertIn( "--ro-bind /dev/null " + key, " ".join( line ) )
+
+
+@unittest.skipUnless( shutil.which( "bwrap" ), "bubblewrap is not on this host" )
+class KeyFileAgainstBubblewrapTest( unittest.TestCase ):
+
+    setUp     = test_box_line.TestAgainstBubblewrap.setUp
+    tearDown  = test_box_line.TestAgainstBubblewrap.tearDown
+    run_boxed = test_box_line.TestAgainstBubblewrap.run_boxed
+
+    def test_the_key_file_cannot_be_read_inside_the_box( self ):
+        """
+        Assert with a real file that it is not opened in the box, however the slashes are written.
+
+        Requires:
+            - bubblewrap and git are on this host
+
+        Ensures:
+            - returns when each read fails in the box
+
+        Raises:
+            - AssertionError when the file is read
+        """
+        for word in ( "~//secrets/kernel.key", "~///secrets/kernel.key" ):
+            with self.subTest( word=word ):
+                self.facts = BoxFacts( self.own, self.main, self.state, self.home, word )
+                self.assertTrue( os.path.isfile( self.key ) )
+                self.assertNotEqual( self.run_boxed( f"cat {self.key}" ), 0 )
 
 
 if __name__ == "__main__":

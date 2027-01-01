@@ -34,6 +34,7 @@ Added on Rick's third card for the same task, and not in the reference:
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
+- `expand_home` keeps the home folder when more slashes follow `~/`.
 
 Every other place where the copy's words differ from the reference:
 - The reference's own head below is rewrapped into shorter sentences.
@@ -364,7 +365,7 @@ def find_linked_parents( paths, host ):
 
 def expand_home( path, home ):
     """Return path with a leading `~` read as the home folder: the one place a `~` is read."""
-    if path == "~" or path.startswith( "~/" ): return os.path.join( home, path[ 2: ] )
+    if path == "~" or path.startswith( "~/" ): return os.path.join( home, path[ 2: ].lstrip( "/" ) )   # `~//a`: a second slash would drop the home folder
     return path
 
 
