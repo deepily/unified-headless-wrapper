@@ -32,7 +32,7 @@ from uhw_kernel import frame_delivery
 from uhw_kernel.config.configuration_reread import build_refusal_message
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
-from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
+from uhw_kernel.control_api import API_MINIMUM, API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER, SHARED_HOOK_FILE, make_shared_hook_file
@@ -107,12 +107,13 @@ RESPIN_TIMEOUT_SETTING    = "kernel respin timeout seconds"
 AUTOMATIC_RESPIN_SECONDS  = 3600                               # one automatic re-spin of a persona in this time; the number is a guess (detail 397)
 NOW, DISMISSAL, KERNEL_STOP = "now", "dismissal", "kernel_stop"   # what ends a wait for a memento early
 NO_RECORD, TIMEOUT        = "no_record", "timeout"
+OLD_CONTRACT              = "old_contract"                            # the gate refuses such a persona every call (detail 519)
 RESPIN_KIND               = "respin"
 MEMENTO_SCRIPT            = os.path.join( "workflow", "scripts", "memento_io.py" )
 RESPIN_REQUEST            = ( "The kernel is about to re-spin you (request {request_id}, attempt {attempt}). Reach a safe checkpoint, commit nothing, "
                               "write your memento with `python3 {tool} write --slot root --persona \"{persona}\"`, then end your turn. "
                               "If the write is refused because a post-game is owed, run it again with `--no-post-game \"kernel re-spin {request_id}\"`." )
-RECORD_EXISTS_ADVICE      = "If it is refused because a record already exists, say so in your turn and end it."   # detail 398; question (64) is open
+RECORD_EXISTS_ADVICE      = "If the write is refused because a record already exists, run the same line with `amend` in place of `write`."   # detail 513
 WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start from the task store."
 MIRROR_FAILED             = "{name}'s memento could not be copied to the kernel's folder: {reason}. The re-spin went on."
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
@@ -1345,7 +1346,7 @@ class PersonaHost:
 
         Ensures:
             - Returns `(held_turn_action, pressure_action, respin_ratio, compaction_action)` for `RuntimeSettings.build_session_settings`.
-            - Falls back to baseline defaults (`"advise"`, `"advise"`, `None`, `"none"`) when a key or its block is absent or null.
+            - Falls back to baseline defaults (`"advise"`, `"respin"`, `None`, `"none"`) when a key or its block is absent or null.
             - Reads nothing from `rules`.
 
         Raises:
@@ -1353,7 +1354,7 @@ class PersonaHost:
         """
         watch    = manifest.watch or {}
         pressure = manifest.pressure or {}
-        return ( watch.get( "held_turn_action" ) or "advise", pressure.get( "action" ) or "advise", pressure.get( "respin_ratio" ),       # not ruled, question (74)
+        return ( watch.get( "held_turn_action" ) or "advise", pressure.get( "action" ) or "respin", pressure.get( "respin_ratio" ),
                  pressure.get( "compaction_action" ) or "none" )
 
     def post_alert_of( self, row ):
@@ -3113,12 +3114,13 @@ class PersonaHost:
             - row is the persona's row; session is its session or None; now is True for an operator's `--now`
 
         Ensures:
-            - True for a running engine that is not held, unless `now` or the persona is a vetting trial
+            - True for a running engine that is not held, unless `now`, the persona is a vetting trial, or its contract
+              number is below the minimum
 
         Raises:
             - nothing
         """
-        if now or row.trial or session is None: return False
+        if now or row.trial or session is None or is_below_contract( row ): return False
         return session.process is not None and not session.exited and session.hold_cause is None
 
     async def ask_for_memento( self, row, session, trigger ):
@@ -3132,6 +3134,7 @@ class PersonaHost:
             - the row reads `respinning` and every message queues until the caller ends the session's `handshake`
             - once no turn runs, each ask writes the request alone, then `respin.requested` with `request_id`, `attempt` and `trigger`
             - each ask waits `kernel respin timeout seconds`; an ask that runs to it gets no second one, after one last look
+            - `--now` ends the wait after one look for a record newer than the request
             - returns the `Handshake`: `record` is the new record and its bytes, or None, `reason` why there is none, `ended_by` what cut it short
 
         Raises:
@@ -3159,6 +3162,9 @@ class PersonaHost:
                 if not ended:
                     handshake.reason = TIMEOUT
                     break
+            if handshake.ended_by == NOW:                           # one look for what was written since the request
+                handshake.record = None if began is None else self.find_new_record( row, began )
+                handshake.reason = NOW
         finally:
             self.handshakes.pop( row.persona_id, None )
         return handshake
@@ -3213,7 +3219,7 @@ class PersonaHost:
             text = MIRROR_FAILED.format( name=get_name_of( row, self.read_settings() ), reason=reason )
             self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
 
-    def tell_cold_respin( self, row, handshake ):
+    def tell_cold_respin( self, row, reason, wait_seconds ):
         """
         Record and tell a re-spin that goes on without a new memento.
 
@@ -3223,7 +3229,7 @@ class PersonaHost:
         Raises:
             - nothing beyond what writing a record raises
         """
-        self.write_persona_record( row.persona_id, "respin.without_memento", { "reason": handshake.reason, "wait_seconds": handshake.get_wait_seconds() } )
+        self.write_persona_record( row.persona_id, "respin.without_memento", { "reason": reason, "wait_seconds": wait_seconds } )
         text = WITHOUT_MEMENTO.format( name=get_name_of( row, self.read_settings() ) )
         self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
 
@@ -3275,7 +3281,9 @@ class PersonaHost:
                 carry_queue = True
             else:
                 self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
-            cold = handshake is not None and handshake.ended_by is None and handshake.record is None
+            outdated    = is_below_contract( self.registry.get_row( row.persona_id ) )
+            cold        = outdated or ( handshake is not None and handshake.record is None )
+            carry_queue = carry_queue or outdated
             if handshake is not None and handshake.record is not None: self.keep_new_record( row, handshake )
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
                 row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
@@ -3289,7 +3297,9 @@ class PersonaHost:
                         asking.is_asking_for_memento = False
                         self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
                     return
-                if cold: self.tell_cold_respin( row, handshake )                        # told only once nothing can defer it
+                if cold:                                                                # told only once nothing can defer it
+                    asked = handshake is not None
+                    self.tell_cold_respin( row, handshake.reason if asked else OLD_CONTRACT, handshake.get_wait_seconds() if asked else 0.0 )
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
                 await self.stop_session( row, "respin" )
@@ -3349,6 +3359,22 @@ class PersonaHost:
             self.registry.update_row( row.persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
             self.sessions.pop( row.persona_id, None )
             return False
+
+
+def is_below_contract( row ):
+    """
+    Say whether a persona's contract number is too low for the gate to let it do anything.
+
+    Requires:
+        - row is the persona's row
+
+    Ensures:
+        - True for no number or one below `API_MINIMUM`, except a vetting trial's
+
+    Raises:
+        - nothing
+    """
+    return not row.trial and ( row.client_api is None or row.client_api < API_MINIMUM )
 
 
 class Handshake:

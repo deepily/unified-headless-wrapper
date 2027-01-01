@@ -173,7 +173,7 @@ def test_messages_queue_urgent_ones_too_and_the_row_reads_respinning( tmp_path, 
     assert len( found[ "asked" ] ) == 1 and len( get_records( kit, found, "respin.requested" ) ) == 1
     first_new = found[ "written" ][ 1 ]
     assert first_new.index( " first turn]" ) < first_new.index( "urgent words" ) < first_new.index( "plain words" )
-    assert get_records( kit, found, "session.interrupt" ) == [] and get_records( kit, found, "respin.without_memento" ) == []
+    assert get_records( kit, found, "session.interrupt" ) == [] and "# Prior context" not in first_new
 
 
 def test_the_request_is_written_alone( tmp_path, monkeypatch ):
@@ -194,7 +194,7 @@ def test_the_request_is_written_alone( tmp_path, monkeypatch ):
 
 
 def test_the_operators_now_ends_the_wait_through_the_route( tmp_path, monkeypatch ):
-    """Ensures: 202 while `respinning`, one ask, no cold card; without `now` the refusal stands."""
+    """Ensures: 202 while `respinning`, one ask, the cold card; without `now` the refusal stands."""
     hang( monkeypatch )
     seen = {}
     async def during( kit, persona_id, session, client ):
@@ -204,7 +204,8 @@ def test_the_operators_now_ends_the_wait_through_the_route( tmp_path, monkeypatc
         seen.update( plain=plain.status_code, forced=forced.status_code )
     kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
     assert seen[ "plain" ] != 202 and seen[ "forced" ] == 202
-    assert len( found[ "asked" ] ) == 1 and get_records( kit, found, "respin.without_memento" ) == []
+    assert len( found[ "asked" ] ) == 1
+    assert [ data[ "reason" ] for data in get_records( kit, found, "respin.without_memento" ) ] == [ "now" ]
 
 
 def test_now_asks_for_nothing( tmp_path, monkeypatch ):
@@ -676,3 +677,49 @@ def test_the_mirror_copy_is_for_the_kernels_account_alone( tmp_path ):
     """Ensures: mode 0o600, under the shared writer too."""
     write_mirror_record( str( tmp_path / "repository" ), "sam-aaaa0001.md", b"record", 1000.0 )
     assert ( tmp_path / "repository" / "sam-aaaa0001.md" ).stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize( "written", [ False, True ] )
+def test_now_during_a_wait_takes_only_a_record_newer_than_the_request( tmp_path, monkeypatch, written ):
+    """Ensures: with one written since the ask it is taken; else none is, not even an older one."""
+    hang( monkeypatch )
+    real = persona_host.PersonaHost.ask_for_memento
+
+    async def ask_for_memento( host, row, session, trigger ):
+        """Ensures: an hour-old record is there when the ask begins."""
+        write_memento( row, offset=-3600.0, body="OLDER\n" )
+        return await real( host, row, session, trigger )
+    monkeypatch.setattr( persona_host.PersonaHost, "ask_for_memento", ask_for_memento )
+    async def during( kit, persona_id, session, client ):
+        """Ensures: the newer record, or none, then `--now`."""
+        if written: write_memento( kit.registry.get_row( persona_id ), body="NEWER\n" )
+        kit.host.end_handshake( persona_id, persona_host.NOW )
+    kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
+    first_new = found[ "written" ][ -1 ]
+    assert ( "NEWER" in first_new ) is written and "OLDER" not in first_new
+    assert len( [ message for message in get_cards( kit ) if message.endswith( CARD ) ] ) == int( not written )
+
+
+@pytest.mark.parametrize( "number", [ None, 0 ] )
+def test_a_persona_below_the_contract_is_re_spun_without_an_ask_or_a_memento( tmp_path, monkeypatch, number ):
+    """Ensures: no request, the card, no memento in the first turn, and the queue kept."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: one spawn, an old contract, one re-spin."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            write_memento( kit.registry.get_row( persona_id ), body="OLDER\n" )
+            kit.registry.update_row( persona_id, { "client_api": number } )
+            kit.host.sessions[ persona_id ].collaborators.inbox.requeue( [ make_voice( text="queued words" ) ] )
+            asked, launches = answer_requests( monkeypatch, lambda session, count: None ), kit.launches
+            await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "upgrade" ), 10 )
+            await kit.finish()
+            first_new = read_envelopes( kit, persona_id )[ -1 ]
+            assert asked == [] and kit.launches == launches + 1
+            assert "OLDER" not in first_new and "queued words" in first_new
+            assert [ record.get( "data", record )[ "reason" ] for record in read_persona_records( kit, persona_id, "respin.without_memento" ) ] == [ "old_contract" ]
+            assert [ message for message in get_cards( kit ) if message.endswith( CARD ) ]
+            await kit.stop_all()
+    run( go() )

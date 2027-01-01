@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel.memento_files import NAME_FORMS, RECORD_LINE, ROOT, build_memento_slug, find_memento_record
-from uhw_kernel.persona_host import RESPIN_REQUEST, PersonaHost
+from uhw_kernel.persona_host import RECORD_EXISTS_ADVICE, RESPIN_REQUEST, PersonaHost
 from uhw_kernel.planning_is_prompting import CHECKOUT_FOLDER
 
 ME        = "a1b2c3d4"
@@ -77,3 +77,34 @@ def test_the_requests_own_command_writes_a_record_the_re_spin_finds( tmp_path, p
     assert written.returncode == 0, written.stderr
     found = PersonaHost.find_new_record( None, types.SimpleNamespace( workspace=str( tree ), persona_id=ME ), began )
     assert found is not None and found[ 0 ].persona_id == ME and found[ 1 ].endswith( b"Carry this.\n" )
+
+
+def test_two_re_spins_of_one_persona_each_leave_a_record_the_search_takes( tmp_path ):
+    """
+    Ensures: the second write is refused, and the same line with `amend` is found.
+
+    The record is named by the persona's id, which a re-spin keeps.
+    """
+    script = find_script()
+    if script is None: pytest.skip( f"no PiP checkout with a kernel `memento_io.py` on this host; looked in {CHECKOUTS}" )
+    main, tree, home = tmp_path / "main", tmp_path / "tree", tmp_path / "home"
+    for folder in ( main, home ): folder.mkdir()
+    environment = { "PATH": os.environ[ "PATH" ], "HOME": str( home ), "LUPIN_PERSONA_ID": ME,
+                    "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t" }
+    for command in ( [ "init", "-q" ], [ "commit", "-q", "--allow-empty", "-m", "first" ], [ "worktree", "add", "-q", "--detach", str( tree ) ] ):
+        subprocess.run( [ "git", "-C", str( main ), *command ], env=environment, check=True, timeout=30 )
+    text    = RESPIN_REQUEST.format( request_id="0a1b2c3d", attempt=1, tool=script, persona="Mr. Radio" )
+    command = shlex.split( re.findall( r"`([^`]+)`", text )[ 0 ] )[ 1: ]
+    amend   = re.findall( r"`([^`]+)`", RECORD_EXISTS_ADVICE )[ 0 ]
+    run_it  = lambda argv, body: subprocess.run( [ sys.executable, *argv ], cwd=tree, input=body, env=environment, capture_output=True, text=True, timeout=60 )
+    search  = lambda began: PersonaHost.find_new_record( None, types.SimpleNamespace( workspace=str( tree ), persona_id=ME ), began )
+
+    assert run_it( command, "First.\n" ).returncode == 0
+    assert search( time.time() - 1.0 ) is not None
+    time.sleep( 0.05 )
+    began = time.time()
+    time.sleep( 0.05 )
+    assert run_it( command, "Second.\n" ).returncode != 0 and search( began ) is None
+    again = run_it( [ amend if word == "write" else word for word in command ], "Second.\n" )
+    assert again.returncode == 0, again.stderr
+    assert b"Second." in search( began )[ 1 ]

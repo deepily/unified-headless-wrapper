@@ -2957,7 +2957,7 @@ def test_the_four_setting_words_come_from_the_nested_blocks_and_never_from_rules
     assert read( None, nested ) == ( "interrupt", "advise", 0.01, "interrupt" )
     flat = types.SimpleNamespace( watch=None, pressure={ "action": None },
                                   rules={ "held_turn_action": "interrupt", "pressure_action": "advise", "respin_ratio": 0.01, "compaction_action": "interrupt" } )
-    assert read( None, flat ) == ( "advise", "advise", None, "none" )
+    assert read( None, flat ) == ( "advise", "respin", None, "none" )
 
 
 def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_path ):
