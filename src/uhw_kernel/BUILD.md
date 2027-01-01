@@ -2,6 +2,58 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 14:16 · The handshake, the held launch and planning's answers built and reviewed; one commit waits for the engine window; questions 78 to 90 (no gate named)
+
+Nothing in this entry is merged or live. Everything left of phase 8 stands in one commit line, last at `ae18242`, which merges without a conflict. It waits for the whole unit tier and the engine tests, in a window on the test VM at about 15:30 ET.
+
+- **The handshake, section AN** (`3241ba9`, Rio; reviewed by Chloé): the four faults of the 13:16 entry are repaired, and details 513, 519 and 522 are built. The default of `pressure.action` is `respin`, as Rick ruled.
+- **The held launch, section AO** (`ae18242`, Krishna; Chloé): details 484, 487 and 518 are built. A conversation that starts late, after a hold, now opens with its first-turn block. The review found that a kernel restart lost a held-back block; that is repaired by detail 493. Detail 491 is being tested.
+- **Planning's answers on the main line** (`fbfb6f8`, Pocholo; Chloé): details 468, 479 and 481, a mandates file with a second name, and `find_branch`. Detail 481 had not been built at all.
+- **The stop's tests** (`9cbce0e`, Tiberius; the held launch's `b9d8201`, Krishna) are repaired and pass Chloé's reading. None has run on an engine.
+- **Two details do not hold yet in PiP** at the pinned `01723a6`: 496 and 498. Row `f58af2bc`, held. Neither touches a kernel persona.
+
+**Owed to planning.** Each is built the strict or the plain way; none stops anything.
+- (78) AN: A second re-spin while one runs is dropped, with `respin_running` in the kernel's log. Else: queued to run after; refused to the caller.
+- (79) AN, detail 355: A pipe or a hard link at the mirror's place is replaced, with a record and no card. Else: the copy refused; a card.
+- (80) AO7, details 485 and 488: Under `vet`, a vetting hold plus an unchanged refused compare answers `deferred_launch`. Else: `waking`, as detail 485 reads alone.
+- (81) part 5, detail 481: The direction marks refused are U+061C, U+200E, U+200F, U+202A to U+202E and U+2066 to U+2069. Else: a wider or narrower list.
+- (82) part 2, details 467 and 468: A mandates file with both faults is reported as "a file with a second name". Else: the size named, or both.
+- (83) detail 468: A mandates file that grows past 1 MiB after its size was read is refused as too large. Else: the first 1 MiB taken; the size check alone.
+- (84) part 9: A `gitdir:` is accepted at any depth under the main `.git/worktrees/`, not the folder itself, links resolved. Else: one level only.
+- (85) part 9: A `.git` that is a real folder is still accepted. Else: a linked tree's `.git` file alone.
+- (86) part 9: `.git` and `HEAD` also refuse a second name and a size over 1 MiB (María's answer, not planning's). Else: link and plain-file checks alone.
+- (87) part 9: The same two limits also hold for `cgroup.procs`, read by the same function. Else: limits for `.git` and `HEAD` alone.
+- (88) part 9: The git folder is checked and `HEAD` then opened by path, so a swap between the two is followed; nothing calls the function today. Else: opened through the checked folder's descriptor.
+- (89) part 9: TG-Git-2's test now points `gitdir:` under `.git/worktrees/`. Else: the old case kept as a refusal case as well.
+- (90) Contract-4, detail 519: The stop test for an old contract writes number 0 into the first launch's stamp by a patch, since the kernel speaks only contract 1. Else: a real older number accepted by the test kernel.
+
+**Readings for the stage batch** (they count at the merge).
+- AN, detail 355: A mirror copy that fails writes `respin.mirror_failed`, posts a card with its own sentence, and the re-spin goes on. Else: the record alone; or the re-spin stops.
+- AN: Both mirror records are at level `notice`. Else: `alert`.
+- AN7: The manager's advice says "is re-spinning it", "will not re-spin it now" or "a memory line only advises". Else: one sentence for all three.
+- AN1, AN3: A memento request the session cannot write ends the ask as `no_record`. Else: a second try; a reason of its own.
+- AN1, AN2: An ask that finds a turn running, or the pause after an error result, waits it out first. Else: the ask written at once, or given up.
+- AN2: `record_sha256` is the digest of the file's bytes. Else: the digest of the decoded text.
+- AN7: The kernel never re-spins a vetting trial by itself. Else: as any persona.
+- AN7, detail 397: The once-an-hour limit on automatic re-spins is kept in memory, so a kernel restart forgets it. Else: kept on the registry row.
+- AN6: What was queued when a re-spin's launch failed is kept in memory for the next launch, and lost at a kernel stop. Else: written to disk; told by a card.
+- AO, detail 518: A re-spin's handshake that found a new record spends the spawn's seed. Else: the seed still counts at the next first turn.
+- AO, detail 518: A persona spawned before this build has no seed mark, so its next re-spin takes the seed once more. Else: every unmarked persona treated as spent.
+- AO, AM5: Any conversation started late after a hold opens with its first-turn block, ahead of what queued, in one envelope, cold if the re-spin was cold. Else: a turn of its own; no block after a re-spin.
+- AO, details 493 and 518: The block counts as delivered, and the seed as spent, once it is written to the engine's input. Else: once the turn ends.
+- AO: A re-spin does not carry the old conversation's unwritten block. Else: carried with the queue.
+- AO4, detail 484: A re-spin deferred while held waits for a later turn's end, in memory. Else: run when the hold lifts; kept over a restart; dropped.
+- AO5, detail 405: The lost-messages card names at most five, cuts a sender at 64 characters, and is an alert tagged `lost`. Else: every message; no cut.
+- AO5, detail 489: `inbox.received` keeps only actor and disposition of the notification. Else: the notification without its text.
+- AO5: One persona's unreadable file writes `inbox.lost_check_failed` (notice) and the start goes on; a spoilt mark is written afresh with no card. Else: the start fails; a card.
+- AO5, detail 538: A persona gets its lost-messages mark at its spawn. Else: only at the first start.
+- AO5: A re-spin that drops its queue is later reported as a loss at a restart. Else: recorded as dropped at the re-spin, and not reported again.
+- AO7, control API contract, Section 6: The contract number is not raised for the word `deferred_launch`. Else: raised.
+- AO2, stop table: The held-launch engine test takes a silent launch as well as a refused one. Else: a refused one alone.
+- Pressure-5: `trigger` is on `respin.requested` only, which is where Pressure-5's test reads it. Else: on `respin.rehydrated` too.
+
+**Rows.** Filed: `f58af2bc`. Closed: `3fc03299`, the daily duplicate check, eight pairs, all distinct. **Gates.** None.
+
 ## 2027-01-01 13:27 · The pin is made and sections AK, AL and AM's first part are live; planning's answers read and assigned; the held launch passes its review (no gate named)
 
 **1. The pin.** Rick said yes by card at 13:16 that the builder runs the two lines. `~/.lupin/planning-is-prompting` is at `01723a62a63aa2995fce5dcf7816b4654d965eb8`. The service restarted at 13:17 on `ecfc22d`, moved the registry from schema 6 to 7 and reports ready. **No persona has been launched on this code yet.** The engine tests have a window at about 15:30 ET.
