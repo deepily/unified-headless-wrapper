@@ -290,7 +290,7 @@ def test_row_291_the_kernel_stop_writes_the_sessions_mark_on_the_row_not_one_rea
         registry = types.SimpleNamespace( update_row=lambda persona_id, fields: written.update( fields ) )
         host     = types.SimpleNamespace( sessions={ "aaaa0001": session }, stop_session=stop_session, registry=registry,
                                           clock=types.SimpleNamespace( time=lambda: 5.0 ) )
-        row      = types.SimpleNamespace( persona_id="aaaa0001", state="busy", resume_reason=None, dismiss=None )
+        row      = types.SimpleNamespace( persona_id="aaaa0001", state="busy", resume_reason=None )
         returned = await PersonaHost.stop_for_kernel( host, row, 1, 1 )
         return returned, written
 
