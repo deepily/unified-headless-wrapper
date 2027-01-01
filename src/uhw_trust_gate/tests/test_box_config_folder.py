@@ -197,7 +197,7 @@ class ConfigContentTest( unittest.TestCase ):
 
 
 class SharedInsideConfigTest( unittest.TestCase ):
-    """A shared folder inside the settings folder refuses (second part, 2)."""
+    """A writable folder inside the settings folder refuses (second part, 2, and the ruling after it)."""
 
     def test_a_shared_folder_inside_the_config_folder_refuses( self ):
         for inside in ( CONFIG + "/plugins", CONFIG + "/plugins/x", CONFIG + "/plugins/", CONFIG + "//plugins", CONFIG + "/projects-old", CONFIG + "/x/../plugins", "/" + CONFIG + "/plugins" ):
@@ -223,6 +223,24 @@ class SharedInsideConfigTest( unittest.TestCase ):
         for shared in ( "/home/y/.gemini/config/plugins", CONFIG + "-old", "/home/x/.gemini/other" ):
             with self.subTest( shared=shared ):
                 self.assertIn( shared, build_boxed_line( [ "agy" ], build_facts( shared_folders=( shared, ) ), build_host( folders=( shared, ) ) ) )
+
+    def test_every_other_field_that_names_a_folder_inside_the_config_folder_refuses_with_the_same_text( self ):
+        """
+        Assert the ruling that any folder the box is told to make writable is judged as a shared folder is.
+
+        Ensures:
+            - returns when each field refuses a folder inside `config` and launches with one inside `projects`
+        """
+        for field in ( "worktree", "engine_state", "other_engine_state", "persona_folder", "shared_folders" ):
+            for inside in ( CONFIG + "/plugins", CONFIG + "/projects-old", "/" + CONFIG + "/plugins/x/" ):
+                with self.subTest( field=field, inside=inside ):
+                    value = ( inside, ) if field in ( "other_engine_state", "shared_folders" ) else inside
+                    with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], build_facts( **{ field: value } ), build_host( folders=( normalize_path( inside ), ) ) )
+                    self.assertEqual( str( raised.exception ), f"a shared folder lies inside the engine's settings folder: {normalize_path( inside )}" )
+            if field == "worktree": continue                                                   # inside `projects` another text refuses it: a writable folder holds the worktree
+            with self.subTest( field=field, inside="projects" ):
+                value = ( PROJECTS + "/a", ) if field in ( "other_engine_state", "shared_folders" ) else PROJECTS + "/a"
+                self.assertIn( PROJECTS + "/a", build_boxed_line( [ "agy" ], build_facts( **{ field: value } ), build_host( folders=( PROJECTS, PROJECTS + "/a" ) ) ) )
 
     def test_a_box_not_given_the_config_folder_judges_a_shared_folder_inside_it_all_the_same( self ):
         with self.assertRaises( BoxRefused ): build_boxed_line( [ "agy" ], build_facts( other_engine_state=(), shared_folders=( CONFIG + "/plugins", ) ), build_host( folders=( CONFIG + "/plugins", ) ) )
