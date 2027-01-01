@@ -1318,36 +1318,38 @@ def test_a_spawn_without_a_template_is_refused_by_name( tmp_path ):
     run( go() )
 
 
-def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path ):
+@pytest.mark.parametrize( "role, file_name", [ ( "chief_of_staff", "chief-of-staff.yaml" ), ( "implementer", "implementer.yaml" ) ] )
+def test_a_template_in_the_manifest_directory_is_found_by_role( tmp_path, role, file_name ):
     """
-    Verify that a manifest template in the manifests directory is resolved by role.
+    Verify that a role's template file writes each underscore of the role as a hyphen.
 
     Requires:
         - `tmp_path` is a writable temporary directory provided by pytest.
 
     Ensures:
-        - Posting a role with a model override returns HTTP 202 and applies the override.
+        - Posting a role with a model override returns HTTP 202, the row has that role, and the override is applied.
         - All kit tasks are finished and stopped before returning.
 
     Raises:
-        - AssertionError when the response status is not 202 or the model override is not applied.
+        - AssertionError when the response status is not 202, or the role or the model is wrong.
     """
     async def go():
         """
-        Verify that posting a persona with a model override applies the override.
+        Post one persona by its role, with a model override.
 
         Ensures:
-            - POST /personas returns HTTP 202 with the overridden model in the first row.
+            - POST /personas returns HTTP 202 with the role and the overridden model in the first row.
             - The test kit finishes and stops all resources before returning.
 
         Raises:
-            - AssertionError when the response status is not 202 or the model does not match.
+            - AssertionError when the response status, the role or the model does not match.
         """
         kit = Kit( tmp_path )
-        ( tmp_path / "manifests" / "chief_of_staff.yaml" ).write_text( FIXTURE.read_text() )
+        ( tmp_path / "manifests" / file_name ).write_text( FIXTURE.read_text().replace( "role: chief_of_staff", f"role: {role}" ) )
         async with kit.client() as client:
-            reply = await client.post( "/personas", json={ "role": "chief_of_staff", "overrides": { "model": "fable-5.1-high" } } )
-            assert reply.status_code == 202 and reply.json()[ "rows" ][ 0 ][ "model" ] == "fable-5.1-high"
+            reply = await client.post( "/personas", json={ "role": role, "overrides": { "model": "fable-5.1-high" } } )
+            assert reply.status_code == 202, reply.text
+            assert ( reply.json()[ "rows" ][ 0 ][ "role" ], reply.json()[ "rows" ][ 0 ][ "model" ] ) == ( role, "fable-5.1-high" )
             await kit.finish()
             await kit.stop_all()
     run( go() )

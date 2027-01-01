@@ -464,6 +464,21 @@ def render_manifest_text( manifest ):
     return yaml.safe_dump( { item.name: getattr( manifest, item.name ) for item in fields( Manifest ) }, sort_keys=False, allow_unicode=True )
 
 
+def build_template_path( manifest_directory, role ):
+    """
+    Return the path of the operator's manifest template for a role.
+
+    Ensures:
+        - returns `<manifest_directory>/<role>.yaml`, each underscore of the role written as a hyphen,
+          so `chief_of_staff` reads `chief-of-staff.yaml`
+        - no file is looked at
+
+    Raises:
+        - nothing
+    """
+    return os.path.join( manifest_directory, f"{role.replace( '_', '-' )}.yaml" )
+
+
 def get_persona_directory( kernel_home, persona_id ):
     """
     Return the directory path for a persona.

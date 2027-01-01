@@ -457,13 +457,22 @@ def test_a_manifest_built_with_a_key_the_parser_does_not_know_is_refused( tmp_pa
     with pytest.raises( ManifestError ): vetting_trial.render_trial_manifest( row, "/w", extra={ "nonsense": 1 } )
 
 
+def test_a_forced_run_with_no_model_takes_the_model_of_the_hyphenated_chief_of_staff_manifest( tmp_path, monkeypatch ):
+    """The trial runner reads the same template file a spawn by role reads."""
+    trialled  = Trialled( tmp_path, monkeypatch )
+    manifests = tmp_path / "manifests"
+    manifests.mkdir( exist_ok=True )
+    ( manifests / "chief-of-staff.yaml" ).write_text( "role: chief_of_staff\nengine: agy\nmodel: fable-5.2-high\nmode: auto\nworkspace: /w\ninstructions: x\n", encoding="utf-8" )
+    assert trialled.kit.host.trials.read_model( None ) == "fable-5.2-high"
+
+
 def test_a_forced_run_with_no_model_and_no_operator_manifest_is_refused_naming_the_file( tmp_path, monkeypatch ):
     """Nothing is launched, no row is made and no run directory is begun."""
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch )
         with pytest.raises( KernelError ) as refused: await trialled.kit.host.trials.run( "agy", VERSION, None, None )
-        assert str( tmp_path / "manifests" / "chief_of_staff.yaml" ) in str( refused.value )
+        assert str( tmp_path / "manifests" / "chief-of-staff.yaml" ) in str( refused.value )
         assert trialled.kit.registry.list_rows( include_trials=True ) == [] and trialled.kit.launches == 0 and not ( tmp_path / "home" ).exists()
     run( go() )
 
