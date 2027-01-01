@@ -4,6 +4,7 @@ The helpers of the Bootstrap tests, run with no engine and no kernel.
 import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -11,6 +12,7 @@ from uhw_kernel.manifest import parse_manifest
 from uhw_kernel.project_file import check_document
 from uhw_kernel.tests import bootstrap_support as support
 from uhw_kernel.tests import pip_stand_in
+from uhw_kernel.tests.project_paths import get_source_root
 
 needs_pip = pytest.mark.skipif( not support.find_pip_source().is_dir(), reason="no planning-is-prompting checkout on this host" )
 
@@ -85,3 +87,32 @@ def test_ended_turns_are_counted():
     """Ensures: only result frames count."""
     envelopes = [ { "kind": "engine.frame", "data": { "event_kind": kind } } for kind in ( "init", "result", "result" ) ] + [ { "kind": "session.spawned", "data": {} } ]
     assert support.count_result_frames( envelopes ) == 2
+
+
+def test_the_manifest_takes_extra_blocks_the_parser_admits():
+    """Ensures: a pressure block parses."""
+    blocks = { "pressure": { "action": "respin", "respin_ratio": 0.01, "compaction_action": "none" } }
+    assert parse_manifest( support.build_manifest_text( blocks=blocks ) ).pressure is not None
+
+
+def test_the_patch_writes_the_first_contract_stamp_as_zero_once( tmp_path ):
+    """Ensures: run as the kernel's process runs it; the second stamp is the caller's own."""
+    program = ( support.STALE_CONTRACT_PATCH +
+                "import sys\n"
+                "book = registry.Registry( sys.argv[ 1 ] )\n"
+                "book.rows[ 'ab12cd34' ] = type( 'Row', (), { 'client_api': None, 'updated_at': None } )()\n"
+                "book.flush = lambda: None\n"
+                "print( [ book.update_row( 'ab12cd34', { 'client_api': 1 } ).client_api for _ in range( 2 ) ] )\n" )
+    done = subprocess.run( [ sys.executable, "-c", program, str( tmp_path / "registry.json" ) ], capture_output=True, text=True, timeout=60,
+                           env={ **os.environ, "PYTHONPATH": str( get_source_root() ) } )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == "[0, 1]\n"
+
+
+def test_the_log_helpers_find_places_first_turns_and_a_records_last_line():
+    """Ensures: on envelopes shaped as the session writes them."""
+    turn = lambda text: { "kind": "engine.stdin", "data": { "raw": { "message": { "content": text } } } }
+    envelopes = [ turn( "[kernel 10:00:00 first turn]\nspawn=cold" ), turn( "hello" ), { "kind": "respin.requested", "data": {} } ]
+    assert support.find_kind_indexes( envelopes, "respin.requested" ) == [ 2 ]
+    assert support.find_first_turns( envelopes ) == [ "[kernel 10:00:00 first turn]\nspawn=cold" ] and support.list_input_texts( envelopes )[ 1 ] == "hello"
+    assert support.find_last_line( "<!-- stamp -->\nfirst\nlast  \n\n<!-- nonce -->\n" ) == "last"

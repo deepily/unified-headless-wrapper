@@ -7,6 +7,7 @@ checkout or mementos is read or written. No helper here starts an engine.
 """
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -90,11 +91,10 @@ def set_project_file( project, text ):
     if pip_stand_in.run_git( project, "status", "--porcelain", ".lupin" ): pip_stand_in.run_git( project, "commit", "-q", "-m", "test project file" )
 
 
-def build_manifest_text( brief=QUIET_BRIEF, model=PERSONA_MODEL ):
-    """Ensures: returns the manifest of an AGY implementer that is told to wait."""
+def build_manifest_text( brief=QUIET_BRIEF, model=PERSONA_MODEL, blocks=None ):
+    """Ensures: returns the manifest of an AGY implementer told to wait, `blocks` added."""
     return yaml.safe_dump( { "role": "implementer", "engine": "agy", "model": model, "mode": "auto", "workspace": "/mnt/lupin-data/work/{persona_id}",
-                             "instructions": "You are a test persona of the Lupin kernel.", "rules": "default", "on_resume_mismatch": "stop", "brief": brief },
-                           sort_keys=False )
+                             "instructions": "You are a test persona of the Lupin kernel.", "rules": "default", "on_resume_mismatch": "stop", "brief": brief, **( blocks or {} ) }, sort_keys=False )
 
 
 def list_pinned_skills( checkout, groups=ALL_GROUPS ):
@@ -144,3 +144,37 @@ def resolve_record( pip_checkout, tree, persona_id, persona ):
     script = Path( pip_checkout ) / "workflow" / "scripts" / "memento_io.py"
     return subprocess.run( [ "python3", str( script ), "resolve", "--repo", str( tree ), "--slot", "root", "--persona", persona ],
                            capture_output=True, text=True, timeout=60, env={ **os.environ, "LUPIN_PERSONA_ID": persona_id } )
+
+
+# Run in a test kernel's process: the first `client_api` stamp of each persona is written as 0, below the gate's minimum.
+# Its later launches stamp the kernel's own number, as any launch does.
+STALE_CONTRACT_PATCH = """
+from uhw_kernel import registry
+stale, stamp = set(), registry.Registry.update_row
+def update_row( self, persona_id, changes ):
+    if "client_api" in changes and persona_id not in stale:
+        stale.add( persona_id )
+        changes = { **changes, "client_api": 0 }
+    return stamp( self, persona_id, changes )
+registry.Registry.update_row = update_row
+"""
+
+
+def find_kind_indexes( envelopes, kind ):
+    """Ensures: returns the places in the log of the records of the kind."""
+    return [ index for index, envelope in enumerate( envelopes ) if envelope[ "kind" ] == kind ]
+
+
+def list_input_texts( envelopes ):
+    """Ensures: returns the text of each turn written to the engine, oldest first."""
+    return [ str( envelope[ "data" ][ "raw" ][ "message" ][ "content" ] ) for envelope in envelopes if envelope[ "kind" ] == "engine.stdin" and "message" in envelope[ "data" ][ "raw" ] ]
+
+
+def find_first_turns( envelopes ):
+    """Ensures: returns the turns that open a conversation, oldest first."""
+    return [ text for text in list_input_texts( envelopes ) if re.search( r"^\[kernel \d\d:\d\d:\d\d first turn\]", text, re.MULTILINE ) ]
+
+
+def find_last_line( text ):
+    """Ensures: returns the last line of a record that holds words and is no comment, stripped."""
+    return [ line.strip() for line in text.splitlines() if line.strip() and not line.startswith( "<!--" ) ][ -1 ]

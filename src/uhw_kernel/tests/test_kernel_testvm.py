@@ -87,13 +87,14 @@ def kernel( tmp_path ):
         yield from run_kernel_on_clone( clone_lupin_checkout( tmp_path ) )
 
 
-def run_kernel_on_clone( clone, prepare=None ):
+def run_kernel_on_clone( clone, prepare=None, patch="" ):
     """
     Start `lupin kernel run` on the clone, yield its process, and stop it.
 
     Requires:
         - clone is the path `clone_lupin_checkout` returned; no kernel answers on the socket.
         - prepare is None, or takes the clone, readies its project and returns the variables `pip_stand_in.PRELUDE` reads.
+        - patch is Python run in the kernel's process before its start; empty for none.
 
     Ensures:
         - yields the running process once `lupin kernel status` answers
@@ -108,7 +109,7 @@ def run_kernel_on_clone( clone, prepare=None ):
         environment.update( pip_stand_in.build_stand_in( Path( clone ).parent ) )
         pip_stand_in.commit_project_file( clone )
     else: environment.update( prepare( clone ) )
-    process  = subprocess.Popen( [ sys.executable, "-c", pip_stand_in.PRELUDE + "import sys\nfrom uhw_kernel.cli import main\nsys.exit( main( [ 'kernel', 'run' ] ) )" ],
+    process  = subprocess.Popen( [ sys.executable, "-c", pip_stand_in.PRELUDE + patch + "import sys\nfrom uhw_kernel.cli import main\nsys.exit( main( [ 'kernel', 'run' ] ) )" ],
                                  env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True )
     deadline = time.monotonic() + START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:

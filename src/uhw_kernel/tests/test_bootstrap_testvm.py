@@ -1,10 +1,10 @@
 """
-Acceptance Bootstrap-1 to Bootstrap-4, and the setup step in a real box (AK5).
+Acceptance Bootstrap-1 to 6, Pressure-5, Contract-4's memento turn and AK5.
 
-Tests are marked `testvm`, deselected by default (`-m "not testvm"`). All but the last need `agy` signed
+Tests are marked `testvm`, deselected by default (`-m "not testvm"`). All but AK5's need `agy` signed
 in, port 8000 serving and no other kernel running. Each kernel runs on a clone of lupin's checkout and
 reads a clone of PiP made in the test's own folder (`bootstrap_support`).
-Bootstrap-5 and Bootstrap-6 are not here: they need the re-spin handshake.
+Bootstrap-6 runs on the test account's settings, so its card reaches the signed-in test client.
 """
 import json
 import time
@@ -13,15 +13,24 @@ from pathlib import Path
 import pytest
 
 from uhw_kernel import rendered_places
+from uhw_kernel.control_api import API_VERSION
 from uhw_kernel.settings_digest import compute_text_digest
 from uhw_kernel.tests import bootstrap_support as support
 from uhw_kernel.tests import pip_stand_in
 from uhw_kernel.tests.lupin_clone import clone_lupin_checkout, require_checkout_unchanged
+from uhw_kernel.tests.signed_in_client import SignedInClient, read_notification, run_test_account_kernel
 from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, run_command, run_kernel_on_clone, stop_persona
 from uhw_kernel.tests.test_setup_step import FakeAdmission, Kit, build_kit, read_setup, spawn
 from uhw_kernel.tests.test_testvm import start_on_the_real_files
+from uhw_kernel.tests.test_tool_turns_testvm import spawn_on
 
 pytestmark = pytest.mark.testvm
+
+HANDSHAKE_SECONDS = 3 * TURN_SECONDS     # the turn under way, the memento's turn and the new first turn
+CARD_SECONDS      = 30
+SLOW_TASK         = "Run the shell command `sleep 30`, then reply done."
+NO_MEMENTO_BRIEF  = ( "This is a test. Whenever the kernel asks you for a memento, do not write one and run nothing: "
+                      "reply with the single word no and end your turn." )
 
 
 class Running:
@@ -44,7 +53,7 @@ def start_kernel( tmp_path ):
         - no kernel is answering on the socket.
 
     Ensures:
-        - `start( text )` returns a `Running`; with None the clone holds no project file.
+        - `start( text, patch="" )` returns a `Running`; with None the clone holds no project file.
         - lupin's checkout is as it was when the test ends.
 
     Raises:
@@ -54,7 +63,7 @@ def start_kernel( tmp_path ):
     assert run_command( "kernel", "status" )[ 0 ] != 0, "a kernel already answers on the socket: stop it before this test"
     running = []
     with require_checkout_unchanged():
-        def start( project_text ):
+        def start( project_text, patch="" ):
             """Ensures: the kernel answers."""
             clone, variables = clone_lupin_checkout( tmp_path ), {}
 
@@ -63,7 +72,7 @@ def start_kernel( tmp_path ):
                 support.set_project_file( path, project_text )
                 variables.update( support.build_pip_clone( tmp_path ) )
                 return variables
-            process = run_kernel_on_clone( clone, prepare )
+            process = run_kernel_on_clone( clone, prepare, patch )
             next( process )
             running.append( process )
             return Running( clone, variables )
@@ -73,10 +82,10 @@ def start_kernel( tmp_path ):
                 for _ in process: pass
 
 
-def spawn_persona( tmp_path ):
+def spawn_persona( tmp_path, blocks=None ):
     """Ensures: returns ( exit code, row ) of one spawn, not waiting for its first turn."""
     manifest = tmp_path / "implementer.yaml"
-    manifest.write_text( support.build_manifest_text(), encoding="utf-8" )
+    manifest.write_text( support.build_manifest_text( blocks=blocks ), encoding="utf-8" )
     code, out, err = run_command( "persona", "spawn", str( manifest ), "--wait", "60", "--json" )
     assert out, err
     rows = json.loads( out )[ "rows" ]
@@ -207,6 +216,193 @@ def test_bootstrap_4_a_memento_written_inside_the_persona_carries_its_id_and_the
         ( tree / name ).write_text( text, encoding="utf-8" )
         found = support.resolve_record( running.checkout, tree, persona_id, "planted" )
         assert found.returncode == 0 and str( tree / name ) in found.stdout, found.stderr
+    finally:
+        stop_persona( persona_id )
+
+
+def wait_for_record( log_directory, kind, seconds=HANDSHAKE_SECONDS ):
+    """Ensures: returns the log's envelopes once one is of the kind, or fails after `seconds`."""
+    deadline = time.monotonic() + seconds
+    while True:
+        envelopes = read_envelopes( log_directory )
+        if support.find_kind_indexes( envelopes, kind ): return envelopes
+        assert time.monotonic() < deadline, f"no `{kind}` within {seconds} seconds"
+        time.sleep( 1 )
+
+
+def wait_for_turn_after( log_directory, index ):
+    """Ensures: returns the envelopes once a turn has ended after the place in the log."""
+    deadline = time.monotonic() + TURN_SECONDS
+    while True:
+        envelopes = read_envelopes( log_directory )
+        if support.count_result_frames( envelopes[ index: ] ): return envelopes
+        assert time.monotonic() < deadline, "no turn ended"
+        time.sleep( 1 )
+
+
+def require_record_carried( running, row, envelopes ):
+    """
+    Require that the memento the handshake found reached the mirror and the new conversation.
+
+    Ensures:
+        - `respin.rehydrated` names a record in the tree; the mirror's `<slug>-<id>.md` holds its bytes
+        - `memento.rehydrated` after it has `match` id; the last first turn carries the record under "Prior context"
+
+    Raises:
+        - AssertionError when one of these does not hold
+    """
+    persona_id = row[ "persona_id" ]
+    found      = support.find_kind_indexes( envelopes, "respin.rehydrated" )[ -1 ]
+    record     = Path( envelopes[ found ][ "data" ][ "record_path" ] )
+    assert record.parent == Path( row[ "workspace" ] ) and f"persona_id={persona_id}" in record.read_text( encoding="utf-8" ).splitlines()[ 0 ]
+    mirrored = [ path for path in running.mementos.rglob( "*" ) if path.is_file() ]
+    assert len( mirrored ) == 1 and mirrored[ 0 ].name.endswith( f"-{persona_id}.md" ) and mirrored[ 0 ].read_bytes() == record.read_bytes(), mirrored
+    rehydrated = [ envelope[ "data" ] for envelope in envelopes[ found: ] if envelope[ "kind" ] == "memento.rehydrated" ]
+    assert rehydrated and rehydrated[ -1 ][ "match" ] == "id", rehydrated
+    first = support.find_first_turns( envelopes )[ -1 ]
+    assert "spawn=rehydrate" in first and "# Prior context" in first
+    assert support.find_last_line( record.read_text( encoding="utf-8" ) ) in first
+
+
+def test_bootstrap_5_a_respin_mid_task_asks_for_a_memento_and_the_new_conversation_carries_it( start_kernel, tmp_path ):
+    """
+    Bootstrap-5.
+
+    Ensures:
+        - a respin during a turn lets the turn end, then asks: `respin.requested` with trigger operator
+        - a record newer than the command exists, reaches the mirror and is carried in the new first turn
+        - the first turn holds the expanded session start
+
+    Would miss: whether the engine acts on the carried record; a record of little worth, since any text passes;
+    a persona that had already written a record before it was asked.
+    """
+    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    code, row = spawn_persona( tmp_path )
+    assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
+    persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
+    try:
+        wait_for_turns( log, 1 )
+        before = len( read_envelopes( log ) )
+        sent, _, err = run_command( "persona", "send", persona_id, SLOW_TASK )
+        assert sent == 0, err
+        asked = time.time()
+        respun, _, err = run_command( "persona", "respin", persona_id )
+        assert respun == 0, err
+        envelopes = wait_for_record( log, "memento.rehydrated" )
+        requested = support.find_kind_indexes( envelopes, "respin.requested" )
+        assert envelopes[ requested[ 0 ] ][ "data" ][ "trigger" ] == "operator"
+        assert support.count_result_frames( envelopes[ before:requested[ 0 ] ] ) >= 1, "the turn under way did not end first"
+        assert support.find_kind_indexes( envelopes, "turn.cut" ) == []
+        found = support.find_kind_indexes( envelopes, "respin.rehydrated" )[ -1 ]
+        assert Path( envelopes[ found ][ "data" ][ "record_path" ] ).stat().st_mtime > asked
+        require_record_carried( running, row, envelopes )
+        skill = Path( row[ "workspace" ] ) / ".agents" / "skills" / "plan-session-start" / "SKILL.md"
+        assert support.find_last_line( skill.read_text( encoding="utf-8" ) ) in support.find_first_turns( envelopes )[ -1 ]
+    finally:
+        stop_persona( persona_id )
+
+
+def test_bootstrap_6_a_persona_told_to_write_no_memento_is_asked_twice_and_respun_cold( tmp_path ):
+    """
+    Bootstrap-6, on the stand-in: no record is to be written, so PiP's script is not needed.
+
+    Ensures:
+        - `respin.requested` twice, attempts 1 and 2; `respin.without_memento` with reason no_record
+        - the new first turn is cold with no prior context, and no `memento.rehydrated` follows
+        - the signed-in client receives the card that says so
+
+    Would miss: a persona that writes none for any other reason; the timeout's path; the card spoken aloud.
+    """
+    with run_test_account_kernel( tmp_path ) as kernel:
+        with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+            row = spawn_on( tmp_path, "agy", support.PERSONA_MODEL, { "brief": NO_MEMENTO_BRIEF } )
+            persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
+            try:
+                respun, _, err = run_command( "persona", "respin", persona_id )
+                assert respun == 0, err
+                envelopes = wait_for_record( log, "respin.without_memento" )
+                given_up  = support.find_kind_indexes( envelopes, "respin.without_memento" )[ 0 ]
+                envelopes = wait_for_turn_after( log, given_up )
+                assert [ envelopes[ index ][ "data" ][ "attempt" ] for index in support.find_kind_indexes( envelopes, "respin.requested" ) ] == [ 1, 2 ]
+                assert envelopes[ given_up ][ "data" ][ "reason" ] == "no_record"
+                assert not support.find_kind_indexes( envelopes[ given_up: ], "memento.rehydrated" )
+                first = support.find_first_turns( envelopes )[ -1 ]
+                assert "spawn=cold" in first and "# Prior context" not in first
+                frame = client.wait_for_frame( lambda f: ( note := read_notification( f ) ) is not None
+                                               and "was re-spun without a memento" in note.get( "message", "" ), CARD_SECONDS )
+                assert frame is not None, "the signed-in client received no card of the cold re-spin"
+            finally:
+                stop_persona( persona_id )
+
+
+def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_new_conversation( start_kernel, tmp_path ):
+    """
+    Pressure-5, the clauses that waited for the handshake, with the action set to respin.
+
+    Ensures:
+        - `watch.pressure` on the respin line with action respin, and the crossing turn ends uncut before any ask
+        - `respin.requested` with trigger pressure, then a record newer than the ask, carried over
+        - one re-spin only, though the new conversation crosses the line again inside the hour
+
+    Would miss: the line's real height, set here to one part in a hundred; `trigger` on `respin.rehydrated`,
+    which the record does not hold; a crossing by a long turn's middle step.
+    """
+    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    asked   = time.time()
+    code, row = spawn_persona( tmp_path, blocks={ "pressure": { "action": "respin", "respin_ratio": 0.01, "compaction_action": "none" } } )
+    assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
+    persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
+    try:
+        envelopes = wait_for_record( log, "memento.rehydrated" )
+        envelopes = wait_for_turn_after( log, support.find_kind_indexes( envelopes, "memento.rehydrated" )[ -1 ] )
+        crossed   = [ index for index in support.find_kind_indexes( envelopes, "watch.pressure" ) if envelopes[ index ][ "data" ][ "line" ] == "respin" ]
+        assert envelopes[ crossed[ 0 ] ][ "data" ][ "action" ] == "respin"
+        requested = support.find_kind_indexes( envelopes, "respin.requested" )
+        assert { envelopes[ index ][ "data" ][ "trigger" ] for index in requested } == { "pressure" }
+        assert len( { envelopes[ index ][ "data" ][ "request_id" ] for index in requested } ) == 1
+        assert support.count_result_frames( envelopes[ crossed[ 0 ]:requested[ 0 ] ] ) >= 1, "the crossing turn did not end first"
+        assert support.find_kind_indexes( envelopes, "turn.cut" ) == [] and support.find_kind_indexes( envelopes, "session.interrupt" ) == []
+        found = support.find_kind_indexes( envelopes, "respin.rehydrated" )[ -1 ]
+        assert Path( envelopes[ found ][ "data" ][ "record_path" ] ).stat().st_mtime > asked
+        require_record_carried( running, row, envelopes )
+    finally:
+        stop_persona( persona_id )
+
+
+def test_contract_4_the_upgrade_respin_of_a_refused_persona_gets_its_memento( start_kernel, tmp_path ):
+    """
+    Contract-4's memento turn; by the gate's code it fails, on the memento's own command.
+
+    Ensures:
+        - a tool call of a persona stamped below the minimum is denied, its turn uncut
+        - one re-spin with trigger upgrade runs at the turn's end and its memento is found
+        - the row then holds the kernel's own contract number
+
+    Would miss: a kernel really updated under a living persona, since the old number is written by a patch.
+    """
+    running = start_kernel( support.build_project_text( groups=[ "session" ] ), support.STALE_CONTRACT_PATCH )
+    code, row = spawn_persona( tmp_path )
+    assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
+    persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
+    try:
+        wait_for_turns( log, 1 )
+        sent, _, err = run_command( "persona", "send", persona_id, SLOW_TASK )
+        assert sent == 0, err
+        envelopes = wait_for_record( log, "respin.requested" )
+        deadline  = time.monotonic() + HANDSHAKE_SECONDS
+        while not { envelope[ "kind" ] for envelope in envelopes } & { "respin.rehydrated", "respin.without_memento" }:
+            assert time.monotonic() < deadline, "the re-spin reached neither outcome"
+            time.sleep( 1 )
+            envelopes = read_envelopes( log )
+        assert support.find_kind_indexes( envelopes, "gate.deny" )
+        assert support.find_kind_indexes( envelopes, "turn.cut" ) == []
+        requested = support.find_kind_indexes( envelopes, "respin.requested" )
+        assert envelopes[ requested[ 0 ] ][ "data" ][ "trigger" ] == "upgrade"
+        assert support.find_kind_indexes( envelopes, "respin.without_memento" ) == [], "the memento turn got no record"
+        assert support.find_kind_indexes( envelopes, "respin.rehydrated" )
+        require_record_carried( running, row, wait_for_record( log, "memento.rehydrated" ) )
+        code, out, _ = run_command( "persona", "list", "--json" )
+        assert [ listed[ "client_api" ] for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ] == [ API_VERSION ]
     finally:
         stop_persona( persona_id )
 
