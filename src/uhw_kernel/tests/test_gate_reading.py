@@ -126,7 +126,7 @@ def test_the_branch_of_a_linked_tree_follows_the_git_file_absolute_or_relative( 
         assert find_branch_of( workspace, tmp_path / "main" ) == "linked"
 
 
-OUTSIDE = ( "elsewhere", "climbing", "the folder itself", "a link out", "another checkout" )
+OUTSIDE = ( "elsewhere", "climbing", "the folder itself", "a link out", "another checkout", "a sibling of worktrees" )
 
 
 @pytest.mark.parametrize( "case", OUTSIDE )
@@ -137,12 +137,16 @@ def test_a_gitdir_outside_the_main_checkouts_worktrees_is_refused_and_not_quoted
     secret.mkdir()
     ( secret / "HEAD" ).write_text( "ref: refs/heads/stolen\n" )
     os.symlink( secret, tmp_path / "main" / ".git" / "worktrees" / "made-up-secret-link" )
+    sibling = tmp_path / "main" / ".git" / "worktrees-evil" / "made-up-secret"     # its path starts as `worktrees` does
+    sibling.mkdir( parents=True )
+    ( sibling / "HEAD" ).write_text( "ref: refs/heads/stolen\n" )
     pointer = {
         "elsewhere"         : str( secret ),
         "climbing"          : f"{tmp_path}/main/.git/worktrees/../../../made-up-secret",
         "the folder itself" : f"{tmp_path}/main/.git/worktrees",
         "a link out"        : f"{tmp_path}/main/.git/worktrees/made-up-secret-link",
         "another checkout"  : str( build_admin( tmp_path / "made-up-secret-checkout", "ref: refs/heads/other\n" ) ),
+        "a sibling of worktrees" : str( sibling ),
     }[ case ]
     tree = build_linked_tree( tmp_path / "t", "", f"gitdir: {pointer}\n" )
     with pytest.raises( RuntimeError ) as caught: find_branch_of( tree, tmp_path / "main" )
