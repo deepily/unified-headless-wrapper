@@ -2,6 +2,29 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 02:30 · The hook file is made with one name from the start; what the three waiting parts of planning-is-prompting (PiP) need (no gate named)
+
+**Merged: `320de01`** (code `671be7a`, built by Krishna, passed by Rachel). Rick approved at 00:59 ET, on Mr. Radio's card, that the box refuses a protected file with a second name. The kernel linked a temporary file to `hooks.json` and then removed the temporary name, so the file had two names for an instant. A kernel that died there would have left both, and every boxed launch would have been refused. It now writes a file with no name and names it once (`rendered_places.write_whole_file`, `keep_existing`).
+
+**Tests.** The whole unit tier on `d3ab7c1`, which is this repair with Mr. Radio's third part of the box, `88e2208`: 4,007 passed, none failed. The six new tests fail on the old code. The reuse gate passes, with no new function. Not run: the test VM tier's engine tests.
+
+**A correction.** The entries of 2026-12-31 say that sections AK, AL and AM's first part wait for row 428 alone. They also need AP1 and AP2. `launch.build_pinned_files` reads `workflow/SKILLS.yaml`, every template and workflow it lists, and `global/CLAUDE.md` from the pinned commit at every launch, and refuses the launch when one is absent. The base commit of the port holds no `SKILLS.yaml`.
+
+**The order agreed with planning in the night.**
+1. Rick reads planning's clone script, which is written and not committed, and runs it first.
+2. The builder builds AP1 and AP2 in that clone and pushes its branch on Rick's word.
+3. The builder merges AK, AL and AM's first part. The running service keeps its old code.
+4. Rick makes the clone at `~/.lupin/planning-is-prompting` (row 428 says `~/.lupin/kit/`; the code reads the first) and pins the port's commit.
+5. The builder restarts the service.
+
+**Owed to planning.** As planning listed them for its next session (row 448): (57), sub-question 27, the text for (28) and (29), (32) to (39), and (60) to (62). No new question.
+
+**Readings for the stage batch.**
+- `SKILLS.yaml` takes its groups and names from the convention parity spec's Section 3: 22 skills, 6 in `session`, 3 in `planning`, 9 in `doing`, 4 in `talking`. The five bug-fix commands are five skills over one workflow. It could have been one skill for the bug-fix mode, or PiP's 41 commands. No group is empty, so sub-question 27 does not arise. Drafted, not built.
+- A filesystem that cannot make a file with no name gives the fault record of (60) and no hook file. It could have fallen back to two names.
+
+**Rows.** None closed: `7a8794ab` and `b160a3ec` are done and wait for Rick's approval. **Gates.** None.
+
 ## 2027-01-01 00:10 · The kernel makes the machine-wide hook file before every launch; "protected folder" in every message (no gate named)
 
 **Merged: `85f5749`** (code `c4a65f2`, reuse records `32d86ff`, wiki `854c26f`). Built by Krishna, reviewed by Rachel, who passed all three commits. The box's half is Mr. Radio's and is merged after this push.
