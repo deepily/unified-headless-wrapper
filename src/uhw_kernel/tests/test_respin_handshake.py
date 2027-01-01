@@ -4,14 +4,17 @@ The re-spin handshake (AN1 to AN7): the ask, the wait, what queues, what cuts it
 import asyncio
 import hashlib
 import os
+import signal
 import time
 
 import pytest
 
 from uhw_kernel import persona_host
 from uhw_kernel.events import InboundMessage
+from uhw_kernel.kernel_service import ServiceContext, serve_kernel
 from uhw_kernel.session import Session
 from uhw_kernel.tests.test_inbox import make_voice
+from uhw_kernel.tests.test_kernel_service import build_fields, build_socket_directory, build_state
 from uhw_kernel.tests.test_persona_host import Kit, build_message, read_persona_records, run
 from uhw_kernel.tests.test_quota_connected import read_envelopes
 from uhw_kernel.tests.test_session import wait_until
@@ -222,6 +225,42 @@ def test_a_dismissal_and_a_kernel_stop_end_the_wait_and_start_nothing( tmp_path,
     kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
     assert kit.launches == seen[ "launches" ] and kit.host.handshakes == {}
     assert found[ "state" ] == ( "closed" if cause == "dismissal" else "respinning" )
+
+
+@pytest.mark.parametrize( "released_later", [ False, True ] )
+def test_the_kernels_own_stop_ends_a_waiting_handshake_and_starts_nothing( tmp_path, monkeypatch, released_later ):
+    """
+    Ensures: `serve_kernel` over the real host, stopped by SIGTERM during an ask, ends the re-spin with no new engine;
+    a re-spin released after that, as a drain's turn end releases one, starts nothing either.
+    """
+    hang( monkeypatch )
+    kit = Kit( tmp_path, first_turn=True )
+    kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 60
+
+    async def go():
+        """Ensures: one spawn, one re-spin waiting, one kernel stop."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        asked  = answer_requests( monkeypatch, lambda session, count: None )
+        respin = asyncio.ensure_future( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" ) )
+        await wait_until( lambda: asked )
+        launches = kit.launches
+        context  = ServiceContext( kit.registry, os.path.join( build_socket_directory(), "k.sock" ), str( tmp_path / "service-log" ), kit.store,
+                                   {}, { "reattach": {}, "resume_pending": [], "settled": [], "scope_ended": [] }, "2027-01-01T12:00:00-05:00" )
+        ready    = asyncio.Event()
+        service  = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, str( tmp_path / "home" ), notify_ready=ready.set, host=kit.host ) )
+        waiting  = asyncio.create_task( ready.wait() )
+        await asyncio.wait( { waiting, service }, timeout=10, return_when=asyncio.FIRST_COMPLETED )
+        if service.done(): service.result()
+        assert ready.is_set()
+        os.kill( os.getpid(), signal.SIGTERM )
+        assert await asyncio.wait_for( service, 20 ) == "stop"
+        await asyncio.wait_for( respin, 5 )
+        if released_later: await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure" ), 5 )
+        assert kit.launches == launches and kit.host.handshakes == {} and kit.host.sessions == {} and len( asked ) == 1
+        assert kit.registry.get_row( persona_id ).state == "respinning"
+    run( go() )
 
 
 def test_a_failed_copy_is_told_and_the_respin_goes_on( tmp_path, monkeypatch ):

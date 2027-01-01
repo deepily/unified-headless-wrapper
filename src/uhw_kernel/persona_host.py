@@ -524,6 +524,7 @@ class PersonaHost:
         self.read_pinned_text    = read_pinned_text if read_pinned_text is not None else ( lambda commit, path: read_pinned_file( self.home, commit, path ) )
         self.setup_tasks         = {}          # persona id -> its running setup commands, which a dismissal or a kernel stop cancels
         self.setups_closed       = False       # True once the kernel is stopping: no setup command starts
+        self.respins_closed      = False       # True once the kernel is stopping: no re-spin asks or launches
         self.run_trial           = run_trial
         self.trial_limit_seconds = trial_limit_seconds
         self.probe_limit_seconds = probe_limit_seconds
@@ -3036,10 +3037,12 @@ class PersonaHost:
 
         Ensures:
             - no re-spin that was asking goes on; its row stays `respinning` for the next start to settle
+            - no re-spin starts afterwards: `begin_respin` returns at once
 
         Raises:
             - nothing
         """
+        self.respins_closed = True
         for persona_id in list( self.handshakes ): self.end_handshake( persona_id, KERNEL_STOP )
 
     def build_memento_request( self, row, request_id, attempt ):
@@ -3202,6 +3205,7 @@ class PersonaHost:
         Raises:
             - nothing
         """
+        if self.respins_closed: return                          # a turn that ends during a stop's drain starts no re-spin
         waiting_session = self.sessions.get( row.persona_id )
         if wait_for_turn_end and waiting_session is not None and waiting_session.state == SessionState.busy:
             self.respin_waiting[ row.persona_id ] = trigger
