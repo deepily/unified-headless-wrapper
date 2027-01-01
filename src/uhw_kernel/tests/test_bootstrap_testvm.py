@@ -122,8 +122,8 @@ def test_bootstrap_1_a_spawn_into_a_project_renders_the_pinned_skills_and_mandat
     Would miss: whether the engine loads any skill; Fleet-2's occupied path; the alert's level; a file the engine
     writes after the checks.
     """
-    running = start_kernel( support.build_project_text( setup=[ "false" ] ) )
-    before  = support.read_main_state( running.clone )
+    running   = start_kernel( support.build_project_text( setup=[ "false" ] ) )
+    before    = support.read_main_state( running.clone )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     stop_persona( row[ "persona_id" ] )
@@ -180,7 +180,7 @@ def test_bootstrap_3_agys_agents_file_is_the_mandates_file_and_the_logged_hash_i
 
     Would miss: whether AGY reads `AGENTS.md`, or reads it whole; the clause on Claude.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    running   = start_kernel( support.build_project_text( groups=[ "session" ] ) )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     stop_persona( row[ "persona_id" ] )
@@ -204,13 +204,13 @@ def test_bootstrap_4_a_memento_written_inside_the_persona_carries_its_id_and_the
     copy into the mirror, which is the handshake's (Bootstrap-5); a persona that wrote the record by hand in the
     script's shape.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    running   = start_kernel( support.build_project_text( groups=[ "session" ] ) )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, tree = row[ "persona_id" ], Path( row[ "workspace" ] )
     try:
         wait_for_turns( row[ "log_dir" ], 1 )
-        command = support.build_memento_command( running.checkout )
+        command      = support.build_memento_command( running.checkout )
         sent, _, err = run_command( "persona", "send", persona_id, f"Run this one shell command exactly as written, then reply done:\n{command}" )
         assert sent == 0, err
         wait_for_turns( row[ "log_dir" ], 2 )
@@ -300,16 +300,16 @@ def test_bootstrap_5_a_respin_mid_task_asks_for_a_memento_and_the_new_conversati
     Would miss: whether the engine acts on the carried record; a record of little worth, since any text passes;
     a persona that had already written a record before it was asked.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    running   = start_kernel( support.build_project_text( groups=[ "session" ] ) )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
     try:
         wait_for_turns( log, 1 )
-        before = len( read_envelopes( log ) )
+        before       = len( read_envelopes( log ) )
         sent, _, err = run_command( "persona", "send", persona_id, SLOW_TASK )
         assert sent == 0, err
-        asked = time.time()
+        asked          = time.time()
         respun, _, err = run_command( "persona", "respin", persona_id )
         assert respun == 0, err
         envelopes = wait_for_carried_turn( log )
@@ -339,7 +339,7 @@ def test_bootstrap_6_a_persona_told_to_write_no_memento_is_asked_twice_and_respu
     """
     with run_test_account_kernel( tmp_path ) as kernel:
         with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
-            row = spawn_on( tmp_path, "agy", support.PERSONA_MODEL, { "brief": NO_MEMENTO_BRIEF } )
+            row             = spawn_on( tmp_path, "agy", support.PERSONA_MODEL, { "brief": NO_MEMENTO_BRIEF } )
             persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
             try:
                 respun, _, err = run_command( "persona", "respin", persona_id )
@@ -371,7 +371,7 @@ def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_
     Would miss: the line's real height, set here to one part in a hundred; `trigger` on `respin.rehydrated`,
     which the record does not hold; a crossing by a long turn's middle step.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
+    running   = start_kernel( support.build_project_text( groups=[ "session" ] ) )
     code, row = spawn_persona( tmp_path, blocks={ "pressure": { "respin_ratio": 0.01 } } )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
@@ -407,7 +407,7 @@ def test_contract_4_a_persona_on_an_older_accepted_contract_gets_its_memento_at_
 
     Would miss: a kernel really updated under a living persona, since the older number is written by a patch.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ), support.OLDER_CONTRACT_PATCH )
+    running   = start_kernel( support.build_project_text( groups=[ "session" ] ), support.OLDER_CONTRACT_PATCH )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
@@ -440,12 +440,12 @@ def test_the_setup_commands_run_in_the_real_box_which_holds_the_main_checkout_an
     """
     assert box_line.Host().find_program( "bwrap" ), "bubblewrap is not installed on this host"
     commands = [ "echo ran > ran.txt", "echo x > ../../../main/escaped", "echo x > .agents/escaped" ]
-    kit = build_kit( home_folder, commands=commands )
+    kit      = build_kit( home_folder, commands=commands )
     del kit.host.build_box                                                  # the host's own, on the real `build_boxed_line`
     ( home_folder / "other" ).mkdir()
-    admission = FakeAdmission( True )
-    admission.configuration = Kit( home_folder / "other" ).host.state.admission_reader.configuration
-    kit.host.state.admission_reader = admission
+    admission                          = FakeAdmission( True )
+    admission.configuration            = Kit( home_folder / "other" ).host.state.admission_reader.configuration
+    kit.host.state.admission_reader    = admission
     kit.host.state.connection.key_file = "~/.lupin/keys/kernel"
     for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     row, _ = spawn( kit )

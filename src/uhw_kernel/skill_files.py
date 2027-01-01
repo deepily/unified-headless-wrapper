@@ -14,12 +14,12 @@ import yaml
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
 from uhw_kernel.rendered_places import FOLDER_FLAGS
 
-SKILLS_LIST_PATH    = "workflow/SKILLS.yaml"
+SKILLS_LIST_PATH     = "workflow/SKILLS.yaml"
 GLOBAL_MANDATES_PATH = "global/CLAUDE.md"
-TOKEN_PATTERN       = re.compile( r"\{\{([A-Z_]+)\}\}" )
-NAME_PATTERN        = re.compile( r"^[A-Za-z0-9][A-Za-z0-9._-]*$" )      # one part of a path: no separator and no `..`
-SKILLS_PARTS        = ( ".agents", "skills" )                               # the Jetski family's skills folder, the kernel's whole
-COMMAND_PATTERN     = re.compile( r"^/(\S+)" )                              # the command a body opens with
+TOKEN_PATTERN        = re.compile( r"\{\{([A-Z_]+)\}\}" )
+NAME_PATTERN         = re.compile( r"^[A-Za-z0-9][A-Za-z0-9._-]*$" )      # one part of a path: no separator and no `..`
+SKILLS_PARTS         = ( ".agents", "skills" )                               # the Jetski family's skills folder, the kernel's whole
+COMMAND_PATTERN      = re.compile( r"^/(\S+)" )                              # the command a body opens with
 
 
 class PinError( ValueError ):
@@ -53,9 +53,11 @@ def parse_skills_list( text ):
     Raises:
         - PinError when the text is no such mapping, or a name is not one part of a path.
     """
+    refusal = f"planning-is-prompting's {SKILLS_LIST_PATH} is not a mapping of groups to skills and their workflow files"
     try: document = yaml.safe_load( text )
-    except Exception: document = None
-    fault = PinError( f"planning-is-prompting's {SKILLS_LIST_PATH} is not a mapping of groups to skills and their workflow files" )
+    except ( yaml.YAMLError, ValueError, RecursionError, LookupError, AttributeError, TypeError ) as error:      # the last three: a tag its value does not fit
+        raise PinError( f"{refusal} ({type( error ).__name__}: {error})" ) from error
+    fault = PinError( refusal )
     if not isinstance( document, dict ): raise fault
     for skills in document.values():
         if not isinstance( skills, dict ): raise fault

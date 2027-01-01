@@ -44,8 +44,8 @@ def test_the_memento_command_writes_a_record_the_persona_stamps_and_no_mirror( t
     """Ensures: run in a repository with the persona's variables, as the persona's shell would."""
     support.build_pip_clone( tmp_path )
     checkout, tree = tmp_path / "pip" / "checkout", build_project( tmp_path / "tree" )
-    mirror = tmp_path / "mirror"
-    done = subprocess.run( [ "sh", "-c", support.build_memento_command( checkout ) ], cwd=tree, capture_output=True, text=True, timeout=60,
+    mirror         = tmp_path / "mirror"
+    done           = subprocess.run( [ "sh", "-c", support.build_memento_command( checkout ) ], cwd=tree, capture_output=True, text=True, timeout=60,
                            env={ **os.environ, "LUPIN_PERSONA_ID": "ab12cd34", "LUPIN_MEMENTO_MIRROR": str( mirror ), "HOME": str( tmp_path ) } )
     assert done.returncode == 0, done.stderr
     assert "persona_id=ab12cd34" in ( tree / ".claude-memento-probe-ab12cd34.md" ).read_text().splitlines()[ 0 ]
@@ -113,7 +113,7 @@ def test_the_patch_stamps_two_launches_older_and_the_kernel_accepts_both_contrac
 
 def test_the_log_helpers_find_places_first_turns_and_a_records_last_line():
     """Ensures: on envelopes shaped as the session writes them."""
-    turn = lambda text: { "kind": "engine.stdin", "data": { "raw": { "message": { "content": text } } } }
+    turn      = lambda text: { "kind": "engine.stdin", "data": { "raw": { "message": { "content": text } } } }
     envelopes = [ turn( "[kernel 10:00:00 first turn]\nspawn=cold" ), turn( "hello" ), { "kind": "respin.requested", "data": {} } ]
     assert support.find_kind_indexes( envelopes, "respin.requested" ) == [ 2 ]
     assert support.find_first_turns( envelopes ) == [ "[kernel 10:00:00 first turn]\nspawn=cold" ] and support.list_input_texts( envelopes )[ 1 ] == "hello"

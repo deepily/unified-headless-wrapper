@@ -12,15 +12,15 @@ from uhw_kernel.planning_is_prompting import PinError, read_pinned_file
 from uhw_kernel.settings_digest import compute_text_digest
 from uhw_kernel.skill_files import SKILLS_LIST_PATH, build_skill_files, render_template
 
-VALUES  = { "SHORT_PROJECT_PREFIX": "[T]", "WORKING_DIRECTORY": "/w", "HISTORY_FILE": "h.md", "TODO_FILE": "t.md",
+VALUES  = { "SHORT_PROJECT_PREFIX"        : "[T]", "WORKING_DIRECTORY": "/w", "HISTORY_FILE": "h.md", "TODO_FILE": "t.md",
             "PLANNING_IS_PROMPTING_COMMIT": "c" * 40 }
 SKILLS  = ( ".agents", "skills" )
 
 
 def build_reader( **changes ):
     """Ensures: returns a reader of a small PiP commit; a change of None removes a file."""
-    held = { SKILLS_LIST_PATH: "session: { one: one.md }\ndoing: { two: two.md }\n", "workflow/one.md": "ONE {{TODO_FILE}}\n",
-             "workflow/two.md": "TWO\n", "workflow/slash-command-templates/one-template.md": "{{SHORT_PROJECT_PREFIX}} {{OTHER}}\n",
+    held = { SKILLS_LIST_PATH                                  : "session: { one: one.md }\ndoing: { two: two.md }\n", "workflow/one.md": "ONE {{TODO_FILE}}\n",
+             "workflow/two.md"                                 : "TWO\n", "workflow/slash-command-templates/one-template.md": "{{SHORT_PROJECT_PREFIX}} {{OTHER}}\n",
              "workflow/slash-command-templates/two-template.md": "two\n" }
     held.update( changes )
 
@@ -84,7 +84,7 @@ def test_a_pinned_file_is_read_byte_for_byte( tmp_path ):
 
 def render( tree, names, owned=( SKILLS, ) ):
     """Ensures: the skills `names` are rendered into `tree`, the skills folder owned."""
-    files = { os.path.join( str( tree ), *SKILLS, name, "SKILL.md" ): f"{name}\n" for name in names }
+    files                                                         = { os.path.join( str( tree ), *SKILLS, name, "SKILL.md" ): f"{name}\n" for name in names }
     files[ os.path.join( str( tree ), ".agents", "hooks.json" ) ] = "{}"
     rendered_places.render_worktree( str( tree ), files, owned=owned )
 
@@ -132,7 +132,7 @@ def test_a_failed_write_leaves_the_old_set( tmp_path, monkeypatch ):
     render( tmp_path, [ "old" ] )
 
     def fail( *arguments, **keywords ):
-        """Fail the write."""
+        """Raises: OSError, as a write that fails does."""
         raise OSError( "disk full" )
     monkeypatch.setattr( rendered_places, "write_whole_file", fail )
     with pytest.raises( rendered_places.RenderRefused ): render( tmp_path, [ "new" ] )
@@ -154,3 +154,9 @@ def test_folders_too_deep_to_walk_refuse_the_launch( tmp_path, monkeypatch ):
         raise RecursionError()
     monkeypatch.setattr( os, "fwalk", too_deep )
     with pytest.raises( rendered_places.RenderRefused, match="RecursionError" ): render( tmp_path, [ "keep" ] )
+
+
+@pytest.mark.parametrize( "text, cause", [ ( "!!bool x", "KeyError" ), ( "!!int ''", "IndexError" ), ( "!!timestamp x", "AttributeError" ), ( "!!timestamp {=: 1}", "TypeError" ) ] )
+def test_a_list_that_breaks_the_parser_is_refused_and_says_why( text, cause ):
+    """Ensures: a refusal naming the file and the parser's fault, not a crash."""
+    with pytest.raises( PinError, match=f"SKILLS.yaml.*{cause}" ): build_skill_files( build_reader( **{ SKILLS_LIST_PATH: text } ), ( "session", ), VALUES )

@@ -85,7 +85,7 @@ def test_a_crash_during_the_wait_relaunches_the_old_conversation_on_the_old_mode
         kit.host.end_handshake( persona_id, "now" )
 
     kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60, model=NEW )
-    launches = read_launches( kit, found[ "persona_id" ] )
+    launches   = read_launches( kit, found[ "persona_id" ] )
     assert launches[ -1 ] == ( None, NEW ) and all( conversation is None for conversation, model in launches if model == NEW )
 
 
@@ -135,7 +135,7 @@ def test_a_respin_that_waits_for_the_turns_end_keeps_its_model( tmp_path ):
         kit.host.sessions[ persona_id ].state = persona_host.SessionState.busy
         await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", wait_for_turn_end=True, model=NEW )
         assert NEW not in read_models( kit, persona_id )
-        kit.host.sessions[ persona_id ].state = persona_host.SessionState.idle
+        kit.host.sessions[ persona_id ].state                        = persona_host.SessionState.idle
         kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 1
         assert kit.host.release_waiting_respin( persona_id ) is True
         await wait_until( lambda: kit.registry.get_row( persona_id ).model == NEW and not kit.host.handshakes )
@@ -241,7 +241,7 @@ def test_a_model_sent_to_end_a_wait_is_refused_and_the_wait_goes_on( tmp_path ):
     Ensures:
         - 409, and the wait is not ended
     """
-    ended = []
+    ended           = []
     reply, given, _ = post_respin( tmp_path, { "model": NEW, "now": True }, state="respinning", end_wait=lambda persona_id: ended.append( persona_id ) or True )
     assert reply.status_code == 409 and ended == [] and given == []
 
@@ -274,7 +274,7 @@ async def spawn_busy( kit ):
     async with kit.client() as client:
         persona_id = await kit.spawn( client )
         await kit.finish()
-    kit.host.sessions[ persona_id ].state = persona_host.SessionState.busy
+    kit.host.sessions[ persona_id ].state                        = persona_host.SessionState.busy
     kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 1
     return persona_id
 
@@ -300,7 +300,7 @@ def test_a_waiting_respin_that_meets_a_hold_still_waits_with_its_model( tmp_path
         await ask_respin( kit, persona_id, "operator", NEW )
         kit.host.sessions[ persona_id ].hold_cause = "quota"
         await end_turn( kit, persona_id )
-        held = read_models( kit, persona_id )
+        held                                       = read_models( kit, persona_id )
         kit.host.sessions[ persona_id ].hold_cause = None
         await end_turn( kit, persona_id )
         models = read_models( kit, persona_id )

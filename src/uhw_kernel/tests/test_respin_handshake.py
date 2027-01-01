@@ -558,7 +558,7 @@ def test_a_persona_held_for_its_quota_is_not_asked_or_re_spun( tmp_path, monkeyp
 @pytest.mark.parametrize( "cause", [ "interrupt", "quota" ] )
 def test_a_turn_that_ends_otherwise_wakes_the_wait_for_a_running_turn( tmp_path, monkeypatch, cause ):
     """Ensures: the re-spin ends and the row leaves `respinning`."""
-    kit = Kit( tmp_path, first_turn=True )
+    kit                                                          = Kit( tmp_path, first_turn=True )
     kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 1
 
     async def go():
@@ -604,7 +604,7 @@ def test_a_request_that_is_not_sent_writes_no_record( tmp_path, monkeypatch ):
 def test_a_launch_that_fails_keeps_what_was_queued_for_the_next_one( tmp_path, monkeypatch ):
     """Ensures: queued and urgent messages are in the next launch's first turn, once."""
     hang( monkeypatch )
-    kit = Kit( tmp_path, first_turn=True )
+    kit                                                          = Kit( tmp_path, first_turn=True )
     kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 60
 
     async def go():
@@ -695,7 +695,7 @@ def test_now_during_a_wait_takes_only_a_record_newer_than_the_request( tmp_path,
         if written: write_memento( kit.registry.get_row( persona_id ), body="NEWER\n" )
         kit.host.end_handshake( persona_id, persona_host.NOW )
     kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
-    first_new = found[ "written" ][ -1 ]
+    first_new  = found[ "written" ][ -1 ]
     assert ( "NEWER" in first_new ) is written and "OLDER" not in first_new
     assert len( [ message for message in get_cards( kit ) if message.endswith( CARD ) ] ) == int( not written )
 

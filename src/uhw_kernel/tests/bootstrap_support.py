@@ -43,8 +43,8 @@ def build_pip_clone( work, source=None ):
     Raises:
         - subprocess.CalledProcessError when git fails
     """
-    source = Path( source or find_pip_source() )
-    folder = Path( work ) / "pip"
+    source         = Path( source or find_pip_source() )
+    folder         = Path( work ) / "pip"
     checkout, lock = folder / "checkout", folder / "planning-is-prompting.lock"
     folder.mkdir( parents=True )
     settings = folder / "git-configuration"
@@ -93,7 +93,7 @@ def set_project_file( project, text ):
 
 def build_manifest_text( brief=QUIET_BRIEF, model=PERSONA_MODEL, blocks=None ):
     """Ensures: returns the manifest of an AGY implementer told to wait, `blocks` added."""
-    return yaml.safe_dump( { "role": "implementer", "engine": "agy", "model": model, "mode": "auto", "workspace": "/mnt/lupin-data/work/{persona_id}",
+    return yaml.safe_dump( { "role"        : "implementer", "engine": "agy", "model": model, "mode": "auto", "workspace": "/mnt/lupin-data/work/{persona_id}",
                              "instructions": "You are a test persona of the Lupin kernel.", "rules": "default", "on_resume_mismatch": "stop", "brief": brief, **( blocks or {} ) }, sort_keys=False )
 
 
