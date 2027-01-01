@@ -242,7 +242,7 @@ class Kit:
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
-        if not first_turn: self.host.queue_first_turn = lambda session, row, manifest: None
+        if not first_turn: self.host.queue_first_turn = lambda *facts: None
 
     async def read_version( self, engine ):
         """

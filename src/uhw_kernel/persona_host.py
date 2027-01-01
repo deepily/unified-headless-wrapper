@@ -43,6 +43,7 @@ from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_first_turn_block, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+                                   find_memento_mirror_path, MEMENTO_STALE_SECONDS,
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
@@ -50,11 +51,13 @@ from uhw_kernel.launch import ( BOX_MODULE, BOX_REFUSED, PROTECTED_FOLDER_REFUSE
                                 render_launch_files )
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
+from uhw_kernel.memento_files import build_memento_slug, find_memento_record, find_seed_record
 from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice,
                                          build_vetting_refused_card_body, build_vetting_unfinished_card_body )
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
+from uhw_kernel.settings_digest import compute_text_digest
 from uhw_kernel.planning_is_prompting import read_pinned_commit, read_pinned_file
 from uhw_kernel.skill_files import SKILLS_PARTS, PinError, expand_skill
 from uhw_kernel.project_file import ProjectFileError, read_project_file
@@ -80,6 +83,9 @@ from uhw_kernel.trial_runner import TrialRunner
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import SETUP_LIMIT_SECONDS, STATUS_REFUSED, create_worktree, find_base_commit, run_setup_commands
 
+# Not ruled: the refusal is the persona bootstrap spec's amendment of 2026-12-30, part 3; the sentence is the builder's.
+SEED_REFUSED_SENTENCE = ( "the launch is refused: seed_memento must name a memento record in the persona's own worktree "
+                          "or in its repository's folder of the memento mirror" )
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
 KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
@@ -722,6 +728,10 @@ class PersonaHost:
             self.registry.update_row( row.persona_id, { "workspace": tree[ "path" ] } )
             async with self.get_wake_lock( row.persona_id ):                    # from the setup to the start: a dismissal and a message wait for both
                 if self.end_dismissed_spawn( row.persona_id ): return      # dismissed before its setup: no command runs
+                if manifest.seed_memento and find_seed_record( manifest.seed_memento, tree[ "path" ],
+                        self.find_repository_mirror_path( self.find_main_checkout( row.project ) ), self.home ) is None:
+                    record()
+                    return await self.fail_provision( row, SETTINGS_UNREADABLE, SEED_REFUSED_SENTENCE )
                 tree, box, found, refusal = await self.run_setup_step( self.registry.get_row( row.persona_id ), tree )
                 record()
                 if self.end_dismissed_spawn( row.persona_id ): return      # dismissed while its setup ran
@@ -735,7 +745,7 @@ class PersonaHost:
                 else: started = await session.start()
                 spawn_facts.clear()                                         # a later launch builds its own
                 if started == STARTED:
-                    await self.write_first_turn( session, row, manifest )     # before the socket starts: nothing is written ahead of it
+                    await self.write_first_turn( session, row, manifest, seed=manifest.seed_memento )     # before the socket starts: nothing is written ahead of it
                     self.registry.update_row( row.persona_id, { "state": session.state.value } )
                     self.start_socket( row )
                 if self.registry.get_row( row.persona_id ).state != "closed":
@@ -782,6 +792,21 @@ class PersonaHost:
         try: return self.read_launch_project( row.workspace )
         except ( ProjectFileError, PinError ) as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: {error}" ) from None
 
+    def find_repository_mirror_path( self, main_checkout ):
+        """
+        Return the mirror's folder for the repository of a main checkout.
+
+        Requires:
+            - main_checkout is the checkout a persona's worktree is cut from.
+
+        Ensures:
+            - `<home>/.lupin/mementos/<repository>`, the repository being the checkout's folder name.
+
+        Raises:
+            - nothing
+        """
+        return os.path.join( find_memento_mirror_path( self.home, MEMENTO_ROOT ), Path( main_checkout ).name )
+
     def build_pinned_source( self, row, project, commit ):
         """
         Gather what a launch renders from PiP, and make the memento mirror folder.
@@ -796,7 +821,7 @@ class PersonaHost:
         Raises:
             - LaunchRefused (`configuration`) when the mirror folder cannot be made
         """
-        mirror = os.path.join( self.home, MEMENTO_ROOT, Path( self.find_main_checkout_of( row ) ).name, "" )
+        mirror = os.path.join( self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), "" )
         try: os.makedirs( mirror, exist_ok=True )
         except OSError as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: the memento folder {mirror} cannot be made: {error.strerror}" ) from None
         return PinnedSource( project, commit, lambda path: self.read_pinned_text( commit, path ), mirror )
@@ -903,26 +928,28 @@ class PersonaHost:
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
-    async def write_first_turn( self, session, row, manifest ):
+    async def write_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
         """
         Write the first turn of a fresh conversation, once its launch has started.
 
         Requires:
             - row is the persona's row with its workspace; session and manifest are that persona's.
+            - seed is `manifest.seed_memento` at a spawn's first turn and None at every other.
+            - takes_memento is False for a re-spin that goes on without a new record (the handshake's work; nothing passes it yet).
 
         Ensures:
             - For a started session the first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
             - A session that is held, refused or silent is left as it is.
-            - No memento record is looked for yet: the block is the cold one.
+            - The block carries the record `find_memento_record` gives, unless takes_memento is False.
 
         Raises:
             - nothing
         """
         if not session.is_started(): return
-        self.queue_first_turn( session, row, manifest )
+        self.queue_first_turn( session, row, manifest, seed, takes_memento )
         await session.write_next_turn()
 
-    def queue_first_turn( self, session, row, manifest ):
+    def queue_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
         """
         Put the first-turn block at the head of the persona's inbox.
 
@@ -931,13 +958,25 @@ class PersonaHost:
 
         Ensures:
             - one `kernel` message carrying the block is at the head of the queue, urgent, so no later message is queued ahead of it.
-            - the skill, the brief and the block's header are those of this launch; no memento record is in it.
+            - the skill, the brief and the block's header are those of this launch.
+            - with takes_memento, the record is looked for and `memento.rehydrated` or `memento.none` is written to the persona's log;
+              without it nothing is read or written and the block is the cold one.
 
         Raises:
             - nothing
         """
-        block = build_first_turn_block( get_now( self.get_zone(), self.clock.time() ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
-                                        session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, None )
+        now, found = self.clock.time(), None
+        if takes_memento:
+            slug  = build_memento_slug( row.voice_persona, row.role )
+            found = find_memento_record( row.workspace, self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), row.persona_id, slug, seed, self.home )
+            if found is None: self.write_persona_record( row.persona_id, "memento.none", { "slug": slug } )
+            else:
+                age = max( 0.0, now - found.modified_at )
+                self.write_persona_record( row.persona_id, "memento.rehydrated", {
+                    "record_path": found.path, "record_sha256": compute_text_digest( found.content ), "written_at": found.written_at,
+                    "age_seconds": int( age ), "stale": age > MEMENTO_STALE_SECONDS, "match": found.match, "slot": found.slot } )
+        block = build_first_turn_block( get_now( self.get_zone(), now ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
+                                        session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, found )
         session.collaborators.inbox.requeue( [ replace( session.build_kernel_message( block ), urgent=True ) ] )      # a held-back block stays first
 
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
@@ -1368,7 +1407,7 @@ class PersonaHost:
         Raises:
             - nothing of its own; a registry write that fails raises to the scheduler, which records `ok: false`
         """
-        root   = os.path.join( self.home, MEMENTO_ROOT )
+        root   = find_memento_mirror_path( self.home, MEMENTO_ROOT )
         newest = read_newest_memento_times( root, now.tzinfo )
         if newest is None: return { "ok": False, "detail": f"no memento folder at {root}" }
         return self.run_on_loop( lambda: self.apply_memento_verify( now, newest ) )
