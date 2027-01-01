@@ -3,6 +3,7 @@ Which memento record a fresh conversation starts from (AM1, AM2, AM7).
 """
 import hashlib
 import os
+import types
 from pathlib import Path
 
 import pytest
@@ -189,7 +190,7 @@ def test_a_seed_is_taken_first( tmp_path ):
     assert places.find( seed="~/.lupin/mementos/main/" + seed.name ).match == "seed"
 
 
-@pytest.mark.parametrize( "where", [ "outside", "io", "sibling", "traversal", "link out", "relative", "not a record", "missing" ] )
+@pytest.mark.parametrize( "where", [ "outside", "io", "sibling", "traversal", "link out", "relative", "hard link", "wrong name", "not a record", "missing" ] )
 def test_a_seed_outside_the_two_places_is_not_opened( tmp_path, monkeypatch, where ):
     """Ensures: None, and no file outside the two places is opened."""
     places = Places( tmp_path )
@@ -202,11 +203,20 @@ def test_a_seed_outside_the_two_places_is_not_opened( tmp_path, monkeypatch, whe
     if where == "relative":     write_root( places ); seed = name
     if where == "not a record": seed = write_root( places, line="secret" )
     if where == "missing":      seed = places.workspace / name
+    if where == "hard link":    seed = places.workspace / name; os.link( write( tmp_path / "keys", name ), seed )
+    if where == "wrong name":   seed = write( places.workspace, "notes.md" )
     opened = []
     real   = memento_files.read_memento_file
     monkeypatch.setattr( memento_files, "read_memento_file", lambda folder, file: opened.append( file ) or real( folder, file ) )
     assert find_seed_record( str( seed ), str( places.workspace ), str( places.mirror ), str( places.home ) ) is None
-    assert opened == ( [ name ] if where in ( "not a record", "missing" ) else [] )
+    assert opened == ( [ name ] if where in ( "hard link", "not a record", "missing" ) else [] )
+
+
+def test_a_seed_that_has_gone_falls_back_to_the_personas_own_record( tmp_path ):
+    """Ensures: the id's record, as with no seed."""
+    places = Places( tmp_path )
+    write_root( places )
+    assert places.find( seed=str( places.workspace / f".claude-memento-{SLUG}-99999999.md" ) ).match == "id"
 
 
 # ---------------------------------------------------------------- the walk and the names
@@ -310,3 +320,35 @@ def test_a_persona_with_no_voice_persona_takes_no_record_by_name( tmp_path ):
             await kit.stop_all()
             return records
     assert run( go() ) == [ { "slug": "chief-of-staff" } ]
+
+
+@pytest.mark.parametrize( "answered, expected", [ ( False, "seed" ), ( True, "id" ) ] )
+def test_a_seed_counts_for_the_first_first_turn_whenever_it_is_written( tmp_path, answered, expected ):
+    """Ensures: a spawn with no first turn seeds the next one, unless a new record answered."""
+    kit    = Kit( tmp_path, first_turn=True )
+    mirror = Path( kit.host.find_repository_mirror_path( kit.host.state.root ) )
+    seed   = write( mirror, f"sam-{OTHER}.md", line=build_line( OTHER ), body="SEEDED" )
+
+    async def go():
+        """Ensures: a spawn whose first turn is lost, as by a restart, then a re-spin."""
+        async with kit.client() as client:
+            queue = kit.host.queue_first_turn
+            kit.host.queue_first_turn = lambda *facts: None
+            persona_id = await kit.spawn( client, overrides={ "seed_memento": str( seed ) } )
+            await kit.finish()
+            kit.host.queue_first_turn = queue
+            row = kit.registry.get_row( persona_id )
+            write( Path( row.workspace ), ".claude-memento-chief-of-staff-11111111.md", line=build_line( persona_id ), body="MINE" )
+            if answered:
+                async def ask_for_memento( *facts ):
+                    """Ensures: a handshake that found a new record."""
+                    return types.SimpleNamespace( ended_by=None, record=object() )
+                kit.host.is_asked_for_memento = lambda *facts: True
+                kit.host.ask_for_memento      = ask_for_memento
+                kit.host.keep_new_record      = lambda *facts: None
+            await kit.host.begin_respin( row, "operator", now=not answered )
+            await kit.finish()
+            records = read_persona_records( kit, persona_id, "memento.rehydrated" )
+            await kit.stop_all()
+            return records
+    assert [ item[ "match" ] for item in run( go() ) ] == [ expected ]

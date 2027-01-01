@@ -41,6 +41,7 @@ DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it
 
 COMPARE_KEPT_SECONDS = 900     # how long a held launch found unchanged is not built again (detail 402)
 RETRIED_BY_COMPARE   = { launch_outcome.REFUSED, launch_outcome.SILENT }
+VERSION_UNREAD = "no engine version was read"
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
@@ -310,6 +311,7 @@ class Session:
         self.held_launch_digest  = None            # and the digest of that launch as it was built; both in memory only
         self.held_conversation   = None            # and the conversation it was built for, so a compare builds like for like
         self.unchanged_at        = None            # ( time, settings stamp ) of the last compare that found nothing changed (AO2)
+        self.compare_fault       = None            # the cause last written for a compare that could not be made
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
         self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
@@ -745,20 +747,27 @@ class Session:
             - A kept unchanged result does nothing.
             - The launch is built as a launch is, files written, and the engine's version read; no engine is started here.
             - A different version or digest removes the hold, so the delivery that asked launches once.
-            - No difference keeps the hold and the result; so does a launch that cannot be built, with one record naming the error.
+            - No difference keeps the hold and the result; so does a compare that cannot be made, where the launch cannot be built
+              or the version reads nothing, with a record naming the cause only when it differs from the last one written.
 
         Raises:
             - nothing
         """
         if self.is_compare_kept(): return
         self.unchanged_at = ( self.collaborators.clock.monotonic(), self.read_stamp() )
+        fault, version, digest = None, self.identity.engine_version, None
         try:
-            version = self.identity.engine_version
-            if self.collaborators.read_engine_version is not None: version = await self.collaborators.read_engine_version() or version
-            digest = compute_launch_digest( self.collaborators.build_launch( self.held_conversation ) )
+            if self.collaborators.read_engine_version is not None: version = await self.collaborators.read_engine_version()
+            if self.collaborators.read_engine_version is not None and not version: fault = VERSION_UNREAD
+            else: digest = compute_launch_digest( self.collaborators.build_launch( self.held_conversation ) )
         except Exception as error:                                     # a message is never lost to a compare
-            await self.record( "session.resume_deferred", { "reason": "compare_failed", "error": f"{type( error ).__name__}: {error}" }, durable=True )
+            fault = f"{type( error ).__name__}: {error}"
+        if fault is not None:
+            if fault != self.compare_fault:
+                self.compare_fault = fault
+                await self.record( "session.resume_deferred", { "reason": "compare_failed", "error": fault }, durable=True )
             return
+        self.compare_fault = None
         if ( version, digest ) == ( self.held_engine_version, self.held_launch_digest ): return
         self.launch_blocked -= RETRIED_BY_COMPARE
         self.held_engine_version, self.held_launch_digest, self.unchanged_at = None, None, None
@@ -915,6 +924,7 @@ class Session:
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
         self.held_engine_version, self.held_launch_digest = self.built_engine_version, compute_launch_digest( self.built_launch )
+        self.compare_fault = None                                  # a new hold: its first fault is new
         self.held_conversation = self.built_conversation
         await self.hold_launch( outcome, reason, deferral_advice )
         return outcome

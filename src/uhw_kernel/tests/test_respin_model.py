@@ -267,3 +267,60 @@ def test_the_command_sends_the_model( monkeypatch, words, sent ):
 
     monkeypatch.setattr( cli, "call_kernel", call_kernel )
     assert cli.respin_persona( words, io.StringIO(), io.StringIO() ) == cli.EXIT_DONE and bodies == [ sent ]
+
+
+async def spawn_busy( kit ):
+    """Ensures: a spawned persona whose session reads busy; returns its id."""
+    async with kit.client() as client:
+        persona_id = await kit.spawn( client )
+        await kit.finish()
+    kit.host.sessions[ persona_id ].state = persona_host.SessionState.busy
+    kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 1
+    return persona_id
+
+
+async def ask_respin( kit, persona_id, trigger, model=None ):
+    """Ensures: one re-spin request that waits for the turn's end."""
+    await kit.host.begin_respin( kit.registry.get_row( persona_id ), trigger, wait_for_turn_end=True, model=model )
+
+
+async def end_turn( kit, persona_id ):
+    """Ensures: the waiting re-spin is released and has run."""
+    kit.host.sessions[ persona_id ].state = persona_host.SessionState.idle
+    assert kit.host.release_waiting_respin( persona_id ) is True
+    await asyncio.gather( *kit.host.tasks, return_exceptions=True )
+
+
+def test_a_waiting_respin_that_meets_a_hold_still_waits_with_its_model( tmp_path ):
+    """Ensures: deferred while held, then run with the model at a later turn's end."""
+    async def go():
+        """Ensures: a hold at the first release, none at the second."""
+        kit        = Kit( tmp_path )
+        persona_id = await spawn_busy( kit )
+        await ask_respin( kit, persona_id, "operator", NEW )
+        kit.host.sessions[ persona_id ].hold_cause = "quota"
+        await end_turn( kit, persona_id )
+        held = read_models( kit, persona_id )
+        kit.host.sessions[ persona_id ].hold_cause = None
+        await end_turn( kit, persona_id )
+        models = read_models( kit, persona_id )
+        await kit.stop_all()
+        return held, models
+    held, models = run( go() )
+    assert NEW not in held and models == ( NEW, NEW, NEW )
+
+
+@pytest.mark.parametrize( "trigger, kept", [ ( "operator", False ), ( "context_pressure", True ) ] )
+def test_the_later_of_two_waiting_requests_wins( tmp_path, trigger, kept ):
+    """Ensures: a later operator's request with no model drops it; the kernel's own keeps it."""
+    async def go():
+        """Ensures: two requests in one turn."""
+        kit        = Kit( tmp_path )
+        persona_id = await spawn_busy( kit )
+        await ask_respin( kit, persona_id, "operator", NEW )
+        await ask_respin( kit, persona_id, trigger )
+        await end_turn( kit, persona_id )
+        models = read_models( kit, persona_id )
+        await kit.stop_all()
+        return models
+    assert ( NEW in run( go() ) ) is kept

@@ -327,7 +327,7 @@ def test_a_compare_that_fails_leaves_the_persona_held_and_says_so_once( tmp_path
     run( go() )
 
 
-@pytest.mark.parametrize( "causes", [ { "refused", "crash_looping" }, { "silent", "quota" }, { "refused", "login" } ] )
+@pytest.mark.parametrize( "causes", [ { "refused", "crash_looping" }, { "silent", "quota" }, { "refused", "login" }, { "refused", "engine_vetting_failed" } ] )
 def test_a_hold_with_another_cause_is_not_compared( tmp_path, causes ):
     """
     A compare never frees a persona held for something else.
@@ -345,5 +345,54 @@ def test_a_hold_with_another_cause_is_not_compared( tmp_path, causes ):
         harness.engine_versions = [ "9.0" ] * 5
         assert await harness.session.deliver( harness.message( "a" ) ) == DISPOSITION_DEFERRED
         assert calls == [] and harness.session.launch_blocked == causes
+        await finish( harness )
+    run( go() )
+
+
+def test_a_stopping_session_makes_no_compare( tmp_path ):
+    """
+    Ensures:
+        - a message to a session being stopped builds no launch and starts no engine
+    """
+    async def go():
+        """Ensures: one message while stopping."""
+        harness, calls, _ = await hold( tmp_path )
+        harness.session.stopping = True
+        assert await harness.session.deliver( harness.message( "m" ) ) == DISPOSITION_DEFERRED
+        assert calls == [] and count_spawns( harness ) == 1
+        harness.session.stopping = False
+        await finish( harness )
+    run( go() )
+
+
+@pytest.mark.parametrize( "fault", [ "build", "version" ] )
+def test_a_compare_that_cannot_be_made_writes_a_line_only_for_a_new_cause( tmp_path, fault ):
+    """
+    Ensures:
+        - two such compares hold with one line, and a different cause writes its own
+    """
+    async def go():
+        """Ensures: two compares with one cause, then one with another."""
+        harness, _, clock = await hold( tmp_path )
+        session = harness.session
+
+        def refuse( text ):
+            """Ensures: a builder that raises the given words."""
+            def build( conversation ):
+                """Ensures: the raise."""
+                raise OSError( text )
+            return build
+
+        if fault == "build": session.collaborators.build_launch = refuse( "first" )
+        else:                harness.engine_versions = []
+        for name in ( "a", "b" ):
+            assert await session.deliver( harness.message( name ) ) == DISPOSITION_DEFERRED
+            clock.now += 900
+        lines = lambda: [ data for data in harness.log.of( "session.resume_deferred" ) if data[ "reason" ] == "compare_failed" ]
+        assert len( lines() ) == 1 and session.launch_blocked == { "refused" } and count_spawns( harness ) == 1
+        session.collaborators.build_launch = refuse( "second" )
+        harness.engine_versions = [ "1.0" ]
+        await session.deliver( harness.message( "c" ) )
+        assert len( lines() ) == 2
         await finish( harness )
     run( go() )
