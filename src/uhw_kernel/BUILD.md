@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2026-12-31 23:36 · Rick rules on questions (28) and (29); the kernel's half of the machine-wide hook file begins (no gate named)
+
+**Rick's rulings, by card, 2026-12-31, about 23:36 ET** (answered, no default used).
+- **(28): yes, its own folder.** A persona that restarts saves its memento in slot `root`, which is its own worktree. AP3 must answer the script's refusal for a missing post-game there (exit 6).
+- **(29): yes, the kernel names it.** The kernel names the mirror's file from the persona's registry row, and takes nothing from the record's own name.
+
+**Asked of planning tonight, in this order.**
+1. **Row 428: the clone script, the loader's line and the RUNBOOK block.** Sections AK, AL and AM's first part are built and reviewed, and wait for it alone. Rick was offered that the builder does it; he chose to start planning instead.
+2. **The spec text for (28) and (29)** as ruled above. The memento resolver (AM1, AM2, AM7) is built from it.
+3. **(32) to (39), section AN,** then (41) to (49), AO, and (54) to (58), AP.
+4. **(60), new: what the kernel does when it cannot make `~/.gemini/config/hooks.json`.** Rick ruled tonight, on the trust gate's card, that the kernel makes that file holding `{}` before a launch, and that the box refuses a launch without it. Built meanwhile: the kernel makes it only when nothing has that name, follows no link, and adds no refusal of its own. When it cannot, the box refuses. Proposed: leave it so.
+
+**In build tonight,** from Rick's rulings (`io/tmp/2026.12.31-box-evening/rick-rulings.md` in the trust gate's clone).
+- The hook file, as in (60). Mr. Radio merges the box's half only after the kernel's.
+- "Rendered place" goes from every message that a person reads, and "protected folder" takes its place. The reason word `rendered_place_refused` becomes `protected_folder_refused`.
+
+**Rows.** None finished. **Gates.** None.
+
 ## 2026-12-31 12:32 · The forced vetting trial of AGY 1.6.7 passes (no gate named)
 
 - **AGY 1.6.7 is vetted.** One forced trial on the live service, on Rick's yes of today: `passed` at 12:26 ET, model `fable-5.2-high`. All five granted tools were delivered and none was unexpected. The entry stands in `~/.lupin/kernel/engines/vetted-engines.json` beside 1.6.1.
