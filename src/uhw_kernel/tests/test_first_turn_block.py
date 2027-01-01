@@ -398,7 +398,7 @@ def test_an_urgent_message_cuts_a_later_turn_as_before( tmp_path ):
 def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp_path, mode, cause ):
     """Ensures: one envelope, the block ahead of the held message, and no block in the next."""
     kit = Kit( tmp_path, first_turn=True )
-    kit.host.session_settings = dataclasses.replace( kit.host.session_settings, launch_opening_seconds=1 )
+    patient = kit.host.session_settings
 
     async def go():
         """Ensures: a re-spin whose launch is held, a message, the hold lifted, a message."""
@@ -406,6 +406,7 @@ def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp
             persona_id = await kit.spawn( client )
             await kit.finish()
             kit.engine_environment[ "SCRIPT_MODE" ] = mode
+            if mode == "silent": kit.host.session_settings = dataclasses.replace( patient, launch_opening_seconds=1 )
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
             await kit.finish()
             await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held", 1 ) )
@@ -413,6 +414,7 @@ def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp
             session = kit.host.sessions[ persona_id ]
             assert session.launch_blocked == { cause }
             del kit.engine_environment[ "SCRIPT_MODE" ]
+            session.settings = patient
             await session.allow_launch( cause )
             await kit.finish()
             await wait_until( lambda: not session.collaborators.inbox.queue and not session.in_flight )
@@ -510,8 +512,8 @@ def test_a_block_still_in_the_queue_is_not_queued_a_second_time( tmp_path, monke
     assert count_blocks( written ) == 1 and "first" in written[ 0 ] and "second" in written[ 0 ]
 
 
-async def cut_turn( kit, persona_id, how, number ):
-    """Ensures: the busy turn is cut as `how` says, and what follows has been written."""
+async def cut_turn( kit, persona_id, how, number, look_after=0.0 ):
+    """Ensures: the cut is written, and looked for only after `look_after` seconds."""
     session = kit.host.sessions[ persona_id ]
     await wait_until( lambda: session.state == SessionState.busy and session.process is not None )
     turn, process = session.turn_id, session.process
@@ -521,7 +523,8 @@ async def cut_turn( kit, persona_id, how, number ):
         os.killpg( process.pid, signal.SIGKILL )
         await wait_until( lambda: session.state == SessionState.idle and session.process is None )
         await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, f"after {number}", number ) )
-    await wait_until( lambda: session.turn_id > turn and session.state == SessionState.busy )
+    await asyncio.sleep( look_after )
+    await wait_until( lambda: session.turn_id > turn )
 
 
 def list_blocks( texts ):
@@ -529,8 +532,9 @@ def list_blocks( texts ):
     return [ match.group( 0 ) for text in texts for match in re.finditer( r"first turn\]\n.*?sleep:3", text, re.S ) ]
 
 
-@pytest.mark.parametrize( "cuts", [ ( "urgent", "urgent" ), ( "crash", "crash" ), ( "crash", "urgent" ), ( "urgent", "crash" ) ] )
-def test_a_cut_first_turn_is_repeated_once_and_not_a_second_time( tmp_path, cuts ):
+@pytest.mark.parametrize( "cuts, look_after", [ ( ( "urgent", "urgent" ), 0.0 ), ( ( "crash", "crash" ), 0.0 ), ( ( "crash", "urgent" ), 0.0 ), ( ( "urgent", "crash" ), 0.0 ),
+                                               ( ( "urgent", "urgent" ), 1.0 ), ( ( "crash", "crash" ), 1.0 ) ] )      # late: the last turn has ended before it is looked for
+def test_a_cut_first_turn_is_repeated_once_and_not_a_second_time( tmp_path, cuts, look_after ):
     """Ensures: the block as first written, once more after the first cut and no more."""
     kit = Kit( tmp_path, first_turn=True )
 
@@ -538,7 +542,7 @@ def test_a_cut_first_turn_is_repeated_once_and_not_a_second_time( tmp_path, cuts
         """Ensures: a spawn whose first turn is held open, cut twice."""
         async with kit.client() as client:
             persona_id = await kit.spawn( client, overrides={ "brief": "sleep:3" } )
-            for number, how in enumerate( cuts, 1 ): await cut_turn( kit, persona_id, how, number )
+            for number, how in enumerate( cuts, 1 ): await cut_turn( kit, persona_id, how, number, look_after )
             written = read_written( kit, persona_id )
             await kit.stop_all()
             return written
