@@ -110,3 +110,41 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_bef
 RULING unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch :: DISTINCT It frees a persona's scope name before a launch and builds the record when something was there. :: reuse-receipt: 1f8dc98103efdd7c :: search: rs-0688c3c982
 REUSE-OUTCOME 1f8dc98103efdd7c :: rs-0688c3c982 :: WROTE_NEW the scope freed before a launch :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `scope_ending.free_scope_name`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: RELATED :: Supplies the two commands.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch :: RELATED :: Calls it before a launch.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: RELATED :: Runs each command.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_name :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_request :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.cli.main :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.inbox.build_block :: UNRELATED :: Session stops, gate rules and requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: rs-66b5477741 :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts :: UNRELATED :: Session stops, gate rules and requests.
+RULING unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: DISTINCT It kills and stops a persona's scope and answers whether the kill found one, which no other symbol does. :: reuse-receipt: e5dfac3666b5bd3e :: search: rs-66b5477741
+REUSE-OUTCOME e5dfac3666b5bd3e :: rs-66b5477741 :: WROTE_NEW the freeing of a scope name :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `scope_ending.run_scope_command`
+
+The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: RELATED :: Runs a command too, but captures output and sets the credential storage variables.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_process :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Deadline threads, host probes and session work.
+RULING unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: DISTINCT It runs a service manager command with every stream discarded and returns the status or None, a narrower contract than any candidate. :: reuse-receipt: f10bdd9c44492c97 :: search: rs-5b839acbec
+REUSE-OUTCOME f10bdd9c44492c97 :: rs-5b839acbec :: WROTE_NEW the silent scope command runner :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
