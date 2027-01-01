@@ -3,6 +3,12 @@ Tests of the box's launch line: the lists on a fake host, then the built line ag
 
 Copied from the tests of planning's reference, in the spec of the box's writable and hidden lists. One line differs: the
 import names `uhw_trust_gate.box_line` where the reference names `box_lists_reference`.
+
+Two lines are added to `FakeHost`, for the two reads the third commit gave `Host` (Rick's card of 2027-01-01): every
+file of the fake host has one name, and every folder can be entered.
+
+Two tests of a linked folder above a hidden name call `list_hidden_paths` where the reference calls `build_boxed_line`.
+Their fake hosts link folders above writable folders too, which the box now refuses first (the same card).
 """
 import os
 import shutil
@@ -30,6 +36,8 @@ class FakeHost( Host ):
     def list_names( self, folder ):  return sorted( os.path.basename( path ) for path in self.files | self.folders | self.links if os.path.dirname( path ) == folder )
     def find_program( self, name ):  return f"/usr/bin/{name}" if name in self.programs else None
     def get_user_number( self ):     return self.number
+    def count_names( self, path ):   return 1
+    def can_enter( self, folder ):   return True
 
 
 WRITABLE = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
@@ -190,13 +198,13 @@ class TestTheThreeOfTheEvening( unittest.TestCase ):
         for links, named in ( ( [ "/home/x/.lupin" ], "/home/x/.lupin" ), ( [ "/home/x/.config" ], "/home/x/.config" ), ( [ "/home" ], "/home" ),
                               ( [ "/main/src", "/home/x" ], "/home/x, /main/src" ), ( [ "/run/user" ], "/run/user" ) ):
             host = FakeHost( files=FULL.files, folders=FULL.folders, links=links )
-            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, host )
+            with self.assertRaises( BoxRefused ) as raised: list_hidden_paths( FACTS, host )
             self.assertEqual( str( raised.exception ), f"a folder above a name to hide is a link, which cannot be hidden through: {named}" )
         self.assertEqual( find_linked_parents( [ "/a/b/c/d", "/a/b/e" ], FakeHost( links=[ "/a/b", "/a", "/a/b/c/d" ] ) ), [ "/a", "/a/b" ] )
 
     def test_a_linked_folder_above_nothing_that_is_hidden_is_no_fault( self ):
         host = FakeHost( files=FULL.files, folders=FULL.folders - { "/home/x/.config/gcloud", "/home/x/.docker" }, links=[ "/home/x/.config", "/data", "/w" ] )
-        build_boxed_line( [ "agy" ], FACTS, host )
+        list_hidden_paths( FACTS, host )
 
     def test_the_machine_wide_hook_file_is_held_where_its_folder_is_writable( self ):
         self.assertEqual( find_machine_wide_holds( FACTS, list_writable_folders( FACTS ), FULL ), [ HOOKS ] )
