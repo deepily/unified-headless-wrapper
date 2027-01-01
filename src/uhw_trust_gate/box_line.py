@@ -41,6 +41,8 @@ Added on Rick's card for the box's second part, and not in the reference:
 - Where the box writes `projects` inside `~/.gemini/config`, all else there is judged as a protected folder is: a link at
   any depth, a file with a second name or a folder not read refuses the launch: `find_config_fault`, through
   `find_content_fault`, which takes `skip` for `projects`.
+- A shared folder that lies inside `~/.gemini/config` refuses the launch, `config` itself and `projects` excepted:
+  `find_writable_fault`.
 
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
@@ -236,6 +238,8 @@ def find_writable_fault( facts, folders, host ):
         - So is a main checkout or a home folder that is a link or lies below one, found next. The main checkout is read
           first, and the link named is the one nearest the root.
         - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
+        - So is a shared folder inside the home folder's `.gemini/config`. `config` itself and `config/projects`, and a
+          folder inside `projects`, are not: the list writes `projects` for them (`list_writable_folders`).
     """
     home = normalize_path( facts.home )
     for folder in folders:
@@ -253,6 +257,11 @@ def find_writable_fault( facts, folders, host ):
         folder = normalize_path( folder )
         if is_under( normalize_path( facts.main_checkout ), folder ) or is_under( folder, normalize_path( facts.main_checkout ) ):
             return f"a shared folder holds the main checkout or lies inside it: {folder}"
+    config = normalize_path( os.path.join( home, CONFIG_FOLDER ) )
+    for folder in facts.shared_folders:
+        folder = normalize_path( folder )
+        if is_under( folder, config ) and folder != config and not is_under( folder, os.path.join( config, CONFIG_WRITABLE ) ):
+            return f"a shared folder lies inside the engine's settings folder: {folder}"
     worktree = normalize_path( facts.worktree )
     for folder in folders + [ TMP_FOLDER ]:
         if folder != worktree and is_under( worktree, folder ):     return f"a writable folder holds the worktree: {folder}"

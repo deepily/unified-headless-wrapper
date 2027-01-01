@@ -9,7 +9,7 @@ import shutil
 import unittest
 
 from uhw_trust_gate.box_line import build_box_options, build_boxed_line, list_writable_folders
-from uhw_trust_gate.contract import BoxFacts, BoxRefused
+from uhw_trust_gate.contract import BoxFacts, BoxRefused, normalize_path
 from uhw_trust_gate.tests import test_box_line
 from uhw_trust_gate.tests.test_box_held_names import NamedHost
 
@@ -194,6 +194,38 @@ class ConfigContentTest( unittest.TestCase ):
     def test_a_box_not_given_the_config_folder_is_not_read( self ):
         host = build_named_host( links=( CONFIG + "/mcp_config.json", ) )
         self.assertIsInstance( build_boxed_line( [ "agy" ], build_facts( other_engine_state=() ), host ), list )
+
+
+class SharedInsideConfigTest( unittest.TestCase ):
+    """A shared folder inside the settings folder refuses (second part, 2)."""
+
+    def test_a_shared_folder_inside_the_config_folder_refuses( self ):
+        for inside in ( CONFIG + "/plugins", CONFIG + "/plugins/x", CONFIG + "/plugins/", CONFIG + "//plugins", CONFIG + "/projects-old", CONFIG + "/x/../plugins", "/" + CONFIG + "/plugins" ):
+            with self.subTest( inside=inside ):
+                host = build_host( folders=( normalize_path( inside ), ) )
+                with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], build_facts( shared_folders=( inside, ) ), host )
+                self.assertEqual( str( raised.exception ), f"a shared folder lies inside the engine's settings folder: {normalize_path( inside )}" )
+
+    def test_the_config_folder_and_its_projects_folder_given_as_shared_folders_stay_as_they_are( self ):
+        """
+        Assert that `config`, `config/projects` and a folder inside `projects` launch as before.
+
+        Ensures:
+            - returns when each line is built and binds `projects`, never `config`
+        """
+        for shared in ( CONFIG, CONFIG + "/", PROJECTS, PROJECTS + "/", PROJECTS + "/a" ):
+            with self.subTest( shared=shared ):
+                line = build_boxed_line( [ "agy" ], build_facts( shared_folders=( shared, ) ), build_host( folders=( PROJECTS + "/a", ) ) )
+                self.assertIn( PROJECTS, line )
+                self.assertNotIn( CONFIG, line )
+
+    def test_a_shared_folder_in_another_home_or_beside_the_config_folder_is_left( self ):
+        for shared in ( "/home/y/.gemini/config/plugins", CONFIG + "-old", "/home/x/.gemini/other" ):
+            with self.subTest( shared=shared ):
+                self.assertIn( shared, build_boxed_line( [ "agy" ], build_facts( shared_folders=( shared, ) ), build_host( folders=( shared, ) ) ) )
+
+    def test_a_box_not_given_the_config_folder_judges_a_shared_folder_inside_it_all_the_same( self ):
+        with self.assertRaises( BoxRefused ): build_boxed_line( [ "agy" ], build_facts( other_engine_state=(), shared_folders=( CONFIG + "/plugins", ) ), build_host( folders=( CONFIG + "/plugins", ) ) )
 
 
 @unittest.skipUnless( shutil.which( "bwrap" ), "bubblewrap is not on this host" )
