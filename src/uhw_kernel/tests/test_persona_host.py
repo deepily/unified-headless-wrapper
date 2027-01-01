@@ -188,7 +188,7 @@ class FakeKillCounter:
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=(), pairs=None ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=(), pairs=None, first_turn=False ):
         """
         Initialize a test harness with a PersonaHost, services, and application.
 
@@ -198,6 +198,7 @@ class Kit:
             - tmp_path is an existing writable pathlib.Path directory.
 
         Ensures:
+            - With `first_turn` False no first-turn block is queued, so a test of a later message sees that message's turn alone.
             - Creates the manifests subdirectory under tmp_path.
             - Initializes self.registry, self.store, self.host, self.services, and self.application.
             - Sets self.engine_environment to an empty dict when engine_environment is None.
@@ -241,6 +242,7 @@ class Kit:
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
+        if not first_turn: self.host.queue_first_turn = lambda session, row, manifest: None
 
     async def read_version( self, engine ):
         """
@@ -376,6 +378,9 @@ class Kit:
             - nothing
         """
         if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
+        for _ in range( 500 ):                                                        # a first turn's result comes after its spawn's task
+            if not any( is_in_first_turn( session ) for session in self.host.sessions.values() ): return
+            await asyncio.sleep( 0.01 )
 
     async def stop_all( self ):
         """
@@ -391,6 +396,11 @@ class Kit:
             - nothing
         """
         for persona_id in list( self.host.sessions ): await self.host.stop_session( self.registry.get_row( persona_id ), "test" )
+
+
+def is_in_first_turn( session ):
+    """Ensures: whether the session is busy with the kernel's first turn alone."""
+    return session.state.value == "busy" and bool( session.in_flight ) and all( message.kind == "kernel" and " first turn]\n" in message.text for message in session.in_flight )
 
 
 def run( coroutine ):

@@ -42,7 +42,7 @@ from uhw_kernel.kernel_clock import get_now, get_zone
 from uhw_kernel.inbox import Inbox, Ledger
 from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
-from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_first_turn_block, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
@@ -56,7 +56,7 @@ from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
 from uhw_kernel.planning_is_prompting import read_pinned_commit, read_pinned_file
-from uhw_kernel.skill_files import SKILLS_PARTS, PinError
+from uhw_kernel.skill_files import SKILLS_PARTS, PinError, expand_skill
 from uhw_kernel.project_file import ProjectFileError, read_project_file
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
                                            read_oom_kill_count, wait_for_counter_change, watch_kill_count )
@@ -83,6 +83,7 @@ from uhw_kernel.worktree import SETUP_LIMIT_SECONDS, STATUS_REFUSED, create_work
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
 KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
+SESSION_START_COMMAND  = "/plan-session-start"   # the skill a first turn opens with (bootstrap spec, Section 6)
 DISMISSED_SPAWN_REASON = "dismissed"      # Not ruled: the spawn's reason for a persona dismissed before its launch
 SETUP_PLACEHOLDER   = "The kernel fills this file when it launches the persona.\n"   # `AGENTS.md` while the setup commands run
 UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
@@ -734,6 +735,7 @@ class PersonaHost:
                 else: started = await session.start()
                 spawn_facts.clear()                                         # a later launch builds its own
                 if started == STARTED:
+                    await self.write_first_turn( session, row, manifest )     # before the socket starts: nothing is written ahead of it
                     self.registry.update_row( row.persona_id, { "state": session.state.value } )
                     self.start_socket( row )
                 if self.registry.get_row( row.persona_id ).state != "closed":
@@ -901,6 +903,43 @@ class PersonaHost:
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
+    async def write_first_turn( self, session, row, manifest ):
+        """
+        Write the first turn of a fresh conversation, once its launch has started.
+
+        Requires:
+            - row is the persona's row with its workspace; session and manifest are that persona's.
+
+        Ensures:
+            - For a started session the first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
+            - A session that is held, refused or silent is left as it is.
+            - No memento record is looked for yet: the block is the cold one.
+
+        Raises:
+            - nothing
+        """
+        if not session.is_started(): return
+        self.queue_first_turn( session, row, manifest )
+        await session.write_next_turn()
+
+    def queue_first_turn( self, session, row, manifest ):
+        """
+        Put the first-turn block at the head of the persona's inbox.
+
+        Requires:
+            - row is the persona's row with its workspace; session and manifest are that persona's.
+
+        Ensures:
+            - one `kernel` message carrying the block is at the head of the queue, urgent, so no later message is queued ahead of it.
+            - the skill, the brief and the block's header are those of this launch; no memento record is in it.
+
+        Raises:
+            - nothing
+        """
+        block = build_first_turn_block( get_now( self.get_zone(), self.clock.time() ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
+                                        session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, None )
+        session.collaborators.inbox.requeue( [ replace( session.build_kernel_message( block ), urgent=True ) ] )      # a held-back block stays first
+
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
         """
         Build and register an unstarted Session for a persona.
@@ -937,7 +976,8 @@ class PersonaHost:
         self.registry.update_row( row.persona_id, { "log_dir": os.path.join( directory, "log" ) } )
         zone   = self.get_zone()
         ledger = Ledger( os.path.join( directory, "inbox.json" ), zone, self.clock )
-        inbox  = Inbox( row.persona_id, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone, self.clock )
+        inbox  = Inbox( row.persona_id, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone, self.clock,
+                        lambda body: expand_skill( body, self.registry.get_row( row.persona_id ).workspace ) )
         if is_new: ledger.read_file()                                                    # a new persona has had no ledger to lose
         else:      inbox.rebuild_ledger( lambda: read_records_newest_first( Path( directory ) / "log" ) )   # a missing or unreadable inbox.json is rebuilt from the log (Inbox-4, J2)
         memory = self.state.admission_reader.configuration.memory[ row.engine ]
@@ -2943,7 +2983,7 @@ class PersonaHost:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
-                    if session.state.value == "idle" and session.process is not None and not session.launch_blocked: await session.write_next_turn()   # its first turn, unless refused again
+                await self.write_first_turn( session, row, self.manifests[ row.persona_id ] )   # with what is carried behind it, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it

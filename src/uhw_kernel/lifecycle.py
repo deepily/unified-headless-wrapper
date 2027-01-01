@@ -1,7 +1,7 @@
 """
 Kernel lifecycle primitives for restarts, shutdowns, and crash handling.
 
-Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and the plain stop's budget. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library and the kernel's clock module.
+Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and the plain stop's budget. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library, the kernel's clock module and the inbox's `sanitize`.
 """
 import array
 import os
@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from uhw_kernel import kernel_clock
+from uhw_kernel.inbox import sanitize
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
 UNIT_STOP_LIMIT_SECONDS    = 230       # the unit template's TimeoutStopSec
@@ -433,6 +434,67 @@ def build_kernel_block( now, kind, sentence ):
     return f"[kernel {now.strftime( '%H:%M:%S' )} {kind}]\n{sentence}"
 
 
+@dataclass( frozen=True )
+class MementoRecord:
+    """A memento record as the first turn carries it, its stamp's claims included."""
+    persona     : str
+    persona_id  : str
+    written_at  : str
+    slot        : str
+    content     : str
+    modified_at : float     # the file's modification time, seconds since the epoch
+
+
+def describe_age( seconds ):
+    """
+    Say how old something is, in its largest whole unit.
+
+    Ensures:
+        - Returns `<n> second(s)`, `minute(s)`, `hour(s)` or `day(s)`; a negative age is 0 seconds.
+
+    Raises:
+        - nothing
+    """
+    seconds = max( 0, int( seconds ) )
+    for size, unit in ( ( 86400, "day" ), ( 3600, "hour" ), ( 60, "minute" ), ( 1, "second" ) ):
+        if seconds >= size or size == 1:
+            count = seconds // size
+            return f"{count} {unit}{'' if count == 1 else 's'}"
+
+
+def build_first_turn_block( now, persona_id, role, planning_is_prompting_commit, mandates_sha256, session_start, brief, record ):
+    """
+    Compose the first turn of a fresh conversation.
+
+    Requires:
+        - now is an aware datetime; session_start is the session-start skill as expanded.
+        - planning_is_prompting_commit, mandates_sha256 and brief are text or None; record is a `MementoRecord` or None.
+
+    Ensures:
+        - `[kernel HH:MM:SS first turn]`, the spawn line, the skill, `# Brief` when there is one, and `# Prior context` when there is a record.
+        - `spawn=` is `rehydrate` with a record and `cold` without one; a value that is absent reads `none`.
+        - `; STALE` follows an age past `MEMENTO_STALE_SECONDS`.
+        - The skill, the brief, the record and its stamp's fields hold no line that reads as a header.
+
+    Raises:
+        - nothing
+    """
+    head  = f"[kernel {now.strftime( '%H:%M:%S' )} first turn]"
+    line  = ( f"persona={persona_id} role={role} spawn={'cold' if record is None else 'rehydrate'} "
+              f"planning_is_prompting={planning_is_prompting_commit or 'none'} mandates={mandates_sha256 or 'none'}" )
+    parts = [ head + "\n" + line, sanitize( session_start ) ]
+    if brief: parts.append( "# Brief\n" + sanitize( brief ) )
+    if record is not None:
+        age   = now.timestamp() - record.modified_at
+        stale = "; STALE" if age > MEMENTO_STALE_SECONDS else ""
+        stamp = { name: " ".join( value.split() ) for name, value in ( ( "persona", record.persona ), ( "persona_id", record.persona_id ),
+                                                                                    ( "written_at", record.written_at ), ( "slot", record.slot ) ) }
+        heading = f"# Prior context (memento written {stamp[ 'written_at' ]}, {describe_age( age )} ago{stale}; verify before you carry it)"
+        comment = "<!-- memento-record: " + " ".join( f"{name}={value}" for name, value in stamp.items() ) + " -->"
+        parts.append( "\n".join( ( heading, comment, sanitize( record.content ) ) ) )
+    return "\n\n".join( parts )
+
+
 def find_due_mementos( rows, newest_record_at, max_age_hours ):
     """
     Return persona IDs whose newest memento record is stale or missing.
@@ -461,6 +523,7 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
 
 MEMENTO_STAMP     = re.compile( r"\b(?:persona_id|session_id)=([0-9a-f]{8})\b" )   # line 1 of a record; readers accept both keys (persona bootstrap spec, line 86)
 MEMENTO_DUE_KIND  = "memento due"
+MEMENTO_STALE_SECONDS = 86400   # past this age a record is inlined as STALE (bootstrap spec, Section 6); a constant, not a setting
 MEMENTO_ROOT      = os.path.join( ".lupin", "mementos" )   # the mirror's root, below the kernel account's home
 
 

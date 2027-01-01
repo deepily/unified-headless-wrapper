@@ -137,8 +137,9 @@ def test_q1_an_urgent_message_in_a_turn_of_text_interrupts_relaunches_and_is_ans
         try:
             wait_for_records( row, [ "socket.connected", "socket.caught_up" ], SOCKET_SECONDS )
             with SignedInClient( kernel[ "email" ], kernel[ "password" ] ) as client:
+                heard = read_envelopes( get_log_directory( row ) )[ -1 ][ "sequence" ]     # the first turn's text is in the log already
                 speak_to_persona( client, row, TEXT_PROMPT )
-                wait_for_envelope( row, lambda e: "text_delta" in read_step( e ), FIRST_TEXT_SECONDS, "first frame of text (FIRST_TEXT_SECONDS)" )
+                wait_for_envelope( row, lambda e: "text_delta" in read_step( e ) and e[ "sequence" ] > heard, FIRST_TEXT_SECONDS, "first frame of text (FIRST_TEXT_SECONDS)" )
                 conversation = read_current_row( row[ "persona_id" ] )[ "conversation_id" ]
                 speak_to_persona( client, row, URGENT_WORDS )
                 wait_for_envelope( row, lambda e: e[ "kind" ] == "session.interrupt_exit", SETTLE_SECONDS, "session.interrupt_exit" )

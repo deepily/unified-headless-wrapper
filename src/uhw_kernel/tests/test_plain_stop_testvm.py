@@ -168,7 +168,7 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_drains_a_busy_real_engine_and_the_
     clauses = Clauses( record )
     with run_kernel_under_its_unit( tmp_path, record, PROBE_FILE ) as unit:
         kernel_log, spawned = unit.kernel_log, unit.spawned
-        busy                = spawn_the_chief_of_staff()
+        busy                = spawn_the_chief_of_staff( is_stand_in=False )
         spawned.append( busy[ "persona_id" ] )
         record[ "persona" ] = busy[ "persona_id" ]
 
@@ -379,7 +379,7 @@ def test_lifecycle_3_a_plain_stop_of_the_unit_cuts_a_held_turn_at_the_drain_sett
         run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
         assert wait_for_kernel( RECORD_SECONDS ), f"no kernel answers after the unit's start: {read_journal_tail( get_journal_mark(), 20 )}"
         spawned_at = get_present_seconds()
-        busy = spawn_the_chief_of_staff()
+        busy = spawn_the_chief_of_staff( is_stand_in=False )
         spawned.append( busy[ "persona_id" ] )
         record[ "persona" ] = busy[ "persona_id" ]
 
