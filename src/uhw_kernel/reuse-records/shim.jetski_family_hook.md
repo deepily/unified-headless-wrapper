@@ -421,3 +421,60 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.ren
 RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.render_hook_limit :: DISTINCT It adds the margin to the retry window to give the hook's timeout. :: reuse-receipt: 46db340cc3242e83 :: search: rs-8ac65b212d
 REUSE-OUTCOME 46db340cc3242e83 :: rs-8ac65b212d :: WROTE_NEW the hook limit :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `shim.jetski_family_hook.run`
+
+The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.monotonic :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_verdict :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.DeadlineReached :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.cli.print_refusal :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: RELATED :: The entry point that calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment :: UNRELATED :: Refusal, parsing and construction symbols.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: DISTINCT It is the shim's whole body, joining policy, deadline, claim, request, wait, verdict and kept line. :: reuse-receipt: 693c09bc2fcedee7 :: search: rs-7b25f468fa
+REUSE-OUTCOME 693c09bc2fcedee7 :: rs-7b25f468fa :: WROTE_NEW the shim's run :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `shim.jetski_family_hook.send_over_socket`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection :: RELATED :: A connection class over a Unix socket for the watch command, which the shim cannot import.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel :: RELATED :: The command line's request with a retry.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.probe_kernel :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.read_json_reply :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.send_sign_in :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.connect :: RELATED :: A connection class over a Unix socket for the watch command, which the shim cannot import.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.watch.UnixConnection.__init__ :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.stop :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.__init__ :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.run :: UNRELATED :: Readers, listeners and socket clients.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: rs-2a69a37e07 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.__init__ :: UNRELATED :: Readers, listeners and socket clients.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: DISTINCT It sends one request over the Unix socket with the standard library and answers a status or an outcome word and never raises, and the shim may import nothing of the kernel. :: reuse-receipt: 4566317a13cfb2a1 :: search: rs-2a69a37e07
+REUSE-OUTCOME 4566317a13cfb2a1 :: rs-2a69a37e07 :: WROTE_NEW the shim's one request :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `shim.jetski_family_hook.settle_kept_lines`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.delete_files :: RELATED :: Deletes the kernel side's collected files after they are written.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer :: UNRELATED :: Gate answers, capacity and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Gate answers, capacity and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity :: UNRELATED :: Gate answers, capacity and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.begin_serving :: UNRELATED :: Gate answers, capacity and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.events.InboundMessage :: UNRELATED :: Gate answers, capacity and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: rs-38638d242c :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.rebuild_ledger :: UNRELATED :: Gate answers, capacity and wiring.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.settle_kept_lines :: DISTINCT It puts the claimed lines back unless the gate answered and removes the claimed file. :: reuse-receipt: 3a75745c89b4173e :: search: rs-38638d242c
+REUSE-OUTCOME 3a75745c89b4173e :: rs-38638d242c :: WROTE_NEW the settling of claimed lines :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
