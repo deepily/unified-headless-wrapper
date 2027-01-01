@@ -12,6 +12,7 @@ import datetime
 
 from uhw_kernel import engine_account, kernel_clock, quota_turn
 from uhw_kernel.deferred_wake import DATED_FROM_DAYS, format_reset_time
+from uhw_kernel.inbox import format_clock
 
 BLOCKED_STATES = { quota_turn.QUOTA_HOLD: quota_turn.QUOTA_BLOCKED, "login": "login_held" }     # the held launch's cause to the row's state
 LOGIN_HOLD     = "login"
@@ -96,7 +97,7 @@ class QuotaKeeper:
 
     def get_clock_words( self ):
         """Ensures: the `HH:MM:SS` of a block's head."""
-        return self.get_moment( self.clock.time() ).strftime( "%H:%M:%S" )
+        return format_clock( self.clock.time(), self.zone, False )
 
     # ------------------------------------------------------------------ errors
 

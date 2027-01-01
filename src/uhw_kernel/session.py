@@ -18,7 +18,7 @@ from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN,
                                               should_narrate_unknown_window )
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.inbox import NO_TOOL, build_block, get_sender_of
+from uhw_kernel.inbox import NO_TOOL, build_block, format_clock, get_sender_of
 from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version, compute_launch_digest
 from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD
@@ -434,7 +434,7 @@ class Session:
         Raises:
             - nothing
         """
-        return self.get_now().strftime( "%H:%M:%S" )
+        return format_clock( self.collaborators.clock.time(), self.collaborators.zone, False )
 
     def get_setting_in_force( self, key, default ):
         """
