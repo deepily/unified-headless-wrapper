@@ -79,8 +79,9 @@ user's service manager, each a way to start a process outside the box, are hidde
 
 The main repository's `.git` is read-only, and only the folders git writes its work into are writable inside it.
 Here those are three of the reference's four, and the worktree's own entry. The reference lists `worktrees` whole.
-Whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
-inside one. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
+Git outside the box obeys the settings, the hooks and a `commondir` file of the main checkout's `.git`. None of these
+can be written from inside a box. The worktree's own entry and its `.git` file can be. Git outside the box obeys both
+when it runs in that worktree. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
 that is a link refuses the launch (Rick, 2026-12-17, four decisions).
 
 Of those four folders, the folder of branches, `refs/heads`, is read-only again. No boxed persona moves a local
@@ -136,6 +137,7 @@ ENTRIES_FOLDER      = "worktrees"                                               
 GIT_FILE            = ".git"                                                          # of a worktree: names its entry, `gitdir: <entry>`
 GIT_FILE_KEY        = "gitdir:"
 ENTRY_BACK_FILE     = "gitdir"                                                        # of an entry: names the worktree's `.git` file back
+TEXT_LIMIT          = 8192                                                            # bytes `Host.read_text` reads at most: a path has up to 4096
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
 MACHINE_WIDE_HOOKS  = ( ".gemini/config/hooks.json", )                                # of the home folder: the hook file every engine of the family reads on the host
@@ -157,19 +159,21 @@ class Host:
 
     def read_text( self, path ):
         """
-        Return the text of a file on this host.
+        Return the text of a short file on this host.
 
         Requires:
             - path is an absolute path.
 
         Ensures:
             - The file's whole text; a link is followed, and the caller judges links before.
+            - Never more than `TEXT_LIMIT` bytes and one are read: a persona can write the file, and make it of any size.
 
         Raises:
-            - OSError when the file cannot be read, or its text is not text.
+            - OSError when the file cannot be read, is longer than `TEXT_LIMIT` bytes, or its text is not text.
         """
-        try:
-            with open( path, encoding="utf-8" ) as file: return file.read()
+        with open( path, "rb" ) as file: content = file.read( TEXT_LIMIT + 1 )
+        if len( content ) > TEXT_LIMIT: raise OSError( f"longer than {TEXT_LIMIT} bytes: {path}" )
+        try: return content.decode( "utf-8" )
         except UnicodeDecodeError as error: raise OSError( f"not text: {path}" ) from error
 
     def count_names( self, path ):
@@ -253,7 +257,7 @@ def find_own_git_entry( facts, host ):
           `gitdir` file names this worktree's `.git` file back. A persona's own edit of either file cannot name another
           worktree's entry: that one names its own worktree back.
         - None where the worktree is the main checkout, where `.git/worktrees` is no folder, where a file cannot be
-          read or does not say so, or where the entry is not believed. Nothing is refused for it.
+          read, is too long or does not say so, or where the entry is not believed. Nothing is refused for it.
     """
     main, worktree = normalize_path( facts.main_checkout ), normalize_path( facts.worktree )
     if worktree == main: return None

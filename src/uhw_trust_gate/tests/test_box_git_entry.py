@@ -7,9 +7,11 @@ this checkout's `.git/worktrees`, is a folder and no link, and its own `gitdir` 
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
-from uhw_trust_gate.box_line import Host, build_box_options, build_boxed_line, find_own_git_entry, list_git_work_folders
+from uhw_trust_gate.box_line import TEXT_LIMIT, Host, build_box_options, build_boxed_line, find_own_git_entry, list_git_work_folders
 from uhw_trust_gate.contract import BoxFacts
 from uhw_trust_gate.tests import test_box_line
 from uhw_trust_gate.tests.test_box_line import FakeHost
@@ -118,9 +120,60 @@ class OwnEntryTest( unittest.TestCase ):
         self.assertEqual( str( raised.exception ), f"a work folder of the main checkout's .git is a link: {ENTRIES}" )
 
     def test_the_host_reads_a_text_and_refuses_what_is_not_text( self ):
-        self.assertEqual( Host().read_text( __file__ )[ :3 ], '"""' )
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join( folder, "text" )
+            with open( path, "w", encoding="utf-8" ) as file: file.write( "gitdir: /é\n" )
+            self.assertEqual( Host().read_text( path ), "gitdir: /é\n" )
         with self.assertRaises( OSError ): Host().read_text( "/nonexistent-tg-file" )
         with self.assertRaises( OSError ): Host().read_text( "/bin/sh" )
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join( folder, "bytes" )
+            with open( path, "wb" ) as file: file.write( b"\xff\xfe" )                       # short, and not text
+            with self.assertRaises( OSError ): Host().read_text( path )
+
+    def test_the_host_reads_no_more_than_the_limit_of_a_file( self ):
+        """
+        Assert that a file a persona made huge is not read whole at the next launch.
+
+        Ensures:
+            - returns when a file of the limit is read, one byte more is refused, and no read asks for more than that
+        """
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join( folder, "text" )
+            with open( path, "wb" ) as file: file.write( b"a" * TEXT_LIMIT )
+            self.assertEqual( len( Host().read_text( path ) ), TEXT_LIMIT )
+            with open( path, "ab" ) as file: file.write( b"a" )
+            with self.assertRaises( OSError ): Host().read_text( path )
+            os.truncate( path, 1 << 40 )                                                    # a sparse file of a terabyte: a whole read would fail or hang
+            with self.assertRaisesRegex( OSError, "longer than" ): Host().read_text( path )
+        opened = mock.mock_open( read_data=b"a" )
+        with mock.patch( "builtins.open", opened ): Host().read_text( "/any" )
+        opened().read.assert_called_once_with( TEXT_LIMIT + 1 )
+
+    def test_a_git_file_or_a_back_file_that_is_too_long_is_not_believed( self ):
+        """
+        Assert on real files that a name that is right but too long gives no entry.
+
+        Ensures:
+            - returns when the entry is found with short files, and not once either file is longer than the limit
+        """
+        with tempfile.TemporaryDirectory( dir=os.path.expanduser( "~/.cache" ) ) as base:
+            base                  = os.path.realpath( base )
+            main, own             = os.path.join( base, "main" ), os.path.join( base, "own" )
+            entry                 = os.path.join( main, ".git", "worktrees", "own" )
+            pointer, back         = os.path.join( own, ".git" ), os.path.join( entry, "gitdir" )
+            facts                 = BoxFacts( own, main, "/data/engine", "/home/x", "" )
+            for path in ( own, entry ): os.makedirs( path )
+            for path, text in ( ( pointer, f"gitdir: {entry}\n" ), ( back, pointer + "\n" ) ):
+                with open( path, "w", encoding="utf-8" ) as file: file.write( text )
+            self.assertEqual( find_own_git_entry( facts, Host() ), entry )
+            slashes = "/" * ( 1 << 20 )                                                       # read as one: only the length is wrong
+            for path, short, flood in ( ( pointer, f"gitdir: {entry}\n", f"gitdir: {entry}{slashes}\n" ), ( back, pointer + "\n", slashes + pointer + "\n" ) ):
+                with self.subTest( path=path ):
+                    with open( path, "w", encoding="utf-8" ) as file: file.write( flood )
+                    self.assertIsNone( find_own_git_entry( facts, Host() ) )
+                    with open( path, "w", encoding="utf-8" ) as file: file.write( short )
+                    self.assertEqual( find_own_git_entry( facts, Host() ), entry )
 
 
 GIT = [ "git", "-c", "user.name=t", "-c", "user.email=t@example.invalid" ]
