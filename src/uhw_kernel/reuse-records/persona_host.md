@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `persona_host`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewers: Rachel (list lines up to 313), Tiffany (from line 314). Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `persona_host.PersonaHost.advise_undelivered`
 

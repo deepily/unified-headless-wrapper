@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `settings_digest`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `settings_digest.build_canonical_text`
 

@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `socket_frames`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `socket_frames.name_frame_kind`
 

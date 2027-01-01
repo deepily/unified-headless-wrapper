@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `shim.jetski_family_hook`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `shim.jetski_family_hook.answer_self_test`
 

@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `session_log`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `session_log.list_segment_paths`
 

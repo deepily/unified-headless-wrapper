@@ -1,6 +1,6 @@
 # Reuse records of the older functions of `persona_name`
 
-Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
+Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capability page was read.
 
 ## `persona_name.get_icon_and_color`
 
