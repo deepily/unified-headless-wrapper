@@ -694,6 +694,8 @@ def build_application( services ):
         Ensures:
             - An idle persona, or any persona when `body.now` is true, is set to `"respinning"` under the registry lock and
               `services.begin_respin` runs after the reply; a running turn is cut by it (`lupin persona respin --now`).
+            - `body.model` is handed to `begin_respin`; the route writes nothing of it.
+            - An `engine` is refused by name, as is a `model` that is no name, and a `model` sent to end a wait under way.
             - A busy persona with `body.now` false is left as it is: `services.begin_respin` runs with `wait_for_turn_end=True` and re-spins it when its turn ends, with no limit on the wait.
             - Returns the described persona row; a waiting re-spin adds `waiting: true`.
 
@@ -701,17 +703,23 @@ def build_application( services ):
             - KernelError when the persona is closed or in `BLOCKED_FOR_RESPIN`.
         """
         require_operator( request.state.caller )
+        if body.engine is not None: fail_invalid( "engine", body.engine, "A re-spin keeps the persona's engine; `engine` is not taken." )
+        if body.model is not None and ( not body.model.strip() or not body.model.isprintable() or body.model.startswith( "-" ) ):
+            fail_invalid( "model", body.model, "A model is a name: not blank, on one line, and not opening with a dash." )
         if body.trigger not in RESPIN_TRIGGERS: fail_invalid( "trigger", body.trigger, f"A trigger is one of {', '.join( RESPIN_TRIGGERS )}." )
         async with services.registry.lock:
             row = find_row( services, persona_id )
             if row.state == "closed": raise KernelError( "persona_closed", f"Persona {persona_id} is closed.", closed_at=row.closed_at )
+            if row.state == "respinning" and body.now and body.model is not None:       # not ruled: a re-spin under way takes no new model
+                raise KernelError( "state_conflict", "A re-spin is already under way and keeps its model; send the model with a re-spin after it." )
             if row.state == "respinning" and body.now and services.end_respin_wait is not None and services.end_respin_wait( persona_id ):
                 return describe_row_of( services, row )          # the re-spin already running goes on without its wait
             if row.state in BLOCKED_FOR_RESPIN:
                 raise KernelError( "respawn_blocked", f"Persona {persona_id} is {row.state} and cannot be re-spun now.", state=row.state )
             waiting = row.state == "busy" and not body.now
             if not waiting: services.registry.update_row( persona_id, { "state": "respinning" } )
-        start_after_reply( services, services.begin_respin( row, body.trigger, wait_for_turn_end=waiting, **( { "now": True } if body.now else {} ) ) )
+        start_after_reply( services, services.begin_respin( row, body.trigger, wait_for_turn_end=waiting, **( { "now": True } if body.now else {} ),
+                                                           **( { "model": body.model } if body.model is not None else {} ) ) )
         described = describe_row_of( services, row )
         return { **described, "waiting": True } if waiting else described
 

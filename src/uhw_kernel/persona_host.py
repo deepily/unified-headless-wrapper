@@ -504,6 +504,7 @@ class PersonaHost:
         self.handshakes          = {}                       # persona id -> the `Handshake` of a re-spin that is asking for a memento
         self.automatic_respins   = {}                       # persona id -> when the kernel last re-spun it by itself
         self.respin_waiting      = {}                       # persona id -> the trigger of a re-spin that waits for the turn's end (ruling 10)
+        self.respin_models       = {}                       # persona id -> the model a waiting re-spin was asked for
         self.wake_locks          = {}
         self.kernel_version      = kernel_version
         self.read_version        = read_engine_version if read_version is None else read_version
@@ -2642,6 +2643,7 @@ class PersonaHost:
             - nothing
         """
         self.respin_waiting.pop( row.persona_id, None )                                 # a dismissed persona is not re-spun afterwards
+        self.respin_models.pop( row.persona_id, None )
         self.end_handshake( row.persona_id, DISMISSAL )
         if row.persona_id in self.setup_tasks: self.setup_tasks[ row.persona_id ].cancel()
         try:
@@ -3083,7 +3085,8 @@ class PersonaHost:
         """
         trigger = self.respin_waiting.pop( persona_id, None )
         if trigger is None: return False
-        task = asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, carry_queue=True ) )
+        model = self.respin_models.pop( persona_id, None )
+        task  = asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, carry_queue=True, model=model ) )
         self.tasks.add( task )
         task.add_done_callback( self.tasks.discard )
         return True
@@ -3300,7 +3303,7 @@ class PersonaHost:
         text = WITHOUT_MEMENTO.format( name=get_name_of( row, self.read_settings() ) )
         self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
 
-    async def begin_respin( self, row, trigger, wait_for_turn_end=False, carry_queue=False, now=False ):
+    async def begin_respin( self, row, trigger, wait_for_turn_end=False, carry_queue=False, now=False, model=None ):
         """
         Stop the current persona session, clear its conversation, and start a fresh session.
 
@@ -3308,6 +3311,7 @@ class PersonaHost:
 
         Requires:
             - `row` is a registry row; `trigger` names the cause; `now` is True for an operator's `--now`, which asks for nothing and ends a wait.
+            - `model` is None to keep the persona's model, or a non-blank name an operator asked for.
             - `wait_for_turn_end` is True for a re-spin that must not cut a running turn; `carry_queue` is True only when a waiting re-spin fires at the turn's end.
 
         Ensures:
@@ -3318,6 +3322,8 @@ class PersonaHost:
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
             - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
             - Otherwise the session stops, conversation state clears, and a new session starts.
+            - `model` is written to the manifest, the row and the cache just before that stop, and by no deferred re-spin; a re-spin that
+              waits for the turn's end keeps it, and a later operator's request replaces it.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
               loop or a refused or silent launch held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
             - On failure, `session.resume_deferred` is written. Before the old engine was stopped, that engine goes on and is
@@ -3330,8 +3336,11 @@ class PersonaHost:
         waiting_session = self.sessions.get( row.persona_id )
         if wait_for_turn_end and waiting_session is not None and waiting_session.state == SessionState.busy:
             self.respin_waiting[ row.persona_id ] = trigger
+            if model is not None:       self.respin_models[ row.persona_id ] = model
+            elif trigger == "operator": self.respin_models.pop( row.persona_id, None )
             return
         self.respin_waiting.pop( row.persona_id, None )
+        self.respin_models.pop( row.persona_id, None )
         if row.persona_id in self.handshakes:
             if now: self.end_handshake( row.persona_id, NOW )
             return
@@ -3358,6 +3367,7 @@ class PersonaHost:
                         self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
                     return
                 if cold: self.tell_cold_respin( row, handshake )                        # told only once nothing can defer it
+                if model is not None: self.write_persona_model( row.persona_id, model )   # a failed write leaves the old engine to go on
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
                 await self.stop_session( row, "respin" )
@@ -3384,6 +3394,27 @@ class PersonaHost:
                 self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
             if kept_engine: await asking.write_next_turn()              # what queued during the ask
+
+    def write_persona_model( self, persona_id, model ):
+        """
+        Change a persona's model everywhere the next launch reads it.
+
+        Requires:
+            - persona_id has a rendered manifest; model is a non-blank string
+
+        Ensures:
+            - the manifest file is written first, then the row and the cached manifest
+
+        Raises:
+            - OSError or ManifestError when the manifest cannot be read or written; the row and the cache are then unchanged
+        """
+        directory = self.get_persona_directory( persona_id )
+        manifest  = self.manifests.get( persona_id )
+        if manifest is None: manifest = load_manifest( os.path.join( directory, "manifest.yaml" ), rendered=True )
+        manifest = apply_overrides( manifest, { "model": model } )
+        write_rendered_manifest( directory, manifest )
+        self.registry.update_row( persona_id, { "model": model } )
+        self.manifests[ persona_id ] = manifest
 
     def read_settings_stamp( self ):
         """
