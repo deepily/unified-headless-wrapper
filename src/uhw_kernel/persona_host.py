@@ -120,6 +120,9 @@ RESPIN_REQUEST            = ( "The kernel is about to re-spin you (request {requ
 RECORD_EXISTS_ADVICE      = "If the write is refused because a record already exists, run the same line with `amend` in place of `write`."   # detail 513
 WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start from the task store."
 MIRROR_FAILED             = "{name}'s memento could not be copied to the kernel's folder: {reason}. The re-spin went on."
+FIRST_TURN_OWED     = "first-turn-owed"        # beside it while a conversation has had no block; its text is `cold` or nothing
+COLD                = "cold"
+FIRST_TURN_MARK     = "first-turn-queued"      # in the persona's folder: its first first-turn has been queued, so the seed is spent
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
@@ -765,13 +768,14 @@ class PersonaHost:
                 write_rendered_manifest( self.get_persona_directory( row.persona_id ), manifest )
                 row = self.registry.get_row( row.persona_id )
                 self.manifests[ row.persona_id ] = manifest
+                self.owe_first_turn( row.persona_id )
                 spawn_facts = [] if refusal is not None else [ ( box, found ) ]     # this spawn's one box and one read serve its launch too
                 session = await self.build_session( row, manifest, is_new=True, spawn_facts=spawn_facts )
                 if refusal is not None: started = await session.refuse_before_spawn( refusal, "start" )
                 else: started = await session.start()
                 spawn_facts.clear()                                         # a later launch builds its own
                 if started == STARTED:
-                    await self.write_first_turn( session, row, manifest, seed=manifest.seed_memento )     # before the socket starts: nothing is written ahead of it
+                    await self.write_first_turn( session )     # before the socket starts: nothing is written ahead of it
                     self.registry.update_row( row.persona_id, { "state": session.state.value } )
                     self.start_socket( row )
                 if self.registry.get_row( row.persona_id ).state != "closed":
@@ -954,28 +958,69 @@ class PersonaHost:
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
-    async def write_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
+    def owe_first_turn( self, persona_id, takes_memento=True, takes_seed=True ):
+        """
+        Mark that the conversation about to be started has had no first-turn block.
+
+        Requires:
+            - the persona has a folder; no conversation of it is being written to.
+            - takes_memento is False for a re-spin that goes on without a new record.
+            - takes_seed is False where the persona has just written a record of its own.
+
+        Ensures:
+            - the mark is kept in the persona's folder, so it outlives a hold and a kernel restart, until the block is queued.
+            - with takes_seed False the spawn's seed is spent.
+            - a mark that cannot be written is said on standard error.
+
+        Raises:
+            - nothing
+        """
+        directory = self.get_persona_directory( persona_id )
+        try:
+            if not takes_seed:
+                with open( os.path.join( directory, FIRST_TURN_MARK ), "a" ): pass
+            with open( os.path.join( directory, FIRST_TURN_OWED ), "w", encoding="utf-8" ) as handle: handle.write( "" if takes_memento else COLD )
+        except OSError as error:
+            print( f"uhw-kernel: the first turn of persona {persona_id} was not marked as owed: {type( error ).__name__}", file=sys.stderr )
+
+    def queue_owed_first_turn( self, persona_id ):
+        """
+        Queue the first-turn block the persona's conversation is still owed, if it is owed one.
+
+        Requires:
+            - the persona has a session.
+
+        Ensures:
+            - with no mark of an owed block, nothing is read or queued; otherwise `queue_first_turn` queues it as the mark says.
+
+        Raises:
+            - nothing
+        """
+        try:
+            with open( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_OWED ), encoding="utf-8" ) as handle: cold = handle.read() == COLD
+        except OSError:
+            return
+        self.queue_first_turn( self.sessions[ persona_id ], self.registry.get_row( persona_id ), self.manifests[ persona_id ], not cold )
+
+    async def write_first_turn( self, session ):
         """
         Write the first turn of a fresh conversation, once its launch has started.
 
         Requires:
-            - row is the persona's row with its workspace; session and manifest are that persona's.
-            - seed is `manifest.seed_memento` at a spawn's first turn and None at every other.
-            - takes_memento is False for a re-spin that goes on without a new record.
+            - `owe_first_turn` was called for the session's persona before its launch.
 
         Ensures:
-            - For a started session the first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
-            - A session that is held, refused or silent is left as it is.
-            - The block carries the record `find_memento_record` gives, unless takes_memento is False.
+            - For a started session an owed first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
+            - A session that is held, refused or silent is left as it is: the block stays owed to the first turn it is later written.
 
         Raises:
             - nothing
         """
         if not session.is_started(): return
-        self.queue_first_turn( session, row, manifest, seed, takes_memento )
+        self.queue_owed_first_turn( session.identity.persona_id )
         await session.write_next_turn()
 
-    def queue_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
+    def queue_first_turn( self, session, row, manifest, takes_memento=True ):
         """
         Put the first-turn block at the head of the persona's inbox.
 
@@ -986,13 +1031,18 @@ class PersonaHost:
             - one `kernel` message carrying the block is at the head of the queue, urgent, so no later message is queued ahead of it.
             - the skill, the brief and the block's header are those of this launch.
             - with takes_memento, the record is looked for and `memento.rehydrated` or `memento.none` is written to the persona's log;
-              without it nothing is read or written and the block is the cold one.
+              without it no record is read or logged and the block is the cold one.
+            - the spawn's `seed_memento` counts while the persona's folder has no mark of a first turn;
+              once the block is queued that mark is left and the mark of an owed block is removed.
+            - a mark that cannot be changed is said on standard error.
 
         Raises:
             - nothing
         """
         now, found = self.clock.time(), None
+        mark = os.path.join( self.get_persona_directory( row.persona_id ), FIRST_TURN_MARK )
         if takes_memento:
+            seed  = None if os.path.exists( mark ) else manifest.seed_memento
             slug  = build_memento_slug( row.voice_persona, row.role )
             named = slug if row.voice_persona else None          # not ruled (question 67): a role's name is many personas', so by id only
             found = find_memento_record( row.workspace, self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), row.persona_id, named, seed, self.home )
@@ -1005,6 +1055,11 @@ class PersonaHost:
         block = build_first_turn_block( get_now( self.get_zone(), now ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
                                         session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, found )
         session.collaborators.inbox.requeue( [ replace( session.build_kernel_message( block ), urgent=True ) ] )      # a held-back block stays first
+        try:
+            with open( mark, "a" ): pass
+            with contextlib.suppress( FileNotFoundError ): os.remove( os.path.join( self.get_persona_directory( row.persona_id ), FIRST_TURN_OWED ) )
+        except OSError as error:
+            print( f"uhw-kernel: the first turn of persona {row.persona_id} was not marked: {type( error ).__name__}", file=sys.stderr )
 
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
         """
@@ -1082,6 +1137,7 @@ class PersonaHost:
             read_settings_stamp=self.read_settings_stamp,
             check_vetting=lambda version: self.check_vetting( row.engine, version, row.model ),
             wake_lock=lambda: self.get_wake_lock( row.persona_id ),
+            queue_owed_first_turn=lambda: self.queue_owed_first_turn( row.persona_id ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),
@@ -3352,7 +3408,8 @@ class PersonaHost:
             - A persona with a running engine is first asked for its memento (`ask_for_memento`), unless `now`, held, or a vetting trial.
             - Otherwise `respin.requested` is written with `trigger` once.
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
-            - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
+            - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`,
+              and the re-spin waits, with its model, for the end of a later turn.
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - `model` is written to the manifest, the row and the cache just before that stop, and by no deferred re-spin; a re-spin that
               waits for the turn's end keeps it, and a later operator's request replaces it.
@@ -3401,6 +3458,7 @@ class PersonaHost:
                 held = self.sessions.get( row.persona_id )
                 if row.state in BLOCKED_STATES.values() or ( held is not None and held.hold_cause is not None ):   # no engine is launched into a hold
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_while_held", "error": None } )
+                    self.keep_respin_waiting( row.persona_id, trigger, model )
                     if handshake is not None:                           # the row stops reading `respinning`
                         asking.is_asking_for_memento = False
                         self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
@@ -3415,6 +3473,8 @@ class PersonaHost:
                 self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning", "resume_reason": None } )
                 row     = self.registry.get_row( row.persona_id )
+                answered = handshake is not None and handshake.record is not None
+                self.owe_first_turn( row.persona_id, takes_memento=not cold, takes_seed=not answered )
                 session = await self.wake_session( row )
                 self.resume_catch_up( row.persona_id )                                  # a sessionless persona respun: its skipped catch-up runs now
                 await session.start()
@@ -3423,7 +3483,7 @@ class PersonaHost:
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
                 handed = True
-                await self.write_first_turn( session, row, self.manifests[ row.persona_id ], takes_memento=not cold )   # with what is carried behind it, unless refused again
+                await self.write_first_turn( session )   # with what is carried behind it, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
@@ -3439,6 +3499,23 @@ class PersonaHost:
             if kept_engine: await asking.write_next_turn()              # what queued during the ask
         finally:
             self.respinning.discard( row.persona_id )
+
+    def keep_respin_waiting( self, persona_id, trigger, model ):
+        """
+        Keep a re-spin that met a hold, so that a later turn's end runs it.
+
+        Requires:
+            - trigger and model are the deferred request's; model may be None.
+
+        Ensures:
+            - the re-spin waits with its trigger and model; a request that arrived since keeps its own trigger,
+              and an operator's request since then keeps its own model or none.
+
+        Raises:
+            - nothing
+        """
+        later = self.respin_waiting.setdefault( persona_id, trigger )
+        if model is not None and ( later == trigger or later != "operator" ): self.respin_models.setdefault( persona_id, model )
 
     def write_persona_model( self, persona_id, model ):
         """

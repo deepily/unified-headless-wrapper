@@ -2,6 +2,7 @@
 The first turn of a fresh conversation (AM3 to AM6); the resolver has its own tests.
 """
 import asyncio
+import dataclasses
 import datetime
 import os
 from zoneinfo import ZoneInfo
@@ -387,3 +388,36 @@ def test_an_urgent_message_cuts_a_later_turn_as_before( tmp_path ):
             return written
     written = run( go() )
     assert "interrupted by the urgent message below" in written[ 2 ] and " first turn]" not in written[ 2 ]
+
+
+@pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
+def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp_path, mode, cause ):
+    """Ensures: one envelope, the block ahead of the held message, and no block in the next."""
+    kit = Kit( tmp_path, first_turn=True )
+    kit.host.session_settings = dataclasses.replace( kit.host.session_settings, launch_opening_seconds=1 )
+
+    async def go():
+        """Ensures: a re-spin whose launch is held, a message, the hold lifted, a message."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            kit.engine_environment[ "SCRIPT_MODE" ] = mode
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
+            await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held", 1 ) )
+            before  = len( read_written( kit, persona_id ) )
+            session = kit.host.sessions[ persona_id ]
+            assert session.launch_blocked == { cause }
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            await session.allow_launch( cause )
+            await kit.finish()
+            await wait_until( lambda: not session.collaborators.inbox.queue and not session.in_flight )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "later", 2 ) )
+            await kit.finish()
+            await wait_until( lambda: not session.collaborators.inbox.queue and not session.in_flight )
+            written = read_written( kit, persona_id )[ before: ]
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert len( written ) == 2 and 0 <= written[ 0 ].find( "first turn]" ) < written[ 0 ].find( "held" )
+    assert "first turn]" not in written[ 1 ]
