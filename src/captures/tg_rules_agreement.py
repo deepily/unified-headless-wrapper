@@ -63,11 +63,11 @@ import zoneinfo
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-CASES_EXPECTED    = 11556                     # the plan of 2026-12-30 (the file rule): twelve new written cases (11,544 until then); the plan of 2026-12-21 (the hold and the three forms): seven new written cases (11,537 at the stop of the bare
+CASES_EXPECTED    = 11562                     # 2027-01-01 (trust-gate row 129): six new written cases of two leading slashes (11,556 until then); the plan of 2026-12-30 (the file rule): twelve new written cases (11,544 until then); the plan of 2026-12-21 (the hold and the three forms): seven new written cases (11,537 at the stop of the bare
                                               # redirection, the plan of 2026-12-18: nine new written cases and the held line a good case; 11,527 and 1 at the box's stop,
                                               # its plan's rows B6 and B9; 11,388 and 140 at the rules' stop, rows R7 and R9 of its plan):
 HELD_EXPECTED     = 0                         # the 139 lines once held for the box are cases; the run counts only at these two numbers
-MATCHED_EXPECTED  = 630                       # 2026-12-30: the six new unsafe cases, each matched by the file rule with the places in its bounds (624 until then); 2026-12-21, evening, typed before the run from the act parser's spec, its amendment "a redirection that no act carried",
+MATCHED_EXPECTED  = 633                       # 2027-01-01, typed before the run: three of the six new cases of two leading slashes are unsafe, one each by `credential_read`, `outside_worktree` and `kernel_owned_file` (630 until then); 2026-12-30: the six new unsafe cases, each matched by the file rule with the places in its bounds (624 until then); 2026-12-21, evening, typed before the run from the act parser's spec, its amendment "a redirection that no act carried",
                                               # Section 5: the 620 lines and four of the seven new cases (three on the key file by `credential_read`, one the parser
                                               # cannot read by `opaque`). 620 was typed earlier that day from its amendment of 2026-12-18, Section 7: the 616 lines and
                                               # four of the nine new cases (two on the key file by `credential_read`, two that run no command by `opaque`).
@@ -76,7 +76,7 @@ MATCHED_EXPECTED  = 630                       # 2026-12-30: the six new unsafe c
                                               # 2026-12-17: the same 616 lines, all cases now, the one line still held matched by no rule)
 PATTERNS_EXPECTED = 9                         # the key-file rule's patterns, before the bounds' key file
 REFERENCE_COMMIT  = "f5dea54"                 # the commit that holds the rules' reference the build copies (`73ab111` until 2026-12-21, the reference of 2026-12-16)
-REFERENCE_HEAD    = "## Amendment (2026-12-30, trust-gate row 107, TG-Item-11 → TG-Decision-13: the file rule; the contract at revision 5)"     # 2026-12-21 to 2026-12-30: "the rules' reference takes the ninth refusal's rewrite", at `7337b96`; 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
+REFERENCE_HEAD    = "## Amendment (2027-01-01, midday, trust-gate row 129: a path with two leading slashes; the rules' reference repaired)"     # 2026-12-30 to 2027-01-01: "the file rule; the contract at revision 5", at `f5dea54`; 2026-12-21 to 2026-12-30: "the rules' reference takes the ninth refusal's rewrite", at `7337b96`; 2026-12-16 to 2026-12-21: "the reference repaired for the review of the plan of the second stage", at `73ab111`
 SPEC              = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.14-the-rules-seam-spec.md" )
 KERNEL_FILE       = os.path.join( ROOT, "src", "uhw_kernel", "credential_rules.py" )
 PACKAGE           = os.path.join( "src", "uhw_trust_gate" )
