@@ -3,6 +3,8 @@ The builder's own tests of the box's launch line: the frame, the hidden names, w
 
 The plan of the third stage, its rows on the module, the frame and the lists, and "B4's acceptance tests, in full". Every
 expected name is typed here from the spec of the box's writable and hidden lists, never read from the module under test.
+
+One host here holds the machine-wide hook file, as the reference's tests do: a box that writes its folder refuses without it.
 """
 import itertools
 import os
@@ -59,7 +61,7 @@ class ForbiddenOptionsTest( unittest.TestCase ):
     """TG-Box-2: no line the function returns holds either option, whatever the facts' optional fields."""
 
     def test_no_line_holds_either_option_over_every_combination_of_the_optional_fields( self ):
-        bare  = FakeHost( folders=WRITABLE + [ "/main/.git" ] )
+        bare  = FakeHost( files=[ "/home/x/.gemini/config/hooks.json" ], folders=WRITABLE + [ "/main/.git" ] )
         count = 0
         for host in ( FULL, bare ):
             for other, persona, shared, key in itertools.product( ( (), ( "/home/x/.gemini/config", ) ), ( "", "/home/x/.lupin/kernel/personas/own" ),

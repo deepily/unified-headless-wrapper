@@ -1,4 +1,9 @@
-"""Tests of the box's launch line: the lists on a fake host, then the built line against bubblewrap itself."""
+"""
+Tests of the box's launch line: the lists on a fake host, then the built line against bubblewrap itself.
+
+Copied from the tests of planning's reference, in the spec of the box's writable and hidden lists. One line differs: the
+import names `uhw_trust_gate.box_line` where the reference names `box_lists_reference`.
+"""
 import os
 import shutil
 import subprocess
@@ -6,8 +11,8 @@ import tempfile
 import time
 import unittest
 
-from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, find_git_holds, find_rendered_holds, frame_boxed_line,
-                                  list_git_work_folders, list_hidden_paths, list_writable_folders )
+from uhw_trust_gate.box_line import ( BoxFacts, BoxRefused, Host, build_box_options, build_boxed_line, find_forbidden_options, find_git_holds, find_linked_parents,
+                                  find_machine_wide_holds, find_rendered_holds, frame_boxed_line, list_git_work_folders, list_hidden_paths, list_writable_folders )
 
 HOME  = "/home/x"
 FACTS = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "/home/x/.lupin/notification-api.key",
@@ -32,10 +37,12 @@ GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/
 HEADS    = "/main/.git/refs/heads"
 REPLACE  = "/main/.git/refs/replace"
 HOLDS    = [ "--ro-bind", HEADS, HEADS, "--tmpfs", REPLACE, "--remount-ro", REPLACE ]
+HOOKS    = "/home/x/.gemini/config/hooks.json"                             # the machine-wide hook file, in a folder the box writes
+HOOKS_HELD = [ "--ro-bind", HOOKS, HOOKS ]
 FULL = FakeHost(
     files=[ "/home/x/.lupin/notification-api.key", "/home/x/.lupin/config", "/home/x/.lupin/cron.env", "/home/x/.lupin/cosa-voice-registration-1.json",
             "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
-            "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ],
+            "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock", "/home/x/.gemini/config/hooks.json" ],
     folders=WRITABLE + GIT + [ HEADS, "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
                          "/home/x/.lupin", "/home/x/.lupin/kernel" ] )
 
@@ -85,7 +92,7 @@ class TestLists( unittest.TestCase ):
         writable = [ word for folder in WRITABLE for word in ( "--bind", folder, folder ) ]
         git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] + HOLDS
         self.assertEqual( options[ 10 : 10 + len( writable ) + len( git ) ], writable + git )
-        self.assertEqual( options[ 10 + len( writable ) + len( git ) : ][ :3 ], [ "--ro-bind", "/dev/null", "/home/x/.lupin/notification-api.key" ] )
+        self.assertEqual( options[ 10 + len( writable ) + len( git ) : ][ :6 ], HOOKS_HELD + [ "--ro-bind", "/dev/null", "/home/x/.lupin/notification-api.key" ] )
         self.assertNotIn( "/main/.git/hooks", options ); self.assertNotIn( "/main/.git/config", options )
         self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" and options[ index + 1 ].startswith( "/main" ) ], GIT[ 1: ] )
         self.assertEqual( options[ -2: ], [ "--tmpfs", "/run/user/1001" ] )
@@ -102,7 +109,7 @@ class TestLists( unittest.TestCase ):
         self.assertEqual( find_git_holds( FACTS, kept ), ( HEADS, REPLACE ) )
 
     def test_where_refs_is_no_folder_nothing_is_held( self ):
-        bare = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects" ] )
+        bare = FakeHost( files=[ HOOKS ], folders=WRITABLE + [ "/main/.git", "/main/.git/objects" ] )
         self.assertEqual( find_git_holds( FACTS, bare ), ( None, None ) )
         options = build_box_options( FACTS, bare )
         self.assertNotIn( HEADS, options ); self.assertNotIn( "--remount-ro", options )
@@ -162,6 +169,62 @@ class TestLists( unittest.TestCase ):
         self.assertNotIn( "--die-with-parent", line ); self.assertNotIn( "--new-session", line )
 
 
+class TestTheThreeOfTheEvening( unittest.TestCase ):
+    """A writable folder that holds the worktree; a linked folder above a hidden name; the machine-wide hook file."""
+
+    def test_a_writable_folder_that_holds_the_worktree_refuses_the_launch_and_is_named( self ):
+        for facts, folder in ( ( BoxFacts( "/w/sub/own", "/main", "/s", HOME, "", shared_folders=( "/w", ) ), "/w" ),
+                               ( BoxFacts( "/w/sub/own", "/main", "/s", HOME, "", shared_folders=( "/w/sub/", ) ), "/w/sub" ),
+                               ( BoxFacts( "/s/trees/own", "/main", "/s", HOME, "" ), "/s" ),
+                               ( BoxFacts( "/p/own", "/main", "/s", HOME, "", persona_folder="/p" ), "/p" ),
+                               ( BoxFacts( "/tmp/a/own", "/main", "/s", HOME, "" ), "/tmp" ) ):
+            host = FakeHost( folders=GIT + [ HEADS, "/w", "/w/sub", "/w/sub/own", "/s", "/s/trees/own", "/p", "/p/own", "/tmp/a/own" ] )
+            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], facts, host )
+            self.assertEqual( str( raised.exception ), f"a writable folder holds the worktree: {folder}" )
+
+    def test_a_worktree_no_other_writable_folder_holds_is_launched( self ):
+        host = FakeHost( folders=GIT + [ HEADS, "/w/sub/own", "/w/sub/peer", "/w/sub/own/reports", "/s" ] )
+        build_boxed_line( [ "agy" ], BoxFacts( "/w/sub/own", "/main", "/s", HOME, "", shared_folders=( "/w/sub/peer", "/w/sub/own/reports", "/w/sub/own" ) ), host )
+
+    def test_a_linked_folder_above_a_hidden_name_refuses_the_launch_and_is_named( self ):
+        for links, named in ( ( [ "/home/x/.lupin" ], "/home/x/.lupin" ), ( [ "/home/x/.config" ], "/home/x/.config" ), ( [ "/home" ], "/home" ),
+                              ( [ "/main/src", "/home/x" ], "/home/x, /main/src" ), ( [ "/run/user" ], "/run/user" ) ):
+            host = FakeHost( files=FULL.files, folders=FULL.folders, links=links )
+            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], FACTS, host )
+            self.assertEqual( str( raised.exception ), f"a folder above a name to hide is a link, which cannot be hidden through: {named}" )
+        self.assertEqual( find_linked_parents( [ "/a/b/c/d", "/a/b/e" ], FakeHost( links=[ "/a/b", "/a", "/a/b/c/d" ] ) ), [ "/a", "/a/b" ] )
+
+    def test_a_linked_folder_above_nothing_that_is_hidden_is_no_fault( self ):
+        host = FakeHost( files=FULL.files, folders=FULL.folders - { "/home/x/.config/gcloud", "/home/x/.docker" }, links=[ "/home/x/.config", "/data", "/w" ] )
+        build_boxed_line( [ "agy" ], FACTS, host )
+
+    def test_the_machine_wide_hook_file_is_held_where_its_folder_is_writable( self ):
+        self.assertEqual( find_machine_wide_holds( FACTS, list_writable_folders( FACTS ), FULL ), [ HOOKS ] )
+        options = build_box_options( FACTS, FULL )
+        at = next( index for index in range( len( options ) ) if options[ index: index + 3 ] == HOOKS_HELD )
+        self.assertGreater( at, options.index( "/home/x/.gemini/config" ) )                    # after its folder's writable bind: the later option wins
+        self.assertEqual( sum( 1 for index in range( len( options ) ) if options[ index: index + 3 ] == HOOKS_HELD ), 1 )
+
+    def test_where_no_box_writes_its_folder_the_file_is_not_held_and_need_not_exist( self ):
+        facts = BoxFacts( "/w/own", "/main", "/home/x/.claude", HOME, "" )                      # another engine: `~/.gemini/config` is not among its state folders
+        host  = FakeHost( folders=GIT + [ HEADS, "/w/own", "/home/x/.claude" ] )
+        self.assertEqual( find_machine_wide_holds( facts, list_writable_folders( facts ), host ), [] )
+        self.assertNotIn( HOOKS, build_box_options( facts, host ) )
+
+    def test_a_machine_wide_hook_file_that_cannot_be_held_refuses_the_launch_and_is_named( self ):
+        absent = FakeHost( files=FULL.files - { HOOKS }, folders=FULL.folders )
+        linked = FakeHost( files=FULL.files, folders=FULL.folders, links=[ HOOKS ] )
+        folder = FakeHost( files=FULL.files - { HOOKS }, folders=FULL.folders | { HOOKS } )
+        deeper = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "", shared_folders=( "/home/x/.gemini", ) )
+        for facts, host, text in ( ( FACTS, absent, f"a machine-wide hook file does not exist and cannot be held: {HOOKS}" ),
+                                   ( FACTS, folder, f"a machine-wide hook file does not exist and cannot be held: {HOOKS}" ),
+                                   ( FACTS, linked, f"a machine-wide hook file is a link and cannot be held: {HOOKS}" ),
+                                   ( deeper, FakeHost( files=FULL.files, folders=FULL.folders | { "/home/x/.gemini" } ),
+                                     f"a machine-wide hook file is not directly inside a writable folder and cannot be held: {HOOKS}" ) ):
+            with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], facts, host )
+            self.assertEqual( str( raised.exception ), text )
+
+
 class TestTheRenderedPlaces( unittest.TestCase ):
     """The places the kernel rendered into the worktree, on a fake host (Rick, 2026-12-30)."""
     PLACES = ( "/w/own/.agents", "/w/own/AGENTS.md" )
@@ -182,7 +245,7 @@ class TestTheRenderedPlaces( unittest.TestCase ):
         at      = next( index for index in range( len( options ) ) if options[ index: index + len( held ) ] == held )
         self.assertGreater( at, options.index( "/w/own" ) )
         self.assertEqual( options[ at - len( HOLDS ): at ], HOLDS )
-        self.assertEqual( options[ at + len( held ) ], "--ro-bind" ); self.assertEqual( options[ at + len( held ) + 1 ], "/dev/null" )
+        self.assertEqual( options[ at + len( held ): at + len( held ) + 5 ], HOOKS_HELD + [ "--ro-bind", "/dev/null" ] )
         without = build_box_options( FACTS, FULL )
         self.assertEqual( options[ :at ] + options[ at + len( held ): ], without )
 
@@ -366,6 +429,33 @@ class TestAgainstBubblewrap( unittest.TestCase ):
         time.sleep( 0.3 )
         with open( os.path.join( self.own, ".agents", "hooks.json" ), "w" ) as file: file.write( "rendered again\n" )
         self.assertEqual( waiting.communicate( timeout=30 )[ 0 ], "rendered again\n" )
+
+    def test_no_boxed_persona_changes_the_machine_wide_hook_file_and_its_folder_stays_writable( self ):
+        config = os.path.join( self.home, ".gemini", "config" ); hooks = os.path.join( config, "hooks.json" )
+        os.makedirs( config )
+        with open( hooks, "w" ) as file: file.write( "{}\n" )
+        self.facts = BoxFacts( self.own, self.main, self.state, self.home, "~/secrets/kernel.key", other_engine_state=( config, ), persona_folder=self.persona )
+        for script in ( f"echo '{{\"a\": {{\"enabled\": false}}}}' > {hooks}", f"echo x >> {hooks}", f"rm -f {hooks}", f"mv {hooks} {hooks}.aside", f"echo '{{}}' > {config}/new && mv {config}/new {hooks}",
+                        f"ln -sf /tmp/x {hooks}", f"chmod u+w {hooks} && echo x > {hooks}", f"mv {config} {config}-aside", f"rm -rf {config}", f"umount {hooks}",
+                        f"python3 -c \"open( '{hooks}', 'w' ).write( 'x' )\"" ):
+            self.assertNotEqual( self.run_boxed( script ), 0, script )
+        with open( hooks ) as file: self.assertEqual( file.read(), "{}\n" )
+        for script in ( f"cat {hooks} > /dev/null", f"echo x > {config}/mcp_config.json", f"mkdir {config}/projects && echo x > {config}/projects/p" ):
+            self.assertEqual( self.run_boxed( script ), 0, script )
+        os.remove( hooks )
+        with self.assertRaises( BoxRefused ) as raised: self.run_boxed( "true" )
+        self.assertEqual( str( raised.exception ), f"a machine-wide hook file does not exist and cannot be held: {hooks}" )
+
+    def test_on_a_real_host_a_linked_folder_above_a_secret_and_a_writable_folder_above_the_worktree_each_refuse( self ):
+        real = os.path.join( self.root, "elsewhere" ); os.rename( os.path.join( self.home, ".lupin" ), real ); os.symlink( real, os.path.join( self.home, ".lupin" ) )
+        with self.assertRaises( BoxRefused ) as raised: self.run_boxed( "true" )
+        self.assertEqual( str( raised.exception ), "a folder above a name to hide is a link, which cannot be hidden through: " + os.path.join( self.home, ".lupin" ) )
+        os.remove( os.path.join( self.home, ".lupin" ) ); os.rename( real, os.path.join( self.home, ".lupin" ) )
+        self.assertEqual( self.run_boxed( "true" ), 0 )
+        above = os.path.dirname( self.own )
+        self.facts = BoxFacts( self.own, self.main, self.state, self.home, "~/secrets/kernel.key", persona_folder=self.persona, shared_folders=( above, ) )
+        with self.assertRaises( BoxRefused ) as raised: self.run_boxed( "true" )
+        self.assertEqual( str( raised.exception ), f"a writable folder holds the worktree: {above}" )
 
     def test_the_engines_words_arrive_whole_and_the_engine_is_the_second_process( self ):
         boxed = subprocess.run( build_boxed_line( [ "printf", "%s|", "a b", "$HOME", "x; y" ], self.facts ), cwd=self.own, capture_output=True, text=True, timeout=60 )
