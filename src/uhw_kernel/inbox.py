@@ -463,7 +463,7 @@ class Inbox:
         self.queue.insert( position, message )
         return True
 
-    def take_envelope( self, interrupted_tool=None, rider=None ):
+    def take_envelope( self, interrupted_tool=None, rider=None, only=None ):
         """
         Drain the queue and render all queued messages into a single envelope.
 
@@ -471,17 +471,20 @@ class Inbox:
 
         Requires:
             - interrupted_tool is None (no interrupt), `NO_TOOL` (interrupted with no tool call open) or the name of the cut tool call; rider is None or a mapping with optional `prepend` and `append`
+            - only is None, or one queued message to be rendered alone
 
         Ensures:
             - returns None when the queue is empty
             - otherwise empties the queue and returns `( envelope, messages )`
+            - with `only`, takes that message alone and leaves the others queued in their order
             - `envelope` is the drained queue merged by `render_envelope`
 
         Raises:
             - nothing
         """
         if not self.queue: return None
-        messages, self.queue = self.queue, []
+        if only is None: messages, self.queue = self.queue, []
+        else:            messages, self.queue = [ only ], [ queued for queued in self.queue if queued is not only ]
         return render_envelope( messages, zone=self.zone, interrupted_tool=interrupted_tool, rider=rider, now=self.clock.time(), expand_skill=self.expand_skill ), messages
 
     def requeue( self, messages ):

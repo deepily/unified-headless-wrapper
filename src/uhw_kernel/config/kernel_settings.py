@@ -134,6 +134,7 @@ SETTINGS = (
     describe_whole(  "kernel idempotency minutes", 1 ),
     describe_whole(  "kernel interrupt hold seconds", 0 ),
     describe_whole(  "kernel upgrade respin spacing seconds", 0 ),
+    describe_whole(  "kernel respin timeout seconds", 1 ),
     describe_whole(  "kernel message limit bytes", 1, MESSAGE_LIMIT_CEILING ),
 )
 

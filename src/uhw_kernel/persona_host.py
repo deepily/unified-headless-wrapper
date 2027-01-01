@@ -10,6 +10,7 @@ arguments so tests can inject fakes.
 """
 
 import asyncio
+import hashlib
 import importlib
 import json
 import contextlib
@@ -19,6 +20,7 @@ import signal
 import sys
 import threading
 import time
+import uuid
 from dataclasses import dataclass, fields, replace
 from datetime import time as time_of_day_type
 from functools import partial
@@ -46,6 +48,7 @@ from uhw_kernel.rendered_places import write_whole_file
 from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_first_turn_block, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
+                                   find_memento_mirror_path, MEMENTO_STALE_SECONDS,
                                    read_newest_memento_times )
 from uhw_kernel import launch as launch_module
 from uhw_kernel.gate_reader import BoxFacts
@@ -53,12 +56,15 @@ from uhw_kernel.launch import ( BOX_MODULE, BOX_REFUSED, PROTECTED_FOLDER_REFUSE
                                 render_launch_files )
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
+from uhw_kernel.memento_files import ( NAME_FORMS, ROOT, build_memento_slug, find_memento_record, find_seed_record, list_memento_files,
+                                       parse_memento_record, write_mirror_record )
 from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice, build_lost_messages_advice,
                                          build_vetting_refused_card_body, build_vetting_unfinished_card_body )
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
-from uhw_kernel.planning_is_prompting import read_pinned_commit, read_pinned_file
+from uhw_kernel.settings_digest import compute_text_digest
+from uhw_kernel.planning_is_prompting import CHECKOUT_FOLDER, read_pinned_commit, read_pinned_file
 from uhw_kernel.skill_files import SKILLS_PARTS, PinError, expand_skill
 from uhw_kernel.project_file import ProjectFileError, read_project_file
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
@@ -83,6 +89,9 @@ from uhw_kernel.trial_runner import TrialRunner
 from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.worktree import SETUP_LIMIT_SECONDS, STATUS_REFUSED, create_worktree, find_base_commit, run_setup_commands
 
+# Not ruled: the refusal is the persona bootstrap spec's amendment of 2026-12-30, part 3; the sentence is the builder's.
+SEED_REFUSED_SENTENCE = ( "the launch is refused: seed_memento must name a memento record in the persona's own worktree "
+                          "or in its repository's folder of the memento mirror" )
 SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
 KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
 KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
@@ -98,6 +107,18 @@ ARRIVALS_CHECKED    = "arrivals-checked.json"            # in the persona's fold
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
 GATE_RETRY_SETTING  = "kernel gate retry seconds"
+RESPIN_TIMEOUT_SETTING    = "kernel respin timeout seconds"
+AUTOMATIC_RESPIN_SECONDS  = 3600                               # one automatic re-spin of a persona in this time; the number is a guess (detail 397)
+NOW, DISMISSAL, KERNEL_STOP = "now", "dismissal", "kernel_stop"   # what ends a wait for a memento early
+NO_RECORD, TIMEOUT        = "no_record", "timeout"
+RESPIN_KIND               = "respin"
+MEMENTO_SCRIPT            = os.path.join( "workflow", "scripts", "memento_io.py" )
+RESPIN_REQUEST            = ( "The kernel is about to re-spin you (request {request_id}, attempt {attempt}). Reach a safe checkpoint, commit nothing, "
+                              "write your memento with `python3 {tool} write --slot root --persona \"{persona}\"`, then end your turn. "
+                              "If the write is refused because a post-game is owed, run it again with `--no-post-game \"kernel re-spin {request_id}\"`." )
+RECORD_EXISTS_ADVICE      = "If it is refused because a record already exists, say so in your turn and end it."   # detail 398; question (64) is open
+WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start from the task store."
+MIRROR_FAILED             = "{name}'s memento could not be copied to the kernel's folder: {reason}. The re-spin went on."
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
@@ -480,6 +501,8 @@ class PersonaHost:
         self.kernel_directory    = os.path.dirname( context.socket_path )
         self.logs                = {}
         self.tasks               = set()
+        self.handshakes          = {}                       # persona id -> the `Handshake` of a re-spin that is asking for a memento
+        self.automatic_respins   = {}                       # persona id -> when the kernel last re-spun it by itself
         self.respin_waiting      = {}                       # persona id -> the trigger of a re-spin that waits for the turn's end (ruling 10)
         self.wake_locks          = {}
         self.kernel_version      = kernel_version
@@ -505,6 +528,7 @@ class PersonaHost:
         self.read_pinned_text    = read_pinned_text if read_pinned_text is not None else ( lambda commit, path: read_pinned_file( self.home, commit, path ) )
         self.setup_tasks         = {}          # persona id -> its running setup commands, which a dismissal or a kernel stop cancels
         self.setups_closed       = False       # True once the kernel is stopping: no setup command starts
+        self.respins_closed      = False       # True once the kernel is stopping: no re-spin asks or launches
         self.run_trial           = run_trial
         self.trial_limit_seconds = trial_limit_seconds
         self.probe_limit_seconds = probe_limit_seconds
@@ -726,6 +750,10 @@ class PersonaHost:
             self.registry.update_row( row.persona_id, { "workspace": tree[ "path" ] } )
             async with self.get_wake_lock( row.persona_id ):                    # from the setup to the start: a dismissal and a message wait for both
                 if self.end_dismissed_spawn( row.persona_id ): return      # dismissed before its setup: no command runs
+                if manifest.seed_memento and find_seed_record( manifest.seed_memento, tree[ "path" ],
+                        self.find_repository_mirror_path( self.find_main_checkout( row.project ) ), self.home ) is None:
+                    record()
+                    return await self.fail_provision( row, SETTINGS_UNREADABLE, SEED_REFUSED_SENTENCE )
                 tree, box, found, refusal = await self.run_setup_step( self.registry.get_row( row.persona_id ), tree )
                 record()
                 if self.end_dismissed_spawn( row.persona_id ): return      # dismissed while its setup ran
@@ -739,7 +767,7 @@ class PersonaHost:
                 else: started = await session.start()
                 spawn_facts.clear()                                         # a later launch builds its own
                 if started == STARTED:
-                    await self.write_first_turn( session, row, manifest )     # before the socket starts: nothing is written ahead of it
+                    await self.write_first_turn( session, row, manifest, seed=manifest.seed_memento )     # before the socket starts: nothing is written ahead of it
                     self.registry.update_row( row.persona_id, { "state": session.state.value } )
                     self.start_socket( row )
                 if self.registry.get_row( row.persona_id ).state != "closed":
@@ -786,6 +814,21 @@ class PersonaHost:
         try: return self.read_launch_project( row.workspace )
         except ( ProjectFileError, PinError ) as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: {error}" ) from None
 
+    def find_repository_mirror_path( self, main_checkout ):
+        """
+        Return the mirror's folder for the repository of a main checkout.
+
+        Requires:
+            - main_checkout is the checkout a persona's worktree is cut from.
+
+        Ensures:
+            - `<home>/.lupin/mementos/<repository>`, the repository being the checkout's folder name.
+
+        Raises:
+            - nothing
+        """
+        return os.path.join( find_memento_mirror_path( self.home, MEMENTO_ROOT ), Path( main_checkout ).name )
+
     def build_pinned_source( self, row, project, commit ):
         """
         Gather what a launch renders from PiP, and make the memento mirror folder.
@@ -800,7 +843,7 @@ class PersonaHost:
         Raises:
             - LaunchRefused (`configuration`) when the mirror folder cannot be made
         """
-        mirror = os.path.join( self.home, MEMENTO_ROOT, Path( self.find_main_checkout_of( row ) ).name, "" )
+        mirror = os.path.join( self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), "" )
         try: os.makedirs( mirror, exist_ok=True )
         except OSError as error: raise LaunchRefused( SETTINGS_UNREADABLE, f"the launch is refused: the memento folder {mirror} cannot be made: {error.strerror}" ) from None
         return PinnedSource( project, commit, lambda path: self.read_pinned_text( commit, path ), mirror )
@@ -907,26 +950,28 @@ class PersonaHost:
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
-    async def write_first_turn( self, session, row, manifest ):
+    async def write_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
         """
         Write the first turn of a fresh conversation, once its launch has started.
 
         Requires:
             - row is the persona's row with its workspace; session and manifest are that persona's.
+            - seed is `manifest.seed_memento` at a spawn's first turn and None at every other.
+            - takes_memento is False for a re-spin that goes on without a new record.
 
         Ensures:
             - For a started session the first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
             - A session that is held, refused or silent is left as it is.
-            - No memento record is looked for yet: the block is the cold one.
+            - The block carries the record `find_memento_record` gives, unless takes_memento is False.
 
         Raises:
             - nothing
         """
         if not session.is_started(): return
-        self.queue_first_turn( session, row, manifest )
+        self.queue_first_turn( session, row, manifest, seed, takes_memento )
         await session.write_next_turn()
 
-    def queue_first_turn( self, session, row, manifest ):
+    def queue_first_turn( self, session, row, manifest, seed=None, takes_memento=True ):
         """
         Put the first-turn block at the head of the persona's inbox.
 
@@ -935,13 +980,26 @@ class PersonaHost:
 
         Ensures:
             - one `kernel` message carrying the block is at the head of the queue, urgent, so no later message is queued ahead of it.
-            - the skill, the brief and the block's header are those of this launch; no memento record is in it.
+            - the skill, the brief and the block's header are those of this launch.
+            - with takes_memento, the record is looked for and `memento.rehydrated` or `memento.none` is written to the persona's log;
+              without it nothing is read or written and the block is the cold one.
 
         Raises:
             - nothing
         """
-        block = build_first_turn_block( get_now( self.get_zone(), self.clock.time() ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
-                                        session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, None )
+        now, found = self.clock.time(), None
+        if takes_memento:
+            slug  = build_memento_slug( row.voice_persona, row.role )
+            named = slug if row.voice_persona else None          # not ruled (question 67): a role's name is many personas', so by id only
+            found = find_memento_record( row.workspace, self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), row.persona_id, named, seed, self.home )
+            if found is None: self.write_persona_record( row.persona_id, "memento.none", { "slug": slug } )
+            else:
+                age = max( 0.0, now - found.modified_at )
+                self.write_persona_record( row.persona_id, "memento.rehydrated", {
+                    "record_path": found.path, "record_sha256": compute_text_digest( found.content ), "written_at": found.written_at,
+                    "age_seconds": int( age ), "stale": age > MEMENTO_STALE_SECONDS, "match": found.match, "slot": found.slot } )
+        block = build_first_turn_block( get_now( self.get_zone(), now ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
+                                        session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, found )
         session.collaborators.inbox.requeue( [ replace( session.build_kernel_message( block ), urgent=True ) ] )      # a held-back block stays first
 
     async def build_session( self, row, manifest, is_new, conversation_id=None, spawn_facts=None ):
@@ -1014,7 +1072,7 @@ class PersonaHost:
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=lambda: self.read_rider( row.persona_id, manifest ),
             read_persona_setting=lambda key, default: self.read_setting_in_force( row.persona_id, manifest, key, default ),
-            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
+            request_respin=self.request_automatic_respin,
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
             check_vetting=lambda version: self.check_vetting( row.engine, version, row.model ),
@@ -1374,7 +1432,7 @@ class PersonaHost:
         Raises:
             - nothing of its own; a registry write that fails raises to the scheduler, which records `ok: false`
         """
-        root   = os.path.join( self.home, MEMENTO_ROOT )
+        root   = find_memento_mirror_path( self.home, MEMENTO_ROOT )
         newest = read_newest_memento_times( root, now.tzinfo )
         if newest is None: return { "ok": False, "detail": f"no memento folder at {root}" }
         return self.run_on_loop( lambda: self.apply_memento_verify( now, newest ) )
@@ -2583,6 +2641,7 @@ class PersonaHost:
             - nothing
         """
         self.respin_waiting.pop( row.persona_id, None )                                 # a dismissed persona is not re-spun afterwards
+        self.end_handshake( row.persona_id, DISMISSAL )
         if row.persona_id in self.setup_tasks: self.setup_tasks[ row.persona_id ].cancel()
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
@@ -3028,37 +3087,259 @@ class PersonaHost:
         task.add_done_callback( self.tasks.discard )
         return True
 
-    async def begin_respin( self, row, trigger, record_request=True, wait_for_turn_end=False, carry_queue=False ):
+    def request_automatic_respin( self, persona_id, trigger ):
+        """
+        Take a re-spin the kernel wants by itself, at most once an hour for a persona.
+
+        Requires:
+            - the persona has a registry row
+
+        Ensures:
+            - returns True and schedules `begin_respin`, which waits for the turn's end, unless one ran by itself within
+              `AUTOMATIC_RESPIN_SECONDS`, one is asking, one waits for the turn's end, or the persona is a vetting trial;
+              then returns False
+
+        Raises:
+            - nothing
+        """
+        now = self.clock.time()
+        if persona_id in self.handshakes or persona_id in self.respin_waiting or self.registry.get_row( persona_id ).trial: return False
+        if now - self.automatic_respins.get( persona_id, float( "-inf" ) ) < AUTOMATIC_RESPIN_SECONDS: return False
+        self.automatic_respins[ persona_id ] = now
+        task = asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, wait_for_turn_end=True ) )
+        self.tasks.add( task )
+        task.add_done_callback( self.tasks.discard )
+        return True
+
+    def end_handshake( self, persona_id, cause ):
+        """
+        End a persona's wait for its memento.
+
+        Requires:
+            - cause is `NOW`, `DISMISSAL` or `KERNEL_STOP`
+
+        Ensures:
+            - returns True when a handshake was waiting, which now goes on as `cause` says; else False
+
+        Raises:
+            - nothing
+        """
+        handshake = self.handshakes.get( persona_id )
+        if handshake is None: return False
+        handshake.ended_by = handshake.ended_by or cause
+        handshake.session.end_ask()
+        return True
+
+    def cancel_handshakes( self ):
+        """
+        End every wait for a memento, as a kernel stop must.
+
+        Ensures:
+            - no re-spin that was asking goes on; its row stays `respinning` for the next start to settle
+            - no re-spin starts afterwards: `begin_respin` returns at once
+
+        Raises:
+            - nothing
+        """
+        self.respins_closed = True
+        for persona_id in list( self.handshakes ): self.end_handshake( persona_id, KERNEL_STOP )
+
+    def build_memento_request( self, row, request_id, attempt ):
+        """
+        Build the block that asks a persona for its memento before a re-spin.
+
+        Requires:
+            - row is the persona's row; attempt is 1 or 2
+
+        Ensures:
+            - returns a `[kernel HH:MM:SS respin]` block naming the request, the attempt and the full command
+
+        Raises:
+            - nothing
+        """
+        tool     = os.path.join( self.home, CHECKOUT_FOLDER, MEMENTO_SCRIPT )
+        sentence = RESPIN_REQUEST.format( request_id=request_id, attempt=attempt, tool=tool, persona=get_name_of( row, self.read_settings() ) )
+        return build_kernel_block( get_now( self.get_zone(), self.clock.time() ), RESPIN_KIND, sentence + " " + RECORD_EXISTS_ADVICE )
+
+    async def wait_for_turn( self, session, seconds=None ):
+        """
+        Wait for the session to say its turn is over.
+
+        Requires:
+            - `session.ask_ended` is an event
+
+        Ensures:
+            - returns True when it was set, False when `seconds` passed first
+
+        Raises:
+            - nothing
+        """
+        try: await asyncio.wait_for( session.ask_ended.wait(), seconds )
+        except asyncio.TimeoutError: return False
+        return True
+
+    def is_asked_for_memento( self, row, session, now ):
+        """
+        Say whether a re-spin asks for the memento first: the one place that decides it.
+
+        Requires:
+            - row is the persona's row; session is its session or None; now is True for an operator's `--now`
+
+        Ensures:
+            - True for a running engine that is not held, unless `now` or the persona is a vetting trial
+
+        Raises:
+            - nothing
+        """
+        if now or row.trial or session is None: return False
+        return session.process is not None and not session.exited and session.hold_cause is None
+
+    async def ask_for_memento( self, row, session, trigger ):
+        """
+        Ask a running persona for its memento, twice at most.
+
+        Requires:
+            - `session` has a running engine and the persona no other handshake
+
+        Ensures:
+            - the row reads `respinning` and every message queues until the caller ends the session's `handshake`
+            - once the persona is idle, each ask writes `respin.requested` with `request_id`, `attempt` and `trigger`, then the request alone
+            - each ask waits `kernel respin timeout seconds`; an ask that runs to it gets no second one, after one last look
+            - returns the `Handshake`: `record` is the new record and its bytes, or None, `reason` why there is none, `ended_by` what cut it short
+
+        Raises:
+            - nothing beyond what writing a record raises
+        """
+        handshake = self.handshakes[ row.persona_id ] = Handshake( session )
+        session.handshake = True
+        self.registry.update_row( row.persona_id, { "state": "respinning" } )
+        request_id, began = uuid.uuid4().hex[ :8 ], None
+        try:
+            if session.state == SessionState.busy:                  # a message got a turn in before this re-spin ran
+                session.ask_ended = asyncio.Event()
+                await self.wait_for_turn( session )
+            for attempt in ( 1, 2 ):
+                if handshake.ended_by or session.process is None or session.exited: break
+                self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger, "request_id": request_id, "attempt": attempt } )
+                session.ask_ended = asyncio.Event()
+                if began is None: began, handshake.began = self.clock.time(), time.monotonic()
+                if not await session.write_request( self.build_memento_request( row, request_id, attempt ) ): break
+                ended = await self.wait_for_turn( session, self.state.values[ RESPIN_TIMEOUT_SETTING ] )
+                if handshake.ended_by: break
+                handshake.record = self.find_new_record( row, began )
+                if handshake.record is not None: break
+                if not ended:
+                    handshake.reason = TIMEOUT
+                    break
+        finally:
+            self.handshakes.pop( row.persona_id, None )
+        return handshake
+
+    def find_new_record( self, row, began ):
+        """
+        Return ( record, its bytes ) of the record a persona wrote since it was asked, or None.
+
+        Requires:
+            - row carries the persona's worktree; began is epoch seconds of the first ask
+
+        Ensures:
+            - looks in the worktree's root slot alone, for a record stamped with this persona's id and modified strictly after `began`
+            - no seed and no slug; no link is followed; of several, the newest
+
+        Raises:
+            - nothing
+        """
+        records = [ ( parse_memento_record( path, data, modified_at, ROOT ), data )
+                    for path, data, modified_at in list_memento_files( row.workspace, NAME_FORMS[ ROOT ] ) if modified_at > began ]
+        records = [ found for found in records if found[ 0 ] is not None and found[ 0 ].persona_id == row.persona_id ]
+        return max( records, key=lambda found: found[ 0 ].modified_at, default=None )
+
+    def keep_new_record( self, row, handshake ):
+        """
+        Record the memento a re-spin got and copy it into the kernel's mirror.
+
+        Requires:
+            - `handshake.record` is the record found
+
+        Ensures:
+            - writes `respin.rehydrated` with `record_path`, `record_sha256` and `wait_seconds`
+            - the mirror holds the record as `<slug>-<persona id>.md` with its time; a copy that fails is written as
+              `respin.mirror_failed` and told by a card, and the re-spin goes on
+
+        Raises:
+            - nothing beyond what writing a record raises
+        """
+        record, data = handshake.record
+        self.write_persona_record( row.persona_id, "respin.rehydrated", {
+            "record_path": record.path, "record_sha256": hashlib.sha256( data ).hexdigest(), "wait_seconds": handshake.get_wait_seconds() } )
+        folder = self.find_repository_mirror_path( self.find_main_checkout_of( row ) )
+        name   = f"{build_memento_slug( row.voice_persona, row.role )}-{row.persona_id}.md"
+        try: write_mirror_record( folder, name, data, record.modified_at )
+        except OSError as error:
+            reason = error.strerror or type( error ).__name__
+            self.write_persona_record( row.persona_id, "respin.mirror_failed", { "path": os.path.join( folder, name ), "reason": reason, "level": ALERT } )
+            text = MIRROR_FAILED.format( name=get_name_of( row, self.read_settings() ), reason=reason )
+            self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
+
+    def tell_cold_respin( self, row, handshake ):
+        """
+        Record and tell a re-spin that goes on without a new memento.
+
+        Ensures:
+            - writes `respin.without_memento` with `reason` and `wait_seconds` and posts the card
+
+        Raises:
+            - nothing beyond what writing a record raises
+        """
+        self.write_persona_record( row.persona_id, "respin.without_memento", { "reason": handshake.reason, "wait_seconds": handshake.get_wait_seconds() } )
+        text = WITHOUT_MEMENTO.format( name=get_name_of( row, self.read_settings() ) )
+        self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
+
+    async def begin_respin( self, row, trigger, wait_for_turn_end=False, carry_queue=False, now=False ):
         """
         Stop the current persona session, clear its conversation, and start a fresh session.
 
         This is the one shared re-spin function: the operator's command, a waiting re-spin at its turn's end, and the tool gate's re-spin call it.
 
         Requires:
-            - `row` is a registry row; `trigger` names the cause; `record_request` is False only when the caller already wrote `respin.requested`.
+            - `row` is a registry row; `trigger` names the cause; `now` is True for an operator's `--now`, which asks for nothing and ends a wait.
             - `wait_for_turn_end` is True for a re-spin that must not cut a running turn; `carry_queue` is True only when a waiting re-spin fires at the turn's end.
 
         Ensures:
             - With `wait_for_turn_end` and a busy session, nothing is written or stopped: the re-spin waits, with no limit, and `release_waiting_respin` starts it when the turn ends.
             - A busy session met without `wait_for_turn_end` is cut: one `turn.cut` record by `operator_respin` holds the turn's messages, then the session stops.
-            - `respin.requested` is written with `trigger` once, unless `record_request` is False (the pressure path, whose session already wrote the record of its crossing).
+            - A persona with a running engine is first asked for its memento (`ask_for_memento`), unless `now`, held, or a vetting trial; a second re-spin meanwhile is dropped.
+            - Otherwise `respin.requested` is written with `trigger` once.
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
             - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
               loop or a refused or silent launch held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
-            - On failure, the session is removed, the row returns to `idle`, and `session.resume_deferred` is written.
+            - On failure, `session.resume_deferred` is written. Before the old engine was stopped, that engine goes on and is
+              given what queued; after it, the session is removed and the row returns to `idle`.
 
         Raises:
             - nothing
         """
+        if self.respins_closed: return                          # a turn that ends during a stop's drain starts no re-spin
         waiting_session = self.sessions.get( row.persona_id )
         if wait_for_turn_end and waiting_session is not None and waiting_session.state == SessionState.busy:
             self.respin_waiting[ row.persona_id ] = trigger
             return
         self.respin_waiting.pop( row.persona_id, None )
-        if record_request: self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+        if row.persona_id in self.handshakes:
+            if now: self.end_handshake( row.persona_id, NOW )
+            return
+        asking, handshake = waiting_session, None
         try:
+            if self.is_asked_for_memento( row, asking, now ):
+                handshake = await self.ask_for_memento( row, asking, trigger )
+                if handshake.ended_by in ( DISMISSAL, KERNEL_STOP ): return
+                carry_queue = True
+            else:
+                self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+            cold = handshake is not None and handshake.ended_by is None and handshake.record is None
+            if handshake is not None and handshake.record is not None: self.keep_new_record( row, handshake )
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
                 row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
                 if row.state in ( "closed", "dismissing" ):
@@ -3067,7 +3348,11 @@ class PersonaHost:
                 held = self.sessions.get( row.persona_id )
                 if row.state in BLOCKED_STATES.values() or ( held is not None and held.hold_cause is not None ):   # no engine is launched into a hold
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_while_held", "error": None } )
+                    if handshake is not None:                           # the row stops reading `respinning`
+                        asking.handshake = False
+                        self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
                     return
+                if cold: self.tell_cold_respin( row, handshake )                        # told only once nothing can defer it
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
                 await self.stop_session( row, "respin" )
@@ -3081,13 +3366,19 @@ class PersonaHost:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
-                await self.write_first_turn( session, row, self.manifests[ row.persona_id ] )   # with what is carried behind it, unless refused again
+                await self.write_first_turn( session, row, self.manifests[ row.persona_id ], takes_memento=not cold )   # with what is carried behind it, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
-            self.sessions.pop( row.persona_id, None )
-            self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
+            if asking is not None: asking.handshake = False
+            kept_engine = asking is not None and self.sessions.get( row.persona_id ) is asking and not asking.stopping and not asking.exited
+            if kept_engine:                                             # it failed before the old engine was stopped: that one goes on
+                self.registry.update_row( row.persona_id, { "state": asking.state.value } )
+            else:
+                self.sessions.pop( row.persona_id, None )
+                self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
+            if kept_engine: await asking.write_next_turn()              # what queued during the ask
 
     async def adopt( self, row, descriptors ):
         """
@@ -3117,6 +3408,37 @@ class PersonaHost:
             self.registry.update_row( row.persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
             self.sessions.pop( row.persona_id, None )
             return False
+
+
+class Handshake:
+    """What one re-spin's wait for a memento came to."""
+
+    def __init__( self, session ):
+        """
+        Requires:
+            - session is the session being asked
+
+        Ensures:
+            - no record yet, the reason `no_record`, nothing having ended the wait
+
+        Raises:
+            - nothing
+        """
+        self.session  = session
+        self.record   = None
+        self.reason   = NO_RECORD
+        self.ended_by = None
+        self.began    = None        # monotonic seconds of the first ask
+
+    def get_wait_seconds( self ):
+        """
+        Ensures:
+            - the seconds since the first ask, 0 when none was made
+
+        Raises:
+            - nothing
+        """
+        return 0 if self.began is None else round( time.monotonic() - self.began, 2 )
 
 
 class _Clock:

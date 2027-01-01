@@ -225,7 +225,7 @@ class Kit:
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400,
-                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny",
+                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny", "kernel respin timeout seconds": 5,
                                                     "kernel inbox broadcast result priority": "low" }, pairs=dict( pairs or {} ), monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
@@ -242,7 +242,7 @@ class Kit:
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
-        if not first_turn: self.host.queue_first_turn = lambda session, row, manifest: None
+        if not first_turn: self.host.queue_first_turn = lambda *facts: None
 
     async def read_version( self, engine ):
         """
@@ -868,7 +868,7 @@ def test_capacity_3_a_second_launch_of_the_same_persona_counts_its_kills_from_ze
             kit.kill_counter.signal_change()
             await wait_until( lambda: len( kills_told( records ) ) == 1 )
             first = kit.host.sessions[ persona_id ].process
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "test" )               # a new engine in a new scope of the same name
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "test", now=True )     # a new engine in a new scope of the same name
             assert kit.host.sessions[ persona_id ].process is not first
             put_scope( kit, persona_id, 100 * MEBIBYTE, 0 )
             await kit.host.record_process( persona_id, kit.host.sessions[ persona_id ] )
@@ -2567,7 +2567,7 @@ def test_the_operators_respin_of_a_busy_persona_waits_for_the_turns_end_and_cuts
     Ensures:
         - the route answers 202 with `waiting: true` and the row stays `busy` with its engine process.
         - no `turn.cut` is written; the turn's reply arrives.
-        - once the turn ends the persona is re-spun: a new process and conversation, one `respin.requested`.
+        - once the turn ends the persona is re-spun: a new process and conversation, after the two asks for its memento.
 
     Raises:
         - AssertionError when the turn is cut, the answer lacks `waiting`, or no re-spin follows.
@@ -2598,7 +2598,7 @@ def test_the_operators_respin_of_a_busy_persona_waits_for_the_turns_end_and_cuts
             after = kit.registry.get_row( persona_id )
             assert after.conversation_id != before.conversation_id and persona_id not in kit.host.respin_waiting
             assert read_persona_records( kit, persona_id, "turn.cut" ) == []
-            assert [ data[ "trigger" ] for data in read_persona_records( kit, persona_id, "respin.requested" ) ] == [ "operator" ]
+            assert [ ( data[ "trigger" ], data[ "attempt" ] ) for data in read_persona_records( kit, persona_id, "respin.requested" ) ] == [ ( "operator", 1 ), ( "operator", 2 ) ]
             await kit.stop_all()
     run( go() )
 
@@ -2797,7 +2797,7 @@ def test_a_respin_that_waited_carries_the_messages_queued_during_the_turn_to_the
             await wait_until( lambda: kit.registry.get_row( persona_id ).process_id not in ( None, before.process_id ), seconds=20 )
             await kit.finish()
             written = [ data[ "notification_id" ] for data in read_persona_records( kit, persona_id, "inbox.written" ) ]
-            assert written == [ "n-1", "n-2" ]
+            assert [ name.split( "-" )[ 0 ] for name in written ] == [ "n", "kernel", "kernel", "n" ] and ( written[ 0 ], written[ -1 ] ) == ( "n-1", "n-2" )   # the two asks, then the queue
             await wait_until( lambda: not kit.host.sessions[ persona_id ].collaborators.inbox.queue )
             await kit.stop_all()
     run( go() )
@@ -2820,7 +2820,7 @@ async def build_held_persona( kit, client, texts, mode="refuse", cause="refused"
     persona_id = await kit.spawn( client )
     await kit.finish()
     kit.engine_environment[ "SCRIPT_MODE" ] = mode
-    await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+    await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )     # the held launch is under test, not the ask
     await kit.finish()
     for number, text in enumerate( texts, 1 ):
         await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, text, number ) )
@@ -2988,12 +2988,12 @@ def test_contract_9_the_host_reads_the_row_at_each_use_of_a_built_session( tmp_p
             kit.host.registry.update_row( persona_id, { "settings": {} } )
             assert read() == "advise" and kit.host.read_rider( persona_id, written ) == { "append": "a" }
             await sample( "low" ); await sample( "respin" )
-            assert cards[ -1 ].endswith( "automatic re-spins wait for the memento handshake." ), cards
+            assert cards[ -1 ].endswith( "a memory line only advises." ), cards
             await kit.stop_all()
     run( go() )
 
 
-@pytest.mark.parametrize( "action, second", [ ( "respin", "automatic re-spins wait for the memento handshake." ), ( "advise", "its settings say advise only." ) ] )
+@pytest.mark.parametrize( "action, second", [ ( "respin", "a memory line only advises." ), ( "advise", "its settings say advise only." ) ] )
 @pytest.mark.parametrize( "manager_id", [ "77aa00bb", None ] )
 def test_capacity_2_the_re_spin_line_tells_the_manager_and_the_human_under_each_action( tmp_path, action, second, manager_id ):
     """
