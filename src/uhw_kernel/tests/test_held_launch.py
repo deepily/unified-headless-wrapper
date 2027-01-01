@@ -6,6 +6,7 @@ Both are kept in memory with the hold, so that the next message can tell whether
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -232,8 +233,7 @@ def test_a_changed_version_or_launch_lifts_the_hold_and_launches_once( tmp_path,
         harness.environment[ "SCRIPT_MODE" ] = "normal"
         if change == "version": harness.engine_versions = [ "2.0" ] * 5
         else:
-            line = harness.build_launch_line( None )
-            session.collaborators.build_launch = lambda conversation: Launch( line, line, { "ADDED": "1" } )
+            session.collaborators.build_launch = lambda conversation: replace( harness.build_launch( conversation ), environment={ "ADDED": "1" } )
         assert await session.deliver( harness.message( "freed" ) ) == DISPOSITION_WRITTEN
         assert count_spawns( harness ) == 2 and session.launch_blocked == set() and session.held_launch_digest is None
         await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 1 )
