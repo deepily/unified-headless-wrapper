@@ -50,8 +50,9 @@ Added on Rick's card for the box's second part, and not in the reference:
 - Inside the main checkout's `.git`, `worktrees` is read-only but for the worktree's own entry: `find_own_git_entry`,
   through `Host.read_text`. The entry is named in the worktree's `.git` file. It is believed only where it lies directly
   inside `.git/worktrees`, is a folder and no link, and its `gitdir` file names this worktree back.
-  Otherwise nothing in `worktrees` is writable, and nothing is refused. So it is where the worktree is the main
-  checkout. `git worktree add` fails.
+  Where it is not believed, the launch is refused: `find_writable_fault`, judged last, so every other refusal keeps its
+  text and its order. The main checkout as the worktree is refused too (Rick). Nothing else in `worktrees` is
+  ever writable.
 
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
@@ -257,7 +258,8 @@ def find_own_git_entry( facts, host ):
           `gitdir` file names this worktree's `.git` file back. A persona's own edit of either file cannot name another
           worktree's entry: that one names its own worktree back.
         - None where the worktree is the main checkout, where `.git/worktrees` is no folder, where a file cannot be
-          read, is too long or does not say so, or where the entry is not believed. Nothing is refused for it.
+          read, is too long or does not say so, or where the entry is not believed. Nothing is refused here:
+          `find_writable_fault` refuses the launch for a None.
     """
     main, worktree = normalize_path( facts.main_checkout ), normalize_path( facts.worktree )
     if worktree == main: return None
@@ -310,6 +312,8 @@ def find_writable_fault( facts, folders, host ):
         - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
         - So is a folder of the list inside the home folder's `.gemini/config`, whichever field names it. The text calls
           each a shared folder. `projects` and a folder inside it are not: `list_writable_folders` names it for `config`.
+        - So is a worktree whose own git entry cannot be confirmed (`find_own_git_entry` finds none), the main checkout
+          given as the worktree included. It is judged last, after the work folders of `.git`.
     """
     home = normalize_path( facts.home )
     for folder in folders:
@@ -340,6 +344,7 @@ def find_writable_fault( facts, folders, host ):
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
     for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS + ( ENTRIES_FOLDER, ) ]:
         if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
+    if find_own_git_entry( facts, host ) is None:                   return f"the worktree's git entry cannot be confirmed: {worktree}"
     return None
 
 
@@ -540,7 +545,7 @@ def build_box_options( facts, host ):
           option of its own: no writable folder is its folder, so the read-only root holds it.
 
     Raises:
-        - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
+        - BoxRefused when a writable folder cannot be bound, or the worktree's git entry cannot be confirmed (`find_writable_fault`), when the folder of branches or
           of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
           (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
           a name to hide, or a folder above one, is a link.
@@ -609,7 +614,7 @@ def build_boxed_line( engine_line, facts, host=None ):
 
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
-          cannot be bound or holds the worktree, when the folder of branches or of replacements cannot be held, when a
+          cannot be bound or holds the worktree, when the worktree's git entry cannot be confirmed, when the folder of branches or of replacements cannot be held, when a
           place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
           above one, is a link.
         - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).

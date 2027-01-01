@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from uhw_trust_gate.box_line import TEXT_LIMIT, Host, build_box_options, build_boxed_line, find_own_git_entry, list_git_work_folders
-from uhw_trust_gate.contract import BoxFacts
+from uhw_trust_gate.contract import BoxFacts, BoxRefused, normalize_path
 from uhw_trust_gate.tests import test_box_line
 from uhw_trust_gate.tests.test_box_line import FakeHost
 
@@ -37,10 +37,22 @@ def build_host( folders=(), files=(), links=(), without=(), **texts ):
         - a fake host; a path in `without` is neither a file nor a folder of it
     """
     held = { **TEXTS, **{ path: text for path, text in texts.items() } }
-    return FakeHost( files=( set( FILES ) | set( files ) ) - set( without ), folders=( set( FOLDERS ) | set( folders ) ) - set( without ), links=links, texts=held )
+    return FakeHost( files=( set( FILES ) | set( files ) ) - set( without ), folders=( set( FOLDERS ) | set( folders ) ) - set( without ), links=links, texts=held, entry=False )
 
 
 class OwnEntryTest( unittest.TestCase ):
+
+    def assert_entry_refused( self, facts, host ):
+        """
+        Assert that the launch is refused, letter for letter, with the worktree as `normalize_path` gives it.
+
+        Ensures:
+            - returns when `build_box_options` and `build_boxed_line` both raise `BoxRefused` with that text
+        """
+        text = f"the worktree's git entry cannot be confirmed: {normalize_path( facts.worktree )}"
+        for build in ( lambda: build_box_options( facts, host ), lambda: build_boxed_line( [ "agy" ], facts, host ) ):
+            with self.assertRaises( BoxRefused ) as raised: build()
+            self.assertEqual( str( raised.exception ), text )
 
     def test_the_entry_the_worktrees_git_file_names_is_found_and_bound_and_no_other( self ):
         host = build_host()
@@ -65,13 +77,11 @@ class OwnEntryTest( unittest.TestCase ):
         Assert that a `.git` file naming a peer's entry gives nothing, whatever the peer's entry says.
 
         Ensures:
-            - returns when no entry is found, and `worktrees` is bound nowhere
+            - returns when no entry is found, and the launch is refused, so that `worktrees` is bound nowhere
         """
         host    = build_host( **{ OWN + "/.git": f"gitdir: {PEER_ENTRY}\n" } )
         self.assertIsNone( find_own_git_entry( FACTS, host ) )
-        options = build_box_options( FACTS, host )
-        self.assertNotIn( PEER_ENTRY, options )
-        self.assertNotIn( ENTRIES, options )
+        self.assert_entry_refused( FACTS, host )
 
     def test_an_entry_that_names_another_worktree_back_is_not_believed( self ):
         for back in ( PEER + "/.git\n", OWN + "/.git.other\n", OWN + "\n", OWN + "/sub/.git\n", "\n", "", OWN + "/.git\n" + OWN + "/.git\n", "relative/.git\n" ):
@@ -101,18 +111,27 @@ class OwnEntryTest( unittest.TestCase ):
         host = build_host()
         self.assertIsNone( find_own_git_entry( FACTS, Unreadable( files=host.files, folders=host.folders ) ) )
 
-    def test_the_main_checkout_itself_gets_no_entry_and_no_refusal( self ):
+    def test_the_main_checkout_itself_gets_no_entry_and_is_refused( self ):
         facts   = BoxFacts( MAIN, MAIN, "/data/engine", "/home/x", "" )
         host    = build_host( folders=( MAIN, ), files=( MAIN + "/.git", ), **{ MAIN + "/.git": f"gitdir: {OWN_ENTRY}\n", OWN_ENTRY + "/gitdir": MAIN + "/.git\n" } )   # a `.git` file of the main checkout that names a believable entry
         self.assertIsNone( find_own_git_entry( facts, host ) )
-        options = build_box_options( facts, host )
-        self.assertNotIn( OWN_ENTRY, options )
-        self.assertNotIn( ENTRIES, options )
+        self.assert_entry_refused( facts, host )
+        self.assert_entry_refused( BoxFacts( MAIN + "//", MAIN, "/data/engine", "/home/x", "" ), host )      # the text names the worktree as `normalize_path` gives it
 
-    def test_no_worktrees_folder_gives_no_entry_and_no_refusal( self ):
+    def test_no_worktrees_folder_gives_no_entry_and_is_refused( self ):
         host = build_host( without=( ENTRIES, OWN_ENTRY, PEER_ENTRY ) )
         self.assertIsNone( find_own_git_entry( FACTS, host ) )
-        self.assertIsInstance( build_boxed_line( [ "agy" ], FACTS, host ), list )
+        self.assert_entry_refused( FACTS, host )
+
+    def test_every_git_file_that_is_not_believed_is_refused( self ):
+        for host in ( build_host( links=( OWN_ENTRY, ) ), build_host( without=( OWN_ENTRY + "/gitdir", ) ), build_host( links=( OWN + "/.git", ) ), build_host( without=( OWN + "/.git", ) ),
+                      build_host( **{ OWN + "/.git": "" } ), build_host( **{ OWN_ENTRY + "/gitdir": PEER + "/.git\n" } ) ):
+            self.assert_entry_refused( FACTS, host )
+
+    def test_the_refusal_comes_after_every_other_one_of_the_writable_list( self ):
+        host = build_host( without=( OWN + "/.git", ), links=( MAIN + "/.git/objects", ) )
+        with self.assertRaises( BoxRefused ) as raised: build_box_options( FACTS, host )
+        self.assertEqual( str( raised.exception ), f"a work folder of the main checkout's .git is a link: {MAIN}/.git/objects" )
 
     def test_a_linked_worktrees_folder_is_still_refused_with_the_old_text( self ):
         from uhw_trust_gate.contract import BoxRefused
@@ -187,7 +206,8 @@ class GitEntryAgainstBubblewrapTest( unittest.TestCase ):
     tearDown = test_box_line.TestAgainstBubblewrap.tearDown
 
     def run_boxed( self, script, facts=None ):
-        return subprocess.run( build_boxed_line( [ "sh", "-c", script ], facts or self.facts ), cwd=self.own, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL )
+        facts = facts or self.facts
+        return subprocess.run( build_boxed_line( [ "sh", "-c", script ], facts ), cwd=facts.worktree, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL )
 
     def run_git( self, *words, cwd=None ):
         return subprocess.run( GIT + list( words ), cwd=cwd or self.main, capture_output=True, text=True )
@@ -219,7 +239,7 @@ class GitEntryAgainstBubblewrapTest( unittest.TestCase ):
         git_file = os.path.join( self.own, ".git" )
         with open( git_file, "w" ) as file: file.write( f"gitdir: {peer}\n" )                  # what a persona can write, and the next launch reads
         self.assertIsNone( find_own_git_entry( self.facts, Host() ) )
-        self.assertNotEqual( self.run_boxed( f"echo x > {peer}/new" ).returncode, 0 )
+        with self.assertRaises( BoxRefused ): self.run_boxed( f"echo x > {peer}/new" )          # not believed: the launch is refused, nothing is written
         self.assertFalse( os.path.exists( os.path.join( peer, "new" ) ) )
         own = self.entry_of( self.peer )                                                        # a persona that names the peer's worktree in its own entry, then its git file at its own
         with open( git_file, "w" ) as file: file.write( f"gitdir: {self.entry_of( self.own ) if False else os.path.join( os.path.dirname( peer ), 'own' ) }\n" )
@@ -258,11 +278,53 @@ class GitEntryAgainstBubblewrapTest( unittest.TestCase ):
         self.assertEqual( ran.returncode, 0 )
         self.assertTrue( os.path.isdir( peer ) )
 
-    def test_a_detached_head_rebase_in_the_worktree_works_and_a_worktree_that_is_the_main_checkout_gets_nothing_in_worktrees( self ):
+    def test_a_detached_head_rebase_in_the_worktree_works_and_a_worktree_that_is_the_main_checkout_is_refused( self ):
         facts = BoxFacts( self.main, self.main, self.state, self.home, "~/secrets/kernel.key" )
         self.assertIsNone( find_own_git_entry( facts, Host() ) )
-        ran = subprocess.run( build_boxed_line( [ "sh", "-c", f"echo x > {self.main}/.git/worktrees/peer-own-new" ], facts ), cwd=self.main, capture_output=True, text=True, stdin=subprocess.DEVNULL )
-        self.assertNotEqual( ran.returncode, 0 )
+        with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "sh", "-c", f"echo x > {self.main}/.git/worktrees/peer-own-new" ], facts )
+        self.assertEqual( str( raised.exception ), f"the worktree's git entry cannot be confirmed: {self.main}" )
+        self.assertFalse( os.path.exists( os.path.join( self.main, ".git", "worktrees", "peer-own-new" ) ) )
+
+    def test_a_worktree_made_by_git_launches_and_the_same_one_with_its_git_file_damaged_is_refused( self ):
+        """
+        Assert on real git and real bubblewrap that only a worktree whose entry git confirms is launched.
+
+        Ensures:
+            - returns when the worktree `git worktree add` made launches, a damaged or missing `.git` file of it is refused with the ruled text, and the repaired file launches again
+        """
+        text = f"the worktree's git entry cannot be confirmed: {self.own}"
+        self.assertEqual( self.run_boxed( "exit 0" ).returncode, 0 )
+        git_file = os.path.join( self.own, ".git" )
+        with open( git_file, encoding="utf-8" ) as file: good = file.read()
+        for damage in ( "", "garbage\n", good + good, good.replace( "gitdir", "gitdor" ), good.replace( "worktrees/own", "worktrees/nothing" ) ):
+            with self.subTest( damage=damage ):
+                with open( git_file, "w", encoding="utf-8" ) as file: file.write( damage )
+                with self.assertRaises( BoxRefused ) as raised: self.run_boxed( "exit 0" )
+                self.assertEqual( str( raised.exception ), text )
+        os.remove( git_file )
+        with self.assertRaises( BoxRefused ) as raised: self.run_boxed( "exit 0" )
+        self.assertEqual( str( raised.exception ), text )
+        with open( git_file, "w", encoding="utf-8" ) as file: file.write( good )
+        self.assertEqual( self.run_boxed( "exit 0" ).returncode, 0 )
+
+    def test_after_git_worktree_move_and_git_worktree_repair_the_worktree_launches( self ):
+        """
+        Assert that a moved worktree launches where git moved it or repaired it, and is refused in between.
+
+        Ensures:
+            - returns when `git worktree move` gives a launching worktree, and a folder moved by hand is refused until `git worktree repair` names it
+        """
+        moved = os.path.join( os.path.dirname( self.own ), "moved" )
+        self.assertEqual( self.run_git( "worktree", "move", self.own, moved ).returncode, 0 )
+        facts = BoxFacts( moved, self.main, self.state, self.home, "~/secrets/kernel.key", persona_folder=self.persona, shared_folders=( self.shared, ) )
+        self.assertEqual( self.run_boxed( "exit 0", facts ).returncode, 0 )
+        by_hand = os.path.join( os.path.dirname( self.own ), "by-hand" )
+        os.rename( moved, by_hand )
+        facts   = BoxFacts( by_hand, self.main, self.state, self.home, "~/secrets/kernel.key", persona_folder=self.persona, shared_folders=( self.shared, ) )
+        with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], facts )
+        self.assertEqual( str( raised.exception ), f"the worktree's git entry cannot be confirmed: {by_hand}" )
+        self.assertEqual( self.run_git( "worktree", "repair", by_hand ).returncode, 0 )
+        self.assertEqual( self.run_boxed( "exit 0", facts ).returncode, 0 )
 
 
 if __name__ == "__main__":

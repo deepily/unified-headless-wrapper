@@ -23,6 +23,10 @@ class BoxSpeedTest( unittest.TestCase ):
 
     def test_one_call_returns_a_line_inside_the_bound( self ):
         join    = lambda name: os.path.join( self.root, name )
+        entry   = join( "main/.git/worktrees/own" )                                     # the worktree's git entry, which the box now confirms
+        os.makedirs( entry )
+        with open( join( "own/.git" ), "w", encoding="utf-8" ) as file: file.write( f"gitdir: {entry}\n" )
+        with open( entry + "/gitdir", "w", encoding="utf-8" ) as file: file.write( join( "own/.git" ) + "\n" )
         facts   = BoxFacts( join( "own" ), join( "main" ), join( "state" ), os.path.expanduser( "~" ), "~/.lupin/notification-api.key", persona_folder=join( "persona" ) )
         started = time.perf_counter()
         line    = build_boxed_line( [ "agy", "--agent", "a b" ], facts )
