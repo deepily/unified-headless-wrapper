@@ -2,6 +2,79 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 16:35 · Phase 8's stop: merged, repaired after the engine window and offered for review; the reuse lookups done; questions 91 to 93 (Bootstrap-1 to Bootstrap-6, Pressure-5 and Contract-4's memento turn, with a test plugin for one missing Lupin setting)
+
+**Offered for review:** commit `f6af6d7`, against `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`.
+
+**1. The merge.** Everything the 14:16 entry left unmerged is on the main line at `60736af` (15:29), whose kernel code equals `78ecf1d`'s.
+
+**2. Repairs since the 14:16 entry.** Those after `60736af` were merged at `eebecf8`, `34e36d5` and `f6af6d7`.
+- **Detail 491** (`e0eeada`, `47e1f97`): a first turn cut by an urgent message or a crash is repeated once. It was not built before: both cuts dropped the kernel's block.
+- **Tests** (`82e4abb`, `78ecf1d`): the late and the cut first turn no longer hang on a one-second launch or a passing busy state; a start's leftover-file check allows the folder's other files.
+- **Conventions** (`68438d0`): S4, S5, S7 and S10 on the stop's code.
+- **`SKILLS.yaml`** (`e9b6ae3`, `abfd868`, `bca4456`): a file that breaks the parser, in any way, refuses the launch and says why.
+- **Test VM tests** (`84431b0`, `78020c7`): the stored-conversation stop, P4 and Kernel-8 brought to what the engine window showed.
+- **`provision.worktree`** (`b3e0f51`): written to the persona's own log, a refused tree included.
+- **Pressure-5's brief** (`6e39711`): it orders a tool call, so each conversation measures its pressure.
+- **The unit tier's one failure** (`8292311`): a test helper read a process that vanished under it; a vanished process now counts as not alive.
+- **The lost dismissal** (`491ecc1`, `ae0a82b`): item 3b.
+- **Also for this merge:** the push probe (`de27c4b`, merged at `017e017`; the 13:27 entry cites it but `60736af` does not hold it) and one reuse record repeated (`9a447be`).
+
+**3. Engine results.**
+- Whole unit tier on `f6af6d7`: 4,616 passed, 0 failed, 1 expected failure (16:32 to 16:35).
+- Docstring gate on `f6af6d7`, in a git tree: 2 passed.
+- Test VM tier on `60736af`, without the plugin (15:30 to 16:00): 37 passed, 8 failed, 10 errors, 1 skipped, 2 expected failures. 15 of the 18 came from the missing Lupin setting (item 3a); 1 is Lifecycle-3's teardown, which met the first creation of `~/.lupin/mementos/lupin` and was not run again; 2 were Kernel-8's outdated test.
+- Run again with the plugin: 13 of 14 passed on `60736af`; the other, P4, was an outdated test and passed on `34e36d5`, and so did Kernel-8's plain stop. **Splainer-2 was not run again:** the plugin cannot reach it.
+- The stop's tests, each run with the plugin and passed: Bootstrap-4, Bootstrap-5, the held launch (AO2) and Contract-4's memento turn on `60736af`; Bootstrap-1, Bootstrap-2 (both cases), Bootstrap-3, Bootstrap-6, Pressure-5 and AK5's setup in the real box on `34e36d5`. Contract-4's teardown gave an error: its persona's row stayed idle (item 3b). Bootstrap-1 and Pressure-5 had failed first and passed after `b3e0f51` and `6e39711`.
+- **No engine test ran on `f6af6d7` itself.** From `34e36d5` it differs in one line of kernel code, the registry's guard of item 3b, and in tests.
+- The engine window ran with a test plugin (`.scratch/pip-stop/respin_setting.py`) that supplied the setting Lupin's files lack (item 3a).
+
+**3a. Not live: a setting is missing from Lupin's files** (row `89380d60`). The merged kernel (`60736af` and later) refuses to start without `kernel respin timeout seconds`, which the settings file and splainer deployed on the test VM do not have. Mr. Radio committed both lines as `41a0ec510`; they come with Lupin's next regular deploy, expected about Monday 2027-01-04. Until then the live kernel service stays on `ecfc22d`, from the worktree `live-ecfc22d`. After the deploy: restart on the merged code and run Kernel-2, Pressure-6, Card-1, Splainer-2 and Bootstrap-1 without the plugin. The start on Lupin's deployed settings is not proved: on them the merged kernel refuses with exit 78, seen at 16:31. At 16:32 the live service was started again on `ecfc22d` and is ready; the two rows the tests left open, `2051d5ac` and `55fc0e2e`, are closed.
+
+**3b. A dismissal that met the kernel's stop was lost: repaired** (row `b983303f`; `491ecc1`, `ae0a82b`, Rachel; reviewed by Chloé). In the engine window at 16:10:52, on `60736af`, `lupin persona stop` answered 0, the kernel was stopped at once, and the row stayed idle. The turn's end had written idle over dismissing. The fault is older than this merge: the first repair's test (`54c703f`) failed on `29aad24` too. The registry now keeps a dismissing row's state unless the change carries `dismiss` or `closed_at`. Proved by unit tests, not by an engine run.
+
+**4. The review records** (paths under `.scratch/`).
+- AK: `pip-ak/as-built.md`. AL: `pip-ak/as-built-al.md`.
+- AM: `pip-am/resolver-as-built.md`, `pip-am/as-built-am.md`; the test VM stand-in, `pip-am/review-testvm-stand-in.md`.
+- AN: `pip-an/as-built-an.md`. AO: `pip-ao/as-built.md`.
+- AP: `pip-ap/as-built.md`, `pip-ap/ap3-as-built.md`, `pip-ap/ap7-as-built.md`; the merge of AK, AL and AM's first part, `pip-ap/merge-as-built.md`.
+- The stop's tests: `pip-stop/as-built.md`.
+- The repairs of today: `answers-0101/as-built.md`, `gate-repairs/as-built.md`, `hook-file/as-built.md`, `hook-one-name/as-built.md`, `file-rule-442/as-built.md`, `mandates-leak/as-built.md`, `box-under-tmp/as-built.md`.
+- The completeness check: `stop-8/records.md` (Chloé). The conventions lines it found missing: `stop-8/conventions.md` (Rachel).
+- `stop-8/c87683d-as-built.md` (row `cc308f15`): every requirement met.
+- `stop-8/68438d0-as-built.md`: one deviation, S5 in `skill_files.py`, its last sections check `e9b6ae3` and `bca4456`, and the finding is closed at `bca4456`.
+- `stop-8/b3e0f51-78020c7-as-built.md`: `b3e0f51`, P4 of `78020c7` and `84431b0` (Kernel-8 under the unit) pass.
+- `stop-8/491ecc1-as-built.md`: the lost dismissal; its one fault, a dismissed vetting-trial row that never closed, is repaired at `ae0a82b`, which passes.
+- **AP6** (no guard) has no record of its own: met, `git diff --name-only f7375dd 01723a6` in PiP names no guard or hook file (Chloé, `stop-8/records.md`).
+- AP5 is not built, by the reviewed plan (detail 401).
+
+**5. What is not proved at this stop** (lines the reviewed plan asks for).
+- Convention-1 to Convention-9 are proved after the relocation only.
+- AP5's hand-off is proved after the relocation only.
+- The restart half of a held launch is not proved by an engine run. The row passes on AO2 alone, on Rick's word; AO2's engine test passed.
+- Splainer-2, and the start on Lupin's deployed settings (item 3a).
+
+**6. The reuse lookups for the older functions** (row `9da055ed`; Rick's ruling of 2026-12-30, relayed by Mr. Radio).
+- 518 functions, one recorded lookup and one ruling each: **504 distinct, 10 extend, 4 duplicate**. Eight were declined as sensitive content and have no receipt; their search is keyed on the entry.
+- At a token ceiling of 64,000 (pack size 50), 89 lookups came back partial (`BUDGET_SPENT`). mr radio@dev allowed a higher ceiling; all 89 were repeated at 128,000, came back complete and were judged again.
+- Ruled by Rachel (list lines 1 to 313) and Tiffany (314 to 518, and the repeats). Candidates were mostly judged from their purpose lines; candidate source was read where they looked like twins.
+- Second look (Chloé, `reuse-507/second-look.md`): the first 13 findings and 26 sampled rulings hold; one finding added.
+- The reuse gate passes 518 of 518 at `0ac9d7f`. On the main line through `5eab658`.
+- **14 findings**, nothing repaired: `.scratch/reuse-507/findings.md`.
+
+**Owed to planning.** Each is built the strict or the plain way; none stops anything.
+- (91) detail 491: After a crash in the first turn with no further message, the repeat waits in the queue until someone writes to the persona (or the kernel restarts, which writes it). Else: the engine relaunched at once for the repeat, as a crash loop's limit allows.
+- (92) fleet spec, Section 6, line 161 (D54); persona bootstrap spec, line 114: No `provision.rendered` record exists: nothing writes it and no catalogue names it, and the render's facts are fields of `session.spawned`. Is the record wanted, or is the phrase to be struck?
+- (93) fleet spec, Section 6, line 161 and the record table, line 271: A persona dismissed after its tree is cut and before its setup starts gets no `provision.worktree` record. Else: the record written there too, with an empty `setup`.
+
+**Readings for the stage batch.**
+- AO, detail 491: An operator's, the watch's or a quota interrupt of a first turn is not repeated. Else: repeated after any interrupt.
+- AO, details 491 and 493: A kernel stop, or an engine that died while the kernel was down, is not a crash, so nothing is repeated at the restart. The kept block stays, so if no turn ends in between, an urgent or crash cut of a later turn repeats it (tried). Else: counted as a crash and repeated at the start; or the kept block dropped at a stop.
+- AO, detail 491: A first turn that ends on an exhausted allowance counts as ended, and the held turn's reopening line does not carry the block (as before this build). Else: counted as cut, and repeated when the allowance returns.
+- log spec (T17), line 68: A new persona's first `log.segment` has `engine_version` "", since its log now opens before the engine's version is read (`b3e0f51`); `session.spawned` carries the version. Else: null, as in the kernel's log; or the version read before the log opens.
+
+**Rows.** Filed: `89380d60`, `b983303f`, `52f760d1` (the findings of the lookups), all three held for Rick's approval. Closed with this merge: `9da055ed` (the lookups) and the steps AK `d122d78f`, AL `ba233da1`, AM `db2ca0a7`, AN `3fc11bdb`, AO `5a5fdaf8`, AP `d4789938`. The stop's row `6156c25f` stays open for Rick's word. "Outstanding actions" rows finished: none claimed here. **Gates.** No Kernel gate belongs to this step; Bootstrap-1 to Bootstrap-6, Pressure-5 and Contract-4's memento turn passed with the plugin, so none is claimed on Lupin's deployed settings.
+
 ## 2027-01-01 14:16 · The handshake, the held launch and planning's answers built and reviewed; one commit waits for the engine window; questions 78 to 90 (no gate named)
 
 Nothing in this entry is merged or live. Everything left of phase 8 stands in one commit line, last at `ae18242`, which merges without a conflict. It waits for the whole unit tier and the engine tests, in a window on the test VM at about 15:30 ET.
