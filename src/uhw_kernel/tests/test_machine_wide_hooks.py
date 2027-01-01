@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from uhw_kernel import engine_account_host, launch, rendered_places
+from uhw_kernel.launch import PROTECTED_FOLDER_REFUSED, LaunchRefused
 from uhw_kernel.tests import vetted_file_guard
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_launch_box import FakeAdmission, make_host
@@ -25,10 +26,78 @@ def build_path( home ):
 
 
 def test_an_absent_file_is_made_holding_an_empty_object( tmp_path ):
-    """Ensures: the file and its folders are made, no fault is said and nothing else is left."""
+    """Ensures: the file, its folders and `projects` are made, with no fault and nothing else."""
     assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
     with open( build_path( tmp_path ), encoding="utf-8" ) as handle: assert handle.read() == "{}"
-    assert os.listdir( os.path.dirname( build_path( tmp_path ) ) ) == [ "hooks.json" ]
+    assert sorted( os.listdir( os.path.dirname( build_path( tmp_path ) ) ) ) == [ "hooks.json", "projects" ]
+
+
+def test_a_second_call_leaves_the_projects_folder_and_what_is_in_it( tmp_path ):
+    """Ensures: the same folder, and what an engine wrote there stays."""
+    assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
+    projects = tmp_path / ".gemini" / "config" / "projects"
+    ( projects / "one.json" ).write_text( "mine" )
+    before = os.lstat( projects )
+    assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
+    assert ( projects / "one.json" ).read_text() == "mine" and ( os.lstat( projects ).st_ino, os.lstat( projects ).st_mode ) == ( before.st_ino, before.st_mode )
+
+
+def test_a_config_folder_that_stands_keeps_its_mode_and_gains_the_projects_folder( tmp_path ):
+    """Ensures: nothing that stands is changed."""
+    config = tmp_path / ".gemini" / "config"
+    config.mkdir( parents=True )
+    os.chmod( config, 0o750 )
+    assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
+    assert stat.S_IMODE( os.lstat( config ).st_mode ) == 0o750 and ( config / "projects" ).is_dir()
+
+
+@pytest.mark.parametrize( "mask", [ 0o000, 0o077 ] )
+def test_a_config_and_projects_made_here_are_the_owners_alone_under_any_umask( tmp_path, mask ):
+    """Ensures: both are `0700`."""
+    before = os.umask( mask )
+    try: assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
+    finally: os.umask( before )
+    config = tmp_path / ".gemini" / "config"
+    assert [ stat.S_IMODE( os.lstat( folder ).st_mode ) for folder in ( config, config / "projects" ) ] == [ 0o700, 0o700 ]
+
+
+@pytest.mark.parametrize( "kind", [ "link", "dangling link", "file" ] )
+def test_a_link_or_a_file_at_the_projects_name_is_refused_and_stays( tmp_path, kind ):
+    """Ensures: the refusal names the path, and no link is followed."""
+    projects, target = tmp_path / ".gemini" / "config" / "projects", tmp_path / "target"
+    projects.parent.mkdir( parents=True )
+    if kind == "file": projects.write_text( "mine" )
+    else:
+        if kind == "link": target.mkdir()
+        projects.symlink_to( target )
+    with pytest.raises( rendered_places.RenderRefused ) as refusal: engine_account_host.make_shared_hook_file( str( tmp_path ) )
+    assert str( refusal.value ) == f"a protected folder contains a link and cannot be held: {projects}"
+    if kind == "file": assert projects.read_text() == "mine"
+    else: assert os.readlink( projects ) == str( target ) and target.exists() == ( kind == "link" )
+
+
+def test_a_linked_config_folder_gains_nothing_through_the_link( tmp_path ):
+    """Ensures: no projects folder is made behind a link; the box refuses that folder itself."""
+    target = tmp_path / "target"
+    target.mkdir()
+    ( tmp_path / ".gemini" ).mkdir()
+    ( tmp_path / ".gemini" / "config" ).symlink_to( target )
+    assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
+    assert os.listdir( target ) == [ "hooks.json" ]
+
+
+def test_a_launch_over_a_linked_projects_folder_is_refused_with_the_protected_folder_reason( tmp_path ):
+    """Ensures: the host's launch path gives `protected_folder_refused` and the path."""
+    host     = make_host( tmp_path, FakeAdmission( False ) )
+    projects = os.path.join( host.home, ".gemini", "config", "projects" )
+    os.makedirs( os.path.dirname( projects ) )
+    os.symlink( tmp_path, projects )
+    row                       = make_row( tmp_path )
+    row                       = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, trial=True )      # a trial has no project to read
+    host.build_persona_launch = launch.build_launch
+    with pytest.raises( LaunchRefused ) as refusal: host.build_launch_with_files( make_manifest(), row, make_context( tmp_path ) )
+    assert refusal.value.reason_word == PROTECTED_FOLDER_REFUSED and str( projects ) in str( refusal.value )
+    assert not os.path.exists( os.path.join( row.workspace, ".agents" ) )
 
 
 @pytest.mark.parametrize( "text, fault", [ ( "mine", None ), ( "", "it is empty" ) ] )
@@ -39,7 +108,7 @@ def test_a_file_that_stands_is_not_touched_and_an_empty_one_is_said( tmp_path, t
     before = os.lstat( build_path( tmp_path ) ).st_ino
     assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) == fault
     with open( build_path( tmp_path ), encoding="utf-8" ) as handle: assert handle.read() == text
-    assert os.lstat( build_path( tmp_path ) ).st_ino == before and os.listdir( os.path.dirname( build_path( tmp_path ) ) ) == [ "hooks.json" ]
+    assert os.lstat( build_path( tmp_path ) ).st_ino == before and sorted( os.listdir( os.path.dirname( build_path( tmp_path ) ) ) ) == [ "hooks.json", "projects" ]
 
 
 @pytest.mark.parametrize( "kind", [ "link", "dangling link", "folder", "pipe" ] )
@@ -57,7 +126,7 @@ def test_something_else_at_the_name_stays_and_is_said( tmp_path, kind ):
     elif kind == "pipe": assert stat.S_ISFIFO( os.lstat( path ).st_mode )
     else: assert os.readlink( path ) == str( target )
     assert target.read_text() == "mine" if kind == "link" else not target.exists()
-    assert os.listdir( os.path.dirname( path ) ) == [ "hooks.json" ]
+    assert sorted( os.listdir( os.path.dirname( path ) ) ) == [ "hooks.json", "projects" ]
 
 
 @pytest.mark.parametrize( "cause", [ "a file at the folder", "a dangling link at the folder", "a folder that cannot be written" ] )
@@ -86,7 +155,7 @@ def test_a_launch_that_loses_the_race_keeps_the_others_file( tmp_path, monkeypat
     monkeypatch.setattr( rendered_places.os, "link", link_second )
     assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
     with open( path, encoding="utf-8" ) as handle: assert handle.read() == "the other's"
-    assert os.listdir( os.path.dirname( path ) ) == [ "hooks.json" ]
+    assert sorted( os.listdir( os.path.dirname( path ) ) ) == [ "hooks.json", "projects" ]
 
 
 def test_a_write_that_fails_leaves_no_file_at_the_name( tmp_path, monkeypatch ):
@@ -97,7 +166,7 @@ def test_a_write_that_fails_leaves_no_file_at_the_name( tmp_path, monkeypatch ):
 
     monkeypatch.setattr( rendered_places.os, "fsync", fail )
     assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) == "it could not be made: No space left on device"
-    assert os.listdir( os.path.dirname( build_path( tmp_path ) ) ) == []
+    assert os.listdir( os.path.dirname( build_path( tmp_path ) ) ) == [ "projects" ]
 
 
 def test_the_host_logs_the_fault_once_and_the_launch_goes_on( tmp_path ):

@@ -899,10 +899,10 @@ class PersonaHost:
         Ensures:
             - the places of `list_rendered_places` exist in the row's worktree; the launch renders them again and checks them
             - the persona's folder, `get_persona_directory`, exists: the box refuses a writable folder that does not
-            - the machine-wide hook file is made, by `make_hook_file_before_launch`: the box refuses when it is absent
+            - the machine-wide hook file and the engine's projects folder are made, by `make_hook_file_before_launch`: the box needs both
 
         Raises:
-            - LaunchRefused (`protected_folder_refused`) as `render_worktree` refuses
+            - LaunchRefused (`protected_folder_refused`) as `render_worktree` and `make_hook_file_before_launch` refuse
         """
         os.makedirs( self.get_persona_directory( row.persona_id ), exist_ok=True )
         self.make_hook_file_before_launch()
@@ -1514,7 +1514,7 @@ class PersonaHost:
 
         Raises:
             - LaunchRefused (`configuration`) from `check_launch_project`, before anything is built or written
-            - LaunchRefused (`protected_folder_refused`) when the worktree is not one the kernel renders into
+            - LaunchRefused (`protected_folder_refused`) when the worktree is not one the kernel renders into, or as `make_hook_file_before_launch` refuses
         """
         if found is None: found = self.check_launch_project( row )      # a spawn hands its one read on
         if found is not None: launch_context = replace( launch_context, source=self.build_pinned_source( row, *found ) )
@@ -1546,17 +1546,19 @@ class PersonaHost:
 
     def make_hook_file_before_launch( self ):
         """
-        Make the machine-wide hook file before a launch, and record once what is wrong with it.
+        Make the hook file and the projects folder before a launch, and record a hook fault once.
 
         Ensures:
-            - the file is made by `engine_account_host.make_shared_hook_file` under this host's home
+            - the hook file and `.gemini/config/projects` are made by `engine_account_host.make_shared_hook_file` under this host's home
             - the first fault this host meets writes one `engine.hook_file_unusable` record with its path and reason; later ones write none
             - a record that cannot be written leaves one line on standard error
 
         Raises:
-            - nothing: the launch goes on, and the box refuses it where it must
+            - LaunchRefused (`protected_folder_refused`) when a link or a file has the projects folder's name
+            - otherwise nothing: the launch goes on, and the box refuses it where it must
         """
-        fault = make_shared_hook_file( self.home )
+        try: fault = make_shared_hook_file( self.home )
+        except RenderRefused as refusal: raise LaunchRefused( PROTECTED_FOLDER_REFUSED, refusal ) from None
         if fault is None or self.hook_file_fault_told: return
         self.hook_file_fault_told = True
         try: self.write_kernel_record( "engine.hook_file_unusable", { "path": os.path.join( self.home, SHARED_HOOK_FILE ), "reason": fault } )
