@@ -19,8 +19,14 @@ Built on Rick's word by card: "Yes, build tonight". Planning had drafted the spe
 - **The kernel's unit tier on the combined code:** 3,999 passed and 1 failed. That test boxed a home with no hook file. The kernel's repair `3bc3f08` is merged, and the files it touches pass since.
 - **Gates:** the docstring gate and the reuse gate pass. The three new functions are ruled `DISTINCT`, in `reuse-records/`.
 - **Not closed:** the four questions for Rick at the end of "Owed to planning". The plugins folder and the MCP file also stay writable.
-- **Not run yet:** an engine in the new box. The short check follows the restart of the kernel service.
-- **Left:** that check, planning's reading, and Rick's word at the stop.
+- **The engine check:** two boxed launches of AGY 1.6.7 on `d4db4d8`, with no stand-in. Both started, ran an allowed command and stopped clean.
+    - **The machine-wide file:** it was absent before. The kernel made it holding `{}`, and the launch line binds it read-only. It held `{}` after each run.
+    - **An engine's write to that file is not shown.** AGY's model refused the request in words and called no tool. So neither the gate nor the box was tried. It refused the key-file line the same way.
+    - **What shows the hold** is Sam's run of the built line on bubblewrap, with no engine. There a write, a removal and a move of its folder each failed.
+    - **The persona's own hook file:** `kernel_owned_file` refused the redirection, and `credential_read` refused the key-file line.
+    - **Both runs exit 1.** The script's typed values expect the overwriting line to run.
+    - **Outputs:** `io/tmp/2027.01.01-engine-check-box-evening/` in this clone.
+- **Left:** planning's reading, and Rick's word at the stop.
 
 ## The real-engine check repeated on the kernel's own build: it holds
 
