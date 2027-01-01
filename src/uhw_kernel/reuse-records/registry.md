@@ -4,36 +4,32 @@ Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capabili
 
 ## `registry.Registry.add_trial_row`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: Admission and manifest checks.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.mint_persona_id :: RELATED :: The identifier and the row type it uses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: RELATED :: The identifier and the row type it uses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: RELATED :: Creates persona rows through admission, which a trial row skips.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission and manifest checks.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: Admission and manifest checks.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.manifest.validate_manifest :: UNRELATED :: Admission and manifest checks.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-a64c5c5a3f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Admission and manifest checks.
-RULING unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: DISTINCT It creates and flushes a trial row without admission and removes it again if the write fails. :: reuse-receipt: 3f50963a22dc52f3 :: search: rs-a64c5c5a3f
-REUSE-OUTCOME 3f50963a22dc52f3 :: rs-a64c5c5a3f :: WROTE_NEW the registry's trial row :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: Admission and manifest checks.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.mint_persona_id :: RELATED :: The identifier and the row type it uses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: RELATED :: The identifier and the row type it uses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: RELATED :: Creates persona rows through admission, which a trial row skips.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission and manifest checks.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: Admission and manifest checks.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.manifest.validate_manifest :: UNRELATED :: Admission and manifest checks.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: rs-209e563956 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Admission and manifest checks.
+RULING unified-headless-wrapper-builder:uhw_kernel.registry.Registry.add_trial_row :: DISTINCT It creates and flushes a trial row without admission and removes it again if the write fails. :: reuse-receipt: 701d48117ad3cdb3 :: search: rs-209e563956
+REUSE-OUTCOME 701d48117ad3cdb3 :: rs-209e563956 :: WROTE_NEW the registry's trial row :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `registry.migrate_from_five`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: The registry and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.__init__ :: UNRELATED :: The registry and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_four :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.load :: RELATED :: Runs the migrations.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: The registry and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_three :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-f18437783a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :: RELATED :: The same kind of step for another schema, adding other fields.
-RULING unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: DISTINCT It adds the trial field when carrying schema five to six. :: reuse-receipt: cbefe75249bbba70 :: search: rs-f18437783a
-REUSE-OUTCOME cbefe75249bbba70 :: rs-f18437783a :: WROTE_NEW the migration from schema five :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: The registry and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.__init__ :: UNRELATED :: The registry and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_four :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.load :: RELATED :: Runs the migrations.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: The registry and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_three :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: rs-c4da0fed15 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :: RELATED :: The same kind of step for another schema, adding other fields.
+RULING unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: DISTINCT It adds the trial field when carrying schema five to six. :: reuse-receipt: ff70001b05de5206 :: search: rs-c4da0fed15
+REUSE-OUTCOME ff70001b05de5206 :: rs-c4da0fed15 :: WROTE_NEW the migration from schema five :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `registry.migrate_from_four`
@@ -54,19 +50,18 @@ REUSE-OUTCOME 2de50c9a278e6a2c :: rs-be32cfbebb :: WROTE_NEW the migration from 
 
 ## `registry.migrate_from_one`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: Registry construction and memento planning.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.__init__ :: UNRELATED :: Registry construction and memento planning.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: UNRELATED :: Registry construction and memento planning.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_four :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_three :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :: RELATED :: The same kind of step for another schema, adding other fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-251c52f65a :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: Registry construction and memento planning.
-RULING unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: DISTINCT It adds the two memento verify fields when carrying schema one to two. :: reuse-receipt: 107a4b995a750b09 :: search: rs-251c52f65a
-REUSE-OUTCOME 107a4b995a750b09 :: rs-251c52f65a :: WROTE_NEW the migration from schema one :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: Registry construction and memento planning.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.__init__ :: UNRELATED :: Registry construction and memento planning.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.load :: UNRELATED :: Runs the migrations and adds no field itself.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: UNRELATED :: Registry construction and memento planning.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_five :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_four :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_three :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :: RELATED :: The same kind of step for another schema, adding other fields.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: rs-72b251ce27 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: Registry construction and memento planning.
+RULING unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_one :: DISTINCT It adds the two memento verify fields when carrying schema one to two. :: reuse-receipt: bad835792c21906d :: search: rs-72b251ce27
+REUSE-OUTCOME bad835792c21906d :: rs-72b251ce27 :: WROTE_NEW the migration from schema one :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `registry.migrate_from_three`

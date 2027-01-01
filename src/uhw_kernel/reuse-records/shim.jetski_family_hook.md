@@ -23,23 +23,20 @@ REUSE-OUTCOME 9a3e32795f37fb07 :: rs-63ef3f52a3 :: WROTE_NEW the shim's self-tes
 
 ## `shim.jetski_family_hook.await_answer`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.monotonic :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_unreachable_line :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.classify_attempt :: RELATED :: Sorts each attempt it makes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Clocks, senders and unrelated polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-9575ebfc19 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: UNRELATED :: Clocks, senders and unrelated polls.
-RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: DISTINCT It retries the gate inside the window and falls back to the policy decision, with its clock and sleep injected. :: reuse-receipt: 5026707b4c03110a :: search: rs-9575ebfc19
-REUSE-OUTCOME 5026707b4c03110a :: rs-9575ebfc19 :: WROTE_NEW the shim's wait for a verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Runs a call on a thread under a deadline and retries nothing.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_unreachable_line :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.classify_attempt :: RELATED :: Sorts each attempt it makes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.cli.wait_for_job :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.read_approver_accounts :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Clocks, senders and unrelated polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: rs-67aa732177 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: UNRELATED :: Clocks, senders and unrelated polls.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: DISTINCT It retries the gate inside the window and falls back to the policy decision, with its clock and sleep injected. :: reuse-receipt: 51d49cd437186610 :: search: rs-67aa732177
+REUSE-OUTCOME 51d49cd437186610 :: rs-67aa732177 :: WROTE_NEW the shim's wait for a verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `shim.jetski_family_hook.build_client_header`

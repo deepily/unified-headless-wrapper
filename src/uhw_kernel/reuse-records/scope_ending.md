@@ -135,16 +135,18 @@ REUSE-OUTCOME e5dfac3666b5bd3e :: rs-66b5477741 :: WROTE_NEW the freeing of a sc
 
 ## `scope_ending.run_scope_command`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: RELATED :: Runs a command too, but captures output and sets the credential storage variables.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Deadline threads, host probes and session work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_process :: UNRELATED :: Deadline threads, host probes and session work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: UNRELATED :: Deadline threads, host probes and session work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice :: UNRELATED :: Deadline threads, host probes and session work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: Deadline threads, host probes and session work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-5b839acbec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Deadline threads, host probes and session work.
-RULING unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: DISTINCT It runs a service manager command with every stream discarded and returns the status or None, a narrower contract than any candidate. :: reuse-receipt: f10bdd9c44492c97 :: search: rs-5b839acbec
-REUSE-OUTCOME f10bdd9c44492c97 :: rs-5b839acbec :: WROTE_NEW the silent scope command runner :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: RELATED :: Runs a command too, but captures output and sets the credential storage variables.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start :: RELATED :: Is handed this as its runner.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: RELATED :: Runs two commands through it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: UNRELATED :: Builds the rows for a start and runs no command.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.wait :: UNRELATED :: Waits for a process that another started.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_process :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.__main__.bind_slice :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: Deadline threads, host probes and session work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: rs-febd2e4763 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Deadline threads, host probes and session work.
+RULING unified-headless-wrapper-builder:uhw_kernel.scope_ending.run_scope_command :: DISTINCT It runs a service manager command with every stream discarded and returns the status or None, a narrower contract than any candidate. :: reuse-receipt: c316a242c8c8877d :: search: rs-febd2e4763
+REUSE-OUTCOME c316a242c8c8877d :: rs-febd2e4763 :: WROTE_NEW the silent scope command runner :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

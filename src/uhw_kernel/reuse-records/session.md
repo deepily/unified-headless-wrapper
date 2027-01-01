@@ -4,19 +4,17 @@ Reviewer: Tiffany. Head read: `15ae6d7`. Rulings rest on the source; no capabili
 
 ## `session.Session.acknowledge_broadcasts`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_acknowledger :: RELATED :: Builds the callback it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry :: UNRELATED :: Payload builders and other requests.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox :: UNRELATED :: Payload builders and other requests.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.acknowledge :: RELATED :: Marks delivered messages seen in the ledger, which is another thing.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Payload builders and other requests.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.write_broadcast_ack :: UNRELATED :: Payload builders and other requests.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender :: UNRELATED :: Payload builders and other requests.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-45d2f4839f :: unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_acknowledgement_request :: UNRELATED :: Payload builders and other requests.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: DISTINCT It calls the acknowledger for each broadcast written and records success or failure. :: reuse-receipt: 5ece771e0b8e883e :: search: rs-45d2f4839f
-REUSE-OUTCOME 5ece771e0b8e883e :: rs-45d2f4839f :: WROTE_NEW the acknowledgement of written broadcasts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Payload builders and other requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_acknowledger :: RELATED :: Builds the callback it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry :: UNRELATED :: Payload builders and other requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox :: UNRELATED :: Payload builders and other requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.acknowledge :: RELATED :: Marks delivered messages seen in the ledger, which is another thing.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.write_broadcast_ack :: UNRELATED :: Payload builders and other requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender :: UNRELATED :: Payload builders and other requests.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: rs-9fa223d85f :: unified-headless-wrapper-builder:uhw_kernel.socket_catch_up.build_acknowledgement_request :: UNRELATED :: Payload builders and other requests.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.acknowledge_broadcasts :: DISTINCT It calls the acknowledger for each broadcast written and records success or failure. :: reuse-receipt: 95ab17fd5ef15c6c :: search: rs-9fa223d85f
+REUSE-OUTCOME 95ab17fd5ef15c6c :: rs-9fa223d85f :: WROTE_NEW the acknowledgement of written broadcasts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.admit_turn`
@@ -37,23 +35,23 @@ REUSE-OUTCOME 9d2e7e598e0c3431 :: rs-7d9fe8b16e :: WROTE_NEW the session's admis
 
 ## `session.Session.ask_vetting`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: RELATED :: The check it reaches.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.read_engine_version :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_version :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_launch_engine_version :: RELATED :: The reader it reaches.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_service :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.begin_serving :: UNRELATED :: Other trials, capacity and settings.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-614b27b0a6 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.get :: UNRELATED :: Other trials, capacity and settings.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: DISTINCT It reads the version through the injected reader and then asks the injected check, answering unfinished without a version. :: reuse-receipt: 7e18539cc698d385 :: search: rs-614b27b0a6
-REUSE-OUTCOME 7e18539cc698d385 :: rs-614b27b0a6 :: WROTE_NEW the session's question to vetting before a launch :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: RELATED :: The check it reaches.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.read_engine_version :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_version :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: UNRELATED :: Looks up a version by program key and asks no check.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_launch_engine_version :: RELATED :: The reader it reaches.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.vetting.VettingAnswer :: RELATED :: The answer it returns without a version.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_service :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.capacity.check_capacity :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.begin_serving :: UNRELATED :: Other trials, capacity and settings.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: rs-8b79114e38 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.get :: UNRELATED :: Other trials, capacity and settings.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: DISTINCT It reads the version through the injected reader and then asks the injected check, answering unfinished without a version. :: reuse-receipt: ad3cc423b567287f :: search: rs-8b79114e38
+REUSE-OUTCOME ad3cc423b567287f :: rs-8b79114e38 :: WROTE_NEW the session's question to vetting before a launch :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.check_hook`
@@ -117,19 +115,23 @@ REUSE-OUTCOME 869d53246391a3ae :: rs-e875d7901d :: WROTE_NEW one setting in forc
 
 ## `session.Session.hold`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.declare_hold :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.build_stored_hold :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: RELATED :: Settles a vetting failure with its own block of the launch.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.QuotaActs :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__ :: UNRELATED :: Turn-end holds and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-0ef94f4c98 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Turn-end holds and other steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: DISTINCT It blocks the launch for a cause and writes the row's hold fields with the stopped text. :: reuse-receipt: 35c70857daf1f808 :: search: rs-0ef94f4c98
-REUSE-OUTCOME 35c70857daf1f808 :: rs-0ef94f4c98 :: WROTE_NEW the session's hold for one cause :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: RELATED :: End or hold a launch under their own cause words.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: RELATED :: End or hold a launch under their own cause words.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Builds a session object.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.declare_hold :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_login :: RELATED :: Calls it for a lapsed sign-in.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_quota :: RELATED :: Calls it for an exhausted allowance.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.build_stored_hold :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: RELATED :: Settles a vetting failure with its own block of the launch.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver :: UNRELATED :: Delivers a message and holds nothing.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.QuotaActs :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__ :: UNRELATED :: Turn-end holds and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: rs-facdd5c1f5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Turn-end holds and other steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: DISTINCT It blocks the launch for a cause and writes the row's hold fields with the stopped text. :: reuse-receipt: 79509500a472afcb :: search: rs-facdd5c1f5
+REUSE-OUTCOME 79509500a472afcb :: rs-facdd5c1f5 :: WROTE_NEW the session's hold for one cause :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.hold_for_login`
@@ -178,41 +180,40 @@ REUSE-OUTCOME e87dd2b122f87ee2 :: rs-d8f5173089 :: WROTE_NEW the hold for an exh
 
 ## `session.Session.hold_for_vetting`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: RELATED :: The shared tail it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: RELATED :: Defers a wake in admission, before any launch.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.get_reason :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused.__init__ :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.admission.build_resume_deferred_record :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.admit_turn :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice :: UNRELATED :: Refusal types and other launch outcomes.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-b3085e8192 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: Refusal types and other launch outcomes.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: DISTINCT It records the refused launch, words the vetting advice and holds the launch under the vetting word. :: reuse-receipt: b4277e3d2fa46fbe :: search: rs-b3085e8192
-REUSE-OUTCOME b4277e3d2fa46fbe :: rs-b3085e8192 :: WROTE_NEW the hold of a launch on vetting :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: RELATED :: The settlement that calls it and the refusal path beside it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: RELATED :: The shared tail it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: RELATED :: Defers a wake in admission, before any launch.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: RELATED :: The settlement that calls it and the refusal path beside it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: UNRELATED :: Decides from a stored entry and holds nothing.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.admit_turn :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice :: UNRELATED :: Refusal types and other launch outcomes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: rs-96e47549b0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: Refusal types and other launch outcomes.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: DISTINCT It records the refused launch, words the vetting advice and holds the launch under the vetting word. :: reuse-receipt: 703fe410682b6663 :: search: rs-96e47549b0
+REUSE-OUTCOME 703fe410682b6663 :: rs-96e47549b0 :: WROTE_NEW the hold of a launch on vetting :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.hold_launch`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.finish_held_turn :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver :: UNRELATED :: Holds, waits and delivery.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-471b100fcd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: RELATED :: Ends a refused launch too, by another path.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: DISTINCT It clears the process, blocks the cause, records the deferral, advises and sets idle. :: reuse-receipt: 96d5dce9d5a9bcbb :: search: rs-471b100fcd
-REUSE-OUTCOME 96d5dce9d5a9bcbb :: rs-471b100fcd :: WROTE_NEW the common end of a held launch :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Holds, waits and delivery.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_held :: RELATED :: Settles a held persona whose engine ran, with another state.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: RELATED :: Ends a refused launch too, by another path.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state :: UNRELATED :: Clears launch flags before a new launch.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state :: RELATED :: The state change it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.finish_held_turn :: UNRELATED :: Holds, waits and delivery.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Holds, waits and delivery.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.deferred_wake.build_deferral_advice :: UNRELATED :: Holds, waits and delivery.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: Holds, waits and delivery.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: rs-7fe065232c :: unified-headless-wrapper-builder:uhw_kernel.session.Session.deliver :: UNRELATED :: Holds, waits and delivery.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: DISTINCT It clears the process, blocks the cause, records the deferral, advises and sets idle. :: reuse-receipt: 5f5e3da6e3bdb994 :: search: rs-7fe065232c
+REUSE-OUTCOME 5f5e3da6e3bdb994 :: rs-7fe065232c :: WROTE_NEW the common end of a held launch :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.is_still_idle`
@@ -298,22 +299,24 @@ REUSE-OUTCOME 70957be68f64c2ff :: rs-1949f43c4e :: WROTE_NEW the judgement of a 
 
 ## `session.Session.judge_turn_end`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.session.Session.is_still_idle :: RELATED :: The guard it uses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.send_poke :: RELATED :: Delivers a poke for a persona through the host.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_turn :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.deliver_caught_up :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.reply_post.read_answer :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: Judges for sessionless personas and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d2d0f6273b :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_posted :: UNRELATED :: Judges for sessionless personas and other steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: DISTINCT It asks the injected judge for one verdict while idle and reports a failure without ending the session. :: reuse-receipt: 7d6103270b179d1d :: search: rs-d2d0f6273b
-REUSE-OUTCOME 7d6103270b179d1d :: rs-d2d0f6273b :: WROTE_NEW the session's turn-end verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: RELATED :: The judge it asks.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.session.Session.is_still_idle :: RELATED :: The guard it uses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge :: RELATED :: The class that holds that judge.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.__init__ :: UNRELATED :: Constructs the judge.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: RELATED :: The decision the judge calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.send_poke :: RELATED :: Delivers a poke for a persona through the host.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.session.Session.watch_turn :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.deliver_caught_up :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.reply_post.read_answer :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: Judges for sessionless personas and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: rs-d9eb87030b :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_posted :: UNRELATED :: Judges for sessionless personas and other steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: DISTINCT It asks the injected judge for one verdict while idle and reports a failure without ending the session. :: reuse-receipt: a6d1ab8230d10c27 :: search: rs-d9eb87030b
+REUSE-OUTCOME a6d1ab8230d10c27 :: rs-d9eb87030b :: WROTE_NEW the session's turn-end verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.read_engine_error`
@@ -378,67 +381,60 @@ REUSE-OUTCOME 329e89814766a715 :: rs-371d65fd89 :: WROTE_NEW the record of a cut
 
 ## `session.Session.refuse_before_spawn`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_vetting_refused_advice :: RELATED :: Word the advice it sends.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: RELATED :: End a failed provision on the host.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_advice :: RELATED :: Word the advice it sends.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: RELATED :: End a failed provision on the host.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.registry.AdmissionRefusal :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: RELATED :: Decides on a launch that did start and failed.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry :: UNRELATED :: Admission refusals and payload builders.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-5b2d0bfcf7 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: Admission refusals and payload builders.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: DISTINCT It records a launch refused before spawn and closes a new persona or idles an existing one with the matching advice. :: reuse-receipt: 174718ee6870d863 :: search: rs-5b2d0bfcf7
-REUSE-OUTCOME 174718ee6870d863 :: rs-5b2d0bfcf7 :: WROTE_NEW the refusal before a process starts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: RELATED :: Calls it for a new persona.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: RELATED :: Ends a held launch of an existing persona by another path.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: RELATED :: Decides on a launch that did start and failed.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_vetting_refused_advice :: RELATED :: Word the advice it sends.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: RELATED :: End a failed provision on the host.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_cause :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_refused_launch_advice :: RELATED :: Word the advice it sends.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry :: UNRELATED :: Admission refusals and payload builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: rs-75aa8d1ec0 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: Admission refusals and payload builders.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: DISTINCT It records a launch refused before spawn and closes a new persona or idles an existing one with the matching advice. :: reuse-receipt: 5091e4f5aeeb2029 :: search: rs-75aa8d1ec0
+REUSE-OUTCOME 5091e4f5aeeb2029 :: rs-75aa8d1ec0 :: WROTE_NEW the refusal before a process starts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.release_hold`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.requeue :: RELATED :: The queue operation reached through it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.return_held_persona :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_release_caller :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch :: RELATED :: Clears one startup hold word and boots the engine.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.set_state :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__ :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.config.engine_account_settings.build_lapse_record :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Admission, quota tests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-a22497d42e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Admission, quota tests and wiring.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: DISTINCT It clears the held state and queues the restored line at the head of the inbox, then marks the session idle. :: reuse-receipt: eba9449257373687 :: search: rs-a22497d42e
-REUSE-OUTCOME eba9449257373687 :: rs-a22497d42e :: WROTE_NEW the release of a session's hold :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.requeue :: RELATED :: The queue operation reached through it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.return_held_persona :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.control_api.require_release_caller :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_queued :: UNRELATED :: Writes the queue and lifts no hold.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch :: RELATED :: Clears one startup hold word and boots the engine.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.reset_launch_state :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.__init__ :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.config.engine_account_settings.build_lapse_record :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Admission, quota tests and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: rs-693c4bf28a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Admission, quota tests and wiring.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.release_hold :: DISTINCT It clears the held state and queues the restored line at the head of the inbox, then marks the session idle. :: reuse-receipt: 044b7ef6b37006a5 :: search: rs-693c4bf28a
+REUSE-OUTCOME 044b7ef6b37006a5 :: rs-693c4bf28a :: WROTE_NEW the release of a session's hold :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.report_resume_mismatch`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_opening_frame :: RELATED :: Call it from the two ways a resume can fail.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: RELATED :: Call it from the two ways a resume can fail.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.append :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Logging and launch work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-5b8ad0cf28 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Logging and launch work.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: DISTINCT It records a resume mismatch, alerts and sets the close flag by the persona's choice. :: reuse-receipt: 8d5ac1dceeea8b12 :: search: rs-5b8ad0cf28
-REUSE-OUTCOME 8d5ac1dceeea8b12 :: rs-5b8ad0cf28 :: WROTE_NEW the report of an unhonoured conversation :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_opening_frame :: RELATED :: Call it from the two ways a resume can fail.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.post_alert_of :: RELATED :: Builds the poster that it is given as post_alert.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: UNRELATED :: Logging and launch work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: RELATED :: Call it from the two ways a resume can fail.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.append :: UNRELATED :: Logging and launch work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Logging and launch work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Logging and launch work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: rs-3afde6ced9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: Logging and launch work.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.report_resume_mismatch :: DISTINCT It records a resume mismatch, alerts and sets the close flag by the persona's choice. :: reuse-receipt: 8baf1031e41f650a :: search: rs-3afde6ced9
+REUSE-OUTCOME 8baf1031e41f650a :: rs-3afde6ced9 :: WROTE_NEW the report of an unhonoured conversation :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.requeue_crash_block`
@@ -484,67 +480,65 @@ REUSE-OUTCOME 2b441c831fe28e20 :: rs-035a7126a4 :: WROTE_NEW the settling of a h
 
 ## `session.Session.settle_vetting`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: RELATED :: One of the two paths it chooses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: RELATED :: The refusal type it raises into the other path.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file :: UNRELATED :: Host trials and failed provisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-2e4cde09ec :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Host trials and failed provisions.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: DISTINCT It words the vetting answer and sends a new persona to the refusal path and an existing one to the hold. :: reuse-receipt: 984240dd036da088 :: search: rs-2e4cde09ec
-REUSE-OUTCOME 984240dd036da088 :: rs-2e4cde09ec :: WROTE_NEW the settlement of a vetting answer :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.refuse_before_spawn :: RELATED :: One of the paths it chooses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_vetting :: RELATED :: One of the two paths it chooses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_spawn_reason :: RELATED :: Supplies the spawn reason.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused :: RELATED :: The refusal type it raises into the other path.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_launch :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: UNRELATED :: Closes a trial's row.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: UNRELATED :: Decides from a stored entry.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file :: UNRELATED :: Host trials and failed provisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: rs-d85f09fe25 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Host trials and failed provisions.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: DISTINCT It words the vetting answer and sends a new persona to the refusal path and an existing one to the hold. :: reuse-receipt: efa571a12a5294d4 :: search: rs-d85f09fe25
+REUSE-OUTCOME efa571a12a5294d4 :: rs-d85f09fe25 :: WROTE_NEW the settlement of a vetting answer :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.try_vetting_again`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: RELATED :: The question it asks and the first settlement of an answer.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_vetting :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.settle_vetting :: RELATED :: The question it asks and the first settlement of an answer.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_forced_vetting :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.session.Session.allow_launch :: RELATED :: Lifts one startup hold word and boots the engine.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_unfinished :: UNRELATED :: Host trials and log mapping.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-39972f69cd :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: UNRELATED :: Host trials and log mapping.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: DISTINCT It asks vetting again for a held persona and lifts the words on a launch answer or turns unfinished into failed. :: reuse-receipt: bef8318d475724bd :: search: rs-39972f69cd
-REUSE-OUTCOME bef8318d475724bd :: rs-39972f69cd :: WROTE_NEW the retry of vetting at a message :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: UNRELATED :: Tests an entry for a verdict.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: UNRELATED :: Plays a trial turn.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: RELATED :: The question it asks and the first settlement of an answer.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_vetting :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.vetting.TrialOutcome :: UNRELATED :: The outcome type of a trial.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.map_record :: UNRELATED :: Host trials and log mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: rs-ea3d877757 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_unfinished :: UNRELATED :: Host trials and log mapping.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.try_vetting_again :: DISTINCT It asks vetting again for a held persona and lifts the words on a launch answer or turns unfinished into failed. :: reuse-receipt: 884fdb1376d4ed70 :: search: rs-ea3d877757
+REUSE-OUTCOME 884fdb1376d4ed70 :: rs-ea3d877757 :: WROTE_NEW the retry of vetting at a message :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.wait_after_error`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.decide_after_error_result :: RELATED :: The decision it polls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result :: RELATED :: Starts it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.is_waiting_after_error :: RELATED :: Reports whether this wait runs.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.QuotaActs :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.finish_held_turn :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.is_still_idle :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.pyramid.parse_pyramid :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.cli.send_message :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_result :: UNRELATED :: Error classification and other steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-f6c674b203 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Error classification and other steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: DISTINCT It waits out the error delay and then judges the turn end or writes what is queued. :: reuse-receipt: 88f8d6857841664e :: search: rs-f6c674b203
-REUSE-OUTCOME 88f8d6857841664e :: rs-f6c674b203 :: WROTE_NEW the wait after an error result :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.decide_after_error_result :: RELATED :: The decision it polls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.declare_hold :: UNRELATED :: Validates a persona's own hold.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result :: RELATED :: Starts it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.is_waiting_after_error :: RELATED :: Reports whether this wait runs.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.is_recheck_due :: RELATED :: Another elapsed-time test, for the judge.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_queued :: RELATED :: One of the things it does after the wait.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hold_live :: UNRELATED :: Tests a hold's expiry.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.QuotaActs :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.pyramid.parse_pyramid :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.cli.send_message :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_voice_result :: UNRELATED :: Error classification and other steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: rs-ed64589da5 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: Error classification and other steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.wait_after_error :: DISTINCT It waits out the error delay and then judges the turn end or writes what is queued. :: reuse-receipt: 89ff66fc1287a570 :: search: rs-ed64589da5
+REUSE-OUTCOME 89ff66fc1287a570 :: rs-ed64589da5 :: WROTE_NEW the wait after an error result :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `session.Session.write_queued`
