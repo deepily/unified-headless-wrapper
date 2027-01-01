@@ -4,9 +4,12 @@ The kernel's rendered places, a link where it writes, and the file rule's call.
 The plan is the persona bootstrap spec's amendment for row 442.
 """
 import asyncio
+import errno
 import os
 import shutil
+import stat
 import subprocess
+import threading
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -239,6 +242,94 @@ def test_a_write_that_fails_removes_its_temporary_file( places, monkeypatch ):
 
     monkeypatch.setattr( rendered_places.os, "replace", fail )
     with pytest.raises( OSError ): rendered_places.write_whole_file( str( tree / "hooks.json" ), "KERNEL\n" )
+    assert os.listdir( tree ) == [ "own" ]
+
+
+def write_kept( tree, by_folder, text="KERNEL\n" ):
+    """Write `hooks.json` with `keep_existing`, by its path or into the open folder."""
+    if not by_folder: return rendered_places.write_whole_file( str( tree / "hooks.json" ), text, keep_existing=True )
+    folder = os.open( tree, rendered_places.FOLDER_FLAGS )
+    try: rendered_places.write_whole_file( "hooks.json", text, folder, keep_existing=True )
+    finally: os.close( folder )
+
+
+@pytest.mark.parametrize( "by_folder", [ False, True ] )
+def test_a_kept_file_has_one_name_from_the_moment_it_has_one( places, monkeypatch, by_folder ):
+    """Ensures: the link count is 1 when the name is made, so a crash there leaves no second."""
+    tree, _, _ = places
+    real, seen = os.link, []
+
+    def link_and_count( source, target, **keywords ):
+        """Link, then note the count of names and the names."""
+        real( source, target, **keywords )
+        seen.append( ( os.lstat( tree / "hooks.json" ).st_nlink, sorted( os.listdir( tree ) ) ) )
+
+    monkeypatch.setattr( rendered_places.os, "link", link_and_count )
+    write_kept( tree, by_folder )
+    assert seen == [ ( 1, [ "hooks.json", "own" ] ) ] and ( tree / "hooks.json" ).read_text() == "KERNEL\n"
+
+
+@pytest.mark.parametrize( "by_folder", [ False, True ] )
+def test_a_kept_file_has_no_name_while_it_is_written( places, monkeypatch, by_folder ):
+    """Ensures: a write that fails, or a crash during it, leaves no name at all."""
+    tree, _, _ = places
+    seen = []
+
+    def fail( descriptor ):
+        """Note the names, then refuse the flush to disk."""
+        seen.append( os.listdir( tree ) )
+        raise OSError( errno.ENOSPC, "No space left on device" )
+
+    monkeypatch.setattr( rendered_places.os, "fsync", fail )
+    with pytest.raises( OSError, match="No space left" ): write_kept( tree, by_folder )
+    assert seen == [ [ "own" ] ] and os.listdir( tree ) == [ "own" ]
+
+
+def test_two_kept_writes_at_once_leave_one_file_with_one_name( places, monkeypatch ):
+    """Ensures: one takes the name, the other is told it is taken, and neither adds a second."""
+    tree, _, _ = places
+    real, both, counts, outcomes = os.link, threading.Barrier( 2, timeout=10 ), [], []
+
+    def link_together( source, target, **keywords ):
+        """Wait until both have written, link, then note the count of names."""
+        both.wait()
+        real( source, target, **keywords )
+        counts.append( os.lstat( target ).st_nlink )
+
+    def run( text ):
+        """Write and note the outcome."""
+        try: write_kept( tree, False, text )
+        except FileExistsError: outcomes.append( "taken" )
+        else: outcomes.append( "made" )
+
+    monkeypatch.setattr( rendered_places.os, "link", link_together )
+    threads = [ threading.Thread( target=run, args=( text, ) ) for text in ( "one", "two" ) ]
+    for thread in threads: thread.start()
+    for thread in threads: thread.join()
+    assert sorted( outcomes ) == [ "made", "taken" ] and counts == [ 1 ] and sorted( os.listdir( tree ) ) == [ "hooks.json", "own" ]
+
+
+def test_a_kept_file_has_the_mode_of_any_other_file( places ):
+    """Ensures: the mode is the one a plain write gives, under the same umask."""
+    tree, _, _ = places
+    before = os.umask( 0o002 )
+    try: write_kept( tree, False )
+    finally: os.umask( before )
+    assert stat.S_IMODE( os.lstat( tree / "hooks.json" ).st_mode ) == 0o664
+
+
+def test_a_filesystem_without_unnamed_files_raises_and_makes_no_name( places, monkeypatch ):
+    """Ensures: the system's error is raised, with no fall back to a temporary name."""
+    tree, _, _ = places
+    real = os.open
+
+    def refuse_unnamed( path, flags, *arguments, **keywords ):
+        """Refuse a file with no name, as such a filesystem does."""
+        if flags & os.O_TMPFILE == os.O_TMPFILE: raise OSError( errno.EOPNOTSUPP, "Operation not supported" )
+        return real( path, flags, *arguments, **keywords )
+
+    monkeypatch.setattr( rendered_places.os, "open", refuse_unnamed )
+    with pytest.raises( OSError, match="not supported" ): write_kept( tree, False )
     assert os.listdir( tree ) == [ "own" ]
 
 
