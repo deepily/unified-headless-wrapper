@@ -156,7 +156,7 @@ def test_folders_too_deep_to_walk_refuse_the_launch( tmp_path, monkeypatch ):
     with pytest.raises( rendered_places.RenderRefused, match="RecursionError" ): render( tmp_path, [ "keep" ] )
 
 
-@pytest.mark.parametrize( "text, cause", [ ( "!!bool x", "KeyError" ), ( "!!int ''", "IndexError" ), ( "!!timestamp x", "AttributeError" ), ( "!!timestamp {=: 1}", "TypeError" ) ] )
+@pytest.mark.parametrize( "text, cause", [ ( "!!bool x", "KeyError" ), ( "!!int ''", "IndexError" ), ( "!!timestamp x", "AttributeError" ), ( "!!timestamp {=: 1}", "TypeError" ), ( "a: 1" + ":1" * 200 + ".0", "OverflowError" ) ] )
 def test_a_list_that_breaks_the_parser_is_refused_and_says_why( text, cause ):
     """Ensures: a refusal naming the file and the parser's fault, not a crash."""
     with pytest.raises( PinError, match=f"SKILLS.yaml.*{cause}" ): build_skill_files( build_reader( **{ SKILLS_LIST_PATH: text } ), ( "session", ), VALUES )

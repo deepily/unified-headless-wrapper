@@ -55,7 +55,7 @@ def parse_skills_list( text ):
     """
     refusal = f"planning-is-prompting's {SKILLS_LIST_PATH} is not a mapping of groups to skills and their workflow files"
     try: document = yaml.safe_load( text )
-    except ( yaml.YAMLError, ValueError, RecursionError, LookupError, AttributeError, TypeError ) as error:      # the last three: a tag its value does not fit
+    except ( yaml.YAMLError, ValueError, ArithmeticError, RecursionError, LookupError, AttributeError, TypeError ) as error:   # a value its type cannot take
         raise PinError( f"{refusal} ({type( error ).__name__}: {error})" ) from error
     fault = PinError( refusal )
     if not isinstance( document, dict ): raise fault
