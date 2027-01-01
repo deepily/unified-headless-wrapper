@@ -3,8 +3,9 @@ Build a gate record and the witness's line beside it, for a test of what a trial
 
 The deciding reader's record is `gate.build_record` and the witness's line is the `gate.reader_disagreement` of `gate_reading`, whose fields are those `GateReading.run_witness` writes. Nothing here writes a log.
 """
-from uhw_kernel.gate import build_record, digest_arguments
+from uhw_kernel.gate import build_record
 from uhw_kernel.gate_reading import DISAGREEMENT_KIND
+from uhw_kernel.settings_digest import compute_canonical_digest
 
 
 def build_witnessed_records( decision, call_id, engine_call_id, arguments, witness_rule, witness_mode, setting="observe" ):
@@ -23,6 +24,6 @@ def build_witnessed_records( decision, call_id, engine_call_id, arguments, witne
         - ValueError as `build_record` raises
     """
     kind, fields, _ = build_record( decision, call_id, "chief_of_staff", "run_command", "run_command", arguments, "witnessed", engine_call_id=engine_call_id )
-    line = { "setting": setting, "call_id": call_id, "args_sha256": digest_arguments( arguments ), "decided_rule": decision.rule,
+    line = { "setting": setting, "call_id": call_id, "args_sha256": compute_canonical_digest( arguments ), "decided_rule": decision.rule,
              "decided_mode": decision.mode, "witness_rule": witness_rule, "witness_mode": witness_mode }
     return [ ( kind, fields ), ( DISAGREEMENT_KIND, line ) ]

@@ -177,22 +177,6 @@ def mint_call_id( random_hex=generate_random_hex ):
     return CALL_ID_PREFIX + digits
 
 
-def digest_arguments( arguments ):
-    """
-    Give the SHA-256 over the arguments in the kernel's canonical JSON.
-
-    Requires:
-        - arguments is a JSON value, in practice the neutral arguments dict.
-
-    Ensures:
-        - Returns `settings_digest.compute_canonical_digest( arguments )`, the kernel's one canonical form.
-
-    Raises:
-        - TypeError when the arguments hold something JSON cannot write.
-    """
-    return compute_canonical_digest( arguments )
-
-
 def build_reply( decision ):
     """
     Build the body `POST /gate` answers.
@@ -270,7 +254,7 @@ def build_record( decision, call_id, role, tool, engine_tool, arguments, caller_
         - ValueError when caller_identity is none of the three words, or none.
     """
     fields = { "rule": decision.rule, "role": role, "tool": tool, "engine_tool": engine_tool, "call_id": call_id,
-               "args_sha256": digest_arguments( arguments ), "mode": decision.mode }
+               "args_sha256": compute_canonical_digest( arguments ), "mode": decision.mode }
     for name, value in ( ( "reason", decision.reason ), ( "ticket", decision.ticket ), ( "step", step ), ( "conversation_id", conversation_id ),
                          ( "engine_call_id", engine_call_id ), ( "root_conversation_id", root_conversation_id ), ( "parent_conversation_id", parent_conversation_id ) ):
         if value is not None: fields[ name ] = value
