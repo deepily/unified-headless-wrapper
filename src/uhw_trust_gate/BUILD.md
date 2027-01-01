@@ -4,6 +4,24 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The box's evening amendment: three more refusals, one more hold, and links in protected folders
+
+Built on Rick's word by card: "Yes, build tonight". Planning had drafted the spec and its reference, and sent no plan. So this waits for planning's check.
+
+- **A writable folder that holds the worktree** refuses the launch. `/tmp` counts as one.
+- **A linked folder above a hidden name** refuses it, and the text names each link once.
+- **The machine-wide hook file,** `~/.gemini/config/hooks.json`, is held read-only. Missing, a link or too deep to hold, it refuses. The kernel makes the file before a launch.
+- **A link at any depth in a protected folder** refuses. Rick ruled the text: `a protected folder contains a link and cannot be held: <link>`.
+- **"Protected folder" replaces "rendered place"** in every message of the box, on his word.
+- **Commits:** `6467081` and `15510c6`, by Tiffany. They are merged with the kernel's half at `d0dcd7d`.
+- **The as-built review passes** against what Rick has ruled. Sam broke the code in sixteen ways, and the tests caught fourteen. The second commit adds the two missing tests.
+- **Tests:** the package gives 381 passed from a clean archive.
+- **The kernel's unit tier on the combined code:** 3,999 passed and 1 failed. That test boxed a home with no hook file. The kernel's repair `3bc3f08` is merged, and the files it touches pass since.
+- **Gates:** the docstring gate and the reuse gate pass. The three new functions are ruled `DISTINCT`, in `reuse-records/`.
+- **Not closed:** the four questions for Rick at the end of "Owed to planning". The plugins folder and the MCP file also stay writable.
+- **Not run yet:** an engine in the new box. The short check follows the restart of the kernel service.
+- **Left:** that check, planning's reading, and Rick's word at the stop.
+
 ## The real-engine check repeated on the kernel's own build: it holds
 
 `TG-Box-23` again, on `785c4fa`, where the kernel names the rendered places itself (its row 442). There was no stand-in. The engine was AGY 1.6.7.
@@ -597,6 +615,15 @@ What the table shows:
     - **Open today:** the built box binds that folder writable.
     - **The order for Section 1's rule:** the kernel's tests come first. By Rachel's reading, 37 of them box a worktree under `/tmp` and would be refused. María asks me not to merge the rule before the repair of those tests is on the working branch.
     - **Not used on the test VM,** by the same message, just after midnight. The plugins folder is empty and the MCP file has no bytes. All 150 personas in the registry are closed.
+19. **Four questions of the evening amendment wait for Rick.** I asked them by card, and no answer came. Nothing of them is built. I recommend yes to each.
+    - **A writable folder reached through a link.** The new check compares paths as text. On bubblewrap, a shared folder named through a relative link let a boxed shell move the worktree's parent aside. It then wrote a hook file that the host saw. Proposed text: `a writable folder is a link or lies below one: <link>`.
+    - **A second name of a protected file.** A hard link made before the launch passes the hold. Proposed text: `a protected file has a second name and cannot be held: <file>`.
+    - **A protected folder that cannot be read.** Today it raises the system's own error. A folder that can be listed and not entered hides a link, and the box launches. Proposed text: `a protected folder cannot be read and cannot be held: <folder>`.
+    - **The word for a protected file.** Four messages call `AGENTS.md` a protected folder. Proposed: "a protected file or folder".
+20. **Two readings in the refusal of links,** for planning to confirm.
+    - **Of several links the text names one:** the first by name, a folder's content before the next name. It could instead have named them all.
+    - **Each place is walked right after its own checks.** It could instead be walked after all places pass theirs. That changes which text shows when two places are faulty.
+21. **One example in the spec is wrong.** By the amendment's Section 5, a shared folder set to `~/.gemini` puts the hook file too deep. For an AGY persona its own folder is writable too, so the file is held. Sam ran it.
 
 ## Readings for the stage batch
 
