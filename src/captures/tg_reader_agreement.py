@@ -58,7 +58,7 @@ CASES_EXPECTED    = 11562                     # 2027-01-01 (trust-gate row 129):
                                               # 11,537 at the stop of the bare redirection (the plan of 2026-12-18: nine new written cases, and the one held line a good case);
                                               # 11,527 at the box's stop (its plan, rows B6 and B9: the 139 lines once held for the box are cases; 11,388 at the rules' stop,
                                               # 11,386 at the plain reader's): the run counts only at this number
-REFERENCE_COMMIT  = "4372801"                 # the commit that holds the reference the build copies: the amendment "a redirection that no act carried"
+REFERENCE_COMMIT  = "936fbf4"                 # the amendment of 2027-01-01, a path with two leading slashes (trust-gate row 129); `4372801` until then: the commit that holds the reference the build copies: the amendment "a redirection that no act carried"
                                               # (trust-gate rows 105 and 113; `dc051dc` and "a line that is only a redirection" at the stop of the bare redirection;
                                               # trust-gate rows 98 and 106; `73ab111` and "a script that is a process substitution" at the rules' stop and the box's,
                                               # trust-gate rows 62 and 68; `b8b4dc9` and "a file read hidden inside a substitution" at the plain reader's stop)
