@@ -754,6 +754,12 @@ class PersonaHost:
         manifest = self.pending.pop( id( request ) )
         try:
             tree = self.create_tree( self.find_main_checkout( row.project ), os.path.expanduser( self.state.values[ "kernel fleet worktree root" ] ), row.persona_id )
+            log_directory = os.path.join( self.get_persona_directory( row.persona_id ), "log" )     # opened here: the tree's record is the persona's
+            log = SessionLog( log_directory, row.persona_id, self.state.runtime.log_settings, zone=self.get_zone(),
+                              identity={ "kernel_version": self.kernel_version, "engine": row.engine, "engine_version": "", "model": row.model } )
+            await log.start()
+            self.logs[ row.persona_id ] = log
+            self.registry.update_row( row.persona_id, { "log_dir": log_directory } )
             record = lambda: self.write_persona_record( row.persona_id, "provision.worktree", { key: tree.get( key ) for key in ( "path", "status", "base_commit", "setup" ) } )
             if tree[ "status" ] == STATUS_REFUSED:
                 record()
@@ -788,6 +794,8 @@ class PersonaHost:
                 await self.record_process( row.persona_id, session )
         except Exception as error:                                      # any fault fails this child and no other, and never leaves it provisioning
             await self.end_failed_provision( row, "engine_refused", f"{type( error ).__name__}: {error}", end_socket=True )      # a socket started before the fault is ended with its row (row f598ed71)
+        finally:
+            if row.persona_id not in self.sessions and row.persona_id in self.logs: await self.logs.pop( row.persona_id ).close()      # a spawn that built no session
 
     def end_dismissed_spawn( self, persona_id ):
         """
@@ -1246,7 +1254,7 @@ class PersonaHost:
             - row is the persona's registry row and `manifest` its filled manifest.
 
         Ensures:
-            - the persona's log is open and stored in `self.logs`
+            - the persona's log is open and stored in `self.logs`, the one already open there when there is one
             - the persona's inbox ledger is loaded; for a persona that is not new, a missing or unreadable `inbox.json` is rebuilt from the persona's log with one `inbox.rebuilt`
             - the unstarted `Session` is stored in `self.sessions` and returned, with any queue a failed re-spin kept for the persona
             - a row whose `crash_looping` is set gives a session whose launch is held by `CRASH_LOOPING`
@@ -1268,9 +1276,12 @@ class PersonaHost:
             row = replace( row, engine_version=version )
         identity  = { "kernel_version": self.kernel_version, "engine": row.engine,
                       "engine_version": row.engine_version or "", "model": row.model }
-        log       = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity, zone=self.get_zone() )
-        await log.start()
-        self.logs[ row.persona_id ] = log
+        log       = self.logs.get( row.persona_id )
+        if log is None or log.closed:
+            log = SessionLog( os.path.join( directory, "log" ), row.persona_id, self.state.runtime.log_settings, identity=identity, zone=self.get_zone() )
+            await log.start()
+            self.logs[ row.persona_id ] = log
+        else: log.identity = identity                               # the one `provision` opened, before the version was read
         self.registry.update_row( row.persona_id, { "log_dir": os.path.join( directory, "log" ) } )
         zone   = self.get_zone()
         ledger = Ledger( os.path.join( directory, "inbox.json" ), zone, self.clock )
