@@ -2,6 +2,20 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 16:45 · Phase 8's stop is passed; what the missing Lupin setting is (no gate)
+
+**Rick passed the stop** by card, about 16:44 ET: "Yeah, let's pass it now, but let's also make a note about what the missing setting was and file a ticket for Mr. radio".
+
+**The missing setting** is `kernel respin timeout seconds`, value 600 (detail 356).
+- **What it does:** before the kernel renews a persona's conversation, it asks the persona for its memento. It waits at most this long for the turn that answers, then goes on without one.
+- **Where it is missing:** in Lupin's settings file and its splainer, as deployed on the test VM. Every kernel setting must stand in both.
+- **What that does:** the merged kernel refuses to start, exit 78: `kernel respin timeout seconds: missing: the key is required`. The live kernel stays on `ecfc22d`.
+- **Who brings it:** Mr. Radio on the dev server committed both lines as `41a0ec510`. They come with Lupin's next deploy, expected about Monday 2027-01-04. The ticket is row `27bac17d`; the kernel's restart and the five tests left are row `89380d60`.
+
+**Next, by the order of work:** the relocation. PiP's remaining files (AP5) are a stage of their own, row `63af23b0`, and need planning's plan first.
+
+**Owed to planning.** Nothing new. **Readings for the stage batch.** None. **Renamed names.** None.
+
 ## 2027-01-01 16:42 · Two convention findings repaired after the offer for phase 8's stop (no gate)
 
 - `3be5ed5` (Krishna; reviewed by Chloé) repairs four test docstrings (S4) and one alignment in `persona_host.py` (S7). No behaviour changes: the syntax tree of the product code is the same as at `f6af6d7`.
