@@ -9,7 +9,6 @@ The text, and so its digest, and the time come from the one open file.
 The kernel's one write here is its copy of a re-spin's record into the mirror.
 This module uses the standard library, `file_reading` and `rendered_places`.
 """
-import contextlib
 import os
 import re
 import secrets
@@ -17,7 +16,7 @@ import stat
 from dataclasses import dataclass, replace
 
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
-from uhw_kernel.rendered_places import FOLDER_FLAGS
+from uhw_kernel.rendered_places import FOLDER_FLAGS, write_whole_file
 
 ROOT, MIRROR  = "root", "mirror"                                     # the slots a record can be found in
 SEED, ID, SLUG = "seed", "id", "slug"                                # how a record was chosen
@@ -218,7 +217,8 @@ def write_mirror_record( folder, name, data, modified_at ):
 
     Ensures:
         - The folder is made when absent, and is never a link.
-        - The file is written under a new random name and renamed over `name`, so a link at `name` is replaced, not followed.
+        - The file is written by `rendered_places.write_whole_file` under a new random name and renamed over `name`, so a
+          link at `name` is replaced, not followed.
         - It holds `data` byte for byte, with `modified_at` as its modification time.
         - Returns "pipe" or "hard link" when what it replaced at `name` was one, which no copy of the kernel's is; else None.
 
@@ -233,16 +233,6 @@ def write_mirror_record( folder, name, data, modified_at ):
         planted = None
         if old is not None and stat.S_ISFIFO( old.st_mode ): planted = "pipe"
         elif old is not None and stat.S_ISREG( old.st_mode ) and old.st_nlink > 1: planted = "hard link"
-        temporary = f".{secrets.token_hex( 8 )}.tmp"
-        written   = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=descriptor )
-        try:
-            with open( written, "wb" ) as stream:
-                stream.write( data )
-                stream.flush()
-                os.utime( stream.fileno(), ( modified_at, modified_at ) )
-            os.rename( temporary, name, src_dir_fd=descriptor, dst_dir_fd=descriptor )
-        except BaseException:
-            with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=descriptor )
-            raise
+        write_whole_file( name, data, descriptor, modified_at=modified_at, mode=0o600, temporary_name=f".{secrets.token_hex( 8 )}.tmp" )
         return planted
     finally: os.close( descriptor )

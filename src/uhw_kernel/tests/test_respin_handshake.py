@@ -670,3 +670,9 @@ def test_the_pause_after_an_error_result_is_waited_out_before_the_ask( tmp_path,
     monkeypatch.setattr( persona_host.PersonaHost, "ask_for_memento", ask_for_memento )
     kit, found = respin( tmp_path, monkeypatch )
     assert len( found[ "asked" ] ) == 2 and len( get_records( kit, found, "respin.requested" ) ) == 2
+
+
+def test_the_mirror_copy_is_for_the_kernels_account_alone( tmp_path ):
+    """Ensures: mode 0o600, under the shared writer too."""
+    write_mirror_record( str( tmp_path / "repository" ), "sam-aaaa0001.md", b"record", 1000.0 )
+    assert ( tmp_path / "repository" / "sam-aaaa0001.md" ).stat().st_mode & 0o777 == 0o600
