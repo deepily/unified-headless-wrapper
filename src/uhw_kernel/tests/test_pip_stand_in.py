@@ -1,11 +1,13 @@
 """
 A test VM kernel finds the stand-in checkout and the project file, with no engine.
 """
+import ast
 import contextlib
 import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -119,3 +121,24 @@ def test_a_spawn_helper_refuses_a_row_that_did_not_read_the_stand_in( monkeypatc
     monkeypatch.setattr( test_kernel_testvm, "run_command", lambda *words: ( 0, json.dumps( { "rows": [ row ] } ), "" ) )
     with pytest.raises( AssertionError, match="did not read the stand-in" ) if is_refused else contextlib.nullcontext():
         assert test_kernel_testvm.wait_for_first_turn( row, is_stand_in=is_stand_in ) == row
+
+
+def list_unit_spawns():
+    """Ensures: ( file, line, says no stand-in ) of each spawn helper call under the unit."""
+    found = []
+    for path in sorted( Path( __file__ ).parent.glob( "test_*_testvm.py" ) ):
+        for function in ast.parse( path.read_text( encoding="utf-8" ) ).body:
+            if not isinstance( function, ast.FunctionDef ): continue
+            calls = [ node for node in ast.walk( function ) if isinstance( node, ast.Call ) and isinstance( node.func, ast.Name ) ]
+            if not any( call.func.id in ( "run_kernel_under_its_unit", "install_unit" ) for call in calls ): continue
+            for call in calls:
+                if call.func.id not in ( "spawn_the_chief_of_staff", "wait_for_first_turn" ): continue
+                said = any( word.arg == "is_stand_in" and isinstance( word.value, ast.Constant ) and word.value.value is False for word in call.keywords )
+                found.append( ( path.name, call.lineno, said ) )
+    return found
+
+
+def test_no_spawn_under_the_kernels_unit_expects_the_stand_in():
+    """Ensures: a unit kernel cannot be handed the stand-in, so each such spawn says so."""
+    found = list_unit_spawns()
+    assert found and [ ( name, line ) for name, line, said in found if not said ] == []
