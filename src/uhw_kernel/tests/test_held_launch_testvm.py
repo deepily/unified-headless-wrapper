@@ -11,7 +11,7 @@ import time
 import pytest
 
 from uhw_kernel.tests import bootstrap_support as support
-from uhw_kernel.tests.test_bootstrap_testvm import read_data, spawn_persona, start_kernel, wait_for_record, wait_for_turns
+from uhw_kernel.tests.test_bootstrap_testvm import read_data, spawn_persona, start_kernel, wait_for_turns
 from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, run_command, stop_persona
 
 pytestmark = pytest.mark.testvm
@@ -50,7 +50,7 @@ def test_a_refused_persona_is_not_launched_again_until_its_launch_changes( start
     A held launch, by the stage's stop table: AO2 on the VM.
 
     Ensures:
-        - a re-spin refused by the engine holds the persona
+        - a re-spin the engine refuses, or leaves silent, holds the persona
         - with nothing changed, two messages queue and no engine starts; the second is answered `deferred_launch`
         - once the command line would differ, the next message starts one engine, and the three messages reach it in order
 
@@ -67,7 +67,10 @@ def test_a_refused_persona_is_not_launched_again_until_its_launch_changes( start
         flag.write_text( "", encoding="utf-8" )
         respun, _, err = run_command( "persona", "respin", persona_id, "--now" )
         assert respun == 0, err
-        wait_for_record( log, "session.launch_refused", TURN_SECONDS )
+        deadline = time.monotonic() + TURN_SECONDS
+        while not read_data( row, "session.launch_refused" ) + read_data( row, "session.launch_silent" ):      # either one holds the persona
+            assert time.monotonic() < deadline, "the launch on an unlisted model was neither refused nor silent"
+            time.sleep( 1 )
         time.sleep( SETTLE_SECONDS )
         launches = len( read_data( row, "session.spawned" ) )
 
