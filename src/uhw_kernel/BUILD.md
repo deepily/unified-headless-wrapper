@@ -8,6 +8,10 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 **Tests.** The whole unit tier on `d3ab7c1`, which is this repair with Mr. Radio's third part of the box, `88e2208`: 4,007 passed, none failed. The six new tests fail on the old code. The reuse gate passes, with no new function. Not run: the test VM tier's engine tests.
 
+**Live since 06:36 ET, `a2d00ff`,** with Mr. Radio's four additions to the box. Its code is that of `d3ab7c1`. The service was restarted with no persona running. Mr. Radio's real boxed launch at 02:25 ET passed on the same code.
+
+**The reuse lookups of the 518 older functions have not begun.** The model server stayed off in the night. Earlier entries say 507; none of row 442's eleven functions is on the list, so 518 is right.
+
 **A correction.** The entries of 2026-12-31 say that sections AK, AL and AM's first part wait for row 428 alone. They also need AP1 and AP2. `launch.build_pinned_files` reads `workflow/SKILLS.yaml`, every template and workflow it lists, and `global/CLAUDE.md` from the pinned commit at every launch, and refuses the launch when one is absent. The base commit of the port holds no `SKILLS.yaml`.
 
 **The order agreed with planning in the night.**
