@@ -174,10 +174,10 @@ async def hold( tmp_path, script="refuse" ):
     Ensures:
         - returns the harness, the list of launches built since the hold and the stepped clock
     """
-    harness = Harness( tmp_path, environment={ "SCRIPT_MODE": script }, is_new=False, launch_opening_seconds=1 )
+    harness                 = Harness( tmp_path, environment={ "SCRIPT_MODE": script }, is_new=False, launch_opening_seconds=1 )
     harness.engine_versions = [ "1.0" ] * 40
     assert await harness.session.start() in ( "refused", "silent" )
-    calls, clock = build_counted( harness ), SteppedClock()
+    calls, clock                        = build_counted( harness ), SteppedClock()
     harness.session.collaborators.clock = clock
     return harness, calls, clock
 
@@ -205,7 +205,7 @@ def test_with_nothing_changed_messages_queue_and_one_compare_serves_them_all( tm
             - the clauses of the enclosing test
         """
         harness, calls, _ = await hold( tmp_path )
-        session = harness.session
+        session           = harness.session
         assert session.is_launch_deferred() is False                          # not yet compared: the next message will
         for number in range( 20 ): assert await session.deliver( harness.message( f"m{number}" ) ) == DISPOSITION_DEFERRED
         assert len( calls ) == 1 and count_spawns( harness ) == 1
@@ -228,8 +228,8 @@ def test_a_changed_version_or_launch_lifts_the_hold_and_launches_once( tmp_path,
         Ensures:
             - the clauses of the enclosing test
         """
-        harness, calls, _ = await hold( tmp_path )
-        session = harness.session
+        harness, calls, _                    = await hold( tmp_path )
+        session                              = harness.session
         harness.environment[ "SCRIPT_MODE" ] = "normal"
         if change == "version": harness.engine_versions = [ "2.0" ] * 5
         else:
@@ -254,8 +254,8 @@ def test_refused_again_it_is_held_again_with_one_line_and_does_not_loop( tmp_pat
         Ensures:
             - the clauses of the enclosing test
         """
-        harness, _, _ = await hold( tmp_path )
-        session, lines = harness.session, len( harness.blocks )
+        harness, _, _           = await hold( tmp_path )
+        session, lines          = harness.session, len( harness.blocks )
         harness.engine_versions = [ "2.0" ] * 5
         assert await session.deliver( harness.message( "one" ) ) == DISPOSITION_DEFERRED
         assert count_spawns( harness ) == 2 and len( harness.blocks ) == lines + 1 and session.held_engine_version == "2.0"
@@ -277,8 +277,8 @@ def test_a_kept_compare_is_run_again_past_its_time_or_after_a_settings_change( t
         Ensures:
             - the clauses of the enclosing test
         """
-        harness, calls, clock = await hold( tmp_path )
-        session, settings = harness.session, [ "first" ]
+        harness, calls, clock                     = await hold( tmp_path )
+        session, settings                         = harness.session, [ "first" ]
         session.collaborators.read_settings_stamp = lambda: settings[ -1 ]
         await session.deliver( harness.message( "a" ) )
         clock.now += 899
@@ -308,7 +308,7 @@ def test_a_compare_that_fails_leaves_the_persona_held_and_says_so_once( tmp_path
         Ensures:
             - the clauses of the enclosing test
         """
-        harness, _, _ = await hold( tmp_path )
+        harness, _, _  = await hold( tmp_path )
         session, tries = harness.session, []
 
         def fail( conversation ):
@@ -340,9 +340,9 @@ def test_a_hold_with_another_cause_is_not_compared( tmp_path, causes ):
         Ensures:
             - the clauses of the enclosing test
         """
-        harness, calls, _ = await hold( tmp_path )
+        harness, calls, _              = await hold( tmp_path )
         harness.session.launch_blocked = set( causes )
-        harness.engine_versions = [ "9.0" ] * 5
+        harness.engine_versions        = [ "9.0" ] * 5
         assert await harness.session.deliver( harness.message( "a" ) ) == DISPOSITION_DEFERRED
         assert calls == [] and harness.session.launch_blocked == causes
         await finish( harness )
@@ -356,7 +356,7 @@ def test_a_stopping_session_makes_no_compare( tmp_path ):
     """
     async def go():
         """Ensures: one message while stopping."""
-        harness, calls, _ = await hold( tmp_path )
+        harness, calls, _        = await hold( tmp_path )
         harness.session.stopping = True
         assert await harness.session.deliver( harness.message( "m" ) ) == DISPOSITION_DEFERRED
         assert calls == [] and count_spawns( harness ) == 1
@@ -374,7 +374,7 @@ def test_a_compare_that_cannot_be_made_writes_a_line_only_for_a_new_cause( tmp_p
     async def go():
         """Ensures: two compares with one cause, then one with another."""
         harness, _, clock = await hold( tmp_path )
-        session = harness.session
+        session           = harness.session
 
         def refuse( text ):
             """Ensures: a builder that raises the given words."""
@@ -391,7 +391,7 @@ def test_a_compare_that_cannot_be_made_writes_a_line_only_for_a_new_cause( tmp_p
         lines = lambda: [ data for data in harness.log.of( "session.resume_deferred" ) if data[ "reason" ] == "compare_failed" ]
         assert len( lines() ) == 1 and session.launch_blocked == { "refused" } and count_spawns( harness ) == 1
         session.collaborators.build_launch = refuse( "second" )
-        harness.engine_versions = [ "1.0" ]
+        harness.engine_versions            = [ "1.0" ]
         await session.deliver( harness.message( "c" ) )
         assert len( lines() ) == 2
         await finish( harness )

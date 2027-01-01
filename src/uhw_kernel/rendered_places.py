@@ -312,7 +312,7 @@ def render_worktree( worktree, files, folders=(), owned=() ):
         refuse_filled_folders( worktree, held )
         for parts in owned:
             if parts not in held: continue
-            kept = { os.path.join( *target[ len( parts ): ] ) for target in targets if target[ :len( parts ) ] == parts }
+            kept  = { os.path.join( *target[ len( parts ): ] ) for target in targets if target[ :len( parts ) ] == parts }
             place = os.path.join( worktree, *parts )
             try:
                 with refuse_failed_write( place ): prune_folder( held[ parts ], kept )

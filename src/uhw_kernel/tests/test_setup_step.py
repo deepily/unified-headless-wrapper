@@ -261,7 +261,7 @@ def test_on_the_real_box_the_setup_line_holds_each_place_read_only( home_folder,
     kit.host.state.admission_reader = FakeAdmission( True )
     ( home_folder / "other" ).mkdir()
     kit.host.state.admission_reader.configuration = Kit( home_folder / "other" ).host.state.admission_reader.configuration
-    kit.host.state.connection.key_file = "~/.lupin/keys/kernel"
+    kit.host.state.connection.key_file            = "~/.lupin/keys/kernel"
     for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     lines, start = [], asyncio.create_subprocess_exec
 

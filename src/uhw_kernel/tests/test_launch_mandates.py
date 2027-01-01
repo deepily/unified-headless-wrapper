@@ -183,7 +183,7 @@ def test_a_read_that_fails_after_the_open_refuses( tmp_path, monkeypatch ):
 
 
 def refuse_any_read( *arguments, **keywords ):
-    """Fail if the file is read."""
+    """Raises: AssertionError, if the file is read."""
     raise AssertionError( "the file was read" )
 
 
@@ -208,7 +208,7 @@ def test_a_mandates_file_that_grows_after_its_size_was_read_is_refused( tmp_path
     ( tmp_path / "CLAUDE.md" ).write_text( "small" )
 
     def open_grown( descriptor, *arguments, **keywords ):
-        """Grow the file between the check and the read."""
+        """Ensures: the file grows between the check and the read."""
         os.truncate( tmp_path / "CLAUDE.md", 1_048_577 )
         return open( descriptor, *arguments, **keywords )
 

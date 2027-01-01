@@ -93,40 +93,40 @@ from uhw_kernel.worktree import SETUP_LIMIT_SECONDS, STATUS_REFUSED, create_work
 # Not ruled: the refusal is the persona bootstrap spec's amendment of 2026-12-30, part 3; the sentence is the builder's.
 SEED_REFUSED_SENTENCE = ( "the launch is refused: seed_memento must name a memento record in the persona's own worktree "
                           "or in its repository's folder of the memento mirror" )
-SPAWN_OVERRIDE_KEYS = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
-KNOWN_PROJECT       = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
-KEPT_CAUSES         = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
-SESSION_START_COMMAND  = "/plan-session-start"   # the skill a first turn opens with (bootstrap spec, Section 6)
-DISMISSED_SPAWN_REASON = "dismissed"      # Not ruled: the spawn's reason for a persona dismissed before its launch
-SETUP_PLACEHOLDER   = "The kernel fills this file when it launches the persona.\n"   # `AGENTS.md` while the setup commands run
-UNKNOWN_EXIT_CODE   = -1          # an adopted engine is no child of this process, so its exit status is never read
-POLL_SECONDS        = 0.2
-SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
-VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
-CGROUP_ROOT         = "/sys/fs/cgroup"
-ARRIVALS_CHECKED    = "arrivals-checked.json"            # in the persona's folder: how far its log was read for lost messages
-SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
-WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
-GATE_RETRY_SETTING  = "kernel gate retry seconds"
-RESPIN_TIMEOUT_SETTING    = "kernel respin timeout seconds"
-AUTOMATIC_RESPIN_SECONDS  = 3600                               # one automatic re-spin of a persona in this time; the number is a guess (detail 397)
+SPAWN_OVERRIDE_KEYS         = ( "engine", "model", "project", "brief", "voice_preference", "seed_memento", "billing", "fallback_model" )
+KNOWN_PROJECT               = "default"     # the one project the first MVP knows, the Lupin root; a manifest naming none gets it
+KEPT_CAUSES                 = { CRASH_LOOPING, REFUSED, SILENT, vetting.ENGINE_VETTING_FAILED, vetting.ENGINE_VETTING_UNFINISHED }   # held launches whose queued messages a re-spin keeps
+SESSION_START_COMMAND       = "/plan-session-start"   # the skill a first turn opens with (bootstrap spec, Section 6)
+DISMISSED_SPAWN_REASON      = "dismissed"      # Not ruled: the spawn's reason for a persona dismissed before its launch
+SETUP_PLACEHOLDER           = "The kernel fills this file when it launches the persona.\n"   # `AGENTS.md` while the setup commands run
+UNKNOWN_EXIT_CODE           = -1          # an adopted engine is no child of this process, so its exit status is never read
+POLL_SECONDS                = 0.2
+SELF_TEST_SECONDS           = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
+VERSION_SECONDS             = 10          # how long `<engine> --version` may take before the version is left unread
+CGROUP_ROOT                 = "/sys/fs/cgroup"
+ARRIVALS_CHECKED            = "arrivals-checked.json"            # in the persona's folder: how far its log was read for lost messages
+SAMPLED_STATES              = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
+WATCH_WAIT_MILLISECONDS     = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
+GATE_RETRY_SETTING          = "kernel gate retry seconds"
+RESPIN_TIMEOUT_SETTING      = "kernel respin timeout seconds"
+AUTOMATIC_RESPIN_SECONDS    = 3600                               # one automatic re-spin of a persona in this time; the number is a guess (detail 397)
 NOW, DISMISSAL, KERNEL_STOP = "now", "dismissal", "kernel_stop"   # what ends a wait for a memento early
-NO_RECORD, TIMEOUT        = "no_record", "timeout"
-OLD_CONTRACT              = "old_contract"                            # the gate refuses such a persona every call (detail 519)
-RESPIN_KIND               = "respin"
-MEMENTO_SCRIPT            = os.path.join( "workflow", "scripts", "memento_io.py" )
-RESPIN_REQUEST            = ( "The kernel is about to re-spin you (request {request_id}, attempt {attempt}). Reach a safe checkpoint, commit nothing, "
+NO_RECORD, TIMEOUT          = "no_record", "timeout"
+OLD_CONTRACT                = "old_contract"                            # the gate refuses such a persona every call (detail 519)
+RESPIN_KIND                 = "respin"
+MEMENTO_SCRIPT              = os.path.join( "workflow", "scripts", "memento_io.py" )
+RESPIN_REQUEST              = ( "The kernel is about to re-spin you (request {request_id}, attempt {attempt}). Reach a safe checkpoint, commit nothing, "
                               "write your memento with `python3 {tool} write --slot root --persona \"{persona}\"`, then end your turn. "
                               "If the write is refused because a post-game is owed, run it again with `--no-post-game \"kernel re-spin {request_id}\"`." )
 RECORD_EXISTS_ADVICE      = "If the write is refused because a record already exists, run the same line with `amend` in place of `write`."   # detail 513
 WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start from the task store."
 MIRROR_FAILED             = "{name}'s memento could not be copied to the kernel's folder: {reason}. The re-spin went on."
-FIRST_TURN_OWED     = "first-turn-owed"        # there while a conversation has had no block written; its text is `cold` or nothing
-FIRST_TURN_QUEUED   = "first-turn-queued"      # beside it once the block is queued, so that a restart queues it again
-FIRST_TURN_UNFINISHED = "first-turn-unfinished"  # the written block, kept until its turn ends or its one repeat is written (detail 491)
-COLD                = "cold"
-FIRST_TURN_MARK     = "first-turn-written"     # in the persona's folder: a first first-turn has reached an engine, so the seed is spent
-RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
+FIRST_TURN_OWED           = "first-turn-owed"        # there while a conversation has had no block written; its text is `cold` or nothing
+FIRST_TURN_QUEUED         = "first-turn-queued"      # beside it once the block is queued, so that a restart queues it again
+FIRST_TURN_UNFINISHED     = "first-turn-unfinished"  # the written block, kept until its turn ends or its one repeat is written (detail 491)
+COLD                      = "cold"
+FIRST_TURN_MARK           = "first-turn-written"     # in the persona's folder: a first first-turn has reached an engine, so the seed is spent
+RESTARTED_SENTENCE        = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
 def is_hold_lifted_by( hold, message ):
@@ -1029,8 +1029,8 @@ class PersonaHost:
         Raises:
             - nothing
         """
-        persona_id = session.identity.persona_id
-        message    = replace( session.build_kernel_message( block ), urgent=True )
+        persona_id                           = session.identity.persona_id
+        message                              = replace( session.build_kernel_message( block ), urgent=True )
         self.first_turn_blocks[ persona_id ] = message.notification_id
         session.collaborators.inbox.requeue( [ message ] )                                                              # a held-back block stays first
         try:
@@ -1139,7 +1139,7 @@ class PersonaHost:
             - nothing
         """
         now, found = self.clock.time(), None
-        mark = os.path.join( self.get_persona_directory( row.persona_id ), FIRST_TURN_MARK )
+        mark       = os.path.join( self.get_persona_directory( row.persona_id ), FIRST_TURN_MARK )
         if takes_memento:
             seed  = None if os.path.exists( mark ) else manifest.seed_memento
             slug  = build_memento_slug( row.voice_persona, row.role )
@@ -3478,7 +3478,7 @@ class PersonaHost:
         Raises:
             - nothing beyond what writing a record raises
         """
-        handshake = self.handshakes[ row.persona_id ] = Handshake( session )
+        handshake                     = self.handshakes[ row.persona_id ] = Handshake( session )
         session.is_asking_for_memento = True
         self.registry.update_row( row.persona_id, { "state": "respinning" } )
         request_id, began = uuid.uuid4().hex[ :8 ], None
@@ -3653,7 +3653,7 @@ class PersonaHost:
                 await self.stop_session( row, "respin" )
                 self.clear_crash_loop( row.persona_id )                                 # a re-spin resets the guard and clears the flag (detail 6)
                 self.registry.update_row( row.persona_id, { "conversation_id": None, "process_id": None, "pressure": None, "state": "respinning", "resume_reason": None } )
-                row     = self.registry.get_row( row.persona_id )
+                row      = self.registry.get_row( row.persona_id )
                 answered = handshake is not None and handshake.record is not None
                 self.owe_first_turn( row.persona_id, takes_memento=not cold, takes_seed=not answered )
                 session = await self.wake_session( row )

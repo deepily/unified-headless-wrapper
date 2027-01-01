@@ -325,7 +325,7 @@ def respin_persona( arguments, out, err ):
     """
     positional, options = read_options( arguments, ( "--json", "--now" ), ( "--model", ) )
     if len( positional ) != 1: raise UsageError( "respin takes a persona id" )
-    body = { "trigger": "operator", "now": "--now" in options, **( { "model": options[ "--model" ] } if "--model" in options else {} ) }
+    body             = { "trigger": "operator", "now": "--now" in options, **( { "model": options[ "--model" ] } if "--model" in options else {} ) }
     status, document = call_kernel( "POST", f"/personas/{positional[ 0 ]}/respin", body=body, key=uuid.uuid4().hex )
     if status != 202: print_refusal( status, document, err ); return EXIT_REFUSED
     if "--json" in options: print( json.dumps( document ), file=out )

@@ -155,9 +155,9 @@ def read_written( kit, persona_id ):
 
 def test_a_spawn_writes_the_block_before_the_socket_starts( tmp_path ):
     """Ensures: one turn, the block with the brief, written ahead of the socket."""
-    kit     = Kit( tmp_path, first_turn=True )
-    seen    = []
-    start   = kit.host.start_socket
+    kit                   = Kit( tmp_path, first_turn=True )
+    seen                  = []
+    start                 = kit.host.start_socket
     kit.host.start_socket = lambda row: seen.append( len( read_written( kit, row.persona_id ) ) ) or start( row )
 
     async def go():
@@ -176,9 +176,9 @@ def test_a_spawn_writes_the_block_before_the_socket_starts( tmp_path ):
 @pytest.mark.parametrize( "outcome", [ "refused", "silent" ] )
 def test_a_spawn_that_does_not_start_writes_no_block( tmp_path, outcome ):
     """Ensures: the predicate holds the block back."""
-    kit    = Kit( tmp_path, first_turn=True )
-    queued = []
-    kit.host.queue_first_turn = lambda *facts: queued.append( facts )
+    kit                                     = Kit( tmp_path, first_turn=True )
+    queued                                  = []
+    kit.host.queue_first_turn               = lambda *facts: queued.append( facts )
     kit.engine_environment[ "SCRIPT_MODE" ] = "refuse" if outcome == "refused" else outcome
 
     async def go():
@@ -260,8 +260,8 @@ def test_a_respin_that_is_refused_queues_no_block( tmp_path ):
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
-            queued = []
-            kit.host.queue_first_turn = lambda *facts: queued.append( facts )
+            queued                                  = []
+            kit.host.queue_first_turn               = lambda *facts: queued.append( facts )
             kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
             await kit.finish()
@@ -357,7 +357,7 @@ def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_th
     async def go():
         """Ensures: a refused re-spin, a message, a good re-spin."""
         async with kit.client() as client:
-            persona_id = await spawn_and_finish( kit, client )
+            persona_id                              = await spawn_and_finish( kit, client )
             kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )     # the launch is under test, not the ask
             await kit.finish()
@@ -397,7 +397,7 @@ def test_an_urgent_message_cuts_a_later_turn_as_before( tmp_path ):
 @pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
 def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp_path, mode, cause ):
     """Ensures: one envelope, the block ahead of the held message, and no block in the next."""
-    kit = Kit( tmp_path, first_turn=True )
+    kit     = Kit( tmp_path, first_turn=True )
     patient = kit.host.session_settings
 
     async def go():
@@ -588,7 +588,7 @@ def test_a_restart_between_the_cut_and_the_repeat_still_repeats_once( tmp_path )
         """Ensures: a crash in the first turn, then two restarts with no message."""
         async with first.client() as client:
             persona_id = await first.spawn( client, overrides={ "brief": "sleep:3" } )
-            session = first.host.sessions[ persona_id ]
+            session    = first.host.sessions[ persona_id ]
             await wait_until( lambda: session.state == SessionState.busy )
             os.killpg( session.process.pid, signal.SIGKILL )
             await wait_until( lambda: session.state == SessionState.idle and session.process is None )

@@ -72,9 +72,9 @@ def list_branches( environment, repository ):
 
 def test_a_boxed_persona_pushes_its_commit_to_a_branch_of_the_remote( home_folder, tmp_path ):
     """Ensures: a commit made in the box reaches the remote's new branch, and then moves it."""
-    remote = tmp_path / "remote.git"
+    remote                         = tmp_path / "remote.git"
     environment, main, tree, facts = build_repositories( home_folder, remote )
-    before = list_branches( environment, main )
+    before                         = list_branches( environment, main )
     for message in ( "first", "second" ):
         committed = run_boxed( environment, facts, tree, "commit", "-q", "--allow-empty", "-m", message )
         assert committed.returncode == 0, committed.stderr
@@ -89,7 +89,7 @@ def test_a_boxed_persona_pushes_its_commit_to_a_branch_of_the_remote( home_folde
 def test_a_boxed_persona_makes_no_local_branch( home_folder, tmp_path, words ):
     """Ensures: each of the four forms fails in the box, and the branch is not there after it."""
     environment, main, tree, facts = build_repositories( home_folder, tmp_path / "remote.git" )
-    made = run_boxed( environment, facts, tree, *words )
+    made                           = run_boxed( environment, facts, tree, *words )
     assert made.returncode != 0 and "Read-only file system" in made.stderr, made.stderr
     assert "x" not in list_branches( environment, main )
 

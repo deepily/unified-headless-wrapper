@@ -133,8 +133,8 @@ class Launch:
     engine_argv : list
     command     : list
     environment : dict
-    files       : dict = field( default_factory=dict )
-    box         : object = None     # the function that boxes a line, when this launch is boxed
+    files       : dict                        = field( default_factory=dict )
+    box         : object                      = None     # the function that boxes a line, when this launch is boxed
     planning_is_prompting_commit : str | None = None     # the commit rendered, or None
     mandates_sha256              : str | None = None     # the digest of `.lupin/mandates.md`, or None
 
@@ -312,8 +312,8 @@ def build_spawn_environment( manifest, row, context ):
     environment.update( launch_environment.build_launch_environment( manifest.engine, context.memory ) )
     environment.update( FILE_STORAGE_ENVIRONMENT )
     if context.source is not None:
-        environment.update( { "LUPIN_WORKSPACE": row.workspace, "LUPIN_SKILLS_DIR": os.path.join( row.workspace, *SKILLS_PARTS ),
-                              "LUPIN_MANDATES_FILE": os.path.join( row.workspace, RECORD_FILE ), "LUPIN_MEMENTO_MIRROR": context.source.mirror,
+        environment.update( { "LUPIN_WORKSPACE"                   : row.workspace, "LUPIN_SKILLS_DIR": os.path.join( row.workspace, *SKILLS_PARTS ),
+                              "LUPIN_MANDATES_FILE"               : os.path.join( row.workspace, RECORD_FILE ), "LUPIN_MEMENTO_MIRROR": context.source.mirror,
                               "LUPIN_PLANNING_IS_PROMPTING_COMMIT": context.source.commit } )
     return environment
 
@@ -332,7 +332,7 @@ def build_pinned_files( workspace, source ):
         - LaunchRefused (`configuration`) naming the file the commit lacks or that cannot be used
     """
     values = { "SHORT_PROJECT_PREFIX": source.project.prefix, "WORKING_DIRECTORY": str( workspace ), "HISTORY_FILE": source.project.history_file,
-               "TODO_FILE": source.project.todo_file, "PLANNING_IS_PROMPTING_COMMIT": source.commit }
+               "TODO_FILE"           : source.project.todo_file, "PLANNING_IS_PROMPTING_COMMIT": source.commit }
     try:
         global_text = source.read( GLOBAL_MANDATES_PATH )
         skills      = build_skill_files( source.read, source.project.skill_groups, values )
@@ -370,15 +370,15 @@ def build_launch( manifest, row, context ):
     """
     engine_argv = jetski_family.build_launch_line( manifest.engine, manifest.model, manifest.role, row.conversation_id, manifest.mode )
     jetski_family.refuse_snap_binary( engine_argv[ 0 ] )
-    layers      = build_layers( manifest )
-    prompt      = build_system_prompt( layers )
-    workspace   = Path( row.workspace )
-    persona_directory = Path( context.persona_directory )
-    files = { str( persona_directory / name ): text for name, text in layers.items() }
+    layers                                                                        = build_layers( manifest )
+    prompt                                                                        = build_system_prompt( layers )
+    workspace                                                                     = Path( row.workspace )
+    persona_directory                                                             = Path( context.persona_directory )
+    files                                                                         = { str( persona_directory / name ): text for name, text in layers.items() }
     files[ str( persona_directory / SYSTEM_PROMPT_FILE ) ]                        = prompt
     files[ str( workspace / AGENT_DIRECTORY / f"{manifest.role}.md" ) ]           = build_agent_definition( manifest, prompt )
-    global_text, skills = build_pinned_files( workspace, context.source ) if context.source is not None else ( "", {} )
-    mandates            = build_mandates( workspace, global_text )
+    global_text, skills                                                           = build_pinned_files( workspace, context.source ) if context.source is not None else ( "", {} )
+    mandates                                                                      = build_mandates( workspace, global_text )
     files.update( skills )
     files[ str( workspace / MANDATES_FILE ) ]                                     = mandates
     if context.source is not None: files[ str( workspace / RECORD_FILE ) ]        = mandates
@@ -388,7 +388,7 @@ def build_launch( manifest, row, context ):
     if context.box is not None:
         try: line = list( context.box( list( engine_argv ) ) )
         except Exception as problem: raise LaunchRefused( BOX_REFUSED, f"the box cannot be built: {problem}" ) from None   # whatever it raises
-    command = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
+    command  = capacity.build_scope_command( row.persona_id, context.memory.cap_bytes, line ) if context.use_scope else line
     launched = Launch( engine_argv, command, build_spawn_environment( manifest, row, context ), files, context.box )
     if context.source is not None:
         launched.planning_is_prompting_commit, launched.mandates_sha256 = context.source.commit, compute_text_digest( mandates )
