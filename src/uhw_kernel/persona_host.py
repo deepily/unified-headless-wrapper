@@ -18,6 +18,7 @@ import signal
 import sys
 import threading
 import time
+import uuid
 from dataclasses import dataclass, fields, replace
 from datetime import time as time_of_day_type
 from pathlib import Path
@@ -94,6 +95,17 @@ CGROUP_ROOT         = "/sys/fs/cgroup"
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
 GATE_RETRY_SETTING  = "kernel gate retry seconds"
+RESPIN_TIMEOUT_SETTING    = "kernel respin timeout seconds"
+AUTOMATIC_RESPIN_SECONDS  = 3600                               # one automatic re-spin of a persona in this time; the number is a guess (detail 397)
+NOW, DISMISSAL, KERNEL_STOP = "now", "dismissal", "kernel_stop"   # what ends a wait for a memento early
+NO_RECORD, TIMEOUT        = "no_record", "timeout"
+RESPIN_KIND               = "respin"
+MEMENTO_SCRIPT            = os.path.join( "workflow", "scripts", "memento_io.py" )
+RESPIN_REQUEST            = ( "The kernel is about to re-spin you (request {request_id}, attempt {attempt}). Reach a safe checkpoint, commit nothing, "
+                              "write your memento with `python3 {tool} write --slot root --persona \"{persona}\"`, then end your turn. "
+                              "If the write is refused because a post-game is owed, run it again with `--no-post-game \"kernel re-spin {request_id}\"`." )
+RECORD_EXISTS_ADVICE      = "If it is refused because a record already exists, say so in your turn and end it."   # detail 398; question (64) is open
+WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start from the task store."
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
 
 
@@ -476,6 +488,8 @@ class PersonaHost:
         self.kernel_directory    = os.path.dirname( context.socket_path )
         self.logs                = {}
         self.tasks               = set()
+        self.handshakes          = {}                       # persona id -> the `Handshake` of a re-spin that is asking for a memento
+        self.automatic_respins   = {}                       # persona id -> when the kernel last re-spun it by itself
         self.respin_waiting      = {}                       # persona id -> the trigger of a re-spin that waits for the turn's end (ruling 10)
         self.wake_locks          = {}
         self.kernel_version      = kernel_version
@@ -903,7 +917,7 @@ class PersonaHost:
         for task in tasks: task.cancel()
         await asyncio.gather( *tasks, return_exceptions=True )
 
-    async def write_first_turn( self, session, row, manifest ):
+    async def write_first_turn( self, session, row, manifest, cold=False ):
         """
         Write the first turn of a fresh conversation, once its launch has started.
 
@@ -913,7 +927,7 @@ class PersonaHost:
         Ensures:
             - For a started session the first-turn block is at the head of the inbox and one turn is written, with whatever was queued behind it.
             - A session that is held, refused or silent is left as it is.
-            - No memento record is looked for yet: the block is the cold one.
+            - No memento record is looked for yet: the block is the cold one. `cold` is True after a re-spin that got no record.
 
         Raises:
             - nothing
@@ -1008,7 +1022,7 @@ class PersonaHost:
             write_row=lambda fields: self.registry.update_row( row.persona_id, fields ), post_alert=self.post_alert_of( row ),
             get_rider=lambda: self.read_rider( row.persona_id, manifest ),
             read_persona_setting=lambda key, default: self.read_setting_in_force( row.persona_id, manifest, key, default ),
-            request_respin=lambda persona_id, trigger: asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, record_request=False ) ),
+            request_respin=self.request_automatic_respin,
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
             check_vetting=lambda version: self.check_vetting( row.engine, version, row.model ),
@@ -2485,6 +2499,7 @@ class PersonaHost:
             - nothing
         """
         self.respin_waiting.pop( row.persona_id, None )                                 # a dismissed persona is not re-spun afterwards
+        self.end_handshake( row.persona_id, DISMISSAL )
         if row.persona_id in self.setup_tasks: self.setup_tasks[ row.persona_id ].cancel()
         try:
             async with self.get_wake_lock( row.persona_id ):                            # no message wakes the engine again while it is stopped and closed
@@ -2930,20 +2945,164 @@ class PersonaHost:
         task.add_done_callback( self.tasks.discard )
         return True
 
-    async def begin_respin( self, row, trigger, record_request=True, wait_for_turn_end=False, carry_queue=False ):
+    def request_automatic_respin( self, persona_id, trigger ):
+        """
+        Take a re-spin the kernel wants by itself, at most once an hour for a persona.
+
+        Requires:
+            - the persona has a registry row
+
+        Ensures:
+            - returns True and schedules `begin_respin`, which waits for the turn's end, unless one ran by itself within
+              `AUTOMATIC_RESPIN_SECONDS`, one is asking, or one waits for the turn's end; then returns False
+
+        Raises:
+            - nothing
+        """
+        now = self.clock.time()
+        if persona_id in self.handshakes or persona_id in self.respin_waiting: return False
+        if now - self.automatic_respins.get( persona_id, float( "-inf" ) ) < AUTOMATIC_RESPIN_SECONDS: return False
+        self.automatic_respins[ persona_id ] = now
+        task = asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, wait_for_turn_end=True ) )
+        self.tasks.add( task )
+        task.add_done_callback( self.tasks.discard )
+        return True
+
+    def end_handshake( self, persona_id, cause ):
+        """
+        End a persona's wait for its memento.
+
+        Requires:
+            - cause is `NOW`, `DISMISSAL` or `KERNEL_STOP`
+
+        Ensures:
+            - returns True when a handshake was waiting, which now goes on as `cause` says; else False
+
+        Raises:
+            - nothing
+        """
+        handshake = self.handshakes.get( persona_id )
+        if handshake is None: return False
+        handshake.ended_by = handshake.ended_by or cause
+        handshake.session.end_ask()
+        return True
+
+    def cancel_handshakes( self ):
+        """
+        End every wait for a memento, as a kernel stop must.
+
+        Ensures:
+            - no re-spin that was asking goes on; its row stays `respinning` for the next start to settle
+
+        Raises:
+            - nothing
+        """
+        for persona_id in list( self.handshakes ): self.end_handshake( persona_id, KERNEL_STOP )
+
+    def build_memento_request( self, row, request_id, attempt ):
+        """
+        Build the block that asks a persona for its memento before a re-spin.
+
+        Requires:
+            - row is the persona's row; attempt is 1 or 2
+
+        Ensures:
+            - returns a `[kernel HH:MM:SS respin]` block naming the request, the attempt and the full command
+
+        Raises:
+            - nothing
+        """
+        tool     = os.path.join( self.home, CHECKOUT_FOLDER, MEMENTO_SCRIPT )
+        sentence = RESPIN_REQUEST.format( request_id=request_id, attempt=attempt, tool=tool, persona=get_name_of( row, self.read_settings() ) )
+        return build_kernel_block( get_now( self.get_zone(), self.clock.time() ), RESPIN_KIND, sentence + " " + RECORD_EXISTS_ADVICE )
+
+    async def wait_for_turn( self, session, seconds=None ):
+        """
+        Wait for the session to say its turn is over.
+
+        Requires:
+            - `session.ask_ended` is an event
+
+        Ensures:
+            - returns True when it was set, False when `seconds` passed first
+
+        Raises:
+            - nothing
+        """
+        try: await asyncio.wait_for( session.ask_ended.wait(), seconds )
+        except asyncio.TimeoutError: return False
+        return True
+
+    async def ask_for_memento( self, row, session, trigger ):
+        """
+        Ask a running persona for its memento, twice at most.
+
+        Requires:
+            - `session` has a running engine and the persona no other handshake
+
+        Ensures:
+            - the row reads `respinning` and every message queues until the caller ends the session's `handshake`
+            - once the persona is idle, each ask writes `respin.requested` with `request_id`, `attempt` and `trigger`, then the request alone
+            - each ask waits `kernel respin timeout seconds`; an ask that runs to it gets no second one, after one last look
+            - returns the `Handshake`: `record` is the new record's path or None, `reason` why there is none, `ended_by` what cut it short
+
+        Raises:
+            - nothing beyond what writing a record raises
+        """
+        handshake = self.handshakes[ row.persona_id ] = Handshake( session )
+        session.handshake = True
+        self.registry.update_row( row.persona_id, { "state": "respinning" } )
+        request_id, began = uuid.uuid4().hex[ :8 ], None
+        try:
+            if session.state == SessionState.busy:                  # a message got a turn in before this re-spin ran
+                session.ask_ended = asyncio.Event()
+                await self.wait_for_turn( session )
+            for attempt in ( 1, 2 ):
+                if handshake.ended_by or session.process is None or session.exited: break
+                self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger, "request_id": request_id, "attempt": attempt } )
+                session.ask_ended = asyncio.Event()
+                if began is None: began, handshake.began = self.clock.time(), time.monotonic()
+                if not await session.write_request( self.build_memento_request( row, request_id, attempt ) ): break
+                ended = await self.wait_for_turn( session, self.state.values[ RESPIN_TIMEOUT_SETTING ] )
+                if handshake.ended_by: break
+                handshake.record = self.find_new_record( row, began )
+                if handshake.record is not None: break
+                if not ended:
+                    handshake.reason = TIMEOUT
+                    break
+        finally:
+            self.handshakes.pop( row.persona_id, None )
+        return handshake
+
+    def tell_cold_respin( self, row, handshake ):
+        """
+        Record and tell a re-spin that goes on without a new memento.
+
+        Ensures:
+            - writes `respin.without_memento` with `reason` and `wait_seconds` and posts the card
+
+        Raises:
+            - nothing beyond what writing a record raises
+        """
+        self.write_persona_record( row.persona_id, "respin.without_memento", { "reason": handshake.reason, "wait_seconds": handshake.get_wait_seconds() } )
+        text = WITHOUT_MEMENTO.format( name=get_name_of( row, self.read_settings() ) )
+        self.post_card( build_human_card( ALERT, text ), persona_id=row.persona_id, level=ALERT, word="respin" )
+
+    async def begin_respin( self, row, trigger, wait_for_turn_end=False, carry_queue=False, now=False ):
         """
         Stop the current persona session, clear its conversation, and start a fresh session.
 
         This is the one shared re-spin function: the operator's command, a waiting re-spin at its turn's end, and the tool gate's re-spin call it.
 
         Requires:
-            - `row` is a registry row; `trigger` names the cause; `record_request` is False only when the caller already wrote `respin.requested`.
+            - `row` is a registry row; `trigger` names the cause; `now` is True for an operator's `--now`, which asks for nothing and ends a wait.
             - `wait_for_turn_end` is True for a re-spin that must not cut a running turn; `carry_queue` is True only when a waiting re-spin fires at the turn's end.
 
         Ensures:
             - With `wait_for_turn_end` and a busy session, nothing is written or stopped: the re-spin waits, with no limit, and `release_waiting_respin` starts it when the turn ends.
             - A busy session met without `wait_for_turn_end` is cut: one `turn.cut` record by `operator_respin` holds the turn's messages, then the session stops.
-            - `respin.requested` is written with `trigger` once, unless `record_request` is False (the pressure path, whose session already wrote the record of its crossing).
+            - A persona with a running engine is first asked for its memento (`ask_for_memento`), unless `now`, held, or a vetting trial; a second re-spin meanwhile is dropped.
+            - Otherwise `respin.requested` is written with `trigger` once.
             - If the row is `closed` or `dismissing` under the wake lock, respin defers and returns.
             - A persona held on its allowance or its sign-in is not re-spun: `session.resume_deferred` says `respin_while_held`.
             - Otherwise the session stops, conversation state clears, and a new session starts.
@@ -2959,8 +3118,20 @@ class PersonaHost:
             self.respin_waiting[ row.persona_id ] = trigger
             return
         self.respin_waiting.pop( row.persona_id, None )
-        if record_request: self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+        if row.persona_id in self.handshakes:
+            if now: self.end_handshake( row.persona_id, NOW )
+            return
+        asking, handshake = waiting_session, None
         try:
+            if ( not now and not row.trial and asking is not None and asking.process is not None and not asking.exited
+                 and asking.hold_cause is None ):
+                handshake = await self.ask_for_memento( row, asking, trigger )
+                if handshake.ended_by in ( DISMISSAL, KERNEL_STOP ): return
+                carry_queue = True
+            else:
+                self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
+            cold = handshake is not None and handshake.ended_by is None and handshake.record is None
+            if cold: self.tell_cold_respin( row, handshake )
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
                 row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
                 if row.state in ( "closed", "dismissing" ):
@@ -2969,6 +3140,9 @@ class PersonaHost:
                 held = self.sessions.get( row.persona_id )
                 if row.state in BLOCKED_STATES.values() or ( held is not None and held.hold_cause is not None ):   # no engine is launched into a hold
                     self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_while_held", "error": None } )
+                    if handshake is not None:                           # the row stops reading `respinning`
+                        asking.handshake = False
+                        self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
                     return
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
@@ -2983,10 +3157,11 @@ class PersonaHost:
                     session.collaborators.inbox.requeue( kept )
                     session.crash_block_id = held.crash_block_id
                     session.carried_texts.update( held.carried_texts )
-                await self.write_first_turn( session, row, self.manifests[ row.persona_id ] )   # with what is carried behind it, unless refused again
+                await self.write_first_turn( session, row, self.manifests[ row.persona_id ], cold=cold )   # with what is carried behind it, unless refused again
                 await self.record_process( row.persona_id, session )
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
+            if asking is not None: asking.handshake = False
             self.sessions.pop( row.persona_id, None )
             self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
@@ -3019,6 +3194,37 @@ class PersonaHost:
             self.registry.update_row( row.persona_id, { "process_id": None, "resume_reason": "kernel_restart" } )
             self.sessions.pop( row.persona_id, None )
             return False
+
+
+class Handshake:
+    """What one re-spin's wait for a memento came to."""
+
+    def __init__( self, session ):
+        """
+        Requires:
+            - session is the session being asked
+
+        Ensures:
+            - no record yet, the reason `no_record`, nothing having ended the wait
+
+        Raises:
+            - nothing
+        """
+        self.session  = session
+        self.record   = None
+        self.reason   = NO_RECORD
+        self.ended_by = None
+        self.began    = None        # monotonic seconds of the first ask
+
+    def get_wait_seconds( self ):
+        """
+        Ensures:
+            - the seconds since the first ask, 0 when none was made
+
+        Raises:
+            - nothing
+        """
+        return 0 if self.began is None else round( time.monotonic() - self.began, 2 )
 
 
 class _Clock:
