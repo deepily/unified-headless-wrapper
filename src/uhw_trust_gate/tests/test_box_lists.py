@@ -59,7 +59,7 @@ class ForbiddenOptionsTest( unittest.TestCase ):
     """TG-Box-2: no line the function returns holds either option, whatever the facts' optional fields."""
 
     def test_no_line_holds_either_option_over_every_combination_of_the_optional_fields( self ):
-        bare  = FakeHost( folders=WRITABLE + [ "/main/.git" ] )
+        bare  = FakeHost( files=[ "/home/x/.gemini/config/hooks.json" ], folders=WRITABLE + [ "/main/.git" ] )
         count = 0
         for host in ( FULL, bare ):
             for other, persona, shared, key in itertools.product( ( (), ( "/home/x/.gemini/config", ) ), ( "", "/home/x/.lupin/kernel/personas/own" ),

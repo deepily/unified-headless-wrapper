@@ -1,11 +1,17 @@
 """
 The box's launch line: `build_boxed_line`, the one function the kernel gets it by.
 
-Copied from planning's reference at commit `f5dea54`: the last `box_lists_reference.py` in the spec of the box's
-writable and hidden lists.
+Copied from planning's reference at commit `86a2e66`: the last `box_lists_reference.py` in the spec of the box's
+writable and hidden lists. It is in Section 6 of the last amendment there.
 
 Dropped from the copy, and imported under the same names, as the plan of the third stage allows (its row on the module):
 - `BoxFacts` and `BoxRefused`, from `contract.py`; with them goes the `dataclass` import, which then has no use.
+
+Added here on Rick's word, and not in the reference:
+- A protected folder that holds a link, at any depth, refuses the launch: `find_linked_content`, which
+  `find_rendered_holds` calls after its own checks.
+- The refusals of `find_rendered_holds` say "a protected folder" where the reference says "a rendered place". The names
+  in the code and in the contract stay.
 
 The reference's own head follows.
 The box's launch line, whole: reference implementation (the box's writable and hidden lists, ruled 2026-12-16).
@@ -32,6 +38,14 @@ The places the kernel rendered into the worktree before the launch are read-only
 its role's definition and the file that names the gate's own hook. A running engine reads its hook file again, so a
 persona that could write it could end its own gate for the run. The list is the kernel's, in `BoxFacts`. Each place is
 a file or a folder directly inside the worktree, so that nothing above it can be moved aside. Rick ruled all three.
+
+Three more were ruled the same evening, by Rick, one decision each.
+A writable folder that holds the worktree refuses the launch. A persona could move a folder above the worktree aside and
+make the held places again at the old path.
+A folder above a name to hide that is a link refuses the launch, whichever way the link points.
+The hook file every engine of a family reads on the host, `~/.gemini/config/hooks.json`, is read-only where its folder is
+writable. Three other places the engine reads hooks from were measured to end the gate, and this one is held unmeasured.
+The file has to exist to be held. The kernel makes it, outside any box, before a launch.
 
 The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
 stopping frame's reference as well (how a boxed engine is stopped, Section 8).
@@ -62,6 +76,8 @@ WAYS_OUT_FOLDER     = "/run/user/{number}"                                      
 GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
+MACHINE_WIDE_HOOKS  = ( ".gemini/config/hooks.json", )                                # of the home folder: the hook file every engine of the family reads on the host
+TMP_FOLDER          = "/tmp"                                                          # writable in every box, by the base options
 NEVER_WRITABLE      = ( "/", "/home", "/mnt", "/usr", "/etc", "/var", "/run" )
 
 
@@ -134,6 +150,9 @@ def find_writable_fault( facts, folders, host ):
         folder = os.path.normpath( folder )
         if is_under( os.path.normpath( facts.main_checkout ), folder ) or is_under( folder, os.path.normpath( facts.main_checkout ) ):
             return f"a shared folder holds the main checkout or lies inside it: {folder}"
+    worktree = os.path.normpath( facts.worktree )
+    for folder in folders + [ TMP_FOLDER ]:
+        if folder != worktree and is_under( worktree, folder ):     return f"a writable folder holds the worktree: {folder}"
     for folder in folders:
         if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
     git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
@@ -148,19 +167,85 @@ def find_rendered_holds( facts, host ):
     Ensures:
         - Each place is absolute and is a file or a folder directly inside the worktree: the worktree is a mount point of
           the box and cannot be moved aside, so a held place cannot be moved aside with what is above it.
+        - No folder returned holds a link: what a link names is not held by the folder's own bind.
 
     Raises:
-        - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link, or does not exist:
-          the kernel renders before it launches, so a place that is missing is a fault of the launch.
+        - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link, does not exist, or
+          holds a link: the kernel renders before it launches, so a place that is missing is a fault of the launch.
     """
     worktree, places = os.path.normpath( facts.worktree ), []
     for place in dict.fromkeys( os.path.normpath( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
-        if not os.path.isabs( place ):                raise BoxRefused( f"a rendered place is not absolute: {place}" )
-        if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a rendered place is not directly inside the worktree: {place}" )
-        if host.is_link( place ):                     raise BoxRefused( f"a rendered place is a link and cannot be held: {place}" )
-        if not host.exists( place ):                  raise BoxRefused( f"a rendered place does not exist: {place}" )
+        if not os.path.isabs( place ):                raise BoxRefused( f"a protected folder is not absolute: {place}" )
+        if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a protected folder is not directly inside the worktree: {place}" )
+        if host.is_link( place ):                     raise BoxRefused( f"a protected folder is a link and cannot be held: {place}" )
+        if not host.exists( place ):                  raise BoxRefused( f"a protected folder does not exist: {place}" )
+        link = find_linked_content( place, host )
+        if link:                                      raise BoxRefused( f"a protected folder contains a link and cannot be held: {link}" )
         places.append( place )
     return places
+
+
+def find_linked_content( folder, host ):
+    """
+    Return the first link found inside a folder, at any depth, or None.
+
+    Requires:
+        - folder is an absolute path that is not itself a link.
+
+    Ensures:
+        - Names are read in order, and a folder's content before the name after it. No link is followed, so a broken
+          link is found as any other is. A file holds nothing: None.
+
+    Raises:
+        - OSError when a folder inside cannot be listed.
+    """
+    pending = [ folder ]
+    while pending:
+        path = pending.pop()
+        if path != folder and host.is_link( path ): return path
+        if host.is_folder( path ): pending += [ os.path.join( path, name ) for name in reversed( host.list_names( path ) ) ]
+    return None
+
+
+def find_machine_wide_holds( facts, folders, host ):
+    """
+    Return the machine-wide hook files to hold read-only, in a writable folder of the box.
+
+    Requires:
+        - folders is `list_writable_folders( facts )`.
+
+    Ensures:
+        - A file whose folder no box writes is not returned: the read-only root already holds it.
+        - A returned file lies directly inside a writable folder, which is a mount point of the box and cannot be
+          moved aside.
+
+    Raises:
+        - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
+          link, or does not exist: bubblewrap would make an empty file on the host for it, which no engine can read.
+    """
+    home, holds = os.path.normpath( facts.home ), []
+    for name in MACHINE_WIDE_HOOKS:
+        path = os.path.normpath( os.path.join( home, name ) )
+        if os.path.dirname( path ) not in folders:
+            if any( is_under( path, folder ) for folder in folders + [ TMP_FOLDER ] ):
+                raise BoxRefused( f"a machine-wide hook file is not directly inside a writable folder and cannot be held: {path}" )
+            continue
+        if host.is_link( path ):      raise BoxRefused( f"a machine-wide hook file is a link and cannot be held: {path}" )
+        if not host.is_file( path ):  raise BoxRefused( f"a machine-wide hook file does not exist and cannot be held: {path}" )
+        holds.append( path )
+    return holds
+
+
+def find_linked_parents( paths, host ):
+    """Return each folder above a path that is a link, nearest the root first, each once."""
+    links = []
+    for path in paths:
+        above, found = os.path.dirname( path ), []
+        while above not in ( "/", "" ):
+            if host.is_link( above ): found.append( above )
+            above = os.path.dirname( above )
+        links += reversed( found )
+    return list( dict.fromkeys( links ) )
 
 
 def expand_home( path, home ):
@@ -181,8 +266,9 @@ def list_hidden_paths( facts, host ):
         - The key file is named as lupin's setting writes it: a leading `~` is the home folder.
 
     Raises:
-        - BoxRefused when the key file's path is not absolute once its `~` is read, or when a name to hide is a
-          link: bubblewrap cannot bind over a link, and the text names it.
+        - BoxRefused when the key file's path is not absolute once its `~` is read, when a name to hide is a link, or
+          when a folder above a name that is hidden is a link: bubblewrap cannot bind over or through a link it is
+          given, and the text names it.
     """
     home, state = os.path.normpath( facts.home ), [ os.path.normpath( facts.engine_state ) ] + [ os.path.normpath( folder ) for folder in facts.other_engine_state ]
     files  = [ expand_home( facts.key_file, home ) ] if facts.key_file else []
@@ -201,6 +287,8 @@ def list_hidden_paths( facts, host ):
     if links: raise BoxRefused( "a name to hide is a link, which cannot be hidden: " + ", ".join( links ) )
     files   = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in files ) if host.is_file( path ) or ( path in WAYS_OUT_FILES and host.exists( path ) ) ]
     folders = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in folders ) if host.is_folder( path ) ]
+    above   = find_linked_parents( files + folders, host )
+    if above: raise BoxRefused( "a folder above a name to hide is a link, which cannot be hidden through: " + ", ".join( above ) )
     return files, folders
 
 
@@ -212,12 +300,14 @@ def build_box_options( facts, host ):
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
           repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
           branches, read-only again; the folder of replacements, empty and read-only; each place the kernel rendered
-          into the worktree, read-only again; each hidden file; each hidden folder.
+          into the worktree, read-only again; each machine-wide hook file, read-only again; each hidden file; each
+          hidden folder.
 
     Raises:
         - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
           of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
-          (`find_rendered_holds`), or when a name to hide is a link.
+          (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
+          a name to hide, or a folder above one, is a link.
     """
     folders = list_writable_folders( facts )
     fault   = find_writable_fault( facts, folders, host )
@@ -230,6 +320,7 @@ def build_box_options( facts, host ):
     branches, replacements = find_git_holds( facts, host )
     if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
     for place in find_rendered_holds( facts, host ): options += [ "--ro-bind", place, place ]   # after the worktree, which holds them: the later option wins
+    for path in find_machine_wide_holds( facts, folders, host ): options += [ "--ro-bind", path, path ]   # after its folder, which is writable: the later option wins
     files, hidden = list_hidden_paths( facts, host )
     for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
     for path in hidden: options += [ "--tmpfs", path ]
@@ -279,8 +370,9 @@ def build_boxed_line( engine_line, facts, host=None ):
 
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
-          cannot be bound, when the folder of branches or of replacements cannot be held, when a place the kernel
-          rendered cannot be held, or when a name to hide is a link.
+          cannot be bound or holds the worktree, when the folder of branches or of replacements cannot be held, when a
+          place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
+          above one, is a link.
     """
     host, engine_line = host or Host(), list( engine_line )
     if not engine_line:                     raise BoxRefused( "the engine's line is empty" )
