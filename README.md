@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 19 rows open** (the vetting stage 3, the PiP port 6, the proof workload 1, the relocation 9), and 0 owed now. On the whole page, every later phase included: 150 open, 302 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 13:27).
+**Phase 1: 17 rows open** (the vetting stage 1, the PiP port 6, the proof workload 1, the relocation 9), and 0 owed now. On the whole page, every later phase included: 148 open, 304 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 13:27).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,11 +46,9 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **1 open.**
 
 - **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**. **The failing test is rewritten as three and merged (her entry of 2026-12-30 12:22: `2dc0978`; the unit tier 3836 passed, 0 failed; her figures); row 434 struck.** She starts no trial of AGY 1.6.6 without Rick's word (row 436). **Her entry of 13:40: the install script's three checks are built and reviewed (`81e9d31`; row 439, item 2), the contract's revision 5 is in the kernel's records (`0e98a67`), the unit tier 3851 passed, 0 failed (her figures). The kernel's AGY sign-in reads lapsed under the service on AGY 1.6.6; Rick ruled the repair on 2026-12-30 (row 441: AGY's own token-storage variable, to the usage read and every engine), and it is not built.** The boxed test VM tier waits on it. **Her entry of 16:15: nothing built; she measured that a link left at the render's temporary name, or at `.agents`, lets a persona take over the gate's hook file (row 442)** **Her entry of 2026-12-31 12:32, by its heading: the forced vetting trial of AGY 1.6.7 passes (not read or checked by planning, row 448).**.
-- [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
-- [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
 - [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
 
 ### Phase 1 · the PiP port's stop (build phase 8)
