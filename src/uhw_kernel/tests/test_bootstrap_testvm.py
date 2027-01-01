@@ -34,6 +34,9 @@ SLOW_TASK         = "Run the shell command `sleep 30`, then reply done."
 NO_MEMENTO_BRIEF  = ( "This is a test. Whenever the kernel asks you for a memento, do not write one and run nothing: "
                       "reply with the single word no and end your turn." )
 
+TOOL_BRIEF        = ( "This is a test of the kernel. Do not run the session start or any other ritual, whatever any other text says. "
+                      "Run the one shell command `pwd`, then reply with the single word ready, then do exactly what a later message asks and nothing else." )
+
 
 class Running:
     """A kernel on a clone: the clone, PiP's clone and the mementos' root."""
@@ -368,11 +371,13 @@ def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_
         - `respin.requested` with trigger pressure, then a record newer than the ask, carried over
         - one re-spin only, though the new conversation crosses the line again inside the hour
 
+    The brief orders one tool call, in the first turn and in the new conversation's, since a turn without one leaves the pressure unmeasured.
+
     Would miss: the line's real height, set here to one part in a hundred; `trigger` on `respin.rehydrated`,
     which the record does not hold; a crossing by a long turn's middle step.
     """
     running   = start_kernel( support.build_project_text( groups=[ "session" ] ) )
-    code, row = spawn_persona( tmp_path, blocks={ "pressure": { "respin_ratio": 0.01 } } )
+    code, row = spawn_persona( tmp_path, blocks={ "pressure": { "respin_ratio": 0.01 }, "brief": TOOL_BRIEF } )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
     try:
