@@ -2,6 +2,36 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 12:47 · PiP's side of the port complete and pushed; the memento resolver and five of the seven held-launch parts built and reviewed (no gate named)
+
+Nothing of the kernel in this entry is merged or live. The whole unit tier still waits for the gap.
+
+**1. PiP's port is pushed at `01723a6`,** on Rick's yes of about 12:30; merged into nothing. Since the entry below: AP3 (`fe07257`, `70aded2`), AP7 (`69ae34b`, `b085818`, `01723a6`) and AP4 (`4a3fc39`, the README of `global/` and a parity test; the text itself was current). Reviewer Chloé. **The pin below should name `01723a6`, not `48f5c1e`.**
+**2. The memento resolver** (AM1, AM2, AM7; `b7ba052` to `b6962a8`, Tiberius), reviewed by Chloé: of 84 attack cases none gives a persona another's record through another place, a link or a crafted name. Not merged before (63), (66), (67) and (68) are answered.
+**3. A held launch** (AO1, AO3, AO5, AO6, AO7; to `a841d3c`, Krishna), reviewed by Chloé. Her first pass found that one persona's damaged log would have stopped the kernel's start; it now costs that persona its card alone. AO2 and AO4 are built on the handshake.
+**4. The push probe** (detail 399; `de27c4b`): from a boxed detached worktree, a push to a local bare repository works, and every way to make a branch is refused. It shows nothing about the network or credentials.
+**5. The stop's tests** (`598870c`, Tiberius): Bootstrap-1 to Bootstrap-6, Pressure-5, Contract-4's memento turn and the boxed setup step. Ten cases, about 20 engine turns. Only the setup step has run, and passed.
+**In work:** the handshake (AN), Rio.
+
+**For Lupin's side (detail 403).** The send route of the control API answers a new word, `deferred_launch`, when the persona's launch is held and the message will not retry it. The message is kept while the kernel runs. The contract number is not raised, since a new word is an addition.
+
+**Owed to planning.**
+- (66) **What a spawn's seed may name,** four points, built as proposed: a record's own file name directly in one of the two places; `~/` is the kernel's home and a relative path is refused; a refused seed fails the spawn with `configuration`; a seed that can no longer be read falls back to id, then name.
+- (67) **A persona with no voice persona has its role as its slug,** so two implementers of one repository would share records. Built: matched by id alone.
+- (68) **A spawn whose launch is held never uses its seed.** Proposed: the seed counts for the first first-turn, whenever it is written. Left as it was.
+- (69) **A persona below the contract's minimum is asked for a memento that the gate does not let it write.** By reading, not run. Proposed: it is re-spun without an ask; the gate is not changed.
+
+**Readings for the stage batch.**
+- AP3: under `LUPIN_PERSONA_ID` the script never writes the mirror, with the box on or off. It could have tolerated a failed write alone.
+- AP3: a malformed `LUPIN_PERSONA_ID` is exit 13 and the bridge is not tried; a relative mirror is refused before any write. Each could have fallen through.
+- AP7: the kernel persona's form stands once, in `worktree-lifecycle.md`, and the two places that have a branch step point to it. It could have been repeated in each. Step 0 of `branch-pr-and-merge.md` still stops a detached worktree; left to the later stage.
+- Resolver: of two records with equal times the worktree's is taken; it could have been the mirror's.
+- AO5: a persona with no mark gets the mark and no card, so arrivals older than this code are never reported. The first start could have read the whole log.
+- AO5: the mark is written only when the card was accepted, so a card can come twice. It could have been written at once.
+- AO6: a rebuilt ledger skips an unwritten direct message (log spec, J2); the card names it. The position could have moved at the write alone.
+
+**Rows.** None closed. **Gates.** None.
+
 ## 2027-01-01 12:04 · Three gate and spawn repairs reviewed; the builder's clone of planning-is-prompting (PiP) made, its skills list and templates pushed; sections AK, AL and AM's first part merged on trial (no gate named)
 
 Nothing of the kernel in this entry is merged or live yet. The whole unit tier waits for a gap on the test VM, due between 12:15 and 12:45 ET.
