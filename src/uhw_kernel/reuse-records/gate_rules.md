@@ -378,7 +378,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login 
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login :: rs-d365dfbab6 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: UNRELATED :: does not detect an engine login command
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login :: rs-d365dfbab6 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not detect an engine login command
 RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login :: DISTINCT it finds the engine's binary run with a login word, which no candidate does :: reuse-receipt: excluded :: search: rs-d365dfbab6
-REUSE-OUTCOME excluded :: rs-d365dfbab6 :: WROTE_NEW returns True for login, logout or auth after a binary name :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-d365dfbab6 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_engine_login returns True for login, logout or auth after a binary name :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `gate_rules.is_kernel_stop`

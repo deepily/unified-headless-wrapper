@@ -198,7 +198,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memen
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: UNRELATED :: does not read memento record times
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: RELATED :: its caller's side
 RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: DISTINCT it walks the memento mirror for each persona's newest record time, which no candidate does :: reuse-receipt: excluded :: search: rs-07552fd2d2
-REUSE-OUTCOME excluded :: rs-07552fd2d2 :: WROTE_NEW returns persona ids with aware times, or None for a missing root :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-07552fd2d2 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times returns persona ids with aware times, or None for a missing root :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `lifecycle.settle_row_in_passage`

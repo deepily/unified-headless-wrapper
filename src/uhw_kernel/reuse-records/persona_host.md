@@ -75,7 +75,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.bu
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box :: rs-9cdd82c803 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_gate_wiring :: UNRELATED :: does not build a launch's box function
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box :: rs-9cdd82c803 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build a launch's box function
 RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box :: DISTINCT it builds the launch's boxing function from the settings and the row, which no candidate does :: reuse-receipt: excluded :: search: rs-9cdd82c803
-REUSE-OUTCOME excluded :: rs-9cdd82c803 :: WROTE_NEW returns a function that boxes a line, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-9cdd82c803 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box returns a function that boxes a line, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `persona_host.PersonaHost.build_frame_saver`
@@ -881,7 +881,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.ru
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: rs-0eb319d3c6 :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.__init__ :: UNRELATED :: Wiring, job tables or start work.
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: rs-0eb319d3c6 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason :: UNRELATED :: Wiring, job tables or start work.
 RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: DISTINCT It reads the newest memento times under the home folder and applies them on the loop, and no candidate does both. :: reuse-receipt: excluded :: search: rs-0eb319d3c6
-REUSE-OUTCOME excluded :: rs-0eb319d3c6 :: WROTE_NEW the memento.verify job :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-0eb319d3c6 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify the memento.verify job :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `persona_host.PersonaHost.run_on_loop`

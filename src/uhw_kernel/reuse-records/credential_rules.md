@@ -31,7 +31,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_hom
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home :: rs-fcd9557a02 :: unified-headless-wrapper-builder:uhw_kernel.credential_invariants.list_credential_paths :: UNRELATED :: does not expand a home spelling
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home :: rs-fcd9557a02 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener._login :: UNRELATED :: does not expand a home spelling
 RULING unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home :: DISTINCT it replaces a leading tilde or HOME spelling with a given home, which no candidate does :: reuse-receipt: excluded :: search: rs-fcd9557a02
-REUSE-OUTCOME excluded :: rs-fcd9557a02 :: WROTE_NEW returns the path under the passed home, not the process's :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-fcd9557a02 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.credential_rules.expand_home returns the path under the passed home, not the process's :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `credential_rules.find_key_file_read`
@@ -45,7 +45,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_f
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read :: rs-18f766c6a1 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: UNRELATED :: does not find a key file read
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read :: rs-18f766c6a1 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: does not find a key file read
 RULING unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read :: DISTINCT it answers the read rule for a whole call from the key file patterns, which no candidate does :: reuse-receipt: excluded :: search: rs-18f766c6a1
-REUSE-OUTCOME excluded :: rs-18f766c6a1 :: WROTE_NEW checks a read's path or each word of a shell's acts against the patterns :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-18f766c6a1 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_key_file_read checks a read's path or each word of a shell's acts against the patterns :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `credential_rules.find_pattern_of_path`
@@ -59,7 +59,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_patte
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path :: rs-fcb602f8af :: unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_credential_invariants :: UNRELATED :: does not match a path against patterns
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path :: rs-fcb602f8af :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules :: UNRELATED :: does not match a path against patterns
 RULING unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path :: DISTINCT it matches one path against patterns with folder, suffix and segment forms, which no candidate does :: reuse-receipt: excluded :: search: rs-fcb602f8af
-REUSE-OUTCOME excluded :: rs-fcb602f8af :: WROTE_NEW returns the first matching pattern or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-fcb602f8af :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_pattern_of_path returns the first matching pattern or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `credential_rules.find_word_of_text`
@@ -130,7 +130,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_serve
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings :: rs-10a05cc3b5 :: unified-headless-wrapper-builder:uhw_kernel.credential_rules.find_word_of_text :: RELATED :: use the spellings to classify a call
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings :: rs-10a05cc3b5 :: unified-headless-wrapper-builder:uhw_kernel.credential_invariants.check_credential_invariants :: UNRELATED :: does not spell a server's address
 RULING unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings :: DISTINCT it lists the host and port spellings of the configured server, loopback names included, which no candidate does :: reuse-receipt: excluded :: search: rs-10a05cc3b5
-REUSE-OUTCOME excluded :: rs-10a05cc3b5 :: WROTE_NEW returns every spelling as a tuple :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+REUSE-OUTCOME excluded :: rs-10a05cc3b5 :: WROTE_NEW unified-headless-wrapper-builder:uhw_kernel.credential_rules.list_server_spellings returns every spelling as a tuple :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `credential_rules.split_command`
