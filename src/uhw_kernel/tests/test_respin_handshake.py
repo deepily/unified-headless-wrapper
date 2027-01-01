@@ -2,6 +2,7 @@
 The re-spin handshake (AN1 to AN7): the ask, the wait, the queue, the cut, what follows.
 """
 import asyncio
+import contextlib
 import hashlib
 import os
 import signal
@@ -13,6 +14,7 @@ import pytest
 from uhw_kernel import persona_host
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.kernel_service import ServiceContext, serve_kernel
+from uhw_kernel.memento_files import write_mirror_record
 from uhw_kernel.session import Session
 from uhw_kernel.tests.test_inbox import make_voice
 from uhw_kernel.tests.test_kernel_service import build_fields, build_socket_directory, build_state
@@ -351,3 +353,24 @@ def test_the_kernel_takes_no_re_spin_of_its_own_for_a_vetting_trial( tmp_path ):
     kit = Kit( tmp_path )
     kit.registry.get_row = lambda persona_id: types.SimpleNamespace( trial=True )
     assert kit.host.request_automatic_respin( "aaaa0001", "pressure" ) is False and kit.host.automatic_respins == {}
+
+
+@pytest.mark.parametrize( "planted", [ "link", "hard link", "pipe", "folder", "folder link" ] )
+def test_the_mirror_copy_never_writes_through_what_is_planted_at_its_place( tmp_path, planted ):
+    """Ensures: the other file is untouched; a folder or a linked folder is an `OSError`."""
+    other, folder = tmp_path / "other", tmp_path / "mirror" / "repository"
+    other.mkdir(); ( other / "key" ).write_bytes( b"secret" )
+    folder.parent.mkdir()
+    if planted == "folder link": folder.symlink_to( other )
+    else: folder.mkdir()
+    place = folder / "sam-aaaa0001.md"
+    if planted == "link":      place.symlink_to( other / "key" )
+    if planted == "hard link": os.link( other / "key", place )
+    if planted == "pipe":      os.mkfifo( place )
+    if planted == "folder":    place.mkdir()
+    refused = planted in ( "folder", "folder link" )
+    with pytest.raises( OSError ) if refused else contextlib.nullcontext():
+        write_mirror_record( str( folder ), place.name, b"record", 1000.0 )
+    assert ( other / "key" ).read_bytes() == b"secret" and sorted( os.listdir( other ) ) == [ "key" ]
+    assert [ name for name in os.listdir( folder ) if name.endswith( ".tmp" ) ] == []
+    if not refused: assert place.read_bytes() == b"record" and not place.is_symlink() and place.stat().st_mtime == 1000.0
