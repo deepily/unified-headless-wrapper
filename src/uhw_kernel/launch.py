@@ -89,7 +89,7 @@ class LaunchContext:
 BOX_MODULE                      = "uhw_trust_gate.box_line"     # loaded by name, at a boxed launch alone
 BOX_REFUSED, HOOK_CHECK_FAILED  = "box_refused", "hook_check_failed"
 SETTINGS_UNREADABLE             = "configuration"
-RENDERED_PLACE_REFUSED          = "rendered_place_refused"
+PROTECTED_FOLDER_REFUSED        = "protected_folder_refused"
 
 
 class LaunchRefused( Exception ):
@@ -242,10 +242,10 @@ def build_mandates( workspace ):
         - each file is read only when it is a plain file, by `rendered_places.read_mandates`; no link is followed
 
     Raises:
-        - LaunchRefused (`rendered_place_refused`) when the worktree or a file at either name cannot be taken
+        - LaunchRefused (`protected_folder_refused`) when the worktree or a file at either name cannot be taken
     """
     try: parts = rendered_places.read_mandates( str( workspace ) )
-    except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
+    except rendered_places.RenderRefused as refusal: raise LaunchRefused( PROTECTED_FOLDER_REFUSED, refusal ) from None
     return "\n\n".join( parts ) + ( "\n" if parts else "" )
 
 
@@ -300,7 +300,7 @@ def build_launch( manifest, row, context ):
     Raises:
         - RuntimeError when the engine binary is a snap install; the check inspects the engine binary itself.
         - LaunchRefused (`box_refused`) when `context.box` raises anything.
-        - LaunchRefused (`rendered_place_refused`) as `build_mandates` does, before anything is written.
+        - LaunchRefused (`protected_folder_refused`) as `build_mandates` does, before anything is written.
         - whatever `context.render` raises.
         - ValueError when the adapter does not launch the requested engine or mode.
     """
@@ -351,10 +351,10 @@ def render_launch_files( workspace, files ):
         - The files inside the worktree are written first, by `rendered_places.render_worktree`; a refusal writes none of the others.
 
     Raises:
-        - LaunchRefused (`rendered_place_refused`) with the render's sentence
+        - LaunchRefused (`protected_folder_refused`) with the render's sentence
         - OSError when a file outside the worktree cannot be written
     """
     inside = { path: text for path, text in files.items() if Path( path ).is_relative_to( workspace ) }
     try: rendered_places.render_worktree( str( workspace ), inside )
-    except rendered_places.RenderRefused as refusal: raise LaunchRefused( RENDERED_PLACE_REFUSED, refusal ) from None
+    except rendered_places.RenderRefused as refusal: raise LaunchRefused( PROTECTED_FOLDER_REFUSED, refusal ) from None
     write_launch_files( { path: text for path, text in files.items() if path not in inside } )

@@ -23,9 +23,9 @@ STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blo
                     "dismissing", "hibernated", "closed" )
 SPAWN_STATUSES  = ( "provisioning", "spawned", "failed" )
 TRIAL_PROJECT   = "vetting"                  # the name a trial row carries in place of a project: its main checkout is its own workspace
-SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration", "rendered_place_refused" )
+SPAWN_REASONS   = ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration", "protected_folder_refused" )
 # the closed set of a failed spawn's reason (control API contract spec, amendments of 2026-12-04, row 199, ruling 3, and of 2026-12-17, row 406): an exhausted
-# voice chain is `voice_persona_unavailable`; a launch refused before any engine ran is `box_refused`, `hook_check_failed`, `rendered_place_refused` or `configuration`
+# voice chain is `voice_persona_unavailable`; a launch refused before any engine ran is `box_refused`, `hook_check_failed`, `protected_folder_refused` or `configuration`
 RETRYABLE_CHECKS = ( "engine_quota", "engine_login" )
 FLEET_ADMITTED  = "fleet.admitted"
 FLEET_REFUSED   = "fleet.refused"
