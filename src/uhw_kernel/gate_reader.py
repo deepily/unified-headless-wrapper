@@ -17,7 +17,7 @@ from typing import Callable, Optional
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
-from uhw_kernel.rendered_places import MANDATE_LIMIT, list_rendered_places
+from uhw_kernel.rendered_places import FOLDER_FLAGS, MANDATE_LIMIT, list_rendered_places
 
 CONTRACT, REVISION = "trust-gate.contract-1", 5
 
@@ -399,12 +399,12 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
     return [ build_opaque_act( line, NO_COMMAND, folder ) ] if acts == [] and line.strip() else acts
 
 
-def read_text_file( path ):
+def read_text_file( path, folder=None ):
     """
     Return the text of a plain file, no link followed at its name.
 
     Requires:
-        - path is a file's whole path.
+        - path is a file's whole path, or its name in the open folder `folder`.
 
     Ensures:
         - The file is read by `file_reading.read_plain_text`, so a pipe is not waited for.
@@ -413,7 +413,7 @@ def read_text_file( path ):
     Raises:
         - OSError when nothing has the name, it is no plain file or it cannot be read; ValueError for bytes that are not UTF-8
     """
-    try: data = read_plain_text( None, path, size_limit=MANDATE_LIMIT, single_name=True )
+    try: data = read_plain_text( folder, path, size_limit=MANDATE_LIMIT, single_name=True )
     except NotPlainFile as refusal: raise OSError( errno.EINVAL, f"no plain file that can be read: {refusal.found}" ) from None
     if data is None: raise FileNotFoundError( errno.ENOENT, os.strerror( errno.ENOENT ) )
     return data.decode( "utf-8" )
@@ -471,6 +471,7 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         - `rendered_places` is `list_rendered_places` of the worktree, the same tuple the box's facts hold.
         - `list_own_processes()` gives the process numbers in the row's control group, or None where the row has none.
         - `find_branch()` gives the branch checked out in the worktree, or None while it is detached; it reads the worktree's `.git` and the git folder's `HEAD` through `read_text` and starts no program, git included.
+        - `HEAD` is read as `read_text( "HEAD", descriptor )`, the checked git folder open as `descriptor`, so a swap of its path is not followed.
           A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `.
         - `.git` and `HEAD` are read only as plain files, no link followed, and a `.git` folder only when it is no link.
         - `read_text_file` also refuses a file with a second name or over 1 MiB.
@@ -490,7 +491,12 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         try:
             if is_real_folder( marker ): git_folder = marker
             else: git_folder = resolve_linked_git_folder( row.workspace, read_text( marker ).strip(), main_checkout )
-            head = read_text( f"{git_folder}/HEAD" ).strip()
+            descriptor = os.open( git_folder, FOLDER_FLAGS )
+            try:
+                if git_folder != marker and os.readlink( f"/proc/self/fd/{descriptor}" ) != git_folder:       # a link put above it since the check
+                    raise OSError( errno.ESTALE, "its git folder was moved" )
+                head = read_text( "HEAD", descriptor ).strip()
+            finally: os.close( descriptor )
         except OSError as problem:
             raise RuntimeError( f"the branch of {row.workspace} could not be read: {problem.strerror or type( problem ).__name__}" ) from None
         except ValueError:                                  # bytes that are not text, or a path no system takes; either holds what was read
