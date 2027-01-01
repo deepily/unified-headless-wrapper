@@ -177,7 +177,7 @@ def find_memento_record( workspace, mirror, persona_id, slug, seed, home ):
     Return the record a fresh conversation starts from, or None.
 
     Requires:
-        - workspace, mirror and home are as `find_seed_record` has them; persona_id is eight hex digits.
+        - workspace, mirror and home are as `find_seed_record` has them; persona_id is eight hex digits; slug is None where nothing is taken by name.
         - seed is the manifest's `seed_memento` at a spawn's first turn, and None at every other.
 
     Ensures:

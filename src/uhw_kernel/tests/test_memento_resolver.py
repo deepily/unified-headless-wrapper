@@ -293,3 +293,20 @@ def test_a_seed_that_may_not_be_read_fails_the_spawn( tmp_path ):
     row = run( go() )
     assert ( row.state, row.spawn[ "reason" ], kit.launches ) == ( "closed", "configuration", 0 )
     assert "SECRET" not in str( row ) and str( seed ) not in str( row )
+
+
+def test_a_persona_with_no_voice_persona_takes_no_record_by_name( tmp_path ):
+    """Ensures: by id only; the narrower way, not ruled (question 67)."""
+    kit    = Kit( tmp_path, first_turn=True )
+    mirror = Path( kit.host.find_repository_mirror_path( kit.host.state.root ) )
+    write( mirror, f"chief-of-staff-{OTHER}.md", line=build_line( OTHER ) )
+
+    async def go():
+        """Ensures: one spawn with no voice persona."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            records = read_persona_records( kit, persona_id, "memento.none" )
+            await kit.stop_all()
+            return records
+    assert run( go() ) == [ { "slug": "chief-of-staff" } ]
