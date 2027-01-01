@@ -3,7 +3,8 @@ A small stand-in for planning-is-prompting and a project file, for test VM kerne
 
 A launch reads the project's `.lupin/project.yaml` and the pinned checkout under the home. The test VM has neither.
 The real ones would run a whole session start on a real engine at each spawn. The stand-in's one skill asks for one word.
-The kernel under test is pointed at it by three path constants set in its own process: the checkout, the lock and the memento root.
+The kernel under test is pointed at it by path constants set in its own process: the checkout, the lock and the memento root.
+The checkout's name is set in both modules that hold it: the memento request names PiP's script from `persona_host`'s.
 So nothing under the home of these three is read or written. A kernel the service unit starts cannot be pointed this way.
 """
 import json
@@ -33,7 +34,8 @@ import os
 from uhw_kernel import persona_host, planning_is_prompting
 for module, name, variable in ( ( planning_is_prompting, "CHECKOUT_FOLDER", "UHW_TEST_PIP_CHECKOUT" ),
                                 ( planning_is_prompting, "LOCK_PATH", "UHW_TEST_PIP_LOCK" ),
-                                ( persona_host, "MEMENTO_ROOT", "UHW_TEST_MEMENTO_ROOT" ) ):
+                                ( persona_host, "MEMENTO_ROOT", "UHW_TEST_MEMENTO_ROOT" ),
+                                ( persona_host, "CHECKOUT_FOLDER", "UHW_TEST_PIP_CHECKOUT" ) ):
     if not hasattr( module, name ): raise SystemExit( f"the test VM stand-in cannot patch {module.__name__}.{name}: the name is gone" )
     setattr( module, name, os.environ[ variable ] )
 """

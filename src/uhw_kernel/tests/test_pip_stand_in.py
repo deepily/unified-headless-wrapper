@@ -41,10 +41,11 @@ def test_the_prelude_points_a_kernel_process_at_the_stand_in( tmp_path ):
                 "home = os.path.expanduser( '~' )\n"
                 "commit = planning_is_prompting.read_pinned_commit( home )\n"
                 "print( planning_is_prompting.read_pinned_file( home, commit, 'global/CLAUDE.md' ), end='' )\n"
-                "print( os.path.join( home, persona_host.MEMENTO_ROOT ) )" )
+                "print( os.path.join( home, persona_host.MEMENTO_ROOT ) )\n"
+                "print( os.path.join( home, persona_host.CHECKOUT_FOLDER ) )" )
     done = run_prelude( tmp_path, pip_stand_in.PRELUDE, program )
     assert done.returncode == 0, done.stderr
-    assert done.stdout == pip_stand_in.PINNED_FILES[ "global/CLAUDE.md" ] + str( tmp_path / pip_stand_in.FOLDER_NAME / "mementos" ) + "\n"
+    assert done.stdout == pip_stand_in.PINNED_FILES[ "global/CLAUDE.md" ] + str( tmp_path / pip_stand_in.FOLDER_NAME / "mementos" ) + "\n" + str( tmp_path / pip_stand_in.FOLDER_NAME / "checkout" ) + "\n"
     assert pip_stand_in.PRELUDE in signed_in_client.KERNEL_LAUNCH and os.listdir( tmp_path / "home" ) == []
 
 
