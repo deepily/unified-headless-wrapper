@@ -92,8 +92,8 @@ def test_a_launch_over_a_linked_projects_folder_is_refused_with_the_protected_fo
     projects = os.path.join( host.home, ".gemini", "config", "projects" )
     os.makedirs( os.path.dirname( projects ) )
     os.symlink( tmp_path, projects )
-    row = make_row( tmp_path )
-    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, trial=True )      # a trial has no project to read
+    row                       = make_row( tmp_path )
+    row                       = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, trial=True )      # a trial has no project to read
     host.build_persona_launch = launch.build_launch
     with pytest.raises( LaunchRefused ) as refusal: host.build_launch_with_files( make_manifest(), row, make_context( tmp_path ) )
     assert refusal.value.reason_word == PROTECTED_FOLDER_REFUSED and str( projects ) in str( refusal.value )

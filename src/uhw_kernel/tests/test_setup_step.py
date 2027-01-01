@@ -300,7 +300,7 @@ def test_a_refused_render_fails_the_spawn_before_any_command( tmp_path ):
 @pytest.mark.parametrize( "setting", [ True, False ] )
 def test_a_link_or_a_file_at_the_engines_projects_folder_fails_the_spawn_before_any_command( tmp_path, kind, setting ):
     """Ensures: `protected_folder_refused` with the box on and off, no command run, no box asked."""
-    kit = build_kit( tmp_path, commands=[ "touch ran.txt" ], box=wrap if setting else None )
+    kit      = build_kit( tmp_path, commands=[ "touch ran.txt" ], box=wrap if setting else None )
     projects = Path( kit.host.home ) / ".gemini" / "config" / "projects"
     projects.parent.mkdir( parents=True, exist_ok=True )
     if kind == "link": projects.symlink_to( tmp_path )
