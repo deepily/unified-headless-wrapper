@@ -1,5 +1,5 @@
 """
-The send route's `deferred_launch`, for a held persona whose launch the message will not retry (reviewed plan of build phase 8, AO7).
+The send route's `deferred_launch`, for a held launch the message will not retry.
 """
 import json
 import types
@@ -15,6 +15,10 @@ from uhw_kernel.tests.test_session import Harness as SessionHarness
 
 
 def test_the_new_word_comes_after_the_rows_words_and_before_running():
+    """
+    Ensures:
+        - the new word comes after the rows words and before running
+    """
     held = dict( process_id=None, state="idle" )
     assert decide_send_disposition( Row( **held ), "hi", True, launch_deferred=True ) == "deferred_launch"
     assert decide_send_disposition( Row( **held ), "hi", False, launch_deferred=True ) == "deferred_launch"
@@ -34,6 +38,10 @@ def test_the_new_word_comes_after_the_rows_words_and_before_running():
     ( { vetting.ENGINE_VETTING_FAILED, "refused" }, True,  True  ),
 ] )
 def test_a_session_says_whether_a_message_will_leave_its_launch_held( tmp_path, causes, vetting_asked_again, deferred ):
+    """
+    Ensures:
+        - a session says whether a message will leave its launch held
+    """
     session = SessionHarness( tmp_path ).session
     session.launch_blocked = causes
     session.is_vetting = lambda: vetting_asked_again
@@ -41,12 +49,25 @@ def test_a_session_says_whether_a_message_will_leave_its_launch_held( tmp_path, 
 
 
 def test_the_route_answers_from_the_hold_and_still_delivers( tmp_path ):
+    """
+    Ensures:
+        - the route answers from the hold and still delivers
+    """
     async def go():
+        """
+        Ensures:
+            - gives back what its name says: go
+        """
         harness = ApiHarness( tmp_path )
         harness.add_row( "held0000", state="idle", process_id=None )
         queue = []
 
-        async def deliver( message ): queue.append( message )
+        async def deliver( message ):
+            """
+            Ensures:
+                - gives back what its name says: deliver
+            """
+            queue.append( message )
 
         harness.sessions[ "held0000" ] = types.SimpleNamespace( is_launch_deferred=lambda: True, deliver=deliver,
                                                                 collaborators=types.SimpleNamespace( inbox=types.SimpleNamespace( queue=queue ) ) )
@@ -58,5 +79,9 @@ def test_the_route_answers_from_the_hold_and_still_delivers( tmp_path ):
 
 
 def test_the_contract_file_names_the_word():
+    """
+    Ensures:
+        - the contract file names the word
+    """
     contract = json.loads( ( Path( __file__ ).parent.parent / "control-api.contract-1.json" ).read_text() )
     assert "deferred_launch" in contract[ "paths" ][ "/personas/{persona_id}/messages" ][ "post" ][ "description" ]

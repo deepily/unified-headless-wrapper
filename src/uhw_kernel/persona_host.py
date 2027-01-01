@@ -21,6 +21,7 @@ import threading
 import time
 from dataclasses import dataclass, fields, replace
 from datetime import time as time_of_day_type
+from functools import partial
 from pathlib import Path
 
 import yaml
@@ -981,7 +982,9 @@ class PersonaHost:
         ledger = Ledger( os.path.join( directory, "inbox.json" ), zone, self.clock )
         inbox  = Inbox( row.persona_id, ledger, lambda kind, data, turn_id=None: log.append( kind, data, turn_id ), zone, self.clock,
                         lambda body: expand_skill( body, self.registry.get_row( row.persona_id ).workspace ) )
-        if is_new: ledger.read_file()                                                    # a new persona has had no ledger to lose
+        if is_new:
+            ledger.read_file()                                                           # a new persona has had no ledger to lose
+            self.keep_arrivals_checked( row.persona_id, 0.0 )                            # and all its arrivals are to be looked at
         else:      inbox.rebuild_ledger( lambda: read_records_newest_first( Path( directory ) / "log" ) )   # a missing or unreadable inbox.json is rebuilt from the log (Inbox-4, J2)
         memory = self.state.admission_reader.configuration.memory[ row.engine ]
         launch_context = LaunchContext( directory, self.context.socket_path, self.state.connection.url, sys.executable, memory, self.use_scope,
@@ -2382,41 +2385,87 @@ class PersonaHost:
 
         Ensures:
             - returns ( row, lost arrivals, time of this look ) for every row that is a persona and not closed
+            - a persona with no mark, or a spoilt one, has nothing lost: what came before was not recorded durably
+            - a persona whose log cannot be read or parsed is left out, so its mark stays, and `inbox.lost_check_failed` names the file
 
         Raises:
-            - OSError when a log segment cannot be read
+            - nothing for a fault of one persona's files
         """
         found = []
         for row in self.registry.list_rows():
             if row.state == "closed" or row.trial: continue
             directory = self.get_persona_directory( row.persona_id )
-            try:    checked_at = json.loads( Path( directory, ARRIVALS_CHECKED ).read_text() )[ "checked_at" ]
-            except ( OSError, ValueError, KeyError ): checked_at = 0.0
-            records = read_records_newest_first( Path( directory ) / "log" )
-            found.append( ( row, find_lost_arrivals( records, checked_at, self.get_zone() ), self.clock.time() ) )
+            mark      = Path( directory, ARRIVALS_CHECKED )
+            try:    checked_at = float( json.loads( mark.read_text() )[ "checked_at" ] )
+            except FileNotFoundError: checked_at = None
+            except ( OSError, ValueError, KeyError, TypeError ) as error:
+                self.record_lost_check_fault( row.persona_id, mark, error )
+                checked_at = None
+            if checked_at is None:
+                found.append( ( row, [], self.clock.time() ) )
+                continue
+            reading = [ Path( directory ) / "log" ]                          # the last is the file being read
+            try:
+                ledger = Ledger( os.path.join( directory, "inbox.json" ), self.get_zone(), self.clock )
+                if not ledger.read_file(): ledger = None                      # read before a wake rebuilds it from the log
+                records = read_records_newest_first( reading[ 0 ], opened=reading.append )
+                found.append( ( row, find_lost_arrivals( records, checked_at, self.get_zone(), ledger ), self.clock.time() ) )
+            except Exception as error:                                        # one persona's file never stops the kernel's start
+                self.record_lost_check_fault( row.persona_id, reading[ -1 ], error )
         return found
+
+    def record_lost_check_fault( self, persona_id, path, error ):
+        """
+        Write to the kernel's log that one persona's lost messages could not be looked for.
+
+        Ensures:
+            - one `inbox.lost_check_failed` names the persona, the file and the error
+
+        Raises:
+            - nothing
+        """
+        self.write_kernel_record( "inbox.lost_check_failed", { "persona_id": persona_id, "file": str( path ), "error": f"{type( error ).__name__}: {error}" } )
 
     def report_lost_messages( self, found ):
         """
-        Say once what each persona lost, and remember how far its log was read.
+        Say what each persona lost, and remember how far its log was read once that is said.
 
         Requires:
             - found is what `find_lost_messages` returned.
 
         Ensures:
             - a persona with lost messages gets one line to its manager and one card; a persona with none gets nothing
-            - the time of the look is kept in the persona's folder, so the next start counts none of these again
+            - the time of the look is kept in the persona's folder when nothing was lost, or when the card was accepted; until then
+              the next start says the same messages again
+            - a fault for one persona is recorded and the next persona follows
 
         Raises:
-            - OSError when the time of the look cannot be written
+            - nothing for a fault of one persona
         """
         for row, arrivals, checked_at in found:
-            if arrivals:
+            keep = partial( self.keep_arrivals_checked, row.persona_id, checked_at )
+            try:
+                if not arrivals:
+                    keep()
+                    continue
                 advice = build_lost_messages_advice( get_name_of( row, self.read_settings() ), arrivals )
                 advise_manager( row, advice.level, advice.word, advice.body, hhmmss=get_now( self.get_zone(), self.clock.time() ).strftime( "%H:%M:%S" ),
-                                write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
-            directory = self.get_persona_directory( row.persona_id )
-            if os.path.isdir( directory ): write_whole_file( os.path.join( directory, ARRIVALS_CHECKED ), json.dumps( { "checked_at": checked_at } ) )
+                                write_block=self.write_block, post_card=partial( self.post_card, on_posted=keep ), write_record=self.write_kernel_record )
+            except Exception as error:                                        # one persona's file never stops the kernel's start
+                self.record_lost_check_fault( row.persona_id, Path( self.get_persona_directory( row.persona_id ), ARRIVALS_CHECKED ), error )
+
+    def keep_arrivals_checked( self, persona_id, checked_at ):
+        """
+        Keep in the persona's folder how far its log has been read for lost messages.
+
+        Ensures:
+            - the time is written when the folder exists, and nothing otherwise
+
+        Raises:
+            - OSError when the file cannot be written
+        """
+        directory = self.get_persona_directory( persona_id )
+        if os.path.isdir( directory ): write_whole_file( os.path.join( directory, ARRIVALS_CHECKED ), json.dumps( { "checked_at": checked_at } ) )
 
     def start_open_sockets( self ):
         """

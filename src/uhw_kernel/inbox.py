@@ -116,30 +116,40 @@ def get_sender_of( message ):
     return message.sender_persona_id or message.sender_name or message.broadcast_from or message.channel
 
 
-def find_lost_arrivals( records, checked_at, zone ):
+def find_lost_arrivals( records, checked_at, zone, ledger ):
     """
     Find in a persona's log the messages a kernel restart lost.
 
     Requires:
         - records yields the persona's session-log records newest first
         - checked_at is the time in seconds of the last look, or 0
+        - ledger is the persona's `Ledger` as read from its file, or None when the file cannot be read and will be rebuilt
 
     Ensures:
         - returns the `inbox.received` data of each lost message, oldest first and once for each id
-        - a message written or recorded as undelivered is not lost; a direct message and an answer come back by the pull
+        - a message written or recorded as undelivered is not lost
+        - a direct message or an answer is lost only when the pull will read past it: the ledger is to be rebuilt, which sets its
+          reading position to the newest arrival; a later one of its kind was written; or no direct message position is held yet
         - reads no record older than `checked_at`
 
     Raises:
         - nothing
     """
-    settled, lost = set(), []
+    written, settled, read_past, lost = set(), set(), set(), []
+    if ledger is None:             read_past = { "dm", "answer" }
+    elif ledger.dm_cursor is None: read_past = { "dm" }
     for record in records:
         if read_seconds( record[ "timestamp" ], zone ) <= checked_at: break
-        if record[ "kind" ] in ( "inbox.written", "inbox.undelivered" ):
+        if record[ "kind" ] == "inbox.written":
+            written.add( record[ "data" ][ "notification_id" ] )
+        elif record[ "kind" ] == "inbox.undelivered":
             settled.add( record[ "data" ][ "notification_id" ] )
-        elif record[ "kind" ] == "inbox.received" and record[ "data" ][ "kind" ] not in ( "dm", "answer" ) and record[ "data" ][ "notification_id" ] not in settled:
-            settled.add( record[ "data" ][ "notification_id" ] )
-            lost.append( record[ "data" ] )
+        elif record[ "kind" ] == "inbox.received":
+            identifier, kind = record[ "data" ][ "notification_id" ], record[ "data" ][ "kind" ]
+            if identifier in written: read_past.add( kind )                      # every older one of this kind is behind the reading position
+            elif identifier not in settled and ( kind not in ( "dm", "answer" ) or kind in read_past ):
+                settled.add( identifier )
+                lost.append( record[ "data" ] )
     return list( reversed( lost ) )
 
 

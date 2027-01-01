@@ -61,21 +61,24 @@ class CardPoster:
         """
         return self.loop is not None
 
-    def post_card( self, card, *, persona_id=None, level=None, word=None ):
+    def post_card( self, card, *, persona_id=None, level=None, word=None, on_posted=None ):
         """
         Hand one card to the human. The writer each card source is given.
 
         Requires:
             - card is what `manager_advice.build_human_card` returns, or a card of the same three fields
             - persona_id, level and word are what the source knows of the card (the advice's three; None where it has none)
+            - on_posted, when given, takes no argument
 
         Ensures:
+            - on_posted is called once Lupin has accepted the card, and never otherwise
             - before `begin_serving`: ( card, context ) is appended to `pending` and nothing is sent
             - once serving: one post of the card is scheduled on the kernel's event loop, from that loop or from any other thread
             - once serving, a card handed over after the kernel's loop has closed is not sent: one `advice.undelivered` is written, or, where the log is closed too, one line on standard error
             - raises nothing and waits for nothing
         """
         context = { "persona_id": persona_id, "level": level, "word": word }
+        if on_posted is not None: context[ "on_posted" ] = on_posted
         if not self.serving:
             self.pending.append( ( card, context ) )
             return
@@ -160,7 +163,12 @@ class CardPoster:
         except Exception as error:                                        # the sender never raises; a stand-in might
             self.write_undelivered( self.write_record, context, None, None, f"{type( error ).__name__}: {error}" )
             return False
-        if is_posted( status, reply ): return True
+        if is_posted( status, reply ):
+            try:
+                if "on_posted" in context: context[ "on_posted" ]()
+            except OSError as error:                                      # the card was said; what follows it failed
+                print( f"card posted, what follows it failed: persona {context[ 'persona_id' ]}, {type( error ).__name__}", file=sys.stderr )
+            return True
         word = reply.get( "status" ) if isinstance( reply, dict ) else None
         self.write_undelivered( self.write_record, context, status, word, "no answer" if status is None else f"not delivered: {word or status}" )
         return False

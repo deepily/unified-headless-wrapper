@@ -40,7 +40,7 @@ CATALOGUE = frozenset( {
     "engine.hook_file_unusable",                                             # the machine-wide hook file (2026-12-31)
     "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
-    "inbox.undelivered",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
+    "inbox.undelivered", "inbox.lost_check_failed",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
     "voice.result", "voice.posted", "voice.documents_off",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable", "gate.unknown_tool",
     "gate.reader_disagreement", "gate.reader_stuck",

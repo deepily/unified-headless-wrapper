@@ -1,5 +1,5 @@
 """
-A launch held as refused or silent keeps the engine version and a digest of the launch (reviewed plan of build phase 8, AO1).
+A launch held as refused or silent keeps the engine version and a digest of the launch.
 
 Both are kept in memory with the hold, so that the next message can tell whether anything changed.
 """
@@ -29,6 +29,10 @@ def build_sample( **changes ):
 
 
 def test_the_same_launch_built_twice_has_one_digest():
+    """
+    Ensures:
+        - the same launch built twice has one digest
+    """
     assert compute_launch_digest( build_sample() ) == compute_launch_digest( build_sample( environment={ "B": "2", "A": "1" } ) )
 
 
@@ -38,10 +42,18 @@ def test_the_same_launch_built_twice_has_one_digest():
     { "files"       : { "/w/.lupin/mandates.md": "other text" } },
 ] )
 def test_a_changed_command_environment_or_file_changes_the_digest( changes ):
+    """
+    Ensures:
+        - a changed command environment or file changes the digest
+    """
     assert compute_launch_digest( build_sample( **changes ) ) != compute_launch_digest( build_sample() )
 
 
 def test_the_digest_covers_neither_the_kernels_environment_nor_what_is_not_in_the_launch():
+    """
+    Ensures:
+        - the digest covers neither the kernels environment nor what is not in the launch
+    """
     before = compute_launch_digest( build_sample() )
     with mock.patch.dict( os.environ, { "PATH": "/elsewhere", "HOME": "/other" } ):
         assert compute_launch_digest( build_sample() ) == before
@@ -58,6 +70,10 @@ def build_counted( harness ):
     calls, build = [], harness.session.collaborators.build_launch
 
     def build_launch( conversation ):
+        """
+        Ensures:
+            - gives back what its name says: build launch
+        """
         calls.append( conversation )
         return build( conversation )
 
@@ -67,7 +83,15 @@ def build_counted( harness ):
 
 @pytest.mark.parametrize( "script, outcome", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
 def test_a_held_launch_keeps_the_version_and_the_digest_of_the_launch_as_built( tmp_path, script, outcome ):
+    """
+    Ensures:
+        - a held launch keeps the version and the digest of the launch as built
+    """
     async def go():
+        """
+        Ensures:
+            - gives back what its name says: go
+        """
         harness = Harness( tmp_path, environment={ "SCRIPT_MODE": script }, is_new=False, launch_opening_seconds=1 )
         harness.engine_versions = [ "1.2.3" ]
         calls = build_counted( harness )
@@ -81,7 +105,15 @@ def test_a_held_launch_keeps_the_version_and_the_digest_of_the_launch_as_built( 
 
 
 def test_lifting_the_hold_forgets_what_was_kept( tmp_path ):
+    """
+    Ensures:
+        - lifting the hold forgets what was kept
+    """
     async def go():
+        """
+        Ensures:
+            - gives back what its name says: go
+        """
         harness = Harness( tmp_path, environment={ "SCRIPT_MODE": "refuse" }, is_new=False )
         session = harness.session
         assert await session.start() == "refused"
@@ -106,7 +138,12 @@ print( launch.compute_launch_digest( made ) )
 
 
 def test_one_real_launch_built_in_two_processes_at_two_times_has_one_digest( tmp_path ):
-    """Ensures: nothing that varies between builds, such as a set's order or the time, reaches the digest."""
+    """
+    One real launch has one digest.
+
+    Ensures:
+        - nothing that varies between builds, such as a set's order or the time, reaches the digest.
+    """
     ( tmp_path / "w" ).mkdir()
     package = str( Path( launch.__file__ ).parent.parent )
     digests = [ subprocess.run( [ sys.executable, "-c", BUILD_ONCE, str( tmp_path ), when ], env={ **os.environ, "PYTHONPATH": package, "PYTHONHASHSEED": seed },
