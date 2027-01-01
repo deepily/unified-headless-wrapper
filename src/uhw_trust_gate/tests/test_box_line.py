@@ -30,8 +30,9 @@ FACTS = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "/
 
 class FakeHost( Host ):
     """A host that holds the files and folders it is given."""
-    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=() ):
+    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=(), texts=None ):
         self.files, self.folders, self.programs, self.number, self.links = set( files ), set( folders ), set( programs ), number, set( links )
+        self.texts = dict( texts or {} )
     def is_file( self, path ):       return path in self.files
     def is_folder( self, path ):     return path in self.folders
     def is_link( self, path ):       return path in self.links
@@ -41,10 +42,13 @@ class FakeHost( Host ):
     def get_user_number( self ):     return self.number
     def count_names( self, path ):   return 1
     def can_enter( self, folder ):   return True
+    def read_text( self, path ):
+        if path not in self.texts: raise OSError( f"no text: {path}" )
+        return self.texts[ path ]
 
 
 WRITABLE = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config/projects", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
-GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs", "/main/.git/worktrees" ]
+GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs" ]                 # `worktrees` is read-only but for the persona's own entry
 HEADS    = "/main/.git/refs/heads"
 REPLACE  = "/main/.git/refs/replace"
 HOLDS    = [ "--ro-bind", HEADS, HEADS, "--tmpfs", REPLACE, "--remount-ro", REPLACE ]
@@ -63,7 +67,7 @@ class TestLists( unittest.TestCase ):
     def test_writable_list_is_the_ruled_four_and_the_shared_folders( self ):
         self.assertEqual( list_writable_folders( FACTS ), WRITABLE )
 
-    def test_inside_git_only_the_four_work_folders_that_exist_are_writable( self ):
+    def test_inside_git_only_the_three_work_folders_that_exist_are_writable( self ):
         self.assertEqual( list_git_work_folders( FACTS, FULL ), GIT[ 1: ] )
         young = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/hooks", "/main/.git/info" ] )
         self.assertEqual( list_git_work_folders( FACTS, young ), [ "/main/.git/objects", "/main/.git/refs" ] )
@@ -346,9 +350,10 @@ class TestAgainstBubblewrap( unittest.TestCase ):
         with open( f"{git}/config" ) as file: self.assertEqual( file.read(), before )
         self.assertEqual( sorted( set( os.listdir( git ) ) & { "commondir", "new-name", "config.aside" } ), [] )
         work = ( "echo x > new.txt && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -q -m two && git tag marked && "
-                 f"git worktree add -q --detach {self.own}/inner && git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit marked && "
+                 "git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit marked && "
                  "echo y >> new.txt && git -c user.name=t -c user.email=t@example.invalid stash -q && git stash pop -q" )
         self.assertEqual( self.run_boxed( work ), 0 )
+        self.assertNotEqual( self.run_boxed( f"git worktree add -q --detach {self.own}/inner" ), 0 )      # a boxed persona makes no worktree (second part, 4)
         listed = subprocess.run( [ "git", "log", "--format=%s", "-1", "marked" ], cwd=self.main, capture_output=True, text=True ).stdout.strip()
         self.assertEqual( listed, "two" )
 

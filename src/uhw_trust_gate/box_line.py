@@ -47,6 +47,12 @@ Added on Rick's card for the box's second part, and not in the reference:
 - The tmux folder, `/tmp/tmux-<user number>`, joins the hidden folders, so it is seen empty: `list_hidden_paths`. It is
   hidden only where it exists at launch.
 
+- Inside the main checkout's `.git`, `worktrees` is read-only but for the worktree's own entry: `find_own_git_entry`,
+  through `Host.read_text`. The entry is named in the worktree's `.git` file. It is believed only where it lies directly
+  inside `.git/worktrees`, is a folder and no link, and its `gitdir` file names this worktree back.
+  Otherwise nothing in `worktrees` is writable, and nothing is refused. So it is where the worktree is the main
+  checkout. `git worktree add` fails.
+
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
@@ -71,8 +77,9 @@ the whole file system is read-only; a short list of folders is writable; a list 
 hidden file cannot be opened and a hidden folder is seen empty (Rick, 2026-12-16, evening); the docker socket and the
 user's service manager, each a way to start a process outside the box, are hidden.
 
-The main repository's `.git` is read-only, and only the four folders git writes its work into are writable inside it:
-whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
+The main repository's `.git` is read-only, and only the folders git writes its work into are writable inside it.
+Here those are three of the reference's four, and the worktree's own entry. The reference lists `worktrees` whole.
+Whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
 inside one. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
 that is a link refuses the launch (Rick, 2026-12-17, four decisions).
 
@@ -124,7 +131,11 @@ LUPIN_SECRET_STARTS = ( "cosa-voice-registration", )
 WAYS_OUT_FILES      = ( "/run/docker.sock", )                                         # the docker service's socket
 WAYS_OUT_FOLDER     = "/run/user/{number}"                                            # the user's service manager and message bus
 TMUX_FOLDER         = "/tmp/tmux-{number}"                                            # the host's terminal multiplexer's sockets: seen empty, as the folder above is
-GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
+GIT_WORK_FOLDERS    = ( "objects", "refs", "logs" )                                   # all a boxed persona writes inside the main repository's `.git`, with its own entry of `worktrees`
+ENTRIES_FOLDER      = "worktrees"                                                     # of the main repository's `.git`: read-only, but the persona's own entry
+GIT_FILE            = ".git"                                                          # of a worktree: names its entry, `gitdir: <entry>`
+GIT_FILE_KEY        = "gitdir:"
+ENTRY_BACK_FILE     = "gitdir"                                                        # of an entry: names the worktree's `.git` file back
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
 MACHINE_WIDE_HOOKS  = ( ".gemini/config/hooks.json", )                                # of the home folder: the hook file every engine of the family reads on the host
@@ -143,6 +154,23 @@ class Host:
     def list_names( self, folder ):  return sorted( os.listdir( folder ) ) if os.path.isdir( folder ) else []
     def find_program( self, name ):  return shutil.which( name )
     def get_user_number( self ):     return os.getuid()
+
+    def read_text( self, path ):
+        """
+        Return the text of a file on this host.
+
+        Requires:
+            - path is an absolute path.
+
+        Ensures:
+            - The file's whole text; a link is followed, and the caller judges links before.
+
+        Raises:
+            - OSError when the file cannot be read, or its text is not text.
+        """
+        try:
+            with open( path, encoding="utf-8" ) as file: return file.read()
+        except UnicodeDecodeError as error: raise OSError( f"not text: {path}" ) from error
 
     def count_names( self, path ):
         """
@@ -202,13 +230,47 @@ def list_writable_folders( facts ):
 
 def list_git_work_folders( facts, host ):
     """
-    Return the work folders of the main repository's `.git` that exist, of the four.
+    Return the `.git` work folders that exist, and the persona's own entry.
 
     Ensures:
+        - The folders of `GIT_WORK_FOLDERS` that exist, then `find_own_git_entry`'s entry if there is one. No other entry
+          of `worktrees` is returned, nor `worktrees` itself.
         - A link is not judged here: `find_writable_fault` refuses the launch for one.
     """
-    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
-    return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+    git     = os.path.join( normalize_path( facts.main_checkout ), ".git" )
+    folders = [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+    entry   = find_own_git_entry( facts, host )
+    return folders + ( [ entry ] if entry else [] )
+
+
+def find_own_git_entry( facts, host ):
+    """
+    Return the worktree's own entry in the main checkout's `.git/worktrees`, or None.
+
+    Ensures:
+        - The entry is named by the worktree's `.git` file (`gitdir: <entry>`), which a persona can write and is believed
+          only when: the entry lies directly inside this checkout's `.git/worktrees`, is a folder and no link, and its own
+          `gitdir` file names this worktree's `.git` file back. A persona's own edit of either file cannot name another
+          worktree's entry: that one names its own worktree back.
+        - None where the worktree is the main checkout, where `.git/worktrees` is no folder, where a file cannot be
+          read or does not say so, or where the entry is not believed. Nothing is refused for it.
+    """
+    main, worktree = normalize_path( facts.main_checkout ), normalize_path( facts.worktree )
+    if worktree == main: return None
+    folder, pointer = os.path.join( main, ".git", ENTRIES_FOLDER ), os.path.join( worktree, GIT_FILE )
+    if host.is_link( folder ) or not host.is_folder( folder ) or host.is_link( pointer ) or not host.is_file( pointer ): return None
+    try:
+        lines = host.read_text( pointer ).splitlines()
+        if len( lines ) != 1 or not lines[ 0 ].startswith( GIT_FILE_KEY + " " ): return None
+        entry = lines[ 0 ][ len( GIT_FILE_KEY ) + 1: ]
+        entry = normalize_path( entry )
+        if os.path.dirname( entry ) != folder or host.is_link( entry ) or not host.is_folder( entry ): return None
+        back = os.path.join( entry, ENTRY_BACK_FILE )
+        if host.is_link( back ) or not host.is_file( back ): return None
+        named = host.read_text( back ).splitlines()
+    except OSError: return None
+    if len( named ) != 1 or normalize_path( named[ 0 ] ) != pointer: return None
+    return entry
 
 
 def find_git_holds( facts, host ):
@@ -273,7 +335,7 @@ def find_writable_fault( facts, folders, host ):
         if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
     git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
-    for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS ]:
+    for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS + ( ENTRIES_FOLDER, ) ]:
         if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
     return None
 
@@ -469,7 +531,7 @@ def build_box_options( facts, host ):
 
     Ensures:
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
-          repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
+          repository's `.git`, read-only again whatever holds it; its work folders and the persona's own entry, writable; the folder of
           branches, read-only again; the folder of replacements, empty and read-only; each place the kernel rendered
           into the worktree, read-only again; each hidden file; each hidden folder. The machine-wide hook file has no
           option of its own: no writable folder is its folder, so the read-only root holds it.
