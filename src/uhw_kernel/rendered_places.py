@@ -74,7 +74,7 @@ def list_rendered_places( worktree ):
     return tuple( os.path.join( worktree, name ) for name in RENDERED_NAMES )
 
 
-def write_whole_file( path, text, folder=None, keep_existing=False ):
+def write_whole_file( path, content, folder=None, keep_existing=False, modified_at=None, mode=0o666, temporary_name=None ):
     """
     Write one file whole: rename a new temporary file over the name, or name an unnamed one.
 
@@ -82,7 +82,9 @@ def write_whole_file( path, text, folder=None, keep_existing=False ):
         - path's folder exists; with `folder`, an open folder's descriptor, path is a name inside it.
 
     Ensures:
-        - A reader never sees half a file, and a new file's mode is 0o666 less the umask.
+        - A reader never sees half a file, and a new file's mode is `mode` less the umask.
+        - `content` is text, written as UTF-8, or bytes, written as they are; `modified_at` becomes the file's time.
+        - `temporary_name`, one part of a path, stands in for the temporary file's name made from path's.
         - Without `keep_existing`, the temporary file has a random name, and a name or a link already there makes the
           write fail and is not followed; a link at path is replaced by a real file; a failed write removes it.
         - With `keep_existing`, nothing at path is replaced or followed: the file takes the name only when nothing has it.
@@ -93,14 +95,15 @@ def write_whole_file( path, text, folder=None, keep_existing=False ):
           with `keep_existing`, FileExistsError when something has the name
     """
     head, name = os.path.split( path )
-    temporary  = None if keep_existing else os.path.join( head, f".{name}.{secrets.token_hex( 8 )}.tmp" )
+    temporary  = None if keep_existing else os.path.join( head, temporary_name or f".{name}.{secrets.token_hex( 8 )}.tmp" )
     held       = {} if folder is None else { "src_dir_fd": folder, "dst_dir_fd": folder }
-    if temporary is None: descriptor = os.open( head or ".", os.O_WRONLY | os.O_TMPFILE, 0o666, dir_fd=folder )
-    else: descriptor = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=folder )
+    if temporary is None: descriptor = os.open( head or ".", os.O_WRONLY | os.O_TMPFILE, mode, dir_fd=folder )
+    else: descriptor = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode, dir_fd=folder )
     try:
-        with open( descriptor, "w", encoding="utf-8" ) as handle:
-            handle.write( text )
+        with open( descriptor, "wb" ) as handle:
+            handle.write( content.encode( "utf-8" ) if isinstance( content, str ) else content )
             handle.flush()
+            if modified_at is not None: os.utime( handle.fileno(), ( modified_at, modified_at ) )
             os.fsync( handle.fileno() )
             if temporary is None:
                 # Named while open, so the number is still this file. It never replaces, and follows no link at path.

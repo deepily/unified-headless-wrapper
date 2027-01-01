@@ -2706,7 +2706,7 @@ def test_pressure_a_compaction_during_a_handshake_asks_for_no_second_memento( tm
         harness = Harness( tmp_path )
         await start_with_model( harness )
         await send_and_wait( harness, "usage:240000" )
-        harness.session.handshake = True
+        harness.session.is_asking_for_memento = True
         harness.session.collaborators.inbox.receive( harness.message( "usage:45000" ), "live" )
         assert await harness.session.write_next_turn() is False                  # queued messages wait, whoever asks to write
         assert await harness.session.write_request( "usage:45000" ) is True

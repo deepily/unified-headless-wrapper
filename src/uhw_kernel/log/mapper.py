@@ -185,6 +185,8 @@ LEVELS = {
     "session.model_changed"          : NOTICE,
     "respin.requested"               : NOTICE,
     "respin.rehydrated"              : NOTICE,
+    "respin.mirror_failed"           : NOTICE,
+    "respin.mirror_replaced"         : NOTICE,
     "inbox.duplicate"                : NOTICE,
     "inbox.rebuilt"                  : NOTICE,
     "inbox.lost_check_failed"        : NOTICE,
