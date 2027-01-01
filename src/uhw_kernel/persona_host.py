@@ -968,7 +968,8 @@ class PersonaHost:
         now, found = self.clock.time(), None
         if takes_memento:
             slug  = build_memento_slug( row.voice_persona, row.role )
-            found = find_memento_record( row.workspace, self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), row.persona_id, slug, seed, self.home )
+            named = slug if row.voice_persona else None          # not ruled (question 67): a role's name is many personas', so by id only
+            found = find_memento_record( row.workspace, self.find_repository_mirror_path( self.find_main_checkout_of( row ) ), row.persona_id, named, seed, self.home )
             if found is None: self.write_persona_record( row.persona_id, "memento.none", { "slug": slug } )
             else:
                 age = max( 0.0, now - found.modified_at )
