@@ -180,3 +180,49 @@ def test_a_read_that_fails_after_the_open_refuses( tmp_path, monkeypatch ):
     monkeypatch.setattr( rendered_places.os, "close", lambda descriptor: closed.append( descriptor ) or real_close( descriptor ) )
     with pytest.raises( LaunchRefused ) as caught: build_mandates( tmp_path )
     assert caught.value.sentence == build_sentence( tmp_path / "CLAUDE.md", "Input/output error" ) and len( closed ) == 2
+
+
+def refuse_any_read( *arguments, **keywords ):
+    """Fail if the file is read."""
+    raise AssertionError( "the file was read" )
+
+
+@pytest.mark.parametrize( "name", NAMES )
+def test_a_mandates_file_over_one_mebibyte_refuses_before_any_of_it_is_read( tmp_path, monkeypatch, name ):
+    """Ensures: detail 468; a sparse file is enough, and the size is the open file's."""
+    ( tmp_path / name ).touch()
+    os.truncate( tmp_path / name, 1_048_577 )
+    monkeypatch.setattr( rendered_places, "open", refuse_any_read, raising=False )
+    with pytest.raises( LaunchRefused ) as caught: build_mandates( tmp_path )
+    assert caught.value.sentence == build_sentence( tmp_path / name, "larger than 1 MiB" )
+
+
+def test_a_mandates_file_of_exactly_one_mebibyte_is_read( tmp_path ):
+    """Ensures: the limit itself is allowed."""
+    ( tmp_path / "CLAUDE.md" ).write_bytes( b"a" * 1_048_576 )
+    assert build_mandates( tmp_path ) == "a" * 1_048_576 + "\n"
+
+
+def test_a_mandates_file_that_grows_after_its_size_was_read_is_refused( tmp_path, monkeypatch ):
+    """Ensures: the read is bounded too."""
+    ( tmp_path / "CLAUDE.md" ).write_text( "small" )
+
+    def open_grown( descriptor, *arguments, **keywords ):
+        """Grow the file between the check and the read."""
+        os.truncate( tmp_path / "CLAUDE.md", 1_048_577 )
+        return open( descriptor, *arguments, **keywords )
+
+    monkeypatch.setattr( rendered_places, "open", open_grown, raising=False )
+    with pytest.raises( LaunchRefused ) as caught: build_mandates( tmp_path )
+    assert caught.value.sentence == build_sentence( tmp_path / "CLAUDE.md", "larger than 1 MiB" )
+
+
+@pytest.mark.parametrize( "name", NAMES )
+def test_a_mandates_file_with_a_second_name_refuses_before_any_of_it_is_read( tmp_path, monkeypatch, name ):
+    """Ensures: Rick's ruling, part 2; a hard link is a plain file, and is refused all the same."""
+    ( tmp_path / "key" ).write_text( SECRET )
+    os.link( tmp_path / "key", tmp_path / name )
+    monkeypatch.setattr( rendered_places, "open", refuse_any_read, raising=False )
+    with pytest.raises( LaunchRefused ) as caught: build_mandates( tmp_path )
+    assert caught.value.sentence == build_sentence( tmp_path / name, "a file with a second name" )
+    assert SECRET not in caught.value.sentence

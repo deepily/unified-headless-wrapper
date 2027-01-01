@@ -10,6 +10,7 @@ import stat
 PLAIN_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK          # a link is not followed, and a pipe is not waited for
 FOUND_WORDS = ( ( stat.S_ISLNK, "a link" ), ( stat.S_ISFIFO, "a pipe" ), ( stat.S_ISSOCK, "a socket" ),
                 ( stat.S_ISDIR, "a folder" ), ( stat.S_ISCHR, "a device" ), ( stat.S_ISBLK, "a device" ) )
+SECOND_NAME_WORDS = "a file with a second name"                    # a hard link is a plain file, and some callers refuse it
 
 
 class NotPlainFile( Exception ):
@@ -63,27 +64,53 @@ def find_kind_words( entry ):
     return next( ( words for is_kind, words in FOUND_WORDS if is_kind( entry.st_mode ) ), None )
 
 
-def read_plain_text( folder, name, open_stream=open ):
+def find_size_words( size_limit ):
+    """
+    Return the words for a file that is longer than the limit.
+
+    Requires:
+        - size_limit is a whole number of mebibytes, in bytes.
+
+    Ensures:
+        - The words name the limit in MiB.
+
+    Raises:
+        - nothing
+    """
+    return f"larger than {size_limit // 1048576} MiB"
+
+
+def read_plain_text( folder, name, open_stream=open, size_limit=None, single_name=False ):
     """
     Return the bytes of a plain file in an open folder, or None when nothing has that name.
 
     Requires:
-        - folder is an open folder's descriptor; open_stream opens a descriptor as `open` does.
+        - folder is an open folder's descriptor, or None for a name that is a whole path; open_stream opens a descriptor as `open` does.
+        - size_limit is a number of bytes or None; single_name is a bool.
 
     Ensures:
         - The name is opened once, no link followed and no pipe waited for, and what was opened is what is checked and read.
         - The caller decodes.
+        - With `single_name`, a file with more than one name is refused; with `size_limit`, a longer one is.
+          Both are read from the open file before any of it is read, and the read itself stops one byte past the limit.
 
     Raises:
-        - NotPlainFile with what was found, for anything that is no plain file and for a file that cannot be read
+        - NotPlainFile with what was found, for anything that is no plain file, for a file that cannot be read,
+          and for one that `single_name` or `size_limit` refuses
     """
     try: descriptor = os.open( name, PLAIN_FLAGS, dir_fd=folder )
     except FileNotFoundError: return None
     except OSError as error: raise NotPlainFile( find_kind_words( read_entry( folder, name ) ) or error.strerror or type( error ).__name__ ) from None
     try:
-        found = find_kind_words( os.fstat( descriptor ) )
+        entry = os.fstat( descriptor )
+        found = find_kind_words( entry )
+        if found is None and single_name and entry.st_nlink > 1: found = SECOND_NAME_WORDS
+        if found is None and size_limit is not None and entry.st_size > size_limit: found = find_size_words( size_limit )
         if found is None:
-            with open_stream( descriptor, "rb", closefd=False ) as handle: return handle.read()
+            with open_stream( descriptor, "rb", closefd=False ) as handle:
+                data = handle.read() if size_limit is None else handle.read( size_limit + 1 )
+            if size_limit is None or len( data ) <= size_limit: return data
+            found = find_size_words( size_limit )          # it grew after its size was read
     except OSError as error: found = error.strerror or type( error ).__name__
     finally: os.close( descriptor )
     raise NotPlainFile( found )

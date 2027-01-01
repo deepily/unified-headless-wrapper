@@ -3,6 +3,7 @@ The bounds, the rules' call, a call's table and the deciding pass: TG-Rules-6 an
 """
 import asyncio
 import builtins
+import os
 import subprocess
 import threading
 from types import SimpleNamespace
@@ -101,16 +102,98 @@ def test_the_branch_of_a_normal_checkout_is_read_from_its_git_folder_and_no_prog
     assert gate_reader.build_persona_bounds( row, HOME, "k", "/main" ).find_branch() == "wip/one"
 
 
+def build_admin( main, head, name="p1" ):
+    """Make the git folder a linked tree names, under the main checkout's `.git/worktrees/`."""
+    folder = main / ".git" / "worktrees" / name
+    folder.mkdir( parents=True )
+    ( folder / "HEAD" ).write_text( head )
+    return folder
+
+
+def find_branch_of( workspace, main ):
+    """Ensures: the branch the bounds of this workspace find."""
+    row = SimpleNamespace( **{ **vars( ROW ), "workspace": str( workspace ) } )
+    return gate_reader.build_persona_bounds( row, HOME, "k", str( main ) ).find_branch()
+
+
 def test_the_branch_of_a_linked_tree_follows_the_git_file_absolute_or_relative( tmp_path, monkeypatch ):
     """TG-Git-2: `gitdir:` as an absolute path and as a path relative to the workspace."""
     monkeypatch.setattr( subprocess, "run", lambda *a, **k: pytest.fail( "a program was started" ) )
-    ( tmp_path / "admin" ).mkdir()
-    ( tmp_path / "admin" / "HEAD" ).write_text( "ref: refs/heads/linked\n" )
-    absolute = build_linked_tree( tmp_path / "t1", "", f"gitdir: {tmp_path / 'admin'}\n" )
-    relative = build_linked_tree( tmp_path / "t2", "", "gitdir: ../admin\n" )
+    admin    = build_admin( tmp_path / "main", "ref: refs/heads/linked\n" )
+    absolute = build_linked_tree( tmp_path / "t1", "", f"gitdir: {admin}\n" )
+    relative = build_linked_tree( tmp_path / "t2", "", "gitdir: ../main/.git/worktrees/p1\n" )
     for workspace in ( absolute, relative ):
-        row = SimpleNamespace( **{ **vars( ROW ), "workspace": workspace } )
-        assert gate_reader.build_persona_bounds( row, HOME, "k", "/main" ).find_branch() == "linked"
+        assert find_branch_of( workspace, tmp_path / "main" ) == "linked"
+
+
+OUTSIDE = ( "elsewhere", "climbing", "the folder itself", "a link out", "another checkout" )
+
+
+@pytest.mark.parametrize( "case", OUTSIDE )
+def test_a_gitdir_outside_the_main_checkouts_worktrees_is_refused_and_not_quoted( tmp_path, case ):
+    """Ensures: part 9; nothing of what the `.git` file holds is in the error."""
+    build_admin( tmp_path / "main", "ref: refs/heads/linked\n" )
+    secret = tmp_path / "made-up-secret"
+    secret.mkdir()
+    ( secret / "HEAD" ).write_text( "ref: refs/heads/stolen\n" )
+    os.symlink( secret, tmp_path / "main" / ".git" / "worktrees" / "made-up-secret-link" )
+    pointer = {
+        "elsewhere"         : str( secret ),
+        "climbing"          : f"{tmp_path}/main/.git/worktrees/../../../made-up-secret",
+        "the folder itself" : f"{tmp_path}/main/.git/worktrees",
+        "a link out"        : f"{tmp_path}/main/.git/worktrees/made-up-secret-link",
+        "another checkout"  : str( build_admin( tmp_path / "made-up-secret-checkout", "ref: refs/heads/other\n" ) ),
+    }[ case ]
+    tree = build_linked_tree( tmp_path / "t", "", f"gitdir: {pointer}\n" )
+    with pytest.raises( RuntimeError ) as caught: find_branch_of( tree, tmp_path / "main" )
+    assert "made-up-secret" not in str( caught.value ) and "worktrees/.." not in str( caught.value )
+
+
+@pytest.mark.parametrize( "case", ( "a link to a file", "a link to a folder", "a pipe" ) )
+def test_a_git_entry_that_is_a_link_or_a_pipe_is_refused( tmp_path, case ):
+    """Ensures: `.git` is read as the mandates files are."""
+    admin = build_admin( tmp_path / "main", "ref: refs/heads/linked\n" )
+    tree  = tmp_path / "t"
+    tree.mkdir()
+    ( tmp_path / "pointer" ).write_text( f"gitdir: {admin}\n" )
+    ( tmp_path / "real" / ".git" ).mkdir( parents=True )
+    ( tmp_path / "real" / ".git" / "HEAD" ).write_text( "ref: refs/heads/other\n" )
+    if case == "a link to a file": os.symlink( tmp_path / "pointer", tree / ".git" )
+    elif case == "a link to a folder": os.symlink( tmp_path / "real" / ".git", tree / ".git" )
+    else: os.mkfifo( tree / ".git" )
+    with pytest.raises( RuntimeError ): find_branch_of( tree, tmp_path / "main" )
+
+
+@pytest.mark.parametrize( "case", ( "link", "pipe", "folder" ) )
+@pytest.mark.parametrize( "kind", ( "normal", "linked" ) )
+def test_a_head_that_is_no_plain_file_is_refused( tmp_path, kind, case ):
+    """Ensures: `HEAD` is read as the mandates files are, in both forms of a tree."""
+    if kind == "normal":
+        tree = tmp_path / "t"
+        build_checkout( tree, "" )
+        head = tree / ".git" / "HEAD"
+    else:
+        head = build_admin( tmp_path / "main", "" ) / "HEAD"
+        tree = build_linked_tree( tmp_path / "t", "", f"gitdir: {head.parent}\n" )
+    head.unlink()
+    ( tmp_path / "key" ).write_text( "ref: refs/heads/stolen\n" )
+    if case == "link": os.symlink( tmp_path / "key", head )
+    elif case == "pipe": os.mkfifo( head )
+    else: head.mkdir()
+    with pytest.raises( RuntimeError ): find_branch_of( tree, tmp_path / "main" )
+
+
+@pytest.mark.parametrize( "pointer, head", (
+    ( b"made-up-secret\n", None ), ( b"made-up-secret\xff", None ), ( b"gitdir: made-up-secret\x00\n", None ),
+    ( None, b"made-up-secret\n" ), ( None, b"made-up-secret\xff" ) ) )
+def test_no_error_quotes_what_was_read( tmp_path, pointer, head ):
+    """Ensures: neither file's content is in the error, and no chained error holds it."""
+    tree = tmp_path / "t"
+    ( tree if head is None else tree / ".git" ).mkdir( parents=True )
+    if head is None: ( tree / ".git" ).write_bytes( pointer )
+    else: ( tree / ".git" / "HEAD" ).write_bytes( head )
+    with pytest.raises( RuntimeError ) as caught: find_branch_of( tree, tmp_path / "main" )
+    assert "made-up-secret" not in str( caught.value ) and caught.value.__cause__ is None
 
 
 def test_a_detached_head_gives_none_and_a_ref_outside_heads_gives_its_text( tmp_path ):

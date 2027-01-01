@@ -21,7 +21,8 @@ SKILL_GROUPS    = ( "session", "planning", "doing", "talking" )
 REQUIRED_FIELDS = ( "prefix", "history_file", "todo_file" )
 ADMITTED_FIELDS = REQUIRED_FIELDS + ( "skill_groups", "worktree_setup" )
 KEY_WIDTH       = 60        # the most of an unknown key's name a fault carries
-UNWRITABLE      = re.compile( "[\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]" )   # control characters, and lone surrogates, which cannot be encoded
+# Control characters, the line and paragraph separators, the marks that turn the reading direction, and lone surrogates.
+UNWRITABLE      = re.compile( "[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ud800-\\udfff]" )
 
 
 class ProjectFileError( ValueError ):
@@ -73,20 +74,21 @@ def read_project_text( worktree ):
         for descriptor in opened: os.close( descriptor )
 
 
-def check_characters( faults, name, value ):
+def check_characters( faults, name, value, allowed="" ):
     """
     Add a fault when a string holds a control character or text that cannot be encoded.
 
     Requires:
-        - value is any value of the file.
+        - value is any value of the file; allowed is a string of characters that this one value may hold.
 
     Ensures:
-        - A fault is added for a string with a control character or a lone surrogate; anything else adds nothing.
+        - A fault is added for a string with a control character, a line or paragraph separator, a mark that turns the
+          reading direction or a lone surrogate, unless it is in `allowed`; anything else adds nothing.
 
     Raises:
         - nothing
     """
-    if isinstance( value, str ) and UNWRITABLE.search( value ):
+    if isinstance( value, str ) and any( found not in allowed for found in UNWRITABLE.findall( value ) ):
         faults.append( f"{name}: holds a control character or text that cannot be encoded" )
 
 
@@ -173,7 +175,7 @@ def check_document( text ):
     if not isinstance( commands, list ) or any( not isinstance( command, str ) or not command.strip() for command in commands ):
         faults.append( "worktree_setup: must be a list of commands, each a non-blank string" )
     elif isinstance( commands, list ):
-        for command in commands: check_characters( faults, "worktree_setup", command )
+        for command in commands: check_characters( faults, "worktree_setup", command, allowed="\t\n" )
     if faults: raise ProjectFileError( faults[ 0 ] )
     return ProjectFile( document[ "prefix" ], document[ "history_file" ], document[ "todo_file" ], tuple( groups ), tuple( commands ) )
 

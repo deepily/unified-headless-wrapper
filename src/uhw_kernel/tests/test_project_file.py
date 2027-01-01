@@ -118,12 +118,40 @@ def build_odd_file( field, value ):
     return "\n".join( lines + [ FIELDS[ field ].format( value ) ] ) + "\n"
 
 
-@pytest.mark.parametrize( "field", sorted( FIELDS ) )
-@pytest.mark.parametrize( "kind", sorted( ODD_STRINGS ) )
+SEPARATORS_AND_MARKS = ( 0x2028, 0x2029, 0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+                         0x2066, 0x2067, 0x2068, 0x2069 )
+ODD_STRINGS.update( { f"U+{number:04X}": f"a\\u{number:04x}b" for number in SEPARATORS_AND_MARKS } )
+ODD_STRINGS.update( { "tab": "a\\tb", "carriage return": "a\\rb" } )
+REFUSED_STRINGS = [ ( field, kind ) for field in sorted( FIELDS ) for kind in sorted( ODD_STRINGS )
+                    if not ( field == "worktree_setup" and kind in ( "tab", "newline" ) ) ]
+
+
+@pytest.mark.parametrize( "field, kind", REFUSED_STRINGS )
 def test_no_string_of_the_file_may_hold_a_control_character_or_unwritable_text( tmp_path, field, kind ):
     """Ensures: every string field refuses such a character."""
     tree = write( tmp_path, build_odd_file( field, f'"{ODD_STRINGS[ kind ]}"' ) )
     assert read_fault( tree ) == f"{field}: holds a control character or text that cannot be encoded"
+
+
+@pytest.mark.parametrize( "kind", ( "tab", "newline" ) )
+def test_a_setup_command_may_hold_a_tab_and_a_newline( tmp_path, kind ):
+    """Ensures: detail 479, for `worktree_setup` alone."""
+    tree = write( tmp_path, build_odd_file( "worktree_setup", f'"{ODD_STRINGS[ kind ]}"' ) )
+    assert read_project_file( tree ).worktree_setup == ( ODD_STRINGS[ kind ].encode().decode( "unicode_escape" ), )
+
+
+def test_a_setup_command_written_as_a_block_is_accepted( tmp_path ):
+    """Ensures: detail 479's reason, a YAML block."""
+    lines = [ line for line in GOOD.splitlines() if not line.startswith( "worktree_setup:" ) ]
+    tree  = write( tmp_path, "\n".join( lines + [ "worktree_setup:", "  - |", "    make one", "    \tmake two" ] ) + "\n" )
+    assert read_project_file( tree ).worktree_setup == ( "make one\n\tmake two\n", )
+
+
+@pytest.mark.parametrize( "kind", ( "U+2028", "U+202E" ) )
+def test_a_key_with_a_separator_or_a_mark_is_refused_for_the_character( tmp_path, kind ):
+    """Ensures: detail 481 holds for a key too."""
+    tree = write( tmp_path, GOOD + f'"{ODD_STRINGS[ kind ]}": 1\n' )
+    assert read_fault( tree ) == "a key: holds a control character or text that cannot be encoded"
 
 
 ODD_DOCUMENTS = {
