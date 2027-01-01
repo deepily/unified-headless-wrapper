@@ -100,7 +100,7 @@ def test_the_patch_stamps_two_launches_older_and_the_kernel_accepts_both_contrac
     program = ( support.OLDER_CONTRACT_PATCH +
                 "import sys\n"
                 "book = registry.Registry( sys.argv[ 1 ] )\n"
-                "book.rows[ 'ab12cd34' ] = type( 'Row', (), { 'client_api': None, 'updated_at': None } )()\n"
+                "book.rows[ 'ab12cd34' ] = type( 'Row', (), { 'client_api': None, 'updated_at': None, 'state': 'idle' } )()\n"
                 "book.flush = lambda: None\n"
                 "print( [ book.update_row( 'ab12cd34', { 'client_api': control_api.API_VERSION } ).client_api for _ in range( 3 ) ] )\n"
                 "from uhw_kernel import launch\n"

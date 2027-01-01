@@ -531,6 +531,8 @@ class Registry:
 
         Ensures:
             - Listed fields are set and updated_at moves to the current clock time.
+            - A row `dismissing` keeps its state unless the changes carry `dismiss`: a turn's end, and any other late writer,
+              cannot hide a dismissal from a message, a re-spin, the kernel's stop or the next start.
             - The registry is flushed to storage.
             - A failed flush restores every modified field before the error is raised.
 
@@ -539,6 +541,7 @@ class Registry:
             - ValueError when a field name, state, spawn status, or spawn reason is invalid.
         """
         row     = self.rows[ persona_id ]
+        if row.state == "dismissing" and "dismiss" not in changes: changes = { name: value for name, value in changes.items() if name != "state" }
         unknown = sorted( set( changes ) - set( ROW_FIELDS ) )
         if unknown: raise ValueError( f"a row has no field {', '.join( unknown )}" )
         if "state" in changes and changes[ "state" ] not in STATES: raise ValueError( f"state is one of {', '.join( STATES )}, not {changes[ 'state' ]!r}" )
