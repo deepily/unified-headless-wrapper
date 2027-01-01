@@ -649,7 +649,7 @@ What the table shows:
     - **`/tmp` and the four work folders of `.git`** are not checked for links.
     - **A socket or a pipe with a second name** is not counted.
     - **An entry whose whole path passes 4,096 characters** goes unseen, whatever it is.
-    - **The second-name text** does not say that the other name must be removed. María asks for that.
+    - **The second-name text** does not say that the other name must be removed. María asks for that. The kernel no longer makes a second name, so this matters only for one that somebody else made.
 23. **Two more readings, for planning to confirm.**
     - **Of several faults in a protected folder, the first by name is the one shown,** whatever its kind. It could instead have been links first, then second names, then unread folders.
     - **Of several linked writable folders, the first in the list is named,** by its link nearest the root. It could instead have been the link nearest the root of them all.
