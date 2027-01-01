@@ -225,7 +225,7 @@ class Kit:
         context            = ServiceContext( self.registry, str( tmp_path / "kernel" / "kernel.sock" ), str( tmp_path / "kernel" / "log" ), self.store, {}, {}, "2026-12-01T12:00:00-05:00" )
         state              = types.SimpleNamespace(
             root=str( tmp_path / "main" ), values={ "kernel fleet worktree root": str( tmp_path / "trees" ), "kernel host class": "test", "kernel host memory sample seconds": 15, "kernel host memory log minutes": 10, "kernel interrupt hold seconds": 900, "kernel turn end hold max seconds": 14400,
-                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny",
+                                                    "kernel idempotency minutes": 10, "kernel gate retry seconds": 30, "kernel gate unreachable decision": "deny", "kernel respin timeout seconds": 5,
                                                     "kernel inbox broadcast result priority": "low" }, pairs=dict( pairs or {} ), monitor=None, pending_cards=self.cards,
             connection=types.SimpleNamespace( url="http://localhost:8000" ), admission_reader=FakeReader( memory ), settings_sha256="0" * 64, account_privileged=False,
             runtime=types.SimpleNamespace( log_settings=LogSettings( 64, 1024 ), host_config=types.SimpleNamespace( total_bytes=1, budget_bytes=10 ** 12, notice_ratio=0.6, respin_ratio=0.8, respin_window_hours=6 ), stop_drain_seconds=1,
@@ -242,7 +242,7 @@ class Kit:
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
-        if not first_turn: self.host.queue_first_turn = lambda session, row, manifest: None
+        if not first_turn: self.host.queue_first_turn = lambda *facts: None
 
     async def read_version( self, engine ):
         """

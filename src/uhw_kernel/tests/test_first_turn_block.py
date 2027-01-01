@@ -1,5 +1,5 @@
 """
-The first turn of a fresh conversation (AM3 to AM6), without the memento resolver.
+The first turn of a fresh conversation (AM3 to AM6); the resolver has its own tests.
 """
 import asyncio
 import datetime
@@ -10,7 +10,8 @@ import pytest
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import render_envelope
-from uhw_kernel.lifecycle import MementoRecord, build_first_turn_block, describe_age
+from uhw_kernel.lifecycle import build_first_turn_block, describe_age
+from uhw_kernel.memento_files import MementoRecord
 from uhw_kernel.session import Session
 from uhw_kernel.skill_files import expand_skill
 from uhw_kernel.tests.test_inbox import make_dm, make_voice
