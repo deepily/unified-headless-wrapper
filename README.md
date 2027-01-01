@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 24 rows open** (the vetting stage 3, the PiP port 12, the proof workload 0, the relocation 9), and 1 owed now. On the whole page, every later phase included: 155 open, 295 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 02:30).
+**Phase 1: 24 rows open** (the vetting stage 3, the PiP port 11, the proof workload 1, the relocation 9), and 1 owed now. On the whole page, every later phase included: 155 open, 296 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 02:30).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -59,13 +59,12 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **12 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **11 open.**
 
 - **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which planning brought back to him.** **Rick ruled it on 2026-12-30: the waiting messages are not kept and one card says which were lost; planning's answers to the review's questions are given (row 435).** Before the build: Rick's approval of the six section rows **Her entry of 2026-12-30 17:25: Rick said yes to the import at about 17:14; the plan's 11 rows are in her store and wait for his approval.** **From her entries of 2026-12-31 and 2027-01-01, read by planning by their headings only but for the newest two: Sections AK and AL and the first part of AM are built and reviewed and not merged; row 442's build and the repair of the leak are merged; the kernel's half of the machine-wide hook file is merged (00:10). The merge of the three parts waits for the builder's clone of PiP (row 428, Rick's run) and then for the skills list and its templates; her questions (12) to (62) wait for planning (row 448).** **Her entry of 2027-01-01 02:30, read in full: the hook file is made with one name from the start (merged `320de01`; the unit tier 4,007 passed, none failed, her figures); both halves of the box's change are live since 06:36 (`a2d00ff`); the reuse lookups of 518 older functions are not begun; the skills list is drafted, 22 skills in four groups, not built.**.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **420** · a UHW session; the builder for her advice; Rick for what mee · Write out the plan of build phase 8 (stage 8, the convention-kit port) from its outline, and submit it to the cascaded review. The outline stands on …
-- [ ] **427** · lupin's implementer on the development server, on Rick's wor · Commit `.lupin/project.yaml` to lupin and deploy it to the test VM. Four lines: `prefix: "[LUPIN]"`, `history_file: history.md`, `todo_file: …
 - [ ] **428** · a UHW session for the script and the loader; Rick for the re · Make the builder's clone of planning-is-prompting on the test VM, and give the loader its line. A planning script that makes and checks the clone and …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
 - [ ] **435** · a UHW session; Rick for the held message, for what meets a t · Read the review of the PiP port's plan and answer what it asks. The builder's entry of 2026-12-21 20:20: Sections AK to AP reviewed, about 140 …
@@ -75,7 +74,11 @@ Closed by: its plan broken down, reviewed and built; the tests its plan names; R
 - [ ] **448** · a UHW session; Rick for whatever of (b) meets a test · Carry in the builder's log from 2026-12-30 23:55 to 2027-01-01 00:10, seventeen entries, and answer what it asks. Read by their headings only on …
 - [ ] **449** · a UHW session, with Section AM of the plan of build phase 8 · Say where a persona is told which tools it has, and have that place leave out the names a vetted version did not deliver. The engine internal tools …
 
-- **No row open** · Phase 1 · the proof workload: one AGY persona by voice for one working day on the test VM, no terminal attached
+### Phase 1 · the proof workload
+
+Closed by: one AGY persona by voice for one working day on the test VM, no terminal attached. **1 open.**
+
+- [ ] **451** · a UHW session; the builder for what `amend` writes · Say what bounds a memento record that grows by one part at each re-spin. From a persona's second re-spin on, the handshake amends its record (detail …
 
 ### Phase 1 · the relocation into lupin, which closes Phase 1
 
@@ -274,6 +277,7 @@ Scripts that measure engine behavior or inventory a host before a design depends
 | `chronicle.md` | The design process as narrative, one entry per session, written at its close: what was asked, read, found, corrected and ruled. A reconstruction; the transcripts are the record |
 | `narratives/` | `YYYY.MM.DD-tNN-<slug>.md`: the plain-language write-up of one item, readable cold: problems, options with pros, cons and a recommendation, and the decisions table with the rulings |
 | `specs/` | `YYYY.MM.DD-tNN-<slug>-spec.md`: the ruled design of one item, with its reference Python module and tests inlined and its acceptance tests; later items append amendment sections rather than rewrite. The October foundations sit beside them: the AH4L capability inventory, the role table, the ticketed-asks spec, the interfaces figure and the Phase 1 kernel and Jetski-family adapter spec. `t22-reference/` is the T22 reference module from before it was inlined, now redundant |
+| `plans/reviews/` | The cascaded reviews of each stage's plan, one folder for each stage, and the builder's reuse reviews of work that had no stage plan: `2026.12.30-reuse-review-of-row-442.md` and `2026.12.31-reuse-review-of-the-hook-file.md` |
 | `transcripts/` | `YYYY.MM.DD-tNN.md`: one per session, written from inside it at its close. Rick's turns verbatim, the assistant's abridged, tool activity in brackets |
 | `evidence/` | Written analyses of the capture rounds: Phase 0 parts A (AGY) and B (Jetski), Jetski C11 to C14, the Claude round, the AGY round, AGY capabilities |
 | `captures/2026.10.15-agy/` | The first AGY capture bundle (C1 to C4 and the pyramid results), kept beside the evidence that cites it |
