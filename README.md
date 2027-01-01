@@ -38,28 +38,28 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 27 rows open** (the vetting stage 7, the PiP port 11, the proof workload 0, the relocation 9), and 0 owed now. On the whole page, every later phase included: 157 open, 291 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 02:30).
+**Phase 1: 24 rows open** (the vetting stage 3, the PiP port 12, the proof workload 0, the relocation 9), and 1 owed now. On the whole page, every later phase included: 155 open, 295 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 02:30).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
-- **No row open** · Owed now: someone is waiting: an answer, a click or a reading owed today, whatever milestone it falls under
+### Owed now: someone is waiting
+
+Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **1 open.**
+
+- [ ] **450** · Rick, for her store row `09c7699b`; the kernel's builder · Rick approves, or not, the builder's repair of two of the kernel gate's path rules, which a path written with two leading slashes gets past. The …
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **7 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
 
 - **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**. **The failing test is rewritten as three and merged (her entry of 2026-12-30 12:22: `2dc0978`; the unit tier 3836 passed, 0 failed; her figures); row 434 struck.** She starts no trial of AGY 1.6.6 without Rick's word (row 436). **Her entry of 13:40: the install script's three checks are built and reviewed (`81e9d31`; row 439, item 2), the contract's revision 5 is in the kernel's records (`0e98a67`), the unit tier 3851 passed, 0 failed (her figures). The kernel's AGY sign-in reads lapsed under the service on AGY 1.6.6; Rick ruled the repair on 2026-12-30 (row 441: AGY's own token-storage variable, to the usage read and every engine), and it is not built.** The boxed test VM tier waits on it. **Her entry of 16:15: nothing built; she measured that a link left at the render's temporary name, or at `.agents`, lets a persona take over the gate's hook file (row 442)** **Her entry of 2026-12-31 12:32, by its heading: the forced vetting trial of AGY 1.6.7 passes (not read or checked by planning, row 448).**.
-- [ ] **55** · the kernel's builder · Build the vetting turn's tool question and `compare_vetting_reply` into the vetting run, storing `not_delivered` with the version's entry and leaving …
 - [ ] **419** · a UHW session · Planning reads Sections AA, AB and AC of the vetting stage as they are merged, and checks the offer at the stop: the reviewer's as-built records, the …
-- [ ] **421** · the kernel's builder · The builder installs and starts the kernel service on the test VM from `97779fe`, runs the real-engine trial of the vetting stage (Section AC, `lupin …
-- [ ] **422** · the kernel's builder; planning reads it with row 419 · The builder builds Rick's two rulings on the trial the box stopped, then runs the real-engine trial again: (1) the kernel runs `git init` in a …
 - [ ] **423** · a UHW session; Rick if the operator's file is the one to ren · Say which name the chief of staff's manifest has. The kernel looks for `~/.lupin/manifests/chief_of_staff.yaml` and the operator's file on the test …
 - [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
-- [ ] **436** · Rick for the word; a UHW session for the acceptance · Say what the vetting smoke does now that AGY on the test VM is 1.6.6. The builder, 2026-12-30, 11:48, read by her: `agy --version` answers 1.6.6 (the …
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **11 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **12 open.**
 
 - **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which planning brought back to him.** **Rick ruled it on 2026-12-30: the waiting messages are not kept and one card says which were lost; planning's answers to the review's questions are given (row 435).** Before the build: Rick's approval of the six section rows **Her entry of 2026-12-30 17:25: Rick said yes to the import at about 17:14; the plan's 11 rows are in her store and wait for his approval.** **From her entries of 2026-12-31 and 2027-01-01, read by planning by their headings only but for the newest two: Sections AK and AL and the first part of AM are built and reviewed and not merged; row 442's build and the repair of the leak are merged; the kernel's half of the machine-wide hook file is merged (00:10). The merge of the three parts waits for the builder's clone of PiP (row 428, Rick's run) and then for the skills list and its templates; her questions (12) to (62) wait for planning (row 448).** **Her entry of 2027-01-01 02:30, read in full: the hook file is made with one name from the start (merged `320de01`; the unit tier 4,007 passed, none failed, her figures); both halves of the box's change are live since 06:36 (`a2d00ff`); the reuse lookups of 518 older functions are not begun; the skills list is drafted, 22 skills in four groups, not built.**.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
@@ -73,6 +73,7 @@ Closed by: its plan broken down, reviewed and built; the tests its plan names; R
 - [ ] **445** · a UHW session, with the PiP port's rendering · Say how a settings file the kernel renders inside a folder the engine may write (`.claude/settings*.json`) is held. The box holds a rendered place …
 - [ ] **446** · a UHW session · Change the builder's loader's two words. `03-builder-loader.md` still says "convention-kit port" and "convention kit", once each; Rick's word of …
 - [ ] **448** · a UHW session; Rick for whatever of (b) meets a test · Carry in the builder's log from 2026-12-30 23:55 to 2027-01-01 00:10, seventeen entries, and answer what it asks. Read by their headings only on …
+- [ ] **449** · a UHW session, with Section AM of the plan of build phase 8 · Say where a persona is told which tools it has, and have that place leave out the names a vetted version did not deliver. The engine internal tools …
 
 - **No row open** · Phase 1 · the proof workload: one AGY persona by voice for one working day on the test VM, no terminal attached
 
