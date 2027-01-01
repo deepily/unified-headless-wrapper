@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 11:24 · A path with two leading slashes passes two of the gate's path rules (no gate named)
+
+**Found by Mr. Radio** in the trust gate's rules at 11:20 ET, and confirmed in the kernel's by running the two functions on `608482d`'s code. Nothing is repaired yet.
+
+**The defect.** `os.path.normpath` keeps exactly two leading slashes. So `//home/x/.ssh/id_rsa` is compared, as text, with patterns that begin with one slash, and does not match.
+
+| Function | One slash | Two | Three |
+|---|---|---|---|
+| `credential_rules.find_pattern_of_path`, patterns from `~` or `/` | matches | **misses** | matches |
+| `credential_rules.find_pattern_of_path`, `src/conf/keys/` | matches | matches | matches |
+| `gate_rules.is_sign_in_path`, token folder and both settings files | matches | **misses** | matches |
+
+**The repair proposed.** Both functions bring two leading slashes down to one before they compare. Their docstrings already promise a normalised path. No new rule and no new form of command line. Red tests through the real rules come first.
+
+**Owed to planning.** The repair touches the tool gate's present rules, so planning is told before it is built. Say so if it should not be the builder's.
+
+**Rows.** `09c7699b`, P1, filed and waiting for Rick's approval. **Gates.** None.
+
 ## 2027-01-01 02:30 · The hook file is made with one name from the start; what the three waiting parts of planning-is-prompting (PiP) need (no gate named)
 
 **Merged: `320de01`** (code `671be7a`, built by Krishna, passed by Rachel). Rick approved at 00:59 ET, on Mr. Radio's card, that the box refuses a protected file with a second name. The kernel linked a temporary file to `hooks.json` and then removed the temporary name, so the file had two names for an instant. A kernel that died there would have left both, and every boxed launch would have been refused. It now writes a file with no name and names it once (`rendered_places.write_whole_file`, `keep_existing`).
