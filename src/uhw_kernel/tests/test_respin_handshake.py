@@ -6,6 +6,7 @@ import hashlib
 import os
 import signal
 import time
+import types
 
 import pytest
 
@@ -305,3 +306,48 @@ def test_the_kernel_respins_by_itself_once_in_an_hour( tmp_path ):
             await kit.stop_all()
             return taken
     assert run( go() ) == [ True, False, True ] and calls == [ ( "pressure", { "wait_for_turn_end": True } ) ] * 2
+
+
+def test_a_hold_that_arrives_during_the_wait_defers_the_respin_and_tells_no_cold_start( tmp_path, monkeypatch ):
+    """Ensures: no launch, no `respin.without_memento`, no card, and the row reads the hold."""
+    hang( monkeypatch )
+    seen = {}
+    async def during( kit, persona_id, session, client ):
+        """Ensures: the quota's hold, then the turn's end."""
+        seen[ "launches" ] = kit.launches
+        session.hold_cause = "quota"
+        session.end_ask()
+    kit, found = respin( tmp_path, monkeypatch, during=during, timeout=1 )
+    assert kit.launches == seen[ "launches" ] and records( kit, found, "respin.without_memento" ) == [] and cards( kit ) == []
+    assert found[ "state" ] == persona_host.BLOCKED_STATES[ "quota" ]
+
+
+def test_a_failure_during_the_ask_keeps_the_running_engine_and_what_was_queued( tmp_path, monkeypatch ):
+    """Ensures: the same session, not `respinning`, and the queued message written to it."""
+    def fail( *facts ):
+        """Ensures: the search fails."""
+        raise RuntimeError( "boom" )
+    monkeypatch.setattr( persona_host.PersonaHost, "find_new_record", fail )
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: one spawn, a queued message, a re-spin that fails."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session, launches = kit.host.sessions[ persona_id ], kit.launches
+            answer_requests( monkeypatch, lambda s, count: s.collaborators.inbox.requeue( [ make_voice( text="queued words" ) ] ) )
+            await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" ), 10 )
+            await kit.finish()
+            assert kit.host.sessions[ persona_id ] is session and not session.handshake and kit.launches == launches
+            assert kit.registry.get_row( persona_id ).state != "respinning"
+            assert "queued words" in read_envelopes( kit, persona_id )[ -1 ]
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_kernel_takes_no_re_spin_of_its_own_for_a_vetting_trial( tmp_path ):
+    """Ensures: a trial over its line is not re-spun."""
+    kit = Kit( tmp_path )
+    kit.registry.get_row = lambda persona_id: types.SimpleNamespace( trial=True )
+    assert kit.host.request_automatic_respin( "aaaa0001", "pressure" ) is False and kit.host.automatic_respins == {}

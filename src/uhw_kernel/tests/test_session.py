@@ -2697,3 +2697,20 @@ def test_row_337_an_unknown_pressure_says_why( tmp_path ):
         assert ( last_pressure( harness )[ "status" ], last_pressure( harness )[ "reason" ] ) == ( "unknown", "window_unknown" )
         await finish( harness )
     run( go() )
+
+
+def test_pressure_a_compaction_during_a_handshake_asks_for_no_second_memento( tmp_path ):
+    """Ensures: the compaction is recorded, and no memento request follows the result."""
+    async def go():
+        """Ensures: a drop of more than half while a re-spin's ask is running."""
+        harness = Harness( tmp_path )
+        await start_with_model( harness )
+        await send_and_wait( harness, "usage:240000" )
+        harness.session.handshake = True
+        harness.session.collaborators.inbox.receive( harness.message( "usage:45000" ), "live" )
+        assert await harness.session.write_next_turn() is False                  # queued messages wait, whoever asks to write
+        assert await harness.session.write_request( "usage:45000" ) is True
+        await wait_until( lambda: harness.log.of( "watch.compacted" ) and harness.session.state == SessionState.idle )
+        assert [ message.content for message in harness.session.collaborators.inbox.queue if "memento" in str( message ) ] == []
+        await finish( harness )
+    run( go() )

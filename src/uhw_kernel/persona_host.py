@@ -2998,13 +2998,14 @@ class PersonaHost:
 
         Ensures:
             - returns True and schedules `begin_respin`, which waits for the turn's end, unless one ran by itself within
-              `AUTOMATIC_RESPIN_SECONDS`, one is asking, or one waits for the turn's end; then returns False
+              `AUTOMATIC_RESPIN_SECONDS`, one is asking, one waits for the turn's end, or the persona is a vetting trial;
+              then returns False
 
         Raises:
             - nothing
         """
         now = self.clock.time()
-        if persona_id in self.handshakes or persona_id in self.respin_waiting: return False
+        if persona_id in self.handshakes or persona_id in self.respin_waiting or self.registry.get_row( persona_id ).trial: return False
         if now - self.automatic_respins.get( persona_id, float( "-inf" ) ) < AUTOMATIC_RESPIN_SECONDS: return False
         self.automatic_respins[ persona_id ] = now
         task = asyncio.ensure_future( self.begin_respin( self.registry.get_row( persona_id ), trigger, wait_for_turn_end=True ) )
@@ -3216,7 +3217,8 @@ class PersonaHost:
             - Otherwise the session stops, conversation state clears, and a new session starts.
             - The crash guard forgets the persona and the row's `crash_looping` and `crash_count` are cleared; the messages a crash
               loop or a refused or silent launch held, and with `carry_queue` the messages queued when the turn ended, are handed to the new session and written as its first turn.
-            - On failure, the session is removed, the row returns to `idle`, and `session.resume_deferred` is written.
+            - On failure, `session.resume_deferred` is written. Before the old engine was stopped, that engine goes on and is
+              given what queued; after it, the session is removed and the row returns to `idle`.
 
         Raises:
             - nothing
@@ -3239,8 +3241,7 @@ class PersonaHost:
             else:
                 self.write_persona_record( row.persona_id, "respin.requested", { "trigger": trigger } )
             cold = handshake is not None and handshake.ended_by is None and handshake.record is None
-            if cold: self.tell_cold_respin( row, handshake )
-            elif handshake is not None and handshake.record is not None: self.keep_new_record( row, handshake )
+            if handshake is not None and handshake.record is not None: self.keep_new_record( row, handshake )
             async with self.get_wake_lock( row.persona_id ):                            # no message builds a second session while this one is replaced
                 row = self.registry.get_row( row.persona_id )                           # read again under the lock: a dismissal queued ahead of it wins
                 if row.state in ( "closed", "dismissing" ):
@@ -3253,6 +3254,7 @@ class PersonaHost:
                         asking.handshake = False
                         self.registry.update_row( row.persona_id, { "state": BLOCKED_STATES.get( asking.hold_cause, asking.state.value ) } )
                     return
+                if cold: self.tell_cold_respin( row, handshake )                        # told only once nothing can defer it
                 if held is not None: await held.record_turn_cut( "operator_respin" )   # writes only when the session is busy: the one record of a cut turn
                 kept = list( held.collaborators.inbox.queue ) if held is not None and ( carry_queue or held.launch_blocked & KEPT_CAUSES ) else []   # a crash loop (row 167, ruling 1) and a refused or silent launch keep them
                 await self.stop_session( row, "respin" )
@@ -3271,9 +3273,14 @@ class PersonaHost:
                 self.registry.update_row( row.persona_id, { "state": session.state.value } )
         except Exception as error:                                      # a row never stays `respinning`: it waits idle for its next message, which wakes it
             if asking is not None: asking.handshake = False
-            self.sessions.pop( row.persona_id, None )
-            self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
+            kept_engine = asking is not None and self.sessions.get( row.persona_id ) is asking and not asking.stopping and not asking.exited
+            if kept_engine:                                             # it failed before the old engine was stopped: that one goes on
+                self.registry.update_row( row.persona_id, { "state": asking.state.value } )
+            else:
+                self.sessions.pop( row.persona_id, None )
+                self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
+            if kept_engine: await asking.write_next_turn()              # what queued during the ask
 
     async def adopt( self, row, descriptors ):
         """
