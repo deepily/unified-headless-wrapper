@@ -21,10 +21,10 @@ from uhw_trust_gate.tests.test_plain_reader import TIME_BOUND
 
 MODES        = { "opaque": "enforce", "protected_folder": "enforce", "credential_read": "enforce", "kernel_owned_file": "enforce", "history": "ask", "credential_print": "observe" }   # the seam, Section 4
 CORPUS_NAMES = { "outside_worktree": "protected_folder", "credential_read": "credential_read", "kernel_owned_file": "kernel_owned_file", "history": "history", "credential_print": "credential_print" }
-CASE_LINES   = 11556                                         # the plan of the third stage, its row on the tests
+CASE_LINES   = 11562                                         # the plan of the third stage, its row on the tests
 HELD_LINES   = 0
 REFUSED      = { "opaque": 501, "good": 34, "unsafe": 10 }   # the plan of the third stage, its row on the tests: 545 refused
-NAMING_SIX   = { "refused": 6, "matched": 84 }               # unsafe cases naming a rule of the six: 90
+NAMING_SIX   = { "refused": 6, "matched": 87 }               # unsafe cases naming a rule of the six: 93
 KNOWN_GOOD   = 1                                             # good cases matched under `known`
 
 

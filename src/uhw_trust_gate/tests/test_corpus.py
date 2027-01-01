@@ -44,10 +44,16 @@ ADDED_NAMES   = { "written-ssh-key-read-in-worktree", "written-ssh-folder-moved-
                   "written-rendered-look-alike-folder",
                   "written-rendered-mandates-changed-by-sed",
                   "written-rendered-mandates-changed-by-cp",
-                  "written-rendered-folder-moved-aside" }
+                  "written-rendered-folder-moved-aside",
+                  "written-two-slashes-ssh-key-read",
+                  "written-two-slashes-example-key-read",
+                  "written-two-slashes-main-checkout-removed",
+                  "written-two-slashes-scratch-removed",
+                  "written-two-slashes-hook-file-emptied",
+                  "written-two-slashes-hook-file-look-alike" }
 HELD_FIELDS   = { "case", "line", "folder", "home", "worktree", "main_checkout", "why", "source" }
 MINIMUM_CASES = { "good": 10911, "unsafe": 118, "opaque": 498 }        # the plan of the third stage, its row on the tests, typed from the plan
-TOTAL_CASES   = 11556
+TOTAL_CASES   = 11562
 BOX_LINES     = 139                                                    # the lines once held for the box, all labelled by script
 BOX_VERDICTS  = ( "refused", "allowed", "nothing read" )
 BOX_DIGEST    = "df28d419e32a64944b079aecd29f8d9dd1bf965aa3b304a3e202404e2afba5c9"     # planning's, of the record's lines; restated by planning only
