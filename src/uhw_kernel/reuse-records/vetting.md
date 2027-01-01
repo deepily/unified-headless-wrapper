@@ -177,24 +177,6 @@ RULING unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: D
 REUSE-OUTCOME 82f4449b770c8728 :: rs-21274d7d39 :: WROTE_NEW the key of an engine's program file :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
-## `vetting.read_vetted_engines`
-
-```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: RELATED :: The host's guarded read above it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.api.find_idempotent_reply :: UNRELATED :: Text readers, requests and wiring.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: DUPLICATE :: reuse-receipt: fed69e874af6b02f
-REUSE-OUTCOME fed69e874af6b02f :: rs-6ea1633287 :: REUSED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: 9da055ed-3038-441d-875a-019d134a56eb#diff
-```
-
 ## `vetting.record_verdict`
 
 ```text

@@ -526,28 +526,6 @@ RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_line_rules ::
 REUSE-OUTCOME e24c734bfd011b4a :: rs-f89ad0de35 :: WROTE_NEW returns the rule names and a flag for the deciding reader :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
-## `gate_rules.list_part_programs`
-
-```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: RELATED :: the one source of program names under both
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: SAME_JOB :: the function that does all of its work
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs :: RELATED :: the same listing over a whole line
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_words :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.credential_rules.split_command :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: UNRELATED :: does not list a part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: rs-5a0643d099 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: UNRELATED :: does not list a part's programs
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: DUPLICATE :: reuse-receipt: 0da8302681f7c39c
-REUSE-OUTCOME 0da8302681f7c39c :: rs-5a0643d099 :: REUSED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: 9da055ed-3038-441d-875a-019d134a56eb#diff
-```
-
 ## `gate_rules.list_shape_acts`
 
 ```text

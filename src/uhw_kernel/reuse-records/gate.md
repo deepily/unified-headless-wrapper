@@ -96,21 +96,6 @@ RULING unified-headless-wrapper-builder:uhw_kernel.gate.decide :: DISTINCT it tu
 REUSE-OUTCOME 52b14a91393a4e53 :: rs-b1e4b0589e :: WROTE_NEW returns the Decision for allow, observe, enforce and the ask states :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
-## `gate.digest_arguments`
-
-```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_canonical_text :: RELATED :: the canonical text and digest of other values
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_canonical_digest :: SAME_JOB :: the function that does all of its work
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.settings_digest.build_settings_text :: RELATED :: the canonical text and digest of other values
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_settings_digest :: RELATED :: the canonical text and digest of other values
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: RELATED :: its caller
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: UNRELATED :: does not digest arguments
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_unknown :: UNRELATED :: does not digest arguments
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: rs-18ada3d919 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call :: UNRELATED :: does not digest arguments
-RULING unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: DUPLICATE :: reuse-receipt: fd004beaf1c39cd0
-REUSE-OUTCOME fd004beaf1c39cd0 :: rs-18ada3d919 :: REUSED unified-headless-wrapper-builder:uhw_kernel.settings_digest.compute_canonical_digest :: 9da055ed-3038-441d-875a-019d134a56eb#diff
-```
-
 ## `gate.find_match`
 
 ```text
