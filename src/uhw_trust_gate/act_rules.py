@@ -8,6 +8,11 @@ Dropped from the copy, and imported under the same names, as the plan of the sec
 - `Act`, `PersonaBounds` and `RuleMatch`, from `contract.py`;
 - the nine reasons, `REWRITES` and `PLAIN_REFUSAL`, from `plain_reader_tables.py`.
 
+Added for a path of two slashes, which Linux reads as one, and not in the reference:
+- every path is normalised by the contract's `normalize_path`;
+- `name_protected_folder` normalises the path and the three folders of the bounds before it compares them;
+- `find_pattern_of_path` normalises a folder pattern after the home folder is put into it.
+
 One departure from the reference's text (the plan's row on the refusal rule): `match_opaque` calls `build_plain_refusal`
 for the nine reasons. It formats the same sentence itself only for a reason outside them. The package so keeps one
 builder of the sentence.
@@ -30,7 +35,7 @@ import fnmatch
 import os
 import re
 
-from uhw_trust_gate.contract import Act, PersonaBounds, RuleMatch
+from uhw_trust_gate.contract import Act, PersonaBounds, RuleMatch, normalize_path
 from uhw_trust_gate.plain_reader_tables import (
     CD_UNFOLLOWED, FIND_RUNS, FUNCTION, PLAIN_REFUSAL, PREFIX_OPTION, PROGRAM_UNWRITTEN, REWRITES, SHELL_TEXT, SPLIT_WORD, UNREADABLE,
     build_plain_refusal,
@@ -92,12 +97,12 @@ def name_protected_folder( path, bounds ):
         - protected: the home folder, the root, the main checkout, a folder holding the worktree, a peer's worktree
         - anything else inside a protected folder is the box's; the persona's own worktree and what is inside it never match
     """
-    worktree = bounds.worktree
+    path, home, main_checkout, worktree = ( normalize_path( word ) for word in ( path, bounds.home, bounds.main_checkout, bounds.worktree ) )
     peers    = os.path.dirname( worktree ) if os.path.basename( os.path.dirname( worktree ) ) in ( "worktrees", ".worktrees" ) else None
     whole    = ( path[ :-2 ] or "/" ) if path.endswith( "/*" ) else path
-    if whole == bounds.home: return ( whole, "the home folder" )
+    if whole == home: return ( whole, "the home folder" )
     if whole == "/": return ( whole, "the root" )
-    if whole == bounds.main_checkout: return ( whole, "the main checkout" )
+    if whole == main_checkout: return ( whole, "the main checkout" )
     if whole != worktree and is_inside( worktree, whole ): return ( whole, "a folder that holds its worktree" )
     if peers is not None and whole != worktree and os.path.dirname( whole ) == peers: return ( whole, "another persona's worktree" )
     return None
@@ -137,8 +142,8 @@ def find_git_folder( act, git_folder ):
     """Return the folder a git act is judged in: `-C` made absolute against the act's folder, else the act's folder; None when not known."""
     if git_folder is None: return act.folder
     if git_folder is False: return None
-    if os.path.isabs( git_folder ): return os.path.normpath( git_folder )
-    return None if act.folder is None else os.path.normpath( os.path.join( act.folder, git_folder ) )
+    if os.path.isabs( git_folder ): return normalize_path( git_folder )
+    return None if act.folder is None else normalize_path( os.path.join( act.folder, git_folder ) )
 
 
 def list_removed_paths( act, bounds ):
@@ -163,8 +168,8 @@ def list_removed_paths( act, bounds ):
             given = True
             if word is None or word == "": continue
             if word == "~" or word.startswith( "~/" ): word = bounds.home + word[ 1 : ]
-            if os.path.isabs( word ): paths.append( os.path.normpath( word ) )
-            elif act.folder is not None: paths.append( os.path.normpath( os.path.join( act.folder, word ) ) )
+            if os.path.isabs( word ): paths.append( normalize_path( word ) )
+            elif act.folder is not None: paths.append( normalize_path( os.path.join( act.folder, word ) ) )
         if not given and act.folder is not None: paths.append( act.folder )
         return paths
     if program == "git":
@@ -175,8 +180,8 @@ def list_removed_paths( act, bounds ):
             for word in rest[ 2 : ]:
                 if word.startswith( "-" ): continue
                 if word == "~" or word.startswith( "~/" ): word = bounds.home + word[ 1 : ]
-                if os.path.isabs( word ): paths.append( os.path.normpath( word ) )
-                elif folder is not None: paths.append( os.path.normpath( os.path.join( folder, word ) ) )
+                if os.path.isabs( word ): paths.append( normalize_path( word ) )
+                elif folder is not None: paths.append( normalize_path( os.path.join( folder, word ) ) )
         return paths
     return []
 
@@ -203,18 +208,18 @@ def find_pattern_of_path( path, patterns, home ):
         - any other pattern matches the whole path, `*` never crossing a `/`; when it opens with neither `~` nor `/` it matches
           the path's last parts
     """
-    full = os.path.normpath( path )
+    full = normalize_path( path )
     for pattern in patterns:
         expanded = home + pattern[ 1 : ] if pattern == "~" or pattern.startswith( "~/" ) else pattern
         if pattern.startswith( "*." ):
             if fnmatch.fnmatchcase( os.path.basename( full ), pattern ): return pattern
         elif pattern.endswith( "/" ):
-            folder = expanded.rstrip( "/" )
+            folder = normalize_path( expanded ).rstrip( "/" )
             if pattern.startswith( "~" ) or pattern.startswith( "/" ):
                 if full == folder or full.startswith( folder + "/" ): return pattern
             elif ( "/" + full + "/" ).find( "/" + folder + "/" ) != -1: return pattern
         else:
-            want, have = os.path.normpath( expanded ).split( "/" ), full.split( "/" )
+            want, have = normalize_path( expanded ).split( "/" ), full.split( "/" )
             if not os.path.isabs( expanded ): have = have[ -len( want ) : ]
             if len( want ) == len( have ) and all( fnmatch.fnmatchcase( h, w ) for h, w in zip( have, want ) ): return pattern
     return None
@@ -249,9 +254,9 @@ def find_rendered_place( path, bounds ):
         - nothing is opened: a link that leads into a place is not followed, and is the box's to stop
     """
     if not isinstance( path, str ) or not path: return None
-    path = os.path.normpath( path if os.path.isabs( path ) else os.path.join( bounds.worktree, path ) )
+    path = normalize_path( path if os.path.isabs( path ) else os.path.join( bounds.worktree, path ) )
     for place in bounds.rendered_places:
-        if is_inside( path, os.path.normpath( place ) ): return os.path.normpath( place )
+        if is_inside( path, normalize_path( place ) ): return normalize_path( place )
     return None
 
 

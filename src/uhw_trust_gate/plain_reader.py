@@ -13,6 +13,10 @@ It takes `Act` and `build_opaque_act` from `contract.py`, so a refused line has 
 
 A command that is only redirections is read as the shell's null command with them. So is a redirection on a statement
 that makes no act, and one that stands alone inside a substitution.
+
+Added for a path of two slashes, which Linux reads as one, and not in the reference.
+Paths are normalised by the contract's `normalize_path`.
+So is a folder or a home that begins with two slashes, as the line is taken.
 """
 import collections
 import os
@@ -21,7 +25,7 @@ import re
 import tree_sitter_bash
 from tree_sitter import Language, Parser
 
-from uhw_trust_gate.contract import Act, build_opaque_act
+from uhw_trust_gate.contract import Act, build_opaque_act, normalize_path
 from uhw_trust_gate.plain_reader_tables import (
     ASSIGNING, CD_UNFOLLOWED, FIND_RUNNERS, FIND_RUNS, FUNCTION, PATTERN_FIRST, PATTERN_GIVEN, PREFIX_OPTION, PREFIX_SKIPS,
     PREFIX_WORDS, NO_COMMAND, PROGRAM_UNWRITTEN, REASON_ORDER, REWRITES, SHELL_INPUT, SHELL_TEXT, SHELL_VALUED, SHELLS, SOURCES, SPLIT_WORD,
@@ -51,6 +55,8 @@ class Reading:
     def __init__( self, line, folder, home ):
         """Start in a folder with nothing followed but the home folder."""
         self.line, self.source, self.folder, self.home = line, line.encode( "utf-8", "surrogateescape" ), folder, home
+        if folder and folder.startswith( "//" ): self.folder = normalize_path( folder )     # an act's folder and `~` are compared as paths
+        if home and home.startswith( "//" ):     self.home = home = normalize_path( home )
         self.acts, self.reasons, self.variables, self.documents, self.counts, self.began = [], set(), {}, False, None, {}
         if self.is_followable( "HOME", 0 ): self.variables[ "HOME" ] = home
 
@@ -149,7 +155,7 @@ class Reading:
         if not word.startswith( "/" ):
             if folder is None: return None
             word = os.path.join( folder, word )
-        return os.path.normpath( word )
+        return normalize_path( word )
 
     def walk( self, node, chained, sure, piped ):
         """
