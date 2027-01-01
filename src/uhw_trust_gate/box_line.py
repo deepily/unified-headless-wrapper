@@ -21,6 +21,14 @@ Added on Rick's later card for the same task, and not in the reference:
 - A protected folder that cannot be listed or entered, at any depth, refuses the launch: `find_content_fault`, through
   `Host.list_names` and `Host.can_enter`.
 
+Added on Rick's third card for the same task, and not in the reference:
+- A main checkout or a home folder that is a link, or lies below one, refuses the launch: `find_writable_fault`, right
+  after the writable folders' links and before it compares any paths.
+- A machine-wide hook file that has a second name refuses the launch also where no box folder holds it:
+  `find_machine_wide_holds`. An absent file there still launches.
+- A work folder of the main checkout's `.git` that is a link, a broken link included, refuses the launch:
+  `find_writable_fault`, after its check of `.git`. Nothing inside the four folders is read.
+
 Every other place where the copy's words differ from the reference:
 - The reference's own head below is rewrapped into shorter sentences.
 - The summary lines of `find_git_holds`, `find_rendered_holds`, `find_machine_wide_holds` and `find_linked_parents` are
@@ -28,6 +36,7 @@ Every other place where the copy's words differ from the reference:
 - `find_linked_parents` has its Requires, Ensures and Raises written out.
 - `find_rendered_holds` has two more lines for the link rule.
 - The Ensures and Raises of the functions above name the added refusals.
+- The summary line of `list_git_work_folders` is reworded, and its Ensures says where a linked work folder is judged.
 - `build_box_options` and `build_boxed_line` name the `OSError` of a `~/.lupin` that cannot be listed.
 
 The reference's own head follows.
@@ -161,7 +170,12 @@ def list_writable_folders( facts ):
 
 
 def list_git_work_folders( facts, host ):
-    """Return the folders of the main repository's `.git` a boxed persona may write: each of the four that exists."""
+    """
+    Return the work folders of the main repository's `.git` that exist, of the four.
+
+    Ensures:
+        - A link is not judged here: `find_writable_fault` refuses the launch for one.
+    """
     git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
     return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
 
@@ -194,6 +208,9 @@ def find_writable_fault( facts, folders, host ):
 
     Ensures:
         - A writable folder that is a link, or lies below one, is such a reason, found before any paths are compared.
+        - So is a main checkout or a home folder that is a link or lies below one, found next. The main checkout is read
+          first, and the link named is the one nearest the root.
+        - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
     """
     home = os.path.normpath( facts.home )
     for folder in folders:
@@ -201,6 +218,9 @@ def find_writable_fault( facts, folders, host ):
     for folder in folders:                                          # before any comparison: a link gets past paths compared as text
         links = find_linked_parents( [ folder ], host ) or ( [ folder ] if host.is_link( folder ) else [] )
         if links:                                                   return f"a writable folder is a link or lies below one: {links[ 0 ]}"
+    for folder in ( os.path.normpath( facts.main_checkout ), home ):
+        links = find_linked_parents( [ folder ], host ) or ( [ folder ] if host.is_link( folder ) else [] )
+        if links:                                                   return f"the main checkout or the home folder is a link or lies below one: {links[ 0 ]}"
     for folder in folders:
         if folder in NEVER_WRITABLE or folder == home:              return f"a writable folder is the home folder or a system folder: {folder}"
         if is_under( home, folder ):                                return f"a writable folder holds the home folder: {folder}"
@@ -215,6 +235,8 @@ def find_writable_fault( facts, folders, host ):
         if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
     git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
+    for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS ]:
+        if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
     return None
 
 
@@ -285,14 +307,15 @@ def find_machine_wide_holds( facts, folders, host ):
         - folders is `list_writable_folders( facts )`.
 
     Ensures:
-        - A file whose folder no box writes is not returned: the read-only root already holds it.
+        - A file whose folder no box writes is not returned: the read-only root already holds it. Its other names are
+          not held, so a second name of it is refused all the same. An absent file there is no fault.
         - A returned file lies directly inside a writable folder, which is a mount point of the box and cannot be
           moved aside.
 
     Raises:
         - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
           link, or does not exist: bubblewrap would make an empty file on the host for it, which no engine can read.
-          Also when a file to hold has a second name.
+          Also when a hook file has a second name, whether or not this box holds it.
     """
     home, holds = os.path.normpath( facts.home ), []
     for name in MACHINE_WIDE_HOOKS:
@@ -300,6 +323,7 @@ def find_machine_wide_holds( facts, folders, host ):
         if os.path.dirname( path ) not in folders:
             if any( is_under( path, folder ) for folder in folders + [ TMP_FOLDER ] ):
                 raise BoxRefused( f"a machine-wide hook file is not directly inside a writable folder and cannot be held: {path}" )
+            if host.is_file( path ) and host.count_names( path ) > 1: raise BoxRefused( f"a protected file has a second name and cannot be held: {path}" )
             continue
         if host.is_link( path ):      raise BoxRefused( f"a machine-wide hook file is a link and cannot be held: {path}" )
         if not host.is_file( path ):  raise BoxRefused( f"a machine-wide hook file does not exist and cannot be held: {path}" )
