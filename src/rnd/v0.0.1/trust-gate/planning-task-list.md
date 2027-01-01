@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 110 | 21 | 131 |
+| Rows of "Outstanding actions" | 111 | 21 | 132 |
 | Planning sessions in the session log | 31 | | 31 |
 
 ## 1. The stages
@@ -97,7 +97,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
 | [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
-| [ ] | 64 | The decision log of the third stage: 168 details as of 2027-01-01, midday (lines 149 to 168 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 64 | The decision log of the third stage: 172 details as of 2027-01-01, midday (lines 149 to 172 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
 ### Not yet placed
@@ -107,9 +107,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
 | [ ] | 129 | The repair of two leading slashes in planning's references of the rules and of the plain reader, and the corpus's counts restated | a trust-gate session, once the builder's commit is pushed | before Rick's word at the stop (row 130), or named on it as not yet done |
 | [ ] | 130 | The stop of the build of the four refusals and the two slashes (`6bf03f0`, in review, not pushed) | Rick, on Mr. Radio's card; a trust-gate session for the filed run | before anything more of the box is built |
-| [ ] | 131 | One case seen and not built: a linked folder above the machine-wide hook file, in a box that writes neither `~/.gemini` nor `~/.gemini/config` | Mr. Radio's reviewer, then a trust-gate session | before the box is switched on for real work |
+| [ ] | 132 | Path words the rules may not see, whatever the slashes: read the act parser's spec for each, then say which are corpus cases and which need Rick's click | a trust-gate session, then Rick for what is not ruled | before the gap is struck: it says what the rules miss where the box is off |
 
-## 5. Finished rows (110)
+## 5. Finished rows (111)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -223,6 +223,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | 2027-01-01 |
 | [x] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | 2027-01-01 |
 | [x] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | 2027-01-01 |
+| [x] | 131 | One case seen and not built: a linked folder above the machine-wide hook file, in a box that writes neither `~/.gemini` nor `~/.gemini/config` | 2027-01-01 |
 
 ## 6. The sessions in the session log (31)
 

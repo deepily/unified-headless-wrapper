@@ -55,12 +55,12 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 216                    # 70 fake cases and the test VM's own two, each with the three engine lines (174 on the morning of 2027-01-01: 56 fake cases; 105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
-REFUSED_EXPECTED     = 178                    # 53 refusing cases with the three engine lines, and the empty line on the 19 others (140 on the morning of 2027-01-01: 41 and 17; 75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
-REFERENCE_COMMIT     = "db75104"              # the commit that holds the box's reference: the amendment of 2027-01-01, Rick's card rulings, written after the build (`f5dea54` until then: the amendment of 2026-12-30, the rendered places held; `4372801` before that: the hold on the folder of branches)
+COMPARISONS_EXPECTED = 219                    # 71 fake cases and the test VM's own two, each with the three engine lines (216 at midday of 2027-01-01: 70 fake cases; 174 on the morning of 2027-01-01: 56 fake cases; 105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
+REFUSED_EXPECTED     = 179                    # 53 refusing cases with the three engine lines, and the empty line on the 20 others (178 at midday of 2027-01-01: 53 and 19; 140 on the morning of 2027-01-01: 41 and 17; 75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
+REFERENCE_COMMIT     = "936fbf4"              # the amendment of 2027-01-01, midday, a key file set with a tilde and more than one slash (trust-gate row 129); `db75104` that morning: the commit that holds the box's reference: the amendment of 2027-01-01, Rick's card rulings, written after the build (`f5dea54` until then: the amendment of 2026-12-30, the rendered places held; `4372801` before that: the hold on the folder of branches)
                                               # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
-REFERENCE_HEAD       = "### 4. The reference, with the refusals of the morning"  # the amendment of 2027-01-01, midday (trust-gate row 125); "### 7. The reference, with the cards' rulings" that morning (row 124); "### 4. The reference, with the rendered places held" until then
-REFERENCE_END        = "\n### 5. "            # the heading after the reference's two blocks
+REFERENCE_HEAD       = "### 2. The reference, with the key file's slashes"  # the amendment of 2027-01-01, midday, a key file set with a tilde and more than one slash (trust-gate row 129); "### 4. The reference, with the refusals of the morning" before it the same day (trust-gate row 125); "### 7. The reference, with the cards' rulings" that morning (row 124); "### 4. The reference, with the rendered places held" until then
+REFERENCE_END        = "\n### 3. "            # the heading after the reference's two blocks ("### 5. " until the amendment of row 129)
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
 LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
@@ -129,6 +129,7 @@ def list_fake_cases():
         ( "worktree-is-main-checkout",     dict( bare, worktree="/main" ),                                 full ),
         ( "user-number-other",             facts,                                                          FakeHost( files=secrets, folders=writable + git + others, number=7 ) ),
         ( "key-file-with-tilde",           dict( facts, key_file="~/.lupin/notification-api.key" ),        full ),
+        ( "key-file-with-tilde-and-two-slashes", dict( facts, key_file="~//.lupin/notification-api.key" ), full ),          # 2027-01-01 (trust-gate row 129): `~//x` gave `/x`, and the key file stayed readable
         ( "key-file-empty",                dict( facts, key_file="" ),                                     full ),
         ( "git-two-work-folders",          facts,                                                          young ),
         ( "link-not-among-the-hidden",     facts,                                                          FakeHost( files=secrets, folders=writable + git + others, links=[ "/home/x/.lupin/notes" ] ) ),
