@@ -35,9 +35,11 @@ STEPS = [
         ( "A3", "The kernel stops running git in a boxed persona's worktree", "the kernel's root and its builder", [ 85 ], [], KERNEL, "the kernel's root has not carried it into its page", None ),
         ( "A4", "The ruling on a manager's merge is recorded: the kernel lands; the hold on the working branch is ruled again (the file's hold was measured not to hold) and recorded", "planning, Rick", [ 97, 104 ], [], PLANNING, "", None ),
         ( "A5", "The hold on the folder of branches is built, and its stop passes; planning's box agreement points at the new reference (row 113)", "Mr. Radio, planning", [ 117 ], [], RADIO, "Mr. Radio's offer, planning's runs and Rick's word on the stop (row 117); he began 2026-12-21, 18:46", None ),
-        ( "A6", "The kernel's test tier is run with the box on", "the kernel's builder", [], [], KERNEL, "A2, or the same line set in the test VM's own file", None ),
+        ( "A6", "The kernel's test tier is run with the box on", "the kernel's builder", [], [], KERNEL, "A2, or the same line set in the test VM's own file", "2026-12-30" ),
         ( "A7", "The install script gains its two checks, and bubblewrap is on every host that runs the kernel", "the kernel's root", [], [ 404 ], KROOT, "", None ),
-        ( "A8", "Rick's ruling strikes the gap, for Antigravity personas", "Rick", [ 31 ], [], LATER, "A2 to A7", None ),
+        ( "A7a", "The engine's machine-wide folder, `~/.gemini/config`, is held read-only in the box: the one known way out (ruled 2027-01-01, row 133)", "Mr. Radio, planning, Rick at the stop", [ 133 ], [], RADIO, "planning's amendment, reference and comparison; the stop; one boxed engine run", None ),
+        ( "A7b", "The other ways out the review of the hold showed are closed or dismissed: two ruled and being built, one waiting on a measure (row 135)", "Mr. Radio, planning, Rick", [ 135 ], [], RADIO, "the build's stop; Mr. Radio's measure of the engine's own state folder, then Rick", None ),
+        ( "A8", "Rick's ruling strikes the gap, for Antigravity personas", "Rick", [ 31, 134 ], [], LATER, "A7a and A7b, as he ruled on 2027-01-01 (row 134)", None ),
         ( "A9", "Claude Code's state folders inside the box; gates a boxed Claude Code persona only, not A8", "planning", [ 77 ], [], PLANNING, "", None ),
     ] ),
     ( "B", "Set the reader to `acts`", [

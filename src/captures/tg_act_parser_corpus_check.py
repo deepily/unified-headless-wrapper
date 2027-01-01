@@ -706,8 +706,8 @@ def main():
     """Run the eight parts and say which found something to read."""
     global CORPUS
     arguments = sys.argv[ 1: ]
-    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--bare-redirection", "--three-forms", "--file-rule", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
-    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3 | --bare-redirection | --three-forms | --file-rule] [--corpus <folder>]" )
+    unknown   = [ word for at, word in enumerate( arguments ) if word not in ( "--no-gate", "--phase-1", "--stage-3", "--bare-redirection", "--three-forms", "--file-rule", "--two-slashes", "--corpus" ) and not ( at and arguments[ at - 1 ] == "--corpus" ) ]
+    if unknown or ( "--corpus" in arguments and arguments.index( "--corpus" ) + 1 >= len( arguments ) ): sys.exit( "usage: tg_act_parser_corpus_check.py [--no-gate] [--phase-1 | --stage-3 | --bare-redirection | --three-forms | --file-rule | --two-slashes] [--corpus <folder>]" )
     if "--corpus" in arguments: CORPUS = os.path.abspath( arguments[ arguments.index( "--corpus" ) + 1 ] )
     if not os.path.isdir( CORPUS ): sys.exit( f"no corpus at {CORPUS}" )
     if "--phase-1" in arguments and "--stage-3" in arguments: sys.exit( "one plan's figures at a time: --phase-1 or --stage-3" )
