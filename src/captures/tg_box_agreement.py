@@ -56,7 +56,7 @@ ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
 COMPARISONS_EXPECTED = 174                    # 56 fake cases and the test VM's own two, each with the three engine lines (105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
 REFUSED_EXPECTED     = 140                    # 41 refusing cases with the three engine lines, and the empty line on the 17 others (75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
-REFERENCE_COMMIT     = "f5dea54"              # the commit that holds the box's reference the build copies: the amendment of 2026-12-30, the rendered places held (`4372801` until then: the hold on the folder of branches)
+REFERENCE_COMMIT     = "db75104"              # the commit that holds the box's reference: the amendment of 2027-01-01, Rick's card rulings, written after the build (`f5dea54` until then: the amendment of 2026-12-30, the rendered places held; `4372801` before that: the hold on the folder of branches)
                                               # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
 REFERENCE_HEAD       = "### 7. The reference, with the cards' rulings"        # the amendment of 2027-01-01 (trust-gate row 124); "### 4. The reference, with the rendered places held" until then
 REFERENCE_END        = "\n### 8. "            # the heading after the reference's two blocks

@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 106 | 22 | 128 |
+| Rows of "Outstanding actions" | 109 | 19 | 128 |
 | Planning sessions in the session log | 31 | | 31 |
 
 ## 1. The stages
@@ -61,7 +61,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (22)
+## 4. Open rows, by what they hold up (19)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -106,11 +106,8 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
 | [ ] | 125 | Three cases that still launch, for Rick: each a refusal of the box | Rick, on Mr. Radio's card or in a session; then a trust-gate session a | before the box is switched on for real work |
-| [ ] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | Mr. Radio, or Rick on the development server; then a trust-gate sessio | before the box's line is set to `true` on the development server |
-| [ ] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | a trust-gate session, after Rick's word to commit | before Rick's word at the stop (row 128), or with it |
-| [ ] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | Rick, on Mr. Radio's card | before anything more of the box is built |
 
-## 5. Finished rows (106)
+## 5. Finished rows (109)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -220,6 +217,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 121 | A writable folder above the worktree's parent defeats the hold on the rendered places | 2026-12-30 |
 | [x] | 122 | A link inside a held folder, left from a run before the hold, can still be written through (the builder's log, item 16): a persona that once made `.agents/hooks.json` a link to a file it can write keeps that… | 2026-12-30 |
 | [x] | 124 | One page for Rick, five clicks: four on the amendment drafted tonight and Mr | 2026-12-30 |
+| [x] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | 2027-01-01 |
+| [x] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | 2027-01-01 |
+| [x] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | 2027-01-01 |
 
 ## 6. The sessions in the session log (31)
 

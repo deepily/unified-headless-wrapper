@@ -1,0 +1,6 @@
+tg_box_agreement.py  2027-01-01 16:10 UTC
+head  this checkout db75104; the build a2d00ff (the package's last commit, its log aside) src/uhw_trust_gate/box_line.py
+      the reference: '### 7. The reference, with the cards' rulings' at db75104, the block it holds
+      comparisons 174 (typed 174); refused by the reference 140 (typed 140)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds
