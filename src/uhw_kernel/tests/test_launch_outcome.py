@@ -275,7 +275,7 @@ class TheLinesAreBuiltByTheModulesThatHoldThem( unittest.TestCase ):
         existing = deferred_wake.build_deferral_advice( "Ada", get_reason( REFUSED ), engine_sentence=sentence )
         self.assertEqual( new.body, f'Ada did not start: its engine refused the launch. The engine said: "{sentence}".' )
         self.assertEqual( existing.body, f'Ada\'s wake is deferred: its engine refused the launch. The engine said: "{sentence}". '
-                                         "Its message is kept, and it wakes when it is re-spun." )
+                                         "Its message is kept while the kernel runs, and it wakes when it is re-spun, or at its next message once the engine or its settings have changed." )
         self.assertEqual( ( new.body.count( '"' ), existing.body.count( '"' ) ), ( 2, 2 ) )
 
     def test_the_kernels_own_words_stand_where_the_engine_gave_none( self ):

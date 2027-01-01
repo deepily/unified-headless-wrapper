@@ -610,7 +610,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
         write_kernel_record=write_kernel_record, write_persona_record=host.write_persona_record,
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
-        begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
+        begin_respin=host.begin_respin, end_respin_wait=lambda persona_id: host.end_handshake( persona_id, "now" ), has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
         every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate,
@@ -783,6 +783,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     while not server.started and not task.done(): await asyncio.sleep( 0.02 )
     if task.done(): task.result()
     os.chmod( context.socket_path, 0o600 )
+    lost  = host.find_lost_messages()                          # before a take-over's own advice can reach an inbox
     taken = [ await host.adopt( context.registry.get_row( persona_id ), descriptors ) for persona_id, descriptors in context.plan[ "reattach" ].items() ]
     if fields[ "start_reason" ] is not None:                   # every start but the first tells the human why, once its take-overs are known (G7)
         looping = [ row for row in context.registry.list_rows() if row.state != "closed" and row.crash_looping ]
@@ -790,6 +791,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
                                                        len( context.plan[ "resume_pending" ] ) + len( taken ) - taken.count( True ), len( looping ) ),
                                      level=INFO, word="started" )
     host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
+    host.report_lost_messages( lost )
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ),
@@ -810,6 +812,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     write( "kernel.stopping", { "reason": reason, "running": running, "busy": busy } )
     await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
     await host.cancel_setups()                                  # a setup command is killed, not waited for, and lets go of its persona's lock
+    host.cancel_handshakes()                                    # no re-spin waits out its memento through a stop
     await host.cancel_trials()                                  # a running trial or probe stores nothing and frees its engine's lock before the sessions stop
     for helper in helpers: await helper
     await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes

@@ -106,6 +106,53 @@ def parse_cursor( text, zone ):
     return read_seconds( text, zone )
 
 
+def get_sender_of( message ):
+    """
+    Name who sent a message.
+
+    Ensures:
+        - returns the sending persona's id, else the sender's name, else the broadcast's origin, else the human channel, else `None`.
+    """
+    return message.sender_persona_id or message.sender_name or message.broadcast_from or message.channel
+
+
+def find_lost_arrivals( records, checked_at, zone, ledger ):
+    """
+    Find in a persona's log the messages a kernel restart lost.
+
+    Requires:
+        - records yields the persona's session-log records newest first
+        - checked_at is the time in seconds of the last look, or 0
+        - ledger is the persona's `Ledger` as read from its file, or None when the file cannot be read and will be rebuilt
+
+    Ensures:
+        - returns the `inbox.received` data of each lost message, oldest first and once for each id
+        - a message written or recorded as undelivered is not lost
+        - a direct message or an answer is lost only when the pull will read past it: the ledger is to be rebuilt, which sets its
+          reading position to the newest arrival; a later one of its kind was written; or no direct message position is held yet
+        - reads no record older than `checked_at`
+
+    Raises:
+        - nothing
+    """
+    written, settled, read_past, lost = set(), set(), set(), []
+    if ledger is None:             read_past = { "dm", "answer" }
+    elif ledger.dm_cursor is None: read_past = { "dm" }
+    for record in records:
+        if read_seconds( record[ "timestamp" ], zone ) <= checked_at: break
+        if record[ "kind" ] == "inbox.written":
+            written.add( record[ "data" ][ "notification_id" ] )
+        elif record[ "kind" ] == "inbox.undelivered":
+            settled.add( record[ "data" ][ "notification_id" ] )
+        elif record[ "kind" ] == "inbox.received":
+            identifier, kind = record[ "data" ][ "notification_id" ], record[ "data" ][ "kind" ]
+            if identifier in written: read_past.add( kind )                      # every older one of this kind is behind the reading position
+            elif identifier not in settled and ( kind not in ( "dm", "answer" ) or kind in read_past ):
+                settled.add( identifier )
+                lost.append( record[ "data" ] )
+    return list( reversed( lost ) )
+
+
 def build_header( message, now, zone ):
     """
     Build the bracketed header line for an inbox message block.
@@ -405,8 +452,9 @@ class Inbox:
         if self.ledger.has_seen( message.notification_id ) or any( queued.notification_id == message.notification_id for queued in self.queue ):
             self.write_record( "inbox.duplicate", { "notification_id": message.notification_id, "via": via } )
             return False
-        self.write_record( "inbox.received", { "notification_id": message.notification_id, "kind": message.kind,
-                                               "channel": message.channel, "urgent": message.urgent, "raw": message.raw } )
+        routing = { key: value for key, value in ( message.raw or {} ).items() if key in ( "actor", "disposition" ) }      # never the text
+        self.write_record( "inbox.received", { "notification_id": message.notification_id, "kind": message.kind, "channel": message.channel,
+                                               "sender": get_sender_of( message ), "urgent": message.urgent, "raw": routing } )
         position = 0
         if message.urgent:
             while position < len( self.queue ) and self.queue[ position ].urgent: position += 1
@@ -415,7 +463,7 @@ class Inbox:
         self.queue.insert( position, message )
         return True
 
-    def take_envelope( self, interrupted_tool=None, rider=None ):
+    def take_envelope( self, interrupted_tool=None, rider=None, only=None ):
         """
         Drain the queue and render all queued messages into a single envelope.
 
@@ -423,17 +471,20 @@ class Inbox:
 
         Requires:
             - interrupted_tool is None (no interrupt), `NO_TOOL` (interrupted with no tool call open) or the name of the cut tool call; rider is None or a mapping with optional `prepend` and `append`
+            - only is None, or one queued message to be rendered alone
 
         Ensures:
             - returns None when the queue is empty
             - otherwise empties the queue and returns `( envelope, messages )`
+            - with `only`, takes that message alone and leaves the others queued in their order
             - `envelope` is the drained queue merged by `render_envelope`
 
         Raises:
             - nothing
         """
         if not self.queue: return None
-        messages, self.queue = self.queue, []
+        if only is None: messages, self.queue = self.queue, []
+        else:            messages, self.queue = [ only ], [ queued for queued in self.queue if queued is not only ]
         return render_envelope( messages, zone=self.zone, interrupted_tool=interrupted_tool, rider=rider, now=self.clock.time(), expand_skill=self.expand_skill ), messages
 
     def requeue( self, messages ):

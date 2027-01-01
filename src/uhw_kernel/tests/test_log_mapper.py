@@ -80,7 +80,7 @@ def test_every_kind_of_the_writer_stands_in_exactly_one_place():
     assert mapper.find_unplaced_kinds( CATALOGUE ) == []
     assert mapper.find_kinds_placed_twice() == []
     assert mapper.find_stray_kinds( CATALOGUE ) == []
-    assert ( len( CATALOGUE ), len( mapper.LEVELS ), len( mapper.SILENT ), len( mapper.MAPPED_BY_CONTENT ) ) == ( 120, 113, 5, 2 )      # vetting AB adds `vetting.verdict` and `vetting.unfinished`; row 264 adds `session.scope_ended`; row 316 `turn.cut`; R2 `inbox.broadcast_ack_failed`; T5 `engine.refused_repeat`; stage 7 the gate reader's two; `engine.hook_file_unusable` one
+    assert ( len( CATALOGUE ), len( mapper.LEVELS ), len( mapper.SILENT ), len( mapper.MAPPED_BY_CONTENT ) ) == ( 121, 114, 5, 2 )      # vetting AB adds `vetting.verdict` and `vetting.unfinished`; row 264 adds `session.scope_ended`; row 316 `turn.cut`; R2 `inbox.broadcast_ack_failed`; T5 `engine.refused_repeat`; stage 7 the gate reader's two; `engine.hook_file_unusable` one
 
 
 def test_the_completeness_check_fails_on_each_of_its_three_faults():

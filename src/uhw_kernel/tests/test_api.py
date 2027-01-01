@@ -185,7 +185,7 @@ class Harness:
         """
         self.dismissed.append( row.persona_id )
 
-    async def begin_respin( self, row, trigger, wait_for_turn_end=False ):
+    async def begin_respin( self, row, trigger, wait_for_turn_end=False, now=False ):
         """
         Record a respin request for the given persona and trigger.
 

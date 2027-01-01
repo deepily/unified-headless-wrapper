@@ -1,7 +1,7 @@
 """
 Tests for kernel_settings.py and its setting splainer lines.
 
-Covers the fifty-eight settings read by kernel_settings.py and their splainer lines in kernel_settings_lines.ini.
+Covers the fifty-nine settings read by kernel_settings.py and their splainer lines in kernel_settings_lines.ini.
 """
 import configparser
 import os
@@ -72,17 +72,17 @@ class TestRequired( unittest.TestCase ):
     """
     def test_there_are_fifty_two_settings_each_named_once( self ):
         """
-        Verify that the kernel settings contain 58 entries with unique names.
+        Verify that the kernel settings contain 59 entries with unique names.
 
         Ensures:
-            - The settings list has length 58 and no duplicate names.
+            - The settings list has length 59 and no duplicate names.
 
         Raises:
-            - AssertionError when the count or unique name count is not 58.
+            - AssertionError when the count or unique name count is not 59.
         """
-        names = [ setting.name for setting in SETTINGS ]                  # Settings-1: one more, the sign-in section (row 210)
-        self.assertEqual( len( names ), 58 )
-        self.assertEqual( len( set( names ) ), 58 )
+        names = [ setting.name for setting in SETTINGS ]                  # Settings-1: the sign-in section (row 210), then the re-spin's wait (AN2)
+        self.assertEqual( len( names ), 59 )
+        self.assertEqual( len( set( names ) ), 59 )
 
     def test_the_post_timeout_is_a_whole_number_from_1_to_60( self ):
         """

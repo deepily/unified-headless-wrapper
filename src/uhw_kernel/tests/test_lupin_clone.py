@@ -408,6 +408,19 @@ def test_the_host_guard_names_a_change_to_the_homes_three_paths( source, tmp_pat
     assert str( failed.value ).split( "\n" )[ 1 ] == line and str( failed.value ).count( "home " ) == 1
 
 
+@pytest.mark.parametrize( "name, fails", [ ( "lupin/sam-aaaa0001.md", False ), ( "lupin/sam-bbbb0002.md", True ), ( "lupin/notes.md", True ) ] )
+def test_the_host_guard_passes_over_the_record_of_a_persona_open_before_the_test( source, tmp_path, name, fails ):
+    """Ensures: the record of a persona already open passes; any other new file fails."""
+    home, registry = build_home( tmp_path / "home" ), tmp_path / "registry.json"
+    registry.write_text( '{ "rows": [ { "persona_id": "aaaa0001", "state": "idle" } ] }' )
+    guard  = lupin_clone.HostGuard( checkout=source, run=lambda argv: ( 0, "" ), registry=registry, home=home )
+    record = home / lupin_clone.HOME_PATHS[ 2 ] / name
+    record.parent.mkdir()
+    record.write_text( "mine\n" )
+    if not fails: return guard.check()
+    with pytest.raises( AssertionError, match=name ): guard.check()
+
+
 def test_the_host_guard_fails_when_a_path_absent_before_appears( source, tmp_path ):
     """Ensures: as on a host with no real checkout yet."""
     home  = tmp_path / "home"

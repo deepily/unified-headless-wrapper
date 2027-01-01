@@ -14,8 +14,7 @@ INFO_SENTENCES = {
     "compacted":  "Ada's engine compacted its context. It has been asked to write its memento.",
     "hibernated": "Ada has been hibernated for 24 hours. It keeps its place in the fleet until it is dismissed.",
 }
-RESPIN_SETTING_SENTENCE = ( "Ada is at 76% of its 256,000-token ceiling. The kernel will not re-spin it: "
-                            "automatic re-spins wait for the memento handshake." )
+RESPIN_SETTING_SENTENCE = ( "Ada is at 76% of its 256,000-token ceiling. The kernel will not re-spin it now." )
 ALERT_SENTENCES = {
     "unmerged": "Ada was dismissed with 3 commits its working line lacks, on persona/ada. The branch is kept. "
                 "Reassign it: someone must merge it or finish its work.",
@@ -145,12 +144,12 @@ class TestSentences( unittest.TestCase ):
         self.assertEqual( infos, INFO_SENTENCES )
         self.assertEqual( alerts, ALERT_SENTENCES )
 
-    def test_the_line_for_a_respin_setting_says_the_kernel_waits_for_the_handshake( self ):
+    def test_the_line_for_a_respin_setting_says_what_the_kernel_did( self ):
         """
-        Verify the pressure line under `respin` is the ruled alert and promises no re-spin.
+        Verify the pressure line under `respin` says whether the kernel took the re-spin.
 
         Ensures:
-            - the line is an alert with the word `pressure` and the exact sentence of the amendment.
+            - the line is an alert with the word `pressure` and the exact sentence, declined and taken.
             - the line does not say the persona re-spins when its turn ends.
 
         Raises:
@@ -158,7 +157,7 @@ class TestSentences( unittest.TestCase ):
         """
         line = advice.build_pressure_advice( "Ada", 0.7612, 256000, "respin" )
         self.assertEqual( ( line.level, line.word, line.body ), ( "alert", "pressure", RESPIN_SETTING_SENTENCE ) )
-        self.assertNotIn( "when its turn ends", line.body )
+        self.assertTrue( advice.build_pressure_advice( "Ada", 0.7612, 256000, "respin", True ).body.endswith( "The kernel is re-spinning it." ) )
 
     def test_a_held_call_that_was_interrupted_says_so( self ):
         """
@@ -679,7 +678,7 @@ class MemoryAdviceTest( unittest.TestCase ):
         """Ensures: "8" for 8 GiB and "0.4" for 400 MiB, and the two second sentences."""
         whole = advice.build_memory_advice( "Ada", 0.82, 8 * 2 ** 30, "respin" )
         self.assertEqual( ( whole.level, whole.word, whole.body ), ( "alert", "memory", "Ada's engine is at 82% of its 8 GiB memory cap. "
-                          "The kernel will not re-spin it: automatic re-spins wait for the memento handshake." ) )
+                          "The kernel will not re-spin it: a memory line only advises." ) )
         self.assertEqual( advice.build_memory_advice( "Ada", 0.82, 400 * 2 ** 20, "advise" ).body,
                           "Ada's engine is at 82% of its 0.4 GiB memory cap. The kernel will not re-spin it: its settings say advise only." )
         with self.assertRaises( ValueError ): advice.build_memory_advice( "Ada", 0.82, 2 ** 30, "kill" )

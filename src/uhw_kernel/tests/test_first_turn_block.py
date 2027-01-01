@@ -1,5 +1,5 @@
 """
-The first turn of a fresh conversation (AM3 to AM6), without the memento resolver.
+The first turn of a fresh conversation (AM3 to AM6); the resolver has its own tests.
 """
 import asyncio
 import datetime
@@ -10,7 +10,8 @@ import pytest
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import render_envelope
-from uhw_kernel.lifecycle import MementoRecord, build_first_turn_block, describe_age
+from uhw_kernel.lifecycle import build_first_turn_block, describe_age
+from uhw_kernel.memento_files import MementoRecord
 from uhw_kernel.session import Session
 from uhw_kernel.skill_files import expand_skill
 from uhw_kernel.tests.test_inbox import make_dm, make_voice
@@ -196,7 +197,7 @@ def test_a_respin_writes_the_block_with_the_carried_message_behind_it( tmp_path 
             await kit.finish()
             session = kit.host.sessions[ persona_id ]
             session.collaborators.inbox.requeue( [ make_voice( text="carried words" ) ] )
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True, now=True )
             await kit.finish()
             written = read_written( kit, persona_id )
             await kit.stop_all()
@@ -323,7 +324,7 @@ def test_a_wake_writes_the_message_and_no_second_block( tmp_path ):
 
 
 def test_a_respin_that_waited_for_its_turn_writes_the_block_before_what_was_queued( tmp_path ):
-    """Ensures: one envelope for the new engine, the block first."""
+    """Ensures: no ask takes the queue; one envelope for the new engine, the block first."""
     kit = Kit( tmp_path, first_turn=True )
 
     async def go():
@@ -334,13 +335,14 @@ def test_a_respin_that_waited_for_its_turn_writes_the_block_before_what_was_queu
             await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
             await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
             await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
-            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 3, seconds=20 )
+            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 5, seconds=20 )      # spawn, the turn, two asks, the new engine
             await kit.finish()
             written = read_written( kit, persona_id )
             await kit.stop_all()
             return written
     written = run( go() )
-    assert written[ 2 ].index( " first turn]" ) < written[ 2 ].index( "second" )
+    assert all( " respin]" in ask and "second" not in ask for ask in written[ 2:4 ] )
+    assert written[ 4 ].index( " first turn]" ) < written[ 4 ].index( "second" )
 
 
 def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_the_block( tmp_path ):
@@ -352,7 +354,7 @@ def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_th
         async with kit.client() as client:
             persona_id = await spawn_and_finish( kit, client )
             kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )     # the launch is under test, not the ask
             await kit.finish()
             await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held words", 1 ) )
             held = len( read_written( kit, persona_id ) )

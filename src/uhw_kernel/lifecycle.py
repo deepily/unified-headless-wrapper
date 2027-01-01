@@ -1,7 +1,7 @@
 """
 Kernel lifecycle primitives for restarts, shutdowns, and crash handling.
 
-Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and the plain stop's budget. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library, the kernel's clock module and the inbox's `sanitize`.
+Provides the systemd descriptor store so engines outlive restarts, along with reattach planning and the plain stop's budget. Also includes the crash guard, crash block, and pure memento verification. The job table is in `jobs.py`. Clocks and sockets are injectable, and nothing here touches a real engine. Times are aware datetimes, made through `kernel_clock`. Uses the standard library, the kernel's clock module, the inbox's `sanitize` and `memento_files`.
 """
 import array
 import os
@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from uhw_kernel import kernel_clock
 from uhw_kernel.inbox import sanitize
+from uhw_kernel.memento_files import list_memento_files
 
 EXIT_CONFIGURATION_REFUSED = 78        # RestartPreventExitStatus=78 in the unit
 UNIT_STOP_LIMIT_SECONDS    = 230       # the unit template's TimeoutStopSec
@@ -434,17 +435,6 @@ def build_kernel_block( now, kind, sentence ):
     return f"[kernel {now.strftime( '%H:%M:%S' )} {kind}]\n{sentence}"
 
 
-@dataclass( frozen=True )
-class MementoRecord:
-    """A memento record as the first turn carries it, its stamp's claims included."""
-    persona     : str
-    persona_id  : str
-    written_at  : str
-    slot        : str
-    content     : str
-    modified_at : float     # the file's modification time, seconds since the epoch
-
-
 def describe_age( seconds ):
     """
     Say how old something is, in its largest whole unit.
@@ -527,6 +517,22 @@ MEMENTO_STALE_SECONDS = 86400   # past this age a record is inlined as STALE (bo
 MEMENTO_ROOT      = os.path.join( ".lupin", "mementos" )   # the mirror's root, below the kernel account's home
 
 
+def find_memento_mirror_path( home, root=MEMENTO_ROOT ):
+    """
+    Return the path of the memento mirror's root under a home folder.
+
+    Requires:
+        - home is the kernel account's home; root is the mirror's path below it.
+
+    Ensures:
+        - The path is `<home>/.lupin/mementos` unless another root is given.
+
+    Raises:
+        - nothing
+    """
+    return os.path.join( home, root )
+
+
 def read_newest_memento_times( root, zone ):
     """
     Read each persona's newest memento record time from the mirror.
@@ -541,22 +547,16 @@ def read_newest_memento_times( root, zone ):
     Ensures:
         - returns None when `root` itself is not a directory: a check that cannot see the records says so, never "no record"
         - otherwise returns { persona_id: aware datetime in `zone` } of each persona's newest record; a persona with no record is absent
-        - a file that cannot be read, or whose first line carries no stamp, is not a record
+        - a file `memento_files.read_memento_file` does not give, or whose first line carries no stamp, is not a record
 
     Raises:
         - nothing
     """
     if not os.path.isdir( root ): return None
     newest = {}
-    for directory, _, names in os.walk( root ):
-        for name in names:
-            path = os.path.join( directory, name )
-            try:
-                with open( path, encoding="utf-8", errors="replace" ) as handle: first = handle.readline()
-                modified = os.stat( path ).st_mtime
-            except OSError:
-                continue
-            found = MEMENTO_STAMP.search( first )
+    for directory, _, _ in os.walk( os.path.realpath( root ) ):
+        for _, data, modified in list_memento_files( directory ):
+            found = MEMENTO_STAMP.search( re.split( r"[\r\n]", data.decode( "utf-8", errors="replace" ), maxsplit=1 )[ 0 ] )
             if found is None: continue
             persona_id = found.group( 1 )
             if persona_id not in newest or modified > newest[ persona_id ]: newest[ persona_id ] = modified

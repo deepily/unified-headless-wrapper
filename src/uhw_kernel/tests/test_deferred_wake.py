@@ -380,9 +380,10 @@ class ALaunchThatDidNotStartDefersTheWake( unittest.TestCase ):
         """
         self.assertEqual( build_manager_sentence( "Cass", "engine_refused", engine_sentence="model x is not recognized" ),
             'Cass\'s wake is deferred: its engine refused the launch. The engine said: "model x is not recognized". '
-            "Its message is kept, and it wakes when it is re-spun." )
+            "Its message is kept while the kernel runs, and it wakes when it is re-spun, or at its next message once the engine or its settings have changed." )
         self.assertEqual( build_manager_sentence( "Cass", "engine_silent", opening_seconds=30 ),
-            "Cass's wake is deferred: its engine was not ready within 30 seconds. Its message is kept, and it wakes when it is re-spun." )
+            "Cass's wake is deferred: its engine was not ready within 30 seconds. Its message is kept while the kernel runs, and it wakes when it is re-spun, "
+            "or at its next message once the engine or its settings have changed." )
         self.assertIn( "within 1 second. Its", build_manager_sentence( "Cass", "engine_silent", opening_seconds=1 ) )
 
     def test_both_are_alerts_sent_as_every_deferred_wake_is( self ):

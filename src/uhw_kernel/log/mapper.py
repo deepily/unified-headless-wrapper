@@ -187,6 +187,7 @@ LEVELS = {
     "respin.rehydrated"              : NOTICE,
     "inbox.duplicate"                : NOTICE,
     "inbox.rebuilt"                  : NOTICE,
+    "inbox.lost_check_failed"        : NOTICE,
     "log.truncated"                  : NOTICE,
     "ask.opened"                     : NOTICE,
     "ask.answered"                   : NOTICE,
