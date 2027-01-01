@@ -84,3 +84,22 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.read_hold :: rs-03
 RULING unified-headless-wrapper-builder:uhw_kernel.turn_end.read_hold :: DISTINCT It reads the row's stored hold object back into a Hold. :: reuse-receipt: 9c256a0f8ba725de :: search: rs-039d78fd76
 REUSE-OUTCOME 9c256a0f8ba725de :: rs-039d78fd76 :: WROTE_NEW the reading of a stored hold :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `turn_end.render_idle_card`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_idle_card :: RELATED :: Decides whether this card is posted.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.Hold :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.Decision :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.settle :: RELATED :: Calls it and posts the card.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_from_frame :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_reply_poster :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.card_post.build_card_query :: UNRELATED :: Decisions, types and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: rs-17770a7b9e :: unified-headless-wrapper-builder:uhw_kernel.events.InboundMessage :: UNRELATED :: Decisions, types and other builders.
+RULING unified-headless-wrapper-builder:uhw_kernel.turn_end.render_idle_card :: EXTEND unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_human_card :: reuse-receipt: 44f852739e9f0740
+REUSE-OUTCOME 44f852739e9f0740 :: rs-17770a7b9e :: EXTENDED unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_human_card :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
