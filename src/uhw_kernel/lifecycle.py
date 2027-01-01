@@ -511,10 +511,10 @@ def find_due_mementos( rows, newest_record_at, max_age_hours ):
     return due
 
 
-MEMENTO_STAMP     = re.compile( r"\b(?:persona_id|session_id)=([0-9a-f]{8})\b" )   # line 1 of a record; readers accept both keys (persona bootstrap spec, line 86)
-MEMENTO_DUE_KIND  = "memento due"
+MEMENTO_STAMP         = re.compile( r"\b(?:persona_id|session_id)=([0-9a-f]{8})\b" )   # line 1 of a record; readers accept both keys (persona bootstrap spec, line 86)
+MEMENTO_DUE_KIND      = "memento due"
 MEMENTO_STALE_SECONDS = 86400   # past this age a record is inlined as STALE (bootstrap spec, Section 6); a constant, not a setting
-MEMENTO_ROOT      = os.path.join( ".lupin", "mementos" )   # the mirror's root, below the kernel account's home
+MEMENTO_ROOT          = os.path.join( ".lupin", "mementos" )   # the mirror's root, below the kernel account's home
 
 
 def find_memento_mirror_path( home, root=MEMENTO_ROOT ):

@@ -21,6 +21,7 @@ import pytest
 import yaml
 from zoneinfo import ZoneInfo
 
+from uhw_kernel.log.segment_reader import read_records_newest_first
 from uhw_kernel.api import build_application
 from uhw_kernel.config.configuration_reread import AdmissionSettings
 from uhw_kernel.config.configuration_tables import EngineMemory
@@ -461,7 +462,7 @@ def test_spawning_the_chief_of_staff_leaves_an_idle_row_with_an_eight_hex_id_onc
             assert row.state == "idle" and row.spawn == { "status": "spawned" } and row.process_id is not None and row.conversation_id
             assert row.workspace == str( tmp_path / "trees" / "main" / persona_id ) and row.role == "chief_of_staff"
             assert ( Path( kit.host.get_persona_directory( persona_id ) ) / "manifest.yaml" ).is_file()
-            assert [ data[ "status" ] for kind, data in kit.records if kind == "provision.worktree" ] == [ "created" ] and persona_id in kit.host.sessions and kit.host.sessions[ persona_id ].process.pid == row.process_id
+            assert [ data[ "status" ] for data in read_persona_records( kit, persona_id, "provision.worktree" ) ] == [ "created" ] and persona_id in kit.host.sessions and kit.host.sessions[ persona_id ].process.pid == row.process_id
             await kit.stop_all()
     run( go() )
 
@@ -3164,3 +3165,22 @@ def test_kernel_5_an_urgent_message_in_a_turn_of_text_interrupts_and_moves_no_cr
             assert records( "session.crashed" ) == [] and kit.registry.get_row( persona_id ).crash_count == 0
             await kit.stop_all()
     run( go() )
+
+
+@pytest.mark.parametrize( "status", [ "created", "refused" ] )
+def test_the_worktree_record_is_in_the_personas_own_log( tmp_path, status ):
+    """Ensures: one record in the persona's log, before the launch, none in the kernel's."""
+    kit = Kit( tmp_path, tree_status=status )
+
+    async def go():
+        """Ensures: one spawn, and the kinds of the persona's log."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.stop_all()
+            log = read_records_newest_first( Path( kit.registry.get_row( persona_id ).log_dir ) )
+            return [ record[ "kind" ] for record in reversed( list( log ) ) ], persona_id in kit.host.logs
+    kinds, is_open = run( go() )
+    assert kinds.count( "provision.worktree" ) == 1 and not is_open
+    assert status == "refused" or kinds.index( "provision.worktree" ) < kinds.index( "session.spawned" )
+    assert [ kind for kind, data in kit.records if kind == "provision.worktree" ] == []

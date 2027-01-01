@@ -20,7 +20,7 @@ from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_persona_host import Kit, run
 
 PINNED = { "workflow/SKILLS.yaml": "session: { one: one.md }\n", "workflow/one.md": "W\n", "workflow/slash-command-templates/one-template.md": "{{SHORT_PROJECT_PREFIX}} {{WORKING_DIRECTORY}} {{HISTORY_FILE}} {{TODO_FILE}} {{PLANNING_IS_PROMPTING_COMMIT}}\n",
-           "global/CLAUDE.md": "GLOBAL\n" }
+           "global/CLAUDE.md"    : "GLOBAL\n" }
 
 
 @pytest.fixture( autouse=True )
@@ -54,7 +54,7 @@ def test_the_files_the_mandates_and_the_record_of_a_launch( tmp_path ):
     ( launch.Path( workspace ) / "CLAUDE.md" ).write_text( "PROJECT\n" )
     ( launch.Path( workspace ) / "CLAUDE.local.md" ).write_text( "LOCAL\n" )
     row, made = build( tmp_path, make_source( tmp_path ) )
-    skill = os.path.join( workspace, *SKILLS_PARTS, "one" )
+    skill     = os.path.join( workspace, *SKILLS_PARTS, "one" )
     assert made.files[ os.path.join( skill, "SKILL.md" ) ] == f"[T] {workspace} history.md TODO.md {'c' * 40}\n" and made.files[ os.path.join( skill, "WORKFLOW.md" ) ] == "W\n"
     record = made.files[ os.path.join( workspace, ".lupin", "mandates.md" ) ]
     assert record == made.files[ os.path.join( workspace, "AGENTS.md" ) ] == "GLOBAL\n\n\nPROJECT\n\n\nLOCAL\n\n"
@@ -66,9 +66,9 @@ def test_the_files_the_mandates_and_the_record_of_a_launch( tmp_path ):
 def test_the_environment_gains_the_five_values( tmp_path ):
     """Ensures: the two paths are absolute."""
     row, made = build( tmp_path, make_source( tmp_path ) )
-    got = { name: made.environment[ name ] for name in ( "LUPIN_WORKSPACE", "LUPIN_SKILLS_DIR", "LUPIN_MANDATES_FILE", "LUPIN_MEMENTO_MIRROR", "LUPIN_PLANNING_IS_PROMPTING_COMMIT" ) }
-    assert got == { "LUPIN_WORKSPACE": row.workspace, "LUPIN_SKILLS_DIR": os.path.join( row.workspace, ".agents", "skills" ),
-                    "LUPIN_MANDATES_FILE": os.path.join( row.workspace, ".lupin", "mandates.md" ), "LUPIN_MEMENTO_MIRROR": str( tmp_path / "mirror" ) + os.sep,
+    got       = { name: made.environment[ name ] for name in ( "LUPIN_WORKSPACE", "LUPIN_SKILLS_DIR", "LUPIN_MANDATES_FILE", "LUPIN_MEMENTO_MIRROR", "LUPIN_PLANNING_IS_PROMPTING_COMMIT" ) }
+    assert got == { "LUPIN_WORKSPACE"                   : row.workspace, "LUPIN_SKILLS_DIR": os.path.join( row.workspace, ".agents", "skills" ),
+                    "LUPIN_MANDATES_FILE"               : os.path.join( row.workspace, ".lupin", "mandates.md" ), "LUPIN_MEMENTO_MIRROR": str( tmp_path / "mirror" ) + os.sep,
                     "LUPIN_PLANNING_IS_PROMPTING_COMMIT": "c" * 40 }
     assert os.path.isabs( got[ "LUPIN_SKILLS_DIR" ] ) and os.path.isabs( got[ "LUPIN_MANDATES_FILE" ] )
 
@@ -90,14 +90,14 @@ def test_an_absent_pinned_file_refuses_before_anything_is_written( tmp_path, abs
 
 def test_a_spawn_records_the_commit_and_the_digest_and_makes_the_mirror( tmp_path ):
     """Ensures: the row, the identity and `session.spawned` carry both; the mirror folder exists."""
-    kit = Kit( tmp_path )
+    kit      = Kit( tmp_path )
     stand_in = kit.host.build_persona_launch
-    seen = []
+    seen     = []
 
     def build_persona( manifest, row, context ):
         """Ensures: the stand-in launch with what a pinned one carries."""
         seen.append( context.source )
-        made = stand_in( manifest, row, context )
+        made                                                    = stand_in( manifest, row, context )
         made.planning_is_prompting_commit, made.mandates_sha256 = context.source.commit, "d" * 64
         return made
     kit.host.build_persona_launch = build_persona
@@ -144,8 +144,8 @@ def test_git_status_is_clean_after_a_spawn( tmp_path ):
 
     def build_persona( manifest, row, context ):
         """Ensures: the real launch and its render, with the scripted engine's line."""
-        made    = build_launch( manifest, row, context )
-        scripted = stand_in( manifest, row, context )
+        made                                                               = build_launch( manifest, row, context )
+        scripted                                                           = stand_in( manifest, row, context )
         made.files[ os.path.join( row.workspace, ".agents", "late.txt" ) ] = "late\n"      # a second render, of this one file
         return replace( made, engine_argv=scripted.engine_argv, command=scripted.command, environment={ **made.environment, **scripted.environment } )
     def create_tree( main, root, persona_id ):
@@ -156,9 +156,9 @@ def test_git_status_is_clean_after_a_spawn( tmp_path ):
         ( stale / "SKILL.md" ).write_text( "old\n" )
         return made
     kit.host.create_tree, kit.host.build_persona_launch = create_tree, build_persona
-    kit.host.find_main_checkout  = lambda project: main
-    kit.host.read_launch_project = lambda workspace: ( read_project_file( workspace ), read_pinned_commit( home ) )
-    kit.host.read_pinned_text    = lambda commit, path: read_pinned_file( home, commit, path )
+    kit.host.find_main_checkout                         = lambda project: main
+    kit.host.read_launch_project                        = lambda workspace: ( read_project_file( workspace ), read_pinned_commit( home ) )
+    kit.host.read_pinned_text                           = lambda commit, path: read_pinned_file( home, commit, path )
 
     async def go():
         """Ensures: one spawn."""

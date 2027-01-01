@@ -15,7 +15,7 @@ from uhw_kernel.launch import LaunchRefused
 from uhw_kernel.planning_is_prompting import LOCK_PATH, PinError
 from uhw_kernel.project_file import ProjectFile, read_project_file
 from uhw_kernel.tests.test_launch_box import FakeAdmission
-from uhw_kernel.tests.test_persona_host import Kit, run
+from uhw_kernel.tests.test_persona_host import Kit, run, read_persona_records
 from uhw_kernel.tests.test_project_file import ODD_DOCUMENTS, build_odd_file
 from uhw_kernel.tests.test_session import Harness, finish
 
@@ -71,7 +71,7 @@ def spawn( kit ):
 
 def read_setup( kit ):
     """Ensures: the steps of the one `provision.worktree` record."""
-    steps = [ data[ "setup" ] for kind, data in kit.records if kind == "provision.worktree" ]
+    steps = [ data[ "setup" ] for row in kit.registry.list_rows() if row.log_dir for data in read_persona_records( kit, row.persona_id, "provision.worktree" ) ]
     assert len( steps ) == 1
     return steps[ 0 ]
 
@@ -261,7 +261,7 @@ def test_on_the_real_box_the_setup_line_holds_each_place_read_only( home_folder,
     kit.host.state.admission_reader = FakeAdmission( True )
     ( home_folder / "other" ).mkdir()
     kit.host.state.admission_reader.configuration = Kit( home_folder / "other" ).host.state.admission_reader.configuration
-    kit.host.state.connection.key_file = "~/.lupin/keys/kernel"
+    kit.host.state.connection.key_file            = "~/.lupin/keys/kernel"
     for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     lines, start = [], asyncio.create_subprocess_exec
 
@@ -320,12 +320,12 @@ def test_a_command_that_waits_holds_its_own_spawn_alone( tmp_path ):
             await kit.stop_all()
             return states
     assert run( go() ) == ( "provisioning", "idle" )
-    assert read_setups( kit )[ -1 ][ 0 ][ "exit_code" ] == 0
+    assert [ step[ "exit_code" ] for steps in read_setups( kit ) for step in steps ] == [ 0 ]     # the first alone has a command
 
 
 def read_setups( kit ):
     """Ensures: the steps of every `provision.worktree` record."""
-    return [ data[ "setup" ] for kind, data in kit.records if kind == "provision.worktree" ]
+    return [ data[ "setup" ] for row in kit.registry.list_rows() if row.log_dir for data in read_persona_records( kit, row.persona_id, "provision.worktree" ) ]
 
 
 def test_a_persona_dismissed_while_its_setup_runs_is_not_launched( tmp_path ):

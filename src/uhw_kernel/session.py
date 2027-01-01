@@ -33,16 +33,16 @@ TICK_SECONDS        = 0.5          # how often the watch looks at a busy turn
 STDERR_KEPT_LINES   = 200
 MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
 
-TURN_RUNNING_STATES = ( SessionState.busy, SessionState.awaiting_human, SessionState.interrupting, SessionState.respawning )
-DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
-DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
-DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
-CRASH_LOOPING        = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
+TURN_RUNNING_STATES   = ( SessionState.busy, SessionState.awaiting_human, SessionState.interrupting, SessionState.respawning )
+DISPOSITION_WRITTEN   = "written"      # the message went to the engine as a turn
+DISPOSITION_QUEUED    = "queued"       # it waits for the result, the respawn or the launch
+DISPOSITION_DEFERRED  = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
+CRASH_LOOPING         = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
 
-COMPARE_KEPT_SECONDS = 900     # how long a held launch found unchanged is not built again (detail 402)
-RETRIED_BY_COMPARE   = { launch_outcome.REFUSED, launch_outcome.SILENT }
-VERSION_UNREAD = "no engine version was read"
+COMPARE_KEPT_SECONDS  = 900     # how long a held launch found unchanged is not built again (detail 402)
+RETRIED_BY_COMPARE    = { launch_outcome.REFUSED, launch_outcome.SILENT }
+VERSION_UNREAD        = "no engine version was read"
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
@@ -81,17 +81,17 @@ class SessionIdentity:
     manager_id         : str | None          # None for a persona with no manager
     engine             : str                 # agy | jetski
     model_requested    : str                 # the manifest's `model:` line as spelled
-    workspace          : str | None  = None
-    is_new             : bool        = False # a new persona whose first launch this is (a refusal then closes it)
-    on_resume_mismatch : str         = "close"       # close | continue (the manifest's word)
-    conversation_id    : str | None  = None  # the conversation to resume, None for a fresh one
-    environment        : dict | None = None  # added to the engine's environment
-    engine_version     : str | None  = None
+    workspace          : str | None            = None
+    is_new             : bool                  = False # a new persona whose first launch this is (a refusal then closes it)
+    on_resume_mismatch : str                   = "close"       # close | continue (the manifest's word)
+    conversation_id    : str | None            = None  # the conversation to resume, None for a fresh one
+    environment        : dict | None           = None  # added to the engine's environment
+    engine_version     : str | None            = None
     planning_is_prompting_commit : str | None  = None
-    mandates_sha256    : str | None  = None
-    voice_persona      : str | None  = None  # the registry row's name field, in key form; None gives the role
-    read_settings      : object      = None  # () -> the settings in force (lupin's pairs), or None for none
-    resume_reason      : str | None  = None  # the row's `resume_reason` when the session is built: kernel_restart | crash | hibernation | None
+    mandates_sha256    : str | None            = None
+    voice_persona      : str | None            = None  # the registry row's name field, in key form; None gives the role
+    read_settings      : object                = None  # () -> the settings in force (lupin's pairs), or None for none
+    resume_reason      : str | None            = None  # the row's `resume_reason` when the session is built: kernel_restart | crash | hibernation | None
 
     @property
     def name( self ):
@@ -298,48 +298,48 @@ class Session:
         Raises:
             - nothing
         """
-        self.identity          = identity
-        self.settings          = settings
-        self.collaborators     = collaborators
-        self.tick_seconds      = tick_seconds
-        self.stop_term_seconds = stop_term_seconds
-        self.stop_kill_seconds = stop_kill_seconds
-        self.state             = SessionState.idle
-        self.turn_id           = turn_count
-        self.in_flight         = []                # the messages of the turn written and not yet answered
-        self.interrupt_noticed = False             # the turn written opens with the interrupt notice
-        self.process           = None
-        self.conversation_id   = identity.conversation_id
+        self.identity              = identity
+        self.settings              = settings
+        self.collaborators         = collaborators
+        self.tick_seconds          = tick_seconds
+        self.stop_term_seconds     = stop_term_seconds
+        self.stop_kill_seconds     = stop_kill_seconds
+        self.state                 = SessionState.idle
+        self.turn_id               = turn_count
+        self.in_flight             = []                # the messages of the turn written and not yet answered
+        self.interrupt_noticed     = False             # the turn written opens with the interrupt notice
+        self.process               = None
+        self.conversation_id       = identity.conversation_id
         self.is_asking_for_memento = False             # a re-spin's memento is being asked for: everything else queues
-        self.ask_ended         = None              # the event the host waits on while `handshake` is True
-        self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
-        self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
-        self.held_engine_version = None            # with a refused or silent hold: the engine's version at that launch (AO1)
-        self.held_launch_digest  = None            # and the digest of that launch as it was built; both in memory only
-        self.held_conversation   = None            # and the conversation it was built for, so a compare builds like for like
-        self.unchanged_at        = None            # ( time, settings stamp ) of the last compare that found nothing changed (AO2)
-        self.compare_fault       = None            # the cause last written for a compare that could not be made
-        self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
-        self.stopping          = False
-        self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
-        self.respawn_attempts  = 0
-        self.launched_at       = None
-        self.signal_at         = None
-        self.interrupted_tool  = None
-        self.tasks             = []
-        self.monitor_task      = None
-        self.interrupt_task    = None
-        self.hold_cause        = None              # `quota` or `login` while the persona is held
-        self.saw_error_step    = False             # the turn's own steps held an error
-        self.ended_in_error    = False             # the newest turn's result was an error
-        self.carried_texts     = {}                # a kernel block's id -> the stopped messages' text it repeats
-        self.restored_text     = None              # the stopped message's text the row holds after a restart
-        self.deferred_reason   = None              # why the newest turn was not written: `reserve`, `exhausted` or `login_lapsed`
-        self.error_wait_task   = None              # nothing is written to the engine while it runs
-        self.held_end_task     = None
-        self.ending_held       = False             # the kernel is ending the engine of a held persona
-        self.reading           = reported_model.begin_launch()
-        self.unmeasured_noted  = False
+        self.ask_ended             = None              # the event the host waits on while `handshake` is True
+        self.launch_blocked        = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
+        self.crash_block_id        = None              # the queued crash block's identifier until a turn delivers it (H1)
+        self.held_engine_version   = None            # with a refused or silent hold: the engine's version at that launch (AO1)
+        self.held_launch_digest    = None            # and the digest of that launch as it was built; both in memory only
+        self.held_conversation     = None            # and the conversation it was built for, so a compare builds like for like
+        self.unchanged_at          = None            # ( time, settings stamp ) of the last compare that found nothing changed (AO2)
+        self.compare_fault         = None            # the cause last written for a compare that could not be made
+        self.resume_reason         = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
+        self.stopping              = False
+        self.stopped_in_turn       = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
+        self.respawn_attempts      = 0
+        self.launched_at           = None
+        self.signal_at             = None
+        self.interrupted_tool      = None
+        self.tasks                 = []
+        self.monitor_task          = None
+        self.interrupt_task        = None
+        self.hold_cause            = None              # `quota` or `login` while the persona is held
+        self.saw_error_step        = False             # the turn's own steps held an error
+        self.ended_in_error        = False             # the newest turn's result was an error
+        self.carried_texts         = {}                # a kernel block's id -> the stopped messages' text it repeats
+        self.restored_text         = None              # the stopped message's text the row holds after a restart
+        self.deferred_reason       = None              # why the newest turn was not written: `reserve`, `exhausted` or `login_lapsed`
+        self.error_wait_task       = None              # nothing is written to the engine while it runs
+        self.held_end_task         = None
+        self.ending_held           = False             # the kernel is ending the engine of a held persona
+        self.reading               = reported_model.begin_launch()
+        self.unmeasured_noted      = False
         self.reset_launch_state()
 
     # ------------------------------------------------------------------ small helpers
@@ -594,10 +594,10 @@ class Session:
         self.identity.planning_is_prompting_commit, self.identity.mandates_sha256 = launch.planning_is_prompting_commit, launch.mandates_sha256
         if launch.planning_is_prompting_commit is not None:
             await self.write_row( { "planning_is_prompting_commit": launch.planning_is_prompting_commit, "mandates_sha256": launch.mandates_sha256 } )
-        await self.record( "session.spawned", { "argv": command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
+        await self.record( "session.spawned", { "argv"                      : command, "environment_keys": sorted( environment ), "workspace": self.identity.workspace,
                                                  "conversation_id_requested": self.conversation_id, "planning_is_prompting_commit": self.identity.planning_is_prompting_commit,
-                                                 "mandates_sha256": self.identity.mandates_sha256, "engine_version": engine_version,
-                                                 "model_requested": self.identity.model_requested }, durable=True )
+                                                 "mandates_sha256"          : self.identity.mandates_sha256, "engine_version": engine_version,
+                                                 "model_requested"          : self.identity.model_requested }, durable=True )
         self.pumps = [ asyncio.create_task( self.pump_standard_output( self.process ) ),
                        asyncio.create_task( self.pump_standard_error( self.process ) ) ]
         self.tasks.append( asyncio.create_task( self.watch_process( self.process, self.pumps ) ) )
@@ -763,7 +763,7 @@ class Session:
             - nothing
         """
         if self.is_compare_kept(): return
-        self.unchanged_at = ( self.collaborators.clock.monotonic(), self.read_stamp() )
+        self.unchanged_at      = ( self.collaborators.clock.monotonic(), self.read_stamp() )
         fault, version, digest = None, self.identity.engine_version, None
         try:
             if self.collaborators.read_engine_version is not None: version = await self.collaborators.read_engine_version()
@@ -933,8 +933,8 @@ class Session:
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
         self.held_engine_version, self.held_launch_digest = self.built_engine_version, compute_launch_digest( self.built_launch )
-        self.compare_fault = None                                  # a new hold: its first fault is new
-        self.held_conversation = self.built_conversation
+        self.compare_fault                                = None                                  # a new hold: its first fault is new
+        self.held_conversation                            = self.built_conversation
         await self.hold_launch( outcome, reason, deferral_advice )
         return outcome
 

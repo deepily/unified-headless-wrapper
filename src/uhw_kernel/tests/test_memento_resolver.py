@@ -332,12 +332,12 @@ def test_a_seed_counts_for_the_first_first_turn_whenever_it_is_written( tmp_path
     async def go():
         """Ensures: a spawn whose first turn is lost, as by a restart, then a re-spin."""
         async with kit.client() as client:
-            queue = kit.host.queue_first_turn
+            queue                     = kit.host.queue_first_turn
             kit.host.queue_first_turn = lambda *facts: None
-            persona_id = await kit.spawn( client, overrides={ "seed_memento": str( seed ) } )
+            persona_id                = await kit.spawn( client, overrides={ "seed_memento": str( seed ) } )
             await kit.finish()
             kit.host.queue_first_turn = queue
-            row = kit.registry.get_row( persona_id )
+            row                       = kit.registry.get_row( persona_id )
             write( Path( row.workspace ), ".claude-memento-chief-of-staff-11111111.md", line=build_line( persona_id ), body="MINE" )
             if answered:
                 async def ask_for_memento( *facts ):

@@ -89,7 +89,7 @@ def test_two_re_spins_of_one_persona_each_leave_a_record_the_search_takes( tmp_p
     if script is None: pytest.skip( f"no PiP checkout with a kernel `memento_io.py` on this host; looked in {CHECKOUTS}" )
     main, tree, home = tmp_path / "main", tmp_path / "tree", tmp_path / "home"
     for folder in ( main, home ): folder.mkdir()
-    environment = { "PATH": os.environ[ "PATH" ], "HOME": str( home ), "LUPIN_PERSONA_ID": ME,
+    environment = { "PATH"           : os.environ[ "PATH" ], "HOME": str( home ), "LUPIN_PERSONA_ID": ME,
                     "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t" }
     for command in ( [ "init", "-q" ], [ "commit", "-q", "--allow-empty", "-m", "first" ], [ "worktree", "add", "-q", "--detach", str( tree ) ] ):
         subprocess.run( [ "git", "-C", str( main ), *command ], env=environment, check=True, timeout=30 )

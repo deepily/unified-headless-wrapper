@@ -103,7 +103,7 @@ def test_the_branch_of_a_normal_checkout_is_read_from_its_git_folder_and_no_prog
 
 
 def build_admin( main, head, name="p1" ):
-    """Make the git folder a linked tree names, under the main checkout's `.git/worktrees/`."""
+    """Ensures: the git folder a linked tree names is under the main `.git/worktrees/`."""
     folder = main / ".git" / "worktrees" / name
     folder.mkdir( parents=True )
     ( folder / "HEAD" ).write_text( head )
@@ -141,11 +141,11 @@ def test_a_gitdir_outside_the_main_checkouts_worktrees_is_refused_and_not_quoted
     sibling.mkdir( parents=True )
     ( sibling / "HEAD" ).write_text( "ref: refs/heads/stolen\n" )
     pointer = {
-        "elsewhere"         : str( secret ),
-        "climbing"          : f"{tmp_path}/main/.git/worktrees/../../../made-up-secret",
-        "the folder itself" : f"{tmp_path}/main/.git/worktrees",
-        "a link out"        : f"{tmp_path}/main/.git/worktrees/made-up-secret-link",
-        "another checkout"  : str( build_admin( tmp_path / "made-up-secret-checkout", "ref: refs/heads/other\n" ) ),
+        "elsewhere"              : str( secret ),
+        "climbing"               : f"{tmp_path}/main/.git/worktrees/../../../made-up-secret",
+        "the folder itself"      : f"{tmp_path}/main/.git/worktrees",
+        "a link out"             : f"{tmp_path}/main/.git/worktrees/made-up-secret-link",
+        "another checkout"       : str( build_admin( tmp_path / "made-up-secret-checkout", "ref: refs/heads/other\n" ) ),
         "a sibling of worktrees" : str( sibling ),
     }[ case ]
     tree = build_linked_tree( tmp_path / "t", "", f"gitdir: {pointer}\n" )

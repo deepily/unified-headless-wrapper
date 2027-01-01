@@ -226,7 +226,7 @@ def test_p4_the_watch_prints_an_allowed_call_and_a_refused_one_in_order_with_the
         - the persona's own clean clone as its working folder, where `git reset --hard` is harmless even if the gate let it through
 
     Ensures:
-        - the watch prints the envelope, the allowed call, its result, a `gate.deny` row and the text, in that order
+        - from this prompt's envelope on, so past the first turn's rows, the watch prints the envelope, the allowed call, its result, a `gate.deny` row and the text, in that order
         - the log holds a `gate.deny` with `rule` equal to `history` and `mode` equal to `ask`
 
     Raises:
@@ -242,6 +242,9 @@ def test_p4_the_watch_prints_an_allowed_call_and_a_refused_one_in_order_with_the
         out = io.StringIO()
         watch( Path( row[ "log_dir" ] ), view="everything", follow=False, out=out )
         rows   = out.getvalue().splitlines()
+        asked  = [ index for index, line in enumerate( rows[ :-1 ] ) if " you: " in line and rows[ index + 1 ] == prompt ]   # the envelope's header, then its body
+        assert len( asked ) == 1, rows
+        rows   = rows[ asked[ 0 ]: ]                                    # the first turn speaks too
         marks  = [ next( ( index for index, line in enumerate( rows ) if needle in line ), -1 ) for needle in ( " you: ", "▸", "◂", "gate.deny", "said:" ) ]
         assert -1 not in marks and marks == sorted( marks ), ( marks, rows )
         assert sum( "▸" in line for line in rows ) >= 2, rows

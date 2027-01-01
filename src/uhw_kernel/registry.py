@@ -111,62 +111,62 @@ class PersonaRow:
     project             : str
     sender_id           : str
     workspace           : str
-    engine_version      : str | None  = None
-    reported_model      : str | None  = None            # None from each launch until the engine's first report
-    manager_id          : str | None  = None            # None only for the chief of staff
-    state               : str         = "provisioning"
-    topic               : str | None  = None
-    voice_persona       : str | None  = None
-    host                : str | None  = None
-    billing             : str | None  = None
-    log_dir             : str | None  = None
-    cgroup_path         : str | None  = None
-    created_at          : float       = 0.0
-    updated_at          : float       = 0.0
-    last_event_at       : float | None = None
-    last_turn_at        : float | None = None           # epoch seconds of the newest turn written to the engine (the memento verify reads it)
-    idle_since          : float | None = None
-    hibernated_at       : float | None = None
-    closed_at           : float | None = None
-    closed_reason       : str | None  = None
-    harvested_at        : float | None = None
-    harvested_by        : str | None  = None
-    pressure            : dict | None = None            # { ratio, status, reason, measured_at }
-    memory              : dict | None = None
-    capped              : bool | None = None
-    owed                : int         = 0
-    hold                : dict | None = None
-    stalled             : bool        = False
-    pokes_this_episode  : int         = 0
-    crash_looping       : bool        = False
-    crash_count         : int         = 0
-    crashed_at          : float | None = None
-    resume_reason       : str | None  = None
-    settings            : dict        = field( default_factory=dict )
-    client_api          : int | None  = None
-    upgrade_pending     : bool        = False
-    spawn               : dict        = field( default_factory=lambda: { "status": "provisioning" } )
-    dismiss             : dict | None = None
-    open_call           : dict | None = None
-    process_id          : int | None  = None
-    conversation_id     : str | None  = None
-    turn_count          : int         = 0
+    engine_version      : str | None          = None
+    reported_model      : str | None          = None            # None from each launch until the engine's first report
+    manager_id          : str | None          = None            # None only for the chief of staff
+    state               : str                 = "provisioning"
+    topic               : str | None          = None
+    voice_persona       : str | None          = None
+    host                : str | None          = None
+    billing             : str | None          = None
+    log_dir             : str | None          = None
+    cgroup_path         : str | None          = None
+    created_at          : float               = 0.0
+    updated_at          : float               = 0.0
+    last_event_at       : float | None        = None
+    last_turn_at        : float | None        = None           # epoch seconds of the newest turn written to the engine (the memento verify reads it)
+    idle_since          : float | None        = None
+    hibernated_at       : float | None        = None
+    closed_at           : float | None        = None
+    closed_reason       : str | None          = None
+    harvested_at        : float | None        = None
+    harvested_by        : str | None          = None
+    pressure            : dict | None         = None            # { ratio, status, reason, measured_at }
+    memory              : dict | None         = None
+    capped              : bool | None         = None
+    owed                : int                 = 0
+    hold                : dict | None         = None
+    stalled             : bool                = False
+    pokes_this_episode  : int                 = 0
+    crash_looping       : bool                = False
+    crash_count         : int                 = 0
+    crashed_at          : float | None        = None
+    resume_reason       : str | None          = None
+    settings            : dict                = field( default_factory=dict )
+    client_api          : int | None          = None
+    upgrade_pending     : bool                = False
+    spawn               : dict                = field( default_factory=lambda: { "status": "provisioning" } )
+    dismiss             : dict | None         = None
+    open_call           : dict | None         = None
+    process_id          : int | None          = None
+    conversation_id     : str | None          = None
+    turn_count          : int                 = 0
     planning_is_prompting_commit : str | None = None
-    mandates_sha256     : str | None  = None
-    stopped_at          : float | None = None
-    stopped_in_turn     : bool | None = None
-    interrupted_block   : dict | None = None
-    due_since           : float | None = None           # epoch seconds of the memento verify's run that first found the persona due
-    due_told_at         : float | None = None           # epoch seconds of the run that told its manager (or Rick) it is still due
-    idle_card_due       : bool        = False           # a person's message was written to the engine since the persona last settled (row 221)
-    blocked_pool        : str | None  = None            # the allowance a `quota_blocked` persona waits on
-    blocked_until       : float | None = None           # epoch seconds of that allowance's reset
-    blocked_since       : float | None = None           # epoch seconds the quota block or the sign-in hold began
-    boxed               : bool        = False           # the newest launch put the engine inside the box
-    trial               : bool        = False           # a vetting trial's row: a trial row is not a persona (vetting plan, Z3)
+    mandates_sha256     : str | None          = None
+    stopped_at          : float | None        = None
+    stopped_in_turn     : bool | None         = None
+    interrupted_block   : dict | None         = None
+    due_since           : float | None        = None           # epoch seconds of the memento verify's run that first found the persona due
+    due_told_at         : float | None        = None           # epoch seconds of the run that told its manager (or Rick) it is still due
+    idle_card_due       : bool                = False           # a person's message was written to the engine since the persona last settled (row 221)
+    blocked_pool        : str | None          = None            # the allowance a `quota_blocked` persona waits on
+    blocked_until       : float | None        = None           # epoch seconds of that allowance's reset
+    blocked_since       : float | None        = None           # epoch seconds the quota block or the sign-in hold began
+    boxed               : bool                = False           # the newest launch put the engine inside the box
+    trial               : bool                = False           # a vetting trial's row: a trial row is not a persona (vetting plan, Z3)
 
 
-ROW_FIELDS = tuple( field_.name for field_ in fields( PersonaRow ) )
+ROW_FIELDS  = tuple( field_.name for field_ in fields( PersonaRow ) )
 SCHEMA_PINS = { 1: "470dd4db0cf347a6", 2: "3c9e69c3c8c4fd1d", 3: "6f0981f7c6c1b8f1", 4: "edf62806e051aada", 5: "5b718fa44272da08", 6: "e8b80de1c9535d71", 7: "1697d346aa361a47" }
 # the digest of the stored fields at each schema number ever released (kernel lifecycle spec, amendment of 2026-12-04, row 199): number 1 is
 # the row with the stored `name` gone; any change to ROW_FIELDS raises SCHEMA_VERSION, pins the new digest and adds a migration

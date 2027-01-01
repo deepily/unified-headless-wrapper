@@ -140,7 +140,7 @@ def test_kernel_8_after_a_plain_stop_and_start_the_next_message_is_answered_on_t
     record          = {}
     with run_kernel_under_its_unit( tmp_path, record, "kernel-8-stop-record.json" ) as unit:
         with SignedInClient( email, password ) as client:
-            row = spawn_the_chief_of_staff()
+            row = spawn_the_chief_of_staff( is_stand_in=False )     # a unit kernel cannot be handed the stand-in
             unit.spawned.append( row[ "persona_id" ] )
             run_answered_turn( client, row, first )
             conversation = read_row( row[ "persona_id" ] )[ "conversation_id" ]
