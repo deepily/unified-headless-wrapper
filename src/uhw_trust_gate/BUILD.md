@@ -4,6 +4,21 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the box's evening amendment and Rick's four additions passed
+
+I asked on a card: "The planner checked the box and found nothing wrong. Do you sign it off?" Rick chose **"Yes, it passes"**. It passes on the build `a2d00ff`.
+
+- **Planning's check:** the package gives 396 passed there. Its own reference of the rulings gives the same answer as the build in all 174 comparisons. The refusals also work on real files.
+- **Planning confirms the four readings** I had put to it, and corrects the example in the spec.
+- **The card told him** that no engine has tried to overwrite the machine-wide hook file.
+- **Three more refusals, ruled on the same card,** each as recommended:
+    - The main checkout or the home folder is a link or lies below one. Text: `the main checkout or the home folder is a link or lies below one: <link>`.
+    - The machine-wide hook file has a second name, also where the box does not write its folder. The text is the one already ruled.
+    - One of the four work folders of `.git` is a link. Text: `a work folder of the main checkout's .git is a link: <link>`.
+- **Left as they are, by planning:** a socket or a pipe with a second name, paths past 4,096 characters, `/tmp`, and the second-name text.
+- **The development server has no such link,** read there by the writer of lupin with `namei`. The same holds on the test VM. Worktrees there do hold links inside them, such as `.venv`.
+- **Next:** the three refusals, with a separate review.
+
 ## Rick's four additions to the box, built, with an engine check
 
 I asked on one card: may I build the four remaining box safeguards tonight? Rick chose "Yes to all four". The card showed each text, and he approved them word for word.
@@ -639,20 +654,7 @@ What the table shows:
     - **The order for Section 1's rule:** the kernel's tests come first. By Rachel's reading, 37 of them box a worktree under `/tmp` and would be refused. María asks me not to merge the rule before the repair of those tests is on the working branch.
     - **Not used on the test VM,** by the same message, just after midnight. The plugins folder is empty and the MCP file has no bytes. All 150 personas in the registry are closed.
 19. **Answered by Rick and built:** the four questions of the evening amendment. The top entry has them.
-20. **Two readings in the refusal of links,** for planning to confirm.
-    - **Of several links the text names one:** the first by name, a folder's content before the next name. It could instead have named them all.
-    - **Each place is walked right after its own checks.** It could instead be walked after all places pass theirs. That changes which text shows when two places are faulty.
-21. **One example in the spec is wrong.** By the amendment's Section 5, a shared folder set to `~/.gemini` puts the hook file too deep. For an AGY persona its own folder is writable too, so the file is held. Sam ran it.
-22. **What Rick's four additions do not settle.** Each case launches today, and none is built.
-    - **The main checkout or the home folder named through a link.** With the real folder shared, the box could write it. Sam ran both. I would close this one first.
-    - **A second name of a hook file that is not held,** because the box does not write its folder. A box cannot make such a name itself.
-    - **`/tmp` and the four work folders of `.git`** are not checked for links.
-    - **A socket or a pipe with a second name** is not counted.
-    - **An entry whose whole path passes 4,096 characters** goes unseen, whatever it is.
-    - **The second-name text** does not say that the other name must be removed. María asks for that. The kernel no longer makes a second name, so this matters only for one that somebody else made.
-23. **Two more readings, for planning to confirm.**
-    - **Of several faults in a protected folder, the first by name is the one shown,** whatever its kind. It could instead have been links first, then second names, then unread folders.
-    - **Of several linked writable folders, the first in the list is named,** by its link nearest the root. It could instead have been the link nearest the root of them all.
+20. **Settled by planning or by Rick:** the two readings in the refusal of links, the wrong example, and what the four additions left open. The top entry has them.
 
 ## Readings for the stage batch
 
