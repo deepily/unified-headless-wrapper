@@ -196,3 +196,106 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_folder_sweep_
 RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_folder_sweep_reason :: DISTINCT it names why a whole folder may be swept from the registry states, which no other function does :: reuse-receipt: 873798e4616b9bd3 :: search: rs-2d57c4da53
 REUSE-OUTCOME 873798e4616b9bd3 :: rs-2d57c4da53 :: WROTE_NEW returns unregistered, closed or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `log.sweep.get_registry_states`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.api.describe_row :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.list_rows :: RELATED :: gives the rows it maps
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.api.describe_row_of :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.get_row :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_reattach :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_folder_sweep_reason :: RELATED :: reads the map
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: UNRELATED :: does not map registry states
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: rs-55fbef0d79 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.correct_sender :: UNRELATED :: does not map registry states
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: DISTINCT it maps each row's persona id to its state for the sweep, which no other function does :: reuse-receipt: ce9a4cb9aa1e2152 :: search: rs-55fbef0d79
+REUSE-OUTCOME ce9a4cb9aa1e2152 :: rs-55fbef0d79 :: WROTE_NEW returns a dictionary of states :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `log.sweep.is_past_retention`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_age_minutes :: RELATED :: gives the age
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: RELATED :: callers that use it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments :: RELATED :: callers that use it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_whole_folder :: RELATED :: callers that use it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.job_table.build_log_sweep_actions :: UNRELATED :: does not test an age against retention
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep :: UNRELATED :: does not test an age against retention
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: UNRELATED :: does not test an age against retention
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: UNRELATED :: does not test an age against retention
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_kernel_job_actions :: UNRELATED :: does not test an age against retention
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: rs-8659a0ec8f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_card_wait_seconds :: UNRELATED :: does not test an age against retention
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.is_past_retention :: DISTINCT it is the one age-past-retention test, which the log and archive classifiers share :: reuse-receipt: 0635f7576c6d5285 :: search: rs-8659a0ec8f
+REUSE-OUTCOME 0635f7576c6d5285 :: rs-8659a0ec8f :: WROTE_NEW returns True only for a known age above the setting :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `log.sweep.list_folder_files`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_entry :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: RELATED :: it calls this for each file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: RELATED :: uses the listing
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.SweptFile :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.lupin_compat.build_ack_entry :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_start :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.render_worktree :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not list a folder's files
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: rs-22a06394f6 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not list a folder's files
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: DISTINCT it lists every file under a folder with size and time, links never followed, which no other function does :: reuse-receipt: 8fa628d9c45c958d :: search: rs-22a06394f6
+REUSE-OUTCOME 8fa628d9c45c958d :: rs-22a06394f6 :: WROTE_NEW returns sorted SweptFiles or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `log.sweep.read_file_facts`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity :: RELATED :: reads inode, size and time with its own rules, following links
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: RELATED :: uses this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_entry :: RELATED :: reads an entry inside an open folder
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: UNRELATED :: does not read a file's time and size
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.pull_answers :: UNRELATED :: does not read a file's time and size
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: UNRELATED :: does not read a file's time and size
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.cli.read_options :: UNRELATED :: does not read a file's time and size
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: rs-0ed55017e6 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables._split_row :: UNRELATED :: does not read a file's time and size
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: DISTINCT it reads a path's time and size without following a link, None when unreadable :: reuse-receipt: c6b54119979c9ed1 :: search: rs-0ed55017e6
+REUSE-OUTCOME c6b54119979c9ed1 :: rs-0ed55017e6 :: WROTE_NEW returns the pair or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `log.sweep.read_folder_time`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity :: UNRELATED :: does not read a folder's time
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_file_facts :: RELATED :: it calls this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.watch.get_log_directory :: UNRELATED :: does not read a folder's time
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: UNRELATED :: does not read a folder's time
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_entry_points :: UNRELATED :: does not read a folder's time
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep :: UNRELATED :: does not read a folder's time
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: rs-886c1f48f0 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: UNRELATED :: does not read a folder's time
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.read_folder_time :: DISTINCT it gives a fileless folder's own time for the sweep :: reuse-receipt: 54ea617c9b93b2ae :: search: rs-886c1f48f0
+REUSE-OUTCOME 54ea617c9b93b2ae :: rs-886c1f48f0 :: WROTE_NEW returns the time from read_file_facts or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `log.sweep.remove_empty_folders`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.apply_sweep :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.cli.sweep_logs :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.list_folder_files :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.worktree.remove_empty_folders :: RELATED :: prunes one empty directory and its empty ancestors, the other direction
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.job_table.build_log_sweep_actions :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._build_inheritance_list :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._calculate_inheritance :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: does not remove empty folders
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: rs-9d8012a8e8 :: unified-headless-wrapper-builder:uhw_kernel.session_log.redact_strings :: UNRELATED :: does not remove empty folders
+RULING unified-headless-wrapper-builder:uhw_kernel.log.sweep.remove_empty_folders :: DISTINCT it removes the empty folders under and including one folder, deepest first, where worktree's function of the same name walks upward to ancestors :: reuse-receipt: e792b6dd2d047618 :: search: rs-9d8012a8e8
+REUSE-OUTCOME e792b6dd2d047618 :: rs-9d8012a8e8 :: WROTE_NEW removes each empty folder it walks :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
