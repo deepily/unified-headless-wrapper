@@ -372,13 +372,13 @@ def test_a_cancelled_wait_kills_the_command_and_its_children( tmp_path ):
 
 
 def read_alive( path ):
-    """Ensures: whether the process named in `path` still runs after up to two seconds."""
+    """Ensures: False once the process in `path` is gone or a zombie, True after two seconds."""
     child = int( path.read_text() )
     for _ in range( 100 ):
         try:
             with open( f"/proc/{child}/stat" ) as handle:
                 if handle.read().rsplit( ")", 1 )[ 1 ].split()[ 0 ] == "Z": return False
-        except FileNotFoundError: return False
+        except ( FileNotFoundError, ProcessLookupError ): return False
         time.sleep( 0.02 )
     return True
 
