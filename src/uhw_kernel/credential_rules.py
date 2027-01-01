@@ -7,8 +7,9 @@ The patterns of key files are fixed in this module and in no setting. The read o
 import fnmatch
 import os
 import re
-import shlex
 import urllib.parse
+
+from uhw_kernel.command_parts import split_words
 
 KEY_FILE_PATTERNS = ( "src/conf/keys/", "~/.lupin/config", "~/.ssh/", "~/.claude/.credentials.json",
                       "~/.gemini/*/*oauth*", "~/.gemini/*/credentials*", "~/.config/gcloud/", "*.pem", "*.key" )
@@ -55,6 +56,21 @@ def expand_home( text, home ):
     return text
 
 
+def normalize_path( path ):
+    """
+    Return the path as `os.path.normpath` gives it, with one leading slash where it left two.
+
+    Ensures:
+        - `normpath` keeps exactly two leading slashes and reduces three or more to one; on this host all name the same file.
+        - Two paths that differ only in their number of leading slashes give the same text.
+
+    Raises:
+        - nothing
+    """
+    full = os.path.normpath( path )
+    return full[ 1 : ] if full.startswith( "//" ) else full
+
+
 def find_pattern_of_path( path, patterns, home ):
     """
     Return the first pattern the path matches, or None.
@@ -64,20 +80,20 @@ def find_pattern_of_path( path, patterns, home ):
           and wherever those folders appear in the path when it does not (`src/conf/keys/` in any checkout).
         - A pattern that opens with `*.` matches on the file's name alone.
         - Any other pattern matches the whole path, `*` never crossing a `/`.
-        - The path is normalised first, so `~/.lupin/../.lupin/config` is still the service-login file.
+        - The path and the pattern are normalised first, so `~/.lupin/../.lupin/config` and `//` before an absolute path are still matched.
     """
-    full = os.path.normpath( expand_home( path, home ) )
+    full = normalize_path( expand_home( path, home ) )
     for pattern in patterns:
         expanded = expand_home( pattern, home )
         if pattern.startswith( "*." ):
             if fnmatch.fnmatchcase( os.path.basename( full ), pattern ): return pattern
         elif pattern.endswith( "/" ):
-            folder = expanded.rstrip( "/" )
+            folder = normalize_path( expanded )
             if pattern.startswith( "~" ) or pattern.startswith( "/" ):
                 if full == folder or full.startswith( folder + "/" ): return pattern
             elif ( "/" + full + "/" ).find( "/" + folder + "/" ) != -1: return pattern
         else:
-            want, have = os.path.normpath( expanded ).split( "/" ), full.split( "/" )
+            want, have = normalize_path( expanded ).split( "/" ), full.split( "/" )
             if len( want ) == len( have ) and all( fnmatch.fnmatchcase( h, w ) for h, w in zip( have, want ) ): return pattern
     return None
 
@@ -90,15 +106,13 @@ def split_command( command ):
         - command is one part of a command line, as an act's text holds it.
 
     Ensures:
-        - Quotes are removed, and quoted text is not split at `;`, `&` or `|`; empty parts are dropped.
-        - A command the shell's rules cannot split is split on spaces.
+        - The words are those of `command_parts.split_words`; a quoted `;`, `&` or `|` stays in its word.
+        - Empty parts are dropped.
 
     Raises:
         - nothing
     """
-    try: words = shlex.split( command )
-    except ValueError: words = command.split()
-    return [ part for word in words for part in re.split( r"[=<>]", word ) if part ]
+    return [ part for word in split_words( command ) for part in re.split( r"[=<>]", word ) if part ]
 
 
 def find_key_file_read( call, key_file, home, acts ):

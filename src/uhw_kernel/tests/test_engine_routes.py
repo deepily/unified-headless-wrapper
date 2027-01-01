@@ -44,7 +44,7 @@ def seed_manifest( vetted ):
     """Give the operator's chief of staff manifest a forced run with no model reads."""
     manifests = Path( vetted.kit.host.manifest_directory )
     manifests.mkdir( parents=True, exist_ok=True )
-    ( manifests / "chief_of_staff.yaml" ).write_text( "role: chief_of_staff\nengine: agy\nmodel: fable-5.2-high\nmode: auto\nworkspace: /w\ninstructions: x\n", encoding="utf-8" )
+    ( manifests / "chief-of-staff.yaml" ).write_text( "role: chief_of_staff\nengine: agy\nmodel: fable-5.2-high\nmode: auto\nworkspace: /w\ninstructions: x\n", encoding="utf-8" )
 
 
 # ---------------------------------------------------------------- the routes

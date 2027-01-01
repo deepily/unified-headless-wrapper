@@ -51,7 +51,7 @@ from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
 from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_overdue_memento_advice, build_undelivered_advice,
                                          build_vetting_refused_card_body, build_vetting_unfinished_card_body )
-from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
+from uhw_kernel.manifest import ( ManifestError, apply_overrides, build_template_path, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
 from uhw_kernel.launch_outcome import REFUSED, SILENT, STARTED
 from uhw_kernel.memory_kill_watch import ( KillCount, find_kills_at_engine_end, get_seeded_kill_count, open_kill_counter, read_counter,
@@ -418,7 +418,7 @@ class PersonaHost:
             - zone is the application ZoneInfo or None to load it on first use.
             - create_tree and build_persona_launch default to `worktree.create_worktree` and `launch.build_launch`, with test stand-ins allowed.
             - find_main_checkout(project) returns a Path; None defaults to `state.root`.
-            - manifest_directory holds `<role>.yaml` templates and defaults to `~/.lupin/manifests` under home.
+            - manifest_directory holds the templates `build_template_path` names and defaults to `~/.lupin/manifests` under home.
             - read_version(engine) returns awaitable text or None; None defaults to `read_engine_version`.
             - read_cgroup_file(path) returns text or None; None reads `/proc` and `/sys/fs/cgroup` directly.
             - kill_counter_calls is a `KillCounterCalls` instance supplying file calls for the kill watch.
@@ -604,7 +604,7 @@ class PersonaHost:
 
         Ensures:
             - returns one dictionary of row fields for each of `body.count` children, from the operator's manifest when the body
-              carries one and else from `<manifest_directory>/<role>.yaml`, the overrides applied and the whole validated; the
+              carries one and else from the role's file by `build_template_path`, the overrides applied and the whole validated; the
               manifest itself is kept for `provision`, which is handed the same dictionary
             - a manifest that names no project gets `KNOWN_PROJECT`
         Raises:
@@ -619,7 +619,7 @@ class PersonaHost:
                 if mismatch is not None:
                     raise KernelError( "invalid_value", f"The body's role {body.role} is not the manifest's role {template.role}.", **mismatch )
             else:
-                path = os.path.join( self.manifest_directory, f"{body.role}.yaml" )
+                path = build_template_path( self.manifest_directory, body.role )
                 if not os.path.isfile( path ): raise KernelError( "malformed_request", f"There is no manifest template for the role {body.role}.", role=body.role )
                 template = load_manifest( path )
             manifest = apply_overrides( template, { key: value for key, value in body.overrides.items() if key in SPAWN_OVERRIDE_KEYS } )

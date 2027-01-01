@@ -2,6 +2,119 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 13:06 · The three gate and spawn repairs merged after the whole unit tier; the trial merge of AK, AL and AM's first part green; the handshake in review (no gate named)
+
+Cheech@dev's build ended at 12:51 and the test VM was free for the whole unit tier. Each run is on a clean archive of the commit; the docstring gate was run beside it in a git tree.
+
+| Commit | What it holds | Result |
+|---|---|---|
+| `1625f81` (trial) | the three repairs on Mr. Radio's box `3d4839d` | 4,040 passed, 1 expected failure |
+| `917e56f` (trial) | the same, with sections AK, AL and AM's first part | 4,285 passed, 1 expected failure |
+| `bb77892` (this branch) | the three repairs alone | 4,040 passed, 1 expected failure |
+
+The expected failure is `/$HOME/...`, which the repair leaves and reports: question (65).
+
+**1. Merged: the three repairs** of the entry of 12:04, parts 1 to 3, by `bb77892`. A path with two leading slashes is now judged like the same path with one. **The live service does not run this yet:** it takes it at its next start, which is agreed with Mr. Radio together with his box.
+**2. Not merged: AK, AL and AM's first part.** They wait for the restart on the box first, since after their merge every launch is refused until the pin stands.
+**3. The handshake** (AN1 to the mirror copy, `5eeac8a`, Rio): built, in review by Chloé; the whole unit tier and the test VM tier have not run on it. AO2 and AO4 are being built on it (Krishna).
+
+**Owed to planning.** Nothing new; (63), (64) and (66) to (69) come first, since the resolver, the handshake and the held launch wait for them.
+
+**Rows.** Closed with this push: `09c7699b`, `7bd509db`, `d64b6cc2`. **Gates.** None.
+
+## 2027-01-01 12:47 · PiP's side of the port complete and pushed; the memento resolver and five of the seven held-launch parts built and reviewed (no gate named)
+
+Nothing of the kernel in this entry is merged or live. The whole unit tier still waits for the gap.
+
+**1. PiP's port is pushed at `01723a6`,** on Rick's yes of about 12:30; merged into nothing. Since the entry below: AP3 (`fe07257`, `70aded2`), AP7 (`69ae34b`, `b085818`, `01723a6`) and AP4 (`4a3fc39`, the README of `global/` and a parity test; the text itself was current). Reviewer Chloé. **The pin below should name `01723a6`, not `48f5c1e`.**
+**2. The memento resolver** (AM1, AM2, AM7; `b7ba052` to `b6962a8`, Tiberius), reviewed by Chloé: of 84 attack cases none gives a persona another's record through another place, a link or a crafted name. Not merged before (63), (66), (67) and (68) are answered.
+**3. A held launch** (AO1, AO3, AO5, AO6, AO7; to `a841d3c`, Krishna), reviewed by Chloé. Her first pass found that one persona's damaged log would have stopped the kernel's start; it now costs that persona its card alone. AO2 and AO4 are built on the handshake.
+**4. The push probe** (detail 399; `de27c4b`): from a boxed detached worktree, a push to a local bare repository works, and every way to make a branch is refused. It shows nothing about the network or credentials.
+**5. The stop's tests** (`598870c`, Tiberius): Bootstrap-1 to Bootstrap-6, Pressure-5, Contract-4's memento turn and the boxed setup step. Ten cases, about 20 engine turns. Only the setup step has run, and passed.
+**In work:** the handshake (AN), Rio.
+
+**For Lupin's side (detail 403).** The send route of the control API answers a new word, `deferred_launch`, when the persona's launch is held and the message will not retry it. The message is kept while the kernel runs. The contract number is not raised, since a new word is an addition.
+
+**Owed to planning.**
+- (66) **What a spawn's seed may name,** four points, built as proposed: a record's own file name directly in one of the two places; `~/` is the kernel's home and a relative path is refused; a refused seed fails the spawn with `configuration`; a seed that can no longer be read falls back to id, then name.
+- (67) **A persona with no voice persona has its role as its slug,** so two implementers of one repository would share records. Built: matched by id alone.
+- (68) **A spawn whose launch is held never uses its seed.** Proposed: the seed counts for the first first-turn, whenever it is written. Left as it was.
+- (69) **A persona below the contract's minimum is asked for a memento that the gate does not let it write.** By reading, not run. Proposed: it is re-spun without an ask; the gate is not changed.
+
+**Readings for the stage batch.**
+- AP3: under `LUPIN_PERSONA_ID` the script never writes the mirror, with the box on or off. It could have tolerated a failed write alone.
+- AP3: a malformed `LUPIN_PERSONA_ID` is exit 13 and the bridge is not tried; a relative mirror is refused before any write. Each could have fallen through.
+- AP7: the kernel persona's form stands once, in `worktree-lifecycle.md`, and the two places that have a branch step point to it. It could have been repeated in each. Step 0 of `branch-pr-and-merge.md` still stops a detached worktree; left to the later stage.
+- Resolver: of two records with equal times the worktree's is taken; it could have been the mirror's.
+- AO5: a persona with no mark gets the mark and no card, so arrivals older than this code are never reported. The first start could have read the whole log.
+- AO5: the mark is written only when the card was accepted, so a card can come twice. It could have been written at once.
+- AO6: a rebuilt ledger skips an unwritten direct message (log spec, J2); the card names it. The position could have moved at the write alone.
+
+**Rows.** None closed. **Gates.** None.
+
+## 2027-01-01 12:04 · Three gate and spawn repairs reviewed; the builder's clone of planning-is-prompting (PiP) made, its skills list and templates pushed; sections AK, AL and AM's first part merged on trial (no gate named)
+
+Nothing of the kernel in this entry is merged or live yet. The whole unit tier waits for a gap on the test VM, due between 12:15 and 12:45 ET.
+
+**1. A path with two leading slashes** (row `09c7699b`, approved by Rick; the defect is in the entry below). Both functions now compare through one, `normalize_path` (`a3d7274`, `4e3fc24`). No new rule and no new form of command line.
+**2. `split_command` takes its words from `split_words`** (row `7bd509db`, `f59a3e7`). No verdict changes: 300,000 random commands, no difference.
+**3. A role's manifest file is named with hyphens** (row `d64b6cc2`, detail 453, `6aa2980`). One function, `manifest.build_template_path`, serves the spawn by role and the forced vetting trial, which had the same fault.
+Author Tiberius, reviewer Chloé. Of her 261,178 main attack cases, 1,065 missed before and none after, and nothing that matched before was lost.
+
+**4. The builder's clone of PiP** (row 428): `/mnt/lupin-data/planning-is-prompting-kernel`, branch `wip-kernel-2027.01.01-planning-is-prompting-port`, **base `f7375dd7135adbd8c8beed57ceb82a41b3e67f43`** (`wip-v0.2.8-2026.12.31-tracking-lupin-v0.2.8`). Rick typed the script's line at the builder's prompt, where it arrived as a message, so the builder ran it. All eleven checks are ok.
+**5. AP1 and AP2, the skills list and its 22 templates:** `2996f93`, `adab6e2`, `3aa0c7b`, `48f5c1e`. Author Krishna, reviewer Rio. Pushed at `48f5c1e` on Rick's word of 11:32; merged into nothing. The push shows that this host's credential may write PiP's repository.
+**6. Sections AK, AL and AM's first part,** merged on trial as `d769cc6` and `67afc2c` (Krishna), reviewed by Rio. The merge showed a fault, repaired in it: on a host with no machine-wide hook file, a spawn with setup commands was refused, because the setup step builds the box before the file is made.
+**7. AP3, `memento_io.py`:** `fe07257` in the PiP clone, in review, not pushed.
+
+**The pin, for after the merge.** There is no `lupin` program on this host. Rick makes the clone, then types one line, as the account the kernel runs under:
+
+```bash
+git clone https://github.com/deepily/planning-is-prompting ~/.lupin/planning-is-prompting
+cd /mnt/lupin-data/unified-headless-wrapper-builder/src && LUPIN_ROOT=/mnt/lupin-data/lupin LUPIN_CONFIG_MGR_CLI_ARGS="config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=Lupin:+Testing" ~/.venvs/lupin-arbiter/bin/python -m uhw_kernel.cli planning-is-prompting pin 48f5c1e
+```
+
+It prints `pinned 48f5c1ea388962dd6a7b4f977a9fcd745c8be7cb`. **Until the pin stands, the service must not be restarted on the merged code:** every launch would be refused. Lupin's `.lupin/project.yaml` is in place on this host.
+
+**Who can write each memento slot** (detail 406; read from the code and the settings, not run):
+
+| Place | Box on | Box off |
+|---|---|---|
+| `io`, in the main checkout | no boxed persona | every persona |
+| `root`, the persona's own worktree | its owner alone | every persona |
+| `tmp`, under `/tmp/mementos` | every persona | every persona |
+| The kernel's mirror, `~/.lupin/mementos` | none, unless the operator lists it as shared and writable | every persona |
+
+**Owed to planning.**
+- (63) **Links when the kernel reads a memento.** The specs resolve links for a spawn's seed alone. A persona writes its own worktree and the kernel is not boxed, so a link from slot `root` to a key file would be read and given to the persona. Proposed: no link followed, a plain file with one hard link only, for every read and for the copy into the mirror. Found by Chloé. Built strictly meanwhile, and not merged before the answer.
+- (64) **Every re-spin after the first would lose its memento.** The record is named by the persona's id, which a re-spin keeps, so the second `write` is refused (exit 3). Found by Rio, tried by the builder. Proposed: the request names `amend` for that case, which works as tried.
+- (65) **Spellings that the present gate still lets through,** none of them new: `cat /$HOME/.ssh/id_rsa`; a relative path (`cd // && cat home/x/.ssh/id_rsa`); `cat file:////home/x/.ssh/id_rsa`; a command line that reads or writes an engine settings file. Each would need a new form, which the loader bars. By Mr. Radio's account the trust gate's reader matches the first. Proposed: leave them to the trust gate.
+
+**Readings for the stage batch.**
+- PiP's test does not assert that every workflow file is in a group, as the plan says, since most of the 70 documents are no skill. It could list the exceptions.
+- That test sits in `workflow/scripts/`, where PiP's tests run, and not beside `SKILLS.yaml`.
+- The memento's `slot` is `root` or `mirror`; the plan's cases for `io` and `tmp` show that a record there is not found (amendment of 2027-01-01, part 1).
+- AP3's nine readings, with their alternatives, come with its review.
+
+**Rows.** None closed. **Gates.** None.
+
+## 2027-01-01 11:24 · A path with two leading slashes passes two of the gate's path rules (no gate named)
+
+**Found by Mr. Radio** in the trust gate's rules at 11:20 ET, and confirmed in the kernel's by running the two functions on `608482d`'s code. Nothing is repaired yet.
+
+**The defect.** `os.path.normpath` keeps exactly two leading slashes. So `//home/x/.ssh/id_rsa` is compared, as text, with patterns that begin with one slash, and does not match.
+
+| Function | One slash | Two | Three |
+|---|---|---|---|
+| `credential_rules.find_pattern_of_path`, patterns from `~` or `/` | matches | **misses** | matches |
+| `credential_rules.find_pattern_of_path`, `src/conf/keys/` | matches | matches | matches |
+| `gate_rules.is_sign_in_path`, token folder and both settings files | matches | **misses** | matches |
+
+**The repair proposed.** Both functions bring two leading slashes down to one before they compare. Their docstrings already promise a normalised path. No new rule and no new form of command line. Red tests through the real rules come first.
+
+**Owed to planning.** The repair touches the tool gate's present rules, so planning is told before it is built. Say so if it should not be the builder's.
+
+**Rows.** `09c7699b`, P1, filed and waiting for Rick's approval. **Gates.** None.
+
 ## 2027-01-01 02:30 · The hook file is made with one name from the start; what the three waiting parts of planning-is-prompting (PiP) need (no gate named)
 
 **Merged: `320de01`** (code `671be7a`, built by Krishna, passed by Rachel). Rick approved at 00:59 ET, on Mr. Radio's card, that the box refuses a protected file with a second name. The kernel linked a temporary file to `hooks.json` and then removed the temporary name, so the file had two names for an instant. A kernel that died there would have left both, and every boxed launch would have been refused. It now writes a file with no name and names it once (`rendered_places.write_whole_file`, `keep_existing`).
