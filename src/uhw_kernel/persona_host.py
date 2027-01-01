@@ -2856,7 +2856,9 @@ class PersonaHost:
         Ensures:
             - Stops the persona's engine (stdin closed, SIGTERM after one grace, SIGKILL after another) and keeps its conversation so the next start plans it `resume_pending`.
             - Sets `state` to `idle` when the row was `busy`, leaving `awaiting_human` and other states unchanged, except `dismissing`.
-            - A row found `dismissing` ends `closed` with the dismissal's fields (`build_dismissed_fields`), as the session's log ends.
+            - A row found `dismissing`, or with `dismiss.status` still `requested`, ends `closed` with the dismissal's fields
+              (`build_dismissed_fields`), as the session's log ends; a turn's end writes over `state`, never over that mark.
+            - A row whose dismissal finished during the stop is left as the dismissal wrote it.
             - Sets `process_id` to `None`, records `stopped_at`, and sets `stopped_in_turn` from the session's own stop: True exactly
               when the turn was cut, killed after or not; False for a drained engine and for an idle engine that had to be killed (row 291).
             - Sets `resume_reason` to `kernel_restart`, so the next start's wake queues the `restarted` block; a row whose crash
@@ -2872,7 +2874,9 @@ class PersonaHost:
         outcome    = await self.stop_session( row, "kernel_stop", drain_seconds, grace_seconds )
         in_turn    = session is not None and session.stopped_in_turn                 # the outcome alone does not say it: a killed engine may have been idle
         reason     = "crash" if row.resume_reason == "crash" else "kernel_restart"   # a crash's return still owed keeps its own block (G3)
-        if kept == "dismissing":                                                     # a dismissal is under way: the stop finishes it, as the session's log says (`closed`)
+        dismissal  = ( row.dismiss or {} ).get( "status" )                           # read after the stop: `begin_dismissal` may have run during it
+        if dismissal == "done": return outcome
+        if kept == "dismissing" or dismissal == "requested":                         # a dismissal is under way: the stop finishes it, as the session's log says (`closed`)
             self.registry.update_row( persona_id, build_dismissed_fields( self.clock.time(), outcome ) )
             return outcome
         self.registry.update_row( persona_id, { "state": kept, "process_id": None, "stopped_at": self.clock.time(), "stopped_in_turn": in_turn,

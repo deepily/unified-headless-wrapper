@@ -3,6 +3,8 @@ Unit tests, written apart from the fix: a kernel stop must not leave a row `dism
 
 Covers the stop's write to the registry and the host guard's watch of the account registry.
 """
+import asyncio
+
 import pytest
 
 from uhw_kernel.registry import Registry
@@ -37,6 +39,38 @@ def test_a_stop_of_a_dismissing_row_ends_closed_in_the_file_and_in_the_log( tmp_
             assert row.process_id is None and row.closed_at is not None and row.closed_reason == "dismissed"
             assert row.dismiss[ "status" ] == "done" and row.dismiss[ "stop" ] == outcome
             assert states and states[ -1 ][ "data" ][ "to" ] == "closed", states[ -1: ]
+    run( go() )
+
+
+@pytest.mark.parametrize( "finished_first", [ True, False ] )
+def test_a_dismissal_is_not_lost_when_a_turns_end_wrote_over_dismissing_and_the_kernel_stops( tmp_path, monkeypatch, finished_first ):
+    """Verify a kernel stop keeps a dismissal, finished during it or not yet run."""
+    async def go():
+        """Ensures: the row is closed and dismissed, as the dismissal wrote it if first."""
+        kit = Kit( tmp_path )
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            row = kit.registry.get_row( persona_id )
+            kit.registry.update_row( persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )
+            kit.host.sessions[ persona_id ].collaborators.write_row( { "state": "idle" } )      # what the turn's end writes, on 2027-01-01 at 16:10:52
+            stop_session, written = kit.host.stop_session, {}
+
+            async def stop_in_order( row, by, *waits ):
+                """Ensures: a kernel stop returns after the dismissal wrote, when that runs first."""
+                outcome = await stop_session( row, by, *waits )
+                if by == "kernel_stop" and finished_first:
+                    await dismissal
+                    written.update( closed_at=row.closed_at, dismiss=row.dismiss )
+                return outcome
+
+            monkeypatch.setattr( kit.host, "stop_session", stop_in_order )
+            dismissal = asyncio.ensure_future( kit.host.begin_dismissal( row ) ) if finished_first else None
+            await kit.host.stop_for_kernel( row, 1, 1 )
+            found = read_state_from_disk( tmp_path, persona_id )
+            assert found.state == "closed" and found.closed_reason == "dismissed", ( found.state, found.closed_reason, found.dismiss )
+            assert found.process_id is None and found.dismiss[ "status" ] == "done"
+            if finished_first: assert ( found.closed_at, found.dismiss ) == ( written[ "closed_at" ], written[ "dismiss" ] )
     run( go() )
 
 
