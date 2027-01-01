@@ -53,9 +53,11 @@ def parse_skills_list( text ):
     Raises:
         - PinError when the text is no such mapping, or a name is not one part of a path.
     """
+    refusal = f"planning-is-prompting's {SKILLS_LIST_PATH} is not a mapping of groups to skills and their workflow files"
     try: document = yaml.safe_load( text )
-    except ( yaml.YAMLError, ValueError, RecursionError ): document = None      # a bad date is a ValueError, deep nesting a RecursionError
-    fault = PinError( f"planning-is-prompting's {SKILLS_LIST_PATH} is not a mapping of groups to skills and their workflow files" )
+    except ( yaml.YAMLError, ValueError, RecursionError, LookupError, AttributeError, TypeError ) as error:      # the last three: a tag its value does not fit
+        raise PinError( f"{refusal} ({type( error ).__name__}: {error})" ) from error
+    fault = PinError( refusal )
     if not isinstance( document, dict ): raise fault
     for skills in document.values():
         if not isinstance( skills, dict ): raise fault
