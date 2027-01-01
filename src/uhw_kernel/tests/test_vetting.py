@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from uhw_kernel import kernel_service, vetting
+from uhw_kernel.file_reading import read_json_object
 from uhw_kernel.tests import vetted_file_guard
 from uhw_kernel.tests.fakes.program_support import install_program, read_program_key, replace_program
 
@@ -53,7 +54,7 @@ def mark_changed( **fields ):
 
 def test_an_absent_file_reads_as_an_empty_document( tmp_path ):
     """Verify an absent path gives `{}` and creates nothing."""
-    assert vetting.read_vetted_engines( build_path( tmp_path ) ) == {} and list( tmp_path.iterdir() ) == []
+    assert read_json_object( build_path( tmp_path ) ) == {} and list( tmp_path.iterdir() ) == []
 
 
 def test_a_file_that_is_not_a_json_object_raises_and_is_never_read_as_empty( tmp_path ):
@@ -62,7 +63,7 @@ def test_a_file_that_is_not_a_json_object_raises_and_is_never_read_as_empty( tmp
     path.parent.mkdir( parents=True )
     for text in ( "[1, 2]", "{ not json" ):
         path.write_text( text )
-        with pytest.raises( ValueError ): vetting.read_vetted_engines( str( path ) )
+        with pytest.raises( ValueError ): read_json_object( str( path ) )
         with pytest.raises( ValueError ): vetting.change_entry( str( path ), "agy", "1", mark_changed() )
         assert path.read_text() == text
 
@@ -72,7 +73,7 @@ def test_a_path_that_cannot_be_examined_raises_and_nothing_is_written( tmp_path 
     blocker = tmp_path / ".lupin"
     blocker.write_text( "plain" )
     path = build_path( tmp_path )
-    with pytest.raises( OSError ): vetting.read_vetted_engines( path )
+    with pytest.raises( OSError ): read_json_object( path )
     with pytest.raises( OSError ): vetting.change_entry( path, "agy", "1", mark_changed() )
     assert blocker.read_text() == "plain" and [ child.name for child in tmp_path.iterdir() ] == [ ".lupin" ]
 
@@ -136,7 +137,7 @@ def test_the_gates_change_during_a_trial_survives_the_verdict_write( tmp_path ):
     """
     path = build_path( tmp_path )
     vetting.change_entry( path, "agy", "1.5.27", mark_changed( unknown_tools_seen=[] ) )
-    read_before_the_trial = vetting.read_vetted_engines( path )                      # what a careless writer would save back
+    read_before_the_trial = read_json_object( path )                      # what a careless writer would save back
     vetting.change_entry( path, "agy", "1.5.27", mark_changed( unknown_tools_seen=[ [ "swarm", "" ] ] ) )          # the gate, during the trial
     vetting.change_entry( path, "agy", "1.5.28", mark_changed( unknown_tools_seen=[ [ "x", "" ] ] ) )
     store_verdict( path )
@@ -210,7 +211,7 @@ def test_the_guard_leaves_other_paths_alone( tmp_path, guard_the_accounts_vetted
     """Verify a file of the same name under a test home records no touch."""
     path = build_path( tmp_path )
     vetting.change_entry( path, "agy", "1", mark_changed() )
-    vetting.read_vetted_engines( path )
+    read_json_object( path )
     assert guard_the_accounts_vetted_file == []
 
 

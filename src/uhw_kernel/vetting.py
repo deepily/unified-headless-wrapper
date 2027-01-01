@@ -57,23 +57,6 @@ def find_vetted_engines_path( home ):
     return os.path.join( home, VETTED_ENGINES_PATH )
 
 
-def read_vetted_engines( path ):
-    """
-    Read the vetted-versions file as a dict of engine to version to entry.
-
-    Requires:
-        - path is a file path; the file may be absent.
-
-    Ensures:
-        - Returns an empty dict for an absent file.
-
-    Raises:
-        - ValueError when the file holds something that is not a JSON object, so a damaged file is never overwritten.
-        - OSError when the path cannot be examined or the file cannot be read, so nothing is written over it.
-    """
-    return read_json_object( path )
-
-
 def change_entry( path, engine, engine_version, change ):
     """
     Change one entry of the vetted-versions file; this is the one function that writes it.
@@ -91,7 +74,7 @@ def change_entry( path, engine, engine_version, change ):
     Raises:
         - ValueError when the existing file is not a JSON object; OSError when its path cannot be examined; the file is left as it is.
     """
-    data  = read_vetted_engines( path )
+    data  = read_json_object( path )
     entry = data.setdefault( engine, {} ).setdefault( engine_version, {} )
     if not change( entry ): return False
     write_launch_files( { path: json.dumps( data, indent=2, sort_keys=True ) + "\n" } )
@@ -214,7 +197,7 @@ def find_previous_interrupt( data, engine, zone ):
     The latest is the one with the latest `vetted_at`, an earlier entry of the very version included.
 
     Requires:
-        - data is what `read_vetted_engines` gave; call it before a new verdict or answer is stored; zone is the application's ZoneInfo
+        - data is what `file_reading.read_json_object` gave for the vetted-versions file; call it before a new verdict or answer is stored; zone is the application's ZoneInfo
 
     Ensures:
         - Returns the answer word of that entry, or None when the engine has no judged entry with a `vetted_at`, or its value is not one of the four words.

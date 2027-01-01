@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from uhw_kernel import gate, gate_rules as rules, gate_settlement as settlement, vetting
+from uhw_kernel.file_reading import read_json_object
 
 ROW = SimpleNamespace( persona_id="p1", role="implementer", engine="agy", client_api=1, workspace="/w" )
 
@@ -115,12 +116,12 @@ def test_a_path_that_cannot_be_examined_raises_and_the_settlement_records_and_po
     Verify a path that cannot be examined raises and the settlement writes and posts nothing.
 
     Ensures:
-        - `read_vetted_engines` and `change_entry` raise `OSError`; the settlement of an unknown tool raises with no record and no card.
+        - `read_json_object` and `change_entry` raise `OSError`; the settlement of an unknown tool raises with no record and no card.
     """
     blocker = tmp_path / ".lupin"
     blocker.write_text( "" )
     path = vetting.find_vetted_engines_path( str( tmp_path ) )
-    with pytest.raises( OSError ): vetting.read_vetted_engines( path )
+    with pytest.raises( OSError ): read_json_object( path )
     with pytest.raises( OSError ): vetting.change_entry( path, "agy", "1", lambda entry: True )
     settle, seen = build_harness( path )
     with pytest.raises( OSError ): settle_call( settle, "swarm" )

@@ -38,7 +38,7 @@ from uhw_kernel.control_api import API_MINIMUM, API_VERSION, Caller, KernelError
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
 from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER, SHARED_HOOK_FILE, make_shared_hook_file
-from uhw_kernel.file_reading import read_text_file
+from uhw_kernel.file_reading import read_json_object, read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_broadcast_acknowledger, build_receipt_sender
@@ -2983,7 +2983,7 @@ class PersonaHost:
             - nothing
         """
         path = self.get_vetted_path()
-        try: return vetting.read_vetted_engines( path )
+        try: return read_json_object( path )
         except ( ValueError, OSError ) as error:
             try:    status = os.stat( path ); state = ( type( error ).__name__, status.st_ino, status.st_mtime )
             except OSError: state = ( type( error ).__name__, None, None )
