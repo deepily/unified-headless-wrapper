@@ -85,7 +85,7 @@ class JudgeWritesTest( unittest.TestCase ):
             "echo x > /tmp/scratch.txt"                                    : "allowed",
             "ls > /dev/null"                                               : "allowed",
             "echo x > /tmp/../etc/motd"                                    : "refused",
-            "rm -rf /mnt/lupin-data/lupin/.git/worktrees/persona-b"        : "allowed",
+            "rm -rf /mnt/lupin-data/lupin/.git/worktrees/persona-b"        : "refused",          # another worktree's entry, read-only in the box
             "echo x > /mnt/lupin-data/lupin/.git/config"                   : "refused",
             "cat < /etc/hosts"                                             : "nothing read",
         }
