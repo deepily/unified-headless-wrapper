@@ -71,35 +71,40 @@ def list_rendered_places( worktree ):
 
 def write_whole_file( path, text, folder=None, keep_existing=False ):
     """
-    Write one file whole, through a new temporary file, then rename or link it into place.
+    Write one file whole: rename a new temporary file over the name, or name an unnamed one.
 
     Requires:
         - path's folder exists; with `folder`, an open folder's descriptor, path is a name inside it.
 
     Ensures:
-        - The temporary file has a random name, and a name or a link already there makes the write fail and is not followed.
-        - A link at path is replaced by a real file; a reader never sees half a file.
+        - A reader never sees half a file, and a new file's mode is 0o666 less the umask.
+        - Without `keep_existing`, the temporary file has a random name, and a name or a link already there makes the
+          write fail and is not followed; a link at path is replaced by a real file; a failed write removes it.
         - With `keep_existing`, nothing at path is replaced or followed: the file takes the name only when nothing has it.
-        - A write that fails removes its temporary file.
+          It is written with no name, so it never has a second one and a failed write or a crash leaves nothing.
 
     Raises:
-        - OSError when the file cannot be written; with `keep_existing`, FileExistsError when something has the name
+        - OSError when the file cannot be written, also by a filesystem that cannot make a file with no name;
+          with `keep_existing`, FileExistsError when something has the name
     """
     head, name = os.path.split( path )
-    temporary  = os.path.join( head, f".{name}.{secrets.token_hex( 8 )}.tmp" )
+    temporary  = None if keep_existing else os.path.join( head, f".{name}.{secrets.token_hex( 8 )}.tmp" )
     held       = {} if folder is None else { "src_dir_fd": folder, "dst_dir_fd": folder }
-    descriptor = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=folder )
+    if temporary is None: descriptor = os.open( head or ".", os.O_WRONLY | os.O_TMPFILE, 0o666, dir_fd=folder )
+    else: descriptor = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=folder )
     try:
         with open( descriptor, "w", encoding="utf-8" ) as handle:
             handle.write( text )
             handle.flush()
             os.fsync( handle.fileno() )
-        if keep_existing:
-            os.link( temporary, path, **held )                     # never replaces, and follows no link at path
-            with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=folder )
-        else: os.replace( temporary, path, **held )
+            if temporary is None:
+                # Named while open, so the number is still this file. It never replaces, and follows no link at path.
+                # `src_dir_fd` makes Python call linkat, which follows the /proc link; an absolute source ignores the folder.
+                os.link( f"/proc/self/fd/{descriptor}", path, src_dir_fd=descriptor, dst_dir_fd=folder, follow_symlinks=True )
+        if temporary is not None: os.replace( temporary, path, **held )
     except BaseException:
-        with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=folder )
+        if temporary is not None:
+            with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=folder )
         raise
 
 
