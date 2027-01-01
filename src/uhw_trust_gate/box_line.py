@@ -26,6 +26,8 @@ Added on Rick's third card for the same task, and not in the reference:
   after the writable folders' links and before it compares any paths.
 - A machine-wide hook file that has a second name refuses the launch also where no box folder holds it:
   `find_machine_wide_holds`. An absent file there still launches.
+- A machine-wide hook file that is a link, a broken link included, refuses the launch also where no box folder holds it:
+  `find_machine_wide_holds`, before the second name (Rick's fourth card).
 - A work folder of the main checkout's `.git` that is a link, a broken link included, refuses the launch:
   `find_writable_fault`, after its check of `.git`. Nothing inside the four folders is read.
 
@@ -312,14 +314,14 @@ def find_machine_wide_holds( facts, folders, host ):
 
     Ensures:
         - A file whose folder no box writes is not returned: the read-only root already holds it. Its other names are
-          not held, so a second name of it is refused all the same. An absent file there is no fault.
+          not held, so a link or a second name of it is refused all the same. An absent file there is no fault.
         - A returned file lies directly inside a writable folder, which is a mount point of the box and cannot be
           moved aside.
 
     Raises:
         - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
           link, or does not exist: bubblewrap would make an empty file on the host for it, which no engine can read.
-          Also when a hook file has a second name, whether or not this box holds it.
+          Also when a hook file is a link or has a second name, whether or not this box holds it.
     """
     home, holds = normalize_path( facts.home ), []
     for name in MACHINE_WIDE_HOOKS:
@@ -327,6 +329,7 @@ def find_machine_wide_holds( facts, folders, host ):
         if os.path.dirname( path ) not in folders:
             if any( is_under( path, folder ) for folder in folders + [ TMP_FOLDER ] ):
                 raise BoxRefused( f"a machine-wide hook file is not directly inside a writable folder and cannot be held: {path}" )
+            if host.is_link( path ): raise BoxRefused( f"a machine-wide hook file is a link and cannot be held: {path}" )
             if host.is_file( path ) and host.count_names( path ) > 1: raise BoxRefused( f"a protected file has a second name and cannot be held: {path}" )
             continue
         if host.is_link( path ):      raise BoxRefused( f"a machine-wide hook file is a link and cannot be held: {path}" )

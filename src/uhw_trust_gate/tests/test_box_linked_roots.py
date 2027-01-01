@@ -3,7 +3,7 @@ Three last refusals of the box: a linked main checkout or home folder, a second 
 linked work folder of the main checkout's `.git`.
 
 The brief of the fourth commit, on Rick's card of 2027-01-01 (task 3fc04bb2). The messages are typed from that card,
-never read from the module under test.
+never read from the module under test. Rick's yes on a further card added the linked hook file that no box folder holds.
 """
 import os
 import shutil
@@ -16,6 +16,7 @@ from uhw_trust_gate.tests import test_box_held_names as held, test_box_line
 ROOT_LINK = "the main checkout or the home folder is a link or lies below one: "
 WORK_LINK = "a work folder of the main checkout's .git is a link: "
 DEEPER    = "a machine-wide hook file is not directly inside a writable folder and cannot be held: "
+HOOK_LINK = "a machine-wide hook file is a link and cannot be held: "
 FOLDERS   = ( "objects", "refs", "logs", "worktrees" )
 
 
@@ -153,6 +154,56 @@ class UnheldHookFileTest( held.RefusalCase ):
         facts = held.build_facts( shared_folders=( "/home/x/.gemini", ) )
         host  = held.build_host( files=( held.HOOKS, ), folders=( "/home/x/.gemini", ), twice=( held.HOOKS, ) )
         self.assert_refused( DEEPER + held.HOOKS, facts, host )
+
+    def test_a_link_where_no_box_folder_holds_the_file( self ):
+        """
+        Assert that an unheld hook file that is a link refuses, broken or not, ahead of a second name.
+
+        Requires:
+            - the fake host holds the accepted folders and the link
+
+        Ensures:
+            - returns when each text is the link's
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        for files, twice in ( ( ( held.HOOKS, ), () ), ( (), () ), ( ( held.HOOKS, ), ( held.HOOKS, ) ) ):
+            with self.subTest( files=files, twice=twice ):
+                host = held.build_host( files=files, twice=twice, links=( held.HOOKS, ) )
+                self.assert_refused( HOOK_LINK + held.HOOKS, held.build_facts(), host )
+
+    def test_too_deep_is_named_before_the_link( self ):
+        """
+        Assert that a linked hook file deeper inside a writable folder keeps the text of a file too deep.
+
+        Requires:
+            - the fake host holds the accepted folders and the link
+
+        Ensures:
+            - returns when the text is that of a file too deep
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        facts = held.build_facts( shared_folders=( "/home/x/.gemini", ) )
+        host  = held.build_host( folders=( "/home/x/.gemini", ), links=( held.HOOKS, ) )
+        self.assert_refused( DEEPER + held.HOOKS, facts, host )
+
+    def test_a_link_beside_the_hook_file_refuses_nothing( self ):
+        """
+        Assert the near miss: another file of the folder is a link.
+
+        Requires:
+            - the fake host holds the accepted folders and the link
+
+        Ensures:
+            - returns when the line is built
+
+        Raises:
+            - BoxRefused when the launch is refused
+        """
+        build_boxed_line( [ "agy" ], held.build_facts(), held.build_host( files=( held.HOOKS, ), links=( held.CONFIG + "/other.json", ) ) )
 
     def test_one_name_or_no_file_still_launches( self ):
         """
@@ -292,6 +343,31 @@ class LinkedRootsAgainstBubblewrapTest( unittest.TestCase ):
         self.assertEqual( self.run_boxed( "true" ), 0 )
         os.link( hooks, os.path.join( self.own, "mine" ) )
         self.assert_refused_with( held.TWICE + hooks )
+
+    def test_a_linked_unheld_hook_file_is_refused( self ):
+        """
+        Assert with a real link into the shared folder, and a broken one, that the box does not launch.
+
+        Requires:
+            - bubblewrap and git are on this host
+
+        Ensures:
+            - returns when both links refuse and a plain file launches
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        config = os.path.join( self.home, ".gemini", "config" ); hooks = os.path.join( config, "hooks.json" )
+        target = os.path.join( self.shared, "hooks.json" )
+        os.makedirs( config )
+        with open( target, "w" ) as file: file.write( "{}\n" )
+        for word in ( target, os.path.join( self.root, "nowhere" ) ):
+            with self.subTest( target=os.path.basename( word ) ):
+                os.symlink( word, hooks )
+                try:     self.assert_refused_with( HOOK_LINK + hooks )
+                finally: os.remove( hooks )
+        os.rename( target, hooks )
+        self.assertEqual( self.run_boxed( "true" ), 0 )
 
     def test_each_work_folder_moved_behind_a_link_or_broken_is_refused( self ):
         """
