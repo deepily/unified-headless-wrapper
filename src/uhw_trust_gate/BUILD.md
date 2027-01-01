@@ -4,6 +4,16 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The stop of the four refusals and the two-slash repair passed
+
+I asked on a card: "The four refusals and the two-slash repair are live, and every check passed. Do you sign them off?" Rick's answer: **"yes"**. It passes on `8646aea`.
+
+- **Planning's runs of the stop** pass on that commit. They are 219 cases of the box, 11,562 each of the rules and the reader, and the corpus check.
+- **It is live on the test VM.** The kernel service was restarted on that commit.
+- **A check of the live code:** ten command lines were read as text, and none was run. The five with two slashes are refused, and the five ordinary ones pass.
+- **The card told him two things.** The live reader missed two-slash paths until the restart. No persona was launched on this build, so tests alone show the four refusals.
+- **Next:** nothing is owed by me. The path words that the rules do not see are with planning.
+
 ## Four more refusals of the box, and a path that begins with two slashes
 
 The box refuses four more launches, and the rules now read a path of two leading slashes as a path of one.
@@ -31,7 +41,6 @@ The box refuses four more launches, and the rules now read a path of two leading
 - **The counts, confirmed by planning:** 11,562 cases, of which 10,929 are good, 132 unsafe and 501 opaque.
 - **Of the 132 unsafe cases** a rule matches 87, and 6 are refused as unreadable. The other 39 name none of the six rules.
 - **Left with planning, and nothing of it is built:** paths that the rules do not see, with one slash too. They are `grep --file=`, `dd if=`, `curl -d @`, `file:///`, `~+`, `$PWD/..`, `~root` and `/proc/self/root`.
-- **Next:** the kernel's restart makes this live. Then Rick's word at the stop.
 
 ## The stop of the box's evening amendment and Rick's four additions passed
 
