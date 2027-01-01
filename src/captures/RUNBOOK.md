@@ -1,5 +1,27 @@
 # Capture runbook
 
+## Kernel: the builder's clone of planning-is-prompting (PiP), then Rick's first clone and first pin (row 428; 2027-01-01)
+
+```bash
+# 1. The builder's clone: Rick, once (zero tokens; it reads GitHub and writes one new folder)
+src/captures/row428_pip_builder_clone_setup.sh wip-v0.2.8-2026.12.31-tracking-lupin-v0.2.8
+src/captures/row428_pip_builder_clone_setup.sh --check        # at any time afterwards: eleven lines, exit 1 on a failure
+src/captures/row428_pip_builder_clone_setup.sh --self-test    # no network, a temporary folder only: 24 lines, "self-test: 0 failed"
+
+# 2. The kernel's pinned checkout: Rick's first clone (at any time; it changes nothing until Sections AK and AL are merged)
+git clone https://github.com/deepily/planning-is-prompting ~/.lupin/planning-is-prompting
+
+# 3. Rick's first pin: only after the builder has merged Sections AK and AL, and before she restarts the kernel's service
+lupin planning-is-prompting pin <commit>                      # in full, from the builder's clone, as her BUILD.md entry for the merge writes it
+cat ~/.lupin/kernel/planning-is-prompting.lock                # commit, pinned_at, pinned_by: Rick's login
+```
+
+**The order, as the builder proposed it at 01:03 on 2027-01-01 and planning takes it:** step 1; the builder writes the skills list and its templates (AP1 and AP2 of the plan of build phase 8) in that clone and pushes the port's branch on Rick's word; she merges Sections AK, AL and the first part of AM; steps 2 and 3; she restarts the service. The running service keeps its old code until that restart, so no launch is refused in between.
+
+**Step 1** makes `/mnt/lupin-data/planning-is-prompting-kernel`, a full clone, with one local branch, `wip-kernel-<today>-planning-is-prompting-port`, cut from the branch named on the command line as GitHub holds it at that moment. It prints the base commit, which the builder writes into `BUILD.md`. It refuses a path that exists, deletes nothing and pushes nothing. **The branch is named by hand because PiP's working branch changes with each version:** on 2026-12-21 Rick named `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`; that branch went into `main` on 2026-12-31 at 18:07, and on 2027-01-01 the newest is `wip-v0.2.8-2026.12.31-tracking-lupin-v0.2.8` at `f7375dd` (read from GitHub at about 01:00; a trial clone in `.scratch/row428/trial` passed all eleven lines). If PiP has moved on since, give the newer branch.
+
+**Steps 2 and 3 are Rick's alone,** since the lock records his login as the one who pinned (the plan of build phase 8, AK4). The checkout is a clone of its own with the remote `origin`, left unmodified: the pin fetches, refuses a modified checkout, checks the commit out detached and writes the lock last. The kernel itself never fetches and never checks out: a missing checkout, a missing lock or a HEAD that differs from the lock refuses every launch by name. **`<commit>` is a commit of the port's branch that holds the skills list and its templates, never the base commit:** every launch reads `workflow/SKILLS.yaml`, each template and each workflow file it lists, and `global/CLAUDE.md`, at the pinned commit, and refuses with the word `configuration` when one is absent (the builder's answer of 01:03, read by her in the code of `f421239`; not yet read by planning). The command exists only in the parts not yet merged and `lupin` is not on this account's path, so its full form is the builder's to write in her entry for the merge. **Not tried:** a push from this host to PiP's repository; the builder's first push of the port's branch, on Rick's word, is the proof.
+
 ## Kernel: tool calls the engine started against the verdicts the gate recorded, from this host's own logs (row 444; 2026-12-30). Run again once the check is built
 
 ```bash
