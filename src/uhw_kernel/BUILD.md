@@ -2,6 +2,51 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 12:04 · Three gate and spawn repairs reviewed; the builder's clone of planning-is-prompting (PiP) made, its skills list and templates pushed; sections AK, AL and AM's first part merged on trial (no gate named)
+
+Nothing of the kernel in this entry is merged or live yet. The whole unit tier waits for a gap on the test VM, due between 12:15 and 12:45 ET.
+
+**1. A path with two leading slashes** (row `09c7699b`, approved by Rick; the defect is in the entry below). Both functions now compare through one, `normalize_path` (`a3d7274`, `4e3fc24`). No new rule and no new form of command line.
+**2. `split_command` takes its words from `split_words`** (row `7bd509db`, `f59a3e7`). No verdict changes: 300,000 random commands, no difference.
+**3. A role's manifest file is named with hyphens** (row `d64b6cc2`, detail 453, `6aa2980`). One function, `manifest.build_template_path`, serves the spawn by role and the forced vetting trial, which had the same fault.
+Author Tiberius, reviewer Chloé. Of her 261,178 main attack cases, 1,065 missed before and none after, and nothing that matched before was lost.
+
+**4. The builder's clone of PiP** (row 428): `/mnt/lupin-data/planning-is-prompting-kernel`, branch `wip-kernel-2027.01.01-planning-is-prompting-port`, **base `f7375dd7135adbd8c8beed57ceb82a41b3e67f43`** (`wip-v0.2.8-2026.12.31-tracking-lupin-v0.2.8`). Rick typed the script's line at the builder's prompt, where it arrived as a message, so the builder ran it. All eleven checks are ok.
+**5. AP1 and AP2, the skills list and its 22 templates:** `2996f93`, `adab6e2`, `3aa0c7b`, `48f5c1e`. Author Krishna, reviewer Rio. Pushed at `48f5c1e` on Rick's word of 11:32; merged into nothing. The push shows that this host's credential may write PiP's repository.
+**6. Sections AK, AL and AM's first part,** merged on trial as `d769cc6` and `67afc2c` (Krishna), reviewed by Rio. The merge showed a fault, repaired in it: on a host with no machine-wide hook file, a spawn with setup commands was refused, because the setup step builds the box before the file is made.
+**7. AP3, `memento_io.py`:** `fe07257` in the PiP clone, in review, not pushed.
+
+**The pin, for after the merge.** There is no `lupin` program on this host. Rick makes the clone, then types one line, as the account the kernel runs under:
+
+```bash
+git clone https://github.com/deepily/planning-is-prompting ~/.lupin/planning-is-prompting
+cd /mnt/lupin-data/unified-headless-wrapper-builder/src && LUPIN_ROOT=/mnt/lupin-data/lupin LUPIN_CONFIG_MGR_CLI_ARGS="config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=Lupin:+Testing" ~/.venvs/lupin-arbiter/bin/python -m uhw_kernel.cli planning-is-prompting pin 48f5c1e
+```
+
+It prints `pinned 48f5c1ea388962dd6a7b4f977a9fcd745c8be7cb`. **Until the pin stands, the service must not be restarted on the merged code:** every launch would be refused. Lupin's `.lupin/project.yaml` is in place on this host.
+
+**Who can write each memento slot** (detail 406; read from the code and the settings, not run):
+
+| Place | Box on | Box off |
+|---|---|---|
+| `io`, in the main checkout | no boxed persona | every persona |
+| `root`, the persona's own worktree | its owner alone | every persona |
+| `tmp`, under `/tmp/mementos` | every persona | every persona |
+| The kernel's mirror, `~/.lupin/mementos` | none, unless the operator lists it as shared and writable | every persona |
+
+**Owed to planning.**
+- (63) **Links when the kernel reads a memento.** The specs resolve links for a spawn's seed alone. A persona writes its own worktree and the kernel is not boxed, so a link from slot `root` to a key file would be read and given to the persona. Proposed: no link followed, a plain file with one hard link only, for every read and for the copy into the mirror. Found by Chloé. Built strictly meanwhile, and not merged before the answer.
+- (64) **Every re-spin after the first would lose its memento.** The record is named by the persona's id, which a re-spin keeps, so the second `write` is refused (exit 3). Found by Rio, tried by the builder. Proposed: the request names `amend` for that case, which works as tried.
+- (65) **Spellings that the present gate still lets through,** none of them new: `cat /$HOME/.ssh/id_rsa`; a relative path (`cd // && cat home/x/.ssh/id_rsa`); `cat file:////home/x/.ssh/id_rsa`; a command line that reads or writes an engine settings file. Each would need a new form, which the loader bars. By Mr. Radio's account the trust gate's reader matches the first. Proposed: leave them to the trust gate.
+
+**Readings for the stage batch.**
+- PiP's test does not assert that every workflow file is in a group, as the plan says, since most of the 70 documents are no skill. It could list the exceptions.
+- That test sits in `workflow/scripts/`, where PiP's tests run, and not beside `SKILLS.yaml`.
+- The memento's `slot` is `root` or `mirror`; the plan's cases for `io` and `tmp` show that a record there is not found (amendment of 2027-01-01, part 1).
+- AP3's nine readings, with their alternatives, come with its review.
+
+**Rows.** None closed. **Gates.** None.
+
 ## 2027-01-01 11:24 · A path with two leading slashes passes two of the gate's path rules (no gate named)
 
 **Found by Mr. Radio** in the trust gate's rules at 11:20 ET, and confirmed in the kernel's by running the two functions on `608482d`'s code. Nothing is repaired yet.
