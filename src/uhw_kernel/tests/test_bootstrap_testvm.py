@@ -246,18 +246,21 @@ def wait_for_turn_after( log_directory, index ):
         time.sleep( 1 )
 
 
-def wait_for_carried_turn( log_directory ):
+def wait_for_carried_turn( log_directory, count=1 ):
     """
     Wait for the turn that carries the memento to end.
 
     Ensures:
         - returns the envelopes once a turn has ended after `memento.rehydrated`, which is written before that turn
-          reaches the engine
+          reaches the engine; `count` is which carried memento is waited for
 
     Raises:
         - AssertionError when the record or the turn's end does not come
     """
-    envelopes = wait_for_record( log_directory, "memento.rehydrated" )
+    deadline = time.monotonic() + HANDSHAKE_SECONDS
+    while len( support.find_kind_indexes( envelopes := read_envelopes( log_directory ), "memento.rehydrated" ) ) < count:
+        assert time.monotonic() < deadline, f"memento {count} was not carried within {HANDSHAKE_SECONDS} seconds"
+        time.sleep( 1 )
     return wait_for_turn_after( log_directory, support.find_kind_indexes( envelopes, "memento.rehydrated" )[ -1 ] )
 
 
@@ -358,7 +361,7 @@ def test_bootstrap_6_a_persona_told_to_write_no_memento_is_asked_twice_and_respu
 
 def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_new_conversation( start_kernel, tmp_path ):
     """
-    Pressure-5, the clauses that waited for the handshake, with the action set to respin.
+    Pressure-5, the clauses that waited for the handshake; `respin` is the default action.
 
     Ensures:
         - `watch.pressure` on the respin line with action respin, and the crossing turn ends uncut before any ask
@@ -369,7 +372,7 @@ def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_
     which the record does not hold; a crossing by a long turn's middle step.
     """
     running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
-    code, row = spawn_persona( tmp_path, blocks={ "pressure": { "action": "respin", "respin_ratio": 0.01, "compaction_action": "none" } } )
+    code, row = spawn_persona( tmp_path, blocks={ "pressure": { "respin_ratio": 0.01 } } )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
     try:
@@ -390,40 +393,36 @@ def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_
         stop_persona( persona_id )
 
 
-def test_contract_4_the_upgrade_respin_of_a_refused_persona_gets_its_memento( start_kernel, tmp_path ):
+def test_contract_4_a_persona_on_an_older_accepted_contract_gets_its_memento_at_two_respins( start_kernel, tmp_path ):
     """
-    Contract-4's memento turn; by the gate's code it fails, on the memento's own command.
+    Contract-4's memento turn, on a persona older but accepted, run twice.
+
+    A persona below the minimum is re-spun with no ask, so the turn is shown on one the gate still accepts. Nothing
+    re-spins such a persona by itself, so the operator's command does.
 
     Ensures:
-        - a tool call of a persona stamped below the minimum is denied, its turn uncut
-        - one re-spin with trigger upgrade runs at the turn's end and its memento is found
-        - the row then holds the kernel's own contract number
+        - each re-spin asks for the memento, finds it and carries it into the new conversation
+        - at the second, the record exists and the persona amends it
+        - no call is denied; the row holds the older number after the first re-spin and the kernel's own after the second
 
-    Would miss: a kernel really updated under a living persona, since the old number is written by a patch.
+    Would miss: a kernel really updated under a living persona, since the older number is written by a patch.
     """
-    running = start_kernel( support.build_project_text( groups=[ "session" ] ), support.STALE_CONTRACT_PATCH )
+    running = start_kernel( support.build_project_text( groups=[ "session" ] ), support.OLDER_CONTRACT_PATCH )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
     try:
         wait_for_turns( log, 1 )
-        sent, _, err = run_command( "persona", "send", persona_id, SLOW_TASK )
-        assert sent == 0, err
-        envelopes = wait_for_record( log, "respin.requested" )
-        deadline  = time.monotonic() + HANDSHAKE_SECONDS
-        while not { envelope[ "kind" ] for envelope in envelopes } & { "respin.rehydrated", "respin.without_memento" }:
-            assert time.monotonic() < deadline, "the re-spin reached neither outcome"
-            time.sleep( 1 )
-            envelopes = read_envelopes( log )
-        assert support.find_kind_indexes( envelopes, "gate.deny" )
-        assert support.find_kind_indexes( envelopes, "turn.cut" ) == []
-        requested = support.find_kind_indexes( envelopes, "respin.requested" )
-        assert envelopes[ requested[ 0 ] ][ "data" ][ "trigger" ] == "upgrade"
-        assert support.find_kind_indexes( envelopes, "respin.without_memento" ) == [], "the memento turn got no record"
-        assert support.find_kind_indexes( envelopes, "respin.rehydrated" )
-        require_record_carried( running, row, wait_for_carried_turn( log ) )
-        code, out, _ = run_command( "persona", "list", "--json" )
-        assert [ listed[ "client_api" ] for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ] == [ API_VERSION ]
+        for turn, contract in ( ( 1, API_VERSION ), ( 2, API_VERSION + 1 ) ):
+            respun, _, err = run_command( "persona", "respin", persona_id )
+            assert respun == 0, err
+            envelopes = wait_for_carried_turn( log, turn )
+            assert len( support.find_kind_indexes( envelopes, "respin.rehydrated" ) ) == turn
+            assert support.find_kind_indexes( envelopes, "respin.without_memento" ) == [], f"memento turn {turn} got no record"
+            assert support.find_kind_indexes( envelopes, "gate.deny" ) == [], "a call was denied"
+            require_record_carried( running, row, envelopes )
+            code, out, _ = run_command( "persona", "list", "--json" )
+            assert [ listed[ "client_api" ] for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ] == [ contract ]
     finally:
         stop_persona( persona_id )
 

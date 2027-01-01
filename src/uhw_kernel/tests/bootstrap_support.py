@@ -151,15 +151,22 @@ def resolve_record( pip_checkout, tree, persona_id, persona ):
                            capture_output=True, text=True, timeout=60, env={ **os.environ, "LUPIN_PERSONA_ID": persona_id } )
 
 
-# Run in a test kernel's process: the first `client_api` stamp of each persona is written as 0, below the gate's minimum.
-# Its later launches stamp the kernel's own number, as any launch does.
-STALE_CONTRACT_PATCH = """
-from uhw_kernel import registry
-stale, stamp = set(), registry.Registry.update_row
+# Run in a test kernel's process: the kernel speaks contracts 1 to 2, and the first two launches of each persona are
+# stamped 1, older but accepted. Its later launches stamp 2, as any launch does. The refusal's and the upgrade plan's
+# defaults were bound at import, so they are set too.
+OLDER_CONTRACT_PATCH = """
+import sys
+from uhw_kernel import control_api, registry
+control_api.API_VERSION = 2
+control_api.find_version_refusal.__defaults__ = ( 2, control_api.API_MINIMUM )
+control_api.build_upgrade_plan.__defaults__ = ( 2, control_api.API_MINIMUM )
+for name, module in list( sys.modules.items() ):
+    if name.startswith( "uhw_kernel" ) and vars( module ).get( "API_VERSION" ) == 1: module.API_VERSION = 2
+older, stamp = {}, registry.Registry.update_row
 def update_row( self, persona_id, changes ):
-    if "client_api" in changes and persona_id not in stale:
-        stale.add( persona_id )
-        changes = { **changes, "client_api": 0 }
+    if "client_api" in changes and older.get( persona_id, 0 ) < 2:
+        older[ persona_id ] = older.get( persona_id, 0 ) + 1
+        changes = { **changes, "client_api": 1 }
     return stamp( self, persona_id, changes )
 registry.Registry.update_row = update_row
 """

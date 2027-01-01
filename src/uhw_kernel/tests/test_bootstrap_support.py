@@ -95,18 +95,20 @@ def test_the_manifest_takes_extra_blocks_the_parser_admits():
     assert parse_manifest( support.build_manifest_text( blocks=blocks ) ).pressure is not None
 
 
-def test_the_patch_writes_the_first_contract_stamp_as_zero_once( tmp_path ):
-    """Ensures: run as the kernel's process runs it; the second stamp is the caller's own."""
-    program = ( support.STALE_CONTRACT_PATCH +
+def test_the_patch_stamps_two_launches_older_and_the_kernel_accepts_both_contracts( tmp_path ):
+    """Ensures: in a kernel's process the third stamp is its own; 1 and 2 are accepted."""
+    program = ( support.OLDER_CONTRACT_PATCH +
                 "import sys\n"
                 "book = registry.Registry( sys.argv[ 1 ] )\n"
                 "book.rows[ 'ab12cd34' ] = type( 'Row', (), { 'client_api': None, 'updated_at': None } )()\n"
                 "book.flush = lambda: None\n"
-                "print( [ book.update_row( 'ab12cd34', { 'client_api': 1 } ).client_api for _ in range( 2 ) ] )\n" )
+                "print( [ book.update_row( 'ab12cd34', { 'client_api': control_api.API_VERSION } ).client_api for _ in range( 3 ) ] )\n"
+                "from uhw_kernel import launch\n"
+                "print( control_api.find_version_refusal( 1 ), control_api.find_version_refusal( 2 ), control_api.API_MINIMUM )\n" )
     done = subprocess.run( [ sys.executable, "-c", program, str( tmp_path / "registry.json" ) ], capture_output=True, text=True, timeout=60,
                            env={ **os.environ, "PYTHONPATH": str( get_source_root() ) } )
     assert done.returncode == 0, done.stderr
-    assert done.stdout == "[0, 1]\n"
+    assert done.stdout == "[1, 1, 2]\nNone None 1\n"
 
 
 def test_the_log_helpers_find_places_first_turns_and_a_records_last_line():
