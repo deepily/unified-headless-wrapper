@@ -106,6 +106,43 @@ def parse_cursor( text, zone ):
     return read_seconds( text, zone )
 
 
+def get_sender_of( message ):
+    """
+    Name who sent a message.
+
+    Ensures:
+        - returns the sending persona's id, else the sender's name, else the broadcast's origin, else the human channel, else `None`.
+    """
+    return message.sender_persona_id or message.sender_name or message.broadcast_from or message.channel
+
+
+def find_lost_arrivals( records, checked_at, zone ):
+    """
+    Find in a persona's log the messages a kernel restart lost.
+
+    Requires:
+        - records yields the persona's session-log records newest first
+        - checked_at is the time in seconds of the last look, or 0
+
+    Ensures:
+        - returns the `inbox.received` data of each lost message, oldest first and once for each id
+        - a message written or recorded as undelivered is not lost; a direct message and an answer come back by the pull
+        - reads no record older than `checked_at`
+
+    Raises:
+        - nothing
+    """
+    settled, lost = set(), []
+    for record in records:
+        if read_seconds( record[ "timestamp" ], zone ) <= checked_at: break
+        if record[ "kind" ] in ( "inbox.written", "inbox.undelivered" ):
+            settled.add( record[ "data" ][ "notification_id" ] )
+        elif record[ "kind" ] == "inbox.received" and record[ "data" ][ "kind" ] not in ( "dm", "answer" ) and record[ "data" ][ "notification_id" ] not in settled:
+            settled.add( record[ "data" ][ "notification_id" ] )
+            lost.append( record[ "data" ] )
+    return list( reversed( lost ) )
+
+
 def build_header( message, now, zone ):
     """
     Build the bracketed header line for an inbox message block.
@@ -405,8 +442,9 @@ class Inbox:
         if self.ledger.has_seen( message.notification_id ) or any( queued.notification_id == message.notification_id for queued in self.queue ):
             self.write_record( "inbox.duplicate", { "notification_id": message.notification_id, "via": via } )
             return False
-        self.write_record( "inbox.received", { "notification_id": message.notification_id, "kind": message.kind,
-                                               "channel": message.channel, "urgent": message.urgent, "raw": message.raw } )
+        routing = { key: value for key, value in ( message.raw or {} ).items() if key in ( "actor", "disposition" ) }      # never the text
+        self.write_record( "inbox.received", { "notification_id": message.notification_id, "kind": message.kind, "channel": message.channel,
+                                               "sender": get_sender_of( message ), "urgent": message.urgent, "raw": routing } )
         position = 0
         if message.urgent:
             while position < len( self.queue ) and self.queue[ position ].urgent: position += 1

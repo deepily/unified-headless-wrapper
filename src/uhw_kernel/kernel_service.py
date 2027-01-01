@@ -783,6 +783,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     while not server.started and not task.done(): await asyncio.sleep( 0.02 )
     if task.done(): task.result()
     os.chmod( context.socket_path, 0o600 )
+    lost  = host.find_lost_messages()                          # before a take-over's own advice can reach an inbox
     taken = [ await host.adopt( context.registry.get_row( persona_id ), descriptors ) for persona_id, descriptors in context.plan[ "reattach" ].items() ]
     if fields[ "start_reason" ] is not None:                   # every start but the first tells the human why, once its take-overs are known (G7)
         looping = [ row for row in context.registry.list_rows() if row.state != "closed" and row.crash_looping ]
@@ -790,6 +791,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
                                                        len( context.plan[ "resume_pending" ] ) + len( taken ) - taken.count( True ), len( looping ) ),
                                      level=INFO, word="started" )
     host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
+    host.report_lost_messages( lost )
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ),

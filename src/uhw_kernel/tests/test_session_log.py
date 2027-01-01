@@ -634,9 +634,9 @@ def test_log_1_durable_kinds_are_the_ones_the_spec_marks():
     Raises:
         - AssertionError when any tested kind has an unexpected durability classification.
     """
-    for kind in ( "log.segment", "log.swept", "session.spawned", "session.model_reported", "inbox.written", "gate.deny", "gate.ask" ):
+    for kind in ( "log.segment", "log.swept", "session.spawned", "session.model_reported", "inbox.received", "inbox.written", "gate.deny", "gate.ask" ):
         assert is_durable_kind( kind ), kind
-    for kind in ( "engine.frame", "engine.stderr", "inbox.received", "gate.allow", "kernel.started", "voice.result", "log.truncated" ):
+    for kind in ( "engine.frame", "engine.stderr", "gate.allow", "kernel.started", "voice.result", "log.truncated" ):
         assert not is_durable_kind( kind ), kind
 
 

@@ -21,7 +21,7 @@ SEGMENT_NAME_FORMAT = "%Y.%m.%d-%H%M%S"
 SEGMENT_SUFFIX      = ".jsonl"
 TRUNCATION_MARKER   = "\n…[truncated]…\n"
 CAPPED_KINDS        = frozenset( { "engine.stdin", "engine.frame", "engine.stderr" } )
-DURABLE_KINDS       = frozenset( { "log.segment", "log.swept", "inbox.written", "inbox.undelivered", "inbox.broadcast_ack_failed",
+DURABLE_KINDS       = frozenset( { "log.segment", "log.swept", "inbox.received", "inbox.written", "inbox.undelivered", "inbox.broadcast_ack_failed",
                                    "gate.deny", "gate.ask" } )
 DURABLE_OWNERS      = frozenset( { "session" } )                       # every `session.` kind is durable
 

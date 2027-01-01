@@ -22,6 +22,7 @@ UNMERGED   = "unmerged"
 HELD       = "held"
 KILLED     = "killed"
 DEFERRED   = "deferred"                                                      # built by deferred_wake.py
+LOST       = "lost"                                                          # the messages a kernel restart did not keep
 REFUSED    = "refused"                                                       # a new persona's launch, refused or silent
 LOOPING    = "looping"                                                       # the crash guard fired: no engine starts until a re-spin or a dismissal
 CRASHED    = "crashed"                                                       # an engine ended in the middle of a turn
@@ -310,6 +311,26 @@ def build_undelivered_advice( name, error_class ):
         - nothing
     """
     return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: a message to it could not be delivered ({error_class}). Send it again." )
+
+def build_lost_messages_advice( name, arrivals ):
+    """
+    Build the manager's line for the waiting messages a kernel restart lost (detail 405).
+
+    Requires:
+        - arrivals is a non-empty list of `inbox.received` data, each with `kind`, `channel` and, in a newer log, `sender`
+
+    Ensures:
+        - returns an alert Advice that counts the messages and names each one's kind, channel and sender
+        - names at most five and counts the rest
+        - a sender's words stay on one line and at most 64 characters, so a name cannot make a second line
+
+    Raises:
+        - nothing
+    """
+    named = [ f"{entry[ 'kind' ]}{' on ' + entry[ 'channel' ] if entry[ 'channel' ] else ''} from {' '.join( str( entry.get( 'sender' ) or 'the kernel' ).split() )[ :64 ]}" for entry in arrivals ]
+    rest  = f", and {len( named ) - 5} more" if len( named ) > 5 else ""
+    verb  = "it was" if len( named ) == 1 else "they were"
+    return Advice( ALERT, LOST, f"{name} had {build_count( len( named ), 'message' )} waiting when the kernel restarted; {verb} not kept: {', '.join( named[ :5 ] )}{rest}." )
 
 def build_silent_launch_advice( name, opening_seconds ):
     """

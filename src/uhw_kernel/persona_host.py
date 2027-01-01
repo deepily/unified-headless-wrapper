@@ -11,6 +11,7 @@ arguments so tests can inject fakes.
 
 import asyncio
 import importlib
+import json
 import contextlib
 import os
 import select
@@ -39,7 +40,8 @@ from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
-from uhw_kernel.inbox import Inbox, Ledger
+from uhw_kernel.inbox import Inbox, Ledger, find_lost_arrivals
+from uhw_kernel.rendered_places import write_whole_file
 from uhw_kernel.job_table import run_on_loop
 from uhw_kernel.jobs import Daily
 from uhw_kernel.lifecycle import ( MEMENTO_ROOT, build_crash_block, build_descriptor_names, build_first_turn_block, build_kernel_block, build_dismissed_fields, build_failed_spawn_fields, build_memento_due_block, plan_memento_verify,
@@ -50,7 +52,7 @@ from uhw_kernel.launch import ( BOX_MODULE, BOX_REFUSED, PROTECTED_FOLDER_REFUSE
                                 render_launch_files )
 from uhw_kernel import vetting, vetting_trial
 from uhw_kernel.interrupt_exit import build_capability_notice
-from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice,
+from uhw_kernel.manager_advice import ( ALERT, INFO, advise_manager, build_human_card, build_crash_loop_advice, build_memory_advice, build_setup_failed_advice, build_overdue_memento_advice, build_undelivered_advice, build_lost_messages_advice,
                                          build_vetting_refused_card_body, build_vetting_unfinished_card_body )
 from uhw_kernel.manifest import ( ManifestError, apply_overrides, fill_template, find_role_mismatch, get_persona_directory, load_manifest, parse_manifest,
                                   read_persona_setting, validate_manifest, write_rendered_manifest )
@@ -91,6 +93,7 @@ POLL_SECONDS        = 0.2
 SELF_TEST_SECONDS   = 10          # how long the shim's self-test may take before the launch is refused (a bound, not a setting)
 VERSION_SECONDS     = 10          # how long `<engine> --version` may take before the version is left unread
 CGROUP_ROOT         = "/sys/fs/cgroup"
+ARRIVALS_CHECKED    = "arrivals-checked.json"            # in the persona's folder: how far its log was read for lost messages
 SAMPLED_STATES      = ( "idle", "busy", "awaiting_human" )   # a row whose engine runs: the sampler reads its scope
 WATCH_WAIT_MILLISECONDS = 500     # how long the kill watch waits on its file before it looks for a stop (row 206, point 2: the builder's)
 GATE_RETRY_SETTING  = "kernel gate retry seconds"
@@ -2369,6 +2372,51 @@ class PersonaHost:
         """
         if self.sender_timeout_seconds is None or row.trial or not holds_socket( row.state ): return False      # a trial row is not a persona: no socket
         return self.get_sockets().start( row.persona_id, row.voice_persona )
+
+    def find_lost_messages( self ):
+        """
+        Read from each persona's log what the last kernel lost.
+
+        Requires:
+            - Called at a start, before the take-overs and the sockets.
+
+        Ensures:
+            - returns ( row, lost arrivals, time of this look ) for every row that is a persona and not closed
+
+        Raises:
+            - OSError when a log segment cannot be read
+        """
+        found = []
+        for row in self.registry.list_rows():
+            if row.state == "closed" or row.trial: continue
+            directory = self.get_persona_directory( row.persona_id )
+            try:    checked_at = json.loads( Path( directory, ARRIVALS_CHECKED ).read_text() )[ "checked_at" ]
+            except ( OSError, ValueError, KeyError ): checked_at = 0.0
+            records = read_records_newest_first( Path( directory ) / "log" )
+            found.append( ( row, find_lost_arrivals( records, checked_at, self.get_zone() ), self.clock.time() ) )
+        return found
+
+    def report_lost_messages( self, found ):
+        """
+        Say once what each persona lost, and remember how far its log was read.
+
+        Requires:
+            - found is what `find_lost_messages` returned.
+
+        Ensures:
+            - a persona with lost messages gets one line to its manager and one card; a persona with none gets nothing
+            - the time of the look is kept in the persona's folder, so the next start counts none of these again
+
+        Raises:
+            - OSError when the time of the look cannot be written
+        """
+        for row, arrivals, checked_at in found:
+            if arrivals:
+                advice = build_lost_messages_advice( get_name_of( row, self.read_settings() ), arrivals )
+                advise_manager( row, advice.level, advice.word, advice.body, hhmmss=get_now( self.get_zone(), self.clock.time() ).strftime( "%H:%M:%S" ),
+                                write_block=self.write_block, post_card=self.post_card, write_record=self.write_kernel_record )
+            directory = self.get_persona_directory( row.persona_id )
+            if os.path.isdir( directory ): write_whole_file( os.path.join( directory, ARRIVALS_CHECKED ), json.dumps( { "checked_at": checked_at } ) )
 
     def start_open_sockets( self ):
         """
