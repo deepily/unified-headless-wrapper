@@ -41,7 +41,7 @@ REUSE-OUTCOME e9c73516cfee357f :: rs-508984f71b :: WROTE_NEW returns the dict, a
 ## `file_reading.read_text_file`
 
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: rs-37e42583c2 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: RELATED :: check it when it comes up
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: rs-37e42583c2 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: RELATED :: reads utf-8 text and lets a read error raise, where this one returns None
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: rs-37e42583c2 :: unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader :: UNRELATED :: does not read a file's whole text
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: rs-37e42583c2 :: unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader.__init__ :: UNRELATED :: does not read a file's whole text
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: rs-37e42583c2 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: RELATED :: reads a regular file inside an open directory without following links
