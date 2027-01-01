@@ -94,3 +94,210 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.bu
 RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_frame_saver :: DISTINCT it returns the appender of a trial engine's frames to its run file, which no other function does :: reuse-receipt: 7cfcce6b320d3f25 :: search: rs-51ac236618
 REUSE-OUTCOME 7cfcce6b320d3f25 :: rs-51ac236618 :: WROTE_NEW appends each line whole with a newline :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `persona_host.PersonaHost.build_trial_collaborators`
+
+The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.build_row_writer :: RELATED :: builds the row writer a real session uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: UNRELATED :: does not build a trial's collaborators
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner :: RELATED :: run the trial that uses them
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: RELATED :: run the trial that uses them
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.check_hook :: UNRELATED :: does not build a trial's collaborators
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: RELATED :: the type it builds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.__init__ :: UNRELATED :: does not build a trial's collaborators
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: does not build a trial's collaborators
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.write_next_turn :: UNRELATED :: does not build a trial's collaborators
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: rs-fb7f10d00a :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_exit :: UNRELATED :: does not build a trial's collaborators
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_trial_collaborators :: DISTINCT it assembles a trial session's collaborators with stand-ins where a trial must not act, which no other function does :: reuse-receipt: 6475ddfe9fff3f20 :: search: rs-fb7f10d00a
+REUSE-OUTCOME 6475ddfe9fff3f20 :: rs-fb7f10d00a :: WROTE_NEW returns SessionCollaborators with silent writers and real launch parts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.cancel_trials`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not cancel the trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.discard :: RELATED :: close one trial each
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: RELATED :: stops persona sessions, not trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: RELATED :: close one trial each
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file :: UNRELATED :: does not cancel the trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: UNRELATED :: does not cancel the trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not cancel the trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.pyramid.write_document :: UNRELATED :: does not cancel the trials
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: rs-114d0125cf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: UNRELATED :: does not cancel the trials
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.cancel_trials :: DISTINCT it cancels every trial and probe and waits for their rows to close, which no other function does :: reuse-receipt: e94abd6308db66bb :: search: rs-114d0125cf
+REUSE-OUTCOME e94abd6308db66bb :: rs-114d0125cf :: WROTE_NEW cancels the tasks and discards waiting probes :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.check_vetting`
+
+The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: RELATED :: asks for this judgement from a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: RELATED :: forces a trial regardless of the stored verdict
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.tell_unfinished :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.probe_and_store :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.start_forced_vetting :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.is_vetting :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.restart_guard.judge_restart :: UNRELATED :: does not check vetting for a launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: rs-20535f380e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: UNRELATED :: does not check vetting for a launch
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: DISTINCT it judges one launch under an engine lock and runs at most one trial for waiters, which no other function does :: reuse-receipt: 893032b242e94dd4 :: search: rs-20535f380e
+REUSE-OUTCOME 893032b242e94dd4 :: rs-20535f380e :: WROTE_NEW returns the stored answer or runs one trial :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.clear_crash_loop`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.update_row :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.clear :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: RELATED :: its callers' side
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not clear a crash loop
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.build_row_writer :: UNRELATED :: does not clear a crash loop
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.cli.stop_persona :: UNRELATED :: does not clear a crash loop
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: RELATED :: its callers' side
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not clear a crash loop
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_crash :: RELATED :: records a crash, the reverse
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: UNRELATED :: does not clear a crash loop
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: rs-581126fcb4 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.record :: UNRELATED :: does not clear a crash loop
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.clear_crash_loop :: DISTINCT it clears both the guard's crashes and the row's loop flags, which the guard's clear alone does not :: reuse-receipt: e391c06fb105a521 :: search: rs-581126fcb4
+REUSE-OUTCOME e391c06fb105a521 :: rs-581126fcb4 :: WROTE_NEW clears the guard and updates the row :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.count_sockets`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.count_sockets :: RELATED :: does the counting when sockets exist
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_sockets :: RELATED :: creates the manager
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.cli.call_kernel :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.run :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket._connect_and_listen :: UNRELATED :: does not count sockets through the host
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: rs-f5eeb075d6 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket._on_connected :: UNRELATED :: does not count sockets through the host
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.count_sockets :: DISTINCT it gives the status route zero counts while there are no sockets and otherwise passes through :: reuse-receipt: 566bd7fe17c840f5 :: search: rs-f5eeb075d6
+REUSE-OUTCOME 566bd7fe17c840f5 :: rs-f5eeb075d6 :: WROTE_NEW returns the manager's counts or zeroes :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.describe_engines`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: RELATED :: reads the file underneath
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.cli.list_engines :: RELATED :: print this list at the command line
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.cli.format_engine :: RELATED :: print this list at the command line
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not describe the engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.cli.force_job :: UNRELATED :: does not describe the engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.close :: UNRELATED :: does not describe the engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: does not describe the engines
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: rs-0aac1a76c5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not describe the engines
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: DISTINCT it lists the vetted entries with verdict and running flags for the engines route, which no other function does :: reuse-receipt: 137838b0fe56e6cc :: search: rs-0aac1a76c5
+REUSE-OUTCOME 137838b0fe56e6cc :: rs-0aac1a76c5 :: WROTE_NEW returns one dictionary per engine version :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.end_failed_provision`
+
+The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_socket :: RELATED :: it calls these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: RELATED :: builds the row fields under the last step
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.end :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.close_sockets :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.print_configuration :: UNRELATED :: does not end a failed provision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: rs-a7ab7bf1ae :: unified-headless-wrapper-builder:uhw_kernel.worktree.find_record_level :: UNRELATED :: does not end a failed provision
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: DISTINCT it is the one failure step of a spawn and a trial, in order stop, socket, row :: reuse-receipt: 5b4c9209f156580f :: search: rs-a7ab7bf1ae
+REUSE-OUTCOME 5b4c9209f156580f :: rs-a7ab7bf1ae :: WROTE_NEW awaits the three steps in order :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.find_main_checkout_of`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.api.describe_row_of :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.api.find_row :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: RELATED :: holds this as its finder
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: UNRELATED :: does not find a row's main checkout
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box :: RELATED :: takes that checkout to build a box
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: rs-609839a4a4 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not find a row's main checkout
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_main_checkout_of :: DISTINCT it returns the checkout a session was built with, else the project's, which no other function does :: reuse-receipt: 47f24c437244238b :: search: rs-609839a4a4
+REUSE-OUTCOME 47f24c437244238b :: rs-609839a4a4 :: WROTE_NEW returns the remembered checkout or finds it :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.find_owed_reader`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: RELATED :: read the set themselves
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not choose the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_owed_rows_from_lupin :: RELATED :: the reader it may return
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: RELATED :: read the set themselves
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.outbound_rules.resolve_documents :: UNRELATED :: does not choose the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.__main__.resolve_documents_at_start :: UNRELATED :: does not choose the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.manifest.check_billing :: UNRELATED :: does not choose the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.control_api.create_application :: UNRELATED :: does not choose the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: rs-fe4b4cfc00 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_entry_points :: UNRELATED :: does not choose the owed reader
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: DISTINCT it chooses the given owed reader, else the host's Lupin reader when a time limit exists :: reuse-receipt: cdc5565c8c37cd2f :: search: rs-fe4b4cfc00
+REUSE-OUTCOME cdc5565c8c37cd2f :: rs-fe4b4cfc00 :: WROTE_NEW returns the reader or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.forward_stop`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_session :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_turn_end_pass :: RELATED :: the pass that waits on the wake
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.wait :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.close :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.stop :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.stop_every_session :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_dismissal :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.run_ticks :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply :: UNRELATED :: does not forward the stop to the pass
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: rs-4cc0168e68 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.list_expected_tools :: UNRELATED :: does not forward the stop to the pass
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.forward_stop :: DISTINCT it sets the pass's wake event when the kernel's stop is set, which no other function does :: reuse-receipt: a887773f81a6f159 :: search: rs-4cc0168e68
+REUSE-OUTCOME a887773f81a6f159 :: rs-4cc0168e68 :: WROTE_NEW waits for stop and sets pass_wake :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.free_scope_before_launch_of`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_before_launch :: RELATED :: it calls this for the work
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.free_scope_name :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_end_commands :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.host_scope.find_host_can_scope :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.end_scopes_at_start :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.end_scopes_not_taken_back :: RELATED :: ends scopes at start, not before one launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_ended_record :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.build_scope_name :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.cli.main :: UNRELATED :: does not free a persona's scope before launch
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: rs-19e4e0c714 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_launch :: UNRELATED :: does not free a persona's scope before launch
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: DISTINCT it frees a persona's scope off the loop before a launch and records it, on a host that makes scopes :: reuse-receipt: ec51e69619209fcf :: search: rs-19e4e0c714
+REUSE-OUTCOME ec51e69619209fcf :: rs-19e4e0c714 :: WROTE_NEW runs free_scope_before_launch in a thread and writes the record :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
