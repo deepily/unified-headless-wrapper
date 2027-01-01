@@ -150,3 +150,72 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_card_wai
 RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.get_stop_card_wait_seconds :: DISTINCT it bounds the card wait by what the unit's limit leaves, which no other function does :: reuse-receipt: 95794e57f3fc5e37 :: search: rs-d7d8955f15
 REUSE-OUTCOME 95794e57f3fc5e37 :: rs-d7d8955f15 :: WROTE_NEW returns seconds between zero and the card wait :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `lifecycle.is_engine_living`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_reattach :: RELATED :: its callers' side
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: RELATED :: test the process alone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its callers' side
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore :: UNRELATED :: does not judge a living engine
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive :: RELATED :: test the process alone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: UNRELATED :: does not judge a living engine
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.adopt :: UNRELATED :: does not judge a living engine
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt :: UNRELATED :: does not judge a living engine
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__ :: UNRELATED :: does not judge a living engine
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: rs-1e7ffa3e63 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.build_adopted_process :: UNRELATED :: does not judge a living engine
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.is_engine_living :: DISTINCT it is the start's one test of a living engine from the id, the process and the handed pipes :: reuse-receipt: bd61ef922eb83573 :: search: rs-1e7ffa3e63
+REUSE-OUTCOME bd61ef922eb83573 :: rs-1e7ffa3e63 :: WROTE_NEW returns True only when all three hold :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `lifecycle.plan_memento_verify`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.find_due_mementos :: RELATED :: it calls and fills these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily.find_next_after :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.MementoVerifyPlan :: RELATED :: it calls and fills these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.apply_memento_verify :: RELATED :: applies the plan it returns
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Every.find_next_after :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.__main__.map_runtime_settings :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not plan the memento verify
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: rs-05586ffc46 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: does not plan the memento verify
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_memento_verify :: DISTINCT it plans one memento verify run, due, overdue and row changes, which no other function does :: reuse-receipt: 259dd454a626ef61 :: search: rs-05586ffc46
+REUSE-OUTCOME 259dd454a626ef61 :: rs-05586ffc46 :: WROTE_NEW returns a MementoVerifyPlan without applying it :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `lifecycle.read_newest_memento_times`
+
+`fetch_similar` refused to send this definition (`EXCLUDED_SENSITIVE_CONTENT`), so there is no receipt; the search is keyed on the entry.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not read memento record times
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not read memento record times
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder :: UNRELATED :: does not read memento record times
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_restarted_block :: UNRELATED :: does not read memento record times
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: rs-07552fd2d2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: RELATED :: its caller's side
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.read_newest_memento_times :: DISTINCT it walks the memento mirror for each persona's newest record time, which no candidate does :: reuse-receipt: excluded :: search: rs-07552fd2d2
+REUSE-OUTCOME excluded :: rs-07552fd2d2 :: WROTE_NEW returns persona ids with aware times, or None for a missing root :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `lifecycle.settle_row_in_passage`
+
+The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.settle_rows_in_passage :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: RELATED :: it calls these for the field shapes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fail_provision :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.apply_start_plan :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.end_failed_provision :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_dismissed_fields :: RELATED :: it calls these for the field shapes
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.session.Session.decide_failed_launch :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not settle a row in passage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: rs-5d3e5b180f :: unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: UNRELATED :: does not settle a row in passage
+RULING unified-headless-wrapper-builder:uhw_kernel.lifecycle.settle_row_in_passage :: DISTINCT it decides what a start writes for one row in a passage state, which no other function decides :: reuse-receipt: bc7791d48e047e1d :: search: rs-5d3e5b180f
+REUSE-OUTCOME bc7791d48e047e1d :: rs-5d3e5b180f :: WROTE_NEW returns the fields and record, or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
