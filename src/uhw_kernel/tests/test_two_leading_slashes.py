@@ -81,5 +81,5 @@ def test_a_path_that_only_looks_like_a_protected_one_still_passes( path ):
 
 @pytest.mark.xfail( strict=True, reason="left and reported: `$HOME` is expanded only as a leading word, which two slashes do not change" )
 def test_a_command_line_with_a_slash_before_the_home_variable_is_refused():
-    """Record that `/$HOME/...`, which a shell expands to two leading slashes, still passes the read rule."""
+    """Record that `/$HOME/...`, two leading slashes once expanded, still passes."""
     assert judge_read( "run_command", { "CommandLine": "cat /$HOME/.ssh/id_rsa" } ) is not None
