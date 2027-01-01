@@ -4,6 +4,35 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## Four more refusals of the box, and a path that begins with two slashes
+
+The box refuses four more launches, and the rules now read a path of two leading slashes as a path of one.
+
+**The live reader missed such paths until this push and the kernel's restart.** `cat //home/x/.ssh/id_rsa` matched no rule. With one slash the same line was refused.
+
+- **The four refusals,** each ruled by Rick on a card, with its text:
+    - The main checkout or the home folder is a link or lies below one. Text: `the main checkout or the home folder is a link or lies below one: <link>`.
+    - The machine-wide hook file has a second name, also where the box does not write its folder. Text: `a protected file has a second name and cannot be held: <file>`.
+    - One of the four work folders of `.git` is a link. Text: `a work folder of the main checkout's .git is a link: <link>`.
+    - The machine-wide hook file is a link, also where the box does not write its folder. Text: `a machine-wide hook file is a link and cannot be held: <file>`.
+- **The cause of the two slashes:** Linux reads two leading slashes as one. Python's `os.path.normpath` keeps exactly two.
+- **What it did:** no path rule matched such a path. In the box's facts it hung the check for links.
+- **The repair:** `normalize_path` in `contract.py`. The reader, the rules and the box all use it.
+- **One more of the same cause,** found in the review: a key file set as `~//...` stayed readable in the box. It is hidden now.
+- **Commits:** `b4a7ba2`, `2e8da92`, `8c059e9`, `698bce0`, `6bf03f0`, `6f111d8` and `bb1a19e`, by Tiffany. The merge is `3d4839d`.
+- **The as-built review passes.** Over all 11,562 lines Sam ran the old code beside the new. Only the three new unsafe cases change their answer, and nothing is slower.
+- **Sam's caveat:** the reader's time-limit test can fail on a busy machine. It did so twice in the review and passed once the load fell.
+- **Tests:** the package gives 427 tests from a clean archive of the merge, in four parts side by side. 426 passed at once.
+- **The one failure was a time limit.** A line of 2,000 assignments took 0.269 seconds against 0.25, with four sets of tests on the machine.
+    - I timed the old and the new code in turn, eight times each. Both take about 0.09 seconds.
+    - That part was run again and gives 101 passed.
+- **The kernel's unit tier,** run by María on this merge with her repairs: 4,040 passed and none failed.
+- **Planning's four comparisons** on `3d4839d` find no difference: 219 cases of the box, and 11,562 each of the rules and the reader. Its corpus check finds nothing.
+- **The counts, confirmed by planning:** 11,562 cases, of which 10,929 are good, 132 unsafe and 501 opaque.
+- **Of the 132 unsafe cases** a rule matches 87, and 6 are refused as unreadable. The other 39 name none of the six rules.
+- **Left with planning, and nothing of it is built:** paths that the rules do not see, with one slash too. They are `grep --file=`, `dd if=`, `curl -d @`, `file:///`, `~+`, `$PWD/..`, `~root` and `/proc/self/root`.
+- **Next:** the kernel's restart makes this live. Then Rick's word at the stop.
+
 ## The stop of the box's evening amendment and Rick's four additions passed
 
 I asked on a card: "The planner checked the box and found nothing wrong. Do you sign it off?" Rick chose **"Yes, it passes"**. It passes on the build `a2d00ff`.
