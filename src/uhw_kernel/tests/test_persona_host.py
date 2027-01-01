@@ -30,6 +30,7 @@ from uhw_kernel.frame_delivery import deliver_frame
 from uhw_kernel.context_window_lookup import build_table
 from uhw_kernel.kernel_service import ServiceContext, build_services
 from uhw_kernel.launch import Launch
+from uhw_kernel.project_file import ProjectFile
 from uhw_kernel.lifecycle import CrashGuard, DescriptorStore
 from uhw_kernel.manifest import write_rendered_manifest
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
@@ -187,7 +188,7 @@ class FakeKillCounter:
 class Kit:
     """One host on a registry, with the stand-ins, and an HTTP client on its API."""
 
-    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=(), pairs=None ):
+    def __init__( self, tmp_path, tree_status="created", engine_environment=None, zone=ZONE, use_scope=False, memory=None, timing=None, living_scopes=(), pairs=None, first_turn=False ):
         """
         Initialize a test harness with a PersonaHost, services, and application.
 
@@ -197,6 +198,7 @@ class Kit:
             - tmp_path is an existing writable pathlib.Path directory.
 
         Ensures:
+            - With `first_turn` False no first-turn block is queued, so a test of a later message sees that message's turn alone.
             - Creates the manifests subdirectory under tmp_path.
             - Initializes self.registry, self.store, self.host, self.services, and self.application.
             - Sets self.engine_environment to an empty dict when engine_environment is None.
@@ -233,11 +235,14 @@ class Kit:
                                           create_tree=self.create_tree, build_persona_launch=self.build_launch, manifest_directory=str( tmp_path / "manifests" ),
                                           use_scope=use_scope, run_scope_command=self.run_scope_command, session_settings=build_session_settings(), kernel_version="0.0.1", read_version=self.read_version,
                                           read_cgroup_file=self.cgroup_files.get, kill_counter_calls=self.kill_counter.calls, watch_wait_milliseconds=20,
+                                          read_launch_project=lambda workspace: ( ProjectFile( "[T]", "history.md", "TODO.md" ), "b" * 40 ),
+                                          read_pinned_text=lambda commit, path: { "workflow/SKILLS.yaml": "{}", "global/CLAUDE.md": "GLOBAL\n" }[ path ],
                                           **( timing or dict( tick_seconds=0.05, stop_term_seconds=0.3, stop_kill_seconds=0.3 ) ) )
         fields             = { "version": "0.0.1", "invariants": [], "previous_run": None, "reattached": 0, "resume_pending": 0, "crash_looping": [], "schema_migrated_from": None,
                                "slice_bound": True, "oomd": { "active": False, "user_service_pressure": None } }
         self.services      = build_services( state, fields, context, lambda kind, data: self.write_record( kind, data ), self.host, state_name="ready" )
         self.application   = build_application( self.services )
+        if not first_turn: self.host.queue_first_turn = lambda session, row, manifest: None
 
     async def read_version( self, engine ):
         """
@@ -373,6 +378,9 @@ class Kit:
             - nothing
         """
         if self.services.tasks: await asyncio.gather( *self.services.tasks, return_exceptions=True )
+        for _ in range( 500 ):                                                        # a first turn's result comes after its spawn's task
+            if not any( is_in_first_turn( session ) for session in self.host.sessions.values() ): return
+            await asyncio.sleep( 0.01 )
 
     async def stop_all( self ):
         """
@@ -388,6 +396,11 @@ class Kit:
             - nothing
         """
         for persona_id in list( self.host.sessions ): await self.host.stop_session( self.registry.get_row( persona_id ), "test" )
+
+
+def is_in_first_turn( session ):
+    """Ensures: whether the session is busy with the kernel's first turn alone."""
+    return session.state.value == "busy" and bool( session.in_flight ) and all( message.kind == "kernel" and " first turn]\n" in message.text for message in session.in_flight )
 
 
 def run( coroutine ):

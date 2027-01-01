@@ -136,7 +136,7 @@ def test_the_file_stands_before_the_boxs_line_is_built( tmp_path, engine ):
     """Ensures: on the host's launch path the file stands before the box's line is built."""
     host, seen = make_host( tmp_path, FakeAdmission( True ) ), []
     row = make_row( tmp_path )
-    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None )
+    row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, trial=True )      # a trial has no project to read
     host.registry.update_row, host.build_persona_launch = lambda persona_id, fields: None, launch.build_launch
     os.makedirs( host.get_persona_directory( row.persona_id ) )
 

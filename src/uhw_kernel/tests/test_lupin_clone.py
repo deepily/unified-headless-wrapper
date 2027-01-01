@@ -10,10 +10,11 @@ import functools
 import os
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
-from uhw_kernel.tests import lupin_clone, signed_in_client
+from uhw_kernel.tests import conftest, lupin_clone, signed_in_client
 from uhw_kernel.tests.lupin_clone import (
     CLONE_FLAGS, SETTINGS_FILES, WORKTREE_ROOT_NAME, build_clone_environment, clone_lupin_checkout, describe_state_change, read_checkout_state,
     require_checkout_unchanged,
@@ -376,3 +377,61 @@ def test_the_test_kernels_launch_no_longer_points_the_persona_host_at_lupins_che
         - AssertionError when the launch still patches the persona host.
     """
     assert "find_main_checkout" not in signed_in_client.KERNEL_LAUNCH and "PersonaHost" not in signed_in_client.KERNEL_LAUNCH
+
+
+def build_home( folder ):
+    """Ensures: a home holding a lock, a checkout with one file and a memento folder."""
+    for name in lupin_clone.HOME_PATHS: ( folder / name ).parent.mkdir( parents=True, exist_ok=True )
+    lock, checkout, mementos = ( folder / name for name in lupin_clone.HOME_PATHS )
+    lock.write_text( "locked\n" )
+    checkout.mkdir()
+    ( checkout / "SKILLS.yaml" ).write_text( "a\n" )
+    mementos.mkdir()
+    return folder
+
+
+@pytest.mark.parametrize( "change, line", [
+    ( lambda lock, checkout, mementos: lock.write_text( "other\n" ),                  "home ~ .lupin/kernel/planning-is-prompting.lock" ),
+    ( lambda lock, checkout, mementos: lock.unlink(),                                 "home - .lupin/kernel/planning-is-prompting.lock" ),
+    ( lambda lock, checkout, mementos: ( checkout / "new" ).write_text( "" ),         "home + .lupin/planning-is-prompting/new" ),
+    ( lambda lock, checkout, mementos: ( checkout / "SKILLS.yaml" ).chmod( 0o400 ),   "home ~ .lupin/planning-is-prompting/SKILLS.yaml" ),
+    ( lambda lock, checkout, mementos: ( mementos / "lupin" ).mkdir(),                "home + .lupin/mementos/lupin" ),
+    ( lambda lock, checkout, mementos: ( mementos / "link" ).symlink_to( checkout ),  "home + .lupin/mementos/link" ),
+] )
+def test_the_host_guard_names_a_change_to_the_homes_three_paths( source, tmp_path, change, line ):
+    """Ensures: each change under the three paths fails the guard, which names that path alone."""
+    home  = build_home( tmp_path / "home" )
+    guard = lupin_clone.HostGuard( checkout=source, run=lambda argv: ( 0, "" ), home=home )
+    guard.check()
+    change( *( home / name for name in lupin_clone.HOME_PATHS ) )
+    with pytest.raises( AssertionError ) as failed: guard.check()
+    assert str( failed.value ).split( "\n" )[ 1 ] == line and str( failed.value ).count( "home " ) == 1
+
+
+def test_the_host_guard_fails_when_a_path_absent_before_appears( source, tmp_path ):
+    """Ensures: as on a host with no real checkout yet."""
+    home  = tmp_path / "home"
+    home.mkdir()
+    guard = lupin_clone.HostGuard( checkout=source, run=lambda argv: ( 0, "" ), home=home )
+    ( home / lupin_clone.HOME_PATHS[ 2 ] ).mkdir( parents=True )
+    with pytest.raises( AssertionError, match="home [+] .lupin/mementos" ): guard.check()
+
+
+def test_the_test_vm_guard_watches_the_accounts_home( monkeypatch ):
+    """Ensures: the fixture every test VM test takes hands the guard the home."""
+    taken = {}
+
+    class Recorder:
+        """Ensures: keeps what the fixture handed it."""
+        def __init__( self, **words ):
+            """Ensures: the words are kept."""
+            taken.update( words )
+
+        def check( self ):
+            """Ensures: the check is noted."""
+            taken[ "checked" ] = True
+
+    monkeypatch.setattr( lupin_clone, "HostGuard", Recorder )
+    fixture = conftest.host_guard.__wrapped__()
+    next( fixture )
+    assert list( fixture ) == [] and taken[ "home" ] == Path.home() and taken[ "checked" ]

@@ -16,19 +16,25 @@ Nothing here writes under the source checkout: the clone and the settings copy o
 And `read_checkout_state` runs `git status` with `--no-optional-locks`, so git does not refresh the source's index.
 """
 import contextlib
+import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from uhw_kernel.lifecycle import MEMENTO_ROOT
+from uhw_kernel.planning_is_prompting import CHECKOUT_FOLDER, LOCK_PATH
 from uhw_kernel.scope_ending import SCOPE_PREFIX
 
 from uhw_kernel.tests.start_support import LAUNCH_VALUE, LUPIN_CHECKOUT, replace_setting
 
 ACCOUNT_REGISTRY = Path.home() / ".lupin" / "kernel" / "registry.json"      # the account kernel's registry: a testvm test that leaves a row open there fails
+
+HOME_PATHS           = ( LOCK_PATH, CHECKOUT_FOLDER, MEMENTO_ROOT )            # the home's own, which no test kernel may write
 
 CLONE_FLAGS          = ( "--local", "--shared" )
 SETTINGS_FILES       = ( "src/conf/lupin-app.ini", "src/conf/lupin-app-splainer.ini" )
@@ -338,10 +344,59 @@ def read_preconditions( pairs ):
     return { UNREACHABLE_SETTING: pairs[ UNREACHABLE_SETTING ] }
 
 
+def read_home_state( home ):
+    """
+    Read the home's lock, checkout and memento root, each entry with what it holds.
+
+    Requires:
+        - home is a folder.
+
+    Ensures:
+        - returns { path below home: description } of each of the three paths and all under it
+        - a file is described by its mode and digest, a link by its target and not followed, a folder by its mode
+        - an absent path has no entry; an entry that cannot be read is described as unreadable
+
+    Raises:
+        - nothing
+    """
+    found, waiting = {}, [ os.path.join( home, name ) for name in HOME_PATHS ]
+    while waiting:
+        path = waiting.pop()
+        name = os.path.relpath( path, home )
+        try:
+            entry = os.lstat( path )
+            if stat.S_ISLNK( entry.st_mode ):   found[ name ] = f"link to {os.readlink( path )}"
+            elif stat.S_ISDIR( entry.st_mode ):
+                found[ name ] = f"folder {stat.S_IMODE( entry.st_mode ):o}"
+                waiting += [ os.path.join( path, child ) for child in os.listdir( path ) ]
+            elif stat.S_ISREG( entry.st_mode ):
+                with open( path, "rb" ) as handle: found[ name ] = f"file {stat.S_IMODE( entry.st_mode ):o} {hashlib.sha256( handle.read() ).hexdigest()}"
+            else:                               found[ name ] = f"other {entry.st_mode:o}"
+        except FileNotFoundError: continue
+        except OSError:           found[ name ] = "unreadable"
+    return found
+
+
+def describe_home_change( before, after ):
+    """
+    Describe how two readings of `read_home_state` differ.
+
+    Ensures:
+        - empty for equal readings; else one line for each path added (`home +`), removed (`home -`) or changed (`home ~`)
+
+    Raises:
+        - nothing
+    """
+    lines  = [ f"home + {name}" for name in sorted( set( after ) - set( before ) ) ]
+    lines += [ f"home - {name}" for name in sorted( set( before ) - set( after ) ) ]
+    lines += [ f"home ~ {name}" for name in sorted( set( before ) & set( after ) ) if before[ name ] != after[ name ] ]
+    return "\n".join( lines )
+
+
 class HostGuard:
     """A test's own record of the host as it found it, told what to watch as the test goes."""
 
-    def __init__( self, checkout=LUPIN_CHECKOUT, run=None, registry=None ):
+    def __init__( self, checkout=LUPIN_CHECKOUT, run=None, registry=None, home=None ):
         """
         Read the host's state at once.
 
@@ -358,6 +413,7 @@ class HostGuard:
         self.checkout, self.run = checkout, run
         self.registry_paths, self.watched, self.allowed = ( [] if registry is None else [ registry ] ), [], []
         self.before = read_host_state( checkout, self.registry_paths, (), (), run )
+        self.home, self.home_before = home, {} if home is None else read_home_state( home )
 
     def check( self ):
         """
@@ -371,7 +427,8 @@ class HostGuard:
         """
         after = read_host_state( self.checkout, self.registry_paths, self.watched, self.allowed, self.run )
         base  = ( *self.before[ :2 ], self.before[ 2 ], self.before[ 3 ], [] )
-        change = describe_host_change( base, after )
+        home_change = "" if self.home is None else describe_home_change( self.home_before, read_home_state( self.home ) )
+        change      = "\n".join( part for part in ( describe_host_change( base, after ), home_change ) if part )
         assert not change, f"the run left the host changed:\n{change}"
 
 

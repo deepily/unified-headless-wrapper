@@ -139,7 +139,7 @@ def build_block( message, now, zone, expand_skill=None ):
 
     Requires:
         - `message` is an `InboundMessage`.
-        - `expand_skill`, when given, takes a body and returns it with a leading `/skill` expanded.
+        - `expand_skill`, when given, takes a body and returns it with a leading `/skill` expanded; it is called for a `voice` message alone.
         - A `kernel` message is already assembled from sanitized parts, with any non-kernel text passed through `build_block` first.
 
     Ensures:
@@ -152,7 +152,7 @@ def build_block( message, now, zone, expand_skill=None ):
     """
     if message.kind == "kernel": return message.text
     body = f"Question: {message.question}\nAnswer: {message.text}" if message.kind == "answer" else message.text
-    if expand_skill is not None: body = expand_skill( body )
+    if expand_skill is not None and message.kind == "voice": body = expand_skill( body )      # not ruled: a human's words alone are commands
     return build_header( message, now, zone ) + "\n" + sanitize( body )
 
 

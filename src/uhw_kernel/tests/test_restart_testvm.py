@@ -735,9 +735,9 @@ def test_lifecycle_2_a_restart_of_the_unit_takes_back_an_idle_and_a_busy_real_en
 
         run_user_systemctl( "start", UNIT_NAME, timeout=START_SECONDS )
         assert wait_for_kernel( RECORD_SECONDS ), f"no kernel answers after the unit's start: {read_journal_tail( get_journal_mark(), 20 )}"
-        idle = spawn_the_chief_of_staff()
+        idle = spawn_the_chief_of_staff( is_stand_in=False )
         spawned.append( idle[ "persona_id" ] )
-        busy = spawn_the_chief_of_staff()
+        busy = spawn_the_chief_of_staff( is_stand_in=False )
         spawned.append( busy[ "persona_id" ] )
         record[ "personas" ] = { "idle": idle[ "persona_id" ], "busy": busy[ "persona_id" ] }
         assert idle[ "state" ] == "idle" and busy[ "state" ] == "idle", ( idle, busy )

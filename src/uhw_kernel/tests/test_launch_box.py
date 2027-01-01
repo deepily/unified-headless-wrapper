@@ -105,7 +105,7 @@ ROW = types.SimpleNamespace( persona_id="aaaa0001", workspace="/work/tree", proj
 
 
 def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
-    """Ensures: the nine facts are filled, as read at this launch, with five places."""
+    """Ensures: the nine facts are filled, as read at this launch, with six places."""
     seen = []
     stand_in = types.SimpleNamespace( build_boxed_line=lambda line, facts: seen.append( ( line, facts ) ) or [ "boxed", *line ] )
     monkeypatch.setitem( sys.modules, launch.BOX_MODULE, stand_in )
@@ -114,7 +114,7 @@ def test_the_box_is_handed_the_facts_of_the_persona( tmp_path, monkeypatch ):
     facts = seen[ 0 ][ 1 ]
     assert facts == BoxFacts( "/work/tree", "/work/main", os.path.join( host.home, ".gemini", "antigravity-cli" ), host.home, "~/.lupin/keys/kernel",
                               ( os.path.join( host.home, ".gemini", "config" ), ), os.path.join( host.kernel_directory, "personas", "aaaa0001" ), ( "/mnt/reviews", "/mnt/scratch" ),
-                              ( "/work/tree/.agents", "/work/tree/AGENTS.md", "/work/tree/.agent", "/work/tree/_agents", "/work/tree/_agent" ) )
+                              ( "/work/tree/.agents", "/work/tree/AGENTS.md", "/work/tree/.agent", "/work/tree/_agents", "/work/tree/_agent", "/work/tree/.lupin" ) )
     assert os.path.isabs( facts.other_engine_state[ 0 ] ) and os.path.isabs( facts.persona_folder )
 
 
@@ -372,7 +372,7 @@ def test_a_taken_back_session_reads_boxed_from_the_row( tmp_path ):
 
 def test_schema_five_keeps_its_pin_and_its_step( tmp_path ):
     """Ensures: schema 5's digest is the one released with `boxed`; schema 4 has its step."""
-    assert registry.SCHEMA_PINS[ 5 ] == registry.digest_fields( [ name for name in registry.ROW_FIELDS if name != "trial" ] ) and 4 in registry.MIGRATIONS
+    assert registry.SCHEMA_PINS[ 5 ] == registry.digest_fields( [ "kit_commit" if name == "planning_is_prompting_commit" else name for name in registry.ROW_FIELDS if name != "trial" ] ) and 4 in registry.MIGRATIONS
 
 
 def test_a_registry_of_schema_four_loads_with_every_row_bare( tmp_path ):

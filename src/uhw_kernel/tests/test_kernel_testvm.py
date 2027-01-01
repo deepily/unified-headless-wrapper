@@ -22,6 +22,7 @@ import yaml
 
 from uhw_kernel import cli
 from uhw_kernel.engines import jetski_family as adapter
+from uhw_kernel.tests import pip_stand_in
 from uhw_kernel.tests.lupin_clone import build_clone_environment, clone_lupin_checkout, require_checkout_unchanged
 from uhw_kernel.tests.test_testvm import start_on_the_real_files
 from uhw_kernel.tests.project_paths import get_source_root, get_tests_root
@@ -101,8 +102,9 @@ def run_kernel_on_clone( clone ):
         - pytest.outcomes.Failed when the process exits early or does not answer in time
     """
     environment = { key: value for key, value in os.environ.items() if key != "PYTHONPATH" }
-    environment.update( build_clone_environment( clone ), PYTHONPATH=SOURCE_ROOT )
-    process  = subprocess.Popen( [ sys.executable, "-c", "import sys; from uhw_kernel.cli import main; sys.exit( main( [ 'kernel', 'run' ] ) )" ],
+    environment.update( build_clone_environment( clone ), PYTHONPATH=SOURCE_ROOT, **pip_stand_in.build_stand_in( Path( clone ).parent ) )
+    pip_stand_in.commit_project_file( clone )
+    process  = subprocess.Popen( [ sys.executable, "-c", pip_stand_in.PRELUDE + "import sys\nfrom uhw_kernel.cli import main\nsys.exit( main( [ 'kernel', 'run' ] ) )" ],
                                  env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True )
     deadline = time.monotonic() + START_SECONDS
     while run_command( "kernel", "status" )[ 0 ] != 0:
@@ -121,23 +123,56 @@ def run_kernel_on_clone( clone ):
             process.kill()
 
 
-def spawn_the_chief_of_staff():
+def spawn_the_chief_of_staff( is_stand_in=True ):
     """
     Spawn the chief of staff persona and return its row.
 
     Runs `lupin persona spawn <fixture> --wait 60 --json` and waits up to 60 seconds.
 
     Ensures:
-        - returns the single row dict once the persona is idle or failed
+        - returns the single row dict once the persona is idle or failed, a spawned one after its first turn has ended
 
     Raises:
-        - AssertionError when the spawn command fails or does not return one row
+        - AssertionError when the spawn command fails or does not return one row, or the first turn does not end
     """
     code, out, err = run_command( "persona", "spawn", str( FIXTURE ), "--wait", "60", "--json" )
     assert code == 0, err
     rows = json.loads( out )[ "rows" ]
     assert len( rows ) == 1
-    return rows[ 0 ]
+    return wait_for_first_turn( rows[ 0 ], is_stand_in=is_stand_in )
+
+
+def wait_for_first_turn( row, is_stand_in=True ):
+    """
+    Wait for the first turn of a spawned persona to end, and give its row as it then stands.
+
+    `spawn --wait` can answer between the launch's `idle` and the first turn's write.
+    A test that sends at once could then take the first turn's reply for its own.
+
+    Requires:
+        - row is a row `persona spawn` returned.
+        - is_stand_in is False only for a kernel that was not started with the planning-is-prompting stand-in.
+
+    Ensures:
+        - A row whose spawn did not end `spawned` is returned as it is.
+        - Else the row read once its log holds a result frame and it reads `idle`.
+        - With is_stand_in, that row names the stand-in's commit, so the launch did not read the home's own checkout.
+
+    Raises:
+        - AssertionError when that does not happen within `TURN_SECONDS`, or the row names another commit
+    """
+    if row[ "spawn" ][ "status" ] != "spawned": return row
+    log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / row[ "persona_id" ] / "log"
+    deadline      = time.monotonic() + TURN_SECONDS
+    while True:
+        ended = any( e[ "kind" ] == "engine.frame" and e[ "data" ].get( "event_kind" ) == "result" for e in read_envelopes( log_directory ) )
+        code, out, _ = run_command( "persona", "list", "--json" )
+        current      = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == row[ "persona_id" ] ][ 0 ]
+        if ended and current[ "state" ] == "idle": break
+        assert time.monotonic() < deadline, f"the first turn of persona {row[ 'persona_id' ]} did not end"
+        time.sleep( 1 )
+    if is_stand_in: assert current[ "planning_is_prompting_commit" ] == pip_stand_in.read_stand_in_commit(), "the launch did not read the stand-in"
+    return current
 
 
 def stop_persona( persona_id ):
@@ -219,17 +254,19 @@ def find_usage_turn_ids( envelopes ):
     return turn_ids
 
 
-def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unknown_and_writes_one_pressure_unmeasured( kernel ):
+def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unknown_and_writes_one_pressure_unmeasured( kernel, tmp_path ):
     """
     Verify a tool-free turn leaves pressure unknown and logs one pressure.unmeasured.
 
     AGY reports its model only around a tool call, so a tool-free turn stays unmeasured. The test asks for a single-word reply and triggers no tool calls.
+    A spawn's first turn comes before it, and a launch writes `pressure.unmeasured` once, so the record is the first turn's.
+    The stand-in's session start forbids tools; a first turn that calls one all the same fails the test.
 
     Ensures:
-        - after spawning, `pressure` is `{ ratio: null, status: unknown, reason: no_usage }` and `reported_model` is null
-        - after the turn, the persona log holds a `usage` record and no `tool_start` events
+        - after the first turn, `pressure` is `{ ratio: null, status: unknown, reason: model_unreported }` and `reported_model` is null
+        - after the next turn, the persona log holds `usage` records for two turns and no `tool_start` events
         - after the turn `pressure` is unknown with reason `model_unreported` and `reported_model` is unchanged
-        - the log holds one `pressure.unmeasured` record with the `turn_id` of the usage frame
+        - the log holds one `pressure.unmeasured` record with the `turn_id` of the first usage frame
 
     Raises:
         - AssertionError when persona state, pressure, model, or log records do not match
@@ -237,23 +274,33 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
     row        = spawn_the_chief_of_staff()
     persona_id = row[ "persona_id" ]
     try:
-        assert row[ "state" ] == "idle", row
-        assert ( row[ "pressure" ][ "ratio" ], row[ "pressure" ][ "status" ], row[ "pressure" ][ "reason" ] ) == ( None, "unknown", "no_usage" ), row[ "pressure" ]
-        assert row[ "reported_model" ] is None, row[ "reported_model" ]
-        code, _, err = run_command( "persona", "send", persona_id, "Reply with the single word ready, and do nothing else.", "--json" )
-        assert code == 0, err
+        assert row[ "state" ] in ( "idle", "busy" ), row
         log_directory = row[ "log_dir" ] or KERNEL_HOME / "personas" / persona_id / "log"
         deadline      = time.monotonic() + TURN_SECONDS
-        envelopes     = []
+        while True:
+            code, out, _ = run_command( "persona", "list", "--json" )
+            row          = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ][ 0 ]
+            envelopes    = read_envelopes( log_directory )
+            if find_usage_turn_ids( envelopes ) and row[ "state" ] == "idle": break
+            assert time.monotonic() < deadline, "the first turn did not end"
+            time.sleep( 1 )
+        called = [ event for envelope in envelopes if envelope[ "kind" ] == "engine.frame" for event in adapter.parse_frame( envelope[ "data" ][ "raw" ] ) if event.kind == "tool_start" ]
+        assert called == [], f"the first turn called a tool, though the stand-in's skill forbids it: {called}"
+        assert ( row[ "pressure" ][ "ratio" ], row[ "pressure" ][ "status" ], row[ "pressure" ][ "reason" ] ) == ( None, "unknown", "model_unreported" ), row[ "pressure" ]
+        assert row[ "reported_model" ] is None, row[ "reported_model" ]
+        assert row[ "planning_is_prompting_commit" ] == pip_stand_in.read_lock_commit( tmp_path ), "the launch did not read the stand-in"
+        code, _, err = run_command( "persona", "send", persona_id, "Reply with the single word ready, and do nothing else.", "--json" )
+        assert code == 0, err
+        deadline      = time.monotonic() + TURN_SECONDS
         while time.monotonic() < deadline:
             code, out, _ = run_command( "persona", "list", "--json" )
             current      = [ listed for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ][ 0 ]
             envelopes    = read_envelopes( log_directory )
             unmeasured   = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
-            if find_usage_turn_ids( envelopes ) and unmeasured and current[ "state" ] == "idle" and current[ "last_turn_at" ]: break
+            if len( set( find_usage_turn_ids( envelopes ) ) ) > 1 and unmeasured and current[ "state" ] == "idle": break
             time.sleep( 1 )
         usage_turns = find_usage_turn_ids( envelopes )
-        assert usage_turns, "no usage record arrived within the turn"
+        assert len( set( usage_turns ) ) > 1, "no usage record arrived within the turn"
         assert ( current[ "pressure" ][ "ratio" ], current[ "pressure" ][ "status" ], current[ "pressure" ][ "reason" ] ) == ( None, "unknown", "model_unreported" ), current[ "pressure" ]   # `measured_at` is refreshed per usage event (spec, Section 5)
         assert current[ "reported_model" ] == row[ "reported_model" ], current[ "reported_model" ]
         tool_calls = [ envelope for envelope in envelopes if envelope[ "kind" ] == "engine.frame"
@@ -261,6 +308,6 @@ def test_pressure_6_in_phase_3_a_turn_that_calls_no_tool_leaves_the_pressure_unk
         assert tool_calls == [], "the turn called a tool: the phase 3 clause needs a turn that calls none"
         unmeasured = [ envelope for envelope in envelopes if envelope[ "kind" ] == "pressure.unmeasured" ]
         assert len( unmeasured ) == 1, unmeasured
-        assert unmeasured[ 0 ][ "data" ][ "turn_id" ] == usage_turns[ -1 ], ( unmeasured[ 0 ], usage_turns )
+        assert unmeasured[ 0 ][ "data" ][ "turn_id" ] == usage_turns[ 0 ], ( unmeasured[ 0 ], usage_turns )
     finally:
         stop_persona( persona_id )

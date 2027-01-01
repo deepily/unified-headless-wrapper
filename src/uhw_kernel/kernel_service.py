@@ -809,6 +809,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     running, busy  = count_running_engines( context.registry )
     write( "kernel.stopping", { "reason": reason, "running": running, "busy": busy } )
     await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
+    await host.cancel_setups()                                  # a setup command is killed, not waited for, and lets go of its persona's lock
     await host.cancel_trials()                                  # a running trial or probe stores nothing and frees its engine's lock before the sessions stop
     for helper in helpers: await helper
     await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes

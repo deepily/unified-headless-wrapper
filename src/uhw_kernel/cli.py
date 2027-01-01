@@ -8,6 +8,7 @@ Spawn and stop requests include a fresh `Idempotency-Key` per invocation, reused
 Exit codes are 0 (done), 1 (refused), 2 (usage), and 3 (kernel unreachable or not ready).
 The `watch` subcommand delegates to `watch.py`, and manifest loading uses PyYAML alongside the standard library.
 """
+import getpass
 import http.client
 import json
 import os
@@ -18,11 +19,14 @@ import uuid
 import yaml
 
 from uhw_kernel import watch
-from uhw_kernel.__main__ import StartEnded
+from uhw_kernel.__main__ import StartEnded, build_settings_reader
 from uhw_kernel.caller_word import build_start_lines
 from uhw_kernel.config.configuration_tables import ConfigurationError
 from uhw_kernel.context_window_lookup import describe_pressure
-from uhw_kernel.control_api import API_VERSION
+from uhw_kernel.control_api import API_VERSION, KernelError
+from uhw_kernel.kernel_clock import ZONE_SETTING, get_zone
+from uhw_kernel.lupin_root import read_launch_words, read_lupin_root
+from uhw_kernel.planning_is_prompting import PinError, pin_commit
 
 BUILD            = "0.0.1"
 PROGRAM          = "lupin"
@@ -42,6 +46,7 @@ USAGE            = """usage: lupin kernel run
        lupin kernel sweep [--apply] [--json]
        lupin kernel engines [--json]
        lupin kernel vet <engine> [--model NAME]
+       lupin planning-is-prompting pin <commit>
        lupin persona spawn <manifest file | role> [--count N] [--override key=value ...] [--wait SECONDS] [--json]
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
@@ -592,6 +597,50 @@ def run_kernel():
     return start.run_service()
 
 
+def read_application_zone( environment ):
+    """
+    Read `app timezone` from the settings, for a command with no running kernel.
+
+    Requires:
+        - environment maps variable names to values.
+
+    Ensures:
+        - returns the application's ZoneInfo
+
+    Raises:
+        - ConfigurationError or StartEnded when a launch variable is missing or the settings reader cannot be built
+        - KernelError when `app timezone` is not in force or names no zone
+    """
+    root, words = read_lupin_root( environment ), read_launch_words( environment )
+    manager = build_settings_reader( environment, root, words )
+    return get_zone( { ZONE_SETTING: manager.get( ZONE_SETTING, silent=True ) } )
+
+
+def pin_planning_is_prompting( arguments, out, err ):
+    """
+    Pin this host's planning-is-prompting checkout for every later launch.
+
+    It works on the files of the operator's own account and needs no running kernel, only the settings' zone.
+
+    Requires:
+        - arguments are the words after the group; out and err are text streams.
+
+    Ensures:
+        - prints the full commit pinned and returns 0; a refused pin prints its one line to `err` and returns 1
+
+    Raises:
+        - UsageError for any other command line
+    """
+    positional, _ = read_options( arguments, (), () )
+    if len( positional ) != 2 or positional[ 0 ] != "pin": raise UsageError( "planning-is-prompting takes pin and a commit" )
+    try: commit = pin_commit( os.path.expanduser( "~" ), positional[ 1 ], getpass.getuser(), time.time(), read_application_zone( os.environ ) )
+    except ( PinError, OSError, KernelError ) as error:
+        print( f"{PROGRAM}: {error}", file=err )
+        return EXIT_REFUSED
+    print( f"pinned {commit}", file=out )
+    return EXIT_DONE
+
+
 KERNEL_COMMANDS  = { "jobs": list_jobs, "job": run_job, "sweep": sweep_logs, "engines": list_engines, "vet": vet_engine }
 PERSONA_COMMANDS = { "spawn": spawn_personas, "send": send_message, "list": list_personas, "stop": stop_persona, "respin": respin_persona, "watch": watch_persona }
 
@@ -619,6 +668,7 @@ def main( arguments, out=None, err=None, kernel_runner=None ):
         if len( arguments ) >= 2 and arguments[ 0 ] == "kernel" and arguments[ 1 ] == "status": return show_status( arguments[ 2: ], out, err )
         if len( arguments ) >= 2 and arguments[ 0 ] == "kernel" and arguments[ 1 ] in KERNEL_COMMANDS: return KERNEL_COMMANDS[ arguments[ 1 ] ]( arguments[ 2: ], out, err )
         if len( arguments ) >= 2 and arguments[ 0 ] == "persona" and arguments[ 1 ] in PERSONA_COMMANDS: return PERSONA_COMMANDS[ arguments[ 1 ] ]( arguments[ 2: ], out, err )
+        if len( arguments ) >= 1 and arguments[ 0 ] == "planning-is-prompting": return pin_planning_is_prompting( arguments[ 1: ], out, err )
         raise UsageError( "not a command" )
     except UsageError as error:
         print( f"lupin: {error}\n{USAGE}", file=err )
