@@ -178,3 +178,95 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.decide_quota_act
 RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.decide_quota_acts :: DISTINCT It answers what the kernel does for an exhausted quota, interrupting only when the engine is in a turn. :: reuse-receipt: 20689858a9cb6f14 :: search: rs-bdd550ade6
 REUSE-OUTCOME 20689858a9cb6f14 :: rs-bdd550ade6 :: WROTE_NEW the acts for an exhausted quota :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `quota_turn.group_waiting_reports`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: UNRELATED :: Roster, keeper and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: RELATED :: The list it groups.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Roster, keeper and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Roster, keeper and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_manager_quota_block :: RELATED :: Words the line for one group.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: rs-b48f99ba7a :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: Roster, keeper and wiring symbols.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: DISTINCT It groups the waiting reports' names by manager, and no other symbol does. :: reuse-receipt: 428bc619d149ec7f :: search: rs-b48f99ba7a
+REUSE-OUTCOME 428bc619d149ec7f :: rs-b48f99ba7a :: WROTE_NEW the reports waiting on a pool for each manager :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_turn.is_quota_hold_due`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.get_pool_blocked_until :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_next_reset :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.is_hold_over :: RELATED :: Calls it for a quota row.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hold_live :: RELATED :: Asks whether a turn-end hold has not yet expired, from a hold mapping.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.admit_turn :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.restart_guard.wait_until_clear :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.gate :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other quota, admission and wait steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: rs-9412634750 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Other quota, admission and wait steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_quota_hold_due :: DISTINCT It is the comparison that says a quota hold's stated reset has come, named as that rule. :: reuse-receipt: 7f3c828cdd6c3d1c :: search: rs-9412634750
+REUSE-OUTCOME 7f3c828cdd6c3d1c :: rs-9412634750 :: WROTE_NEW the due test of a quota hold :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_turn.is_result_posted`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_result :: RELATED :: The session step that posts the reply.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_result :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.classify :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.QuotaActs :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.card_post.is_posted :: RELATED :: Asks whether a card's HTTP post was accepted, which is another matter.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.hold_for_quota :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.interrupt :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_manager_quota_block :: UNRELATED :: Classification, holds and cards.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: rs-30fb79b852 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_pool_blocked_card :: UNRELATED :: Classification, holds and cards.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_result_posted :: DISTINCT It decides from a turn's status and error class whether the result is posted as the reply. :: reuse-receipt: 14243ba86e32889c :: search: rs-30fb79b852
+REUSE-OUTCOME 14243ba86e32889c :: rs-30fb79b852 :: WROTE_NEW the test that a result is posted :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_turn.is_running`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.api.describe_row :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_inbox :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: RELATED :: Calls this for each roster row.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.api.describe_row_of :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.get_row :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.api.find_row :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.AdoptedProcess.is_running :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.start :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.run_catch_up :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.socket_frames.read_frame_kind :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake :: RELATED :: Judges room to wake from a row's state.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: rs-aaea3b5d33 :: unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.register_stand_in :: UNRELATED :: Row descriptions and process or socket checks of another kind.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: EXTEND unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: reuse-receipt: 2746dd11683b6479
+REUSE-OUTCOME 2746dd11683b6479 :: rs-aaea3b5d33 :: EXTENDED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_turn.list_waiting`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: RELATED :: Filters rows by the running states only, over rows with attributes.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: RELATED :: Supplies the roster.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: RELATED :: The predicate it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_pool_blocked_card :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.cli.list_personas :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_sweep :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.AccountMonitor.__init__ :: UNRELATED :: Cards, listings and other builders.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: rs-fe42ba9d27 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.build_stop_card :: UNRELATED :: Cards, listings and other builders.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: DISTINCT It filters the roster's dictionaries to the running personas of one pool, which no other symbol does. :: reuse-receipt: abd4af7f6555b4a2 :: search: rs-fe42ba9d27
+REUSE-OUTCOME abd4af7f6555b4a2 :: rs-fe42ba9d27 :: WROTE_NEW the waiting list of one pool :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
