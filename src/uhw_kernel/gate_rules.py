@@ -13,7 +13,7 @@ from functools import partial
 from uhw_kernel import builtin_tools, lupin_compat
 from uhw_kernel.capacity import KERNEL_UNIT
 from uhw_kernel.credential_rules import ( CALL_RULE, MODES as CREDENTIAL_MODES, PRINT_RULE, READ_RULE, expand_home, find_direct_call,
-                                          find_key_file_read, is_environment_print, split_command )
+                                          find_key_file_read, is_environment_print, normalize_path, split_command )
 from uhw_kernel.engine_account_host import ENGINE_SETTINGS_FILES, TOKEN_FOLDER
 from uhw_kernel.engines.jetski_family import BINARIES
 from uhw_kernel.gate_reader import ACTS, STRINGS, build_failed_match, list_text_programs, read_acts
@@ -304,9 +304,9 @@ def is_sign_in_path( path, home ):
     Raises:
         - nothing
     """
-    full   = os.path.normpath( expand_home( path, home ) )
-    folder = os.path.join( home, TOKEN_FOLDER )
-    return full == folder or full.startswith( folder + "/" ) or full in [ os.path.join( home, name ) for name in ENGINE_SETTINGS_FILES ]
+    full   = normalize_path( expand_home( path, home ) )
+    folder = normalize_path( os.path.join( home, TOKEN_FOLDER ) )
+    return full == folder or full.startswith( folder + "/" ) or full in [ normalize_path( os.path.join( home, name ) ) for name in ENGINE_SETTINGS_FILES ]
 
 
 def match_engine_login( call, row, home ):
