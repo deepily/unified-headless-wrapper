@@ -152,6 +152,24 @@ class RulesTest( unittest.TestCase ):
         act = Act( "find -delete", ( "find", "-delete" ), ( "find", ), folder="/" + MAIN )
         self.assertEqual( [ match.rule for match in match_acts( [ act ], build_bounds() ) ], [ "protected_folder" ] )
 
+    def test_a_folder_and_a_home_given_with_two_slashes_make_the_same_approval_key( self ):
+        """
+        Assert that an ask rule's key names one folder for both spellings.
+
+        Requires:
+            - the reader and the rules
+
+        Ensures:
+            - returns when the key holds the one-slash folder, from the folder given and from a bare `cd`
+
+        Raises:
+            - AssertionError otherwise
+        """
+        for line, folder, home, named in ( ( "git push --force", "/" + MAIN, HOME, MAIN ), ( "cd && git push --force", OWN, "/" + HOME, HOME ) ):
+            with self.subTest( line=line ):
+                found = match_acts( read_acts( line, folder, home ), build_bounds() )
+                self.assertEqual( [ match.key[ 1 ] for match in found ], [ named ] )
+
     def test_a_file_tools_call( self ):
         """
         Assert that a write by a file tool is judged as with one slash.
