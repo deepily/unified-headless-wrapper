@@ -154,7 +154,7 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
         - monkeypatch is a pytest fixture.
 
     Ensures:
-        - All 58 kernel settings parse and every present setting has a splainer entry.
+        - All 59 kernel settings parse and every present setting has a splainer entry.
         - Context windows, memory, memory settings, and context pressure load cleanly.
 
     Raises:
@@ -172,7 +172,7 @@ def test_turn_end_8_the_configuration_is_read_from_lupins_settings_file_through_
     assert "kernel host class" not in read_pairs( build_manager( config_path, splainer_path, "Lupin: Baseline" ) )   # inheritance: the child states it
     pending = find_settings_not_yet_in_lupin( pairs )                     # rows 222 and 210 settings, until lupin's deploy carries it
     values  = read_kernel_settings( { **pairs, **{ name: FILLED_VALUES.get( name, "10" ) for name in pending } } )
-    assert len( values ) == len( SETTINGS ) == 58
+    assert len( values ) == len( SETTINGS ) == 59
     assert len( load_context_windows( pairs, ENGINES ) ) > 0
     assert set( load_memory( pairs, ENGINES ) ) == set( ENGINES )
     load_memory_settings( pairs )

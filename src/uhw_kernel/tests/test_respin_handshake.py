@@ -1,5 +1,5 @@
 """
-The re-spin handshake (AN1 to AN7): the ask, the wait, what queues, what cuts it, and what follows.
+The re-spin handshake (AN1 to AN7): the ask, the wait, the queue, the cut, what follows.
 """
 import asyncio
 import hashlib
@@ -23,7 +23,7 @@ CARD = " was re-spun without a memento; it will start from the task store."
 
 
 def write_memento( row, persona_id=None, offset=5.0, body="Carry this.\n" ):
-    """Ensures: a root-slot record in the persona's worktree, its time `offset` seconds from now; returns ( path, bytes )."""
+    """Ensures: writes a root-slot record, `offset` seconds from now; returns ( path, bytes )."""
     persona_id = persona_id or row.persona_id
     path = os.path.join( row.workspace, f".claude-memento-x-{persona_id}.md" )
     data = ( f"<!-- memento-record: persona=x persona_id={persona_id} written_at=2027-01-01T12:00:00-05:00 slot=root -->\n{body}" ).encode()
@@ -33,7 +33,7 @@ def write_memento( row, persona_id=None, offset=5.0, body="Carry this.\n" ):
 
 
 def answer_requests( monkeypatch, answer ):
-    """Ensures: `answer( session, count )` runs once each memento request has been written; returns the blocks."""
+    """Ensures: `answer( session, count )` runs after each request is written; returns them."""
     asked, real = [], Session.write_request
 
     async def write_request( session, block ):
@@ -153,7 +153,7 @@ def test_an_ask_that_runs_to_its_limit_gets_no_second_one_after_one_last_look( t
 
 
 def test_messages_queue_urgent_ones_too_and_the_row_reads_respinning( tmp_path, monkeypatch ):
-    """Ensures: the memento's turn is not cut; the new process reads the urgent message ahead of the earlier one."""
+    """Ensures: the turn is not cut; the urgent message is read first by the new process."""
     hang( monkeypatch )
     seen = {}
     async def during( kit, persona_id, session, client ):
@@ -230,8 +230,10 @@ def test_a_dismissal_and_a_kernel_stop_end_the_wait_and_start_nothing( tmp_path,
 @pytest.mark.parametrize( "released_later", [ False, True ] )
 def test_the_kernels_own_stop_ends_a_waiting_handshake_and_starts_nothing( tmp_path, monkeypatch, released_later ):
     """
-    Ensures: `serve_kernel` over the real host, stopped by SIGTERM during an ask, ends the re-spin with no new engine;
-    a re-spin released after that, as a drain's turn end releases one, starts nothing either.
+    Ensures: a SIGTERM to the real service during an ask starts no new engine.
+
+    `serve_kernel` runs over the real host. A re-spin released afterwards, as a turn ending in the drain
+    releases one, starts nothing either.
     """
     hang( monkeypatch )
     kit = Kit( tmp_path, first_turn=True )

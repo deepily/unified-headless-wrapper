@@ -1287,7 +1287,7 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
 
         Ensures:
             - Each upward threshold crossing logs one watch.pressure record with expected fields.
-            - Crossing the respin threshold writes no `respin.requested` and emits the alert block and card of the amendment's line.
+            - Crossing the respin threshold asks the host for a re-spin once; declined, it emits the alert block and card saying not now.
             - Further usage above the respin threshold does not log duplicate pressure records.
 
         Raises:
@@ -1306,10 +1306,9 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
         respin = harness.log.of( "watch.pressure" )[ 1 ]
         assert respin[ "line" ] == "respin" and respin[ "action" ] == "advise" and respin[ "ratio" ] == round( 200000 / 256000, 4 )
         assert last_pressure( harness )[ "status" ] == "over_budget" and last_pressure( harness )[ "reason" ] is None
-        assert harness.log.of( "respin.requested" ) == [] and harness.respin_requests == []
+        assert harness.log.of( "respin.requested" ) == [] and harness.respin_requests == [ ( "a1b2c3d4", "pressure" ) ]
         assert len( harness.blocks ) == 1 and harness.blocks[ 0 ][ 1 ] == ( "[kernel 12:00:00 alert pressure a1b2c3d4]\n"
-                                                                            "Alpha is at 78% of its 256,000-token ceiling. The kernel will not re-spin it: "
-                                                                            "automatic re-spins wait for the memento handshake." )
+                                                                            "Alpha is at 78% of its 256,000-token ceiling. The kernel will not re-spin it now." )
         assert harness.blocks[ 0 ][ 2 ] is True and harness.cards[ 0 ][ "priority" ] == "high" and harness.cards[ 0 ][ "message" ] == harness.blocks[ 0 ][ 1 ].split( "\n", 1 )[ 1 ]
         await send_and_wait( harness, "usage:210000" )
         assert len( harness.log.of( "watch.pressure" ) ) == 2                                     # one record for each upward crossing
@@ -1317,37 +1316,24 @@ def test_pressure_1_two_lines_on_a_256000_ceiling_and_the_respin_request( tmp_pa
     run( go() )
 
 
-def test_pressure_1_the_respin_line_never_calls_request_respin_until_the_handshake_is_built( tmp_path ):
+@pytest.mark.parametrize( "setting, taken, calls, action, said", [
+    ( "respin", True,  1, "respin", "The kernel is re-spinning it." ),
+    ( "respin", False, 1, "advise", "The kernel will not re-spin it now." ),
+    ( "advise", True,  0, "advise", "The kernel will not re-spin it: its settings say advise only." ) ] )
+def test_pressure_1_the_respin_line_asks_the_host_once_and_says_what_it_did( tmp_path, setting, taken, calls, action, said ):
     """
-    Verify the session never calls `request_respin`, whatever `pressure.action` says.
+    Ensures: one crossing asks the host at most once, and says what it did.
 
-    Requires:
-        - tmp_path is a writable temporary directory provided by pytest.
-
-    Ensures:
-        - Crossing the notice line makes no call.
-        - Crossing the re-spin line under the `respin` setting makes no call and writes no `respin.requested`.
-        - Staying above the line makes no call.
-
-    Raises:
-        - AssertionError when a call or a record appears.
+    Under `respin` the record and the line say whether it was taken. Under `advise` nothing is called.
     """
     async def go():
-        """
-        Drive one session over both lines and count the `request_respin` calls.
-
-        Ensures:
-            - The recorded calls stay empty and the session is not stopped.
-
-        Raises:
-            - AssertionError when a call, a record, or a stop appears.
-        """
-        harness = Harness( tmp_path, action="respin" )
+        """Ensures: one session over both lines."""
+        harness, asked = Harness( tmp_path, action=setting ), []
+        harness.session.collaborators.request_respin = lambda persona_id, trigger: asked.append( trigger ) or taken
         await start_with_model( harness )
-        await send_and_wait( harness, "usage:160000:1000" )
-        await send_and_wait( harness, "usage:200000" )
-        await send_and_wait( harness, "usage:210000" )
-        assert harness.respin_requests == [] and harness.log.of( "respin.requested" ) == [] and harness.log.of( "session.stopped" ) == []
+        for usage in ( "usage:160000:1000", "usage:200000", "usage:210000" ): await send_and_wait( harness, usage )
+        assert asked == [ "pressure" ] * calls and harness.log.of( "watch.pressure" )[ 1 ][ "action" ] == action
+        assert harness.blocks[ 0 ][ 1 ].endswith( said ) and harness.log.of( "session.stopped" ) == []
         await finish( harness )
     run( go() )
 

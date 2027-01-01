@@ -3079,6 +3079,22 @@ class PersonaHost:
         except asyncio.TimeoutError: return False
         return True
 
+    def is_asked_for_memento( self, row, session, now ):
+        """
+        Say whether a re-spin asks for the memento first: the one place that decides it.
+
+        Requires:
+            - row is the persona's row; session is its session or None; now is True for an operator's `--now`
+
+        Ensures:
+            - True for a running engine that is not held, unless `now` or the persona is a vetting trial
+
+        Raises:
+            - nothing
+        """
+        if now or row.trial or session is None: return False
+        return session.process is not None and not session.exited and session.hold_cause is None
+
     async def ask_for_memento( self, row, session, trigger ):
         """
         Ask a running persona for its memento, twice at most.
@@ -3216,8 +3232,7 @@ class PersonaHost:
             return
         asking, handshake = waiting_session, None
         try:
-            if ( not now and not row.trial and asking is not None and asking.process is not None and not asking.exited
-                 and asking.hold_cause is None ):
+            if self.is_asked_for_memento( row, asking, now ):
                 handshake = await self.ask_for_memento( row, asking, trigger )
                 if handshake.ended_by in ( DISMISSAL, KERNEL_STOP ): return
                 carry_queue = True

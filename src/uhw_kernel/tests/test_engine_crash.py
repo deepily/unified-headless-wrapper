@@ -333,19 +333,18 @@ def test_a_respin_clears_the_flag_and_the_guard_and_starts_the_engine_for_the_he
     run( go() )
 
 
-def test_begin_respin_writes_one_request_record_unless_the_caller_already_did( tmp_path ):
+def test_begin_respin_writes_one_request_record_that_asks_for_nothing( tmp_path ):
     """
-    Verify `begin_respin` writes one `respin.requested` unless the caller already did.
+    Verify a re-spin that asks for no memento writes one `respin.requested`.
 
     Ensures:
-        - an operator re-spin adds exactly one `respin.requested` record
-        - a re-spin with `record_request=False` (the pressure path) adds none
+        - each re-spin with `now` adds exactly one `respin.requested` record, whatever its trigger
 
     Raises:
         - AssertionError when a count differs
     """
     async def go():
-        """Ensures: the two counts are one and then none."""
+        """Ensures: one record for each re-spin."""
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
@@ -356,38 +355,38 @@ def test_begin_respin_writes_one_request_record_unless_the_caller_already_did( t
             def count_requests():
                 """Ensures: the number of `respin.requested` writes seen so far."""
                 return sum( 1 for _, kind, _ in written if kind == "respin.requested" )
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
             assert count_requests() == 1
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", record_request=False )
-            assert count_requests() == 1
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", now=True )
+            assert count_requests() == 2
             await kit.stop_all()
     run( go() )
 
 
-def test_the_sessions_request_respin_asks_the_host_without_a_second_record( tmp_path ):
+def test_the_sessions_request_respin_asks_the_host_to_wait_for_the_turns_end( tmp_path ):
     """
-    Verify `request_respin` reaches `begin_respin` with `record_request=False`.
+    Verify `request_respin` reaches `begin_respin` without cutting the turn.
 
     Ensures:
-        - one call to `begin_respin` with trigger `pressure` and `record_request` False
+        - one call to `begin_respin` with trigger `pressure` and `wait_for_turn_end` True
 
     Raises:
         - AssertionError when the call or its flag differs
     """
     async def go():
-        """Ensures: one host call that writes no second record."""
+        """Ensures: one host call that waits for the turn."""
         kit = Kit( tmp_path )
         async with kit.client() as client:
             persona_id = await kit.spawn( client )
             await kit.finish()
             calls = []
-            async def record_call( row, trigger, record_request=True ):
+            async def record_call( row, trigger, wait_for_turn_end=False ):
                 """Ensures: the call is noted."""
-                calls.append( ( row.persona_id, trigger, record_request ) )
+                calls.append( ( row.persona_id, trigger, wait_for_turn_end ) )
             kit.host.begin_respin = record_call
             kit.host.sessions[ persona_id ].collaborators.request_respin( persona_id, "pressure" )
             await asyncio.sleep( 0.1 )
-            assert calls == [ ( persona_id, "pressure", False ) ]
+            assert calls == [ ( persona_id, "pressure", True ) ]
             await kit.stop_all()
     run( go() )
 
@@ -579,9 +578,9 @@ def test_begin_respin_stops_with_no_drain_only_when_it_cuts_and_stops_nothing_wh
     Verify `begin_respin` cuts with no drain and stops nothing while it waits.
 
     Ensures:
-        - an idle persona's re-spin, with either `record_request`, stops the session once, by `respin`, with no drain and no grace.
+        - an idle persona's re-spin, whatever its trigger, stops the session once, by `respin`, with no drain and no grace.
         - a busy persona's re-spin that waits for the turn's end makes no stop call and leaves its trigger in `respin_waiting`.
-        - a busy persona's re-spin that does not wait cuts it: one stop call, no drain, no grace.
+        - a busy persona's re-spin with `now` cuts it: one stop call, no drain, no grace.
 
     Raises:
         - AssertionError when a stop call carries a drain or grace, or a waiting re-spin stops the session.
@@ -599,14 +598,14 @@ def test_begin_respin_stops_with_no_drain_only_when_it_cuts_and_stops_nothing_wh
                 stops.append( ( by, args, kwargs ) )
                 return await original( row, by, *args, **kwargs )
             kit.host.stop_session = watch
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", record_request=False )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure", now=True )
             assert stops == [ ( "respin", (), {} ), ( "respin", (), {} ) ]
             session = kit.host.sessions[ persona_id ]
             session.state = SessionState.busy                                                   # a turn is running
             await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", wait_for_turn_end=True )
             assert len( stops ) == 2 and kit.host.respin_waiting == { persona_id: "operator" } and kit.host.sessions[ persona_id ] is session
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
             assert stops[ 2: ] == [ ( "respin", (), {} ) ] and kit.host.respin_waiting == {}
             await kit.stop_all()
     run( go() )

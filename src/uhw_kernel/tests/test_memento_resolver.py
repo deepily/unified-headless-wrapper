@@ -249,7 +249,7 @@ def test_a_respin_rehydrates_from_the_new_record_not_the_seed( tmp_path ):
             await kit.finish()
             row  = kit.registry.get_row( persona_id )
             mine = write( Path( row.workspace ), f".claude-memento-chief-of-staff-11111111.md", line=build_line( persona_id ), body="MINE" )
-            await kit.host.begin_respin( row, "operator" )
+            await kit.host.begin_respin( row, "operator", now=True )        # no handshake: the resolver picks the record
             await kit.finish()
             written = read_written( kit, persona_id )
             records = read_persona_records( kit, persona_id, "memento.rehydrated" )
