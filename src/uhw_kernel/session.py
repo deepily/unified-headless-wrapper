@@ -177,6 +177,7 @@ class SessionCollaborators:
     - request_respin: optional (persona_id, trigger) -> bool initiating the re-spin; False when the kernel declines.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
+    - queue_owed_first_turn: optional () from the host, putting a first-turn block still owed to this conversation at the head of the queue.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
@@ -212,6 +213,7 @@ class SessionCollaborators:
     read_engine_version      : object = None
     turn_ended               : object = None
     read_kills_at_engine_end : object = None
+    queue_owed_first_turn    : object = None
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
@@ -1035,6 +1037,7 @@ class Session:
         Ensures:
             - returns True when a turn was written and False otherwise
             - during a re-spin's handshake writes nothing but the message named by `only`
+            - a first-turn block still owed goes into the envelope of the first queued messages written, ahead of them
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
             - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
@@ -1047,6 +1050,7 @@ class Session:
         inbox = self.collaborators.inbox
         if self.handshake and only is None: return False
         if self.is_waiting_after_error(): return False
+        if only is None and inbox.queue and self.collaborators.queue_owed_first_turn is not None: self.collaborators.queue_owed_first_turn()
         if inbox.queue and not await self.admit_turn(): return False
         rider = self.collaborators.get_rider() if self.collaborators.get_rider is not None else None
         taken = inbox.take_envelope( interrupted_tool, rider, only=only )
