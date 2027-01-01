@@ -24,7 +24,7 @@ HIDDEN_LUPIN  = ( "/home/x/.lupin/config", "/home/x/.lupin/a.env", "/home/x/.lup
 CLAUDE_SIGN   = "/home/x/.claude/.credentials.json"
 GEMINI_SIGN   = "/home/x/.gemini/antigravity-cli/antigravity-oauth-token"
 NEVER_HIDDEN  = ( "/home/x/.lupin/kernel-owner-address", "/home/x/.lupin/config.bak", "/home/x/.git-credentials" )
-WORK_FOLDERS  = ( "/srv/main/.git/objects", "/srv/main/.git/refs", "/srv/main/.git/logs", "/srv/main/.git/worktrees" )                     # the amendment of 2026-12-17, Section 1
+WORK_FOLDERS  = ( "/srv/main/.git/objects", "/srv/main/.git/refs", "/srv/main/.git/logs" )                                                 # the amendment of 2026-12-17, Section 1, less `worktrees` (second part, 4)
 FACTS         = BoxFacts( "/w/own", "/srv/main", ANTIGRAVITY, "/home/x", "/home/x/.lupin/notification-api.key" )
 
 

@@ -31,6 +31,28 @@ Added on Rick's third card for the same task, and not in the reference:
 - A work folder of the main checkout's `.git` that is a link, a broken link included, refuses the launch:
   `find_writable_fault`, after its check of `.git`. Nothing inside the four folders is read.
 
+Added on Rick's word so that no boxed persona writes the host's engine settings, and not in the reference:
+- Where a folder of the facts is the home folder's `.gemini/config`, the writable list names its `projects` folder in
+  its place: `list_writable_folders`. The other Antigravity sessions of the host load the rest of that folder, which the
+  read-only root holds, the machine-wide hook file with it. `find_machine_wide_holds` still refuses a link or a second
+  name of that file, and an absent one launches.
+
+Added on Rick's card for the box's second part, and not in the reference:
+- Where the box writes `projects` inside `~/.gemini/config`, all else there is judged as a protected folder is: a link at
+  any depth, a file with a second name or a folder not read refuses the launch: `find_config_fault`, through
+  `find_content_fault`, which takes `skip` for `projects`.
+- A shared folder that lies inside `~/.gemini/config` refuses the launch, `config` itself and `projects` excepted:
+  `find_writable_fault`.
+
+- The tmux folder, `/tmp/tmux-<user number>`, joins the hidden folders, so it is seen empty: `list_hidden_paths`. It is
+  hidden only where it exists at launch.
+
+- Inside the main checkout's `.git`, `worktrees` is read-only but for the worktree's own entry: `find_own_git_entry`,
+  through `Host.read_text`. The entry is named in the worktree's `.git` file. It is believed only where it lies directly
+  inside `.git/worktrees`, is a folder and no link, and its `gitdir` file names this worktree back.
+  Otherwise nothing in `worktrees` is writable, and nothing is refused. So it is where the worktree is the main
+  checkout. `git worktree add` fails.
+
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
@@ -55,9 +77,11 @@ the whole file system is read-only; a short list of folders is writable; a list 
 hidden file cannot be opened and a hidden folder is seen empty (Rick, 2026-12-16, evening); the docker socket and the
 user's service manager, each a way to start a process outside the box, are hidden.
 
-The main repository's `.git` is read-only, and only the four folders git writes its work into are writable inside it:
-whatever git outside the box would run or obey (its settings, its hooks, a `commondir` file) cannot be written from
-inside one. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
+The main repository's `.git` is read-only, and only the folders git writes its work into are writable inside it.
+Here those are three of the reference's four, and the worktree's own entry. The reference lists `worktrees` whole.
+Git outside the box obeys the settings, the hooks and a `commondir` file of the main checkout's `.git`. None of these
+can be written from inside a box. The worktree's own entry and its `.git` file can be. Git outside the box obeys both
+when it runs in that worktree. A key file named with a leading `~` is read against the home folder, here and nowhere else. A hidden name
 that is a link refuses the launch (Rick, 2026-12-17, four decisions).
 
 Of those four folders, the folder of branches, `refs/heads`, is read-only again. No boxed persona moves a local
@@ -79,6 +103,7 @@ A folder above a name to hide that is a link refuses the launch, whichever way t
 The hook file every engine of a family reads on the host, `~/.gemini/config/hooks.json`, is read-only where its folder is
 writable. Three other places the engine reads hooks from were measured to end the gate, and this one is held unmeasured.
 The file has to exist to be held. The kernel makes it, outside any box, before a launch.
+(The box now writes only `projects` inside that folder, so the read-only root holds the file.)
 
 The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
 stopping frame's reference as well (how a boxed engine is stopped, Section 8).
@@ -106,10 +131,18 @@ LUPIN_SECRET_ENDS   = ( ".env", ".key" )
 LUPIN_SECRET_STARTS = ( "cosa-voice-registration", )
 WAYS_OUT_FILES      = ( "/run/docker.sock", )                                         # the docker service's socket
 WAYS_OUT_FOLDER     = "/run/user/{number}"                                            # the user's service manager and message bus
-GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
+TMUX_FOLDER         = "/tmp/tmux-{number}"                                            # the host's terminal multiplexer's sockets: seen empty, as the folder above is
+GIT_WORK_FOLDERS    = ( "objects", "refs", "logs" )                                   # all a boxed persona writes inside the main repository's `.git`, with its own entry of `worktrees`
+ENTRIES_FOLDER      = "worktrees"                                                     # of the main repository's `.git`: read-only, but the persona's own entry
+GIT_FILE            = ".git"                                                          # of a worktree: names its entry, `gitdir: <entry>`
+GIT_FILE_KEY        = "gitdir:"
+ENTRY_BACK_FILE     = "gitdir"                                                        # of an entry: names the worktree's `.git` file back
+TEXT_LIMIT          = 8192                                                            # bytes `Host.read_text` reads at most: a path has up to 4096
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
 MACHINE_WIDE_HOOKS  = ( ".gemini/config/hooks.json", )                                # of the home folder: the hook file every engine of the family reads on the host
+CONFIG_FOLDER       = ".gemini/config"                                                # of the home folder: every Antigravity session of the host loads it
+CONFIG_WRITABLE     = "projects"                                                      # all a boxed persona writes inside it
 TMP_FOLDER          = "/tmp"                                                          # writable in every box, by the base options
 NEVER_WRITABLE      = ( "/", "/home", "/mnt", "/usr", "/etc", "/var", "/run" )
 
@@ -123,6 +156,25 @@ class Host:
     def list_names( self, folder ):  return sorted( os.listdir( folder ) ) if os.path.isdir( folder ) else []
     def find_program( self, name ):  return shutil.which( name )
     def get_user_number( self ):     return os.getuid()
+
+    def read_text( self, path ):
+        """
+        Return the text of a short file on this host.
+
+        Requires:
+            - path is an absolute path.
+
+        Ensures:
+            - The file's whole text; a link is followed, and the caller judges links before.
+            - Never more than `TEXT_LIMIT` bytes and one are read: a persona can write the file, and make it of any size.
+
+        Raises:
+            - OSError when the file cannot be read, is longer than `TEXT_LIMIT` bytes, or its text is not text.
+        """
+        with open( path, "rb" ) as file: content = file.read( TEXT_LIMIT + 1 )
+        if len( content ) > TEXT_LIMIT: raise OSError( f"longer than {TEXT_LIMIT} bytes: {path}" )
+        try: return content.decode( "utf-8" )
+        except UnicodeDecodeError as error: raise OSError( f"not text: {path}" ) from error
 
     def count_names( self, path ):
         """
@@ -170,21 +222,59 @@ def list_writable_folders( facts ):
         - The worktree; the engine's state folders; the persona's own state folder; the host's shared folders. `/tmp`
           is in the base options and is not listed. What is writable inside the main repository's `.git` is
           `list_git_work_folders`'s.
+        - The home folder's `.gemini/config` is never listed: its `projects` folder stands in its place, whichever field
+          of the facts names it and however it is written.
     """
     folders  = [ facts.worktree, facts.engine_state ] + list( facts.other_engine_state )
     folders += ( [ facts.persona_folder ] if facts.persona_folder else [] ) + list( facts.shared_folders )
-    return list( dict.fromkeys( normalize_path( folder ) for folder in folders ) )
+    config  = normalize_path( os.path.join( facts.home, CONFIG_FOLDER ) )
+    folders = [ normalize_path( folder ) for folder in folders ]
+    return list( dict.fromkeys( os.path.join( config, CONFIG_WRITABLE ) if folder == config else folder for folder in folders ) )
 
 
 def list_git_work_folders( facts, host ):
     """
-    Return the work folders of the main repository's `.git` that exist, of the four.
+    Return the `.git` work folders that exist, and the persona's own entry.
 
     Ensures:
+        - The folders of `GIT_WORK_FOLDERS` that exist, then `find_own_git_entry`'s entry if there is one. No other entry
+          of `worktrees` is returned, nor `worktrees` itself.
         - A link is not judged here: `find_writable_fault` refuses the launch for one.
     """
-    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
-    return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+    git     = os.path.join( normalize_path( facts.main_checkout ), ".git" )
+    folders = [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
+    entry   = find_own_git_entry( facts, host )
+    return folders + ( [ entry ] if entry else [] )
+
+
+def find_own_git_entry( facts, host ):
+    """
+    Return the worktree's own entry in the main checkout's `.git/worktrees`, or None.
+
+    Ensures:
+        - The entry is named by the worktree's `.git` file (`gitdir: <entry>`), which a persona can write and is believed
+          only when: the entry lies directly inside this checkout's `.git/worktrees`, is a folder and no link, and its own
+          `gitdir` file names this worktree's `.git` file back. A persona's own edit of either file cannot name another
+          worktree's entry: that one names its own worktree back.
+        - None where the worktree is the main checkout, where `.git/worktrees` is no folder, where a file cannot be
+          read, is too long or does not say so, or where the entry is not believed. Nothing is refused for it.
+    """
+    main, worktree = normalize_path( facts.main_checkout ), normalize_path( facts.worktree )
+    if worktree == main: return None
+    folder, pointer = os.path.join( main, ".git", ENTRIES_FOLDER ), os.path.join( worktree, GIT_FILE )
+    if host.is_link( folder ) or not host.is_folder( folder ) or host.is_link( pointer ) or not host.is_file( pointer ): return None
+    try:
+        lines = host.read_text( pointer ).splitlines()
+        if len( lines ) != 1 or not lines[ 0 ].startswith( GIT_FILE_KEY + " " ): return None
+        entry = lines[ 0 ][ len( GIT_FILE_KEY ) + 1: ]
+        entry = normalize_path( entry )
+        if os.path.dirname( entry ) != folder or host.is_link( entry ) or not host.is_folder( entry ): return None
+        back = os.path.join( entry, ENTRY_BACK_FILE )
+        if host.is_link( back ) or not host.is_file( back ): return None
+        named = host.read_text( back ).splitlines()
+    except OSError: return None
+    if len( named ) != 1 or normalize_path( named[ 0 ] ) != pointer: return None
+    return entry
 
 
 def find_git_holds( facts, host ):
@@ -218,6 +308,8 @@ def find_writable_fault( facts, folders, host ):
         - So is a main checkout or a home folder that is a link or lies below one, found next. The main checkout is read
           first, and the link named is the one nearest the root.
         - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
+        - So is a shared folder inside the home folder's `.gemini/config`. `config` itself and `config/projects`, and a
+          folder inside `projects`, are not: the list writes `projects` for them (`list_writable_folders`).
     """
     home = normalize_path( facts.home )
     for folder in folders:
@@ -235,6 +327,11 @@ def find_writable_fault( facts, folders, host ):
         folder = normalize_path( folder )
         if is_under( normalize_path( facts.main_checkout ), folder ) or is_under( folder, normalize_path( facts.main_checkout ) ):
             return f"a shared folder holds the main checkout or lies inside it: {folder}"
+    config = normalize_path( os.path.join( home, CONFIG_FOLDER ) )
+    for folder in facts.shared_folders:
+        folder = normalize_path( folder )
+        if is_under( folder, config ) and folder != config and not is_under( folder, os.path.join( config, CONFIG_WRITABLE ) ):
+            return f"a shared folder lies inside the engine's settings folder: {folder}"
     worktree = normalize_path( facts.worktree )
     for folder in folders + [ TMP_FOLDER ]:
         if folder != worktree and is_under( worktree, folder ):     return f"a writable folder holds the worktree: {folder}"
@@ -242,7 +339,7 @@ def find_writable_fault( facts, folders, host ):
         if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
     git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
-    for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS ]:
+    for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS + ( ENTRIES_FOLDER, ) ]:
         if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
     return None
 
@@ -275,18 +372,20 @@ def find_rendered_holds( facts, host ):
     return places
 
 
-def find_content_fault( path, host ):
+def find_content_fault( path, host, skip=() ):
     """
     Return why a protected place cannot be held for what is in it, in words, or None.
 
     Requires:
         - path is an absolute path of a file or a folder that is not itself a link.
+        - skip holds absolute paths, normalised, that are not read; by default none.
 
     Ensures:
         - A fault is a link at any depth, a file with a second name, or a folder that cannot be listed or entered. The
           place itself is judged as what it holds is.
         - Names are read in order, and a folder's content before the name after it. The first fault met is the one
           returned. No link is followed, so a broken link is found as any other is.
+        - A path in `skip` is not read, nor is anything inside it.
 
     Raises:
         - Nothing of its own: a folder the host will not list is a fault in words.
@@ -294,6 +393,7 @@ def find_content_fault( path, host ):
     pending = [ path ]
     while pending:
         found = pending.pop()
+        if found in skip: continue
         if found != path and host.is_link( found ): return f"a protected folder contains a link and cannot be held: {found}"
         if host.is_folder( found ):
             unread = f"a protected folder cannot be read and cannot be held: {found}"
@@ -304,6 +404,25 @@ def find_content_fault( path, host ):
         elif host.is_file( found ) and host.count_names( found ) > 1:
             return f"a protected file has a second name and cannot be held: {found}"
     return None
+
+
+def find_config_fault( facts, folders, host ):
+    """
+    Return why the settings folder cannot be held read-only, in words, or None.
+
+    Requires:
+        - folders is `list_writable_folders( facts )`.
+
+    Ensures:
+        - Where the box writes `~/.gemini/config/projects`, all else inside `~/.gemini/config` is judged as a protected
+          folder is (`find_content_fault`): a link at any depth, a broken one too, a file with a second name, or a folder
+          that cannot be read. `projects` is not read.
+        - A box that does not write `projects` there gets None: its folders are not judged.
+    """
+    config   = normalize_path( os.path.join( facts.home, CONFIG_FOLDER ) )
+    projects = os.path.join( config, CONFIG_WRITABLE )
+    if projects not in folders: return None
+    return find_content_fault( config, host, skip=( projects, ) )
 
 
 def find_machine_wide_holds( facts, folders, host ):
@@ -317,7 +436,8 @@ def find_machine_wide_holds( facts, folders, host ):
         - A file whose folder no box writes is not returned: the read-only root already holds it. Its other names are
           not held, so a link or a second name of it is refused all the same. An absent file there is no fault.
         - A returned file lies directly inside a writable folder, which is a mount point of the box and cannot be
-          moved aside.
+          moved aside. `list_writable_folders` never lists the folder of `~/.gemini/config/hooks.json`, so a launch
+          gets no file back for it.
 
     Raises:
         - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
@@ -377,7 +497,8 @@ def list_hidden_paths( facts, host ):
         - A hidden file cannot be opened, for reading or for writing; a hidden folder is seen empty.
         - The persona's own engine's sign-in, which lies inside its state folders, is never hidden; nor is git's file.
         - `~/.ssh` is hidden only where git's own sign-in file exists: elsewhere git signs in by it (ruling 3).
-        - Nothing that does not exist is returned: bubblewrap cannot make a place for it in a read-only folder.
+        - Nothing that does not exist is returned: bubblewrap cannot make a place for it in a read-only folder. An absent
+          tmux folder in the bound `/tmp` is left too, because bubblewrap would make it on the host, with mode 755.
         - The key file is named as lupin's setting writes it: a leading `~` is the home folder.
 
     Raises:
@@ -397,6 +518,7 @@ def list_hidden_paths( facts, host ):
     folders += [ os.path.join( home, name ) for name in HIDDEN_HOME_FOLDERS ]
     if host.is_file( os.path.join( home, GIT_SIGN_IN_FILE ) ): folders.append( os.path.join( home, SSH_FOLDER ) )
     folders.append( WAYS_OUT_FOLDER.format( number=host.get_user_number() ) )
+    folders.append( TMUX_FOLDER.format( number=host.get_user_number() ) )   # after `/tmp` is bound; hidden only where it exists: bubblewrap would make an absent one with mode 755, which tmux refuses
     files, folders = [ normalize_path( path ) for path in files ], [ normalize_path( path ) for path in folders ]
     links = [ path for path in dict.fromkeys( files + folders ) if host.is_link( path ) ]
     if links: raise BoxRefused( "a name to hide is a link, which cannot be hidden: " + ", ".join( links ) )
@@ -413,10 +535,10 @@ def build_box_options( facts, host ):
 
     Ensures:
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
-          repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
+          repository's `.git`, read-only again whatever holds it; its work folders and the persona's own entry, writable; the folder of
           branches, read-only again; the folder of replacements, empty and read-only; each place the kernel rendered
-          into the worktree, read-only again; each machine-wide hook file, read-only again; each hidden file; each
-          hidden folder.
+          into the worktree, read-only again; each hidden file; each hidden folder. The machine-wide hook file has no
+          option of its own: no writable folder is its folder, so the read-only root holds it.
 
     Raises:
         - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
@@ -437,6 +559,8 @@ def build_box_options( facts, host ):
     if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
     for place in find_rendered_holds( facts, host ): options += [ "--ro-bind", place, place ]   # after the worktree, which holds them: the later option wins
     for path in find_machine_wide_holds( facts, folders, host ): options += [ "--ro-bind", path, path ]   # after its folder, which is writable: the later option wins
+    fault = find_config_fault( facts, folders, host )                      # after the hook file, which keeps its own texts
+    if fault: raise BoxRefused( fault )
     files, hidden = list_hidden_paths( facts, host )
     for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
     for path in hidden: options += [ "--tmpfs", path ]

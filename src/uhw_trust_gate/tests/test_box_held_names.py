@@ -251,7 +251,7 @@ class SecondNameTest( RefusalCase ):
         Raises:
             - AssertionError when the launch is not refused, or is refused with another text
         """
-        host = build_host( files=( HOOKS, ), folders=( CONFIG, ), twice=( HOOKS, ) )
+        host = build_host( files=( HOOKS, ), folders=( CONFIG, CONFIG + "/projects" ), twice=( HOOKS, ) )
         self.assert_refused( TWICE + HOOKS, build_facts( other_engine_state=( CONFIG, ) ), host )
 
     def test_files_of_one_name_and_folders_of_several_refuse_nothing( self ):
@@ -267,7 +267,7 @@ class SecondNameTest( RefusalCase ):
         Raises:
             - BoxRefused when the launch is refused
         """
-        host = build_host( files=( HOOKS, "/w/own/.agents/a.json" ), folders=( CONFIG, HELD, "/w/own/.agents/rules" ), twice=( HELD, "/w/own/.agents/rules" ) )
+        host = build_host( files=( HOOKS, "/w/own/.agents/a.json" ), folders=( CONFIG, CONFIG + "/projects", HELD, "/w/own/.agents/rules" ), twice=( HELD, "/w/own/.agents/rules" ) )
         build_boxed_line( [ "agy" ], build_facts( ( HELD, ), other_engine_state=( CONFIG, ) ), host )
 
 
@@ -406,7 +406,7 @@ class HeldNamesAgainstBubblewrapTest( unittest.TestCase ):
             - AssertionError when the launch is not refused, or is refused with another text
         """
         config = os.path.join( self.home, ".gemini", "config" ); hooks = os.path.join( config, "hooks.json" )
-        os.makedirs( config )
+        os.makedirs( os.path.join( config, "projects" ) )
         with open( hooks, "w" ) as file: file.write( "{}\n" )
         self.facts = self.build_real_facts( other_engine_state=( config, ) )
         self.assertEqual( self.run_boxed( "true" ), 0 )
