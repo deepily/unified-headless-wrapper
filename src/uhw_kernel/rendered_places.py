@@ -42,6 +42,7 @@ UNTAKEN_SENTENCE    = ( "the launch is refused: the kernel cannot take the perso
 
 MANDATE_NAMES = ( "CLAUDE.md", "CLAUDE.local.md" )                  # the persona's own instructions, in the order they are loaded
 MANDATE_FLAGS = PLAIN_FLAGS
+MANDATE_LIMIT = 1_048_576                                           # bytes; a persona can leave a huge sparse file in its worktree
 
 FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -121,13 +122,15 @@ def read_plain_text( folder, name, path ):
 
     Ensures:
         - The file is read by `file_reading.read_plain_text` and decoded as UTF-8 with universal newlines.
+        - A file over `MANDATE_LIMIT` bytes or with a second name is refused before any of it is read.
         - A refusal says what was found and holds nothing of the file's content.
 
     Raises:
-        - RenderRefused for anything that is not a plain file, a file that cannot be read, and one that is not UTF-8 text
+        - RenderRefused for anything that is not a plain file, a file that cannot be read, one that is not UTF-8 text,
+          one over the limit and one with a second name
     """
     try:
-        data = file_reading.read_plain_text( folder, name, open )      # `open` is this module's, which a test may stand in for
+        data = file_reading.read_plain_text( folder, name, open, MANDATE_LIMIT, True )      # `open` is this module's, which a test may stand in for
         if data is None: return None
         return io.TextIOWrapper( io.BytesIO( data ), encoding="utf-8" ).read()
     except NotPlainFile as refusal: found = refusal.found
