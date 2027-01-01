@@ -5,12 +5,14 @@ import asyncio
 import dataclasses
 import datetime
 import os
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import render_envelope
+from uhw_kernel.kernel_service import apply_start_plan
 from uhw_kernel.lifecycle import build_first_turn_block, describe_age
 from uhw_kernel.memento_files import MementoRecord
 from uhw_kernel.session import Session
@@ -421,3 +423,86 @@ def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp
     written = run( go() )
     assert len( written ) == 2 and 0 <= written[ 0 ].find( "first turn]" ) < written[ 0 ].find( "held" )
     assert "first turn]" not in written[ 1 ]
+
+
+def count_blocks( texts ):
+    """Ensures: how many first-turn blocks the written texts hold."""
+    return sum( text.count( " first turn]" ) for text in texts )
+
+
+async def defer_turns( session ):
+    """Ensures: no turn is admitted, as under an exhausted allowance."""
+    return False
+
+
+def test_a_block_held_back_at_a_restart_is_queued_again_with_its_seed( tmp_path, monkeypatch ):
+    """Ensures: written once after the restart, seeded, and not again at the next."""
+    first = Kit( tmp_path, first_turn=True )
+    seed  = Path( first.host.find_repository_mirror_path( first.host.state.root ) ) / "sam-b2c3d4e5.md"
+    seed.parent.mkdir( parents=True, exist_ok=True )
+    seed.write_text( "<!-- memento-record: persona=sam persona_id=b2c3d4e5 written_at=2026-12-30T21:40:12-05:00 slot=root -->\nSEEDED\n" )
+
+    async def start_again( persona_id ):
+        """Ensures: a second kernel that has queued what is held back and let it be written."""
+        kit = Kit( tmp_path, first_turn=True )
+        kit.registry.load()
+        apply_start_plan( kit.registry, kit.store )
+        kit.host.queue_held_first_turns()
+        await asyncio.gather( *kit.host.tasks )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
+        return written
+
+    async def go():
+        """Ensures: a spawn whose turn is deferred, and two restarts."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with first.client() as client:
+                persona_id = await first.spawn( client, overrides={ "seed_memento": str( seed ) } )
+                await first.finish()
+            assert read_written( first, persona_id ) == []
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
+        return await start_again( persona_id ), await start_again( persona_id )
+    once, twice = run( go() )
+    assert count_blocks( once ) == 1 and "SEEDED" in once[ 0 ] and count_blocks( twice ) == 1
+
+
+def test_a_respin_over_a_held_back_block_writes_one_block( tmp_path, monkeypatch ):
+    """Ensures: the old conversation's queued block is not carried into the new one."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a deferred spawn, then a re-spin that carries the queue."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with kit.client() as client:
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+        await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True, now=True )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.stop_all()
+        return written
+    assert count_blocks( run( go() ) ) == 1
+
+
+def test_a_block_still_in_the_queue_is_not_queued_a_second_time( tmp_path, monkeypatch ):
+    """Ensures: two deferred attempts and an admitted one write one block."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a deferred spawn, a deferred message, an admitted message."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with kit.client() as client:
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "first", 1 ) )
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.stop_all()
+        return written
+    written = run( go() )
+    assert count_blocks( written ) == 1 and "first" in written[ 0 ] and "second" in written[ 0 ]

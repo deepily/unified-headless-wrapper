@@ -792,6 +792,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
                                      level=INFO, word="started" )
     host.start_open_sockets()                                   # every row not closed holds a socket, adopted or not (row 239, ruling 4)
     host.report_lost_messages( lost )
+    host.queue_held_first_turns()                              # a first turn held back by the stop is queued again (detail 493)
     services.state = "ready"
     ( notify_ready or ( lambda: context.store.sender( READY_NOTIFICATION, [] ) ) )()
     helpers = [ asyncio.create_task( ping_watchdog( context.store, stop ) ), asyncio.create_task( host.run_memory_sampler( stop ) ),

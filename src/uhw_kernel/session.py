@@ -179,6 +179,7 @@ class SessionCollaborators:
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
     - queue_owed_first_turn: optional () from the host, putting a first-turn block still owed to this conversation at the head of the queue.
+    - note_written: optional (messages) called once the messages of a turn have reached the engine's standard input.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
@@ -215,6 +216,7 @@ class SessionCollaborators:
     turn_ended               : object = None
     read_kills_at_engine_end : object = None
     queue_owed_first_turn    : object = None
+    note_written             : object = None
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
@@ -1071,6 +1073,7 @@ class Session:
             inbox.requeue( messages )
             self.turn_id -= 1
             return False                                              # the process's exit follows
+        if self.collaborators.note_written is not None: self.collaborators.note_written( messages )
         self.in_flight         = messages
         self.interrupt_noticed = interrupted_tool is not None
         self.saw_error_step    = False
