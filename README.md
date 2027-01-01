@@ -38,15 +38,11 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 24 rows open** (the vetting stage 3, the PiP port 11, the proof workload 1, the relocation 9), and 1 owed now. On the whole page, every later phase included: 155 open, 296 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 02:30).
+**Phase 1: 22 rows open** (the vetting stage 3, the PiP port 9, the proof workload 1, the relocation 9), and 0 owed now. On the whole page, every later phase included: 153 open, 299 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 13:27).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
-### Owed now: someone is waiting
-
-Closed by: an answer, a click or a reading owed today, whatever milestone it falls under. **1 open.**
-
-- [ ] **450** · Rick, for her store row `09c7699b`; the kernel's builder · Rick approves, or not, the builder's repair of two of the kernel gate's path rules, which a path written with two leading slashes gets past. The …
+- **No row open** · Owed now: someone is waiting: an answer, a click or a reading owed today, whatever milestone it falls under
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
@@ -59,19 +55,17 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **3 open.**
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
-Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **11 open.**
+Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **9 open.**
 
-- **The build:** **the plan was submitted on Rick's word (2026-12-21, 18:43) and its cascaded review is done but for one answer of Rick's** (her entry of 20:20: Sections AK to AP, about 140 findings, 2 foundational; the reviewed plan is `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`). Nothing is built. **Rick answered the held-message question by voice at about 21:00 (her entry of 21:10): no text in the log and no separate store, the notification system already holding it; his reason covers four kinds of message and not an operator's send or a kernel block, which planning brought back to him.** **Rick ruled it on 2026-12-30: the waiting messages are not kept and one card says which were lost; planning's answers to the review's questions are given (row 435).** Before the build: Rick's approval of the six section rows **Her entry of 2026-12-30 17:25: Rick said yes to the import at about 17:14; the plan's 11 rows are in her store and wait for his approval.** **From her entries of 2026-12-31 and 2027-01-01, read by planning by their headings only but for the newest two: Sections AK and AL and the first part of AM are built and reviewed and not merged; row 442's build and the repair of the leak are merged; the kernel's half of the machine-wide hook file is merged (00:10). The merge of the three parts waits for the builder's clone of PiP (row 428, Rick's run) and then for the skills list and its templates; her questions (12) to (62) wait for planning (row 448).** **Her entry of 2027-01-01 02:30, read in full: the hook file is made with one name from the start (merged `320de01`; the unit tier 4,007 passed, none failed, her figures); both halves of the box's change are live since 06:36 (`a2d00ff`); the reuse lookups of 518 older functions are not begun; the skills list is drafted, 22 skills in four groups, not built.**.
+- **The build:** **sections AK, AL and the first part of AM are merged and live since 2027-01-01, 13:17, with Rick's pin of PiP at `01723a6`; no persona has been launched on that code** (her entry of 2027-01-01 13:27). PiP's side (AP1 to AP4 and AP7) is pushed on PiP's port branch at `01723a6`, merged into nothing. Built and reviewed, not merged: the memento resolver; the whole held launch (AO). In repair after a first review: the re-spin handshake (AN), four faults; the stop's tests, two of which could fail on a correct kernel. Not yet run: the test VM tier on the merged code. Left: those merges; planning's answers and Rick's rulings of 2027-01-01 built; then the stop's tests and Rick's word.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **420** · a UHW session; the builder for her advice; Rick for what mee · Write out the plan of build phase 8 (stage 8, the convention-kit port) from its outline, and submit it to the cascaded review. The outline stands on …
-- [ ] **428** · a UHW session for the script and the loader; Rick for the re · Make the builder's clone of planning-is-prompting on the test VM, and give the loader its line. A planning script that makes and checks the clone and …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
 - [ ] **435** · a UHW session; Rick for the held message, for what meets a t · Read the review of the PiP port's plan and answer what it asks. The builder's entry of 2026-12-21 20:20: Sections AK to AP reviewed, about 140 …
 - [ ] **438** · a UHW session writes the step; Rick runs it · Write the RUNBOOK step that re-creates, or moves, each persona's worktree cut before lupin's `.lupin/project.yaml` was committed. Planning decided on …
 - [ ] **445** · a UHW session, with the PiP port's rendering · Say how a settings file the kernel renders inside a folder the engine may write (`.claude/settings*.json`) is held. The box holds a rendered place …
 - [ ] **446** · a UHW session · Change the builder's loader's two words. `03-builder-loader.md` still says "convention-kit port" and "convention kit", once each; Rick's word of …
-- [ ] **448** · a UHW session; Rick for whatever of (b) meets a test · Carry in the builder's log from 2026-12-30 23:55 to 2027-01-01 00:10, seventeen entries, and answer what it asks. Read by their headings only on …
 - [ ] **449** · a UHW session, with Section AM of the plan of build phase 8 · Say where a persona is told which tools it has, and have that place leave out the names a vetted version did not deliver. The engine internal tools …
 
 ### Phase 1 · the proof workload
@@ -193,7 +187,7 @@ Closed by: the trust gate's own root; the kernel's rows that stand before it. **
 - [ ] **444** · a UHW session reads and writes the page; Rick rules · Say whether the kernel can notice a turn in which the engine made tool calls and the gate recorded none, and what it does then. Asked twice by the …
 - [ ] **447** · a UHW session reads `launch.build_mandates` and writes the p · Answer the builder's four questions before row 442 merges (her entry of 2026-12-30 17:40, "Owed to planning"; her message of 17:30). (1) to (3): a …
 
-- **66 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405, 443
+- **67 rows** · No milestone (tickets, host chores, standing rules and questions that hold nothing up): 2, 5, 6, 15, 29, 52, 56, 58, 62, 70, 74, 105, 109, 112, 113, 115, 119, 120, 123, 132, 135, 139, 140, 143, 144, 152, 192, 193, 218, 231, 232, 236, 243, 254, 256, 265, 275, 283, 286, 289, 300, 314, 321, 326, 327, 330, 336, 345, 348, 351, 353, 354, 358, 359, 364, 368, 374, 380, 381, 383, 390, 393, 395, 402, 405, 443, 452
 
 - **No row open** · To be struck once checked: done or overtaken by the record's own account; planning checks each before striking it
 
