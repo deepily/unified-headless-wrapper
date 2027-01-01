@@ -753,10 +753,10 @@ class PersonaHost:
         """
         manifest = self.pending.pop( id( request ) )
         try:
-            tree = self.create_tree( self.find_main_checkout( row.project ), os.path.expanduser( self.state.values[ "kernel fleet worktree root" ] ), row.persona_id )
+            tree          = self.create_tree( self.find_main_checkout( row.project ), os.path.expanduser( self.state.values[ "kernel fleet worktree root" ] ), row.persona_id )
             log_directory = os.path.join( self.get_persona_directory( row.persona_id ), "log" )     # opened here: the tree's record is the persona's
-            log = SessionLog( log_directory, row.persona_id, self.state.runtime.log_settings, zone=self.get_zone(),
-                              identity={ "kernel_version": self.kernel_version, "engine": row.engine, "engine_version": "", "model": row.model } )
+            log           = SessionLog( log_directory, row.persona_id, self.state.runtime.log_settings, zone=self.get_zone(),
+                                        identity={ "kernel_version": self.kernel_version, "engine": row.engine, "engine_version": "", "model": row.model } )
             await log.start()
             self.logs[ row.persona_id ] = log
             self.registry.update_row( row.persona_id, { "log_dir": log_directory } )

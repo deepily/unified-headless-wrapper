@@ -47,7 +47,12 @@ def test_a_stop_of_a_dismissing_row_ends_closed_in_the_file_and_in_the_log( tmp_
 
 @pytest.mark.parametrize( "finished_first", [ True, False ] )
 def test_a_dismissal_is_not_lost_when_a_turns_end_wrote_over_dismissing_and_the_kernel_stops( tmp_path, monkeypatch, finished_first ):
-    """Verify a kernel stop keeps a dismissal, finished during it or not yet run."""
+    """
+    Verify a kernel stop keeps a dismissal, finished during it or not yet run.
+
+    Ensures:
+        - the row on disk ends closed and dismissed, with no process and the dismissal done
+    """
     async def go():
         """Ensures: the row on disk is closed and dismissed."""
         kit = Kit( tmp_path )
@@ -86,7 +91,12 @@ async def end_turn_of_a_dismissing_persona( kit, client ):
 
 
 def test_a_kernel_killed_after_a_turns_end_settles_the_dismissing_row_closed( tmp_path ):
-    """Verify the next start finds a persona dismissed, though its turn ended first."""
+    """
+    Verify the next start finds a persona dismissed, though its turn ended first.
+
+    Ensures:
+        - the row on disk still reads dismissing, and a start's settling closes it
+    """
     async def go():
         """Ensures: the row on disk still reads dismissing, and a start's settling closes it."""
         kit = Kit( tmp_path )
@@ -99,7 +109,12 @@ def test_a_kernel_killed_after_a_turns_end_settles_the_dismissing_row_closed( tm
 
 
 def test_a_start_closes_a_trial_row_it_finds_dismissing( tmp_path ):
-    """Verify a trial row's settling, which carries no `dismiss`, still closes it."""
+    """
+    Verify a trial row's settling, which carries no `dismiss`, still closes it.
+
+    Ensures:
+        - the trial row ends closed, with the settling's time as `closed_at`
+    """
     registry = Registry( tmp_path / "registry.json" )
     trial    = registry.add_trial_row( "agy", "fable-5.2-high", "/w/run/workspace" )
     registry.update_row( trial.persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )
@@ -108,7 +123,12 @@ def test_a_start_closes_a_trial_row_it_finds_dismissing( tmp_path ):
 
 
 def test_a_respin_asked_for_after_a_turns_end_finds_the_persona_dismissing_and_a_message_ends_refused( tmp_path ):
-    """Verify what arrives between the turn's end and the dismissal's own write."""
+    """
+    Verify what arrives between the turn's end and the dismissal's own write.
+
+    Ensures:
+        - a re-spin and a waiting message are refused, and the row ends closed
+    """
     async def go():
         """Ensures: a re-spin is refused, and a message that waited for the dismissal is refused."""
         kit = Kit( tmp_path )
