@@ -2,6 +2,14 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 16:42 · Two convention findings repaired after the offer for phase 8's stop (no gate)
+
+- `3be5ed5` (Krishna; reviewed by Chloé) repairs four test docstrings (S4) and one alignment in `persona_host.py` (S7). No behaviour changes: the syntax tree of the product code is the same as at `f6af6d7`.
+- Tests: docstring gate 2, naming 7 and `test_stop_closes_dismissing_row.py` 17 passed. The whole unit tier was not run again.
+- The list of review records in the 16:35 entry lacked one: `stop-8/6e39711-as-built.md`, Pressure-5's brief, which passes. `stop-8/records.md` now covers every requirement and every code commit up to `3be5ed5`.
+
+**Owed to planning.** Nothing new. **Readings for the stage batch.** None. **Renamed names.** None.
+
 ## 2027-01-01 16:35 · Phase 8's stop: merged, repaired after the engine window and offered for review; the reuse lookups done; questions 91 to 93 (Bootstrap-1 to Bootstrap-6, Pressure-5 and Contract-4's memento turn, with a test plugin for one missing Lupin setting)
 
 **Offered for review:** commit `f6af6d7`, against `src/rnd/v0.0.1/plans/reviews/stage-8/2026.12.21-plan-stage-8-the-pip-port-reviewed.md`.
