@@ -46,6 +46,7 @@ CATALOGUE = frozenset( {
     "gate.reader_disagreement", "gate.reader_stuck",
     "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
     "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",
+    "respin.mirror_failed", "respin.mirror_replaced",
     "mandates.duplicate_global",
     "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
     "pressure.window_unknown", "pressure.unmeasured", "memory.sample", "memory.uncapped",

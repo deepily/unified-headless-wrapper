@@ -33,6 +33,7 @@ TICK_SECONDS        = 0.5          # how often the watch looks at a busy turn
 STDERR_KEPT_LINES   = 200
 MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
 
+TURN_RUNNING_STATES = ( SessionState.busy, SessionState.awaiting_human, SessionState.interrupting, SessionState.respawning )
 DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
 DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
 DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
@@ -308,7 +309,7 @@ class Session:
         self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
-        self.handshake         = False             # a re-spin's memento is being asked for: everything else queues
+        self.is_asking_for_memento = False             # a re-spin's memento is being asked for: everything else queues
         self.ask_ended         = None              # the event the host waits on while `handshake` is True
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
@@ -398,6 +399,7 @@ class Session:
         Ensures:
             - `session.state { from, to, reason }` is written and the state changed.
             - During a re-spin's handshake the row's state is left as it is: it reads `respinning`.
+            - During it, a state in which no turn runs wakes the wait: every end of a turn passes here.
 
         Raises:
             - nothing
@@ -405,7 +407,8 @@ class Session:
         if new_state == self.state: return
         old, self.state = self.state, new_state
         await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
-        if not self.handshake: await self.write_row( { "state": new_state.value } )
+        if not self.is_asking_for_memento: await self.write_row( { "state": new_state.value } )
+        elif new_state not in TURN_RUNNING_STATES: self.end_ask()
 
     def get_now( self ):
         """
@@ -930,7 +933,7 @@ class Session:
             - nothing
         """
         if not self.collaborators.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
-        if self.state == SessionState.closed or self.handshake: return DISPOSITION_QUEUED
+        if self.state == SessionState.closed or self.is_asking_for_memento: return DISPOSITION_QUEUED
         if self.launch_blocked & vetting.VETTING_CAUSES and self.is_vetting() and self.process is None: await self.try_vetting_again()
         if self.launch_blocked: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
@@ -964,7 +967,7 @@ class Session:
             - nothing
         """
         inbox = self.collaborators.inbox
-        if self.handshake and only is None: return False
+        if self.is_asking_for_memento and only is None: return False
         if self.is_waiting_after_error(): return False
         if inbox.queue and not await self.admit_turn(): return False
         rider = self.collaborators.get_rider() if self.collaborators.get_rider is not None else None
@@ -1238,7 +1241,6 @@ class Session:
         crashed = in_turn and not self.last_result_frame and self.hold_cause is None
         exit_code, signal_number = self.exit_code, find_exit_signal( self.exit_code, self.boxed )     # this launch's, read before any await
         await self.record_exit( self.ending_held )
-        self.end_ask()                                       # an engine that exits ends the wait for its turn
         if crashed:
             oom_killed = self.collaborators.is_kill_told is not None and self.collaborators.is_kill_told( self.process )     # told by the time the crash is recorded
             await self.record( "session.crashed", { "exit_code": exit_code, "signal": signal_number, "oom_killed": oom_killed, "in_turn": True,
@@ -1449,14 +1451,11 @@ class Session:
         if self.state == SessionState.interrupting: return                       # the process is about to exit
         if self.hold_cause is not None:
             self.held_end_task = asyncio.create_task( self.finish_held_turn() )  # no engine through the block
-            self.end_ask()
             return
         if event.status == "error" and self.process is not None and not self.exited:
             self.error_wait_task = asyncio.create_task( self.wait_after_error( self.process ) )
         await self.set_state( SessionState.idle, "result" )
-        if self.handshake:
-            self.end_ask()
-            return
+        if self.is_asking_for_memento: return                                           # the re-spin takes the persona: nothing queued is written
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
         if self.is_waiting_after_error(): return                                        # the wait writes or judges when it ends
         if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken
@@ -1875,7 +1874,7 @@ class Session:
         """
         await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
         self.crossed.clear()
-        if not self.handshake:
+        if not self.is_asking_for_memento:
             self.collaborators.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
         self.advise( manager_advice.build_compaction_advice( self.identity.name ) )
         if self.settings.pressure.compaction_action == "interrupt" and self.state == SessionState.busy:
