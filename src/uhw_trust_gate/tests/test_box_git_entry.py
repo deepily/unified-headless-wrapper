@@ -144,7 +144,7 @@ class OwnEntryTest( unittest.TestCase ):
             self.assertEqual( len( Host().read_text( path ) ), TEXT_LIMIT )
             with open( path, "ab" ) as file: file.write( b"a" )
             with self.assertRaises( OSError ): Host().read_text( path )
-            os.truncate( path, 1 << 40 )                                                    # a sparse file of a terabyte: a whole read would fail or hang
+            os.truncate( path, 1 << 20 )                                                    # small on purpose: a broken limit must fail here, not fill the machine's memory
             with self.assertRaisesRegex( OSError, "longer than" ): Host().read_text( path )
         opened = mock.mock_open( read_data=b"a" )
         with mock.patch( "builtins.open", opened ): Host().read_text( "/any" )
