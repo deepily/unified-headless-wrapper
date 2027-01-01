@@ -25,7 +25,7 @@ from uhw_kernel.shim import jetski_family_hook as shim
 
 START_CAUSES  = { "engine_refused": "engine_refused", "engine_silent": "time_limit", "box_refused": "box_refused",
                   "hook_check_failed": "hook_check_failed", "configuration": "configuration",
-                  "rendered_place_refused": "rendered_place_refused" }      # a failed launch's reason word, to the cause a trial gives
+                  "protected_folder_refused": "protected_folder_refused" }      # a failed launch's reason word, to the cause a trial gives
 PROBE_REQUEST = { "event": "control_request", "request_id": "vetting-probe", "request": { "subtype": "interrupt" } }
 FORCED_ROLE   = "chief_of_staff"
 

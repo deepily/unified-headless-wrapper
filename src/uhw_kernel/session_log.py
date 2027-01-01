@@ -37,6 +37,7 @@ CATALOGUE = frozenset( {
     "kernel.gate_unreachable_allows", "kernel.callers_asserted",                   # Kernel-6, L10 and L11: written at a start, at notice
     "job.started", "job.finished", "job.skipped",
     "engine.refused_repeat", "engine.stdin", "engine.frame", "engine.stderr", "engine.model_unplaced", "engine.pool_blocked", "engine.meter",
+    "engine.hook_file_unusable",                                             # the machine-wide hook file (2026-12-31)
     "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
     "inbox.undelivered",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4

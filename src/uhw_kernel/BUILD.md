@@ -2,6 +2,40 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 00:10 · The kernel makes the machine-wide hook file before every launch; "protected folder" in every message (no gate named)
+
+**Merged: `85f5749`** (code `c4a65f2`, reuse records `32d86ff`, wiki `854c26f`). Built by Krishna, reviewed by Rachel, who passed all three commits. The box's half is Mr. Radio's and is merged after this push.
+
+**Built**, from Rick's rulings of 2026-12-31, 23:30 to 23:36 ET.
+- Before every launch, for AGY and for Jetski, with the box on or off, the kernel makes `~/.gemini/config/hooks.json` holding `{}` when nothing has that name (`engine_account_host.make_shared_hook_file`, called from `persona_host.build_launch_with_files`). It is linked into place whole and never replaces or follows what is there.
+- When it cannot be made, or an empty file or something other than a plain file stands there, the kernel writes one record, `engine.hook_file_unusable`, at notice, and goes on. The box refuses where it must. **Built as proposed in question (60), which is not ruled.**
+- No message that a person reads says "rendered place".
+
+**Tests.** The whole unit tier on a clean archive of `854c26f`: 4,000 passed, none failed, none skipped. The docstring gate in a git tree: 2 passed. The reuse gate: 5 of 5. Not run: the test VM tier and a real engine; Mr. Radio starts a short engine check once both halves are in.
+
+**Renamed.**
+
+| Old | New |
+|---|---|
+| reason and cause word `rendered_place_refused` | `protected_folder_refused` |
+| `launch.RENDERED_PLACE_REFUSED` | `launch.PROTECTED_FOLDER_REFUSED` |
+
+A registry row that holds the old word still loads. The module `rendered_places.py` and the contract's field `rendered_places` keep their names.
+
+**Owed to planning.**
+- **(60)** stands: does the kernel add no refusal of its own when it cannot make the file? Proposed: yes, leave it so.
+- **(61), new: the specs still name the old reason word.** The persona bootstrap spec, line 403, and details 430 and 438 of `batches/stage-6-details.md` say `rendered_place_refused`. Please bring them to `protected_folder_refused`, which follows from Rick's ruling.
+- **(62), new: two reuse reviews have no README link,** `plans/reviews/2026.12.30-reuse-review-of-row-442.md` and `plans/reviews/2026.12.31-reuse-review-of-the-hook-file.md`. The README is not in the builder's write paths.
+
+**Readings for the stage batch.**
+- The fault is recorded once for each kernel run (`persona_host.py`, `make_hook_file_before_launch`). It could have been once for each launch, or once for each different fault.
+- An empty file that already stands is recorded and left. It could have been left without a word.
+- A link at `~/.gemini` or `~/.gemini/config` that leads to a folder is followed; only the last name is not. It could have been refused at any depth.
+- `agy --version`, `agy models` and `agy -p /usage` are not persona launches and make no file. It could have been made at the kernel's start as well.
+- The install check needs no such file, since it only lists hidden paths. It could have made it at the install.
+
+**Rows.** None closed: `b160a3ec` is done and still waits for Rick's approval. **Gates.** None.
+
 ## 2026-12-31 23:36 · Rick rules on questions (28) and (29); the kernel's half of the machine-wide hook file begins (no gate named)
 
 **Rick's rulings, by card, 2026-12-31, about 23:36 ET** (answered, no default used).

@@ -7,6 +7,7 @@ While `engine_account.py` holds the pure state logic, this module runs `agy`, up
 import asyncio
 import json
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -22,6 +23,8 @@ TOKEN_FOLDER          = os.path.join( ".gemini", "antigravity-cli" )
 TOKEN_FILE            = os.path.join( TOKEN_FOLDER, "antigravity-oauth-token" )
 UNIFIED_TOKEN_FILE    = os.path.join( TOKEN_FOLDER, "antigravity-oauth-token-unified" )     # the one AGY reads with the file-storage variable set
 CONFIG_FOLDER         = os.path.join( ".gemini", "config" )          # the engine's other state folder, beside `TOKEN_FOLDER`; both engines
+SHARED_HOOK_FILE      = os.path.join( CONFIG_FOLDER, "hooks.json" )       # the hook file every engine of the family reads on the host; the box holds it read-only
+NO_HOOKS              = "{}"                                             # an empty set of hooks changes nothing for any other session
 ENGINE_SETTINGS_FILES = ( os.path.join( TOKEN_FOLDER, "settings.json" ), os.path.join( CONFIG_FOLDER, "config.json" ) )
 CREDIT_SWITCHES       = ( "useG1Credits", "useAiCredits" )
 TOKEN_FILE_MODE       = 0o600
@@ -39,6 +42,33 @@ class MeterRead:
     model_list_text : str
     read_seconds    : float
     exit_code       : object      # None when the process could not be run or ran out of time
+
+
+def make_shared_hook_file( home ):
+    """
+    Make the machine-wide hook file, holding `{}`, when nothing has its name (Rick's ruling).
+
+    Requires:
+        - home is the kernel account's home folder
+
+    Ensures:
+        - `<home>/.gemini/config/hooks.json` is linked into place whole, its folders made; of two calls at once both go on
+        - whatever has the name already stays as it is: nothing is replaced, no link at the name is followed and nothing is read
+        - returns None when a plain file that is not empty stands there, else the words for what is wrong
+
+    Raises:
+        - nothing: a failure is returned in words, and refuses no launch (not ruled, question 60)
+    """
+    path = os.path.join( home, SHARED_HOOK_FILE )
+    try:
+        os.makedirs( os.path.dirname( path ), exist_ok=True )
+        write_whole_file( path, NO_HOOKS, keep_existing=True )
+        return None
+    except OSError as error: failure = error.strerror or type( error ).__name__
+    try: entry = os.lstat( path )
+    except OSError: return f"it could not be made: {failure}"
+    if not stat.S_ISREG( entry.st_mode ): return "something other than a plain file stands at its name"
+    return "it is empty" if entry.st_size == 0 else None
 
 
 def run_process( command, timeout_seconds, environment=None ):

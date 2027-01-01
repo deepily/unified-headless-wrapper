@@ -173,6 +173,7 @@ LEVELS = {
     "session.launch_refused"         : ALERT,
     "session.launch_silent"          : ALERT,
     "pressure.unmeasured"            : INFO,
+    "engine.hook_file_unusable"      : NOTICE,
     "kernel.gate_unreachable_allows" : NOTICE,     # Kernel-6, L10
     "kernel.callers_asserted"        : NOTICE,            # Kernel-6, L11
     "voice.documents_off"            : INFO,      # row 216, details set without a click, 1

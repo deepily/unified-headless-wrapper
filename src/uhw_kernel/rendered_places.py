@@ -69,9 +69,9 @@ def list_rendered_places( worktree ):
     return tuple( os.path.join( worktree, name ) for name in RENDERED_NAMES )
 
 
-def write_whole_file( path, text, folder=None ):
+def write_whole_file( path, text, folder=None, keep_existing=False ):
     """
-    Write one file whole, through a new temporary file renamed over it.
+    Write one file whole, through a new temporary file, then rename or link it into place.
 
     Requires:
         - path's folder exists; with `folder`, an open folder's descriptor, path is a name inside it.
@@ -79,10 +79,11 @@ def write_whole_file( path, text, folder=None ):
     Ensures:
         - The temporary file has a random name, and a name or a link already there makes the write fail and is not followed.
         - A link at path is replaced by a real file; a reader never sees half a file.
+        - With `keep_existing`, nothing at path is replaced or followed: the file takes the name only when nothing has it.
         - A write that fails removes its temporary file.
 
     Raises:
-        - OSError when the file cannot be written
+        - OSError when the file cannot be written; with `keep_existing`, FileExistsError when something has the name
     """
     head, name = os.path.split( path )
     temporary  = os.path.join( head, f".{name}.{secrets.token_hex( 8 )}.tmp" )
@@ -93,7 +94,10 @@ def write_whole_file( path, text, folder=None ):
             handle.write( text )
             handle.flush()
             os.fsync( handle.fileno() )
-        os.replace( temporary, path, **held )
+        if keep_existing:
+            os.link( temporary, path, **held )                     # never replaces, and follows no link at path
+            with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=folder )
+        else: os.replace( temporary, path, **held )
     except BaseException:
         with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=folder )
         raise

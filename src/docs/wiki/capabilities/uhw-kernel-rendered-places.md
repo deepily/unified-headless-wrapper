@@ -4,7 +4,7 @@ pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.RenderRefused@812913cb75
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.list_rendered_places@a146bf1cd9
-  - unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file@8cb2783ba8
+  - unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file@e0b9a51095
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_entry@ab188c1da1
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.find_kind_words@e3c9bbe910
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text@c87b590bba
@@ -20,7 +20,8 @@ pins:
 
 - `list_rendered_places` returns those five paths inside one worktree. It reads no file.
 - `write_whole_file` writes a new temporary file with a random name and renames it over the target. A link at the target is replaced, and a failed write removes the temporary file.
-- The inbox ledger, the job runs, the manifest, the engine settings and the launch files are written with it.
+- With `keep_existing` it links the temporary file to the name instead. Nothing there is replaced or followed, and a taken name raises `FileExistsError`.
+- The inbox ledger, the job runs, the manifest, the engine settings, the launch files and the machine-wide hook file of [[uhw-kernel-engine-account-host]] are written with it.
 - `render_worktree` looks at every folder and file that stands already before it writes or makes anything. It opens folders without following a link and works through those open folders.
 - It leaves `.agent`, `_agents` and `_agent` existing and empty, and writes each file whole. A folder moved or replaced during the writes, or a kept folder filled, refuses the launch.
 - It does not check the worktree itself for a link.

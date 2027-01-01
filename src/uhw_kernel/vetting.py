@@ -35,7 +35,7 @@ VETTING_CAUSES         = frozenset( ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFI
 UNFINISHED_SPAWN_REASONS = { "time_limit": "engine_silent", "engine_refused": "engine_refused", "no_shell_call": "engine_refused",
                              "no_version": "engine_refused", "hook_unreachable": "engine_refused", "two_gate_records": "engine_refused",
                              "box_refused": "box_refused", "hook_check_failed": "hook_check_failed", "configuration": "configuration",
-                             "rendered_place_refused": "rendered_place_refused",
+                             "protected_folder_refused": "protected_folder_refused",
                              "record_unreadable": "configuration" }
 
 KEY_FIELDS         = ( "program_path", "program_inode", "program_modified_time" )

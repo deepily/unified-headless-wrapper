@@ -376,10 +376,24 @@ def test_the_row_of_a_failed_launch_reads_spawn_failed_with_its_reason( tmp_path
     for reason in SPAWN_REASONS:                                                       # each value of the closed set is accepted
         registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
         assert registry.get_row( row.persona_id ).spawn[ "reason" ] == reason
-    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration", "rendered_place_refused" )
+    assert SPAWN_REASONS == ( "engine_refused", "engine_silent", "voice_persona_unavailable", "worktree_refused", "engine_vetting_failed", "box_refused", "hook_check_failed", "configuration", "protected_folder_refused" )
     for reason in ( "crashed", "", "  ", None, 7, "Engine_Refused" ):                      # and nothing else
         with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "failed", "reason": reason } } )
     with pytest.raises( ValueError ): registry.update_row( row.persona_id, { "spawn": { "status": "launched" } } )
+
+
+def test_a_row_stored_with_the_old_reason_word_still_loads_and_takes_a_change( tmp_path ):
+    """Ensures: a row stored with the old reason word is read and takes a change."""
+    registry, records, write_record = make( tmp_path )
+    row = run( registry.admit_spawn( [ request() ], FakeReader(), "operator", write_record ) )[ 0 ]
+    registry.update_row( row.persona_id, { "state": "closed" } )
+    document = json.loads( registry.path.read_text() )
+    document[ "rows" ][ 0 ][ "spawn" ] = { "status": "failed", "reason": "rendered_place_refused" }
+    registry.path.write_text( json.dumps( document ) )
+    again = Registry( registry.path )
+    again.load()
+    again.update_row( row.persona_id, { "closed_reason": "read again" } )
+    assert again.get_row( row.persona_id ).spawn == { "status": "failed", "reason": "rendered_place_refused" }
 
 
 def test_update_refuses_an_unknown_field_an_unknown_state_and_an_unknown_persona( tmp_path ):

@@ -98,7 +98,7 @@ def test_a_mandates_name_that_is_no_plain_text_file_refuses_the_launch( tmp_path
 
     tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, False, plant )
     sentence = build_sentence( os.path.join( tree, name ), seen[ "found" ] )
-    assert errors == [ sentence ] and reasons == [ "rendered_place_refused" ]
+    assert errors == [ sentence ] and reasons == [ "protected_folder_refused" ]
     assert len( advised ) == 1 and sentence in advised[ 0 ].body and SECRET not in str( advised[ 0 ] )
     assert state == "idle" and launches == 1 and not os.path.lexists( os.path.join( tree, "AGENTS.md" ) )
     planted = { os.path.join( tree, name ), os.path.join( tree, name, "inner" ), str( outside / "key" ) }
@@ -119,7 +119,7 @@ def test_a_worktree_that_cannot_be_read_refuses_and_is_told( tmp_path, monkeypat
         tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, False, lock )
     finally:
         os.chmod( seen[ "tree" ], 0o755 )
-    assert errors == [ rendered_places.GONE_SENTENCE.format( path=tree ) ] and reasons == [ "rendered_place_refused" ]
+    assert errors == [ rendered_places.GONE_SENTENCE.format( path=tree ) ] and reasons == [ "protected_folder_refused" ]
     assert len( advised ) == 1 and state == "idle" and launches == 1
 
 
@@ -144,7 +144,7 @@ def test_a_spawn_with_a_link_at_a_mandates_name_fails_with_the_word( tmp_path, n
             persona_id = await kit.spawn( client )
             await kit.finish()
         row = kit.registry.get_row( persona_id )
-        assert row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "rendered_place_refused" and row.state == "closed"
+        assert row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "protected_folder_refused" and row.state == "closed"
         assert captured == [] and not os.path.exists( os.path.join( row.workspace, ".agents" ) )
         assert not os.path.exists( os.path.join( row.workspace, "AGENTS.md" ) )
         await kit.stop_all()

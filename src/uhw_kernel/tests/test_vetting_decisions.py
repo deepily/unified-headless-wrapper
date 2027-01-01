@@ -129,7 +129,7 @@ def test_a_run_that_could_not_finish_or_made_no_shell_call_gives_no_verdict( fin
     ( "time_limit", "engine_silent" ), ( "engine_refused", "engine_refused" ), ( "no_shell_call", "engine_refused" ), ( "no_version", "engine_refused" ),
     ( "hook_unreachable", "engine_refused" ), ( "two_gate_records", "engine_refused" ), ( "box_refused", "box_refused" ),
     ( "hook_check_failed", "hook_check_failed" ), ( "configuration", "configuration" ), ( "record_unreadable", "configuration" ),
-    ( "rendered_place_refused", "rendered_place_refused" ),
+    ( "protected_folder_refused", "protected_folder_refused" ),
 ] )
 def test_each_unfinished_cause_gives_a_word_of_the_closed_set( cause, word ):
     """A cause maps to the ruled word, and the word is one of the closed set."""
