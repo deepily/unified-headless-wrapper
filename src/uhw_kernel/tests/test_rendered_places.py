@@ -59,7 +59,7 @@ def render( tree, outside ):
 def read_refusal( tree, outside ):
     """Ensures: the sentence of the refused render, its reason word checked."""
     with pytest.raises( LaunchRefused ) as caught: render( tree, outside )
-    assert caught.value.reason_word == "rendered_place_refused"
+    assert caught.value.reason_word == "protected_folder_refused"
     return caught.value.sentence
 
 
@@ -357,7 +357,7 @@ def read_refused_respin( tmp_path, monkeypatch, box, break_tree ):
 def test_a_respin_into_a_missing_worktree_is_refused_and_told( tmp_path, monkeypatch, box ):
     """Ensures: the record, the word, the manager's line and an idle row; no engine is started."""
     tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, box, shutil.rmtree )
-    assert errors == [ rendered_places.GONE_SENTENCE.format( path=tree ) ] and reasons == [ "rendered_place_refused" ]
+    assert errors == [ rendered_places.GONE_SENTENCE.format( path=tree ) ] and reasons == [ "protected_folder_refused" ]
     assert len( advised ) == 1 and "cannot be opened" in str( advised[ 0 ] ) and state == "idle" and launches == 1
     assert not os.path.exists( tree )
 
@@ -377,7 +377,7 @@ def test_a_folder_that_cannot_be_written_refuses_and_is_told( tmp_path, monkeypa
     try:
         tree, errors, reasons, advised, state, launches = read_refused_respin( tmp_path, monkeypatch, False, lock )
         assert errors == [ rendered_places.UNWRITTEN_SENTENCE.format( path=os.path.join( tree, named ), error="Permission denied" ) ]
-        assert reasons == [ "rendered_place_refused" ] and len( advised ) == 1 and state == "idle" and launches == 1
+        assert reasons == [ "protected_folder_refused" ] and len( advised ) == 1 and state == "idle" and launches == 1
     finally:
         for folder, _, _ in os.walk( tmp_path ): os.chmod( folder, 0o755 )
 
@@ -392,7 +392,7 @@ def test_a_failure_in_the_kernels_own_folder_is_no_refusal( places ):
 # ---------------------------------------------------------------- the launches the host makes
 
 def test_a_spawn_into_a_worktree_with_a_filled_folder_fails_with_the_word( tmp_path ):
-    """Ensures: the spawn says failed with `rendered_place_refused`, and no engine ran."""
+    """Ensures: the spawn says failed with `protected_folder_refused`, and no engine ran."""
     async def go():
         """Run the test's steps."""
         kit, captured = Kit( tmp_path ), []
@@ -412,7 +412,7 @@ def test_a_spawn_into_a_worktree_with_a_filled_folder_fails_with_the_word( tmp_p
             persona_id = await kit.spawn( client )
             await kit.finish()
         row = kit.registry.get_row( persona_id )
-        assert row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "rendered_place_refused" and row.state == "closed"
+        assert row.spawn[ "status" ] == "failed" and row.spawn[ "reason" ] == "protected_folder_refused" and row.state == "closed"
         assert captured == [] and not os.path.exists( os.path.join( row.workspace, ".agents" ) )
         await kit.stop_all()
     run_steps( go() )
@@ -446,7 +446,7 @@ def test_a_respin_that_meets_a_link_is_refused_and_a_resume_renders_again( tmp_p
             assert os.listdir( own ) == [] and len( captured ) == 1
             refused = read_persona_records( kit, persona_id, "session.launch_refused" )
             assert [ data[ "error" ] for data in refused ] == [ f"the launch is refused: {os.path.join( tree, '.agents' )}{LINK_TAIL}" ]
-            assert [ data[ "reason" ] for data in read_persona_records( kit, persona_id, "session.resume_deferred" ) ] == [ "rendered_place_refused" ]
+            assert [ data[ "reason" ] for data in read_persona_records( kit, persona_id, "session.resume_deferred" ) ] == [ "protected_folder_refused" ]
             os.unlink( os.path.join( tree, ".agents" ) )
             await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
             await kit.finish()

@@ -163,7 +163,7 @@ def guard_the_accounts_vetted_file( request ):
         guard.state[ "recording" ] = False
     touched = list( guard.state[ "touched" ] )
     guard.state[ "touched" ].clear()
-    if touched: pytest.fail( f"this test touched the account's own vetted-versions file: {touched}" )
+    if touched: pytest.fail( f"this test touched the account's own vetted-versions file or wrote into its ~/.gemini: {touched}" )
 
 
 @pytest.fixture( name="home_folder" )

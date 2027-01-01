@@ -33,7 +33,7 @@ from uhw_kernel.config.kernel_settings import SIGN_IN_SECTION
 from uhw_kernel.control_api import API_VERSION, Caller, KernelError, validate_patch
 from uhw_kernel.credential_invariants import read_service_login
 from uhw_kernel.engine_account import QuotaPolicy
-from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER
+from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER, SHARED_HOOK_FILE, make_shared_hook_file
 from uhw_kernel.file_reading import read_text_file
 from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
@@ -442,6 +442,7 @@ class PersonaHost:
         self.state               = state
         self.context             = context
         self.home                = home
+        self.hook_file_fault_told = False                   # one record of the machine-wide hook file's fault for this host
         self.registry            = context.registry
         self.sessions            = {}
         self.manifests           = {}
@@ -936,12 +937,13 @@ class PersonaHost:
         AGY refuses an agent it cannot find, so the files must exist on disk first.
 
         Ensures:
+            - The machine-wide hook file is made first, by `make_hook_file_before_launch`, with the box on or off and for either engine.
             - Writes the agent definition, layers, prompt, mandates, and hooks to disk, before the box's line is built; a file the builder adds afterwards is written then.
             - Stamps the context's `client_api` on the persona's registry row: the hook just written is the one this launch runs.
             - Returns the built persona launch.
 
         Raises:
-            - LaunchRefused (`rendered_place_refused`) when the worktree is not one the kernel renders into
+            - LaunchRefused (`protected_folder_refused`) when the worktree is not one the kernel renders into
         """
         written = {}
 
@@ -961,11 +963,30 @@ class PersonaHost:
             render_launch_files( row.workspace, files )
             written.update( files )
 
+        self.make_hook_file_before_launch()
         launched = self.build_persona_launch( manifest, row, replace( launch_context, render=render_files ) )
         late     = { path: text for path, text in launched.files.items() if written.get( path ) != text }
         if late or not written: render_files( late )
         self.registry.update_row( row.persona_id, { "client_api": launch_context.client_api } )
         return launched
+
+    def make_hook_file_before_launch( self ):
+        """
+        Make the machine-wide hook file before a launch, and record once what is wrong with it.
+
+        Ensures:
+            - the file is made by `engine_account_host.make_shared_hook_file` under this host's home
+            - the first fault this host meets writes one `engine.hook_file_unusable` record with its path and reason; later ones write none
+            - a record that cannot be written leaves one line on standard error
+
+        Raises:
+            - nothing: the launch goes on, and the box refuses it where it must
+        """
+        fault = make_shared_hook_file( self.home )
+        if fault is None or self.hook_file_fault_told: return
+        self.hook_file_fault_told = True
+        try: self.write_kernel_record( "engine.hook_file_unusable", { "path": os.path.join( self.home, SHARED_HOOK_FILE ), "reason": fault } )
+        except Exception as error: print( f"uhw-kernel: the record of the machine-wide hook file's fault was not written: {type( error ).__name__}", file=sys.stderr )
 
     def read_setting_in_force( self, persona_id, manifest, key, default ):
         """
