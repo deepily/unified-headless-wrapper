@@ -2,6 +2,24 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 13:27 · The pin is made and sections AK, AL and AM's first part are live; planning's answers read and assigned; the held launch passes its review (no gate named)
+
+**1. The pin.** Rick said yes by card at 13:16 that the builder runs the two lines. `~/.lupin/planning-is-prompting` is at `01723a62a63aa2995fce5dcf7816b4654d965eb8`. The service restarted at 13:17 on `ecfc22d`, moved the registry from schema 6 to 7 and reports ready. **No persona has been launched on this code yet.** The engine tests have a window at about 15:30 ET.
+**2. Planning's answers** (`7d4f629`, details 467 to 541) are read; all can be built as written. Assigned: 468, the second name of a mandates file, 479, 481 and `find_branch` (Pocholo); 513, 519 and 522 (Rio); 484, 485, 487 and 518 (Krishna). Until Rick rules on (63) and (74), the memento is read strictly and the default stays `advise`.
+**3. The held launch, AO2 and AO4** (`1c3dd57`, Krishna), passes its as-built review (Chloé). With that all of section AO is built, but for the clause in (77). Its engine test is written (`b9d8201`) and has not run.
+**4. The stop's tests** (`0253849`, Tiberius) do not pass their review (Chloé): two of them read a record that is written before the turn reaches the engine, so they could fail on a correct kernel. In repair; run on no engine before that.
+
+**Owed to planning.**
+- (76) **The answer to the first message after a refused or silent launch.** Detail 486 has that message compare, so the send route answers `waking`, as built. In the common case nothing has changed and nothing launches. AO7 says "`waking` when it will". Built so because the route answers before the compare is made. The alternative is `deferred_launch` always.
+- (77) **AO4, "a model vetting does not know is refused at the request when vetting is on", cannot be built.** Vetting judges the engine's version and knows no models. Built: a model is refused at the request only when it is blank, holds more than one line or opens with a dash. A mistyped model fails at the launch and holds the persona, which a re-spin with a good one frees. Proposed: the clause is withdrawn.
+
+**Readings for the stage batch** (AO2 and AO4; they count at the merge).
+- AO2: "a settings change" means the kernel's settings file. It could have been the pin, the project file or the box's lists too, which are now seen after 900 seconds.
+- AO2: the compare builds for the held launch's conversation. It could have used the session's own, which a refused engine can change.
+- AO4: a model sent with `now` to end a wait is refused with 409, and the wait goes on. It could have replaced the waiting re-spin's model.
+
+**Rows.** Closed: the first clone and pin, `eaab82ea`. **Gates.** None.
+
 ## 2027-01-01 13:16 · The handshake does not pass its first review; four faults in repair, two questions (no gate named)
 
 **Section AN at `158a400`** (author Rio) is not a pass (reviewer Chloé): the ordinary handshake works as ruled, and four cases beside it do not.
