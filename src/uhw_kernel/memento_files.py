@@ -13,6 +13,7 @@ import contextlib
 import os
 import re
 import secrets
+import stat
 from dataclasses import dataclass, replace
 
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
@@ -219,6 +220,7 @@ def write_mirror_record( folder, name, data, modified_at ):
         - The folder is made when absent, and is never a link.
         - The file is written under a new random name and renamed over `name`, so a link at `name` is replaced, not followed.
         - It holds `data` byte for byte, with `modified_at` as its modification time.
+        - Returns "pipe" or "hard link" when what it replaced at `name` was one, which no copy of the kernel's is; else None.
 
     Raises:
         - OSError when it cannot be written; no temporary file is left
@@ -226,6 +228,11 @@ def write_mirror_record( folder, name, data, modified_at ):
     os.makedirs( folder, exist_ok=True )
     descriptor = os.open( folder, FOLDER_FLAGS )
     try:
+        try: old = os.stat( name, dir_fd=descriptor, follow_symlinks=False )
+        except FileNotFoundError: old = None
+        planted = None
+        if old is not None and stat.S_ISFIFO( old.st_mode ): planted = "pipe"
+        elif old is not None and stat.S_ISREG( old.st_mode ) and old.st_nlink > 1: planted = "hard link"
         temporary = f".{secrets.token_hex( 8 )}.tmp"
         written   = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=descriptor )
         try:
@@ -237,4 +244,5 @@ def write_mirror_record( folder, name, data, modified_at ):
         except BaseException:
             with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=descriptor )
             raise
+        return planted
     finally: os.close( descriptor )
