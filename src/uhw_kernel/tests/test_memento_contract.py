@@ -4,13 +4,18 @@ The contract of `memento_io.py` with the resolver: the root slot's name and firs
 The script is run from a PiP checkout. Where this host holds none, the test skips and says so.
 """
 import os
+import re
+import shlex
 import subprocess
 import sys
+import time
+import types
 from pathlib import Path
 
 import pytest
 
 from uhw_kernel.memento_files import NAME_FORMS, RECORD_LINE, ROOT, build_memento_slug, find_memento_record
+from uhw_kernel.persona_host import RESPIN_REQUEST, PersonaHost
 from uhw_kernel.planning_is_prompting import CHECKOUT_FOLDER
 
 ME        = "a1b2c3d4"
@@ -47,3 +52,28 @@ def test_the_record_pip_writes_in_slot_root_is_the_one_the_resolver_reads( tmp_p
     assert ( stamp[ "key" ], stamp[ "id" ], NAME_FORMS[ ROOT ].fullmatch( records[ 0 ].name )[ "slug" ] ) == ( "persona_id", ME, slug )
     found = find_memento_record( str( tree ), str( mirror ), ME, slug, None, str( home ) )
     assert ( found.path, found.match, found.persona ) == ( str( records[ 0 ] ), "id", slug )
+
+
+@pytest.mark.parametrize( "post_game", [ False, True ] )
+def test_the_requests_own_command_writes_a_record_the_re_spin_finds( tmp_path, post_game ):
+    """
+    Ensures: the command the request names, run in a linked worktree, is found by the search.
+
+    With `post_game` the flag the request gives for a refused write is added, as a persona would add it.
+    """
+    script = find_script()
+    if script is None: pytest.skip( f"no PiP checkout with a kernel `memento_io.py` on this host; looked in {CHECKOUTS}" )
+    main, tree, home = tmp_path / "main", tmp_path / "tree", tmp_path / "home"
+    for folder in ( main, home ): folder.mkdir()
+    environment = { "PATH": os.environ[ "PATH" ], "HOME": str( home ), "LUPIN_PERSONA_ID": ME,
+                    "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t" }
+    for command in ( [ "init", "-q" ], [ "commit", "-q", "--allow-empty", "-m", "first" ], [ "worktree", "add", "-q", "--detach", str( tree ) ] ):
+        subprocess.run( [ "git", "-C", str( main ), *command ], env=environment, check=True, timeout=30 )
+    text             = RESPIN_REQUEST.format( request_id="0a1b2c3d", attempt=1, tool=script, persona="Mr. Radio" )
+    command, escape  = re.findall( r"`([^`]+)`", text )
+    argv             = shlex.split( command )[ 1: ] + ( shlex.split( escape ) if post_game else [] )
+    began            = time.time() - 1.0
+    written          = subprocess.run( [ sys.executable, *argv ], cwd=tree, input="Carry this.\n", env=environment, capture_output=True, text=True, timeout=60 )
+    assert written.returncode == 0, written.stderr
+    found = PersonaHost.find_new_record( None, types.SimpleNamespace( workspace=str( tree ), persona_id=ME ), began )
+    assert found is not None and found[ 0 ].persona_id == ME and found[ 1 ].endswith( b"Carry this.\n" )

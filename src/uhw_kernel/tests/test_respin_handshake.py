@@ -1,17 +1,20 @@
 """
-The re-spin handshake (AN1 to AN7): the ask, the wait, what queues, what cuts it, and what follows.
+The re-spin handshake (AN1 to AN7): the ask, the wait, the queue, the cut, what follows.
 """
 import asyncio
+import contextlib
 import hashlib
 import os
 import signal
 import time
+import types
 
 import pytest
 
 from uhw_kernel import persona_host
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.kernel_service import ServiceContext, serve_kernel
+from uhw_kernel.memento_files import write_mirror_record
 from uhw_kernel.session import Session
 from uhw_kernel.tests.test_inbox import make_voice
 from uhw_kernel.tests.test_kernel_service import build_fields, build_socket_directory, build_state
@@ -23,7 +26,7 @@ CARD = " was re-spun without a memento; it will start from the task store."
 
 
 def write_memento( row, persona_id=None, offset=5.0, body="Carry this.\n" ):
-    """Ensures: a root-slot record in the persona's worktree, its time `offset` seconds from now; returns ( path, bytes )."""
+    """Ensures: writes a root-slot record, `offset` seconds from now; returns ( path, bytes )."""
     persona_id = persona_id or row.persona_id
     path = os.path.join( row.workspace, f".claude-memento-x-{persona_id}.md" )
     data = ( f"<!-- memento-record: persona=x persona_id={persona_id} written_at=2027-01-01T12:00:00-05:00 slot=root -->\n{body}" ).encode()
@@ -33,7 +36,7 @@ def write_memento( row, persona_id=None, offset=5.0, body="Carry this.\n" ):
 
 
 def answer_requests( monkeypatch, answer ):
-    """Ensures: `answer( session, count )` runs once each memento request has been written; returns the blocks."""
+    """Ensures: `answer( session, count )` runs after each request is written; returns them."""
     asked, real = [], Session.write_request
 
     async def write_request( session, block ):
@@ -153,7 +156,7 @@ def test_an_ask_that_runs_to_its_limit_gets_no_second_one_after_one_last_look( t
 
 
 def test_messages_queue_urgent_ones_too_and_the_row_reads_respinning( tmp_path, monkeypatch ):
-    """Ensures: the memento's turn is not cut; the new process reads the urgent message ahead of the earlier one."""
+    """Ensures: the turn is not cut; the urgent message is read first by the new process."""
     hang( monkeypatch )
     seen = {}
     async def during( kit, persona_id, session, client ):
@@ -230,8 +233,10 @@ def test_a_dismissal_and_a_kernel_stop_end_the_wait_and_start_nothing( tmp_path,
 @pytest.mark.parametrize( "released_later", [ False, True ] )
 def test_the_kernels_own_stop_ends_a_waiting_handshake_and_starts_nothing( tmp_path, monkeypatch, released_later ):
     """
-    Ensures: `serve_kernel` over the real host, stopped by SIGTERM during an ask, ends the re-spin with no new engine;
-    a re-spin released after that, as a drain's turn end releases one, starts nothing either.
+    Ensures: a SIGTERM to the real service during an ask starts no new engine.
+
+    `serve_kernel` runs over the real host. A re-spin released afterwards, as a turn ending in the drain
+    releases one, starts nothing either.
     """
     hang( monkeypatch )
     kit = Kit( tmp_path, first_turn=True )
@@ -303,3 +308,69 @@ def test_the_kernel_respins_by_itself_once_in_an_hour( tmp_path ):
             await kit.stop_all()
             return taken
     assert run( go() ) == [ True, False, True ] and calls == [ ( "pressure", { "wait_for_turn_end": True } ) ] * 2
+
+
+def test_a_hold_that_arrives_during_the_wait_defers_the_respin_and_tells_no_cold_start( tmp_path, monkeypatch ):
+    """Ensures: no launch, no `respin.without_memento`, no card, and the row reads the hold."""
+    hang( monkeypatch )
+    seen = {}
+    async def during( kit, persona_id, session, client ):
+        """Ensures: the quota's hold, then the turn's end."""
+        seen[ "launches" ] = kit.launches
+        session.hold_cause = "quota"
+        session.end_ask()
+    kit, found = respin( tmp_path, monkeypatch, during=during, timeout=1 )
+    assert kit.launches == seen[ "launches" ] and records( kit, found, "respin.without_memento" ) == [] and cards( kit ) == []
+    assert found[ "state" ] == persona_host.BLOCKED_STATES[ "quota" ]
+
+
+def test_a_failure_during_the_ask_keeps_the_running_engine_and_what_was_queued( tmp_path, monkeypatch ):
+    """Ensures: the same session, not `respinning`, and the queued message written to it."""
+    def fail( *facts ):
+        """Ensures: the search fails."""
+        raise RuntimeError( "boom" )
+    monkeypatch.setattr( persona_host.PersonaHost, "find_new_record", fail )
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: one spawn, a queued message, a re-spin that fails."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session, launches = kit.host.sessions[ persona_id ], kit.launches
+            answer_requests( monkeypatch, lambda s, count: s.collaborators.inbox.requeue( [ make_voice( text="queued words" ) ] ) )
+            await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" ), 10 )
+            await kit.finish()
+            assert kit.host.sessions[ persona_id ] is session and not session.handshake and kit.launches == launches
+            assert kit.registry.get_row( persona_id ).state != "respinning"
+            assert "queued words" in read_envelopes( kit, persona_id )[ -1 ]
+            await kit.stop_all()
+    run( go() )
+
+
+def test_the_kernel_takes_no_re_spin_of_its_own_for_a_vetting_trial( tmp_path ):
+    """Ensures: a trial over its line is not re-spun."""
+    kit = Kit( tmp_path )
+    kit.registry.get_row = lambda persona_id: types.SimpleNamespace( trial=True )
+    assert kit.host.request_automatic_respin( "aaaa0001", "pressure" ) is False and kit.host.automatic_respins == {}
+
+
+@pytest.mark.parametrize( "planted", [ "link", "hard link", "pipe", "folder", "folder link" ] )
+def test_the_mirror_copy_never_writes_through_what_is_planted_at_its_place( tmp_path, planted ):
+    """Ensures: the other file is untouched; a folder or a linked folder is an `OSError`."""
+    other, folder = tmp_path / "other", tmp_path / "mirror" / "repository"
+    other.mkdir(); ( other / "key" ).write_bytes( b"secret" )
+    folder.parent.mkdir()
+    if planted == "folder link": folder.symlink_to( other )
+    else: folder.mkdir()
+    place = folder / "sam-aaaa0001.md"
+    if planted == "link":      place.symlink_to( other / "key" )
+    if planted == "hard link": os.link( other / "key", place )
+    if planted == "pipe":      os.mkfifo( place )
+    if planted == "folder":    place.mkdir()
+    refused = planted in ( "folder", "folder link" )
+    with pytest.raises( OSError ) if refused else contextlib.nullcontext():
+        write_mirror_record( str( folder ), place.name, b"record", 1000.0 )
+    assert ( other / "key" ).read_bytes() == b"secret" and sorted( os.listdir( other ) ) == [ "key" ]
+    assert [ name for name in os.listdir( folder ) if name.endswith( ".tmp" ) ] == []
+    if not refused: assert place.read_bytes() == b"record" and not place.is_symlink() and place.stat().st_mtime == 1000.0

@@ -421,13 +421,23 @@ class HostGuard:
 
         Ensures:
             - passes silently when nothing differs, counting a watched registry that did not exist before as holding no row
+            - under the memento root, a record `-<id>.md` of a persona open before the test does not count, nor a new
+              folder holding only such records: a live kernel writes them while a test runs
 
         Raises:
             - AssertionError naming every row, scope, file and checkout line that differs
         """
         after = read_host_state( self.checkout, self.registry_paths, self.watched, self.allowed, self.run )
         base  = ( *self.before[ :2 ], self.before[ 2 ], self.before[ 3 ], [] )
-        home_change = "" if self.home is None else describe_home_change( self.home_before, read_home_state( self.home ) )
+        home_change = ""
+        if self.home is not None:
+            now    = read_home_state( self.home )
+            theirs = tuple( f"-{persona_id}.md" for persona_id in self.before[ 2 ] )
+            live   = { name for name in { *self.home_before, *now } if name.startswith( MEMENTO_ROOT + os.sep ) and name.endswith( theirs ) }
+            live  |= { os.path.dirname( name ) for name in live if os.path.dirname( name ) not in ( MEMENTO_ROOT, *self.home_before )
+                       and all( other in live for other in now if os.path.dirname( other ) == os.path.dirname( name ) ) }
+            home_change = describe_home_change( { name: held for name, held in self.home_before.items() if name not in live },
+                                                { name: held for name, held in now.items() if name not in live } )
         change      = "\n".join( part for part in ( describe_host_change( base, after ), home_change ) if part )
         assert not change, f"the run left the host changed:\n{change}"
 
