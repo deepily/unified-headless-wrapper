@@ -31,11 +31,11 @@ def test_the_new_word_comes_after_the_rows_words_and_before_running():
 
 @pytest.mark.parametrize( "causes, vetting_asked_again, deferred", [
     ( set(),                                        True,  False ),
-    ( { "refused" },                                True,  True  ),
-    ( { "silent" },                                 True,  True  ),
+    ( { "refused" },                                True,  False ),      # not yet compared: the next message compares
+    ( { "silent" },                                 True,  False ),
     ( { vetting.ENGINE_VETTING_FAILED },            True,  False ),
     ( { vetting.ENGINE_VETTING_UNFINISHED },        False, True  ),
-    ( { vetting.ENGINE_VETTING_FAILED, "refused" }, True,  True  ),
+    ( { vetting.ENGINE_VETTING_FAILED, "refused" }, True,  False ),
 ] )
 def test_a_session_says_whether_a_message_will_leave_its_launch_held( tmp_path, causes, vetting_asked_again, deferred ):
     """

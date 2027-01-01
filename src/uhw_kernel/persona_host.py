@@ -1075,6 +1075,7 @@ class PersonaHost:
             request_respin=self.request_automatic_respin,
             turn_ended=self.release_waiting_respin,
             read_engine_version=lambda: self.read_launch_engine_version( row.persona_id, row.engine ),
+            read_settings_stamp=self.read_settings_stamp,
             check_vetting=lambda version: self.check_vetting( row.engine, version, row.model ),
             wake_lock=lambda: self.get_wake_lock( row.persona_id ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
@@ -3379,6 +3380,19 @@ class PersonaHost:
                 self.registry.update_row( row.persona_id, { "state": "idle", "process_id": None } )
             self.write_kernel_record( "session.resume_deferred", { "persona_id": row.persona_id, "reason": "respin_failed", "error": f"{type( error ).__name__}: {error}" } )
             if kept_engine: await asking.write_next_turn()              # what queued during the ask
+
+    def read_settings_stamp( self ):
+        """
+        Give a value that changes when the kernel's settings file does.
+
+        Ensures:
+            - returns the configuration in force, or the broken key when the file is refused
+
+        Raises:
+            - nothing
+        """
+        try:    return self.state.admission_reader.get_current()
+        except ConfigurationError as error: return error.key
 
     async def adopt( self, row, descriptors ):
         """

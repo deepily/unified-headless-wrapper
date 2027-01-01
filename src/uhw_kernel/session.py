@@ -38,6 +38,9 @@ DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or 
 DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
 CRASH_LOOPING        = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
+
+COMPARE_KEPT_SECONDS = 900     # how long a held launch found unchanged is not built again (detail 402)
+RETRIED_BY_COMPARE   = { launch_outcome.REFUSED, launch_outcome.SILENT }
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
@@ -214,6 +217,7 @@ class SessionCollaborators:
     release_descriptors      : object = None
     free_scope               : object = None
     check_shim               : object = None
+    read_settings_stamp      : object = None     # a value that changes when the kernel's settings do
     acknowledge_broadcast    : object = None
     check_vetting            : object = None
     wake_lock                : object = None
@@ -304,6 +308,8 @@ class Session:
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
         self.held_engine_version = None            # with a refused or silent hold: the engine's version at that launch (AO1)
         self.held_launch_digest  = None            # and the digest of that launch as it was built; both in memory only
+        self.held_conversation   = None            # and the conversation it was built for, so a compare builds like for like
+        self.unchanged_at        = None            # ( time, settings stamp ) of the last compare that found nothing changed (AO2)
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
         self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
@@ -555,6 +561,7 @@ class Session:
         if self.is_vetting():
             engine_version, answer = await self.ask_vetting( engine_version )
             if answer.answer != vetting.LAUNCH: return await self.settle_vetting( answer, reason )
+        self.built_conversation = self.conversation_id             # a refused engine may leave another id behind
         try:
             launch = self.collaborators.build_launch( self.conversation_id )
             if self.collaborators.check_shim is not None: await self.check_hook( launch )     # absent, unreadable or failing: the launch is refused with the cause named
@@ -697,15 +704,64 @@ class Session:
         Say whether the next message will leave this persona's launch held.
 
         Ensures:
-            - True for a refused or silent hold, which a message does not try again.
+            - True for a refused or silent hold whose kept compare found nothing changed, since the message builds no launch.
+            - False for such a hold with no kept compare: the next message compares, and may launch.
             - True for a vetting hold only when no vetting check is asked again at a message.
             - False otherwise; quota, sign-in and a crash loop are on the row and answered from it.
 
         Raises:
             - nothing
         """
-        if self.launch_blocked & { launch_outcome.REFUSED, launch_outcome.SILENT }: return True
-        return bool( self.launch_blocked & vetting.VETTING_CAUSES ) and not self.is_vetting()
+        if self.launch_blocked & vetting.VETTING_CAUSES and not self.is_vetting(): return True
+        return bool( self.launch_blocked & RETRIED_BY_COMPARE ) and self.is_compare_kept()
+
+    def read_stamp( self ):
+        """
+        Ensures:
+            - returns the settings stamp, or None when no reader is given
+        """
+        reader = self.collaborators.read_settings_stamp
+        return None if reader is None else reader()
+
+    def is_compare_kept( self ):
+        """
+        Say whether the last unchanged compare still stands.
+
+        Ensures:
+            - True inside `COMPARE_KEPT_SECONDS` of it and while the settings stamp is the same.
+        """
+        if self.unchanged_at is None: return False
+        when, stamp = self.unchanged_at
+        return self.collaborators.clock.monotonic() - when < COMPARE_KEPT_SECONDS and stamp == self.read_stamp()
+
+    async def try_launch_again( self ):
+        """
+        Build a refused or silent persona's launch again, and lift the hold when it differs.
+
+        Requires:
+            - the persona is held for `refused` or `silent` and nothing else, and has no process
+
+        Ensures:
+            - A kept unchanged result does nothing.
+            - The launch is built as a launch is, files written, and the engine's version read; no engine is started here.
+            - A different version or digest removes the hold, so the delivery that asked launches once.
+            - No difference keeps the hold and the result; so does a launch that cannot be built, with one record naming the error.
+
+        Raises:
+            - nothing
+        """
+        if self.is_compare_kept(): return
+        self.unchanged_at = ( self.collaborators.clock.monotonic(), self.read_stamp() )
+        try:
+            version = self.identity.engine_version
+            if self.collaborators.read_engine_version is not None: version = await self.collaborators.read_engine_version() or version
+            digest = compute_launch_digest( self.collaborators.build_launch( self.held_conversation ) )
+        except Exception as error:                                     # a message is never lost to a compare
+            await self.record( "session.resume_deferred", { "reason": "compare_failed", "error": f"{type( error ).__name__}: {error}" }, durable=True )
+            return
+        if ( version, digest ) == ( self.held_engine_version, self.held_launch_digest ): return
+        self.launch_blocked -= RETRIED_BY_COMPARE
+        self.held_engine_version, self.held_launch_digest, self.unchanged_at = None, None, None
 
     async def hold_launch( self, cause, reason_word, deferral_advice ):
         """
@@ -722,6 +778,7 @@ class Session:
         """
         self.process = None
         self.launch_blocked.add( cause )
+        self.unchanged_at = None                                  # the next message compares
         await self.record( "session.resume_deferred", { "reason": reason_word }, durable=True )
         self.advise( deferral_advice )
         await self.set_state( SessionState.idle, f"launch {cause}" )
@@ -858,6 +915,7 @@ class Session:
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
         self.held_engine_version, self.held_launch_digest = self.built_engine_version, compute_launch_digest( self.built_launch )
+        self.held_conversation = self.built_conversation
         await self.hold_launch( outcome, reason, deferral_advice )
         return outcome
 
@@ -935,6 +993,7 @@ class Session:
             - When a launch is blocked, keeps the message at the queue head and returns `DISPOSITION_DEFERRED`.
             - During a re-spin's handshake every message queues and none interrupts, urgent ones included (persona bootstrap spec, the amendment for row 448, part 7).
             - A message to a persona held under either vetting word first asks the check again (`try_vetting_again`), which may lift the hold and let this delivery go on.
+            - A message to a persona held for nothing but a refused or silent launch first compares the launch (`try_launch_again`), which may lift it.
             - Returns `DISPOSITION_WRITTEN`, `DISPOSITION_QUEUED`, `DISPOSITION_DEFERRED`, or `DISPOSITION_DUPLICATE`.
 
         Raises:
@@ -943,6 +1002,7 @@ class Session:
         if not self.collaborators.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
         if self.state == SessionState.closed or self.handshake: return DISPOSITION_QUEUED
         if self.launch_blocked & vetting.VETTING_CAUSES and self.is_vetting() and self.process is None: await self.try_vetting_again()
+        if self.launch_blocked and self.launch_blocked <= RETRIED_BY_COMPARE and self.process is None and not self.stopping: await self.try_launch_again()
         if self.launch_blocked: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
             if self.process is None:

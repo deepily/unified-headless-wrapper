@@ -13,7 +13,8 @@ import pytest
 
 from uhw_kernel import launch
 from uhw_kernel.launch import Launch, compute_launch_digest
-from uhw_kernel.tests.test_session import Harness, finish, run
+from uhw_kernel.session import DISPOSITION_DEFERRED, DISPOSITION_WRITTEN
+from uhw_kernel.tests.test_session import FixedClock, Harness, finish, run, sent, wait_until
 
 
 def build_sample( **changes ):
@@ -149,3 +150,200 @@ def test_one_real_launch_built_in_two_processes_at_two_times_has_one_digest( tmp
     digests = [ subprocess.run( [ sys.executable, "-c", BUILD_ONCE, str( tmp_path ), when ], env={ **os.environ, "PYTHONPATH": package, "PYTHONHASHSEED": seed },
                                 capture_output=True, text=True, timeout=60, check=True ).stdout.strip() for seed, when in ( ( "1", "1000000" ), ( "2", "2000000000" ) ) ]
     assert len( digests[ 0 ] ) == 64 and digests[ 0 ] == digests[ 1 ]
+
+
+class SteppedClock( FixedClock ):
+    """A clock whose monotonic time moves only when a test moves it."""
+    now = 1000.0
+
+    def monotonic( self ):
+        """
+        Read the stepped time.
+
+        Ensures:
+            - returns the value the test last set
+        """
+        return self.now
+
+
+async def hold( tmp_path, script="refuse" ):
+    """
+    Build a persona held by one refused launch.
+
+    Ensures:
+        - returns the harness, the list of launches built since the hold and the stepped clock
+    """
+    harness = Harness( tmp_path, environment={ "SCRIPT_MODE": script }, is_new=False, launch_opening_seconds=1 )
+    harness.engine_versions = [ "1.0" ] * 40
+    assert await harness.session.start() in ( "refused", "silent" )
+    calls, clock = build_counted( harness ), SteppedClock()
+    harness.session.collaborators.clock = clock
+    return harness, calls, clock
+
+
+def count_spawns( harness ):
+    """
+    Count the engine processes started.
+
+    Ensures:
+        - returns the number of `session.spawned` records
+    """
+    return len( harness.log.of( "session.spawned" ) )
+
+
+def test_with_nothing_changed_messages_queue_and_one_compare_serves_them_all( tmp_path ):
+    """
+    An unchanged launch is compared once and then kept.
+
+    Ensures:
+        - twenty messages queue in order, no engine starts and one launch is built for the compare
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, calls, _ = await hold( tmp_path )
+        session = harness.session
+        assert session.is_launch_deferred() is False                          # not yet compared: the next message will
+        for number in range( 20 ): assert await session.deliver( harness.message( f"m{number}" ) ) == DISPOSITION_DEFERRED
+        assert len( calls ) == 1 and count_spawns( harness ) == 1
+        assert [ message.text for message in harness.inbox.queue ] == [ f"m{number}" for number in range( 20 ) ]
+        assert session.is_launch_deferred() is True
+        await finish( harness )
+    run( go() )
+
+
+@pytest.mark.parametrize( "change", [ "version", "environment" ] )
+def test_a_changed_version_or_launch_lifts_the_hold_and_launches_once( tmp_path, change ):
+    """
+    A change frees a held persona at its next message.
+
+    Ensures:
+        - exactly one engine starts and the message is written to it
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, calls, _ = await hold( tmp_path )
+        session = harness.session
+        harness.environment[ "SCRIPT_MODE" ] = "normal"
+        if change == "version": harness.engine_versions = [ "2.0" ] * 5
+        else:
+            line = harness.build_launch_line( None )
+            session.collaborators.build_launch = lambda conversation: Launch( line, line, { "ADDED": "1" } )
+        assert await session.deliver( harness.message( "freed" ) ) == DISPOSITION_WRITTEN
+        assert count_spawns( harness ) == 2 and session.launch_blocked == set() and session.held_launch_digest is None
+        await wait_until( lambda: len( harness.log.of( "engine.stdin" ) ) == 1 )
+        assert sent( harness, 0 ).endswith( "\nfreed" )
+        await finish( harness )
+    run( go() )
+
+
+def test_refused_again_it_is_held_again_with_one_line_and_does_not_loop( tmp_path ):
+    """
+    A retry that fails holds the persona on what it just tried.
+
+    Ensures:
+        - one more engine start, one more line to the manager, and the next message starts none
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, _, _ = await hold( tmp_path )
+        session, lines = harness.session, len( harness.blocks )
+        harness.engine_versions = [ "2.0" ] * 5
+        assert await session.deliver( harness.message( "one" ) ) == DISPOSITION_DEFERRED
+        assert count_spawns( harness ) == 2 and len( harness.blocks ) == lines + 1 and session.held_engine_version == "2.0"
+        assert await session.deliver( harness.message( "two" ) ) == DISPOSITION_DEFERRED
+        assert count_spawns( harness ) == 2 and len( harness.blocks ) == lines + 1
+        await finish( harness )
+    run( go() )
+
+
+def test_a_kept_compare_is_run_again_past_its_time_or_after_a_settings_change( tmp_path ):
+    """
+    The kept result lasts fifteen minutes and no longer than the settings.
+
+    Ensures:
+        - inside the time no launch is built; at the time, and after a settings change, one is
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, calls, clock = await hold( tmp_path )
+        session, settings = harness.session, [ "first" ]
+        session.collaborators.read_settings_stamp = lambda: settings[ -1 ]
+        await session.deliver( harness.message( "a" ) )
+        clock.now += 899
+        await session.deliver( harness.message( "b" ) )
+        assert len( calls ) == 1 and session.is_launch_deferred() is True
+        clock.now += 1
+        assert session.is_launch_deferred() is False
+        await session.deliver( harness.message( "c" ) )
+        assert len( calls ) == 2
+        settings.append( "second" )
+        assert session.is_launch_deferred() is False
+        await session.deliver( harness.message( "d" ) )
+        assert len( calls ) == 3 and count_spawns( harness ) == 1
+        await finish( harness )
+    run( go() )
+
+
+def test_a_compare_that_fails_leaves_the_persona_held_and_says_so_once( tmp_path ):
+    """
+    A launch that cannot be built is not a change.
+
+    Ensures:
+        - the message queues, delivery does not raise, one record names the error and the next message does not try again
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, _, _ = await hold( tmp_path )
+        session, tries = harness.session, []
+
+        def fail( conversation ):
+            """
+            Ensures:
+                - counts the try and raises
+            """
+            tries.append( conversation )
+            raise OSError( "no such checkout" )
+
+        session.collaborators.build_launch = fail
+        for name in ( "a", "b" ): assert await session.deliver( harness.message( name ) ) == DISPOSITION_DEFERRED
+        assert len( tries ) == 1 and count_spawns( harness ) == 1 and session.launch_blocked == { "refused" }
+        assert [ data for data in harness.log.of( "session.resume_deferred" ) if data[ "reason" ] == "compare_failed" ] == [ { "reason": "compare_failed", "error": "OSError: no such checkout" } ]
+        await finish( harness )
+    run( go() )
+
+
+@pytest.mark.parametrize( "causes", [ { "refused", "crash_looping" }, { "silent", "quota" }, { "refused", "login" } ] )
+def test_a_hold_with_another_cause_is_not_compared( tmp_path, causes ):
+    """
+    A compare never frees a persona held for something else.
+
+    Ensures:
+        - no launch is built and the causes stand
+    """
+    async def go():
+        """
+        Ensures:
+            - the clauses of the enclosing test
+        """
+        harness, calls, _ = await hold( tmp_path )
+        harness.session.launch_blocked = set( causes )
+        harness.engine_versions = [ "9.0" ] * 5
+        assert await harness.session.deliver( harness.message( "a" ) ) == DISPOSITION_DEFERRED
+        assert calls == [] and harness.session.launch_blocked == causes
+        await finish( harness )
+    run( go() )
