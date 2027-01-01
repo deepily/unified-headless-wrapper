@@ -7,8 +7,9 @@ The patterns of key files are fixed in this module and in no setting. The read o
 import fnmatch
 import os
 import re
-import shlex
 import urllib.parse
+
+from uhw_kernel.command_parts import split_words
 
 KEY_FILE_PATTERNS = ( "src/conf/keys/", "~/.lupin/config", "~/.ssh/", "~/.claude/.credentials.json",
                       "~/.gemini/*/*oauth*", "~/.gemini/*/credentials*", "~/.config/gcloud/", "*.pem", "*.key" )
@@ -105,15 +106,13 @@ def split_command( command ):
         - command is one part of a command line, as an act's text holds it.
 
     Ensures:
-        - Quotes are removed, and quoted text is not split at `;`, `&` or `|`; empty parts are dropped.
-        - A command the shell's rules cannot split is split on spaces.
+        - The words are those of `command_parts.split_words`; a quoted `;`, `&` or `|` stays in its word.
+        - Empty parts are dropped.
 
     Raises:
         - nothing
     """
-    try: words = shlex.split( command )
-    except ValueError: words = command.split()
-    return [ part for word in words for part in re.split( r"[=<>]", word ) if part ]
+    return [ part for word in split_words( command ) for part in re.split( r"[=<>]", word ) if part ]
 
 
 def find_key_file_read( call, key_file, home, acts ):
